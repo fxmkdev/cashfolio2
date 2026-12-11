@@ -61,7 +61,7 @@ describe("history range controls", () => {
       { label: "6M", value: { unit: "month", step: 6 } },
       { label: "1Y", value: "year" },
       { label: "3Y", value: { unit: "year", step: 3 } },
-      { label: "All", value: undefined },
+      { label: "All", value: expect.any(Function) },
     ]);
   });
 
@@ -70,7 +70,7 @@ describe("history range controls", () => {
       { label: "3Y", value: { unit: "year", step: 3 } },
       { label: "5Y", value: { unit: "year", step: 5 } },
       { label: "10Y", value: { unit: "year", step: 10 } },
-      { label: "All", value: undefined },
+      { label: "All", value: expect.any(Function) },
     ]);
   });
 

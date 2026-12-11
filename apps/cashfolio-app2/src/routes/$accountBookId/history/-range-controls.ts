@@ -10,7 +10,7 @@ export function getHistoryRangeButtons(
       { label: "3Y", value: { unit: "year" as const, step: 3 } },
       { label: "5Y", value: { unit: "year" as const, step: 5 } },
       { label: "10Y", value: { unit: "year" as const, step: 10 } },
-      { label: "All", value: undefined },
+      { label: "All", value: ({ start, end }) => [start, end] },
     ];
   }
 
@@ -18,7 +18,7 @@ export function getHistoryRangeButtons(
     { label: "6M", value: { unit: "month" as const, step: 6 } },
     { label: "1Y", value: "year" },
     { label: "3Y", value: { unit: "year" as const, step: 3 } },
-    { label: "All", value: undefined },
+    { label: "All", value: ({ start, end }) => [start, end] },
   ];
 }
 

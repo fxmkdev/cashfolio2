@@ -62,10 +62,11 @@ const history: PeriodHistoryResponse = {
 function BackfillChart({ metric = "income" }: { metric?: HistoryMetric }) {
   const [phase, setPhase] = useState(0);
   const [state, setState] = useState("");
+  const [selectedMetric, setSelectedMetric] = useState(metric);
   const model = useHistoryChartModel({
     accountBookId: "story",
     selectedMode: "month",
-    selectedMetric: metric,
+    selectedMetric,
     history: {
       ...history,
       points: phase === 0 ? points.slice(-24) : points,
@@ -78,6 +79,10 @@ function BackfillChart({ metric = "income" }: { metric?: HistoryMetric }) {
   return (
     <>
       <Group>
+        <Button onClick={() => setSelectedMetric("income")}>Show Income</Button>
+        <Button onClick={() => setSelectedMetric("netWorth")}>
+          Show Net Worth
+        </Button>
         <Button onClick={() => setPhase(1)}>Prepend Older Points</Button>
         <Button onClick={() => setPhase(2)}>Complete History</Button>
         <Button
@@ -158,4 +163,49 @@ export const PreservesViewportAndLegend: Story = {
 export const PreservesBalanceViewport: Story = {
   args: { metric: "netWorth" },
   play: async ({ canvasElement }) => checkBackfillState(canvasElement, false),
+};
+
+export const PreservesAllRangeAcrossMetrics: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const capture = canvas.getByRole("button", { name: "Read Chart State" });
+    const state = canvas.getByRole("textbox", { name: "Chart State" });
+    const all = canvas.getByRole("button", { name: /^All$/ });
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Complete History" }),
+    );
+    await waitFor(() => expect(all).toHaveAttribute("aria-disabled", "false"));
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: /^1Y$/ })).toHaveClass(
+        /ag-charts-toolbar__button--active/,
+      ),
+    );
+    await userEvent.click(all);
+    await waitFor(async () => {
+      await userEvent.click(capture);
+      expect(
+        JSON.parse((state as HTMLInputElement).value).rangeX.start.value,
+      ).toBe("2024-01-01T00:00:00.000Z");
+    });
+    const start = JSON.parse((state as HTMLInputElement).value).rangeX.start
+      .value;
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show Net Worth" }),
+    );
+    await waitFor(async () => {
+      await userEvent.click(capture);
+      expect(
+        Date.parse(
+          JSON.parse((state as HTMLInputElement).value).rangeX.start.value,
+        ),
+      ).toBeLessThanOrEqual(Date.parse(start));
+    });
+    await userEvent.click(canvas.getByRole("button", { name: "Show Income" }));
+    await waitFor(async () => {
+      await userEvent.click(capture);
+      expect(
+        JSON.parse((state as HTMLInputElement).value).rangeX.start.value,
+      ).toBe(start);
+    });
+  },
 };

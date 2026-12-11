@@ -511,7 +511,10 @@ controllers.
   automatically with a muted “Loading earlier history…” status. Selection
   controls are usable once recent data is ready; range buttons stay disabled and
   the navigator stays hidden until all history arrives. Chart state preserves
-  the visible dates and legend choices while older points are prepended.
+  the visible dates and legend choices while older points are prepended. The
+  default viewport is initialized once per chart/granularity; subsequent redraws
+  and metric changes retain the selected range. **All** explicitly selects the
+  full data domain rather than restoring the chart's initial zoom.
 - Aggregate metric changes reuse the active dataset. Concrete scope,
   granularity, locale, retry, and invalidation changes start fresh loads.
   Inactive saved scopes are retained until the complete option set is available;
