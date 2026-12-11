@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { AgChartInstance, AgChartOptions } from "ag-charts-community";
-import type { HistoryPeriodMode } from "./-page-types";
-import type { HistoryChartDatum } from "./-chart-data";
+import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import { getHistoryDefaultRange, type HistoryChartDatum } from "./-chart-data";
 import { getDefaultRangeButtonLabel } from "./-range-controls";
 
 function findHistoryRangeButtons(container: HTMLElement): HTMLElement[] {
@@ -33,67 +33,105 @@ function clickRangeButtonByLabel(args: {
   return true;
 }
 
-export function useDefaultHistoryChartRange({
-  selectedMode,
-  chartData,
-  isHistoryComplete = true,
-}: {
+type DefaultRangeArgs = {
   selectedMode: HistoryPeriodMode;
+  selectedMetric: HistoryMetric;
   chartData: HistoryChartDatum[];
   isHistoryComplete?: boolean;
-}) {
-  const chartRef = useRef<AgChartInstance<AgChartOptions> | null>(null);
-  const appliedDefaultRangeModeRef = useRef<HistoryPeriodMode | null>(null);
-  const defaultRangeButtonLabel = useMemo(
-    () => getDefaultRangeButtonLabel(selectedMode),
-    [selectedMode],
-  );
-  useEffect(() => {
-    if (chartData.length === 0 || !isHistoryComplete) {
-      return;
-    }
+};
+type RangeApplication = {
+  chart: AgChartInstance<AgChartOptions>;
+  mode: HistoryPeriodMode;
+  initialized: boolean;
+  buttonApplied: boolean;
+};
 
-    if (appliedDefaultRangeModeRef.current === selectedMode) {
-      return;
-    }
+async function applyDefaultRange(
+  application: RangeApplication,
+  args: DefaultRangeArgs,
+  isCancelled: () => boolean,
+): Promise<boolean> {
+  const { chart } = application;
+  if (!application.initialized) {
+    // Options are reapplied after zoom events. Initialize through the state
+    // API once so later redraws cannot overwrite the user's range.
+    application.initialized = true;
+    await chart.setState({
+      ...chart.getState(),
+      zoom: {
+        rangeX: getHistoryDefaultRange({
+          chartData: args.chartData,
+          selectedMetric: args.selectedMetric,
+          periodMode: args.selectedMode,
+        }),
+      },
+    });
+    if (isCancelled()) return true;
+  }
+  if (args.isHistoryComplete === false || application.buttonApplied)
+    return true;
+  const container = chart.getOptions().container;
+  if (!(container instanceof HTMLElement)) return false;
+  application.buttonApplied = clickRangeButtonByLabel({
+    container,
+    label: getDefaultRangeButtonLabel(args.selectedMode),
+  });
+  return application.buttonApplied;
+}
+
+export function useDefaultHistoryChartRange({
+  selectedMode,
+  selectedMetric,
+  chartData,
+  isHistoryComplete = true,
+}: DefaultRangeArgs) {
+  const chartRef = useRef<AgChartInstance<AgChartOptions> | null>(null);
+  const applicationRef = useRef<RangeApplication | null>(null);
+  useEffect(() => {
+    if (chartData.length === 0) return;
 
     let animationFrameId = 0;
-    const clickDefaultRangeButton = (attemptsLeft: number) => {
-      const chartElement = chartRef.current?.getOptions().container;
-      if (!(chartElement instanceof HTMLElement)) {
-        if (attemptsLeft > 0) {
-          animationFrameId = window.requestAnimationFrame(() =>
-            clickDefaultRangeButton(attemptsLeft - 1),
-          );
-        }
-        return;
+    let cancelled = false;
+    const applyRange = async (attemptsLeft: number) => {
+      const chart = chartRef.current;
+      if (chart) {
+        await chart.waitForUpdate();
+        if (cancelled) return;
+        if (
+          applicationRef.current?.chart !== chart ||
+          applicationRef.current.mode !== selectedMode
+        )
+          applicationRef.current = {
+            chart,
+            mode: selectedMode,
+            initialized: false,
+            buttonApplied: false,
+          };
+        if (
+          await applyDefaultRange(
+            applicationRef.current,
+            { chartData, selectedMetric, selectedMode, isHistoryComplete },
+            () => cancelled,
+          )
+        )
+          return;
       }
-
-      if (
-        clickRangeButtonByLabel({
-          container: chartElement,
-          label: defaultRangeButtonLabel,
-        })
-      ) {
-        appliedDefaultRangeModeRef.current = selectedMode;
-        return;
-      }
-
-      if (attemptsLeft > 0) {
+      if (!cancelled && attemptsLeft > 0)
         animationFrameId = window.requestAnimationFrame(() =>
-          clickDefaultRangeButton(attemptsLeft - 1),
+          run(attemptsLeft - 1),
         );
-      }
     };
-
-    // Wait one frame so AG Charts can mount range-controls toolbar elements.
-    animationFrameId = window.requestAnimationFrame(() =>
-      clickDefaultRangeButton(4),
-    );
+    const run = (attemptsLeft: number) =>
+      void applyRange(attemptsLeft).catch((error: unknown) => {
+        if (!cancelled)
+          console.error("Failed to initialize History chart range.", error);
+      });
+    animationFrameId = window.requestAnimationFrame(() => run(4));
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [defaultRangeButtonLabel, chartData, selectedMode, isHistoryComplete]);
+  }, [chartData, selectedMode, selectedMetric, isHistoryComplete]);
 
   return chartRef;
 }

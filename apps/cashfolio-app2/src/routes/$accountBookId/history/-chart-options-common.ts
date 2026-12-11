@@ -1,10 +1,6 @@
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import type { HistoryChartOptionsArgs } from "./-chart-options-types";
-import {
-  getHistoryDefaultRange,
-  isAreaHistoryMetric,
-  type HistoryChartDatum,
-} from "./-chart-data";
+import { isAreaHistoryMetric, type HistoryChartDatum } from "./-chart-data";
 import { getHistoryMetricLabel } from "./-page-types";
 import { getAxisDomainForMetric } from "./-chart-options-axis-domain";
 import {
@@ -94,7 +90,6 @@ export function createHistoryCommonOptions(
 
   return {
     data: args.chartData,
-    initialState: { zoom: { rangeX: getHistoryDefaultRange(args) } },
     zoom: {
       enabled: true,
       enableAxisDragging: false,

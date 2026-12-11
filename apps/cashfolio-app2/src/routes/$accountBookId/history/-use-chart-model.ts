@@ -194,6 +194,7 @@ export function useHistoryChartModel({
 
   const chartRef = useDefaultHistoryChartRange({
     selectedMode,
+    selectedMetric,
     chartData: rebasedChartData,
     isHistoryComplete,
   });
