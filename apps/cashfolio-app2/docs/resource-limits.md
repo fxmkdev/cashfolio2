@@ -98,9 +98,11 @@ retried automatically.
 
 ## History loading
 
-History loads the complete dataset through sequential client-side batches,
-starting with 12 months or 5 years. It publishes the chart only after reaching
-the book's beginning with its opening balance and a consistent revision. The
+History loads the dataset through sequential client-side batches, starting with
+12 months or 5 years. It publishes the recent chart after accumulating 24
+monthly or 10 yearly points, or reaching the book's beginning for shorter books.
+This window covers the default visible range and rolling-average lookback. Older
+batches continue loading in the background with a consistent revision. The
 internal API retains its exclusive `before` cursor and integer `pageSize`
 maximums of 120 months or 100 years. Opening balances are calculated only in the
 earliest batch; earlier responses have `openingBalancePoint: null`. No
@@ -114,23 +116,29 @@ Network, unknown, and revision errors also stop immediately. There is no quota
 waiting, backoff, checkpoint persistence, or automatic revision restart.
 
 **Retry History** starts the entire load again with the default batch size.
-Incomplete batches are discarded on failure. Scope options are merged before
-normalization; a changed calculation scope is reloaded before publication.
-Changing book/mode/scope/locale, invalidating the router, or leaving History
-cancels the old load, and obsolete results cannot update the chart.
+Failed batches are discarded; an already published recent chart remains visible
+if backfill fails. Scope options are merged chronologically. Saved inactive
+scopes remain unchanged until the complete option set is available, and an
+undiscovered active scope delays publication until it is found or the full
+history determines a fallback. Changing book/mode/concrete scope/locale,
+invalidating the router, or leaving History cancels the old load, and obsolete
+results cannot update the chart. Aggregate metric changes reuse the active load.
 
-The shared global top progress bar covers loading, adaptive retries, and scope
-normalization; there is no History-specific spinner or status text. An existing
-complete chart remains visible with its previous scope and disabled selection
-controls during active refreshes. Errors stop the bar and re-enable the mode and
-View selectors while retaining the previous chart and its labels. **Retry
+The shared global top progress bar covers initial and foreground loading,
+adaptive retries, and scope normalization. Once the recent chart is ready,
+selection controls become usable and a muted “Loading earlier history…” status
+indicates background work. Range buttons remain disabled and the navigator
+hidden until history is complete, including after background errors. Chart state
+preserves the visible dates and legend choices while older points are prepended.
+An existing chart remains visible with its previous scope and disabled selection
+controls during foreground refreshes. Errors stop the bar and re-enable the mode
+and View selectors while retaining the previous chart and its labels. **Retry
 History** retries the failed selection from the beginning. When that selection
 differs from the last successful one, **Restore Previous View** restores its
 mode, metric, and scopes through normal navigation and a fresh load. It does not
 reuse partial batches or bypass revision checks. Same-selection failures do not
-show a redundant restore action. The original All/range buttons, navigator,
-scopes, rolling averages, cumulative calculations, opening balance, and
-drill-downs are preserved.
+show a redundant restore action. Rolling averages, cumulative calculations,
+opening balances, and drill-downs retain their existing financial semantics.
 
 ## Deployment and tuning
 
