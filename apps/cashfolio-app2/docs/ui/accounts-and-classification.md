@@ -226,12 +226,16 @@ sign; debt amounts are positive magnitudes in those reports.
 
 ## Account Return Percentages
 
-Accounts shows one **Return (Annualized)** or **Return (Cumulative)** numeric
-column. A **Return Basis** selector beside **Group By** selects **Annualized**
-(the default) or **Cumulative**; ledger cards use the same selector under
-**Return Since Start**, identifying the selected basis. Controls wrap on narrow
-screens and are hidden in Organize mode or views without return columns. The
-per-book session preference remains shared between Accounts and ledgers.
+When `ACCOUNTS_LIST_RETURN_ENABLED=true`, Accounts shows one **Return
+(Annualized)** or **Return (Cumulative)** numeric column. A **Return Basis**
+selector beside **Group By** selects **Annualized** (the default) or
+**Cumulative**. When `ACCOUNT_DETAIL_RETURN_ENABLED=true`, ledger cards use the
+same selector under **Return Since Start**, identifying the selected basis. Both
+flags default to disabled; see
+[deployment defaults and configuration](../deployment.md#return-feature-toggles).
+Controls wrap on narrow screens and are hidden in Organize mode or views without
+return columns. The per-book session preference remains shared between Accounts
+and ledgers.
 
 Return uses the money-weighted method, accounting for the amounts and dates
 invested or withdrawn. Tooltips explain the method without requiring acronym

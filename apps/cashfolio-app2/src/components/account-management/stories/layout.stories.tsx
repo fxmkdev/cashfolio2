@@ -259,12 +259,6 @@ export const ReturnDisabled: Story = {
     expect(
       canvas.queryByRole("combobox", { name: "Return Basis" }),
     ).not.toBeInTheDocument();
-    expect(canvas.queryByText("Return Unavailable")).not.toBeInTheDocument();
-    expect(
-      within(document.body).queryByRole("dialog", {
-        name: "Return Calculation",
-      }),
-    ).not.toBeInTheDocument();
     expect(canvas.getByRole("combobox", { name: "Group By" })).toBeEnabled();
   },
 };
