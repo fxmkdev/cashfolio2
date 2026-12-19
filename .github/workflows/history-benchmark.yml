@@ -3,13 +3,14 @@ on:
   pull_request:
     paths:
       - ".github/workflows/history-benchmark.yml"
+      - "libs/book-cache-contracts/src/**"
       - "apps/cashfolio-app2/e2e/history-benchmark/**"
+      - "apps/cashfolio-app2/package.json"
       - "apps/cashfolio-app2/playwright*.config.ts"
       - "apps/cashfolio-app2/src/routes/$accountBookId/history/**"
-      - "apps/cashfolio-app2/src/server/period/history/**"
-      - "apps/cashfolio-app2/src/server/period/cache/**"
-      - "apps/cashfolio-app2/src/server/period/period-conversion.server.ts"
+      - "apps/cashfolio-app2/src/server/period/**"
       - "apps/cashfolio-app2/src/server/period-history.ts"
+      - "apps/cashfolio-app2/src/server/valuation.server.ts"
       - "apps/cashfolio-app2/src/server/valuation/**"
       - "apps/cashfolio-app2/src/redis.server.ts"
       - "apps/cashfolio-app2/src/shared/accounts/book-cache-keys.ts"

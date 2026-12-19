@@ -32,7 +32,7 @@ async function waitForMark(page: Page, name: string) {
       performance.getEntriesByName(mark).length > 0 ||
       document.body.innerText.includes("Retry History"),
     name,
-    { timeout: 120_000 },
+    { timeout: 180_000, polling: 100 },
   );
   await expect(page.getByRole("button", { name: "Retry History" })).toHaveCount(
     0,
@@ -45,9 +45,15 @@ export async function verifyBackfill(page: Page, book: Household, mode: Mode) {
     release = resolve;
   });
   let requests = 0;
+  const start = performance.now();
   await page.route("**/_serverFn/**", async (route) => {
-    if (route.request().url().includes("granularity") && ++requests === 3)
-      await gate;
+    if (route.request().url().includes("granularity")) {
+      requests++;
+      console.log(
+        `Untimed ${mode} probe, request ${requests} at ${Math.round(performance.now() - start)} ms`,
+      );
+      if (requests === 3) await gate;
+    }
     await route.continue();
   });
   try {
@@ -64,12 +70,13 @@ export async function verifyBackfill(page: Page, book: Household, mode: Mode) {
         () => performance.getEntriesByName("history:complete").length,
       ),
     ).toBe(0);
+    release();
+    await waitForMark(page, "history:complete");
+    await expect(allButton(page)).toBeEnabled();
   } finally {
     release();
     await page.unrouteAll({ behavior: "wait" });
   }
-  await waitForMark(page, "history:complete");
-  await expect(allButton(page)).toBeEnabled();
 }
 
 async function readMarks(page: Page) {

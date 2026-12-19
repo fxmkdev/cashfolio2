@@ -45,27 +45,29 @@ test("History cold, warm and post-edit loads", async ({
   await seedPrices();
   const usage = await prisma.valuationProviderRequest.count();
   const probe = await seedHousehold(e2eExternalId, 12);
+  const fixtures = [];
+  for (let repeat = 1; repeat <= 3; repeat++) {
+    for (const years of [3, 12])
+      fixtures.push({
+        repeat,
+        book: await seedHousehold(e2eExternalId, years),
+      });
+  }
+  // Use the same table sizes and current planner statistics from the first
+  // visit onward, independent of when autovacuum notices the bulk insert.
+  await prisma.$executeRaw`ANALYZE "Account", "Booking", "Transaction"`;
+
   for (const mode of modes)
     await test.step(`Verify ${mode} backfill with a delayed third request`, () =>
       verifyBackfill(page, probe, mode));
 
   const results = [];
-  for (let repeat = 1; repeat <= 3; repeat++) {
-    for (const years of [3, 12]) {
-      const book = await seedHousehold(e2eExternalId, years);
-      const samples =
-        await test.step(`${years} years, repetition ${repeat}`, () =>
-          runSequence(page, book));
-      const { accounts, transactions, bookings } = book;
-      results.push({
-        repeat,
-        years,
-        accounts,
-        transactions,
-        bookings,
-        samples,
-      });
-    }
+  for (const { repeat, book } of fixtures) {
+    const { years, accounts, transactions, bookings } = book;
+    const samples =
+      await test.step(`${years} years, repetition ${repeat}`, () =>
+        runSequence(page, book));
+    results.push({ repeat, years, accounts, transactions, bookings, samples });
   }
   const providerRequests =
     (await prisma.valuationProviderRequest.count()) - usage;

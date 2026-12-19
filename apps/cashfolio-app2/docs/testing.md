@@ -216,12 +216,15 @@ and then `pnpm --filter cashfolio-app2 benchmark:history`. Discard both services
 afterward. The benchmark does not flush Redis or truncate a shared test
 database.
 
-The fixture includes daily cash transactions, FX, equities and crypto. It seeds
-synthetic daily quotes through the full twelve calendar years, including opening
-balances, without the production ten-year retention cutoff. The E2E server
-blocks provider HTTP calls before dispatch. Cold means empty History and period
-caches with prices available. A warm visit immediately reopens the same view. An
-edit increases a balanced expense by CHF 1 and advances the book revision.
+The benchmark inserts all households and runs PostgreSQL `ANALYZE` before
+navigation so all repetitions use the same table sizes and up-to-date planner
+statistics. The fixture includes daily cash transactions, FX, equities and
+crypto. It seeds synthetic daily quotes through the full twelve calendar years,
+including opening balances, without the production ten-year retention cutoff.
+The E2E server blocks provider HTTP calls before dispatch. Cold means empty
+History and period caches with prices available. A warm visit immediately
+reopens the same view. An edit increases a balanced expense by CHF 1 and
+advances the book revision.
 
 An untimed check holds back the third request in both modes. Timed visits run
 without interception. Browser marks measure navigation to the first painted
