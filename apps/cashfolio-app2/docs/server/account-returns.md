@@ -21,6 +21,10 @@ requesting Return until reloaded. See
 [deployment](../deployment.md#return-feature-toggles) for configuration and
 rollout.
 
+The Playwright server explicitly enables both features so existing Return
+lifecycle tests continue exercising list and detail calculations. Unit tests and
+Storybook disabled-state stories cover feature availability independently.
+
 ## Account returns
 
 `getAccountReturnSummaries` accepts an account-book ID, `accountState`
