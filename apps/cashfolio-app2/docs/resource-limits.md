@@ -101,12 +101,14 @@ retried automatically.
 History loads the dataset through sequential client-side batches, starting with
 12 months or 5 years. It publishes the recent chart after accumulating 24
 monthly or 10 yearly points, or reaching the book's beginning for shorter books.
-This window covers the default visible range and rolling-average lookback. Older
-batches continue loading in the background with a consistent revision. The
-internal API retains its exclusive `before` cursor and integer `pageSize`
-maximums of 120 months or 100 years. Opening balances are calculated only in the
-earliest batch; earlier responses have `openingBalancePoint: null`. No
-business-date cutoff or public pagination setting is introduced.
+This window covers the default visible range and rolling-average lookback. If
+adaptive shrinking would overshoot that window, only the request that fills it
+is clipped. Backfill resumes at the last size that fit the budget. Older batches
+continue loading in the background with a consistent revision. The internal API
+retains its exclusive `before` cursor and integer `pageSize` maximums of 120
+months or 100 years. Opening balances are calculated only in the earliest batch;
+earlier responses have `openingBalancePoint: null`. No business-date cutoff or
+public pagination setting is introduced.
 
 A request-level provider-attempt or read-deadline failure halves the batch size,
 rounded down to at least one, and retries the same cursor in a fresh request.

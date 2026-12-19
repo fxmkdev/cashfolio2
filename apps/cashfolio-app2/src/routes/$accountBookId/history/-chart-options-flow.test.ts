@@ -30,6 +30,48 @@ function getChartSeries(options: {
     : [];
 }
 
+const chartDefaults = {
+  amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+    notation: "compact",
+  }),
+  currencyFormatter: new Intl.NumberFormat("en-CH", {
+    style: "currency",
+    currency: "CHF",
+  }),
+  colors: mockColors,
+  theme: mockTheme,
+  isDarkMode: false,
+};
+
+const yearlyIncome = {
+  chartData: addRollingAverageMetricToChartData({
+    chartData: mapHistoryPointsToChartData([
+      createHistoryPoint({
+        periodValue: "2024",
+        periodLabel: "2024",
+        totalReturn: 1,
+        savings: 1,
+        income: 1,
+        expenses: 0,
+        gainsLosses: 0,
+      }),
+      createHistoryPoint({
+        periodValue: "2025",
+        periodLabel: "2025",
+        totalReturn: 2,
+        savings: 2,
+        income: 2,
+        expenses: 0,
+        gainsLosses: 0,
+      }),
+    ]),
+    selectedMetric: "income",
+    periodMode: "year",
+  }),
+  periodMode: "year",
+  selectedMetric: "income",
+} as const;
+
 describe("createHistoryChartOptions (flow metrics)", () => {
   test("uses bar + cumulative line for non-cumulative metrics", () => {
     const chartData = rebaseHistoryChartDataCumulativeToVisibleRange({
@@ -56,16 +98,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       chartData,
       periodMode: "month",
       selectedMetric: "savings",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.legend).toEqual({ enabled: true });
@@ -139,16 +172,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       chartData,
       periodMode: "month",
       selectedMetric: "cashFlow",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.axes?.x).toMatchObject({ type: "unit-time" });
@@ -200,16 +224,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       selectedMetric: "expenses",
       selectedMetricSeriesLabel: "Groceries",
       showCumulativeSeries: true,
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     const series = getChartSeries(options);
@@ -250,42 +265,8 @@ describe("createHistoryChartOptions (flow metrics)", () => {
 
   test("uses yearly range buttons in year mode", () => {
     const options = createHistoryChartOptions({
-      chartData: addRollingAverageMetricToChartData({
-        chartData: mapHistoryPointsToChartData([
-          createHistoryPoint({
-            periodValue: "2024",
-            periodLabel: "2024",
-            totalReturn: 1,
-            savings: 1,
-            income: 1,
-            expenses: 0,
-            gainsLosses: 0,
-          }),
-          createHistoryPoint({
-            periodValue: "2025",
-            periodLabel: "2025",
-            totalReturn: 2,
-            savings: 2,
-            income: 2,
-            expenses: 0,
-            gainsLosses: 0,
-          }),
-        ]),
-        selectedMetric: "income",
-        periodMode: "year",
-      }),
-      periodMode: "year",
-      selectedMetric: "income",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...yearlyIncome,
+      ...chartDefaults,
     });
 
     expect(options.ranges).toMatchObject({
@@ -308,43 +289,9 @@ describe("createHistoryChartOptions (flow metrics)", () => {
 
   test("uses selected scope label for scoped yearly rolling average series", () => {
     const options = createHistoryChartOptions({
-      chartData: addRollingAverageMetricToChartData({
-        chartData: mapHistoryPointsToChartData([
-          createHistoryPoint({
-            periodValue: "2024",
-            periodLabel: "2024",
-            totalReturn: 1,
-            savings: 1,
-            income: 1,
-            expenses: 0,
-            gainsLosses: 0,
-          }),
-          createHistoryPoint({
-            periodValue: "2025",
-            periodLabel: "2025",
-            totalReturn: 2,
-            savings: 2,
-            income: 2,
-            expenses: 0,
-            gainsLosses: 0,
-          }),
-        ]),
-        selectedMetric: "income",
-        periodMode: "year",
-      }),
-      periodMode: "year",
-      selectedMetric: "income",
+      ...yearlyIncome,
       selectedMetricSeriesLabel: "Salary",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.series).toEqual(
@@ -379,16 +326,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       periodMode: "month",
       selectedMetric: "savings",
       showCumulativeSeries: true,
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.series).toEqual(
@@ -427,16 +365,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       ],
       periodMode: "month",
       selectedMetric: "savings",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.axes?.y).toMatchObject({ min: 0 });
@@ -448,16 +377,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       chartData: [],
       periodMode: "month",
       selectedMetric: "income",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
+      ...chartDefaults,
     });
 
     expect(options.axes?.x).toMatchObject({

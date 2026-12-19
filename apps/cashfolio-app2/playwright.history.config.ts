@@ -5,6 +5,11 @@ import base from "./playwright.config";
 const server = base.webServer;
 if (!server || Array.isArray(server))
   throw new Error("Expected one E2E server.");
+if (
+  !server.url ||
+  !["localhost", "127.0.0.1"].includes(new URL(server.url).hostname)
+)
+  throw new Error("History benchmark requires a local BASE_URL.");
 const redis = new URL(process.env.REDIS_URL ?? "redis://invalid");
 if (
   redis.protocol !== "redis:" ||

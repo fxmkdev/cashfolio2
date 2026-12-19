@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Temporal } from "@/shared/temporal";
+import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { historyBatch, historyRequest } from "./-history-loading.test-support";
 import {
   loadCompleteHistory,
@@ -26,6 +27,34 @@ const months = (count: number) =>
   );
 
 describe("progressive History loading", () => {
+  it("publishes exactly ten years after the second batch shrinks, then resumes two at a time", async () => {
+    const years = Array.from({ length: 14 }, (_, i) => String(2013 + i));
+    const sizes: number[] = [];
+    const snapshots: HistoryLoadSnapshot[] = [];
+    const fetch = async ({ before, pageSize }: HistoryBatchRequest) => {
+      sizes.push(pageSize);
+      if (sizes.length === 2)
+        throw new ResourceLimitError("budget", 503, 1, "read_deadline");
+      const end = before ? years.indexOf(before) : years.length;
+      const start = Math.max(0, end - pageSize);
+      return historyBatch(
+        years.slice(start, end),
+        start ? years[start] : undefined,
+      );
+    };
+    const history = await loadCompleteHistory(
+      { ...historyRequest, mode: "year" },
+      fetch,
+      new AbortController().signal,
+      (snapshot) => snapshots.push(snapshot),
+    );
+    expect(snapshots.map((snapshot) => snapshot.history.points.length)).toEqual(
+      [10, 12, 14],
+    );
+    expect(sizes).toEqual([5, 5, 2, 2, 1, 2, 2]);
+    expect(history.points.map((point) => point.periodValue)).toEqual(years);
+  });
+
   it.each([36, 120])(
     "publishes after two batches regardless of the book's %i months",
     async (count) => {

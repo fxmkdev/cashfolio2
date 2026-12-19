@@ -79,6 +79,24 @@ async function applyDefaultRange(
   return application.buttonApplied;
 }
 
+async function markBenchmarkRender(
+  chart: RangeApplication["chart"],
+  complete: boolean,
+) {
+  // Include the default zoom, toolbar update and a browser paint.
+  await chart.waitForUpdate();
+  window.requestAnimationFrame(() =>
+    window.requestAnimationFrame(() => {
+      if (!performance.getEntriesByName("history:chart").length)
+        performance.mark("history:chart", {
+          detail: chart.getState().zoom?.rangeX,
+        });
+      if (complete && !performance.getEntriesByName("history:complete").length)
+        performance.mark("history:complete");
+    }),
+  );
+}
+
 export function useDefaultHistoryChartRange({
   selectedMode,
   selectedMetric,
@@ -117,21 +135,8 @@ export function useDefaultHistoryChartRange({
             import.meta.env.MODE === "e2e" &&
             import.meta.env.VITE_HISTORY_BENCHMARK === "1" &&
             !cancelled
-          ) {
-            // Include the default zoom, toolbar update and a browser paint.
-            await chart.waitForUpdate();
-            window.requestAnimationFrame(() =>
-              window.requestAnimationFrame(() => {
-                if (!performance.getEntriesByName("history:chart").length)
-                  performance.mark("history:chart");
-                if (
-                  isHistoryComplete &&
-                  !performance.getEntriesByName("history:complete").length
-                )
-                  performance.mark("history:complete");
-              }),
-            );
-          }
+          )
+            await markBenchmarkRender(chart, isHistoryComplete);
           return;
         }
       }

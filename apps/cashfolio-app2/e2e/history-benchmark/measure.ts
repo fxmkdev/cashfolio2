@@ -5,7 +5,8 @@ import type {
 } from "../../src/server/period-history";
 import type { HistoryMetricsBatchStats } from "../../src/server/period/cache/period-history-metrics-cache.server";
 import { expect, type Page } from "../support/fixtures";
-import type { Household } from "./household";
+import { toUtcPlainDate } from "../../src/shared/temporal-adapters";
+import { today, type Household } from "./household";
 
 export type Mode = PeriodHistoryGranularity;
 export type Scenario = "cold" | "warm" | "post-edit";
@@ -39,6 +40,20 @@ async function waitForMark(page: Page, name: string) {
   );
 }
 
+async function verifyDefaultRange(page: Page, mode: Mode) {
+  const range = await page.evaluate(() => {
+    const [mark] = performance.getEntriesByName("history:chart");
+    const { start, end } = (mark as PerformanceMark).detail;
+    return [start.value, end.value].map((value) =>
+      new Date(value).toISOString().slice(0, 10),
+    );
+  });
+  const date = toUtcPlainDate(today);
+  const end = date.with({ month: mode === "year" ? 1 : date.month, day: 1 });
+  const start = end.subtract({ years: mode === "year" ? 5 : 1 });
+  expect(range).toEqual([start.toString(), end.toString()]);
+}
+
 export async function verifyBackfill(page: Page, book: Household, mode: Mode) {
   let release!: () => void;
   const gate = new Promise<void>((resolve) => {
@@ -65,6 +80,7 @@ export async function verifyBackfill(page: Page, book: Household, mode: Mode) {
     ).toBeVisible();
     await expect(page.getByText("Loading earlier history…")).toBeVisible();
     await expect(allButton(page)).toBeDisabled();
+    await verifyDefaultRange(page, mode);
     expect(
       await page.evaluate(
         () => performance.getEntriesByName("history:complete").length,
@@ -121,6 +137,7 @@ function readBatches(responses: Response[], total: number, scenario: Scenario) {
     const header = response.headers()["x-history-benchmark"];
     expect(header, "Missing History cache statistics").toBeTruthy();
     const batch: Batch = JSON.parse(header);
+    expect(batch.cacheReadMs).toBeGreaterThanOrEqual(0);
     expect(batch.points).toBeGreaterThan(0);
     expect(batch.uncacheablePoints).toBe(0);
     expect(batch.hits).toBe(scenario === "warm" ? batch.points : 0);

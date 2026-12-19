@@ -1,6 +1,16 @@
+import { vi } from "vitest";
 import type { PeriodHistoryBatchResponse } from "@/server/period-history";
-import type { HistoryLoadRequest } from "./-history-loading";
+import type {
+  HistoryBatchRequest,
+  HistoryLoadRequest,
+} from "./-history-loading";
 import { Temporal } from "@/shared/temporal";
+
+export const fetcher = () =>
+  vi.fn<
+    (request: HistoryBatchRequest) => Promise<PeriodHistoryBatchResponse>
+  >();
+export const signal = () => new AbortController().signal;
 
 export const historyRequest: HistoryLoadRequest = {
   accountBookId: "book",

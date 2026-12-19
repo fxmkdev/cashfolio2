@@ -226,7 +226,8 @@ History and period caches with prices available. A warm visit immediately
 reopens the same view. An edit increases a balanced expense by CHF 1 and
 advances the book revision.
 
-An untimed check holds back the third request in both modes. Timed visits run
+An untimed check holds back the third request in both modes and verifies the
+rendered chart's start and end dates against the default range. Timed visits run
 without interception. Browser marks measure navigation to the first painted
 chart with its default range and to the rendered full chart with navigation
 available. The first published data window is measured separately, since quick

@@ -36,6 +36,8 @@ type FetchBatch = (
   request: HistoryBatchRequest,
 ) => Promise<PeriodHistoryBatchResponse>;
 
+const recentWindow = { month: 24, year: 10 } as const;
+
 export type HistoryDisplayData = Omit<
   PeriodHistoryResponse,
   "openingBalancePoint"
@@ -163,7 +165,7 @@ function publishRecentHistory(
   if (
     !onProgress ||
     !batch.nextBefore ||
-    batch.points.length < (request.mode === "month" ? 24 : 10)
+    batch.points.length < recentWindow[request.mode]
   )
     return;
   const metric = request.scopedMetric;
@@ -196,11 +198,16 @@ export async function loadCompleteHistory(
     do {
       signal.throwIfAborted();
       const before = accumulated?.nextBefore;
+      const remaining =
+        recentWindow[request.mode] - (accumulated?.points.length ?? 0);
+      const requestedSize =
+        onProgress && remaining > 0 ? Math.min(pageSize, remaining) : pageSize;
       const result = await fetchBoundedBatch(
-        { ...currentRequest, before, pageSize, signal },
+        { ...currentRequest, before, pageSize: requestedSize, signal },
         fetchBatch,
       );
-      pageSize = result.pageSize;
+      // Only a budget rejection should shrink subsequent backfill batches.
+      if (result.pageSize < requestedSize) pageSize = result.pageSize;
       validateBatch(accumulated, result.batch, before);
       accumulated = mergeBatch(accumulated, result.batch);
       publishRecentHistory(accumulated, currentRequest, onProgress);
