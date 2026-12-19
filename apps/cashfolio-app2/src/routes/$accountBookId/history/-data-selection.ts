@@ -9,6 +9,7 @@ import type {
   HistoryLoadRequest,
   HistoryDisplayData,
 } from "./-history-loading";
+import { normalizeGainLossScope } from "@/shared/reporting/history-scope";
 import { clampHistoryScopeSelection } from "@/shared/reporting/history-scope-options";
 
 /** Aggregate views all use the same dataset; inactive saved scopes are UI state. */
@@ -52,12 +53,18 @@ export function selectHistoryDisplayScopes(
   ) as (keyof typeof scopeSelection)[]) {
     if (metric === active) continue;
     const requested = getHistoryScopeForMetric({ search, metric });
-    scopeSelection[metric] = complete
-      ? clampHistoryScopeSelection({
-          requested,
-          options: history.scopeOptions[metric],
-        })
-      : requested;
+    if (!complete) {
+      scopeSelection[metric] = requested;
+      continue;
+    }
+    const options = history.scopeOptions[metric];
+    scopeSelection[metric] = clampHistoryScopeSelection({
+      requested:
+        metric === "gainsLosses"
+          ? normalizeGainLossScope(requested, options)
+          : requested,
+      options,
+    });
   }
   return { ...history, scopeSelection };
 }

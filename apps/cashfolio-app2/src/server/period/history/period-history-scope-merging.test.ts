@@ -12,6 +12,45 @@ describe("getPeriodHistory", () => {
   beforeEach(resetHistory);
   afterEach(cleanupHistory);
 
+  test("keeps both valid account aliases even when the last period only has holding gains", async () => {
+    const account = {
+      value: "gain-loss-account:cash",
+      kind: "gainLoss",
+      label: "Cash",
+      legacyValues: ["explicit-account:cash", "unit-account:fx:USD:cash"],
+    };
+    const context = loadPeriodHistoryPointContext.getMockImplementation()!;
+    loadPeriodHistoryPointContext.mockImplementation(async (args) => ({
+      ...(await context(args)),
+      gainLossAccountScopes: [
+        account,
+        { ...account, value: "gain-loss-account:unused" },
+      ],
+    }));
+    const loadPoint = loadPeriodHistoryPoint.getMockImplementation()!;
+    loadPeriodHistoryPoint.mockImplementation(async (args) => {
+      const point = await loadPoint(args);
+      const legacy =
+        args.period === "2026-01"
+          ? account.legacyValues[0]
+          : account.legacyValues[1];
+      return {
+        ...point,
+        scopeOptions: {
+          ...point.scopeOptions,
+          gainsLosses: [{ ...account, legacyValues: [legacy] }],
+        },
+      };
+    });
+    const result = await getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "month" },
+    });
+    expect(result.scopeOptions.gainsLosses).toEqual([
+      expect.objectContaining({ value: "total" }),
+      account,
+    ]);
+  });
+
   test("retains zero-only scopes and empty groups from the request hierarchy", async () => {
     const original = loadPeriodHistoryPointContext.getMockImplementation()!;
     loadPeriodHistoryPointContext.mockImplementation(async (args) => ({

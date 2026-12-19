@@ -479,9 +479,11 @@ controllers.
     them under By Account Structure and By Asset Class navigation-only headings;
     headings are never URL scopes. Selecting Gain/Loss itself shows the total.
     Legacy `explicit-account:` and `unit-account:` leaves translate to a
-    combined account scope when their complete identity is known. Old
-    valuation-type/unit scopes and unknown selections fall back to Total. The
-    loader normalizes scope before calculating scoped metrics and choosing
+    combined account scope when their complete identity is known. If another
+    metric is active, History preserves the saved link through backfill and
+    replaces it with the canonical account scope once all options are available.
+    Old valuation-type/unit scopes and unknown selections fall back to Total.
+    The loader normalizes scope before calculating scoped metrics and choosing
     derived cache keys; the route writes the valid selection back to the URL.
     Obsolete report drill paths are clamped, and G/L expanded-group storage uses
     a new version.
