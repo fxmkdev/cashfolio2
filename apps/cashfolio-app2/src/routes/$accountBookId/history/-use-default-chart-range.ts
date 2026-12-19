@@ -4,33 +4,28 @@ import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
 import { getHistoryDefaultRange, type HistoryChartDatum } from "./-chart-data";
 import { getDefaultRangeButtonLabel } from "./-range-controls";
 
-function findHistoryRangeButtons(container: HTMLElement): HTMLElement[] {
-  return Array.from(
+function getDefaultRangeButton(
+  container: HTMLElement,
+  mode: HistoryPeriodMode,
+) {
+  const buttons = Array.from(
     container.querySelectorAll<HTMLElement>(
       ".ag-charts-range-buttons--buttons .ag-charts-toolbar__button",
     ),
   );
-}
-
-function clickRangeButtonByLabel(args: {
-  container: HTMLElement;
-  label: string;
-}): boolean {
-  const matchingButton = findHistoryRangeButtons(args.container).find(
-    (button) => {
-      const buttonLabel = button
-        .querySelector(".ag-charts-toolbar__label")
-        ?.textContent?.trim();
-      return buttonLabel === args.label;
-    },
-  );
-
-  if (!matchingButton) {
-    return false;
-  }
-
-  matchingButton.click();
-  return true;
+  const findButton = (label: string) =>
+    buttons.find(
+      (button) =>
+        button
+          .querySelector(".ag-charts-toolbar__label")
+          ?.textContent?.trim() === label,
+    );
+  const preset = findButton(getDefaultRangeButtonLabel(mode));
+  const all = findButton("All");
+  // During backfill all buttons are disabled. Afterwards AG Charts disables
+  // presets that exceed the available history.
+  if (!preset || all?.getAttribute("aria-disabled") !== "false") return;
+  return preset.getAttribute("aria-disabled") === "true" ? all : preset;
 }
 
 type DefaultRangeArgs = {
@@ -42,20 +37,19 @@ type DefaultRangeArgs = {
 type RangeApplication = {
   chart: AgChartInstance<AgChartOptions>;
   mode: HistoryPeriodMode;
-  initialized: boolean;
+  viewportInitialized: boolean;
   buttonApplied: boolean;
 };
 
 async function applyDefaultRange(
   application: RangeApplication,
   args: DefaultRangeArgs,
-  isCancelled: () => boolean,
 ): Promise<boolean> {
+  if (application.buttonApplied) return true;
   const { chart } = application;
-  if (!application.initialized) {
-    // Options are reapplied after zoom events. Initialize through the state
-    // API once so later redraws cannot overwrite the user's range.
-    application.initialized = true;
+  if (args.isHistoryComplete === false) {
+    if (application.viewportInitialized) return true;
+    application.viewportInitialized = true;
     await chart.setState({
       ...chart.getState(),
       zoom: {
@@ -66,16 +60,19 @@ async function applyDefaultRange(
         }),
       },
     });
-    if (isCancelled()) return true;
-  }
-  if (args.isHistoryComplete === false || application.buttonApplied)
     return true;
+  }
   const container = chart.getOptions().container;
   if (!(container instanceof HTMLElement)) return false;
-  application.buttonApplied = clickRangeButtonByLabel({
-    container,
-    label: getDefaultRangeButtonLabel(args.selectedMode),
-  });
+  const button = getDefaultRangeButton(container, args.selectedMode);
+  if (!button) return false;
+  const activeClass = "ag-charts-toolbar__button--active";
+  if (!button.classList.contains(activeClass)) {
+    button.click();
+    await chart.waitForUpdate();
+  }
+  application.buttonApplied =
+    container.contains(button) && button.classList.contains(activeClass);
   return application.buttonApplied;
 }
 
@@ -122,14 +119,15 @@ export function useDefaultHistoryChartRange({
           applicationRef.current = {
             chart,
             mode: selectedMode,
-            initialized: false,
+            viewportInitialized: false,
             buttonApplied: false,
           };
-        const applied = await applyDefaultRange(
-          applicationRef.current,
-          { chartData, selectedMetric, selectedMode, isHistoryComplete },
-          () => cancelled,
-        );
+        const applied = await applyDefaultRange(applicationRef.current, {
+          chartData,
+          selectedMetric,
+          selectedMode,
+          isHistoryComplete,
+        });
         if (applied) {
           if (
             import.meta.env.MODE === "e2e" &&

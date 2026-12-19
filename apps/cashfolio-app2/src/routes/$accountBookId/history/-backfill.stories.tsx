@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import { Button, Group, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { Temporal } from "@/shared/temporal";
@@ -152,8 +159,33 @@ async function checkBackfillState(
       "false",
     ),
   );
+  await waitFor(() =>
+    expect(canvas.getByRole("button", { name: /^1Y$/ })).toHaveClass(
+      /ag-charts-toolbar__button--active/,
+    ),
+  );
   await userEvent.click(capture);
   await expect(state).toHaveValue(initial);
+
+  const sixMonths = canvas.getByRole("button", { name: /^6M$/ });
+  await userEvent.click(sixMonths);
+  await userEvent.click(capture);
+  const selected = JSON.parse((state as HTMLInputElement).value).rangeX;
+  const original = JSON.parse(initial).rangeX;
+  expect(Date.parse(selected.start.value)).toBeGreaterThan(
+    Date.parse(original.start.value),
+  );
+  expect(selected.end).toEqual(original.end);
+  await expect(sixMonths).toHaveClass(/ag-charts-toolbar__button--active/);
+
+  const minimum = canvas.getByRole("slider", { name: "Minimum" });
+  await fireEvent.change(minimum, { target: { value: "25" } });
+  await userEvent.click(capture);
+  const adjusted = JSON.parse((state as HTMLInputElement).value).rangeX;
+  expect(Date.parse(adjusted.start.value)).toBeLessThan(
+    Date.parse(selected.start.value),
+  );
+  await expect(sixMonths).not.toHaveClass(/ag-charts-toolbar__button--active/);
 }
 
 export const PreservesViewportAndLegend: Story = {

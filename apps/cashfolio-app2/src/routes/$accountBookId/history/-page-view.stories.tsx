@@ -89,6 +89,11 @@ export const SignedAccountHistory: Story = {
     await expect(
       canvas.queryByRole("list", { name: "Legend" }),
     ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: /^All$/ })).toHaveClass(
+        /ag-charts-toolbar__button--active/,
+      ),
+    );
   },
 };
 

@@ -184,6 +184,11 @@ export async function measure(
     ).toBeVisible();
     const all = allButton(page);
     await expect(all).toBeEnabled();
+    const defaultRange =
+      mode === "month" ? "1Y" : book.years < 5 ? "All" : "5Y";
+    await expect(
+      page.getByRole("button", { name: defaultRange, exact: true }),
+    ).toHaveClass(/ag-charts-toolbar__button--active/);
     await all.click();
     await expect(all).toHaveClass(/ag-charts-toolbar__button--active/);
     return {

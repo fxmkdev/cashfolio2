@@ -274,17 +274,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       - flow metrics use `unit-time` for discrete period buckets
       - balance metrics use continuous `time` positioned at period-end dates
         (with exact domain bounds via `nice: false`)
-    - Default ranges are monthly `1Y` and yearly `5Y` (see
-      `getDefaultRangeButtonLabel` in
-      `src/routes/$accountBookId/history/-range-controls.ts`).
-    - AG Charts (current app version: `14.2.0`) does not expose a public API to
-      select a specific range-button as active. Setting zoom via
-      `initialState`/`setState` updates the visible domain but may not mark the
-      corresponding range button active.
-    - Therefore `src/routes/$accountBookId/history/-page-view.tsx` applies the
-      default by programmatically triggering the matching range button after the
-      chart mounts. If AG Charts adds a public active-button API, prefer that
-      and remove the DOM-trigger fallback.
+    - Default ranges are monthly `1Y` and yearly `5Y`. Shorter books use `All`.
+    - During backfill, `useDefaultHistoryChartRange` sets the visible dates
+      through the chart state API while the range buttons are disabled. Setting
+      the dates alone does not select a button. Once the full chart is ready,
+      the hook clicks the built-in default button and verifies that it stays
+      active after the chart updates. Subsequent range and navigator adjustments
+      are left to AG Charts.
   - Period overview + history share a non-valuation Redis base-data cache with
     deployment-scoped namespacing via `PERIOD_BASE_CACHE_ENV`.
 - `$accountBookId/$accountId/route.tsx` - ledger layout route (loads ledger data
