@@ -99,6 +99,7 @@ export default tseslint.config(
             "classifications",
             "home",
             "ledger",
+            "return-feature-flags",
             "period",
             "period-end-net-worth",
             "period-gain-loss-reconciliation",

@@ -15,12 +15,14 @@ describe("account classification columns", () => {
   function readColumns(
     isEquityTab: boolean,
     grouping: ReportingGrouping = "accountStructure",
+    showReturn = true,
   ) {
     let columns: ReturnType<typeof useAccountTreeColumnDefs> = [];
     function ReadColumns() {
       columns = useAccountTreeColumnDefs({
         filterContext: buildAccountFilterContext([], [], []),
         grouping,
+        showReturn,
         isEquityTab,
         rowsByParentKey: new Map(),
         referenceCurrency: "CHF",
@@ -66,6 +68,34 @@ describe("account classification columns", () => {
       tooltipValueGetter: expect.any(Function),
     });
   });
+
+  it.each(["accountStructure", "assetClass"] as const)(
+    "omits Return while preserving balances and Gain/Loss for %s",
+    (grouping) => {
+      const enabled = readColumns(false, grouping, true);
+      const disabled = readColumns(false, grouping, false);
+      const ids = (columns: typeof enabled) =>
+        columns.map((column) =>
+          "groupId" in column
+            ? column.groupId
+            : "colId" in column
+              ? column.colId
+              : "field" in column
+                ? column.field
+                : undefined,
+        );
+      expect(ids(disabled)).toEqual(
+        ids(enabled).filter((id) => id !== "account-return"),
+      );
+      expect(disabled).toHaveLength(enabled.length - 1);
+      expect(
+        disabled.some(
+          (column) => "colId" in column && column.colId === "account-return",
+        ),
+      ).toBe(false);
+      expect(disabled[3]).toMatchObject({ groupId: "holding-gain-loss" });
+    },
+  );
 
   it("does not add classification columns on equity tabs", () => {
     expect(readColumns(true)).toHaveLength(1);

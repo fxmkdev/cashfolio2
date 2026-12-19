@@ -4,6 +4,7 @@ import { getAccountGainLoss } from "@/server/account-gain-loss";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { AccountGainLossSummaryView } from "./account-gain-loss-summary";
 import { AccountGainLossCalculation } from "./account-gain-loss-calculation";
+import { useReturnFeatureFlags } from "../account-returns/return-feature-flags-context";
 import { AccountReturnSection } from "../account-returns/account-return-section";
 export function AccountGainLossSection(args: {
   accountBookId: string;
@@ -12,6 +13,7 @@ export function AccountGainLossSection(args: {
   refreshKey: unknown;
   onOpenTransaction: (transactionId: string) => void;
 }) {
+  const { accountDetailReturnEnabled } = useReturnFeatureFlags();
   const [opened, setOpened] = useState(false);
   const scopeKey = `${args.accountBookId}:${args.accountId}:${args.period ?? "today"}`;
   const loadSummary = useCallback(
@@ -82,7 +84,7 @@ export function AccountGainLossSection(args: {
           />
         ) : null}
       </Drawer>
-      <AccountReturnSection {...args} />
+      {accountDetailReturnEnabled && <AccountReturnSection {...args} />}
     </>
   );
 }

@@ -22,6 +22,7 @@ export function useAccountsControllerGrid({
   });
   const columnDefs = useAccountTreeColumnDefs({
     filterContext: presentation.filterContext,
+    showReturn: model.accountsListReturnEnabled,
     returnBasis: model.returnBasis.basis,
     returnData: returns.data,
     isReturnLoading: returns.loading,

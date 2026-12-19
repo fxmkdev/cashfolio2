@@ -52,6 +52,9 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       BASE_URL: baseUrl,
       APP_ENVIRONMENT: "e2e",
+      // Keep existing Return lifecycle coverage enabled in the E2E server.
+      ACCOUNTS_LIST_RETURN_ENABLED: "true",
+      ACCOUNT_DETAIL_RETURN_ENABLED: "true",
       // Auth is bypassed in E2E, but listing references still use real signing.
       SESSION_SECRET: randomBytes(32).toString("hex"),
       HOST: webServerHost.replace(/^\[|\]$/g, ""),

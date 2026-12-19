@@ -17,6 +17,7 @@ export type AccountTreeColumnParams = {
   filterContext: AccountFilterContext;
   grouping?: ReportingGrouping;
   gainLossData?: AccountGainLossSummaries;
+  showReturn?: boolean;
   returnBasis?: AccountReturnBasis;
   returnData?: AccountReturnSummaries;
   isReturnLoading?: boolean;
