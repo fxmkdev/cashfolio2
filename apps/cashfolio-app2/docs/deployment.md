@@ -1,5 +1,31 @@
 # Deployment
 
+## Return feature toggles
+
+Return is controlled independently for the Accounts list and Account detail page
+using server runtime environment variables. Both default to disabled; only the
+exact value `true` enables a feature.
+
+| Variable                        | Enabled behavior                                                                      | Default |
+| ------------------------------- | ------------------------------------------------------------------------------------- | ------- |
+| `ACCOUNTS_LIST_RETURN_ENABLED`  | Show the Accounts-list Return column, Return Basis selector, and calculation drawer   | `false` |
+| `ACCOUNT_DETAIL_RETURN_ENABLED` | Show the Account detail Return section, Return Basis selector, and calculation drawer | `false` |
+
+Set these variables in the app's GitHub deployment environment. The deployment
+workflow passes them through the shared deploy action into Fly runtime
+configuration, so the same container image supports all combinations. For
+example, set `ACCOUNT_DETAIL_RETURN_ENABLED=true` and leave
+`ACCOUNTS_LIST_RETURN_ENABLED=false` to enable only detail-page Return. For
+local development, set the same variables in the server environment before
+starting the dev server.
+
+Deploy after changing GitHub variables, then reload browser tabs. Direct runtime
+configuration changes require replacing/restarting the app Machines and a
+browser reload. Disabled features hide their UI and make no new Return requests
+from newly loaded pages. Return RPCs remain available, so already-open tabs may
+continue calculations until reloaded. Gain/Loss remains available independently.
+No database migration or Return cache invalidation is required.
+
 ## Session security cutover
 
 The `20261027120000_add_auth_sessions` migration adds server-side authentication

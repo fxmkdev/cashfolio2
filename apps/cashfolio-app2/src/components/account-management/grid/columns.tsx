@@ -54,14 +54,18 @@ function buildAccountTreeColumns(
             data: gainLossData,
             loading: isGainLossLoading ?? false,
           }),
-          buildAccountReturnColumn({
-            basis: params.returnBasis,
-            data: params.returnData,
-            loading: params.isReturnLoading,
-            completedIds: params.completedReturnIds,
-            onOpen: params.onOpenReturn,
-            locale,
-          }),
+          ...(params.showReturn
+            ? [
+                buildAccountReturnColumn({
+                  basis: params.returnBasis,
+                  data: params.returnData,
+                  loading: params.isReturnLoading,
+                  completedIds: params.completedReturnIds,
+                  onOpen: params.onOpenReturn,
+                  locale,
+                }),
+              ]
+            : []),
           ...metadataColumns,
         ]
       : []),
@@ -73,6 +77,7 @@ function useAccountColumnOptions(params: AccountTreeColumnParams) {
     grouping = "accountStructure",
     gainLossData,
     isGainLossLoading,
+    showReturn,
     returnBasis,
     returnData,
     isReturnLoading,
@@ -94,6 +99,7 @@ function useAccountColumnOptions(params: AccountTreeColumnParams) {
       grouping,
       gainLossData,
       isGainLossLoading,
+      showReturn,
       returnBasis,
       returnData,
       isReturnLoading,
@@ -114,6 +120,7 @@ function useAccountColumnOptions(params: AccountTreeColumnParams) {
       grouping,
       gainLossData,
       isGainLossLoading,
+      showReturn,
       returnBasis,
       returnData,
       isReturnLoading,

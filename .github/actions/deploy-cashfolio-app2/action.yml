@@ -50,6 +50,14 @@ inputs:
   app_environment:
     description: Application deployment environment
     required: true
+  accounts_list_return_enabled:
+    description: Enable Return in the Accounts list
+    required: false
+    default: "false"
+  account_detail_return_enabled:
+    description: Enable Return on the Account detail page
+    required: false
+    default: "false"
   release_command:
     description: Release command selected by the deployment workflow
     required: false
@@ -71,6 +79,9 @@ runs:
         echo "Generated configuration file:"
         cat apps/cashfolio-app2/fly.generated.toml
       env:
+        ACCOUNTS_LIST_RETURN_ENABLED: ${{ inputs.accounts_list_return_enabled }}
+        ACCOUNT_DETAIL_RETURN_ENABLED:
+          ${{ inputs.account_detail_return_enabled }}
         APP_ENVIRONMENT: ${{ inputs.app_environment }}
         RELEASE_COMMAND: ${{ inputs.release_command }}
         FLY_APP: ${{ inputs.fly_app }}

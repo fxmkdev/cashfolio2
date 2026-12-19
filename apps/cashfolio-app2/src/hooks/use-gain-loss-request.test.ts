@@ -110,3 +110,16 @@ it("retries failed requests and makes disabled scopes unavailable", async () => 
     loading: false,
   });
 });
+
+it("does not load a scope initially disabled by a feature flag", () => {
+  const load = vi.fn().mockResolvedValue("return");
+  const args = { enabled: false, scopeKey: "book:return", refreshKey: 1, load };
+  const disabled = Render(args);
+  disabled.retry();
+  expect(Render(args)).toMatchObject({
+    data: undefined,
+    error: undefined,
+    loading: false,
+  });
+  expect(load).not.toHaveBeenCalled();
+});

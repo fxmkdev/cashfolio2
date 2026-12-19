@@ -5,6 +5,22 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [Server functions](../server-functions.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Feature availability
+
+The server resolves `ACCOUNTS_LIST_RETURN_ENABLED` and
+`ACCOUNT_DETAIL_RETURN_ENABLED` at runtime. Only `true` enables each feature;
+both default to disabled. The account-book layout loads the flags and provides
+the same values to server-rendered and hydrated UI. Disabled list Return removes
+its column (including groups and totals), basis selector, errors/retry actions,
+and calculation drawer, and disables its request hook. Disabled detail Return
+does not mount its section or drawer; Gain/Loss is unaffected.
+
+These controls govern UI and new UI requests. The RPC contracts, authorization,
+calculations, and caches below are unchanged; already-open tabs may continue
+requesting Return until reloaded. See
+[deployment](../deployment.md#return-feature-toggles) for configuration and
+rollout.
+
 ## Account returns
 
 `getAccountReturnSummaries` accepts an account-book ID, `accountState`

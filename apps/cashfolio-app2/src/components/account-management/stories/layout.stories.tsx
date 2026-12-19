@@ -240,3 +240,42 @@ export const ConstrainedWidthWithGainLoss: Story = {
   name: "Constrained Width With Gain Loss Interaction Test",
   tags: ["regression", "!autodocs"],
 };
+
+export const ReturnDisabled: Story = {
+  render: () => (
+    <AccountsPageStoryHarness initialMode="active" showReturn={false} />
+  ),
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('.ag-header-cell[col-id="unitIdentifier"]'),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      canvasElement.querySelector('[col-id="account-return"]'),
+    ).not.toBeInTheDocument();
+    expect(
+      canvas.queryByRole("combobox", { name: "Return Basis" }),
+    ).not.toBeInTheDocument();
+    expect(canvas.queryByText("Return Unavailable")).not.toBeInTheDocument();
+    expect(
+      within(document.body).queryByRole("dialog", {
+        name: "Return Calculation",
+      }),
+    ).not.toBeInTheDocument();
+    expect(canvas.getByRole("combobox", { name: "Group By" })).toBeEnabled();
+  },
+};
+
+export const ReturnDisabledByAssetClass: Story = {
+  ...ReturnDisabled,
+  render: () => (
+    <AccountsPageStoryHarness
+      initialMode="active"
+      initialGrouping="assetClass"
+      showReturn={false}
+    />
+  ),
+};

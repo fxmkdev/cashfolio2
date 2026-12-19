@@ -1,3 +1,4 @@
+import { ReturnFeatureFlagsProvider } from "@/components/account-returns/return-feature-flags-context";
 import { AssetClassProvider } from "@/classification-context";
 import { getAssetClassNodes } from "@/server/classifications";
 import {
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/$accountBookId")({
     const [
       { loadUserAccountBooks },
       { getRuntimeAppVersion },
+      { getReturnFeatureFlags },
       {
         getAuthenticatedUserLocale,
         getAuthenticatedUserProfile,
@@ -28,6 +30,7 @@ export const Route = createFileRoute("/$accountBookId")({
     ] = await Promise.all([
       import("@/components/account-book-navigation/options"),
       import("@/server/app-version"),
+      import("@/server/return-feature-flags"),
       import("@/server/user-profile"),
       import("@/server/admin-users"),
     ]);
@@ -35,6 +38,7 @@ export const Route = createFileRoute("/$accountBookId")({
     const [
       accountBooks,
       appVersion,
+      returnFeatureFlags,
       userProfile,
       userSecurityUrl,
       userLocale,
@@ -42,6 +46,7 @@ export const Route = createFileRoute("/$accountBookId")({
     ] = await Promise.all([
       loadUserAccountBooks(),
       getRuntimeAppVersion(),
+      getReturnFeatureFlags(),
       getAuthenticatedUserProfile(),
       getUserSecurityUrl(),
       getAuthenticatedUserLocale(),
@@ -53,6 +58,7 @@ export const Route = createFileRoute("/$accountBookId")({
       assetClasses,
       accountBooks,
       appVersion,
+      returnFeatureFlags,
       userProfile,
       userSecurityUrl,
       userLocale,
@@ -67,6 +73,7 @@ function AccountBookLayout() {
     assetClasses,
     accountBooks,
     appVersion,
+    returnFeatureFlags,
     userProfile,
     userSecurityUrl,
     userLocale,
@@ -109,7 +116,9 @@ function AccountBookLayout() {
           })}
           periodLinkSearch={getPeriodLinkSearch(locationSearch)}
         >
-          <Outlet />
+          <ReturnFeatureFlagsProvider flags={returnFeatureFlags}>
+            <Outlet />
+          </ReturnFeatureFlagsProvider>
         </AccountBookShell>
       </UserLocaleProvider>
     </AssetClassProvider>

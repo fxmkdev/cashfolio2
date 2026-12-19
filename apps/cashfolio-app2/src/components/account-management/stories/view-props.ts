@@ -35,7 +35,8 @@ export function getStoryViewProps(
       else modalState.openCreateGroup(row.id);
     },
     returnBasis: model.returnBasis.basis,
-    onReturnBasisChange: model.returnBasis.setBasis,
+    onReturnBasisChange:
+      options.showReturn === false ? undefined : model.returnBasis.setBasis,
     grouping: model.grouping,
     organize: routing.routeSearch.organize === true,
     onGroupingChange: model.setGrouping,

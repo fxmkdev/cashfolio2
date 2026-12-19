@@ -4,6 +4,7 @@ import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer
 import type { TreeRow } from "../grid/rows";
 import type { AccountsMode, TabValue } from "@/shared/accounts/account-tabs";
 export type AccountsStoryOptions = {
+  showReturn?: boolean;
   refreshConstraints?: AccountsPageViewProps["onRefreshConstraints"];
   submitUpdateAccount?: AccountsPageViewProps["onSubmitUpdateAccount"];
   submitCreateAccount?: AccountsPageViewProps["onSubmitCreateAccount"];

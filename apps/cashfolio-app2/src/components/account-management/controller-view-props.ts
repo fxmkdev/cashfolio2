@@ -44,14 +44,18 @@ export function getAccountsControllerViewProps({
       : undefined,
     managementContext: options.managementContext ?? "accounts",
     gainLoss: { ...data.gainLoss, data: presentation.gainLossData },
-    returns,
+    returns: model.accountsListReturnEnabled ? returns : undefined,
     returnBasis: model.returnBasis.basis,
-    onReturnBasisChange: model.returnBasis.setBasis,
-    returnCalculation: {
-      target: returns.target,
-      onClose: returns.onClose,
-      refreshKey: data.loaderData,
-    },
+    onReturnBasisChange: model.accountsListReturnEnabled
+      ? model.returnBasis.setBasis
+      : undefined,
+    returnCalculation: model.accountsListReturnEnabled
+      ? {
+          target: returns.target,
+          onClose: returns.onClose,
+          refreshKey: data.loaderData,
+        }
+      : undefined,
     grouping: options.grouping,
     onGroupingChange: options.onGroupingChange,
     onRefreshConstraints: data.onRefreshConstraints,

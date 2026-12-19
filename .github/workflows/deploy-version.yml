@@ -221,6 +221,10 @@ jobs:
             format('registry.fly.io/{0}:v{1}',
             vars.FLY_CASHFOLIO_APP_STAGING_APP, inputs.version_with_sha) }}
           high_availability: ${{ inputs.high_availability }}
+          accounts_list_return_enabled:
+            ${{ vars.ACCOUNTS_LIST_RETURN_ENABLED || 'false' }}
+          account_detail_return_enabled:
+            ${{ vars.ACCOUNT_DETAIL_RETURN_ENABLED || 'false' }}
           app_environment: ${{ inputs.environment }}
           fly_app: ${{ inputs.fly_app || vars.FLY_APP }}
           canonical_hostname:
