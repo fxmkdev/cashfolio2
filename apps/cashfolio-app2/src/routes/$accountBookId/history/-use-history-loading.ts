@@ -27,7 +27,21 @@ export function useHistoryLoading(
       loadHistoryBatch,
       controller.signal,
       (snapshot) => {
-        if (!controller.signal.aborted) setState({ key, ...snapshot });
+        if (controller.signal.aborted) return;
+        if (
+          import.meta.env.MODE === "e2e" &&
+          import.meta.env.VITE_HISTORY_BENCHMARK === "1"
+        )
+          performance.mark("history:snapshot", {
+            detail: {
+              count: snapshot.history.points.length,
+              revision: snapshot.revision,
+              complete: snapshot.complete,
+              opening: snapshot.history.openingBalancePoint,
+              latestNetWorth: snapshot.history.points.at(-1)?.netWorth,
+            },
+          });
+        setState({ key, ...snapshot });
       },
     ).catch((cause: unknown) => {
       if (!controller.signal.aborted)

@@ -1,0 +1,74 @@
+name: History benchmark
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/history-benchmark.yml"
+      - "apps/cashfolio-app2/e2e/history-benchmark/**"
+      - "apps/cashfolio-app2/playwright*.config.ts"
+      - "apps/cashfolio-app2/src/routes/$accountBookId/history/**"
+      - "apps/cashfolio-app2/src/server/period/history/**"
+      - "apps/cashfolio-app2/src/server/period/cache/**"
+      - "apps/cashfolio-app2/src/server/period/period-conversion.server.ts"
+      - "apps/cashfolio-app2/src/server/period-history.ts"
+      - "apps/cashfolio-app2/src/server/valuation/**"
+      - "apps/cashfolio-app2/src/redis.server.ts"
+      - "apps/cashfolio-app2/src/shared/accounts/book-cache-keys.ts"
+      - "apps/cashfolio-app2/src/shared/reporting/history-*.ts"
+      - "apps/cashfolio-app2/src/staging-seed/dataset*.ts"
+      - "apps/cashfolio-app2/src/staging-seed/writer.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: history-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: "cashfolio-app2: History benchmark"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: history_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d history_e2e" --health-interval
+          5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_VERSION: 26
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/history_e2e?schema=public
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Install dependencies
+        run: pnpm --filter cashfolio-app2 install --frozen-lockfile
+      - name: Migrate benchmark database
+        run: pnpm --filter cashfolio-app2 exec prisma migrate deploy
+      - name: Install Chromium
+        run:
+          pnpm --filter cashfolio-app2 exec playwright install --with-deps
+          chromium
+      - name: Measure History
+        run: pnpm --filter cashfolio-app2 benchmark:history
+      - name: Upload individual measurements
+        uses: actions/upload-artifact@v7
+        with:
+          name: history-benchmark
+          path: apps/cashfolio-app2/test-results/history-benchmark/**/history.json
+          if-no-files-found: error

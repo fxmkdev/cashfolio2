@@ -89,6 +89,16 @@ export async function loadHistoryBatchPoints(args: {
       }),
   );
 
+  if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1") {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader(
+      "X-History-Benchmark",
+      JSON.stringify({
+        points: periodValues.length,
+        ...metrics.stats,
+      }),
+    );
+  }
   if (process.env.HISTORY_PERF_LOG === "1")
     console.info("History batch performance", {
       granularity: data.granularity,

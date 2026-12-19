@@ -107,14 +107,33 @@ export function useDefaultHistoryChartRange({
             initialized: false,
             buttonApplied: false,
           };
-        if (
-          await applyDefaultRange(
-            applicationRef.current,
-            { chartData, selectedMetric, selectedMode, isHistoryComplete },
-            () => cancelled,
-          )
-        )
+        const applied = await applyDefaultRange(
+          applicationRef.current,
+          { chartData, selectedMetric, selectedMode, isHistoryComplete },
+          () => cancelled,
+        );
+        if (applied) {
+          if (
+            import.meta.env.MODE === "e2e" &&
+            import.meta.env.VITE_HISTORY_BENCHMARK === "1" &&
+            !cancelled
+          ) {
+            // Include the default zoom, toolbar update and a browser paint.
+            await chart.waitForUpdate();
+            window.requestAnimationFrame(() =>
+              window.requestAnimationFrame(() => {
+                if (!performance.getEntriesByName("history:chart").length)
+                  performance.mark("history:chart");
+                if (
+                  isHistoryComplete &&
+                  !performance.getEntriesByName("history:complete").length
+                )
+                  performance.mark("history:complete");
+              }),
+            );
+          }
           return;
+        }
       }
       if (!cancelled && attemptsLeft > 0)
         animationFrameId = window.requestAnimationFrame(() =>

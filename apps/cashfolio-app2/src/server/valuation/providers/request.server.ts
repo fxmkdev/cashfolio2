@@ -1,4 +1,4 @@
-import { rethrowResourceError } from "../../resource-error";
+import { ResourceLimitError, rethrowResourceError } from "../../resource-error";
 import {
   checkResourceBudget,
   consumeProviderAttempt,
@@ -24,6 +24,13 @@ export async function fetchProviderResponse(args: {
   requestContext: ProviderLogContext;
   recordUsage: RecordProviderAttempt;
 }): Promise<Response> {
+  // A missing benchmark quote must fail the load before any HTTP attempt.
+  if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1")
+    throw new ResourceLimitError(
+      "History benchmark blocked a provider request.",
+      503,
+      0,
+    );
   consumeProviderAttempt();
   const requestSignal = getResourceSignal();
   const signal = AbortSignal.any([

@@ -204,6 +204,35 @@ pnpm --filter cashfolio-app2 lint
   from book/child deadlocks with either writer selected as the victim. Cache
   unit tests separately cover Redis failures and loads spanning a commit.
 
+### History benchmark
+
+The **History benchmark** workflow runs on History, valuation, cache and
+benchmark changes and supports manual dispatch. Its isolated Chromium project
+uses one worker, no retries, a dedicated PostgreSQL 17 database and an empty
+Redis 8 instance with TimeSeries. To reproduce locally, set `DATABASE_URL` to a
+disposable local database named `history_e2e` and `REDIS_URL` to a fresh local
+Redis instance. Run `pnpm --filter cashfolio-app2 exec prisma migrate deploy`
+and then `pnpm --filter cashfolio-app2 benchmark:history`. Discard both services
+afterward. The benchmark does not flush Redis or truncate a shared test
+database.
+
+The fixture includes daily cash transactions, FX, equities and crypto. It seeds
+synthetic daily quotes through the full twelve calendar years, including opening
+balances, without the production ten-year retention cutoff. The E2E server
+blocks provider HTTP calls before dispatch. Cold means empty History and period
+caches with prices available. A warm visit immediately reopens the same view. An
+edit increases a balanced expense by CHF 1 and advances the book revision.
+
+An untimed check holds back the third request in both modes. Timed visits run
+without interception. Browser marks measure navigation to the first painted
+chart with its default range and to the rendered full chart with navigation
+available. The first published data window is measured separately, since quick
+backfill can finish before the first paint. The workflow reports median times
+from three fresh households per size, with all 36 visits and their cache
+statistics in the `history-benchmark` JSON artifact. Timing is informational.
+The checks enforce bounded publication, complete data, correct opening balances,
+cache reuse, invalidation and zero provider usage.
+
 ### Query Priority
 
 When writing Playwright tests, follow Testing Library query priority:
