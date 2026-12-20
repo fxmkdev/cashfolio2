@@ -502,10 +502,11 @@ controllers.
   ms start delay. It completes only after every registration is released;
   completion waits one frame to allow a destination's client task to take over.
   Hook cleanup releases work on completion, failure, cancellation, or unmount.
-- History registers initial and foreground loading, including retries, URL scope
-  normalization, and refreshes after invalidation. It publishes the recent chart
-  after 24 monthly or 10 yearly points (or the complete shorter book), covering
-  the default range and rolling-average lookback. It then loads earlier batches
+- History keeps one global progress registration from the start of each load
+  through the last background batch, including retries, URL scope normalization,
+  and refreshes after invalidation. It publishes the recent chart after 24
+  monthly or 10 yearly points (or the complete shorter book), covering the
+  default range and rolling-average lookback. It then loads earlier batches
   automatically with a muted “Loading earlier history…” status. Selection
   controls are usable once recent data is ready; range buttons stay disabled and
   the navigator stays hidden until all history arrives. Chart state preserves

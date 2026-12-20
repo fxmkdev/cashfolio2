@@ -30,10 +30,15 @@ for (const failOlder of [false, true]) {
     const pending = new Promise<void>((resolve) => {
       ready = resolve;
     });
+    let releaseRetry!: () => void;
+    const retryGate = new Promise<void>((resolve) => {
+      releaseRetry = resolve;
+    });
     await page.route("**/_serverFn/**", async (route) => {
       if (!route.request().url().includes("granularity"))
         return route.continue();
       requests++;
+      if (failOlder && requests === 4) await retryGate;
       if (requests !== 3) return route.continue();
       ready();
       await gate;
@@ -51,6 +56,7 @@ for (const failOlder of [false, true]) {
       .locator(".ag-charts-range-buttons--buttons .ag-charts-toolbar__button")
       .filter({ hasText: /^All$/ });
     const view = page.getByRole("textbox", { name: "View" });
+    const progress = page.getByTestId("global-loading-indicator");
     try {
       await pending;
       await expect(chart).toBeVisible();
@@ -61,9 +67,7 @@ for (const failOlder of [false, true]) {
       ).toBeVisible();
       await expect(all).toBeDisabled();
       await expect(view).toBeEnabled();
-      await expect(
-        page.getByTestId("global-loading-indicator"),
-      ).not.toHaveAttribute("data-mounted");
+      await expect(progress).toHaveAttribute("data-mounted", "true");
       for (const metric of ["Income", "Expenses", "Assets", "Total Return"]) {
         await view.click();
         await view.fill(metric);
@@ -74,6 +78,7 @@ for (const failOlder of [false, true]) {
           .click();
         await expect(view).toHaveValue(metric);
         await expect(view).toBeEnabled();
+        await expect(progress).toHaveAttribute("data-mounted", "true");
       }
       expect(requests).toBe(3);
     } finally {
@@ -85,10 +90,18 @@ for (const failOlder of [false, true]) {
       ).toBeVisible();
       await expect(chart).toBeVisible();
       await expect(all).toBeDisabled();
-      await page.getByRole("button", { name: "Retry History" }).click();
+      await expect(progress).not.toHaveAttribute("data-mounted");
+      try {
+        await page.getByRole("button", { name: "Retry History" }).click();
+        await expect.poll(() => requests).toBe(4);
+        await expect(progress).toHaveAttribute("data-mounted", "true");
+      } finally {
+        releaseRetry();
+      }
     }
     await expect(page.getByText("Loading earlier history…")).toHaveCount(0);
     await expect(all).toBeEnabled();
+    await expect(progress).not.toHaveAttribute("data-mounted");
     await all.click();
     await expect(all).toHaveClass(/ag-charts-toolbar__button--active/);
   });

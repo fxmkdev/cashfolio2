@@ -126,21 +126,22 @@ history determines a fallback. Changing book/mode/concrete scope/locale,
 invalidating the router, or leaving History cancels the old load, and obsolete
 results cannot update the chart. Aggregate metric changes reuse the active load.
 
-The shared global top progress bar covers initial and foreground loading,
-adaptive retries, and scope normalization. Once the recent chart is ready,
-selection controls become usable and a muted “Loading earlier history…” status
-indicates background work. Range buttons remain disabled and the navigator
-hidden until history is complete, including after background errors. Chart state
-preserves the visible dates and legend choices while older points are prepended.
-An existing chart remains visible with its previous scope and disabled selection
-controls during foreground refreshes. Errors stop the bar and re-enable the mode
-and View selectors while retaining the previous chart and its labels. **Retry
-History** retries the failed selection from the beginning. When that selection
-differs from the last successful one, **Restore Previous View** restores its
-mode, metric, and scopes through normal navigation and a fresh load. It does not
-reuse partial batches or bypass revision checks. Same-selection failures do not
-show a redundant restore action. Rolling averages, cumulative calculations,
-opening balances, and drill-downs retain their existing financial semantics.
+The global progress bar stays active throughout the History load, including
+adaptive retries, scope normalization, and background loading. Once the recent
+chart is ready, selection controls become usable and “Loading earlier history…”
+explains why the bar is still active. Range buttons remain disabled and the
+navigator hidden until history is complete, including after background errors.
+Chart state preserves the visible dates and legend choices while older points
+are prepended. An existing chart remains visible with its previous scope and
+disabled selection controls during foreground refreshes. Errors stop the bar and
+re-enable the mode and View selectors while retaining the previous chart and its
+labels. **Retry History** retries the failed selection from the beginning. When
+that selection differs from the last successful one, **Restore Previous View**
+restores its mode, metric, and scopes through normal navigation and a fresh
+load. It does not reuse partial batches or bypass revision checks.
+Same-selection failures do not show a redundant restore action. Rolling
+averages, cumulative calculations, opening balances, and drill-downs retain
+their existing financial semantics.
 
 ## Deployment and tuning
 

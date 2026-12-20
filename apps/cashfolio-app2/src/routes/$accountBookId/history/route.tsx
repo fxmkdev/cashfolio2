@@ -108,7 +108,9 @@ function HistoryPage() {
   // Finish URL normalization before publishing an interactive chart. Otherwise
   // its pending replacement can interrupt the first chart interaction.
   const readyHistory = normalization ? undefined : displayHistory;
-  useGlobalLoading(!readyHistory && !loading.error);
+  const isRefreshing = !readyHistory && !loading.error;
+  const isBackfilling = !!readyHistory && !loading.complete && !loading.error;
+  useGlobalLoading(isRefreshing || isBackfilling);
   const [previous, setPrevious] = useState<{
     book: string;
     locale: string;
@@ -140,9 +142,9 @@ function HistoryPage() {
     <LoadedHistoryPage
       history={shown.history}
       isHistoryComplete={shown.complete}
-      isBackfilling={!!readyHistory && !loading.complete && !loading.error}
+      isBackfilling={isBackfilling}
       search={shown.search}
-      isRefreshing={!readyHistory && !loading.error}
+      isRefreshing={isRefreshing}
       feedback={
         loading.error ? (
           <HistoryLoadError
