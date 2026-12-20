@@ -127,6 +127,11 @@ describe("progressive History loading", () => {
         values.at(-size * 2),
       );
       const oldest = historyBatch(values.slice(0, -size * 2));
+      // The first visible batch starts with a spike. Its average requires the
+      // preceding months or years still waiting behind the gate.
+      for (const point of [...oldest.points, ...middle.points])
+        point.income = 0;
+      middle.points[0].income = 1200;
       let release!: () => void;
       let ready!: () => void;
       const gate = new Promise<void>((resolve) => {
@@ -167,14 +172,25 @@ describe("progressive History loading", () => {
       expect(snapshots.at(-1)).toMatchObject({ complete: true });
       expect(complete.points.map((point) => point.periodValue)).toEqual(values);
       {
-        const data = (points: typeof complete.points) =>
+        const data = (
+          points: typeof complete.points,
+          isHistoryComplete: boolean,
+        ) =>
           addRollingAverageMetricToChartData({
             chartData: mapHistoryPointsToChartData(points),
             selectedMetric: "income",
             periodMode: mode,
+            isHistoryComplete,
           });
-        const recent = data(snapshots[0].history.points);
-        const full = data(complete.points);
+        const recent = data(snapshots[0].history.points, snapshots[0].complete);
+        const full = data(complete.points, true);
+        expect(
+          recent
+            .slice(0, size - 1)
+            .every((point) => point.rollingAverageMetric === null),
+        ).toBe(true);
+        expect(recent[size - 1].rollingAverageMetric).toBe(1200 / size);
+        expect(full[size].rollingAverageMetric).toBe(1200 / size);
         const range = getHistoryChartRange({
           chartData: recent,
           selectedMetric: "income",

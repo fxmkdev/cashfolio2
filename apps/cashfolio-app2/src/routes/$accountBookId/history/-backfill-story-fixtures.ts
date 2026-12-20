@@ -53,6 +53,15 @@ export const history: PeriodHistoryResponse = {
   },
 };
 
+const salaryPoints = points.map((point) => ({
+  ...point,
+  income: point.periodValue === "2025-01" ? 1200 : 0,
+}));
+export const salary = {
+  full: salaryPoints,
+  recent: salaryPoints.slice(-24),
+};
+
 const yearly = points.slice(-12).map((point, index) => ({
   ...point,
   periodValue: String(2015 + index),

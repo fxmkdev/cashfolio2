@@ -78,27 +78,34 @@ export function getHistoryChartRange(args: {
   if (typeof selection === "string") {
     if (selection !== "All")
       start = historyPresetStart(selection, new Date(max)).getTime();
+  } else if (balance) {
+    // A bar is identified by its period start, which can precede the book's
+    // opening date. Resolve its close before checking for overlap. The real
+    // period follows the opening balance if they share the same start date.
+    const close = selection.flow
+      ? chartData
+          .findLast((point) => point.periodStart.getTime() === selection.end)
+          ?.periodMetricDate.getTime()
+      : undefined;
+    const selectedEnd = close ?? selection.end;
+    if (selectedEnd >= min && selection.start <= max) {
+      start = selection.start;
+      end = selectedEnd;
+      // A newly started period may have only one day of data.
+      if (start === end) start = addUtcDays(new Date(end), -1).getTime();
+    }
   } else if (
     selection.end >= min &&
     selection.start < last.periodEndExclusive.getTime()
   ) {
-    // Always convert the original manual dates. Rounding a previous conversion
-    // on each switch would make partial months or years drift.
-    const periodAt = (time: number) =>
-      chartData.find((point) => point.periodEndExclusive.getTime() > time) ??
-      last;
-    if (balance) {
-      start = selection.start;
-      end = selection.flow
-        ? periodAt(selection.end).periodMetricDate.getTime()
-        : selection.end;
-      // On the first day of a period the latest balance and its period
-      // start can coincide. Include the preceding closing balance.
-      if (start === end) start = addUtcDays(new Date(end), -1).getTime();
-    } else {
-      start = periodAt(selection.start).periodStart.getTime();
-      end = periodAt(selection.end).periodStart.getTime();
-    }
+    // Always convert the original dates to avoid drift on repeated switches.
+    const periodStartAt = (time: number) =>
+      (
+        chartData.find((point) => point.periodEndExclusive.getTime() > time) ??
+        last
+      ).periodStart.getTime();
+    start = periodStartAt(selection.start);
+    end = periodStartAt(selection.end);
   }
   return {
     start: { __type: "date" as const, value: Math.max(start, min) },
@@ -229,6 +236,7 @@ export function addRollingAverageMetricToChartData(args: {
   chartData: HistoryChartDatum[];
   selectedMetric: HistoryMetric;
   periodMode: HistoryPeriodMode;
+  isHistoryComplete?: boolean;
 }): HistoryChartDatum[] {
   if (isAreaHistoryMetric(args.selectedMetric)) {
     return args.chartData;
@@ -238,7 +246,12 @@ export function addRollingAverageMetricToChartData(args: {
   const currentPeriodIndex = args.chartData.length - 1;
 
   return args.chartData.map((datum, index) => {
-    if (index === currentPeriodIndex) {
+    // Until the oldest batch arrives, a short window means earlier values
+    // are missing. Only the book's actual start justifies a shorter average.
+    if (
+      index === currentPeriodIndex ||
+      (args.isHistoryComplete === false && index + 1 < windowSize)
+    ) {
       return {
         ...datum,
         rollingAverageMetric: null,

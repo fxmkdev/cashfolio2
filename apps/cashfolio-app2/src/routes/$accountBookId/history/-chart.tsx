@@ -9,11 +9,14 @@ export function HistoryChart({
   chartRef,
   chartOptions,
 }: Pick<ReturnType<typeof useHistoryChartModel>, "chartRef" | "chartOptions">) {
+  // AG Charts can retain stale navigator positions or collapse the viewport
+  // when the date axis changes type or switches between month and year bands.
+  const axis = chartOptions.axes?.x;
+  const unit = axis?.type === "unit-time" ? axis.unit : undefined;
+  const axisKey = typeof unit === "object" ? unit.unit : (unit ?? axis?.type);
   return (
-    // AG Charts keeps the old navigator handles when the axis type changes,
-    // even if the new axis already displays the full domain.
     <AgCharts
-      key={chartOptions.axes?.x?.type}
+      key={axisKey}
       ref={chartRef}
       options={chartOptions}
       className={classes.chart}

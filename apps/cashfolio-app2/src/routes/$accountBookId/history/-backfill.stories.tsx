@@ -1,19 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { Button, Group, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { fixtures, history } from "./-backfill-story-fixtures";
+import { fixtures, history, salary } from "./-backfill-story-fixtures";
 import { HistoryChart } from "./-chart";
 import { useHistoryChartModel } from "./-use-chart-model";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
-import { rangeControls } from "./-range-story-helpers";
+import { checkBackfillState, rangeControls } from "./-range-story-helpers";
 
 function BackfillChart({
   metric = "income",
   short = false,
+  opening,
 }: {
   metric?: HistoryMetric;
   short?: boolean;
+  opening?: typeof history.openingBalancePoint;
 }) {
   const [phase, setPhase] = useState(short ? 2 : 0);
   const [mode, setMode] = useState<HistoryPeriodMode>("month");
@@ -22,16 +24,25 @@ function BackfillChart({
   const book = short ? fixture.short : fixture.full;
   const [state, setState] = useState("");
   const [selectedMetric, setSelectedMetric] = useState(metric);
+  const [scoped, setScoped] = useState(false);
+  const showSalary = scoped && !years && selectedMetric === "income";
+  const recent = showSalary ? salary.recent : fixture.recent;
+  const full = showSalary ? salary.full : book.points;
   const model = useHistoryChartModel({
     accountBookId: "story",
     selectedMode: mode,
     selectedMetric,
     history: {
       ...history,
-      points: phase === 0 ? fixture.recent : book.points,
-      openingBalancePoint: phase < 2 ? null : book.openingBalancePoint,
+      points: phase === 0 ? recent : full,
+      scopeSelection: showSalary
+        ? { ...history.scopeSelection, income: "account:salary" }
+        : history.scopeSelection,
+      openingBalancePoint:
+        phase < 2 ? null : (opening ?? book.openingBalancePoint),
     },
     isHistoryComplete: phase === 2,
+    selectedMetricSeriesLabel: showSalary ? "Salary" : undefined,
     drillTarget: null,
     onAccountPeriodDoubleClick: fn(),
   });
@@ -52,6 +63,16 @@ function BackfillChart({
         <Button onClick={() => setSelectedMetric("liabilities")}>
           Show Liabilities
         </Button>
+        {!years && !short && selectedMetric === "income" && (
+          <Button
+            onClick={() => {
+              setScoped(true);
+              setPhase(0);
+            }}
+          >
+            Show Salary
+          </Button>
+        )}
         <Button onClick={() => setPhase(1)}>Prepend Older Points</Button>
         <Button onClick={() => setPhase(2)}>Complete History</Button>
         <Button
@@ -64,6 +85,11 @@ function BackfillChart({
                 ratioX: current?.zoom?.ratioX,
                 rangeY: current?.zoom?.rangeY,
                 legend: current?.legend ?? [],
+                averages: showSalary
+                  ? model.chartData
+                      .slice(-24)
+                      .map((point) => point.rollingAverageMetric)
+                  : undefined,
               }),
             );
           }}
@@ -85,36 +111,6 @@ const meta = {
 } satisfies Meta<typeof BackfillChart>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-async function checkBackfillState(
-  canvasElement: HTMLElement,
-  toggleLegend: boolean,
-) {
-  const { click, check, move } = rangeControls(canvasElement);
-  const start = toggleLegend ? "2025-12-01" : "2025-12-31";
-  const end = toggleLegend ? "2026-12-01" : "2026-12-31";
-  await check(null, start, end, true);
-  if (toggleLegend)
-    await userEvent.click(
-      within(canvasElement).getByRole("switch", {
-        name: /^Cumulative Income, Legend item/,
-      }),
-    );
-  const initial = await check(null, start, end, true);
-  if (toggleLegend)
-    expect(initial.legend).toContainEqual(
-      expect.objectContaining({ itemId: "cumulativeMetric", visible: true }),
-    );
-  await click("Prepend Older Points");
-  expect(await check(null, start, end, true)).toEqual(initial);
-  await click("Complete History");
-  expect(await check("1Y", start, end)).toEqual(initial);
-
-  await click("6M");
-  await check("6M", toggleLegend ? "2026-06-01" : "2026-06-30", end);
-  await move("Minimum", 25);
-  await check(null, toggleLegend ? "2024-01-01" : "2023-12-31T06:00:00Z", end);
-}
 
 export const PreservesViewportAndLegend: Story = {
   play: async ({ canvasElement }) => checkBackfillState(canvasElement, true),
@@ -191,6 +187,63 @@ export const ShortBooksShowAll: Story = {
     await check("All", "2023-12-31", "2026-12-31");
     await click("Show Income");
     await check("All", "2024-01-01", "2026-01-01");
+  },
+};
+
+export const RestoresAllDuringScopeRefresh: Story = {
+  play: async ({ canvasElement }) => {
+    const { click, check } = rangeControls(canvasElement);
+    await click("Complete History");
+    await check("1Y", "2025-12-01", "2026-12-01");
+    await click("All");
+    await check("All", "2023-01-01", "2026-12-01");
+    await click("Show Salary");
+    const partial = await check(null, "2025-01-01", "2026-12-01", true);
+    expect(partial.averages.slice(0, 11)).toEqual(Array(11).fill(null));
+    expect(partial.averages[11]).toBe(100);
+    await click("Complete History");
+    const complete = await check("All", "2023-01-01", "2026-12-01");
+    expect(complete.averages.slice(0, 12)).toEqual(Array(12).fill(100));
+  },
+};
+
+export const FirstMonthOfPartialBook: Story = {
+  args: {
+    short: true,
+    opening: {
+      ...history.openingBalancePoint,
+      date: "2026-05-14T00:00:00.000Z",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { click, check, move } = rangeControls(canvasElement);
+    await check("All", "2026-05-01", "2026-12-01");
+    await move("Maximum", 10);
+    await check(null, "2026-05-01", "2026-05-01");
+    await click("Show Net Worth");
+    await check(null, "2026-05-14", "2026-05-31");
+    await click("Show Income");
+    await check(null, "2026-05-01", "2026-05-01");
+  },
+};
+
+export const FirstYearWithOpeningOnJanuaryFirst: Story = {
+  args: {
+    short: true,
+    opening: {
+      ...history.openingBalancePoint,
+      date: "2024-01-01T00:00:00.000Z",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const { click, check, move } = rangeControls(canvasElement);
+    await check("All", "2026-05-01", "2026-12-01");
+    await click("Yearly");
+    await check("All", "2024-01-01", "2026-01-01");
+    await move("Maximum", 20);
+    await check(null, "2024-01-01", "2024-01-01");
+    await click("Show Net Worth");
+    await check(null, "2024-01-01", "2024-12-31");
   },
 };
 

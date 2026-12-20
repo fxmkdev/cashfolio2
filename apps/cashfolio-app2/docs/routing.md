@@ -245,8 +245,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - Rolling-average window depends on mode:
       - monthly: trailing 12 periods
       - yearly: trailing 5 periods
-    - Rolling-average points are hidden for the current period (latest history
-      period).
+    - Rolling averages exclude the current period. While earlier history is
+      loading or if backfill fails, History hides averages that lack a full
+      window of data, even when a scope change restores `All`. Once the book's
+      start is known, the first periods use the available history.
   - Balance metrics (`assets`, `liabilities`, `netWorth`) render as area charts:
     assets (green), liabilities (red), net worth sign-split (green/red)
   - The scope combobox applies to `cashFlow`, `income`, `expenses`,
@@ -282,16 +284,17 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       the dates alone does not select a button. Once the full chart is ready,
       the hook activates the built-in preset and verifies the highlighted button
       and both visible dates after the chart updates.
-    - Switching between flow and balance views recreates the AG Charts instance
-      when the date-axis type changes, so the navigator uses the new axis.
-      History reapplies the selected preset or the original custom dates. Manual
+    - History recreates the AG Charts instance when the date-axis type or the
+      bar chart's time unit changes, so the navigator uses the new axis. History
+      reapplies the selected preset or the original custom dates. Manual
       navigator adjustments leave presets unselected. Flow charts show the
       months or years containing the endpoints, including a single bar when both
       dates fall in the same period. Returning to the same set of bars restores
       the original navigator positions. Balance charts retain exact custom dates
-      or show the entire periods selected on a flow chart. If the selected
-      period has only one day of data, the preceding close supplies the start of
-      the balance range.
+      or show the entire periods selected on a flow chart. When the book starts
+      mid-period, its first bar spans the opening balance through the first
+      period's closing balance. If the selected period has only one day of data,
+      the preceding close supplies the start of the balance range.
   - Period overview + history share a non-valuation Redis base-data cache with
     deployment-scoped namespacing via `PERIOD_BASE_CACHE_ENV`.
 - `$accountBookId/$accountId/route.tsx` - ledger layout route (loads ledger data

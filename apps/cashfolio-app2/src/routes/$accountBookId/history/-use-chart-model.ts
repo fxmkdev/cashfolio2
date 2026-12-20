@@ -92,8 +92,9 @@ export function useHistoryChartModel({
         chartData: mapHistoryPointsToChartData(history.points),
         selectedMetric,
         periodMode: selectedMode,
+        isHistoryComplete,
       }),
-    [selectedMetric, selectedMode, history.points],
+    [selectedMetric, selectedMode, history.points, isHistoryComplete],
   );
   const chartData = useMemo(
     () =>
