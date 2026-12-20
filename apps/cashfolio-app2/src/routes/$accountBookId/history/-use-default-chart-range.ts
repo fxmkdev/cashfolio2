@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type {
   AgChartInstance,
   AgChartOptions,
@@ -24,6 +24,7 @@ type RangeArgs = {
   chartData: HistoryChartDatum[];
   isHistoryComplete?: boolean;
 };
+type RangeUpdate = Required<Omit<RangeArgs, "accountBookId">>;
 type HistoryChart = AgChartInstance<AgChartOptions>;
 type SavedRange = {
   book: string;
@@ -49,10 +50,45 @@ function getRangeButtons(chart: HistoryChart) {
   }));
 }
 
+function getRangeZoom(
+  rangeX: NonNullable<ReturnType<typeof getHistoryChartRange>>,
+  selection: HistoryRangeSelection,
+  { chartData, selectedMetric }: RangeUpdate,
+) {
+  if (typeof selection === "string" || isAreaHistoryMetric(selectedMetric))
+    return { rangeX };
+
+  // A flow axis reports whole periods. Restore the exact handle positions
+  // only if they still refer to the same set of periods after backfill.
+  const { flow } = selection;
+  if (
+    flow &&
+    flow.first === chartData[0].periodValue &&
+    flow.last === chartData.at(-1)?.periodValue
+  )
+    return { ratioX: flow.ratioX };
+  if (rangeX.start.value !== rangeX.end.value) return { rangeX };
+
+  // A single bar has one date, but AG Charts requires distinct range
+  // endpoints. Place the handles just inside its equal-width unit-time
+  // band so rounding at either boundary can't include a neighboring bar.
+  const index = chartData.findIndex(
+    (point) => point.periodStart.getTime() === rangeX.start.value,
+  );
+  if (index < 0) return { rangeX };
+  const inset = 0.01;
+  return {
+    ratioX: {
+      start: (index + inset) / chartData.length,
+      end: (index + 1 - inset) / chartData.length,
+    },
+  };
+}
+
 async function applyRangeSelection(
   chart: HistoryChart,
   selection: HistoryRangeSelection,
-  args: Omit<RangeArgs, "accountBookId">,
+  args: RangeUpdate,
 ): Promise<boolean> {
   let target;
   if (args.isHistoryComplete && typeof selection === "string") {
@@ -70,11 +106,19 @@ async function applyRangeSelection(
     selection,
   });
   if (!rangeX) return false;
+  const zoom = getRangeZoom(rangeX, selection, args);
   const matches = () => {
-    const visible = chart.getState().zoom?.rangeX;
+    const visible = chart.getState().zoom;
+    // Two different navigator positions can include the same outer bars.
+    if (
+      zoom.ratioX &&
+      (visible?.ratioX?.start !== zoom.ratioX.start ||
+        visible.ratioX.end !== zoom.ratioX.end)
+    )
+      return false;
     return (
-      toRangeBoundaryTimestamp(visible?.start) === rangeX.start.value &&
-      toRangeBoundaryTimestamp(visible?.end) === rangeX.end.value
+      toRangeBoundaryTimestamp(visible?.rangeX?.start) === rangeX.start.value &&
+      toRangeBoundaryTimestamp(visible?.rangeX?.end) === rangeX.end.value
     );
   };
 
@@ -91,7 +135,10 @@ async function applyRangeSelection(
     );
   }
   if (!matches()) {
-    await chart.setState({ ...chart.getState(), zoom: { rangeX } });
+    await chart.setState({
+      ...chart.getState(),
+      zoom,
+    });
     await chart.waitForUpdate();
   }
   return matches();
@@ -110,6 +157,45 @@ async function markBenchmarkRender(chart: HistoryChart, complete: boolean) {
         performance.mark("history:complete");
     }),
   );
+}
+
+function scheduleRangeApplication(
+  chartRef: RefObject<HistoryChart | null>,
+  saved: SavedRange,
+  args: RangeUpdate,
+) {
+  let animationFrameId = 0;
+  let cancelled = false;
+  const applyRange = async (attemptsLeft: number) => {
+    const chart = chartRef.current;
+    if (chart) {
+      await chart.waitForUpdate();
+      if (cancelled) return;
+      if (await applyRangeSelection(chart, saved.selection, args)) {
+        if (
+          import.meta.env.MODE === "e2e" &&
+          import.meta.env.VITE_HISTORY_BENCHMARK === "1" &&
+          !cancelled
+        )
+          await markBenchmarkRender(chart, args.isHistoryComplete);
+        return;
+      }
+    }
+    if (!cancelled && attemptsLeft > 0)
+      animationFrameId = window.requestAnimationFrame(() =>
+        run(attemptsLeft - 1),
+      );
+  };
+  const run = (attemptsLeft: number) =>
+    void applyRange(attemptsLeft).catch((error: unknown) => {
+      if (!cancelled)
+        console.error("Failed to initialize History chart range.", error);
+    });
+  animationFrameId = window.requestAnimationFrame(() => run(4));
+  return () => {
+    cancelled = true;
+    window.cancelAnimationFrame(animationFrameId);
+  };
 }
 
 export function useDefaultHistoryChartRange({
@@ -132,70 +218,41 @@ export function useDefaultHistoryChartRange({
       if (getRangeButtons(chart).some((button) => button.active)) return;
       const start = toRangeBoundaryTimestamp(event.rangeX?.start);
       const end = toRangeBoundaryTimestamp(event.rangeX?.end);
-      if (start != null && end != null)
-        saved.selection = {
-          start,
-          end,
-          fromBalance: isAreaHistoryMetric(selectedMetric),
-        };
+      const last = chartData.at(-1);
+      if (start == null || end == null || !last) return;
+      saved.selection = {
+        start,
+        end,
+        flow: isAreaHistoryMetric(selectedMetric)
+          ? undefined
+          : {
+              first: chartData[0].periodValue,
+              last: last.periodValue,
+              ratioX: event.ratioX,
+            },
+      };
     },
-    [selectedMetric],
+    [chartData, selectedMetric],
   );
 
   useEffect(() => {
     if (chartData.length === 0) return;
 
-    let animationFrameId = 0;
-    let cancelled = false;
-    const applyRange = async (attemptsLeft: number) => {
-      const chart = chartRef.current;
-      if (chart) {
-        await chart.waitForUpdate();
-        if (cancelled) return;
-        if (
-          savedRange.current?.book !== accountBookId ||
-          savedRange.current.mode !== selectedMode
-        )
-          savedRange.current = {
-            mode: selectedMode,
-            book: accountBookId,
-            selection: getDefaultRangeButtonLabel(selectedMode),
-          };
-        const applied = await applyRangeSelection(
-          chart,
-          savedRange.current.selection,
-          {
-            chartData,
-            selectedMetric,
-            selectedMode,
-            isHistoryComplete,
-          },
-        );
-        if (applied) {
-          if (
-            import.meta.env.MODE === "e2e" &&
-            import.meta.env.VITE_HISTORY_BENCHMARK === "1" &&
-            !cancelled
-          )
-            await markBenchmarkRender(chart, isHistoryComplete);
-          return;
-        }
-      }
-      if (!cancelled && attemptsLeft > 0)
-        animationFrameId = window.requestAnimationFrame(() =>
-          run(attemptsLeft - 1),
-        );
-    };
-    const run = (attemptsLeft: number) =>
-      void applyRange(attemptsLeft).catch((error: unknown) => {
-        if (!cancelled)
-          console.error("Failed to initialize History chart range.", error);
-      });
-    animationFrameId = window.requestAnimationFrame(() => run(4));
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(animationFrameId);
-    };
+    if (
+      savedRange.current?.book !== accountBookId ||
+      savedRange.current.mode !== selectedMode
+    )
+      savedRange.current = {
+        mode: selectedMode,
+        book: accountBookId,
+        selection: getDefaultRangeButtonLabel(selectedMode),
+      };
+    return scheduleRangeApplication(chartRef, savedRange.current, {
+      chartData,
+      selectedMetric,
+      selectedMode,
+      isHistoryComplete,
+    });
   }, [
     accountBookId,
     chartData,

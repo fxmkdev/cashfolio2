@@ -2,101 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Button, Group, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { Temporal } from "@/shared/temporal";
-import type { PeriodHistoryResponse } from "@/server/period-history";
+import { fixtures, history } from "./-backfill-story-fixtures";
 import { HistoryChart } from "./-chart";
 import { useHistoryChartModel } from "./-use-chart-model";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
 import { rangeControls } from "./-range-story-helpers";
-
-const points: PeriodHistoryResponse["points"] = Array.from(
-  { length: 48 },
-  (_, index) => {
-    const month = Temporal.PlainYearMonth.from("2023-01").add({
-      months: index,
-    });
-    return {
-      periodValue: month.toString(),
-      periodLabel: month.toString(),
-      periodEndDate:
-        month.toPlainDate({ day: month.daysInMonth }).toString() +
-        "T00:00:00.000Z",
-      // Both outliers are in the first 24 points but outside the default 1Y.
-      totalReturn: index === 27 ? -100 : index === 28 ? 100 : 1,
-      savings: 1,
-      cashFlow: 1,
-      income: 1,
-      expenses: 0,
-      gainsLosses: 0,
-      assets: (index + 1) * 1_500,
-      liabilities: (index + 1) * 500,
-      netWorth: (index + 1) * 1_000,
-    };
-  },
-);
-const history: PeriodHistoryResponse = {
-  referenceCurrency: "CHF",
-  hasCashAccounts: true,
-  points,
-  openingBalancePoint: {
-    date: "2022-12-31T00:00:00.000Z",
-    label: "Opening Balance",
-    assets: 0,
-    liabilities: 0,
-    netWorth: 0,
-  },
-  scopeOptions: {
-    cashFlow: [],
-    income: [],
-    expenses: [],
-    gainsLosses: [],
-    netWorth: [],
-  },
-  scopeSelection: {
-    cashFlow: "total",
-    income: "total",
-    expenses: "total",
-    gainsLosses: "total",
-    netWorth: "total",
-  },
-};
-
-const yearly = points.slice(-12).map((point, index) => ({
-  ...point,
-  periodValue: String(2015 + index),
-  periodLabel: String(2015 + index),
-  periodEndDate: `${2015 + index}-12-31T00:00:00.000Z`,
-}));
-const fixtures = {
-  month: {
-    recent: points.slice(-24),
-    full: history,
-    short: {
-      points: points.slice(-8),
-      openingBalancePoint: {
-        ...history.openingBalancePoint,
-        date: "2026-04-30T00:00:00.000Z",
-      },
-    },
-  },
-  year: {
-    recent: yearly.slice(-10),
-    full: {
-      points: yearly,
-      openingBalancePoint: {
-        ...history.openingBalancePoint,
-        date: "2014-12-31T00:00:00.000Z",
-      },
-    },
-    short: {
-      points: yearly.slice(-3),
-      openingBalancePoint: {
-        ...history.openingBalancePoint,
-        date: "2023-12-31T00:00:00.000Z",
-      },
-    },
-  },
-};
 
 function BackfillChart({
   metric = "income",
@@ -325,7 +235,7 @@ export const PreservesCustomDates: Story = {
 
 export const PreservesCustomFlowPeriods: Story = {
   play: async ({ canvasElement }) => {
-    const { click, check, move } = rangeControls(canvasElement);
+    const { click, check, move, positions } = rangeControls(canvasElement);
     await click("Yearly");
     await click("Complete History");
     await check("5Y", "2021-01-01", "2026-01-01");
@@ -336,6 +246,51 @@ export const PreservesCustomFlowPeriods: Story = {
     await check(null, "2018-01-01", "2023-12-31");
     await click("Show Total Return");
     await check(null, "2018-01-01", "2023-01-01");
+    expect(positions()).toEqual([30, 70]);
+
+    // A partial first and last bar report the same dates as the full domain.
+    await move("Minimum", 4);
+    await move("Maximum", 96);
+    await check(null, "2015-01-01", "2026-01-01");
+    await click("Show Assets");
+    await check(null, "2015-01-01", "2026-12-31");
+    await click("Show Income");
+    await check(null, "2015-01-01", "2026-01-01");
+    expect(positions()).toEqual([4, 96]);
+  },
+};
+
+export const PreservesOneMonthFromBalance: Story = {
+  args: { short: true, metric: "netWorth" },
+  play: async ({ canvasElement }) => {
+    const { click, check, move } = rangeControls(canvasElement);
+    await check("All", "2026-04-30", "2026-12-31");
+    await move("Minimum", 15);
+    await move("Maximum", 20);
+    await check(null, "2026-06-05T18:00:00Z", "2026-06-18");
+    await click("Show Income");
+    await check(null, "2026-06-01", "2026-06-01");
+    await click("Show Assets");
+    await check(null, "2026-06-05T18:00:00Z", "2026-06-18");
+  },
+};
+
+export const PreservesOneYearFromFlow: Story = {
+  play: async ({ canvasElement }) => {
+    const { click, check, move, positions } = rangeControls(canvasElement);
+    await click("Yearly");
+    await click("Complete History");
+    await check("5Y", "2021-01-01", "2026-01-01");
+    await move("Minimum", 10);
+    await move("Maximum", 14);
+    await check(null, "2016-01-01", "2016-01-01");
+    await click("Show Net Worth");
+    await check(null, "2016-01-01", "2016-12-31");
+    await click("Show Total Return");
+    await check(null, "2016-01-01", "2016-01-01");
+    expect(positions()).toEqual([10, 14]);
+    await click("5Y");
+    await check("5Y", "2021-01-01", "2026-01-01");
   },
 };
 

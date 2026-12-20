@@ -51,6 +51,10 @@ export function rangeControls(element: HTMLElement) {
   return {
     click,
     check,
+    positions: () => [
+      slider("Minimum").valueAsNumber,
+      slider("Maximum").valueAsNumber,
+    ],
     move: (name: "Minimum" | "Maximum", value: number) =>
       fireEvent.change(slider(name), { target: { value: String(value) } }),
   };

@@ -50,7 +50,11 @@ export type HistoryRangeSelection =
   | {
       start: number;
       end: number;
-      fromBalance: boolean;
+      flow?: {
+        first: string;
+        last: string;
+        ratioX: AgZoomEvent["ratioX"];
+      };
     };
 
 export function getHistoryChartRange(args: {
@@ -85,9 +89,12 @@ export function getHistoryChartRange(args: {
       last;
     if (balance) {
       start = selection.start;
-      end = selection.fromBalance
-        ? selection.end
-        : periodAt(selection.end).periodMetricDate.getTime();
+      end = selection.flow
+        ? periodAt(selection.end).periodMetricDate.getTime()
+        : selection.end;
+      // On the first day of a period the latest balance and its period
+      // start can coincide. Include the preceding closing balance.
+      if (start === end) start = addUtcDays(new Date(end), -1).getTime();
     } else {
       start = periodAt(selection.start).periodStart.getTime();
       end = periodAt(selection.end).periodStart.getTime();

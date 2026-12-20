@@ -286,8 +286,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       when the date-axis type changes, so the navigator uses the new axis.
       History reapplies the selected preset or the original custom dates. Manual
       navigator adjustments leave presets unselected. Flow charts show the
-      months or years containing the endpoints. Balance charts retain exact
-      custom dates or show the entire periods selected on a flow chart.
+      months or years containing the endpoints, including a single bar when both
+      dates fall in the same period. Returning to the same set of bars restores
+      the original navigator positions. Balance charts retain exact custom dates
+      or show the entire periods selected on a flow chart. If the selected
+      period has only one day of data, the preceding close supplies the start of
+      the balance range.
   - Period overview + history share a non-valuation Redis base-data cache with
     deployment-scoped namespacing via `PERIOD_BASE_CACHE_ENV`.
 - `$accountBookId/$accountId/route.tsx` - ledger layout route (loads ledger data
