@@ -94,6 +94,7 @@ export function createHistoryCommonOptions(
       // Preserve dates while prepending data. After backfill, the zoom
       // module can clear the active preset when cumulative data rebases.
       enabled: args.isHistoryComplete === false,
+      autoScaling: { enabled: false },
       enableAxisDragging: false,
       enableAxisScrolling: false,
       enableDoubleClickToReset: false,

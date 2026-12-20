@@ -27,15 +27,16 @@ const points: PeriodHistoryResponse["points"] = Array.from(
       periodEndDate:
         month.toPlainDate({ day: month.daysInMonth }).toString() +
         "T00:00:00.000Z",
-      totalReturn: 1,
+      // Both outliers are in the first 24 points but outside the default 1Y.
+      totalReturn: index === 15 ? -100 : index === 16 ? 100 : 1,
       savings: 1,
       cashFlow: 1,
       income: 1,
       expenses: 0,
       gainsLosses: 0,
-      assets: 1,
-      liabilities: 0,
-      netWorth: 1,
+      assets: (index + 1) * 1_500,
+      liabilities: (index + 1) * 500,
+      netWorth: (index + 1) * 1_000,
     };
   },
 );
@@ -90,6 +91,10 @@ function BackfillChart({ metric = "income" }: { metric?: HistoryMetric }) {
         <Button onClick={() => setSelectedMetric("netWorth")}>
           Show Net Worth
         </Button>
+        <Button onClick={() => setSelectedMetric("assets")}>Show Assets</Button>
+        <Button onClick={() => setSelectedMetric("liabilities")}>
+          Show Liabilities
+        </Button>
         <Button onClick={() => setPhase(1)}>Prepend Older Points</Button>
         <Button onClick={() => setPhase(2)}>Complete History</Button>
         <Button
@@ -99,6 +104,7 @@ function BackfillChart({ metric = "income" }: { metric?: HistoryMetric }) {
             setState(
               JSON.stringify({
                 rangeX: current?.zoom?.rangeX,
+                rangeY: current?.zoom?.rangeY,
                 legend: current?.legend,
               }),
             );
@@ -195,6 +201,60 @@ export const PreservesViewportAndLegend: Story = {
 export const PreservesBalanceViewport: Story = {
   args: { metric: "netWorth" },
   play: async ({ canvasElement }) => checkBackfillState(canvasElement, false),
+};
+
+export const ShowsFullBalanceScaleAfterBackfill: Story = {
+  args: { metric: "totalReturn" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const capture = canvas.getByRole("button", { name: "Read Chart State" });
+    const state = canvas.getByRole("textbox", { name: "Chart State" });
+    const readChart = async () => {
+      await userEvent.click(capture);
+      return JSON.parse((state as HTMLInputElement).value);
+    };
+    await waitFor(async () =>
+      expect((await readChart()).rangeX.start.value).toBe(
+        "2025-12-01T00:00:00.000Z",
+      ),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Complete History" }),
+    );
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: /^1Y$/ })).toHaveClass(
+        /ag-charts-toolbar__button--active/,
+      ),
+    );
+
+    for (const [label, end] of [
+      ["Net Worth", 36_000],
+      ["Assets", 54_000],
+      ["Liabilities", 18_000],
+    ] as const) {
+      const fullScale = { start: 0, end };
+      await userEvent.click(
+        canvas.getByRole("button", { name: `Show ${label}` }),
+      );
+      await waitFor(async () =>
+        expect((await readChart()).rangeY).toEqual(fullScale),
+      );
+
+      await userEvent.click(canvas.getByRole("button", { name: /^All$/ }));
+      const all = await readChart();
+      expect(all.rangeX.start.value).toBe(history.openingBalancePoint.date);
+      expect(all.rangeY).toEqual(fullScale);
+
+      await fireEvent.change(canvas.getByRole("slider", { name: "Minimum" }), {
+        target: { value: "25" },
+      });
+      const adjusted = await readChart();
+      expect(Date.parse(adjusted.rangeX.start.value)).toBeGreaterThan(
+        Date.parse(all.rangeX.start.value),
+      );
+      expect(adjusted.rangeY).toEqual(fullScale);
+    }
+  },
 };
 
 export const PreservesAllRangeAcrossMetrics: Story = {
