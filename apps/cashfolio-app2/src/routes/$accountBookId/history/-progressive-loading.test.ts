@@ -14,7 +14,7 @@ import {
 } from "./-data-selection";
 import {
   addRollingAverageMetricToChartData,
-  getHistoryDefaultRange,
+  getHistoryChartRange,
   mapHistoryPointsToChartData,
   rebaseHistoryChartDataCumulativeToVisibleRange,
 } from "./-chart-data";
@@ -175,13 +175,13 @@ describe("progressive History loading", () => {
           });
         const recent = data(snapshots[0].history.points);
         const full = data(complete.points);
-        const range = getHistoryDefaultRange({
+        const range = getHistoryChartRange({
           chartData: recent,
           selectedMetric: "income",
           periodMode: mode,
         })!;
         expect(
-          getHistoryDefaultRange({
+          getHistoryChartRange({
             chartData: full,
             selectedMetric: "income",
             periodMode: mode,

@@ -109,9 +109,9 @@ describe("createHistoryChartOptions (flow metrics)", () => {
     expect(options.ranges).toMatchObject({
       enabled: true,
       buttons: [
-        { label: "6M", value: { unit: "month", step: 6 } },
-        { label: "1Y", value: "year" },
-        { label: "3Y", value: { unit: "year", step: 3 } },
+        { label: "6M", value: expect.any(Function) },
+        { label: "1Y", value: expect.any(Function) },
+        { label: "3Y", value: expect.any(Function) },
         { label: "All", value: expect.any(Function) },
       ],
     });
@@ -271,9 +271,9 @@ describe("createHistoryChartOptions (flow metrics)", () => {
 
     expect(options.ranges).toMatchObject({
       buttons: [
-        { label: "3Y", value: { unit: "year", step: 3 } },
-        { label: "5Y", value: { unit: "year", step: 5 } },
-        { label: "10Y", value: { unit: "year", step: 10 } },
+        { label: "3Y", value: expect.any(Function) },
+        { label: "5Y", value: expect.any(Function) },
+        { label: "10Y", value: expect.any(Function) },
         { label: "All", value: expect.any(Function) },
       ],
     });

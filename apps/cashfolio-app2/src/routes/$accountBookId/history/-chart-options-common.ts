@@ -76,7 +76,7 @@ export function createHistoryCommonOptions(
   } = context;
   const currentPeriod = args.chartData.at(-1);
   const lastMetricDate = args.chartData.at(-1)?.periodMetricDate;
-  const rangeButtons = getHistoryRangeButtons(args.periodMode);
+  const rangeButtons = getHistoryRangeButtons(args.periodMode, args.onPreset);
   const rangeControlStyles = getHistoryRangeControlStyles(args);
   const axisDomain = getAxisDomainForMetric({
     chartData: args.chartData,

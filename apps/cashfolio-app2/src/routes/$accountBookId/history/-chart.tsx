@@ -10,6 +10,13 @@ export function HistoryChart({
   chartOptions,
 }: Pick<ReturnType<typeof useHistoryChartModel>, "chartRef" | "chartOptions">) {
   return (
-    <AgCharts ref={chartRef} options={chartOptions} className={classes.chart} />
+    // AG Charts keeps the old navigator handles when the axis type changes,
+    // even if the new axis already displays the full domain.
+    <AgCharts
+      key={chartOptions.axes?.x?.type}
+      ref={chartRef}
+      options={chartOptions}
+      className={classes.chart}
+    />
   );
 }

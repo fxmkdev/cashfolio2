@@ -117,23 +117,35 @@ export function useHistoryChartModel({
       }),
     [chartData, selectedMetric, visibleRangeX],
   );
-  const handleChartZoom = useCallback((event: AgZoomEvent) => {
-    const nextRange = event.rangeX
-      ? { start: event.rangeX.start, end: event.rangeX.end }
-      : null;
-
-    setVisibleRangeX((previousRange) => {
-      const previousStart = previousRange?.start?.valueOf();
-      const previousEnd = previousRange?.end?.valueOf();
-      const nextStart = nextRange?.start?.valueOf();
-      const nextEnd = nextRange?.end?.valueOf();
-      if (previousStart === nextStart && previousEnd === nextEnd) {
-        return previousRange;
-      }
-
-      return nextRange;
+  const { chartRef, rememberRange, rememberPreset } =
+    useDefaultHistoryChartRange({
+      accountBookId,
+      selectedMode,
+      selectedMetric,
+      chartData,
+      isHistoryComplete,
     });
-  }, []);
+  const handleChartZoom = useCallback(
+    (event: AgZoomEvent) => {
+      rememberRange(event);
+      const nextRange = event.rangeX
+        ? { start: event.rangeX.start, end: event.rangeX.end }
+        : null;
+
+      setVisibleRangeX((previousRange) => {
+        const previousStart = previousRange?.start?.valueOf();
+        const previousEnd = previousRange?.end?.valueOf();
+        const nextStart = nextRange?.start?.valueOf();
+        const nextEnd = nextRange?.end?.valueOf();
+        if (previousStart === nextStart && previousEnd === nextEnd) {
+          return previousRange;
+        }
+
+        return nextRange;
+      });
+    },
+    [rememberRange],
+  );
 
   const handleSeriesVisibilityChange = useCallback(
     (event: AgSeriesVisibilityChange) => {
@@ -169,6 +181,7 @@ export function useHistoryChartModel({
         isDarkMode,
         onPeriodDoubleClick: drillTarget ? handlePeriodDoubleClick : undefined,
         onZoom: handleChartZoom,
+        onPreset: rememberPreset,
         onSeriesVisibilityChange: handleSeriesVisibilityChange,
         isHistoryComplete,
       }),
@@ -178,6 +191,7 @@ export function useHistoryChartModel({
       colors,
       currencyFormatter,
       handleChartZoom,
+      rememberPreset,
       drillTarget,
       handlePeriodDoubleClick,
       handleSeriesVisibilityChange,
@@ -192,12 +206,6 @@ export function useHistoryChartModel({
     ],
   );
 
-  const chartRef = useDefaultHistoryChartRange({
-    selectedMode,
-    selectedMetric,
-    chartData: rebasedChartData,
-    isHistoryComplete,
-  });
   useEffect(() => {
     setVisibleRangeX(null);
   }, [accountBookId, selectedMode]);

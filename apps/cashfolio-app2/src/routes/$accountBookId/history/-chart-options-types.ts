@@ -5,6 +5,7 @@ import type {
 } from "ag-charts-community";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import type { HistoryPreset } from "./-range-controls";
 import type { HistoryChartDatum } from "./-chart-data";
 
 export type HistoryChartOptionsArgs = {
@@ -21,6 +22,7 @@ export type HistoryChartOptionsArgs = {
   theme: MantineTheme;
   isDarkMode: boolean;
   onPeriodDoubleClick?: (periodValue: string) => void;
+  onPreset?: (preset: HistoryPreset) => void;
   onZoom?: (event: AgZoomEvent) => void;
   onSeriesVisibilityChange?: (event: AgSeriesVisibilityChange) => void;
 };

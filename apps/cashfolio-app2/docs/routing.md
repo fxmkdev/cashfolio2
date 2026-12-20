@@ -274,13 +274,20 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       - flow metrics use `unit-time` for discrete period buckets
       - balance metrics use continuous `time` positioned at period-end dates
         (with exact domain bounds via `nice: false`)
-    - Default ranges are monthly `1Y` and yearly `5Y`. Shorter books use `All`.
+    - Opening a book or changing granularity selects monthly `1Y` or yearly
+      `5Y`. Shorter books use `All`. Presets subtract calendar months or years
+      in UTC, clamping to month-end when needed.
     - During backfill, `useDefaultHistoryChartRange` sets the visible dates
       through the chart state API while the range buttons are disabled. Setting
       the dates alone does not select a button. Once the full chart is ready,
-      the hook clicks the built-in default button and verifies that it stays
-      active after the chart updates. Subsequent range and navigator adjustments
-      are left to AG Charts.
+      the hook activates the built-in preset and verifies the highlighted button
+      and both visible dates after the chart updates.
+    - Switching between flow and balance views recreates the AG Charts instance
+      when the date-axis type changes, so the navigator uses the new axis.
+      History reapplies the selected preset or the original custom dates. Manual
+      navigator adjustments leave presets unselected. Flow charts show the
+      months or years containing the endpoints. Balance charts retain exact
+      custom dates or show the entire periods selected on a flow chart.
   - Period overview + history share a non-valuation Redis base-data cache with
     deployment-scoped namespacing via `PERIOD_BASE_CACHE_ENV`.
 - `$accountBookId/$accountId/route.tsx` - ledger layout route (loads ledger data
@@ -511,9 +518,8 @@ controllers.
   controls are usable once recent data is ready; range buttons stay disabled and
   the navigator stays hidden until all history arrives. Chart state preserves
   the visible dates and legend choices while older points are prepended. The
-  default viewport is initialized once per chart/granularity; subsequent redraws
-  and metric changes retain the selected range. **All** explicitly selects the
-  full data domain rather than restoring the chart's initial zoom.
+  selected range persists across redraws and metric changes within a book and
+  granularity. **All** selects the full data domain.
 - Aggregate metric changes reuse the active dataset. Concrete scope,
   granularity, locale, retry, and invalidation changes start fresh loads.
   Inactive saved scopes are retained until the complete option set is available;

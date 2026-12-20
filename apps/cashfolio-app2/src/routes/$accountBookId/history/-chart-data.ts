@@ -1,4 +1,4 @@
-import type { AgZoomEvent } from "ag-charts-community";
+import type { AgZoomEvent, AgInitialStateZoomRange } from "ag-charts-community";
 import { addUtcDays } from "@/shared/date";
 import {
   getExplicitPeriodDateRange,
@@ -6,7 +6,11 @@ import {
 } from "@/shared/reporting/period";
 import type { PeriodHistoryResponse } from "@/server/period-history";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
-import { fromUtcPlainDate, toUtcPlainDate } from "@/shared/temporal-adapters";
+import {
+  getDefaultRangeButtonLabel,
+  historyPresetStart,
+  type HistoryPreset,
+} from "./-range-controls";
 
 export type HistoryChartDatum = {
   periodValue: string;
@@ -41,27 +45,62 @@ export function isAreaHistoryMetric(
   return (AREA_HISTORY_METRICS as readonly string[]).includes(metric);
 }
 
-export function getHistoryDefaultRange(args: {
+export type HistoryRangeSelection =
+  | HistoryPreset
+  | {
+      start: number;
+      end: number;
+      fromBalance: boolean;
+    };
+
+export function getHistoryChartRange(args: {
   chartData: HistoryChartDatum[];
   selectedMetric: HistoryMetric;
   periodMode: HistoryPeriodMode;
+  selection?: HistoryRangeSelection;
 }) {
-  const latest = args.chartData.at(-1);
-  if (!latest) return undefined;
-  const end = isAreaHistoryMetric(args.selectedMetric)
-    ? latest.periodMetricDate
-    : latest.periodStart;
-  const start = fromUtcPlainDate(
-    toUtcPlainDate(end).subtract({ years: args.periodMode === "year" ? 5 : 1 }),
-  );
+  const { chartData, selection = getDefaultRangeButtonLabel(args.periodMode) } =
+    args;
+  const first = chartData[0];
+  const last = chartData.at(-1);
+  if (!first || !last) return;
+  const balance = isAreaHistoryMetric(args.selectedMetric);
+  const min = (balance ? first.periodMetricDate : first.periodStart).getTime();
+  const max = (balance ? last.periodMetricDate : last.periodStart).getTime();
+  // A previous custom window may be entirely outside a refresh's recent
+  // batch. Show the available domain until those dates have loaded.
+  let start = min;
+  let end = max;
+  if (typeof selection === "string") {
+    if (selection !== "All")
+      start = historyPresetStart(selection, new Date(max)).getTime();
+  } else if (
+    selection.end >= min &&
+    selection.start < last.periodEndExclusive.getTime()
+  ) {
+    // Always convert the original manual dates. Rounding a previous conversion
+    // on each switch would make partial months or years drift.
+    const periodAt = (time: number) =>
+      chartData.find((point) => point.periodEndExclusive.getTime() > time) ??
+      last;
+    if (balance) {
+      start = selection.start;
+      end = selection.fromBalance
+        ? selection.end
+        : periodAt(selection.end).periodMetricDate.getTime();
+    } else {
+      start = periodAt(selection.start).periodStart.getTime();
+      end = periodAt(selection.end).periodStart.getTime();
+    }
+  }
   return {
-    start: { __type: "date" as const, value: start.getTime() },
-    end: { __type: "date" as const, value: end.getTime() },
+    start: { __type: "date" as const, value: Math.max(start, min) },
+    end: { __type: "date" as const, value: Math.min(end, max) },
   };
 }
 
-function toRangeBoundaryTimestamp(
-  value: HistoryVisibleRange["start"],
+export function toRangeBoundaryTimestamp(
+  value: HistoryVisibleRange["start"] | AgInitialStateZoomRange["start"],
 ): number | null {
   if (value == null) {
     return null;

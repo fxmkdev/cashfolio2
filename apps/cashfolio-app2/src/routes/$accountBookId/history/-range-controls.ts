@@ -1,30 +1,50 @@
 import type { MantineTheme } from "@mantine/core";
 import type { AgRangesButton } from "ag-charts-community";
+import { fromUtcPlainDate, toUtcPlainDate } from "@/shared/temporal-adapters";
 import type { HistoryPeriodMode } from "./-page-types";
+
+const durations = {
+  "6M": { months: 6 },
+  "1Y": { years: 1 },
+  "3Y": { years: 3 },
+  "5Y": { years: 5 },
+  "10Y": { years: 10 },
+};
+export type HistoryPreset = keyof typeof durations | "All";
+
+export function historyPresetStart(
+  label: Exclude<HistoryPreset, "All">,
+  end: Date,
+) {
+  return fromUtcPlainDate(toUtcPlainDate(end).subtract(durations[label]));
+}
 
 export function getHistoryRangeButtons(
   periodMode: HistoryPeriodMode,
+  onPreset?: (preset: HistoryPreset) => void,
 ): AgRangesButton[] {
-  if (periodMode === "year") {
-    return [
-      { label: "3Y", value: { unit: "year" as const, step: 3 } },
-      { label: "5Y", value: { unit: "year" as const, step: 5 } },
-      { label: "10Y", value: { unit: "year" as const, step: 10 } },
-      { label: "All", value: ({ start, end }) => [start, end] },
-    ];
-  }
+  const labels: HistoryPreset[] =
+    periodMode === "year"
+      ? ["3Y", "5Y", "10Y", "All"]
+      : ["6M", "1Y", "3Y", "All"];
 
-  return [
-    { label: "6M", value: { unit: "month" as const, step: 6 } },
-    { label: "1Y", value: "year" },
-    { label: "3Y", value: { unit: "year" as const, step: 3 } },
-    { label: "All", value: ({ start, end }) => [start, end] },
-  ];
+  return labels.map((label): AgRangesButton => ({
+    label,
+    // AG Charts' built-in intervals use local dates and can roll past month-end.
+    value: ({ start, end, source }) => {
+      // Selecting a preset at the current dates doesn't fire a zoom event.
+      if (source === "user-interaction") onPreset?.(label);
+      return [
+        label === "All" ? start : historyPresetStart(label, new Date(end)),
+        end,
+      ];
+    },
+  }));
 }
 
 export function getDefaultRangeButtonLabel(
   periodMode: HistoryPeriodMode,
-): string {
+): HistoryPreset {
   return periodMode === "year" ? "5Y" : "1Y";
 }
 

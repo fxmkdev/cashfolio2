@@ -1,85 +1,103 @@
-import { useEffect, useRef } from "react";
-import type { AgChartInstance, AgChartOptions } from "ag-charts-community";
+import { useCallback, useEffect, useRef } from "react";
+import type {
+  AgChartInstance,
+  AgChartOptions,
+  AgZoomEvent,
+} from "ag-charts-community";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
-import { getHistoryDefaultRange, type HistoryChartDatum } from "./-chart-data";
-import { getDefaultRangeButtonLabel } from "./-range-controls";
+import {
+  getHistoryChartRange,
+  isAreaHistoryMetric,
+  toRangeBoundaryTimestamp,
+  type HistoryChartDatum,
+  type HistoryRangeSelection,
+} from "./-chart-data";
+import {
+  getDefaultRangeButtonLabel,
+  type HistoryPreset,
+} from "./-range-controls";
 
-function getDefaultRangeButton(
-  container: HTMLElement,
-  mode: HistoryPeriodMode,
-) {
-  const buttons = Array.from(
-    container.querySelectorAll<HTMLElement>(
-      ".ag-charts-range-buttons--buttons .ag-charts-toolbar__button",
-    ),
-  );
-  const findButton = (label: string) =>
-    buttons.find(
-      (button) =>
-        button
-          .querySelector(".ag-charts-toolbar__label")
-          ?.textContent?.trim() === label,
-    );
-  const preset = findButton(getDefaultRangeButtonLabel(mode));
-  const all = findButton("All");
-  // During backfill all buttons are disabled. Afterwards AG Charts disables
-  // presets that exceed the available history.
-  if (!preset || all?.getAttribute("aria-disabled") !== "false") return;
-  return preset.getAttribute("aria-disabled") === "true" ? all : preset;
-}
-
-type DefaultRangeArgs = {
+type RangeArgs = {
+  accountBookId: string;
   selectedMode: HistoryPeriodMode;
   selectedMetric: HistoryMetric;
   chartData: HistoryChartDatum[];
   isHistoryComplete?: boolean;
 };
-type RangeApplication = {
-  chart: AgChartInstance<AgChartOptions>;
+type HistoryChart = AgChartInstance<AgChartOptions>;
+type SavedRange = {
+  book: string;
   mode: HistoryPeriodMode;
-  viewportInitialized: boolean;
-  buttonApplied: boolean;
+  selection: HistoryRangeSelection;
 };
 
-async function applyDefaultRange(
-  application: RangeApplication,
-  args: DefaultRangeArgs,
-): Promise<boolean> {
-  if (application.buttonApplied) return true;
-  const { chart } = application;
-  if (args.isHistoryComplete === false) {
-    if (application.viewportInitialized) return true;
-    application.viewportInitialized = true;
-    await chart.setState({
-      ...chart.getState(),
-      zoom: {
-        rangeX: getHistoryDefaultRange({
-          chartData: args.chartData,
-          selectedMetric: args.selectedMetric,
-          periodMode: args.selectedMode,
-        }),
-      },
-    });
-    return true;
-  }
+const activeClass = "ag-charts-toolbar__button--active";
+
+function getRangeButtons(chart: HistoryChart) {
   const container = chart.getOptions().container;
-  if (!(container instanceof HTMLElement)) return false;
-  const button = getDefaultRangeButton(container, args.selectedMode);
-  if (!button) return false;
-  const activeClass = "ag-charts-toolbar__button--active";
-  if (!button.classList.contains(activeClass)) {
-    button.click();
-    await chart.waitForUpdate();
-  }
-  application.buttonApplied =
-    container.contains(button) && button.classList.contains(activeClass);
-  return application.buttonApplied;
+  if (!(container instanceof HTMLElement)) return [];
+  const buttons = container.querySelectorAll<HTMLElement>(
+    ".ag-charts-range-buttons--buttons .ag-charts-toolbar__button",
+  );
+  return Array.from(buttons, (button) => ({
+    button,
+    label: button
+      .querySelector(".ag-charts-toolbar__label")
+      ?.textContent?.trim(),
+    active: button.classList.contains(activeClass),
+    enabled: button.getAttribute("aria-disabled") === "false",
+  }));
 }
 
-async function markBenchmarkRender(
-  chart: RangeApplication["chart"],
-  complete: boolean,
-) {
+async function applyRangeSelection(
+  chart: HistoryChart,
+  selection: HistoryRangeSelection,
+  args: Omit<RangeArgs, "accountBookId">,
+): Promise<boolean> {
+  let target;
+  if (args.isHistoryComplete && typeof selection === "string") {
+    const buttons = getRangeButtons(chart);
+    const all = buttons.find((b) => b.label === "All");
+    const preset = buttons.find((b) => b.label === selection);
+    if (!preset || !all?.enabled) return false;
+    target = preset.enabled ? preset : all;
+    if (!preset.enabled) selection = "All";
+  }
+  const rangeX = getHistoryChartRange({
+    chartData: args.chartData,
+    selectedMetric: args.selectedMetric,
+    periodMode: args.selectedMode,
+    selection,
+  });
+  if (!rangeX) return false;
+  const matches = () => {
+    const visible = chart.getState().zoom?.rangeX;
+    return (
+      toRangeBoundaryTimestamp(visible?.start) === rangeX.start.value &&
+      toRangeBoundaryTimestamp(visible?.end) === rangeX.end.value
+    );
+  };
+
+  // A highlighted preset alone doesn't guarantee that AG Charts has
+  // applied its dates to the updated axis.
+  if (target) {
+    if (!target.active || !matches()) {
+      target.button.click();
+      await chart.waitForUpdate();
+    }
+    return (
+      getRangeButtons(chart).some((b) => b.label === selection && b.active) &&
+      matches()
+    );
+  }
+  if (!matches()) {
+    await chart.setState({ ...chart.getState(), zoom: { rangeX } });
+    await chart.waitForUpdate();
+  }
+  return matches();
+}
+
+async function markBenchmarkRender(chart: HistoryChart, complete: boolean) {
   // Include the default zoom, toolbar update and a browser paint.
   await chart.waitForUpdate();
   window.requestAnimationFrame(() =>
@@ -95,13 +113,35 @@ async function markBenchmarkRender(
 }
 
 export function useDefaultHistoryChartRange({
+  accountBookId,
   selectedMode,
   selectedMetric,
   chartData,
   isHistoryComplete = true,
-}: DefaultRangeArgs) {
-  const chartRef = useRef<AgChartInstance<AgChartOptions> | null>(null);
-  const applicationRef = useRef<RangeApplication | null>(null);
+}: RangeArgs) {
+  const chartRef = useRef<HistoryChart | null>(null);
+  const savedRange = useRef<SavedRange | null>(null);
+  const rememberPreset = useCallback((preset: HistoryPreset) => {
+    if (savedRange.current) savedRange.current.selection = preset;
+  }, []);
+  const rememberRange = useCallback(
+    (event: AgZoomEvent) => {
+      const saved = savedRange.current;
+      const chart = chartRef.current;
+      if (!chart || !saved || event.source !== "user-interaction") return;
+      if (getRangeButtons(chart).some((button) => button.active)) return;
+      const start = toRangeBoundaryTimestamp(event.rangeX?.start);
+      const end = toRangeBoundaryTimestamp(event.rangeX?.end);
+      if (start != null && end != null)
+        saved.selection = {
+          start,
+          end,
+          fromBalance: isAreaHistoryMetric(selectedMetric),
+        };
+    },
+    [selectedMetric],
+  );
+
   useEffect(() => {
     if (chartData.length === 0) return;
 
@@ -113,21 +153,24 @@ export function useDefaultHistoryChartRange({
         await chart.waitForUpdate();
         if (cancelled) return;
         if (
-          applicationRef.current?.chart !== chart ||
-          applicationRef.current.mode !== selectedMode
+          savedRange.current?.book !== accountBookId ||
+          savedRange.current.mode !== selectedMode
         )
-          applicationRef.current = {
-            chart,
+          savedRange.current = {
             mode: selectedMode,
-            viewportInitialized: false,
-            buttonApplied: false,
+            book: accountBookId,
+            selection: getDefaultRangeButtonLabel(selectedMode),
           };
-        const applied = await applyDefaultRange(applicationRef.current, {
-          chartData,
-          selectedMetric,
-          selectedMode,
-          isHistoryComplete,
-        });
+        const applied = await applyRangeSelection(
+          chart,
+          savedRange.current.selection,
+          {
+            chartData,
+            selectedMetric,
+            selectedMode,
+            isHistoryComplete,
+          },
+        );
         if (applied) {
           if (
             import.meta.env.MODE === "e2e" &&
@@ -153,7 +196,13 @@ export function useDefaultHistoryChartRange({
       cancelled = true;
       window.cancelAnimationFrame(animationFrameId);
     };
-  }, [chartData, selectedMode, selectedMetric, isHistoryComplete]);
+  }, [
+    accountBookId,
+    chartData,
+    selectedMode,
+    selectedMetric,
+    isHistoryComplete,
+  ]);
 
-  return chartRef;
+  return { chartRef, rememberRange, rememberPreset };
 }
