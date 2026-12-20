@@ -76,7 +76,7 @@ export function createHistoryCommonOptions(
   } = context;
   const currentPeriod = args.chartData.at(-1);
   const lastMetricDate = args.chartData.at(-1)?.periodMetricDate;
-  const rangeButtons = getHistoryRangeButtons(args.periodMode);
+  const rangeButtons = getHistoryRangeButtons(args.periodMode, args.onPreset);
   const rangeControlStyles = getHistoryRangeControlStyles(args);
   const axisDomain = getAxisDomainForMetric({
     chartData: args.chartData,
@@ -90,6 +90,20 @@ export function createHistoryCommonOptions(
 
   return {
     data: args.chartData,
+    zoom: {
+      // Preserve dates while prepending data. After backfill, the zoom
+      // module can clear the active preset when cumulative data rebases.
+      enabled: args.isHistoryComplete === false,
+      autoScaling: { enabled: false },
+      enableAxisDragging: false,
+      enableAxisScrolling: false,
+      enableDoubleClickToReset: false,
+      enablePanning: false,
+      enableScrolling: false,
+      enableSelecting: false,
+      enableTwoFingerZoom: false,
+      onDataChange: { strategy: "preserveDomain" },
+    },
     background: {
       visible: false,
     },
@@ -108,14 +122,17 @@ export function createHistoryCommonOptions(
       enabled: !isAreaHistoryMetric(selectedMetricKey),
     },
     navigator: {
-      enabled: true,
+      enabled: args.isHistoryComplete !== false,
       miniChart: {
         enabled: false,
       },
     },
     ranges: {
       enabled: true,
-      buttons: rangeButtons,
+      buttons:
+        args.isHistoryComplete === false
+          ? rangeButtons.map((button) => ({ ...button, enabled: false }))
+          : rangeButtons,
       ...rangeControlStyles,
     },
     listeners:

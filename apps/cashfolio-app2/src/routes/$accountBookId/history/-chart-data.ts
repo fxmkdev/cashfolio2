@@ -1,4 +1,4 @@
-import type { AgZoomEvent } from "ag-charts-community";
+import type { AgZoomEvent, AgInitialStateZoomRange } from "ag-charts-community";
 import { addUtcDays } from "@/shared/date";
 import {
   getExplicitPeriodDateRange,
@@ -6,6 +6,11 @@ import {
 } from "@/shared/reporting/period";
 import type { PeriodHistoryResponse } from "@/server/period-history";
 import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import {
+  getDefaultRangeButtonLabel,
+  historyPresetStart,
+  type HistoryPreset,
+} from "./-range-controls";
 
 export type HistoryChartDatum = {
   periodValue: string;
@@ -40,8 +45,76 @@ export function isAreaHistoryMetric(
   return (AREA_HISTORY_METRICS as readonly string[]).includes(metric);
 }
 
-function toRangeBoundaryTimestamp(
-  value: HistoryVisibleRange["start"],
+export type HistoryRangeSelection =
+  | HistoryPreset
+  | {
+      start: number;
+      end: number;
+      flow?: {
+        first: string;
+        last: string;
+        ratioX: AgZoomEvent["ratioX"];
+      };
+    };
+
+export function getHistoryChartRange(args: {
+  chartData: HistoryChartDatum[];
+  selectedMetric: HistoryMetric;
+  periodMode: HistoryPeriodMode;
+  selection?: HistoryRangeSelection;
+}) {
+  const { chartData, selection = getDefaultRangeButtonLabel(args.periodMode) } =
+    args;
+  const first = chartData[0];
+  const last = chartData.at(-1);
+  if (!first || !last) return;
+  const balance = isAreaHistoryMetric(args.selectedMetric);
+  const min = (balance ? first.periodMetricDate : first.periodStart).getTime();
+  const max = (balance ? last.periodMetricDate : last.periodStart).getTime();
+  // A previous custom window may be entirely outside a refresh's recent
+  // batch. Show the available domain until those dates have loaded.
+  let start = min;
+  let end = max;
+  if (typeof selection === "string") {
+    if (selection !== "All")
+      start = historyPresetStart(selection, new Date(max)).getTime();
+  } else if (balance) {
+    // A bar is identified by its period start, which can precede the book's
+    // opening date. Resolve its close before checking for overlap. The real
+    // period follows the opening balance if they share the same start date.
+    const close = selection.flow
+      ? chartData
+          .findLast((point) => point.periodStart.getTime() === selection.end)
+          ?.periodMetricDate.getTime()
+      : undefined;
+    const selectedEnd = close ?? selection.end;
+    if (selectedEnd >= min && selection.start <= max) {
+      start = selection.start;
+      end = selectedEnd;
+      // A newly started period may have only one day of data.
+      if (start === end) start = addUtcDays(new Date(end), -1).getTime();
+    }
+  } else if (
+    selection.end >= min &&
+    selection.start < last.periodEndExclusive.getTime()
+  ) {
+    // Always convert the original dates to avoid drift on repeated switches.
+    const periodStartAt = (time: number) =>
+      (
+        chartData.find((point) => point.periodEndExclusive.getTime() > time) ??
+        last
+      ).periodStart.getTime();
+    start = periodStartAt(selection.start);
+    end = periodStartAt(selection.end);
+  }
+  return {
+    start: { __type: "date" as const, value: Math.max(start, min) },
+    end: { __type: "date" as const, value: Math.min(end, max) },
+  };
+}
+
+export function toRangeBoundaryTimestamp(
+  value: HistoryVisibleRange["start"] | AgInitialStateZoomRange["start"],
 ): number | null {
   if (value == null) {
     return null;
@@ -163,6 +236,7 @@ export function addRollingAverageMetricToChartData(args: {
   chartData: HistoryChartDatum[];
   selectedMetric: HistoryMetric;
   periodMode: HistoryPeriodMode;
+  isHistoryComplete?: boolean;
 }): HistoryChartDatum[] {
   if (isAreaHistoryMetric(args.selectedMetric)) {
     return args.chartData;
@@ -172,7 +246,12 @@ export function addRollingAverageMetricToChartData(args: {
   const currentPeriodIndex = args.chartData.length - 1;
 
   return args.chartData.map((datum, index) => {
-    if (index === currentPeriodIndex) {
+    // Until the oldest batch arrives, a short window means earlier values
+    // are missing. Only the book's actual start justifies a shorter average.
+    if (
+      index === currentPeriodIndex ||
+      (args.isHistoryComplete === false && index + 1 < windowSize)
+    ) {
       return {
         ...datum,
         rollingAverageMetric: null,

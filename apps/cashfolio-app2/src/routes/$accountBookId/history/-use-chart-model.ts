@@ -4,7 +4,7 @@ import type {
   AgZoomEvent,
 } from "ag-charts-community";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { PeriodHistoryResponse } from "@/server/period-history";
+import type { HistoryDisplayData } from "./-history-loading";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import {
   createDisplayNumberFormatter,
@@ -27,7 +27,8 @@ export type HistoryChartModelArgs = {
   accountBookId: string;
   selectedMode: HistoryPeriodMode;
   selectedMetric: HistoryMetric;
-  history: PeriodHistoryResponse;
+  history: HistoryDisplayData;
+  isHistoryComplete?: boolean;
   selectedMetricSeriesLabel?: string;
   drillTarget: HistoryAccountDrillTarget | null;
   onAccountPeriodDoubleClick: (
@@ -41,6 +42,7 @@ export function useHistoryChartModel({
   selectedMode,
   selectedMetric,
   history,
+  isHistoryComplete = true,
   selectedMetricSeriesLabel,
   drillTarget,
   onAccountPeriodDoubleClick,
@@ -90,8 +92,9 @@ export function useHistoryChartModel({
         chartData: mapHistoryPointsToChartData(history.points),
         selectedMetric,
         periodMode: selectedMode,
+        isHistoryComplete,
       }),
-    [selectedMetric, selectedMode, history.points],
+    [selectedMetric, selectedMode, history.points, isHistoryComplete],
   );
   const chartData = useMemo(
     () =>
@@ -115,23 +118,35 @@ export function useHistoryChartModel({
       }),
     [chartData, selectedMetric, visibleRangeX],
   );
-  const handleChartZoom = useCallback((event: AgZoomEvent) => {
-    const nextRange = event.rangeX
-      ? { start: event.rangeX.start, end: event.rangeX.end }
-      : null;
-
-    setVisibleRangeX((previousRange) => {
-      const previousStart = previousRange?.start?.valueOf();
-      const previousEnd = previousRange?.end?.valueOf();
-      const nextStart = nextRange?.start?.valueOf();
-      const nextEnd = nextRange?.end?.valueOf();
-      if (previousStart === nextStart && previousEnd === nextEnd) {
-        return previousRange;
-      }
-
-      return nextRange;
+  const { chartRef, rememberRange, rememberPreset } =
+    useDefaultHistoryChartRange({
+      accountBookId,
+      selectedMode,
+      selectedMetric,
+      chartData,
+      isHistoryComplete,
     });
-  }, []);
+  const handleChartZoom = useCallback(
+    (event: AgZoomEvent) => {
+      rememberRange(event);
+      const nextRange = event.rangeX
+        ? { start: event.rangeX.start, end: event.rangeX.end }
+        : null;
+
+      setVisibleRangeX((previousRange) => {
+        const previousStart = previousRange?.start?.valueOf();
+        const previousEnd = previousRange?.end?.valueOf();
+        const nextStart = nextRange?.start?.valueOf();
+        const nextEnd = nextRange?.end?.valueOf();
+        if (previousStart === nextStart && previousEnd === nextEnd) {
+          return previousRange;
+        }
+
+        return nextRange;
+      });
+    },
+    [rememberRange],
+  );
 
   const handleSeriesVisibilityChange = useCallback(
     (event: AgSeriesVisibilityChange) => {
@@ -167,7 +182,9 @@ export function useHistoryChartModel({
         isDarkMode,
         onPeriodDoubleClick: drillTarget ? handlePeriodDoubleClick : undefined,
         onZoom: handleChartZoom,
+        onPreset: rememberPreset,
         onSeriesVisibilityChange: handleSeriesVisibilityChange,
+        isHistoryComplete,
       }),
     [
       amountCompactFormatter,
@@ -175,6 +192,7 @@ export function useHistoryChartModel({
       colors,
       currencyFormatter,
       handleChartZoom,
+      rememberPreset,
       drillTarget,
       handlePeriodDoubleClick,
       handleSeriesVisibilityChange,
@@ -184,14 +202,11 @@ export function useHistoryChartModel({
       selectedMetric,
       selectedMetricSeriesLabel,
       isDarkMode,
+      isHistoryComplete,
       theme,
     ],
   );
 
-  const chartRef = useDefaultHistoryChartRange({
-    selectedMode,
-    chartData: rebasedChartData,
-  });
   useEffect(() => {
     setVisibleRangeX(null);
   }, [accountBookId, selectedMode]);

@@ -3,6 +3,7 @@ import {
   mapHistoryPointsToChartData,
   prependOpeningBalanceChartDatum,
 } from "./-chart-options";
+import { getHistoryChartRange } from "./-chart-data";
 import { createHistoryPoint } from "./-chart-test-helpers";
 
 describe("mapHistoryPointsToChartData", () => {
@@ -202,4 +203,51 @@ describe("prependOpeningBalanceChartDatum", () => {
     );
     expect(result).toHaveLength(2);
   });
+});
+
+describe("switching the first flow bar to a balance range", () => {
+  test.each([
+    ["month", "2026-05", "2026-06", "2026-05-01", "2026-05-14", "2026-05-31"],
+    ["month", "2026-05", "2026-06", "2026-05-01", "2026-05-01", "2026-05-31"],
+    ["year", "2024", "2025", "2024-01-01", "2024-05-14", "2024-12-31"],
+    ["year", "2024", "2025", "2024-01-01", "2024-01-01", "2024-12-31"],
+  ] as const)(
+    "uses the first %s close for %s through %s (case %#)",
+    (periodMode, first, last, start, opening, close) => {
+      const points = [first, last].map((periodValue) =>
+        createHistoryPoint({
+          periodValue,
+          periodLabel: periodValue,
+          totalReturn: 1,
+          savings: 1,
+          income: 1,
+          expenses: 0,
+          gainsLosses: 0,
+        }),
+      );
+      const chartData = prependOpeningBalanceChartDatum({
+        chartData: mapHistoryPointsToChartData(points),
+        selectedMetric: "netWorth",
+        openingBalancePoint: {
+          date: opening,
+          label: "Opening Balance",
+          assets: 10,
+          liabilities: 5,
+          netWorth: 5,
+        },
+      });
+      const range = getHistoryChartRange({
+        chartData,
+        selectedMetric: "netWorth",
+        periodMode,
+        selection: {
+          start: Date.parse(start),
+          end: Date.parse(start),
+          flow: { first, last, ratioX: { start: 0, end: 0.4 } },
+        },
+      });
+      expect(range?.start.value).toBe(Date.parse(opening));
+      expect(range?.end.value).toBe(Date.parse(close));
+    },
+  );
 });

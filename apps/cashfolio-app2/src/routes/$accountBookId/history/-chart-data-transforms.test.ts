@@ -4,7 +4,45 @@ import {
   mapHistoryPointsToChartData,
   rebaseHistoryChartDataCumulativeToVisibleRange,
 } from "./-chart-options";
+import { getHistoryChartRange } from "./-chart-data";
 import { createHistoryPoint } from "./-chart-test-helpers";
+
+describe("getHistoryChartRange", () => {
+  test.each([
+    ["month", "2026-02", "2026-03", "2026-02-28", "2026-03-01"],
+    ["year", "2025", "2026", "2025-12-31", "2026-01-01"],
+  ] as const)(
+    "shows the preceding close when the selected %s just started",
+    (periodMode, first, last, previousClose, start) => {
+      const chartData = mapHistoryPointsToChartData(
+        [first, last].map((periodValue) =>
+          createHistoryPoint({
+            periodValue,
+            periodLabel: periodValue,
+            periodEndDate: periodValue === last ? start : previousClose,
+            totalReturn: 1,
+            savings: 1,
+            income: 1,
+            expenses: 0,
+            gainsLosses: 0,
+          }),
+        ),
+      );
+      const range = getHistoryChartRange({
+        chartData,
+        selectedMetric: "netWorth",
+        periodMode,
+        selection: {
+          start: Date.parse(start),
+          end: Date.parse(start),
+          flow: { first, last, ratioX: { start: 0.6, end: 1 } },
+        },
+      });
+      expect(range?.start.value).toBe(Date.parse(previousClose));
+      expect(range?.end.value).toBe(Date.parse(start));
+    },
+  );
+});
 
 describe("rebaseHistoryChartDataCumulativeToVisibleRange", () => {
   test.each([

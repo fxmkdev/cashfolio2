@@ -38,6 +38,7 @@
     "seed:staging": "node dist/staging-seed/seed.mjs --manual",
     "test:staging-seed": "pnpm build:contracts && pnpm prisma:generate && vitest run --config vitest.staging-seed.config.ts",
     "build:e2e": "pnpm build:contracts && vite build --mode e2e",
+    "benchmark:history": "pnpm prisma:generate && APP_ENVIRONMENT=e2e playwright test --config playwright.history.config.ts",
     "test:build-boundary": "node --test scripts/build-boundary.test.ts",
     "test:e2e-build-boundary": "node --test scripts/e2e-build-boundary.test.ts",
     "test:artifact-auth": "node --test scripts/artifact-auth.test.ts",

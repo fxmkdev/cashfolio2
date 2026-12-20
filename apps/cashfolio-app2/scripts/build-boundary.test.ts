@@ -22,7 +22,7 @@ test("the standalone deployment bundles contracts and excludes E2E capabilities"
     );
     assert.doesNotMatch(
       source,
-      /Unhandled E2E valuation provider request:|cashfolio-e2e-external-id/,
+      /Unhandled E2E valuation provider request:|cashfolio-e2e-external-id|History benchmark blocked a provider request|X-History-Benchmark/i,
       `Deployment must exclude synthetic authentication and provider mocks in ${file}`,
     );
   }

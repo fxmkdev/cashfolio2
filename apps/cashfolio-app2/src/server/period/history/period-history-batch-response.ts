@@ -45,6 +45,16 @@ function mergeScopeOptions({
     for (const point of loadedPoints)
       for (const option of point.scopeOptions[metric])
         options.set(option.value, option);
+    if (metric === "gainsLosses") {
+      // A single period may contain only recorded or only holding gains.
+      // Keep both account aliases without adding accounts absent from the batch.
+      for (const { value, legacyValues } of context.gainLossAccountScopes ??
+        []) {
+        const option = options.get(value);
+        if (option && legacyValues)
+          options.set(value, { ...option, legacyValues });
+      }
+    }
     scopeOptions[metric] =
       metric === "gainsLosses"
         ? createHistoryScopeOptionsWithTotal(

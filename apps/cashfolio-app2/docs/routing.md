@@ -49,8 +49,8 @@ failures; do not translate them into 404s.
 
 The app uses server-side rendering (SSR) without React Server Components (RSC).
 History opts out of SSR so its client-side loader can fetch bounded batches and
-handle resource limits before publishing the complete chart. Its route loader
-supplies a refresh key so router invalidation restarts loading. The surrounding
+publish a recent chart while earlier history loads. Its route loader supplies a
+refresh key so router invalidation restarts loading. The surrounding
 authenticated account-book shell still uses SSR. Dependencies such as Mantine
 and TanStack Router ship `"use client"` directives for RSC consumers. These
 markers have no role in this app's bundles, but Rolldown warns for each module
@@ -245,8 +245,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - Rolling-average window depends on mode:
       - monthly: trailing 12 periods
       - yearly: trailing 5 periods
-    - Rolling-average points are hidden for the current period (latest history
-      period).
+    - Rolling averages exclude the current period. While earlier history is
+      loading or if backfill fails, History hides averages that lack a full
+      window of data, even when a scope change restores `All`. Once the book's
+      start is known, the first periods use the available history.
   - Balance metrics (`assets`, `liabilities`, `netWorth`) render as area charts:
     assets (green), liabilities (red), net worth sign-split (green/red)
   - The scope combobox applies to `cashFlow`, `income`, `expenses`,
@@ -274,17 +276,25 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       - flow metrics use `unit-time` for discrete period buckets
       - balance metrics use continuous `time` positioned at period-end dates
         (with exact domain bounds via `nice: false`)
-    - Default ranges are monthly `1Y` and yearly `5Y` (see
-      `getDefaultRangeButtonLabel` in
-      `src/routes/$accountBookId/history/-range-controls.ts`).
-    - AG Charts (current app version: `14.2.0`) does not expose a public API to
-      select a specific range-button as active. Setting zoom via
-      `initialState`/`setState` updates the visible domain but may not mark the
-      corresponding range button active.
-    - Therefore `src/routes/$accountBookId/history/-page-view.tsx` applies the
-      default by programmatically triggering the matching range button after the
-      chart mounts. If AG Charts adds a public active-button API, prefer that
-      and remove the DOM-trigger fallback.
+    - Opening a book or changing granularity selects monthly `1Y` or yearly
+      `5Y`. Shorter books use `All`. Presets subtract calendar months or years
+      in UTC, clamping to month-end when needed.
+    - During backfill, `useDefaultHistoryChartRange` sets the visible dates
+      through the chart state API while the range buttons are disabled. Setting
+      the dates alone does not select a button. Once the full chart is ready,
+      the hook activates the built-in preset and verifies the highlighted button
+      and both visible dates after the chart updates.
+    - History recreates the AG Charts instance when the date-axis type or the
+      bar chart's time unit changes, so the navigator uses the new axis. History
+      reapplies the selected preset or the original custom dates. Manual
+      navigator adjustments leave presets unselected. Flow charts show the
+      months or years containing the endpoints, including a single bar when both
+      dates fall in the same period. Returning to the same set of bars restores
+      the original navigator positions. Balance charts retain exact custom dates
+      or show the entire periods selected on a flow chart. When the book starts
+      mid-period, its first bar spans the opening balance through the first
+      period's closing balance. If the selected period has only one day of data,
+      the preceding close supplies the start of the balance range.
   - Period overview + history share a non-valuation Redis base-data cache with
     deployment-scoped namespacing via `PERIOD_BASE_CACHE_ENV`.
 - `$accountBookId/$accountId/route.tsx` - ledger layout route (loads ledger data
@@ -479,9 +489,11 @@ controllers.
     them under By Account Structure and By Asset Class navigation-only headings;
     headings are never URL scopes. Selecting Gain/Loss itself shows the total.
     Legacy `explicit-account:` and `unit-account:` leaves translate to a
-    combined account scope when their complete identity is known. Old
-    valuation-type/unit scopes and unknown selections fall back to Total. The
-    loader normalizes scope before calculating scoped metrics and choosing
+    combined account scope when their complete identity is known. If another
+    metric is active, History preserves the saved link through backfill and
+    replaces it with the canonical account scope once all options are available.
+    Old valuation-type/unit scopes and unknown selections fall back to Total.
+    The loader normalizes scope before calculating scoped metrics and choosing
     derived cache keys; the route writes the valid selection back to the URL.
     Obsolete report drill paths are clamped, and G/L expanded-group storage uses
     a new version.
@@ -504,14 +516,29 @@ controllers.
   ms start delay. It completes only after every registration is released;
   completion waits one frame to allow a destination's client task to take over.
   Hook cleanup releases work on completion, failure, cancellation, or unmount.
-- History registers its full automatic load, including retries, URL scope
-  normalization, and refreshes after invalidation. It uses no local spinner,
-  batch counts, or waiting messages. Initial loading retains the heading; active
-  refreshes retain the previous chart with disabled selection controls. Failures
-  stop progress and re-enable selectors on the retained chart. **Retry History**
-  retries the failed selection; **Restore Previous View** appears when
-  selections differ and restores the last successful mode, metric, and scopes
-  through replacement navigation and a fresh load.
+- History keeps one global progress registration from the start of each load
+  through the last background batch, including retries, URL scope normalization,
+  and refreshes after invalidation. It publishes the recent chart after 24
+  monthly or 10 yearly points (or the complete shorter book), covering the
+  default range and rolling-average lookback. It then loads earlier batches
+  automatically with a muted “Loading earlier history…” status. Selection
+  controls are usable once recent data is ready; range buttons stay disabled and
+  the navigator stays hidden until all history arrives. Chart state preserves
+  the visible dates and legend choices while older points are prepended. The
+  selected range persists across redraws and metric changes within a book and
+  granularity. **All** selects the full data domain.
+- Aggregate metric changes reuse the active dataset. Concrete scope,
+  granularity, locale, retry, and invalidation changes start fresh loads.
+  Inactive saved scopes are retained until the complete option set is available;
+  an undiscovered active scope delays publication. Batches never mix book
+  revisions. Opening balances appear only with the oldest batch.
+- Initial loading retains the heading; foreground refreshes retain the previous
+  chart with disabled selection controls. Background failures retain the recent
+  chart and keep historical navigation unavailable. **Retry History** starts the
+  failed selection fresh; **Restore Previous View** appears when selections
+  differ and restores the last successful mode, metric, and scopes through
+  replacement navigation and a fresh load. No local spinner or batch counts are
+  displayed.
 
 ### Loader Pattern
 

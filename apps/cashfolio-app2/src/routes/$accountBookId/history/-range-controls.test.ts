@@ -56,23 +56,46 @@ describe("history range controls", () => {
     expect(getDefaultRangeButtonLabel("year")).toBe("5Y");
   });
 
-  test("returns monthly range buttons shortest to longest", () => {
-    expect(getHistoryRangeButtons("month")).toEqual([
-      { label: "6M", value: { unit: "month", step: 6 } },
-      { label: "1Y", value: "year" },
-      { label: "3Y", value: { unit: "year", step: 3 } },
-      { label: "All", value: undefined },
-    ]);
+  test("orders the presets by duration", () => {
+    expect(
+      getHistoryRangeButtons("month").map((button) => button.label),
+    ).toEqual(["6M", "1Y", "3Y", "All"]);
+    expect(
+      getHistoryRangeButtons("year").map((button) => button.label),
+    ).toEqual(["3Y", "5Y", "10Y", "All"]);
   });
 
-  test("returns yearly range buttons shortest to longest", () => {
-    expect(getHistoryRangeButtons("year")).toEqual([
-      { label: "3Y", value: { unit: "year", step: 3 } },
-      { label: "5Y", value: { unit: "year", step: 5 } },
-      { label: "10Y", value: { unit: "year", step: 10 } },
-      { label: "All", value: undefined },
-    ]);
-  });
+  test.each([
+    ["6M", "2026-12-01", "2026-06-01"],
+    ["6M", "2026-12-31", "2026-06-30"],
+    ["6M", "2024-08-31", "2024-02-29"],
+    ["1Y", "2024-02-29", "2023-02-28"],
+    ["3Y", "2026-12-31", "2023-12-31"],
+    ["5Y", "2026-12-31", "2021-12-31"],
+    ["10Y", "2026-12-31", "2016-12-31"],
+    ["All", "2026-12-31", "2012-01-01"],
+  ])(
+    "anchors %s at %s using UTC calendar boundaries",
+    (label, date, expected) => {
+      const mode = label === "5Y" || label === "10Y" ? "year" : "month";
+      const value = getHistoryRangeButtons(mode).find(
+        (button) => button.label === label,
+      )?.value;
+      if (typeof value !== "function")
+        throw new Error("Missing range callback");
+      const start = new Date("2012-01-01");
+      const end = new Date(date);
+      expect(
+        value({
+          start,
+          end,
+          windowStart: start,
+          windowEnd: end,
+          source: "user-interaction",
+        }),
+      ).toEqual([new Date(expected), end]);
+    },
+  );
 
   test("returns dark mode range control styles from Mantine tokens", () => {
     expect(
