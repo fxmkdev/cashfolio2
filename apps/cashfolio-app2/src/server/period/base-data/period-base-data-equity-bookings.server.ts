@@ -24,7 +24,7 @@ type LoadPeriodEquityBookingsRawArgs = {
   accountBookId: string;
   queryStart: Date;
   queryEndExclusive: Date;
-  equityAccountById: Map<string, EquityAccountMetadata>;
+  equityAccountById: ReadonlyMap<string, EquityAccountMetadata>;
   equityAccountIds: string[];
   equityAccountSubtype?: EquityAccountSubtype;
   counterpartAccountId?: string;
@@ -173,7 +173,7 @@ function getEquityBookingSelect(usesPreloadedEquityAccountFilter: boolean) {
 
 function mapPeriodEquityBooking(args: {
   booking: PeriodEquityBookingPageRow;
-  equityAccountById: Map<string, EquityAccountMetadata>;
+  equityAccountById: ReadonlyMap<string, EquityAccountMetadata>;
 }): PeriodBaseEquityBooking {
   const bookingAccountId = args.booking.accountId ?? args.booking.account?.id;
   if (!bookingAccountId) {
@@ -215,7 +215,7 @@ function mapPeriodEquityBooking(args: {
 function resolveEquityBookingAccount(args: {
   booking: PeriodEquityBookingPageRow;
   bookingAccountId: string;
-  equityAccountById: Map<string, EquityAccountMetadata>;
+  equityAccountById: ReadonlyMap<string, EquityAccountMetadata>;
 }): ResolvedEquityBookingAccount | null {
   const preloadedAccount = args.equityAccountById.get(args.bookingAccountId);
   if (isSupportedEquityAccount(preloadedAccount)) {

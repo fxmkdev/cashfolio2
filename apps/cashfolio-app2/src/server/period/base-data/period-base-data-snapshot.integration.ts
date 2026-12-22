@@ -17,6 +17,10 @@ import {
   EquityAccountSubtype,
   Unit,
 } from "../../../.prisma-client/enums";
+import {
+  PeriodRevisionChanged,
+  type PeriodCommonInputs,
+} from "./period-common-inputs.server";
 import * as cashFlow from "./period-base-data-cash-flow-transactions.server";
 import type { PeriodBaseDataSnapshot } from "./period-base-data-loader.server";
 import { generateStagingDataset } from "../../../staging-seed/dataset";
@@ -84,6 +88,7 @@ function deposit(id: string, amount = 1) {
 async function readDuringCommit(
   commit: () => Promise<unknown>,
   betweenPages = false,
+  commonInputs?: PeriodCommonInputs,
 ): Promise<PeriodBaseDataSnapshot> {
   let started!: () => void;
   let release!: () => void;
@@ -115,7 +120,11 @@ async function readDuringCommit(
       }) as typeof db.transaction.findMany;
       return original(args, { transaction: { findMany } });
     });
-  const reading = loadSnapshot({ accountBookId: bookId, period: "2026-02" });
+  const reading = loadSnapshot({
+    accountBookId: bookId,
+    period: "2026-02",
+    commonInputs,
+  });
   // Attach rejection handling immediately, including failures before the gate.
   const outcome = reading.then(
     (value) => ({ value }),
@@ -130,6 +139,14 @@ async function readDuringCommit(
     spy.mockRestore();
   }
   return reading;
+}
+
+async function historyInputs() {
+  const { loadPeriodHistoryPointContext, loadHistoryCommonInputs } =
+    await import("../history/period-history-point-context.server");
+  return loadHistoryCommonInputs(
+    await loadPeriodHistoryPointContext({ accountBookId: bookId }),
+  );
 }
 
 function cashBalance(snapshot: PeriodBaseDataSnapshot) {
@@ -191,6 +208,87 @@ describe("period read consistency against disposable PostgreSQL", () => {
         `DROP DATABASE "${databaseName}" WITH (FORCE)`,
       );
     await admin.$disconnect();
+  });
+
+  it("rejects settings changed between the History context, metadata completion and a period read", async () => {
+    const { loadPeriodHistoryPointContext, loadHistoryCommonInputs } =
+      await import("../history/period-history-point-context.server");
+    const context = await loadPeriodHistoryPointContext({
+      accountBookId: bookId,
+    });
+    const commonInputs = await loadHistoryCommonInputs(context);
+    await writer.accountBook.update({
+      where: { id: bookId },
+      data: {
+        referenceCurrency: "EUR",
+        startDate: new Date("2026-01-15T00:00:00Z"),
+      },
+    });
+    await expect(loadHistoryCommonInputs(context)).rejects.toBeInstanceOf(
+      PeriodRevisionChanged,
+    );
+    await expect(
+      loadSnapshot({ accountBookId: bookId, period: "2026-02", commonInputs }),
+    ).rejects.toBeInstanceOf(PeriodRevisionChanged);
+    const next = await historyInputs();
+    expect(next.holdingAccountIds).toEqual(["cash"]);
+    expect(next.accountBookStartDate).toEqual(new Date("2026-01-15T00:00:00Z"));
+  });
+
+  it.each(["assignment", "subtype"] as const)(
+    "rejects a changed %s between History periods",
+    async (change) => {
+      await writer.transaction.create({ data: deposit("first", 100) });
+      const commonInputs = await historyInputs();
+      const args = { accountBookId: bookId, commonInputs };
+      const first = await loadSnapshot({ ...args, period: "2026-01" });
+      expect(first.revision).toBe(commonInputs.revision);
+      if (change === "assignment") {
+        await writer.accountClassification.create({
+          data: {
+            accountBookId: bookId,
+            schemeId: "assetClass",
+            accountId: "cash",
+            nodeId: "BANK_DEPOSITS",
+          },
+        });
+      } else {
+        await writer.account.update({
+          where: { id_accountBookId: { accountBookId: bookId, id: "income" } },
+          data: { equityAccountSubtype: EquityAccountSubtype.OPENING_BALANCES },
+        });
+      }
+      await expect(
+        loadSnapshot({ ...args, period: "2026-02" }),
+      ).rejects.toBeInstanceOf(PeriodRevisionChanged);
+      const fresh = await historyInputs();
+      const result = await loadSnapshot({
+        accountBookId: bookId,
+        period: "2026-02",
+        commonInputs: fresh,
+      });
+      expect(result).toEqual(
+        await loadSnapshot({ accountBookId: bookId, period: "2026-02" }),
+      );
+      if (change === "assignment")
+        expect(result.data.baseAssetLiabilityAccounts[0].assetClassId).toBe(
+          "BANK_DEPOSITS",
+        );
+      else expect(result.data.equityBookings).toEqual([]);
+    },
+  );
+
+  it("keeps shared History inputs valid after a rolled-back change", async () => {
+    const commonInputs = await historyInputs();
+    const args = { accountBookId: bookId, period: "2026-02", commonInputs };
+    const before = await loadSnapshot(args);
+    await expect(
+      writer.$transaction(async (tx) => {
+        await tx.transaction.create({ data: deposit("rolled-back", 100) });
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+    expect(await loadSnapshot(args)).toEqual(before);
   });
 
   it("keeps account-page metadata, selectors, and balances in the same snapshot", async () => {
@@ -343,68 +441,76 @@ describe("period read consistency against disposable PostgreSQL", () => {
     expect(next.data.equityBookings).toEqual([]);
   });
 
-  it("retains deleted rows and excludes new rows when a mutation commits between pages", async () => {
-    const ids = Array.from(
-      { length: 201 },
-      (_, i) => `deposit-${String(i).padStart(3, "0")}`,
-    );
-    await writer.$transaction(async (tx) => {
-      await tx.transaction.createMany({
-        data: ids.map((id) => ({ id, accountBookId: bookId, description: id })),
-      });
-      await tx.booking.createMany({
-        data: ids.flatMap((id) => [
-          {
-            id: `${id}-cash`,
+  it.each(["standalone", "History"] as const)(
+    "retains deleted rows and excludes new rows when a mutation commits between %s pages",
+    async (mode) => {
+      const ids = Array.from(
+        { length: 201 },
+        (_, i) => `deposit-${String(i).padStart(3, "0")}`,
+      );
+      await writer.$transaction(async (tx) => {
+        await tx.transaction.createMany({
+          data: ids.map((id) => ({
+            id,
             accountBookId: bookId,
-            transactionId: id,
-            accountId: "cash",
-            date: day,
-            description: "",
-            unit: Unit.CURRENCY,
-            currency: "CHF",
-            value: 1,
-          },
-          {
-            id: `${id}-income`,
-            accountBookId: bookId,
-            transactionId: id,
-            accountId: "income",
-            date: day,
-            description: "",
-            unit: Unit.CURRENCY,
-            currency: "CHF",
-            value: -1,
-          },
-        ]),
-      });
-    });
-    const snapshot = await readDuringCommit(
-      () =>
-        writer.$transaction(async (tx) => {
-          await tx.transaction.delete({
-            where: {
-              id_accountBookId: { id: "deposit-200", accountBookId: bookId },
+            description: id,
+          })),
+        });
+        await tx.booking.createMany({
+          data: ids.flatMap((id) => [
+            {
+              id: `${id}-cash`,
+              accountBookId: bookId,
+              transactionId: id,
+              accountId: "cash",
+              date: day,
+              description: "",
+              unit: Unit.CURRENCY,
+              currency: "CHF",
+              value: 1,
             },
-          });
-          await tx.transaction.create({ data: deposit("deposit-new", 2) });
-        }),
-      true,
-    );
-    expect(cashBalance(snapshot)).toBe("201");
-    expect(snapshot.data.cashFlowTransactions.map((row) => row.id)).toEqual(
-      ids,
-    );
-    const next = await loadSnapshot({
-      accountBookId: bookId,
-      period: "2026-02",
-    });
-    expect(cashBalance(next)).toBe("202");
-    expect(next.data.cashFlowTransactions.map((row) => row.id)).toEqual([
-      ...ids.slice(0, 200),
-      "deposit-new",
-    ]);
-  });
+            {
+              id: `${id}-income`,
+              accountBookId: bookId,
+              transactionId: id,
+              accountId: "income",
+              date: day,
+              description: "",
+              unit: Unit.CURRENCY,
+              currency: "CHF",
+              value: -1,
+            },
+          ]),
+        });
+      });
+      const snapshot = await readDuringCommit(
+        () =>
+          writer.$transaction(async (tx) => {
+            await tx.transaction.delete({
+              where: {
+                id_accountBookId: { id: "deposit-200", accountBookId: bookId },
+              },
+            });
+            await tx.transaction.create({ data: deposit("deposit-new", 2) });
+          }),
+        true,
+        mode === "History" ? await historyInputs() : undefined,
+      );
+      expect(cashBalance(snapshot)).toBe("201");
+      expect(snapshot.data.cashFlowTransactions.map((row) => row.id)).toEqual(
+        ids,
+      );
+      const next = await loadSnapshot({
+        accountBookId: bookId,
+        period: "2026-02",
+      });
+      expect(cashBalance(next)).toBe("202");
+      expect(next.data.cashFlowTransactions.map((row) => row.id)).toEqual([
+        ...ids.slice(0, 200),
+        "deposit-new",
+      ]);
+    },
+  );
 
   it("loads concurrent yearly household snapshots before PostgreSQL has statistics for the new book", async () => {
     // Freeze statistics in this disposable database to reproduce the interval

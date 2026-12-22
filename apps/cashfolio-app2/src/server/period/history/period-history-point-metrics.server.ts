@@ -36,6 +36,7 @@ export async function loadPeriodHistoryPointMetricsWithCacheability(
       getOrLoadPeriodBaseData({
         accountBookId: args.accountBookId,
         period: args.period,
+        commonInputs: args.commonInputs,
       }),
     ));
   if (baseData.selection.isBeforeAccountBookStart)

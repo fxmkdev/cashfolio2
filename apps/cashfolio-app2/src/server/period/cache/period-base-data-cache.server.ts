@@ -1,3 +1,4 @@
+import type { PeriodCommonInputs } from "../base-data/period-common-inputs.server";
 import {
   recordHistoryTiming,
   timeHistoryOperation,
@@ -51,13 +52,18 @@ export type { PeriodBaseData };
 export async function getOrLoadPeriodBaseData(args: {
   accountBookId: string;
   period?: unknown;
+  commonInputs?: PeriodCommonInputs;
 }): Promise<PeriodBaseData> {
+  const { commonInputs } = args;
+  if (commonInputs && commonInputs.accountBookId !== args.accountBookId)
+    throw new Error("Period inputs belong to another book.");
   const periodValue = normalizePeriodValue(args.period);
   const inflightPeriodKey = getPeriodInflightCacheKey(periodValue);
   const loadUncached = () =>
     loadPeriodBaseDataUncached({
       accountBookId: args.accountBookId,
       period: periodValue,
+      commonInputs,
     });
   const redis = await getRedisClient();
   if (!redis) {
@@ -65,15 +71,16 @@ export async function getOrLoadPeriodBaseData(args: {
   }
 
   const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
-  // Read the committed database revision before joining an inflight load. A
-  // process that missed Redis cleanup must never join a pre-mutation promise.
-  const generation = await getPeriodCacheGeneration({
-    accountBookId: args.accountBookId,
-  });
+  // History already has a committed revision from its authorized batch.
+  const generation =
+    commonInputs?.revision ??
+    (await getPeriodCacheGeneration({ accountBookId: args.accountBookId }));
   if (generation === null) {
     return loadUncached();
   }
-  const inflightKey = `${PERIOD_BASE_CACHE_ENTRY_PREFIX}:inflight:${cacheEnv}:${args.accountBookId}:${generation}:${inflightPeriodKey}`;
+  // Standalone reads can return a newer coherent snapshot. History must reject it.
+  const mode = commonInputs ? "history" : "standalone";
+  const inflightKey = `${PERIOD_BASE_CACHE_ENTRY_PREFIX}:inflight:${mode}:${cacheEnv}:${args.accountBookId}:${generation}:${inflightPeriodKey}`;
   return runSharedLoad(inflightKey, async () => {
     const periodCacheKey = await resolvePeriodCachePeriodKey({
       accountBookId: args.accountBookId,
@@ -102,6 +109,7 @@ export async function getOrLoadPeriodBaseData(args: {
     const snapshot = await loadPeriodBaseDataSnapshot({
       accountBookId: args.accountBookId,
       period: periodValue,
+      commonInputs,
     });
     const loaded = snapshot.data;
 

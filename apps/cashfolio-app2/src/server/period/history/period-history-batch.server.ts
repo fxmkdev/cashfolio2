@@ -1,3 +1,5 @@
+import { loadHistoryCommonInputs } from "./period-history-point-context.server";
+import { checkResourceBudget } from "../../resource-context.server";
 import { timeHistoryOperation } from "../../history-performance.server";
 import {
   loadPeriodHistoryPoint,
@@ -60,6 +62,13 @@ export async function loadHistoryBatchPoints(args: {
     generation: context.revision,
     metricScopeFilter: activeMetricScopeFilter,
   });
+  checkResourceBudget();
+  const commonInputs = metrics.stats.misses
+    ? await timeHistoryOperation("commonInputs", () =>
+        loadHistoryCommonInputs(context),
+      )
+    : undefined;
+  checkResourceBudget();
   const openingBalancePoint = args.nextBefore
     ? null
     : await timeHistoryOperation("openingBalance", () =>
@@ -68,6 +77,8 @@ export async function loadHistoryBatchPoints(args: {
             openingCacheable = false;
           },
           accountBookId: data.accountBookId,
+          balanceAccounts: context.balanceAccounts,
+          allAccountGroups: context.allAccountGroups,
           accountBookStartDate: context.accountBookStartDate,
           referenceCurrency: context.referenceCurrency,
           metricScopeFilter:
@@ -91,7 +102,7 @@ export async function loadHistoryBatchPoints(args: {
         metricScopeFilter: activeMetricScopeFilter,
         valuationContext,
         locale: data.locale,
-        metricsLoader: metrics.load,
+        metricsLoader: (input) => metrics.load(input, commonInputs),
       }),
   );
 

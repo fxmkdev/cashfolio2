@@ -1,5 +1,5 @@
 import { toMoney, type Money } from "../../../shared/money";
-import { AccountType } from "../../../.prisma-client/enums";
+import type { PeriodMetadata } from "../base-data/period-common-inputs.server";
 import { prisma } from "../../../prisma.server";
 import {
   getOpeningBalancesBookingDate,
@@ -31,6 +31,8 @@ export type HistoryOpeningBalancePoint = {
 };
 
 export async function loadHistoryOpeningBalancePoint(args: {
+  balanceAccounts: PeriodMetadata["balanceAccounts"];
+  allAccountGroups: PeriodMetadata["allAccountGroups"];
   accountBookId: string;
   accountBookStartDate: Date;
   referenceCurrency: string;
@@ -41,35 +43,10 @@ export async function loadHistoryOpeningBalancePoint(args: {
   const openingBalanceDate =
     getOpeningBalancesBookingDate(accountBookStartDate);
 
-  const [baseAssetLiabilityAccounts, accountGroups] = await Promise.all([
-    prisma.account.findMany({
-      where: {
-        accountBookId: args.accountBookId,
-        type: {
-          in: [AccountType.BALANCE],
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        groupId: true,
-        type: true,
-        unit: true,
-        currency: true,
-        cryptocurrency: true,
-        symbol: true,
-        tradeCurrency: true,
-      },
-    }),
-    prisma.accountGroup.findMany({
-      where: { accountBookId: args.accountBookId },
-      select: {
-        id: true,
-        name: true,
-        parentGroupId: true,
-      },
-    }),
-  ]);
+  const {
+    balanceAccounts: baseAssetLiabilityAccounts,
+    allAccountGroups: accountGroups,
+  } = args;
   const baseAssetLiabilityAccountIds = baseAssetLiabilityAccounts.map(
     (account) => account.id,
   );

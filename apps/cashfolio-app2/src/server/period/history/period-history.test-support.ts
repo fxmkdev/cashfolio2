@@ -73,7 +73,9 @@ const resetHistory = () => {
     revision: "revision",
     referenceCurrency: "CHF",
     accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
-    holdingAccountsResolved: [],
+    balanceAccounts: [],
+    allAccountGroups: [],
+    assetClasses: [],
     netWorthScopes: [],
     hasCashAccounts: true,
   });

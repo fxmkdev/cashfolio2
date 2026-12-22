@@ -29,15 +29,17 @@ import {
 
 function createContext(args: {
   startDate: string;
-  holdingAccountsResolved?: PeriodHistoryPointContext["holdingAccountsResolved"];
   hasCashAccounts?: boolean;
 }): PeriodHistoryPointContext {
   return {
+    accountBookId: "book-1",
+    balanceAccounts: [],
+    allAccountGroups: [],
+    assetClasses: [],
     netWorthScopes: [],
     revision: "revision",
     referenceCurrency: "CHF",
     accountBookStartDate: new Date(args.startDate),
-    holdingAccountsResolved: args.holdingAccountsResolved ?? [],
     hasCashAccounts: args.hasCashAccounts ?? false,
   };
 }
@@ -89,7 +91,7 @@ describe("loadPeriodHistoryPointContext", () => {
     ]);
   });
 
-  test("builds normalized context and filters to convertible holding accounts", async () => {
+  test("retains normalized book settings and all balance accounts", async () => {
     const result = await loadPeriodHistoryPointContext({
       accountBookId: "book-ctx",
     });
@@ -128,15 +130,19 @@ describe("loadPeriodHistoryPointContext", () => {
         symbol: true,
         tradeCurrency: true,
         isCashAccount: true,
+        type: true,
+        trackingMethod: true,
       },
     });
     expect(result.referenceCurrency).toBe("CHF");
     expect(result.accountBookStartDate.toISOString()).toBe(
       "2026-02-12T00:00:00.000Z",
     );
-    expect(result.holdingAccountsResolved.map((account) => account.id)).toEqual(
-      ["holding-security", "liability-foreign"],
-    );
+    expect(result.balanceAccounts.map((account) => account.id)).toEqual([
+      "holding-security",
+      "cash-reference",
+      "liability-foreign",
+    ]);
     expect(result.hasCashAccounts).toBe(true);
   });
 
@@ -167,10 +173,36 @@ describe("loadPeriodHistoryPointContext", () => {
       },
     ]);
     prisma.accountGroup.findMany.mockResolvedValue([
-      { id: "parent", name: "Banking", parentGroupId: null },
-      { id: "nested", name: "Cash", parentGroupId: "parent" },
-      { id: "other", name: "Other", parentGroupId: null },
-      { id: "empty", name: "Empty", parentGroupId: null },
+      {
+        type: AccountType.BALANCE,
+        id: "parent",
+        name: "Banking",
+        parentGroupId: null,
+      },
+      {
+        type: AccountType.BALANCE,
+        id: "nested",
+        name: "Cash",
+        parentGroupId: "parent",
+      },
+      {
+        type: AccountType.BALANCE,
+        id: "other",
+        name: "Other",
+        parentGroupId: null,
+      },
+      {
+        type: AccountType.EQUITY,
+        id: "equity",
+        name: "Equity",
+        parentGroupId: null,
+      },
+      {
+        type: AccountType.BALANCE,
+        id: "empty",
+        name: "Empty",
+        parentGroupId: null,
+      },
     ]);
     const result = await loadPeriodHistoryPointContext({
       accountBookId: "book-ctx",
@@ -178,9 +210,13 @@ describe("loadPeriodHistoryPointContext", () => {
     expect(prisma.account.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.accountGroup.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.accountGroup.findMany).toHaveBeenCalledWith({
-      where: { accountBookId: "book-ctx", type: AccountType.BALANCE },
-      select: { id: true, name: true, parentGroupId: true },
+      where: { accountBookId: "book-ctx" },
+      select: { id: true, name: true, parentGroupId: true, type: true },
     });
+    expect(result.allAccountGroups).toHaveLength(5);
+    expect(result.netWorthScopes.map((scope) => scope.value)).not.toContain(
+      "group:equity",
+    );
     expect(result.netWorthScopes).toEqual(
       expect.arrayContaining([
         {
@@ -393,6 +429,8 @@ describe("loadPeriodHistoryPoint", () => {
         symbol: true,
         tradeCurrency: true,
         isCashAccount: true,
+        type: true,
+        trackingMethod: true,
       },
     });
   });

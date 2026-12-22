@@ -37,7 +37,9 @@ describe("getPeriodHistory", () => {
         revision: "revision",
         referenceCurrency: "CHF",
         accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
-        holdingAccountsResolved: [],
+        balanceAccounts: [],
+        allAccountGroups: [],
+        assetClasses: [],
         netWorthScopes: [],
         hasCashAccounts: true,
       },
@@ -53,6 +55,8 @@ describe("getPeriodHistory", () => {
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
       onUncacheable: expect.any(Function),
+      balanceAccounts: [],
+      allAccountGroups: [],
       accountBookId: "book-assets",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",
@@ -94,7 +98,9 @@ describe("getPeriodHistory", () => {
         revision: "revision",
         referenceCurrency: "CHF",
         accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
-        holdingAccountsResolved: [],
+        balanceAccounts: [],
+        allAccountGroups: [],
+        assetClasses: [],
         netWorthScopes: [],
         hasCashAccounts: true,
       },
@@ -110,6 +116,8 @@ describe("getPeriodHistory", () => {
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
       onUncacheable: expect.any(Function),
+      balanceAccounts: [],
+      allAccountGroups: [],
       accountBookId: "book-gains",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",
@@ -142,7 +150,9 @@ describe("getPeriodHistory", () => {
         revision: "revision",
         referenceCurrency: "CHF",
         accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
-        holdingAccountsResolved: [],
+        balanceAccounts: [],
+        allAccountGroups: [],
+        assetClasses: [],
         netWorthScopes: [],
         hasCashAccounts: true,
       },
@@ -158,6 +168,8 @@ describe("getPeriodHistory", () => {
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
       onUncacheable: expect.any(Function),
+      balanceAccounts: [],
+      allAccountGroups: [],
       accountBookId: "book-cash-flow",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",

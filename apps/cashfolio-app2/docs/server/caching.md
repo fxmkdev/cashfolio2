@@ -68,7 +68,8 @@ environment namespaces and preserves global valuation caches.
   entries. Historical explicit periods omit the day suffix and can be reused
   across days.
 - TTL: 24 hours. PostgreSQL statement triggers advance the affected account
-  books' UUID revisions on Account, AccountGroup, Transaction, and Booking
+  books' UUID revisions on Account, AccountGroup, Transaction, Booking,
+  ClassificationScheme, ClassificationNode and AccountClassification
   inserts/updates/deletes. A settings trigger also advances the revision when
   reference currency or start date changes. The revision commits or rolls back
   with the write, including writes from seed scripts and administrative tools.
@@ -77,11 +78,16 @@ environment namespaces and preserves global valuation caches.
   database context and read all point entries with one Redis `MGET`. Entries
   retain the same per-payload size limit, validation, and Decimal decoding. Warm
   batches do not query the revision per point; misses retain a revision check
-  before writes, and the handler checks the revision again before returning the
-  batch. If a standalone revision read fails, both Redis reads and writes are
-  bypassed. Inflight loads are scoped by revision, so a request after a commit
-  cannot join a pre-commit load. Every application process uses the same
-  authoritative database revision when choosing cache keys.
+  before derived metric writes, and the handler checks the revision again before
+  returning the batch. History uses the authorized revision for base-cache
+  lookups as well. On a base miss the period snapshot must match it before
+  reading financial data. History and standalone reads use separate in-flight
+  jobs because standalone reads may return a newer coherent snapshot without
+  caching it under an older revision. If a standalone revision read fails, both
+  Redis reads and writes are bypassed. Inflight loads are scoped by revision, so
+  a request after a commit cannot join a pre-commit load. Every application
+  process uses the same authoritative database revision when choosing cache
+  keys.
 - Mutation handlers retain best-effort Redis cleanup through the previous
   base-data index. The cleanup hint is updated before deletion. Redis outages,
   failed cleanup, and process crashes after commit cannot make old cache keys
@@ -119,13 +125,14 @@ environment namespaces and preserves global valuation caches.
   elapsed times to the server timestamp before checking expiry. Reloads,
   sign-out navigation and tab closure discard the cache.
 - `HISTORY_PERF_LOG=1` enables per-request timing for authorization, context,
-  metric and base-cache reads, base data, valuation, assembly, opening balances,
-  cache serialization, response mapping and final revision verification.
-  Diagnostics include Prisma model operation counts and elapsed times, valuation
-  source counts, cache hits, misses, uncacheable points and batch wall time.
-  Model operations can issue multiple SQL statements. Timings overlap across
-  nested stages and up to four concurrent points. Shared work is measured in its
-  initiating request. Logs exclude query arguments, IDs and financial values.
+  metric and base-cache reads, shared calculation inputs (`commonInputs`), base
+  data, valuation, assembly, opening balances, cache serialization, response
+  mapping and final revision verification. Diagnostics include Prisma model
+  operation counts and elapsed times, valuation source counts, cache hits,
+  misses, uncacheable points and batch wall time. Model operations can issue
+  multiple SQL statements. Timings overlap across nested stages and up to four
+  concurrent points. Shared work is measured in its initiating request. Logs
+  exclude query arguments, IDs and financial values.
 - `updateAccountBookSettings` (`src/server/accounts/settings/handlers.ts`) also
   invalidates period caches when `referenceCurrency` or `startDate` changes.
 - When `startDate` changes via `updateAccountBookSettings`, all bookings in

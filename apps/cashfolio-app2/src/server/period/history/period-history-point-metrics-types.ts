@@ -1,3 +1,4 @@
+import type { PeriodCommonInputs } from "../base-data/period-common-inputs.server";
 import type { Money } from "../../../shared/money";
 import type { HistoryScopeOption } from "../../../shared/reporting/history-scope";
 import type { DecimalValuationRateLookupResult as ValuationRateLookupResult } from "../../valuation/types";
@@ -37,6 +38,7 @@ export type HistoryPointMetricsInput = {
   accountBookId: string;
   period?: unknown;
   baseData?: PeriodBaseData;
+  commonInputs?: PeriodCommonInputs;
   metricScopeFilter?: HistoryMetricScopeFilter;
   valuationContext?: HistoryValuationContext;
 };

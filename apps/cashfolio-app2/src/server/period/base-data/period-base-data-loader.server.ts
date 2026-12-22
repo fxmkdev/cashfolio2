@@ -1,16 +1,13 @@
+import { EquityAccountSubtype } from "../../../.prisma-client/enums";
 import {
-  AccountType,
-  EquityAccountSubtype,
-} from "../../../.prisma-client/enums";
+  readPeriodCommonInputs,
+  verifyPeriodRevision,
+  type PeriodCommonInputs,
+} from "./period-common-inputs.server";
 import { prisma } from "../../../prisma.server";
-import { addUtcDays, startOfUtcDay } from "../../../shared/date";
+import { addUtcDays } from "../../../shared/date";
 import { toMoney } from "../../../shared/money";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
-import {
-  assetClassSelection,
-  withAssetClassId,
-} from "../../classification-data.server";
-import { filterConvertibleHoldingAccounts } from "../../holdings/events";
 import {
   getPeriodEndExclusive,
   resolvePeriodSelection,
@@ -32,6 +29,7 @@ export type { PeriodBaseData };
 type PeriodBaseDataInput = {
   accountBookId: string;
   period?: unknown;
+  commonInputs?: PeriodCommonInputs;
 };
 
 export type PeriodBaseDataSnapshot = {
@@ -67,79 +65,33 @@ async function loadPeriodBaseDataFromClient(
 ): Promise<PeriodBaseDataSnapshot> {
   const periodValue = normalizePeriodValue(args.period);
 
-  const accountBook = await db.accountBook.findUniqueOrThrow({
-    where: { id: args.accountBookId },
-    select: {
-      referenceCurrency: true,
-      startDate: true,
-      periodCacheRevision: true,
-      classificationSchemes: {
-        where: { id: "assetClass" },
-        select: {
-          nodes: {
-            select: { id: true, name: true, parentId: true, sortOrder: true },
-          },
-        },
-      },
-    },
-  });
-
-  const referenceCurrency = accountBook.referenceCurrency.toUpperCase();
-  const [allAccountGroups, baseAssetLiabilityAccounts, allEquityAccounts] =
-    await Promise.all([
-      db.accountGroup.findMany({
-        where: { accountBookId: args.accountBookId },
-        select: {
-          id: true,
-          name: true,
-          parentGroupId: true,
-        },
-      }),
-      db.account.findMany({
-        where: {
-          accountBookId: args.accountBookId,
-          type: {
-            in: [AccountType.BALANCE],
-          },
-        },
-        select: {
-          id: true,
-          name: true,
-          groupId: true,
-          type: true,
-          unit: true,
-          currency: true,
-          cryptocurrency: true,
-          symbol: true,
-          tradeCurrency: true,
-          isCashAccount: true,
-          classifications: assetClassSelection,
-          trackingMethod: true,
-        },
-      }),
-      db.account.findMany({
-        where: {
-          accountBookId: args.accountBookId,
-          type: AccountType.EQUITY,
-          equityAccountSubtype: {
-            in: [
-              EquityAccountSubtype.INCOME,
-              EquityAccountSubtype.EXPENSE,
-              EquityAccountSubtype.GAIN_LOSS,
-              EquityAccountSubtype.OPENING_BALANCES,
-            ],
-          },
-        },
-        select: {
-          id: true,
-          name: true,
-          groupId: true,
-          equityAccountSubtype: true,
-        },
-      }),
-    ]);
-
-  const accountBookStartDate = startOfUtcDay(accountBook.startDate);
+  if (args.commonInputs) {
+    if (args.accountBookId !== args.commonInputs.accountBookId)
+      throw new Error("Period inputs belong to another book.");
+    await verifyPeriodRevision(
+      db,
+      args.accountBookId,
+      args.commonInputs.revision,
+    );
+  }
+  const {
+    revision,
+    referenceCurrency,
+    accountBookStartDate,
+    assetClasses,
+    allAccountGroups,
+    baseAssetLiabilityAccounts,
+    holdingAccountsResolved,
+    assetLiabilityAccountIds,
+    holdingAccountIds,
+    cashAccountIds,
+    openingBalanceAccountIds,
+    incomeExpenseAccountIds,
+    excludedExecutionAccountIds,
+    equityAccountIds,
+    equityAccountById,
+  } =
+    args.commonInputs ?? (await readPeriodCommonInputs(db, args.accountBookId));
   const selection = resolvePeriodSelection({
     periodValue,
     now: new Date(),
@@ -149,52 +101,6 @@ async function loadPeriodBaseDataFromClient(
   const queryStart = selection.from;
   const initialHoldingDate = addUtcDays(queryStart, -1);
   const isBeforeAccountBookStart = selection.to < accountBookStartDate;
-
-  const holdingAccountsResolved = filterConvertibleHoldingAccounts(
-    baseAssetLiabilityAccounts,
-    referenceCurrency,
-  );
-  const assetLiabilityAccountIds = baseAssetLiabilityAccounts.map(
-    (account) => account.id,
-  );
-  const holdingAccountIds = holdingAccountsResolved.map(
-    (account) => account.id,
-  );
-  const cashAccountIds = baseAssetLiabilityAccounts
-    .filter((account) => account.isCashAccount === true)
-    .map((account) => account.id);
-  // Resolve subtype filters once in this snapshot. Joining Account inside each
-  // transaction-page exclusion can make PostgreSQL rescan the whole book for
-  // every candidate when a newly inserted book has no planner statistics yet.
-  const openingBalanceAccountIds = allEquityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES,
-    )
-    .map((account) => account.id);
-  const equityAccounts = allEquityAccounts.filter(
-    (account) =>
-      account.equityAccountSubtype !== EquityAccountSubtype.OPENING_BALANCES,
-  );
-  const incomeExpenseAccountIds = equityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype === EquityAccountSubtype.INCOME ||
-        account.equityAccountSubtype === EquityAccountSubtype.EXPENSE,
-    )
-    .map((account) => account.id);
-  const excludedExecutionAccountIds = allEquityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype ===
-          EquityAccountSubtype.OPENING_BALANCES ||
-        account.equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS,
-    )
-    .map((account) => account.id);
-  const equityAccountIds = equityAccounts.map((account) => account.id);
-  const equityAccountById = new Map(
-    equityAccounts.map((account) => [account.id, account]),
-  );
 
   const [endOfPeriodRawBalancesGrouped, transferClearingUnitBuckets] =
     await Promise.all([
@@ -314,7 +220,7 @@ async function loadPeriodBaseDataFromClient(
   }
 
   return {
-    revision: accountBook.periodCacheRevision,
+    revision,
     data: {
       accountBookId: args.accountBookId,
       periodValue,
@@ -334,11 +240,8 @@ async function loadPeriodBaseDataFromClient(
         minPeriodDate: accountBookStartDate,
       },
       allAccountGroups,
-      baseAssetLiabilityAccounts:
-        baseAssetLiabilityAccounts.map(withAssetClassId),
-      assetClasses: accountBook.classificationSchemes.flatMap(
-        (scheme) => scheme.nodes,
-      ),
+      baseAssetLiabilityAccounts,
+      assetClasses,
       holdingAccountsResolved,
       endOfPeriodRawBalances: endOfPeriodRawBalancesGrouped.map((row) => ({
         accountId: row.accountId,

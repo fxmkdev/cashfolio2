@@ -1,3 +1,4 @@
+import { PeriodRevisionChanged } from "../base-data/period-common-inputs.server";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { prisma } from "../../../prisma.server";
 import { normalizeGainLossScope } from "../../../shared/reporting/history-scope";
@@ -83,6 +84,11 @@ async function verifyCurrent(
     end.utcDay !== dates.utcDay ||
     end.publication !== dates.publication
   )
+    throw new PeriodRevisionChanged();
+}
+
+function handleHistoryError(error: unknown): never {
+  if (error instanceof PeriodRevisionChanged)
     failResourceRequest(
       new ResourceLimitError(
         "This account book changed. Reload History and try again.",
@@ -91,6 +97,7 @@ async function verifyCurrent(
         "history_revision_changed",
       ),
     );
+  throw error;
 }
 
 async function reportBatch(stats: Record<string, unknown>) {
@@ -157,5 +164,5 @@ export function loadHistory(data: HistoryInput) {
         validUntil: loaded.validUntil,
       },
     };
-  });
+  }).catch(handleHistoryError);
 }

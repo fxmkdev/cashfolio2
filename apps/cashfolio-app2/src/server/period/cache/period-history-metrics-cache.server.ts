@@ -1,3 +1,4 @@
+import type { PeriodCommonInputs } from "../base-data/period-common-inputs.server";
 import { recordHistoryTiming } from "../../history-performance.server";
 import { historyDeadlines } from "../history/history-deadlines.server";
 import {
@@ -261,7 +262,7 @@ async function readBatchEntries(
 }
 
 async function loadBatchMiss(
-  input: MetricsInput,
+  input: MetricsInput & { commonInputs?: PeriodCommonInputs },
   options: {
     redis: RedisClient | null;
     generation: string;
@@ -308,18 +309,30 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
     get validUntil() {
       return validUntil;
     },
-    async load(input: MetricsInput): Promise<PeriodHistoryPointMetrics> {
+    async load(
+      input: MetricsInput,
+      commonInputs?: PeriodCommonInputs,
+    ): Promise<PeriodHistoryPointMetrics> {
       const index = indexByPeriod.get(input.period);
       if (index === undefined || input.accountBookId !== args.accountBookId)
         throw new Error("History point is outside its cache batch.");
+      if (
+        commonInputs &&
+        (commonInputs.accountBookId !== args.accountBookId ||
+          commonInputs.revision !== args.generation)
+      )
+        throw new Error("History inputs do not match their cache batch.");
       const result =
         cached[index] ??
-        (await loadBatchMiss(input, {
-          redis,
-          generation: args.generation,
-          cacheKey: keys[index],
-          stats,
-        }));
+        (await loadBatchMiss(
+          { ...input, commonInputs },
+          {
+            redis,
+            generation: args.generation,
+            cacheKey: keys[index],
+            stats,
+          },
+        ));
       if (!result.cacheable) stats.uncacheablePoints++;
       validUntil = Math.min(validUntil, result.validUntil);
       return result.metrics;
@@ -328,7 +341,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
 }
 
 async function loadMetricsAtRevision(
-  args: MetricsInput,
+  args: MetricsInput & { commonInputs?: PeriodCommonInputs },
   options: {
     redis: RedisClient;
     generation: string;
@@ -342,7 +355,8 @@ async function loadMetricsAtRevision(
   const { publication, metricExpiry: validUntil } = historyDeadlines(
     new Date(),
   );
-  return runSharedLoad(`${cacheKey}:${publication}`, async () => {
+  const inflightKey = `${args.commonInputs ? "history:" : ""}${cacheKey}:${publication}`;
+  return runSharedLoad(inflightKey, async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;
@@ -351,6 +365,7 @@ async function loadMetricsAtRevision(
       accountBookId: args.accountBookId,
       period: args.period,
       metricScopeFilter: args.metricScopeFilter,
+      commonInputs: args.commonInputs,
       valuationContext: isSharedResourceWork()
         ? undefined
         : args.valuationContext,

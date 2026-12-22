@@ -277,20 +277,30 @@ versioned cache; v8 excludes results from before partial-transfer recognition
 and retains the stable-valuation policy introduced in v7. No schema migration is
 required. This boundary removes live database queries during calculations. Each
 uncached period dataset is loaded in one read-only PostgreSQL `RepeatableRead`
-transaction with a 30-second timeout. Account-book settings, cache revision,
-account metadata, balances, all paginated booking/transaction queries, transfer
-clearing, and explicit counterpart resolution use that same transaction client.
-Transaction failures propagate rather than falling back to independent reads.
-Calculations, valuation/provider requests, and Redis I/O run after the
-transaction finishes.
+transaction with a 30-second timeout. Balances, all paginated
+booking/transaction queries, transfer clearing, and explicit counterpart
+resolution use that same transaction client. Standalone reports read book
+settings and account metadata inside the transaction. History batches share
+these inputs at the same verified book revision. Transaction failures propagate
+rather than falling back to independent reads. Calculations, valuation/provider
+requests, and Redis I/O run after the transaction finishes.
+
+History reads the book revision, settings and classification tree before loading
+balance accounts and groups. These also supply the opening balance and scope
+options. Only batches with metric misses load equity accounts and asset-class
+assignments in a short read-only repeatable-read transaction. Its first read
+checks the original revision, covering any edits during context loading. Each
+uncached period then checks the same revision inside its own snapshot before
+using the shared metadata. A mismatch stops the batch with the usual History
+revision conflict. No database transaction spans Redis or valuation work.
 
 Transaction candidate queries resolve income/expense, opening-balance, and
-explicit gain/loss account IDs from metadata read in that same snapshot. Their
-booking predicates filter these IDs directly instead of joining account
-classification for each candidate. This avoids repeated whole-book scans when
-PostgreSQL statistics predate a newly imported or seeded book, which can
-otherwise exhaust the snapshot timeout during cold yearly History loading.
-Opening-balance accounts remain excluded from period equity bookings.
+explicit gain/loss account IDs once from this metadata. Their booking predicates
+filter these IDs directly instead of joining account classification for each
+candidate. This avoids repeated whole-book scans when PostgreSQL statistics
+predate a newly imported or seeded book, which can otherwise exhaust the
+snapshot timeout during cold yearly History loading. Opening-balance accounts
+remain excluded from period equity bookings.
 
 The snapshot loader returns its revision as internal metadata; public responses
 and cached payloads are unchanged. A base-cache miss is persisted only when the

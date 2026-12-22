@@ -3,12 +3,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AccountType, Unit } from "../../../.prisma-client/enums";
 
 const prisma = vi.hoisted(() => ({
-  account: {
-    findMany: vi.fn(),
-  },
-  accountGroup: {
-    findMany: vi.fn(),
-  },
   booking: {
     groupBy: vi.fn(),
   },
@@ -43,12 +37,13 @@ describe("loadHistoryOpeningBalancePoint", () => {
   });
 
   test("normalizes start-date boundaries and computes balances including transfer-clearing virtual accounts", async () => {
-    prisma.account.findMany.mockResolvedValue([
+    const balanceAccounts = [
       {
         id: "asset-1",
         name: "Cash",
         groupId: null,
         type: AccountType.BALANCE,
+        isCashAccount: false,
         unit: Unit.CURRENCY,
         currency: "CHF",
         cryptocurrency: null,
@@ -60,14 +55,15 @@ describe("loadHistoryOpeningBalancePoint", () => {
         name: "Credit Card",
         groupId: null,
         type: AccountType.BALANCE,
+        isCashAccount: false,
         unit: Unit.CURRENCY,
         currency: "CHF",
         cryptocurrency: null,
         symbol: null,
         tradeCurrency: null,
       },
-    ]);
-    prisma.accountGroup.findMany.mockResolvedValue([]);
+    ];
+
     prisma.booking.groupBy.mockResolvedValue([
       {
         accountId: "asset-1",
@@ -100,6 +96,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
     );
 
     const result = await loadHistoryOpeningBalancePoint({
+      balanceAccounts,
+      allAccountGroups: [],
       accountBookId: "book-1",
       accountBookStartDate: new Date("2026-01-05T15:42:00.000Z"),
       referenceCurrency: "CHF",
@@ -138,17 +136,21 @@ describe("loadHistoryOpeningBalancePoint", () => {
   test.each(["timeSeries", "fallback", "missing", "provider"] as const)(
     "checks opening balance reuse with a %s valuation",
     async (source) => {
-      prisma.account.findMany.mockResolvedValue([
+      const balanceAccounts = [
         {
           id: "foreign",
           name: "Cash",
           groupId: null,
           type: AccountType.BALANCE,
+          isCashAccount: false,
           unit: Unit.CURRENCY,
           currency: "EUR",
+          cryptocurrency: null,
+          symbol: null,
+          tradeCurrency: null,
         },
-      ]);
-      prisma.accountGroup.findMany.mockResolvedValue([]);
+      ];
+
       prisma.booking.groupBy.mockResolvedValue([
         { accountId: "foreign", _sum: { value: 10 } },
       ]);
@@ -159,6 +161,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
       });
       const onUncacheable = vi.fn();
       const point = await loadHistoryOpeningBalancePoint({
+        balanceAccounts,
+        allAccountGroups: [],
         accountBookId: "book-1",
         accountBookStartDate: new Date("2026-01-05T00:00:00Z"),
         referenceCurrency: "CHF",
@@ -172,12 +176,13 @@ describe("loadHistoryOpeningBalancePoint", () => {
   );
 
   test("resolves scoped Net Worth opening balance from account groups", async () => {
-    prisma.account.findMany.mockResolvedValue([
+    const balanceAccounts = [
       {
         id: "asset-1",
         name: "Cash",
         groupId: "group-assets",
         type: AccountType.BALANCE,
+        isCashAccount: false,
         unit: Unit.CURRENCY,
         currency: "CHF",
         cryptocurrency: null,
@@ -189,17 +194,18 @@ describe("loadHistoryOpeningBalancePoint", () => {
         name: "Brokerage",
         groupId: "group-other",
         type: AccountType.BALANCE,
+        isCashAccount: false,
         unit: Unit.CURRENCY,
         currency: "CHF",
         cryptocurrency: null,
         symbol: null,
         tradeCurrency: null,
       },
-    ]);
-    prisma.accountGroup.findMany.mockResolvedValue([
+    ];
+    const allAccountGroups = [
       { id: "group-assets", name: "Assets", parentGroupId: null },
       { id: "group-other", name: "Other", parentGroupId: null },
-    ]);
+    ];
     prisma.booking.groupBy.mockResolvedValue([
       { accountId: "asset-1", _sum: { value: 75 } },
       { accountId: "asset-2", _sum: { value: 25 } },
@@ -210,6 +216,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
     );
 
     const result = await loadHistoryOpeningBalancePoint({
+      balanceAccounts,
+      allAccountGroups,
       accountBookId: "book-1",
       accountBookStartDate: new Date("2026-01-05T15:42:00.000Z"),
       referenceCurrency: "CHF",
@@ -231,27 +239,35 @@ describe("loadHistoryOpeningBalancePoint", () => {
   test.each(["netWorth"] as const)(
     "sums signed %s opening balances in mixed-sign groups",
     async (metric) => {
-      prisma.account.findMany.mockResolvedValue([
+      const balanceAccounts = [
         {
           id: "overdraft",
           name: "Bank",
           groupId: "mixed",
           type: AccountType.BALANCE,
+          isCashAccount: false,
           unit: Unit.CURRENCY,
           currency: "CHF",
+          cryptocurrency: null,
+          symbol: null,
+          tradeCurrency: null,
         },
         {
           id: "overpayment",
           name: "Card",
           groupId: "mixed",
           type: AccountType.BALANCE,
+          isCashAccount: false,
           unit: Unit.CURRENCY,
           currency: "CHF",
+          cryptocurrency: null,
+          symbol: null,
+          tradeCurrency: null,
         },
-      ]);
-      prisma.accountGroup.findMany.mockResolvedValue([
+      ];
+      const allAccountGroups = [
         { id: "mixed", name: "Mixed", parentGroupId: null },
-      ]);
+      ];
       prisma.booking.groupBy.mockResolvedValue([
         { accountId: "overdraft", _sum: { value: -25 } },
         { accountId: "overpayment", _sum: { value: 10 } },
@@ -261,6 +277,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
         async ({ value }: { value: number }) => ({ value, source: "identity" }),
       );
       const result = await loadHistoryOpeningBalancePoint({
+        balanceAccounts,
+        allAccountGroups,
         accountBookId: "book-1",
         accountBookStartDate: new Date("2026-01-05T00:00:00Z"),
         referenceCurrency: "CHF",
