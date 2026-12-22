@@ -3,6 +3,9 @@ import {
   cleanupHistory,
   ensureAuthorizedForAccountBookId,
   getPeriodHistory,
+  getOrLoadHistoryBaseData,
+  loadPeriodHistoryPointContext,
+  missingPeriods,
   validateHistoryVisit,
   loadHistoryOpeningBalancePoint,
   loadPeriodHistoryPoint,
@@ -144,6 +147,37 @@ describe("getPeriodHistory", () => {
     expect(oldest.nextBefore).toBeUndefined();
     expect(oldest.openingBalancePoint).not.toBeNull();
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledOnce();
+  });
+
+  test("batches only cold monthly windows and preserves the point order", async () => {
+    vi.setSystemTime(new Date("2026-10-15T00:00:00Z"));
+    const months = Array.from(
+      { length: 10 },
+      (_, i) => "2026-" + String(i + 1).padStart(2, "0"),
+    );
+    for (const period of months)
+      if (period !== "2026-05") missingPeriods.add(period);
+    const result = await getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "month" },
+    });
+    expect(
+      getOrLoadHistoryBaseData.mock.calls.map(([args]) => args.periods),
+    ).toEqual([months.slice(0, 4), months.slice(8)]);
+    expect(result.points.map((point) => point.periodValue)).toEqual(months);
+  });
+
+  test("keeps independent yearly reads even for a fully cold window", async () => {
+    loadPeriodHistoryPointContext.mockResolvedValueOnce({
+      ...(await loadPeriodHistoryPointContext()),
+      accountBookStartDate: new Date("2023-01-01"),
+    });
+    for (const year of ["2023", "2024", "2025", "2026"])
+      missingPeriods.add(year);
+    await getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "year" },
+    });
+    expect(loadPeriodHistoryPoint).toHaveBeenCalledTimes(4);
+    expect(getOrLoadHistoryBaseData).not.toHaveBeenCalled();
   });
 
   test("rejects invalid page sizes before authorization or loading", async () => {

@@ -9,7 +9,6 @@ import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
 import type { HistoryValuationContext } from "./period-history-point-metrics.server";
 import { mapWithConcurrencyLimit } from "../../concurrency.server";
 import { readPeriodHistoryMetricsBatch } from "../cache/period-history-metrics-cache.server";
-
 import { HISTORY_SNAPSHOT_LIMIT } from "../base-data/period-base-data-loader.server";
 import { getOrLoadHistoryBaseData } from "../cache/period-base-data-cache.server";
 
@@ -82,15 +81,14 @@ export async function loadHistoryBatchPoints(args: {
     exchangeRateByKey: new Map(),
   };
   const loadedPoints = [];
-  // Release each window's base data before fetching the next. Keep the same
-  // four-point ceiling even when callers request the maximum History page.
-  for (
-    let start = 0;
-    start < periodValues.length;
-    start += HISTORY_SNAPSHOT_LIMIT
-  ) {
-    const periods = periodValues.slice(start, start + HISTORY_SNAPSHOT_LIMIT);
+  // Yearly queries already fill multiple transaction pages per point. Keep
+  // their independent workers and the warm path free of window barriers.
+  const batchMonths = data.granularity === "month" && metrics.stats.misses > 1;
+  const windowSize = batchMonths ? HISTORY_SNAPSHOT_LIMIT : periodValues.length;
+  for (let start = 0; start < periodValues.length; start += windowSize) {
+    const periods = periodValues.slice(start, start + windowSize);
     const baseData =
+      batchMonths &&
       periods.length > 1 &&
       periods.every((period) => metrics.missingPeriods.has(period))
         ? await timeHistoryOperation("baseData", () =>
