@@ -49,13 +49,17 @@ export function createHistoryVisits(
     const entry = entries.get(key);
     if (entry) {
       try {
-        const started = performance.now();
+        const monotonicStart = performance.now();
+        const wallStart = Date.now();
         const current = await validate(book, signal);
         signal.throwIfAborted();
         reconcile(book, current);
-        // Bound the age of the server timestamp without trusting the device
-        // clock, including a delayed response across midnight or publication.
-        const elapsed = performance.now() - started;
+        // The monotonic clock can pause during sleep, and the wall clock can
+        // move backwards. Only use their deltas to age the server timestamp.
+        const elapsed = Math.max(
+          performance.now() - monotonicStart,
+          Date.now() - wallStart,
+        );
         if (
           entries.get(key) === entry &&
           current.now + elapsed < entry.freshness.validUntil

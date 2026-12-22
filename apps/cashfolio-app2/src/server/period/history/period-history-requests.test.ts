@@ -31,10 +31,18 @@ describe("getPeriodHistory", () => {
     expect(loadHistoryOpeningBalancePoint).not.toHaveBeenCalled();
   });
 
-  test("validates input and authorizes before reading the revision", async () => {
-    await expect(
-      validateHistoryVisit({ data: { accountBookId: "" } }),
-    ).rejects.toThrow("ID");
+  test.each(["", "   ", "x".repeat(129)])(
+    "rejects invalid book IDs before authorization (case %#)",
+    async (accountBookId) => {
+      await expect(
+        validateHistoryVisit({ data: { accountBookId } }),
+      ).rejects.toThrow();
+      expect(ensureAuthorizedForAccountBookId).not.toHaveBeenCalled();
+      expect(revisionQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  test("authorizes before reading the revision", async () => {
     ensureAuthorizedForAccountBookId.mockRejectedValueOnce(new Error("denied"));
     await expect(
       validateHistoryVisit({ data: { accountBookId: "book-1" } }),

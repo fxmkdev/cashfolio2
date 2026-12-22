@@ -114,8 +114,10 @@ environment namespaces and preserves global valuation caches.
   `validateHistoryVisit` reauthorizes the book and checks its committed
   revision. The browser compares the server identity, calendar and server time
   before publishing. The reuse deadline also stops at midnight UTC or the next
-  publication, with a conservative allowance for validation round-trip time.
-  Reloads, sign-out navigation and tab closure discard the cache.
+  publication. To account for device sleep or clock adjustments during
+  validation, the browser adds the larger of the wall-clock and monotonic
+  elapsed times to the server timestamp before checking expiry. Reloads,
+  sign-out navigation and tab closure discard the cache.
 - `HISTORY_PERF_LOG=1` enables per-request timing for authorization, context,
   metric and base-cache reads, base data, valuation, assembly, opening balances,
   cache serialization, response mapping and final revision verification.

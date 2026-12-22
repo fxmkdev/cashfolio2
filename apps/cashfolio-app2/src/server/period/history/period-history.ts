@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { readAccountBookInput } from "../../read-input-validation";
 import { getHistoryWindow } from "./history-window";
 import { validateHistoryInput } from "./period-history-input";
 import type {
@@ -31,11 +32,7 @@ export const getPeriodHistory = createServerFn({ method: "GET" })
   });
 
 export const validateHistoryVisit = createServerFn({ method: "POST" })
-  .validator(({ accountBookId }: { accountBookId: string }) => {
-    if (typeof accountBookId !== "string" || !accountBookId)
-      throw new Error("Expected an account book ID.");
-    return { accountBookId };
-  })
+  .validator(readAccountBookInput)
   .handler(async ({ data }) => {
     const { readHistoryIdentity } = await import("./history-request.server");
     return readHistoryIdentity(data.accountBookId);

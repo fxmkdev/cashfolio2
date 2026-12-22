@@ -46,21 +46,30 @@ describe("History in-app visits", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("discards an entry that expires while validation is in transit", async () => {
-    const { load, fetch, validate } = setup();
-    await load();
-    const clock = vi.spyOn(performance, "now").mockReturnValue(1);
-    validate.mockImplementationOnce(async () => {
-      clock.mockReturnValue(120);
-      return { ...identity, now: 2 };
-    });
-    try {
+  it.each([
+    { scenario: "device sleep", monotonicMs: 10, wallMs: 60_000 },
+    { scenario: "a clock rollback", monotonicMs: 120, wallMs: -60_000 },
+  ])(
+    "discards an entry that expires during validation across $scenario",
+    async ({ monotonicMs, wallMs }) => {
+      const { load, fetch, validate } = setup();
       await load();
-      expect(fetch).toHaveBeenCalledTimes(2);
-    } finally {
-      clock.mockRestore();
-    }
-  });
+      const monotonic = vi.spyOn(performance, "now").mockReturnValue(0);
+      const wall = vi.spyOn(Date, "now").mockReturnValue(100_000);
+      validate.mockImplementationOnce(async () => {
+        monotonic.mockReturnValue(monotonicMs);
+        wall.mockReturnValue(100_000 + wallMs);
+        return { ...identity, now: 2 };
+      });
+      try {
+        await load();
+        expect(fetch).toHaveBeenCalledTimes(2);
+      } finally {
+        monotonic.mockRestore();
+        wall.mockRestore();
+      }
+    },
+  );
 
   it.each(["userId", "revision", "utcDay", "publication"] as const)(
     "drops all stale selections after %s changes",
