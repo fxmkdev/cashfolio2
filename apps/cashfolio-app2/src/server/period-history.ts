@@ -1,5 +1,9 @@
-export { getPeriodHistory } from "./period/history/period-history";
+export {
+  getPeriodHistory,
+  validateHistoryVisit,
+} from "./period/history/period-history";
 export type {
+  HistoryIdentity,
   PeriodHistoryBatchResponse,
   PeriodHistoryGranularity,
   PeriodHistoryOpeningBalancePoint,

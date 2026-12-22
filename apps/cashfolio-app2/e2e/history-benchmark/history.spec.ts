@@ -8,7 +8,13 @@ import {
   seedPrices,
   type Household,
 } from "./household";
-import { measure, verifyBackfill, type Mode, type Sample } from "./measure";
+import {
+  measure,
+  verifyBackfill,
+  verifyEditedReturn,
+  type Mode,
+  type Sample,
+} from "./measure";
 import { report } from "./report";
 
 const modes = ["month", "year"] as const;
@@ -23,7 +29,9 @@ async function runSequence(page: Page, book: Household) {
     const warm = await measure(page, book, mode, "warm", initialRevision);
     expect(warm.latestNetWorth).toBe(cold.latestNetWorth);
     balances.set(mode, cold.latestNetWorth);
-    samples.push(cold.sample, warm.sample);
+    const returned = await measure(page, book, mode, "return", initialRevision);
+    expect(returned.latestNetWorth).toBe(cold.latestNetWorth);
+    samples.push(cold.sample, warm.sample, returned.sample);
   }
   await editExpense(book.id);
   const editedRevision = await revision(book.id);
@@ -61,6 +69,11 @@ test("History cold, warm and post-edit loads", async ({
     await test.step(`Verify ${mode} backfill with a delayed third request`, () =>
       verifyBackfill(page, probe, mode));
 
+  await test.step("Reject an edited in-app visit", () =>
+    verifyEditedReturn(page, async () => {
+      await editExpense(probe.id);
+      return revision(probe.id);
+    }));
   const results = [];
   for (const { repeat, book } of fixtures) {
     const { years, accounts, transactions, bookings } = book;

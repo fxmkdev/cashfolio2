@@ -47,6 +47,7 @@ export type HistoryDisplayData = Omit<
 
 export type HistoryLoadSnapshot = {
   history: HistoryDisplayData;
+  freshness?: PeriodHistoryBatchResponse["freshness"];
   revision: string;
   nextBefore?: string;
   complete: boolean;
@@ -78,6 +79,14 @@ function mergeBatch(
   }
   return {
     ...batch,
+    freshness: current.freshness &&
+      batch.freshness && {
+        ...batch.freshness,
+        validUntil: Math.min(
+          current.freshness.validUntil,
+          batch.freshness.validUntil,
+        ),
+      },
     points: [...points.values()].sort((a, b) =>
       a.periodValue.localeCompare(b.periodValue),
     ),
@@ -123,7 +132,17 @@ function validateBatch(
 ) {
   if (!batch.revision)
     throw new Error("History returned an invalid revision. Please retry.");
-  if (current && batch.revision !== current.revision)
+  const previous = current?.freshness;
+  const next = batch.freshness;
+  if (
+    (current && batch.revision !== current.revision) ||
+    (next && next.revision !== batch.revision) ||
+    (previous &&
+      next &&
+      (previous.userId !== next.userId ||
+        previous.utcDay !== next.utcDay ||
+        previous.publication !== next.publication))
+  )
     throw new Error(
       "The account book changed while loading History. Please retry.",
     );
@@ -218,7 +237,12 @@ export async function loadCompleteHistory(
       !metric ||
       history.scopeSelection[metric] === accumulated.scopeSelection[metric]
     ) {
-      onProgress?.({ history, revision: accumulated.revision, complete: true });
+      onProgress?.({
+        history,
+        revision: accumulated.revision,
+        complete: true,
+        freshness: accumulated.freshness,
+      });
       return history;
     }
     if (normalization > 0)

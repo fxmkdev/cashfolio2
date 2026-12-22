@@ -1,3 +1,7 @@
+import {
+  recordHistoryTiming,
+  timeHistoryOperation,
+} from "../../history-performance.server";
 import { isPeriodBaseDataCacheEntry } from "./period-base-data-cache-validation";
 import {
   createCacheFailureReporter,
@@ -82,15 +86,17 @@ export async function getOrLoadPeriodBaseData(args: {
       periodCacheKey,
     });
 
-    const cached = await readValidatedMoneyCache({
-      read: () => redis.get(entryKey),
-      maxBytes: PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES,
-      validate: (value: unknown): value is PeriodBaseData =>
-        isPeriodBaseDataCacheEntry(value) &&
-        value.accountBookId === args.accountBookId &&
-        value.periodValue === periodValue,
-      reportFailure: reportPeriodBaseCacheReadFailure,
-    });
+    const cached = await timeHistoryOperation("baseCacheRead", () =>
+      readValidatedMoneyCache({
+        read: () => redis.get(entryKey),
+        maxBytes: PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES,
+        validate: (value: unknown): value is PeriodBaseData =>
+          isPeriodBaseDataCacheEntry(value) &&
+          value.accountBookId === args.accountBookId &&
+          value.periodValue === periodValue,
+        reportFailure: reportPeriodBaseCacheReadFailure,
+      }),
+    );
     if (cached !== undefined) return cached;
 
     const snapshot = await loadPeriodBaseDataSnapshot({
@@ -105,8 +111,10 @@ export async function getOrLoadPeriodBaseData(args: {
     }
 
     try {
+      const started = performance.now();
       const encoded = encodeMoneyCache(loaded);
       const serialized = JSON.stringify(encoded);
+      recordHistoryTiming("baseSerialization", started);
       if (
         Buffer.byteLength(serialized, "utf8") <=
         PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES

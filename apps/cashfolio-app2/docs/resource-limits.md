@@ -98,6 +98,12 @@ retried automatically.
 
 ## History loading
 
+On an in-app return, History validates completed data against the authenticated
+book revision, user, UTC day, publication cutoff and server time before reuse.
+Validation errors discard the candidate and follow normal error handling. A
+changed or expired dataset requires a fresh load. **Retry History** always
+bypasses browser reuse. See [Period Caching](server/caching.md).
+
 History loads the dataset through sequential client-side batches, starting with
 12 months or 5 years. It publishes the recent chart after accumulating 24
 monthly or 10 yearly points, or reaching the book's beginning for shorter books.

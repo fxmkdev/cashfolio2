@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import {
-  loadCompleteHistory,
   type HistoryLoadRequest,
   type HistoryLoadSnapshot,
 } from "./-history-loading";
-import { loadHistoryBatch } from "./-page-loader";
+import { loadHistoryBatch, validateVisit } from "./-page-loader";
+import { createHistoryVisits } from "./-history-visits";
+
+const visits = createHistoryVisits(loadHistoryBatch, validateVisit);
+if (typeof window !== "undefined")
+  window.addEventListener("pagehide", visits.clear);
 
 type LoadState = Partial<HistoryLoadSnapshot> & {
   key: string;
@@ -22,11 +26,23 @@ export function useHistoryLoading(
   useEffect(() => {
     const controller = new AbortController();
     setState({ key });
-    void loadCompleteHistory(
-      request,
-      loadHistoryBatch,
-      controller.signal,
-      (snapshot) => {
+    if (
+      import.meta.env.MODE === "e2e" &&
+      import.meta.env.VITE_HISTORY_BENCHMARK === "1"
+    ) {
+      for (const mark of [
+        "route",
+        "request",
+        "response",
+        "snapshot",
+        "chart",
+        "complete",
+      ])
+        performance.clearMarks("history:" + mark);
+      performance.mark("history:route");
+    }
+    void visits
+      .load(request, controller.signal, (snapshot) => {
         if (controller.signal.aborted) return;
         if (
           import.meta.env.MODE === "e2e" &&
@@ -42,21 +58,27 @@ export function useHistoryLoading(
             },
           });
         setState({ key, ...snapshot });
-      },
-    ).catch((cause: unknown) => {
-      if (!controller.signal.aborted)
-        setState((previous) => ({
-          ...previous,
-          key,
-          error:
-            cause instanceof Error
-              ? cause
-              : new Error("History could not be loaded. Please retry."),
-        }));
-    });
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted)
+          setState((previous) => ({
+            ...previous,
+            key,
+            error:
+              cause instanceof Error
+                ? cause
+                : new Error("History could not be loaded. Please retry."),
+          }));
+      });
     return () => controller.abort();
   }, [request, reloadKey, key, retry]);
 
   const current: LoadState = state.key === key ? state : { key };
-  return { ...current, retry: () => setRetry((value) => value + 1) };
+  return {
+    ...current,
+    retry: () => {
+      visits.forget(request);
+      setRetry((value) => value + 1);
+    },
+  };
 }

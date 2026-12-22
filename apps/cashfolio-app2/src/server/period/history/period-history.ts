@@ -1,21 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getHistoryWindow } from "./history-window";
 import { validateHistoryInput } from "./period-history-input";
-import {
-  checkResourceBudget,
-  failResourceRequest,
-  startReadBudget,
-} from "../../resource-context.server";
-import { prisma } from "../../../prisma.server";
-import { ResourceLimitError } from "../../resource-error";
-import { normalizeGainLossScope } from "../../../shared/reporting/history-scope";
-import { buildHistoryBatchResponse } from "./period-history-batch-response";
 import type {
   PeriodHistoryBatchResponse,
   PeriodHistoryGranularity,
 } from "./period-history-types";
 
 export type {
+  HistoryIdentity,
   PeriodHistoryBatchResponse,
   PeriodHistoryGranularity,
   PeriodHistoryPoint,
@@ -34,68 +26,17 @@ export function buildHistoryPeriodValues(args: {
 export const getPeriodHistory = createServerFn({ method: "GET" })
   .validator(validateHistoryInput)
   .handler(async ({ data }): Promise<PeriodHistoryBatchResponse> => {
-    const { ensureAuthorizedForAccountBookId } =
-      await import("../../../account-books/functions.server");
-    const { loadPeriodHistoryPointContext } =
-      await import("./period-history-point.server");
-    const { getHistoryMetricScopeFilter, loadHistoryBatchPoints } =
-      await import("./period-history-batch.server");
-    await ensureAuthorizedForAccountBookId(data.accountBookId);
-    startReadBudget();
-    const context = await loadPeriodHistoryPointContext({
-      accountBookId: data.accountBookId,
-    });
-    data.gainLossScope = normalizeGainLossScope(
-      data.gainLossScope,
-      context.gainLossAccountScopes ?? [],
-    );
+    const { loadHistory } = await import("./history-request.server");
+    return loadHistory(data);
+  });
 
-    if (
-      context.assetClassScopes &&
-      data.gainLossScope.startsWith("asset-class:") &&
-      !context.assetClassScopes.some(
-        (option) => option.value === data.gainLossScope,
-      )
-    )
-      data.gainLossScope = "total";
-    const activeMetricScopeFilter = getHistoryMetricScopeFilter(data);
-    const window = getHistoryWindow({
-      granularity: data.granularity,
-      minDate: context.accountBookStartDate,
-      maxDate: new Date(),
-      before: data.before,
-      pageSize: data.pageSize,
-    });
-
-    const loaded = await loadHistoryBatchPoints({
-      data,
-      context,
-      periodValues: window.values,
-      nextBefore: window.nextBefore,
-      activeMetricScopeFilter,
-    });
-    const response = buildHistoryBatchResponse({
-      data,
-      context,
-      ...loaded,
-      nextBefore: window.nextBefore,
-    });
-    checkResourceBudget();
-    if (context.revision) {
-      const book = await prisma.accountBook.findUniqueOrThrow({
-        where: { id: data.accountBookId },
-        select: { periodCacheRevision: true },
-      });
-      if (book.periodCacheRevision !== context.revision)
-        failResourceRequest(
-          new ResourceLimitError(
-            "This account book changed. Reload History and try again.",
-            409,
-            0,
-            "history_revision_changed",
-          ),
-        );
-    }
-
-    return response;
+export const validateHistoryVisit = createServerFn({ method: "POST" })
+  .validator(({ accountBookId }: { accountBookId: string }) => {
+    if (typeof accountBookId !== "string" || !accountBookId)
+      throw new Error("Expected an account book ID.");
+    return { accountBookId };
+  })
+  .handler(async ({ data }) => {
+    const { readHistoryIdentity } = await import("./history-request.server");
+    return readHistoryIdentity(data.accountBookId);
   });

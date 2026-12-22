@@ -45,11 +45,19 @@ export type PeriodHistoryResponse = {
   };
 };
 
+export type HistoryIdentity = {
+  userId: string;
+  revision: string;
+  utcDay: string;
+  publication: string;
+};
+
 export type PeriodHistoryBatchResponse = Omit<
   PeriodHistoryResponse,
   "openingBalancePoint"
 > & {
   nextBefore?: string;
+  freshness?: HistoryIdentity & { validUntil: number };
   revision: string;
   openingBalancePoint: PeriodHistoryOpeningBalancePoint | null;
 };

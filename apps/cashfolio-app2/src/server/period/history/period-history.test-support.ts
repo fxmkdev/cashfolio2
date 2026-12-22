@@ -52,6 +52,7 @@ vi.mock("./period-history-opening-balance.server", () => ({
 vi.mock("../cache/period-history-metrics-cache.server", () => ({
   readPeriodHistoryMetricsBatch: vi.fn(async () => ({
     load: vi.fn(),
+    validUntil: Date.now() + 900_000,
     stats: {
       cacheReadMs: 0,
       calculationMs: 0,
@@ -63,6 +64,7 @@ vi.mock("../cache/period-history-metrics-cache.server", () => ({
 }));
 const resetHistory = () => {
   vi.clearAllMocks();
+  ensureAuthorizedForAccountBookId.mockResolvedValue({ userId: "user-1" });
   revisionQuery.mockResolvedValue({ periodCacheRevision: "revision" });
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-03-18T12:00:00.000Z"));
@@ -156,6 +158,7 @@ export {
   cleanupHistory,
   ensureAuthorizedForAccountBookId,
   getPeriodHistory,
+  validateHistoryVisit,
   loadHistoryOpeningBalancePoint,
   loadPeriodHistoryPoint,
   loadPeriodHistoryPointContext,
@@ -165,6 +168,6 @@ export {
 };
 
 // Register mocks before importing the tested modules and their dependencies.
-const { buildHistoryPeriodValues, getPeriodHistory } =
+const { buildHistoryPeriodValues, getPeriodHistory, validateHistoryVisit } =
   await import("./period-history");
 const { withResourceRequest } = await import("../../resource-context.server");

@@ -1,3 +1,6 @@
+import { recordHistoryTiming } from "../../history-performance.server";
+import { HISTORICAL_DATA_AVAILABLE_AT_UTC_MINUTE } from "../../valuation/constants";
+import { startOfUtcDay } from "../../../shared/date";
 import {
   createCacheFailureReporter,
   readValidatedMoneyCache,
@@ -56,7 +59,24 @@ export type HistoryMetricsBatchStats = {
 
 const PERIOD_HISTORY_METRICS_CACHE_MAX_SERIALIZED_BYTES = 512 * 1024;
 
-const runSharedLoad = createUserScopedSharedWork<PeriodHistoryPointMetrics>();
+type MetricResult = {
+  metrics: PeriodHistoryPointMetrics;
+  validUntil: number;
+  cacheable: boolean;
+};
+
+// Never extend a point's lifetime when copying it from Redis to the browser.
+// Before publication, even an eligible cutoff quote can change at 00:05 UTC.
+function metricExpiry(now: Date) {
+  const cutoff =
+    startOfUtcDay(now).getTime() +
+    HISTORICAL_DATA_AVAILABLE_AT_UTC_MINUTE * 60_000;
+  return now.getTime() < cutoff
+    ? cutoff
+    : now.getTime() + PERIOD_CACHE_TTL_SECONDS * 1000;
+}
+
+const runSharedLoad = createUserScopedSharedWork<MetricResult>();
 
 const reportHistoryMetricsCacheReadFailure = createCacheFailureReporter(
   "Failed to read period history metrics cache entry; continuing uncached.",
@@ -177,16 +197,33 @@ export async function getOrLoadPeriodHistoryPointMetrics(
     scopeKey: getScopeKey(args.metricScopeFilter),
   });
 
-  return loadMetricsAtRevision(args, { redis, generation, cacheKey });
+  return (await loadMetricsAtRevision(args, { redis, generation, cacheKey }))
+    .metrics;
 }
 
-function readMetrics(read: () => Promise<string | null>) {
-  return readValidatedMoneyCache({
-    read,
-    maxBytes: PERIOD_HISTORY_METRICS_CACHE_MAX_SERIALIZED_BYTES,
-    validate: isHistoryMetricsCacheEntry,
-    reportFailure: reportHistoryMetricsCacheReadFailure,
-  });
+async function readMetrics(
+  read: () => Promise<string | null>,
+): Promise<MetricResult | undefined> {
+  const entry:
+    (PeriodHistoryPointMetrics & { validUntil?: number }) | undefined =
+    await readValidatedMoneyCache({
+      read,
+      maxBytes: PERIOD_HISTORY_METRICS_CACHE_MAX_SERIALIZED_BYTES,
+      validate: isHistoryMetricsCacheEntry,
+      reportFailure: reportHistoryMetricsCacheReadFailure,
+    });
+  if (!entry) return;
+  const { validUntil, ...metrics } = entry;
+  const now = Date.now();
+  if (
+    validUntil !== undefined &&
+    (!Number.isSafeInteger(validUntil) ||
+      validUntil <= now ||
+      validUntil > now + PERIOD_CACHE_TTL_SECONDS * 1000)
+  )
+    return;
+  // Older v15 entries are valid Redis hits but cannot seed browser reuse.
+  return { metrics, validUntil: validUntil ?? 0, cacheable: true };
 }
 
 function createBatchStats(): HistoryMetricsBatchStats {
@@ -252,9 +289,13 @@ async function loadBatchMiss(
         redis: options.redis,
       });
     const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
-    if (!result.cacheableFromPermanentValuationCache)
-      options.stats.uncacheablePoints++;
-    return result.metrics;
+    return {
+      metrics: result.metrics,
+      cacheable: result.cacheableFromPermanentValuationCache,
+      validUntil: result.cacheableFromPermanentValuationCache
+        ? metricExpiry(new Date())
+        : 0,
+    };
   } finally {
     options.stats.calculationMs += performance.now() - started;
   }
@@ -272,20 +313,27 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
   const indexByPeriod = new Map(
     args.periods.map((period, index) => [period, index]),
   );
+  let validUntil = Date.now() + 15 * 60_000;
   return {
     stats,
+    get validUntil() {
+      return validUntil;
+    },
     async load(input: MetricsInput): Promise<PeriodHistoryPointMetrics> {
       const index = indexByPeriod.get(input.period);
       if (index === undefined || input.accountBookId !== args.accountBookId)
         throw new Error("History point is outside its cache batch.");
-      const hit = cached[index];
-      if (hit !== undefined) return hit;
-      return loadBatchMiss(input, {
-        redis,
-        generation: args.generation,
-        cacheKey: keys[index],
-        stats,
-      });
+      const result =
+        cached[index] ??
+        (await loadBatchMiss(input, {
+          redis,
+          generation: args.generation,
+          cacheKey: keys[index],
+          stats,
+        }));
+      if (!result.cacheable) stats.uncacheablePoints++;
+      validUntil = Math.min(validUntil, result.validUntil);
+      return result.metrics;
     },
   };
 }
@@ -296,16 +344,16 @@ async function loadMetricsAtRevision(
     redis: RedisClient;
     generation: string;
     cacheKey: string;
-    stats?: HistoryMetricsBatchStats;
   },
-): Promise<PeriodHistoryPointMetrics> {
-  const { redis, generation, cacheKey, stats } = options;
+): Promise<MetricResult> {
+  const { redis, generation, cacheKey } = options;
 
   return runSharedLoad(cacheKey, async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;
 
+    const validUntil = metricExpiry(new Date());
     const result = await loadPeriodHistoryPointMetricsWithCacheability({
       accountBookId: args.accountBookId,
       period: args.period,
@@ -316,8 +364,7 @@ async function loadMetricsAtRevision(
     });
 
     if (!result.cacheableFromPermanentValuationCache) {
-      if (stats) stats.uncacheablePoints++;
-      return result.metrics;
+      return { metrics: result.metrics, cacheable: false, validUntil: 0 };
     }
 
     // Calculation may outlive a mutation. Never publish under an older revision.
@@ -326,11 +373,15 @@ async function loadMetricsAtRevision(
         accountBookId: args.accountBookId,
       })) !== generation
     ) {
-      return result.metrics;
+      return { metrics: result.metrics, cacheable: true, validUntil: 0 };
     }
 
     try {
-      const serialized = JSON.stringify(encodeMoneyCache(result.metrics));
+      const started = performance.now();
+      const serialized = JSON.stringify(
+        encodeMoneyCache({ ...result.metrics, validUntil }),
+      );
+      recordHistoryTiming("metricSerialization", started);
       if (
         Buffer.byteLength(serialized, "utf8") <=
         PERIOD_HISTORY_METRICS_CACHE_MAX_SERIALIZED_BYTES
@@ -342,6 +393,6 @@ async function loadMetricsAtRevision(
       reportHistoryMetricsCacheWriteFailure(error);
     }
 
-    return result.metrics;
+    return { metrics: result.metrics, cacheable: true, validUntil };
   });
 }

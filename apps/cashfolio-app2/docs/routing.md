@@ -528,17 +528,19 @@ controllers.
   selected range persists across redraws and metric changes within a book and
   granularity. **All** selects the full data domain.
 - Aggregate metric changes reuse the active dataset. Concrete scope,
-  granularity, locale, retry, and invalidation changes start fresh loads.
-  Inactive saved scopes are retained until the complete option set is available;
-  an undiscovered active scope delays publication. Batches never mix book
-  revisions. Opening balances appear only with the oldest batch.
+  granularity, locale and router invalidation start a new visit. The visit can
+  reuse a completed dataset after server validation. Explicit retries bypass the
+  tab's [History cache](server/caching.md). Inactive saved scopes are retained
+  until the complete option set is available; an undiscovered active scope
+  delays publication. Batches never mix book revisions. Opening balances appear
+  only with the oldest batch.
 - Initial loading retains the heading; foreground refreshes retain the previous
   chart with disabled selection controls. Background failures retain the recent
   chart and keep historical navigation unavailable. **Retry History** starts the
   failed selection fresh; **Restore Previous View** appears when selections
   differ and restores the last successful mode, metric, and scopes through
-  replacement navigation and a fresh load. No local spinner or batch counts are
-  displayed.
+  replacement navigation and a validated visit. No local spinner or batch counts
+  are displayed.
 
 ### Loader Pattern
 

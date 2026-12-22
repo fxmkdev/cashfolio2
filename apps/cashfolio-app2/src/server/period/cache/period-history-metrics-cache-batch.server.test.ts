@@ -31,6 +31,40 @@ describe("History batch metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);
   afterEach(cleanupHistoryMetricsCache);
 
+  it("caps browser reuse at the original point expiry and reloads expired metrics", async () => {
+    const first = await readPeriodHistoryMetricsBatch(batchArgs);
+    await first.load(input("2026-03"));
+    expect(first.validUntil).toBe(Date.now() + 900_000);
+    const expires = Date.now() + 86_400_000;
+    vi.setSystemTime(expires - 100);
+    const warm = await readPeriodHistoryMetricsBatch(batchArgs);
+    await warm.load(input("2026-03"));
+    expect(warm.validUntil).toBe(expires);
+    vi.setSystemTime(expires);
+    const stale = await readPeriodHistoryMetricsBatch(batchArgs);
+    expect(stale.stats.hits).toBe(0);
+    await stale.load(input("2026-03"));
+    expect(loadPeriodHistoryPointMetricsWithCacheability).toHaveBeenCalledTimes(
+      2,
+    );
+  });
+
+  it("expires pre-publication results at the cutoff and excludes legacy entries from browser reuse", async () => {
+    vi.setSystemTime(new Date("2026-05-11T00:04:30Z"));
+    const early = await readPeriodHistoryMetricsBatch(batchArgs);
+    await early.load(input("2026-03"));
+    expect(early.validUntil).toBe(Date.now() + 30_000);
+    vi.setSystemTime(new Date("2026-05-11T00:05:00Z"));
+    redisState.kv.set(
+      key("2026-04"),
+      JSON.stringify(encodeMoneyCache(createMetrics())),
+    );
+    const after = await readPeriodHistoryMetricsBatch(batchArgs);
+    expect(after.stats.hits).toBe(1);
+    await after.load(input("2026-04"));
+    expect(after.validUntil).toBe(0);
+  });
+
   it("reads a warm batch with one MGET and no point reads, revisions, or calculations", async () => {
     for (const period of batchArgs.periods)
       await getOrLoadPeriodHistoryPointMetrics(input(period));
@@ -106,6 +140,7 @@ describe("History batch metrics cache", () => {
     const batch = await readPeriodHistoryMetricsBatch(batchArgs);
     await batch.load(input("2026-03"));
     expect(batch.stats.uncacheablePoints).toBe(1);
+    expect(batch.validUntil).toBe(0);
     expect(redisClient.setEx).not.toHaveBeenCalled();
     expect(prisma.accountBook.findUniqueOrThrow).not.toHaveBeenCalled();
   });

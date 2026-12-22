@@ -52,6 +52,7 @@ describe("getPeriodHistory", () => {
       metricsLoader: expect.any(Function),
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
+      onUncacheable: expect.any(Function),
       accountBookId: "book-assets",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",
@@ -108,6 +109,7 @@ describe("getPeriodHistory", () => {
       metricsLoader: expect.any(Function),
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
+      onUncacheable: expect.any(Function),
       accountBookId: "book-gains",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",
@@ -155,6 +157,7 @@ describe("getPeriodHistory", () => {
       metricsLoader: expect.any(Function),
     });
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
+      onUncacheable: expect.any(Function),
       accountBookId: "book-cash-flow",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",

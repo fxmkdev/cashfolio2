@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import type { Response } from "@playwright/test";
 import type {
   PeriodHistoryGranularity,
@@ -9,8 +10,13 @@ import { toUtcPlainDate } from "../../src/shared/temporal-adapters";
 import { today, type Household } from "./household";
 
 export type Mode = PeriodHistoryGranularity;
-export type Scenario = "cold" | "warm" | "post-edit";
-type Batch = HistoryMetricsBatchStats & { points: number };
+export type Scenario = "cold" | "warm" | "return" | "post-edit";
+type Batch = HistoryMetricsBatchStats & {
+  points: number;
+  batchMs: number;
+  operations: Record<string, { count: number; ms: number }>;
+  sources: Record<string, number>;
+};
 type Publication = {
   count: number;
   complete: boolean;
@@ -101,11 +107,17 @@ async function readMarks(page: Page) {
     const publications = performance
       .getEntriesByName("history:snapshot")
       .map((entry) => (entry as PerformanceMark).detail as Publication);
+    const start =
+      performance.getEntriesByName("history:return")[0]?.startTime ?? 0;
+    const mark = (name: string) =>
+      performance.getEntriesByName("history:" + name)[0]!.startTime - start;
     return {
       publications,
-      firstChartMs: performance.getEntriesByName("history:chart")[0]?.startTime,
-      completeMs:
-        performance.getEntriesByName("history:complete")[0]?.startTime,
+      routeMs: mark("route"),
+      requestMs: mark("request"),
+      responseMs: mark("response"),
+      firstChartMs: mark("chart"),
+      completeMs: mark("complete"),
     };
   });
 }
@@ -115,9 +127,10 @@ function verifyPublications(
   book: Household,
   mode: Mode,
   revision: string,
+  reused: boolean,
 ) {
   const total = mode === "month" ? book.months : book.years;
-  const initial = Math.min(total, mode === "month" ? 24 : 10);
+  const initial = reused ? total : Math.min(total, mode === "month" ? 24 : 10);
   expect(publications[0]?.count).toBe(initial);
   for (const snapshot of publications) {
     expect(snapshot.revision).toBe(revision);
@@ -137,6 +150,11 @@ function readBatches(responses: Response[], total: number, scenario: Scenario) {
     const header = response.headers()["x-history-benchmark"];
     expect(header, "Missing History cache statistics").toBeTruthy();
     const batch: Batch = JSON.parse(header);
+    expect(batch.batchMs).toBeGreaterThan(0);
+    expect(batch.operations.authorization?.count).toBe(1);
+    expect(
+      batch.operations["db.AccountBook.findUniqueOrThrow"]?.count,
+    ).toBeGreaterThanOrEqual(2);
     expect(batch.cacheReadMs).toBeGreaterThanOrEqual(0);
     expect(batch.points).toBeGreaterThan(0);
     expect(batch.uncacheablePoints).toBe(0);
@@ -150,6 +168,34 @@ function readBatches(responses: Response[], total: number, scenario: Scenario) {
   return batches;
 }
 
+async function leaveHistory(page: Page) {
+  await page.getByRole("link", { name: "Transactions", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Transactions" }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    performance.clearMarks("history:complete");
+    performance.clearMarks("history:return");
+    performance.mark("history:return");
+  });
+}
+
+export async function verifyEditedReturn(
+  page: Page,
+  edit: () => Promise<string>,
+) {
+  const before = (await readMarks(page)).publications.at(-1)!;
+  await leaveHistory(page);
+  const revision = await edit();
+  await page.goBack();
+  const { publications } = await readMarks(page);
+  expect(publications.length).toBeGreaterThan(0);
+  for (const snapshot of publications) expect(snapshot.revision).toBe(revision);
+  expect(publications.at(-1)!.latestNetWorth).toBe(
+    new Decimal(before.latestNetWorth).minus(1).toNumber(),
+  );
+}
+
 export async function measure(
   page: Page,
   book: Household,
@@ -157,8 +203,12 @@ export async function measure(
   scenario: Scenario,
   revision: string,
 ) {
+  const reused = scenario === "return";
+  if (reused) await leaveHistory(page);
+  let validations = 0;
   const responses: Response[] = [];
   const collect = (response: Response) => {
+    if (response.headers()["x-history-validation"]) validations++;
     if (
       response.url().includes("/_serverFn/") &&
       response.url().includes("granularity")
@@ -167,8 +217,21 @@ export async function measure(
   };
   page.on("response", collect);
   try {
-    await page.goto(historyUrl(book, mode));
-    const { publications, firstChartMs, completeMs } = await readMarks(page);
+    if (reused) await page.goBack();
+    else await page.goto(historyUrl(book, mode));
+    const {
+      publications,
+      firstChartMs,
+      completeMs,
+      routeMs,
+      requestMs,
+      responseMs,
+    } = await readMarks(page);
+    expect(routeMs).toBeGreaterThan(0);
+    expect(requestMs).toBeGreaterThanOrEqual(routeMs);
+    expect(responseMs).toBeGreaterThanOrEqual(requestMs);
+    expect(firstChartMs).toBeGreaterThanOrEqual(responseMs);
+    expect(validations).toBe(reused ? 1 : 0);
     expect(firstChartMs).toBeGreaterThan(0);
     expect(completeMs).toBeGreaterThanOrEqual(firstChartMs);
     const { initial, total, latestNetWorth } = verifyPublications(
@@ -176,8 +239,9 @@ export async function measure(
       book,
       mode,
       revision,
+      reused,
     );
-    const batches = readBatches(responses, total, scenario);
+    const batches = readBatches(responses, reused ? 0 : total, scenario);
     await expect(page.getByText("Loading earlier history…")).toHaveCount(0);
     await expect(
       page.locator(".ag-charts-wrapper canvas").first(),
@@ -199,6 +263,10 @@ export async function measure(
         scenario,
         initial,
         total,
+        routeMs,
+        requestMs,
+        responseMs,
+        validations,
         firstChartMs,
         completeMs,
         batches,
