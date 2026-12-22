@@ -52,6 +52,56 @@ export async function readHistoryIdentity(accountBookId: string) {
   return { userId, revision: current, ...calendar(now), now: now.getTime() };
 }
 
+function normalizeScope(
+  data: HistoryInput,
+  context: Awaited<ReturnType<typeof loadPeriodHistoryPointContext>>,
+) {
+  data.gainLossScope = normalizeGainLossScope(
+    data.gainLossScope,
+    context.gainLossAccountScopes ?? [],
+  );
+  if (
+    context.assetClassScopes &&
+    data.gainLossScope.startsWith("asset-class:") &&
+    !context.assetClassScopes.some(
+      (option) => option.value === data.gainLossScope,
+    )
+  )
+    data.gainLossScope = "total";
+}
+
+async function verifyCurrent(
+  book: string,
+  expected: string,
+  dates: ReturnType<typeof calendar>,
+) {
+  checkResourceBudget();
+  const current = await timeHistoryOperation("revision", () => revision(book));
+  const end = calendar(new Date());
+  if (
+    current !== expected ||
+    end.utcDay !== dates.utcDay ||
+    end.publication !== dates.publication
+  )
+    failResourceRequest(
+      new ResourceLimitError(
+        "This account book changed. Reload History and try again.",
+        409,
+        0,
+        "history_revision_changed",
+      ),
+    );
+}
+
+async function reportBatch(stats: Record<string, unknown>) {
+  if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1") {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("X-History-Benchmark", JSON.stringify(stats));
+  }
+  if (process.env.HISTORY_PERF_LOG === "1")
+    console.info("History batch performance", stats);
+}
+
 export function loadHistory(data: HistoryInput) {
   return withHistoryDiagnostics(async (diagnostics) => {
     const started = performance.now();
@@ -64,18 +114,7 @@ export function loadHistory(data: HistoryInput) {
     const context = await timeHistoryOperation("context", () =>
       loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
     );
-    data.gainLossScope = normalizeGainLossScope(
-      data.gainLossScope,
-      context.gainLossAccountScopes ?? [],
-    );
-    if (
-      context.assetClassScopes &&
-      data.gainLossScope.startsWith("asset-class:") &&
-      !context.assetClassScopes.some(
-        (option) => option.value === data.gainLossScope,
-      )
-    )
-      data.gainLossScope = "total";
+    normalizeScope(data, context);
     const window = getHistoryWindow({
       granularity: data.granularity,
       minDate: context.accountBookStartDate,
@@ -98,24 +137,7 @@ export function loadHistory(data: HistoryInput) {
       nextBefore: window.nextBefore,
     });
     recordHistoryTiming("responseMapping", mapping);
-    checkResourceBudget();
-    const current = await timeHistoryOperation("revision", () =>
-      revision(data.accountBookId),
-    );
-    const end = calendar(new Date());
-    if (
-      current !== context.revision ||
-      end.utcDay !== dates.utcDay ||
-      end.publication !== dates.publication
-    )
-      failResourceRequest(
-        new ResourceLimitError(
-          "This account book changed. Reload History and try again.",
-          409,
-          0,
-          "history_revision_changed",
-        ),
-      );
+    await verifyCurrent(data.accountBookId, context.revision, dates);
     if (diagnostics) {
       const stats = {
         granularity: data.granularity,
@@ -124,19 +146,13 @@ export function loadHistory(data: HistoryInput) {
         ...loaded.stats,
         ...diagnostics,
       };
-      if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1") {
-        const { setResponseHeader } =
-          await import("@tanstack/react-start/server");
-        setResponseHeader("X-History-Benchmark", JSON.stringify(stats));
-      }
-      if (process.env.HISTORY_PERF_LOG === "1")
-        console.info("History batch performance", stats);
+      await reportBatch(stats);
     }
     return {
       ...response,
       freshness: {
         userId,
-        revision: current,
+        revision: context.revision,
         ...dates,
         validUntil: loaded.validUntil,
       },

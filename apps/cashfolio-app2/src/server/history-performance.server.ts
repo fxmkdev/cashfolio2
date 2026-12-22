@@ -12,7 +12,9 @@ const storage = new AsyncLocalStorage<Diagnostics>();
 export function historyDiagnosticsEnabled() {
   return (
     process.env.HISTORY_PERF_LOG === "1" ||
-    (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1")
+    (typeof __E2E_BUILD__ !== "undefined" &&
+      __E2E_BUILD__ &&
+      process.env.HISTORY_BENCHMARK === "1")
   );
 }
 

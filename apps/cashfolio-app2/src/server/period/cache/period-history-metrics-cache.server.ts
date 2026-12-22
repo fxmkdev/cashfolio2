@@ -1,6 +1,5 @@
 import { recordHistoryTiming } from "../../history-performance.server";
-import { HISTORICAL_DATA_AVAILABLE_AT_UTC_MINUTE } from "../../valuation/constants";
-import { startOfUtcDay } from "../../../shared/date";
+import { historyDeadlines } from "../history/history-deadlines.server";
 import {
   createCacheFailureReporter,
   readValidatedMoneyCache,
@@ -64,17 +63,6 @@ type MetricResult = {
   validUntil: number;
   cacheable: boolean;
 };
-
-// Never extend a point's lifetime when copying it from Redis to the browser.
-// Before publication, even an eligible cutoff quote can change at 00:05 UTC.
-function metricExpiry(now: Date) {
-  const cutoff =
-    startOfUtcDay(now).getTime() +
-    HISTORICAL_DATA_AVAILABLE_AT_UTC_MINUTE * 60_000;
-  return now.getTime() < cutoff
-    ? cutoff
-    : now.getTime() + PERIOD_CACHE_TTL_SECONDS * 1000;
-}
 
 const runSharedLoad = createUserScopedSharedWork<MetricResult>();
 
@@ -288,12 +276,13 @@ async function loadBatchMiss(
         ...options,
         redis: options.redis,
       });
+    const { browserExpiry } = historyDeadlines(new Date());
     const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
     return {
       metrics: result.metrics,
       cacheable: result.cacheableFromPermanentValuationCache,
       validUntil: result.cacheableFromPermanentValuationCache
-        ? metricExpiry(new Date())
+        ? browserExpiry
         : 0,
     };
   } finally {
@@ -313,7 +302,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
   const indexByPeriod = new Map(
     args.periods.map((period, index) => [period, index]),
   );
-  let validUntil = Date.now() + 15 * 60_000;
+  let validUntil = historyDeadlines(new Date()).browserExpiry;
   return {
     stats,
     get validUntil() {
@@ -348,12 +337,16 @@ async function loadMetricsAtRevision(
 ): Promise<MetricResult> {
   const { redis, generation, cacheKey } = options;
 
-  return runSharedLoad(cacheKey, async () => {
+  // A request following publication must not subscribe to a job that is
+  // still calculating with yesterday's cutoff, even for the same revision.
+  const { publication, metricExpiry: validUntil } = historyDeadlines(
+    new Date(),
+  );
+  return runSharedLoad(`${cacheKey}:${publication}`, async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;
 
-    const validUntil = metricExpiry(new Date());
     const result = await loadPeriodHistoryPointMetricsWithCacheability({
       accountBookId: args.accountBookId,
       period: args.period,
@@ -371,7 +364,8 @@ async function loadMetricsAtRevision(
     if (
       (await getPeriodCacheGeneration({
         accountBookId: args.accountBookId,
-      })) !== generation
+      })) !== generation ||
+      validUntil <= Date.now()
     ) {
       return { metrics: result.metrics, cacheable: true, validUntil: 0 };
     }

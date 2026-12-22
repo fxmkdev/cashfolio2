@@ -196,6 +196,19 @@ export async function verifyEditedReturn(
   );
 }
 
+async function verifyCompletedChart(page: Page, book: Household, mode: Mode) {
+  await expect(page.getByText("Loading earlier history…")).toHaveCount(0);
+  await expect(page.locator(".ag-charts-wrapper canvas").first()).toBeVisible();
+  const all = allButton(page);
+  await expect(all).toBeEnabled();
+  const defaultRange = mode === "month" ? "1Y" : book.years < 5 ? "All" : "5Y";
+  await expect(
+    page.getByRole("button", { name: defaultRange, exact: true }),
+  ).toHaveClass(/ag-charts-toolbar__button--active/);
+  await all.click();
+  await expect(all).toHaveClass(/ag-charts-toolbar__button--active/);
+}
+
 export async function measure(
   page: Page,
   book: Household,
@@ -219,21 +232,13 @@ export async function measure(
   try {
     if (reused) await page.goBack();
     else await page.goto(historyUrl(book, mode));
-    const {
-      publications,
-      firstChartMs,
-      completeMs,
-      routeMs,
-      requestMs,
-      responseMs,
-    } = await readMarks(page);
-    expect(routeMs).toBeGreaterThan(0);
-    expect(requestMs).toBeGreaterThanOrEqual(routeMs);
-    expect(responseMs).toBeGreaterThanOrEqual(requestMs);
-    expect(firstChartMs).toBeGreaterThanOrEqual(responseMs);
+    const { publications, ...times } = await readMarks(page);
+    expect(times.routeMs).toBeGreaterThan(0);
+    expect(times.requestMs).toBeGreaterThanOrEqual(times.routeMs);
+    expect(times.responseMs).toBeGreaterThanOrEqual(times.requestMs);
+    expect(times.firstChartMs).toBeGreaterThanOrEqual(times.responseMs);
+    expect(times.completeMs).toBeGreaterThanOrEqual(times.firstChartMs);
     expect(validations).toBe(reused ? 1 : 0);
-    expect(firstChartMs).toBeGreaterThan(0);
-    expect(completeMs).toBeGreaterThanOrEqual(firstChartMs);
     const { initial, total, latestNetWorth } = verifyPublications(
       publications,
       book,
@@ -242,19 +247,7 @@ export async function measure(
       reused,
     );
     const batches = readBatches(responses, reused ? 0 : total, scenario);
-    await expect(page.getByText("Loading earlier history…")).toHaveCount(0);
-    await expect(
-      page.locator(".ag-charts-wrapper canvas").first(),
-    ).toBeVisible();
-    const all = allButton(page);
-    await expect(all).toBeEnabled();
-    const defaultRange =
-      mode === "month" ? "1Y" : book.years < 5 ? "All" : "5Y";
-    await expect(
-      page.getByRole("button", { name: defaultRange, exact: true }),
-    ).toHaveClass(/ag-charts-toolbar__button--active/);
-    await all.click();
-    await expect(all).toHaveClass(/ag-charts-toolbar__button--active/);
+    await verifyCompletedChart(page, book, mode);
     return {
       latestNetWorth,
       sample: {
@@ -263,12 +256,8 @@ export async function measure(
         scenario,
         initial,
         total,
-        routeMs,
-        requestMs,
-        responseMs,
+        ...times,
         validations,
-        firstChartMs,
-        completeMs,
         batches,
       },
     };

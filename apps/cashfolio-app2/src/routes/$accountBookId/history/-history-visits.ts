@@ -49,12 +49,16 @@ export function createHistoryVisits(
     const entry = entries.get(key);
     if (entry) {
       try {
+        const started = performance.now();
         const current = await validate(book, signal);
         signal.throwIfAborted();
         reconcile(book, current);
+        // Bound the age of the server timestamp without trusting the device
+        // clock, including a delayed response across midnight or publication.
+        const elapsed = performance.now() - started;
         if (
           entries.get(key) === entry &&
-          current.now < entry.freshness.validUntil
+          current.now + elapsed < entry.freshness.validUntil
         ) {
           entries.delete(key);
           entries.set(key, entry);

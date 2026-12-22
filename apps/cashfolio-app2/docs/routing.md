@@ -539,8 +539,8 @@ controllers.
   chart and keep historical navigation unavailable. **Retry History** starts the
   failed selection fresh; **Restore Previous View** appears when selections
   differ and restores the last successful mode, metric, and scopes through
-  replacement navigation and a validated visit. No local spinner or batch counts
-  are displayed.
+  replacement navigation and a fresh load that bypasses browser reuse. No local
+  spinner or batch counts are displayed.
 
 ### Loader Pattern
 

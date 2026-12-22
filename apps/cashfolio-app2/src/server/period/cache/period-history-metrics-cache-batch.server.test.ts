@@ -49,6 +49,15 @@ describe("History batch metrics cache", () => {
     );
   });
 
+  it("stops browser reuse at midnight even for an earlier stable point", async () => {
+    await getOrLoadPeriodHistoryPointMetrics(input("2026-03"));
+    vi.setSystemTime(new Date("2026-05-11T23:59:59Z"));
+    const warm = await readPeriodHistoryMetricsBatch(batchArgs);
+    await warm.load(input("2026-03"));
+    expect(warm.stats.hits).toBe(1);
+    expect(warm.validUntil).toBe(Date.now() + 1000);
+  });
+
   it("expires pre-publication results at the cutoff and excludes legacy entries from browser reuse", async () => {
     vi.setSystemTime(new Date("2026-05-11T00:04:30Z"));
     const early = await readPeriodHistoryMetricsBatch(batchArgs);

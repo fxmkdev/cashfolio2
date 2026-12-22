@@ -104,7 +104,8 @@ environment namespaces and preserves global valuation caches.
   expire at the upcoming UTC publication cutoff. Older entries without expiry
   metadata still support Redis hits but cannot seed browser reuse. An expired or
   malformed timestamp causes a miss. Shared calculations return cache
-  eligibility to each subscriber, including on concurrent misses.
+  eligibility to each subscriber. In-flight keys include the publication cutoff
+  so a later request cannot join an earlier calculation across publication.
 - History can retain eight completed datasets in browser memory. Every batch
   supplies the authenticated user, revision, UTC day, publication cutoff and
   earliest reuse expiry. The browser takes the minimum across all batches,
@@ -112,8 +113,9 @@ environment namespaces and preserves global valuation caches.
   including in the opening balance, prevents reuse. On re-entry
   `validateHistoryVisit` reauthorizes the book and checks its committed
   revision. The browser compares the server identity, calendar and server time
-  before publishing. Reloads, sign-out navigation and tab closure discard the
-  cache.
+  before publishing. The reuse deadline also stops at midnight UTC or the next
+  publication, with a conservative allowance for validation round-trip time.
+  Reloads, sign-out navigation and tab closure discard the cache.
 - `HISTORY_PERF_LOG=1` enables per-request timing for authorization, context,
   metric and base-cache reads, base data, valuation, assembly, opening balances,
   cache serialization, response mapping and final revision verification.

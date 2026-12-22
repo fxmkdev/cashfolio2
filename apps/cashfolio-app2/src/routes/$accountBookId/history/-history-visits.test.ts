@@ -46,6 +46,22 @@ describe("History in-app visits", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("discards an entry that expires while validation is in transit", async () => {
+    const { load, fetch, validate } = setup();
+    await load();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1);
+    validate.mockImplementationOnce(async () => {
+      clock.mockReturnValue(120);
+      return { ...identity, now: 2 };
+    });
+    try {
+      await load();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it.each(["userId", "revision", "utcDay", "publication"] as const)(
     "drops all stale selections after %s changes",
     async (field) => {

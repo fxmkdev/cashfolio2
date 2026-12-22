@@ -76,6 +76,7 @@ export function useHistoryLoading(
   const current: LoadState = state.key === key ? state : { key };
   return {
     ...current,
+    forget: visits.forget,
     retry: () => {
       visits.forget(request);
       setRetry((value) => value + 1);
