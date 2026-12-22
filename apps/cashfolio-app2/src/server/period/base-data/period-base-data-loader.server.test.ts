@@ -197,13 +197,35 @@ describe("period database snapshot boundary", () => {
       { id: "settled", bookings: [leg("usd", jan), leg("income", jan)] },
     ];
     tx.transaction.findMany.mockResolvedValue(rows);
+    tx.booking.groupBy.mockResolvedValue([
+      {
+        transactionId: "cash-first",
+        _min: { date: new Date(jan) },
+        _max: { date: new Date(feb) },
+      },
+      {
+        transactionId: "cash-last",
+        _min: { date: new Date(jan) },
+        _max: { date: new Date(feb) },
+      },
+    ]);
+    tx.booking.findMany.mockResolvedValueOnce([]);
     const [a, b] = await loadPeriodBaseDataSnapshots({
       accountBookId: "book",
       periods: ["2026-01", "2026-02"],
     });
     expect(tx.transaction.findMany).toHaveBeenCalledTimes(3);
     expect(tx.$queryRaw).toHaveBeenCalledOnce();
-    expect(tx.booking.groupBy).not.toHaveBeenCalled();
+    expect(tx.booking.groupBy).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        by: ["transactionId"],
+        where: { accountBookId: "book" },
+      }),
+    );
+    expect(tx.booking.findMany.mock.calls[0][0].where).toMatchObject({
+      transactionId: { in: ["cash-first", "cash-last"] },
+      date: { lt: new Date(feb) },
+    });
     expect(a.data.initialHoldingBalances[0].rawBalance.toString()).toBe("1.23");
     expect(b.data.initialHoldingBalances).toEqual(
       a.data.endOfPeriodRawBalances,

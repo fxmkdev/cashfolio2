@@ -21,6 +21,51 @@ import * as cashFlow from "./period-base-data-cash-flow-transactions.server";
 import type { PeriodBaseDataSnapshot } from "./period-base-data-loader.server";
 import { generateStagingDataset } from "../../../staging-seed/dataset";
 import { insertSeedBooks } from "../../../staging-seed/writer";
+import { toMoney } from "../../../shared/money";
+
+vi.mock("../../valuation.server", () => {
+  const quote = async ({ date }: { date: Date }) => ({
+    rate: toMoney(date.getUTCDate() % 2 ? "1.125" : "0.98"),
+    source: "timeSeries",
+  });
+  return {
+    getCurrencyExchangeRateDetails: quote,
+    getCryptocurrencyToCurrencyExchangeRateDetails: quote,
+    getSecurityToCurrencyExchangeRateDetails: quote,
+  };
+});
+
+async function historyMetrics({ data: baseData }: PeriodBaseDataSnapshot) {
+  const { loadHistoryPointValuations } =
+    await import("../history/period-history-point-metrics-valuation.server");
+  const { assembleHistoryPointMetrics } =
+    await import("../history/period-history-point-metrics-assembly.server");
+  const valuations = await loadHistoryPointValuations({ baseData });
+  const total = assembleHistoryPointMetrics({ baseData, valuations });
+  const scopes = [];
+  for (const metric of [
+    "cashFlow",
+    "income",
+    "expenses",
+    "gainsLosses",
+    "netWorth",
+  ] as const) {
+    const options = total.metrics.scopeOptions[metric];
+    const scope =
+      metric === "netWorth"
+        ? (`account:${baseData.baseAssetLiabilityAccounts[0].id}` as const)
+        : options[0]?.value;
+    if (scope)
+      scopes.push(
+        assembleHistoryPointMetrics({
+          baseData,
+          valuations,
+          metricScopeFilter: { metric, scope },
+        }).metrics.scopedMetricValue,
+      );
+  }
+  return { total, scopes };
+}
 
 const run = promisify(execFile);
 // Match the mutation suite's safety boundary: only a disposable local database.
@@ -413,23 +458,21 @@ describe("period read consistency against disposable PostgreSQL", () => {
       where: { id_accountBookId: { id: "cash", accountBookId: bookId } },
       data: { currency: "USD" },
     });
-    await writer.account.createMany({
-      data: [
-        {
-          id: "opening",
-          name: "Opening",
-          accountBookId: bookId,
-          type: AccountType.EQUITY,
-          equityAccountSubtype: EquityAccountSubtype.OPENING_BALANCES,
-        },
-        {
-          id: "gain",
-          name: "Gain",
-          accountBookId: bookId,
-          type: AccountType.EQUITY,
-          equityAccountSubtype: EquityAccountSubtype.GAIN_LOSS,
-        },
-      ],
+    await writer.account.create({
+      data: {
+        id: "opening",
+        name: "Opening",
+        accountBookId: bookId,
+        type: AccountType.EQUITY,
+        equityAccountSubtype: EquityAccountSubtype.OPENING_BALANCES,
+      },
+    });
+    const gain = await writer.account.findFirstOrThrow({
+      where: {
+        accountBookId: bookId,
+        equityAccountSubtype: EquityAccountSubtype.GAIN_LOSS,
+      },
+      select: { id: true },
     });
     const large =
       "123456789012345678901234567890.123456789012345678901234567890";
@@ -443,7 +486,7 @@ describe("period read consistency against disposable PostgreSQL", () => {
         "0.000000000000000000000000000001",
       ],
       ["late", "income", "2026-02-01", "2026-01-01", "-" + large],
-      ["gain", "gain", "2026-04-30", "2026-04-30", "2"],
+      ["gain", gain.id, "2026-04-30", "2026-04-30", "2"],
       ["pending", "income", "2026-04-30", "2026-05-01", "5"],
     ]) {
       await writer.transaction.create({
@@ -462,7 +505,6 @@ describe("period read consistency against disposable PostgreSQL", () => {
             ].map((leg, index) => ({
               ...leg,
               id: id + index,
-              accountBookId: bookId,
               description: "",
               unit: Unit.CURRENCY,
               currency: "USD",
@@ -479,6 +521,9 @@ describe("period read consistency against disposable PostgreSQL", () => {
     for (const [index, period] of periods.entries()) {
       const single = await loadSnapshot({ accountBookId: bookId, period });
       expect(batch[index]).toEqual(single);
+      expect(await historyMetrics(batch[index])).toEqual(
+        await historyMetrics(single),
+      );
     }
     expect(batch[2].data.initialHoldingBalances[0].rawBalance.toFixed()).toBe(
       "0.000000000000000000000000000001",
@@ -555,8 +600,12 @@ describe("period read consistency against disposable PostgreSQL", () => {
         endOfPeriodRawBalances: sort(data.endOfPeriodRawBalances),
       };
     }
-    for (const [index, snapshot] of snapshots.entries())
+    for (const [index, snapshot] of snapshots.entries()) {
       expect(normalized(batched[index])).toEqual(normalized(snapshot));
+      expect(await historyMetrics(batched[index])).toEqual(
+        await historyMetrics(snapshot),
+      );
+    }
     // Exercise multiple cash-flow and residual pages within the unchanged
     // production 30-second snapshot timeout, as a cold yearly History does.
     expect(snapshots[1].data.cashFlowTransactions.length).toBeGreaterThan(200);

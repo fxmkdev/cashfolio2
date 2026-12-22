@@ -18,7 +18,10 @@ import {
 } from "../period-selection";
 import { resolveExplicitCounterpartNonEquityAccounts } from "./period-base-data-explicit-counterparts.server";
 
-import { loadTransferClearingUnitBuckets } from "../transfer-clearing/period-transfer-clearing.server";
+import {
+  loadHistoryClearingBuckets,
+  loadTransferClearingUnitBuckets,
+} from "../transfer-clearing/period-transfer-clearing.server";
 import {
   loadPeriodCashFlowTransactionsRaw,
   loadPeriodEquityBookingsRaw,
@@ -61,6 +64,7 @@ export async function loadPeriodBaseDataSnapshot(
 }
 
 export const HISTORY_SNAPSHOT_LIMIT = 4;
+const COUNTERPART_PAGE_SIZE = 1_000;
 
 type PeriodRange = {
   accountBookId: string;
@@ -258,18 +262,24 @@ async function loadPeriodBaseDataFromClient(
             selections[0],
           ),
         ];
-  const clearing = await Promise.all(
-    selections.map((selection) =>
-      loadTransferClearingUnitBuckets(
-        {
-          accountBookId: args.accountBookId,
-          periodEndExclusive: selection.queryEndExclusive,
+  const clearing =
+    selections.length > 1
+      ? await loadHistoryClearingBuckets(
+          db,
+          args.accountBookId,
           referenceCurrency,
-        },
-        db,
-      ),
-    ),
-  );
+          selections.map((s) => s.queryEndExclusive),
+        )
+      : [
+          await loadTransferClearingUnitBuckets(
+            {
+              accountBookId: args.accountBookId,
+              periodEndExclusive: selections[0].queryEndExclusive,
+              referenceCurrency,
+            },
+            db,
+          ),
+        ];
   checkResourceBudget();
   const [
     equityBookings,
@@ -342,11 +352,19 @@ async function loadPeriodBaseDataFromClient(
     string,
     { id: string; name: string }
   >();
-  if (explicitTransactionIds.length > 0) {
+  for (
+    let offset = 0;
+    offset < explicitTransactionIds.length;
+    offset += COUNTERPART_PAGE_SIZE
+  ) {
+    checkResourceBudget();
     await resolveExplicitCounterpartNonEquityAccounts(
       {
         accountBookId: args.accountBookId,
-        explicitTransactionIds,
+        explicitTransactionIds: explicitTransactionIds.slice(
+          offset,
+          offset + COUNTERPART_PAGE_SIZE,
+        ),
         byTransactionId: explicitCounterpartByTransactionId,
       },
       db,

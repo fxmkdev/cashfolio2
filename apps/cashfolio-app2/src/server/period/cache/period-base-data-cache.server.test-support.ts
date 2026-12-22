@@ -76,6 +76,12 @@ vi.mock("../../../prisma.server", () => ({
 
 vi.mock("../transfer-clearing/period-transfer-clearing.server", () => ({
   loadTransferClearingUnitBuckets,
+  loadHistoryClearingBuckets: async (
+    _db: unknown,
+    _book: string,
+    _reference: string,
+    cutoffs: Date[],
+  ) => cutoffs.map(() => []),
 }));
 const resetBaseDataCache = () => {
   redisState.kv.clear();

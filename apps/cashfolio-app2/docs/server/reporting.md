@@ -319,9 +319,12 @@ Single periods keep their standalone queries.
 Paged equity and transaction queries cover the contiguous range. Equity bookings
 and cash legs belong to their own dates. Holding candidates require a holding
 leg in the period and completion before its exclusive end. Execution residuals
-belong to the completion period. All selected transactions retain every leg, and
-transfer clearing is still evaluated at each cutoff. Base entries remain
-individually reusable by period overview.
+belong to the completion period. All selected transactions retain every leg. A
+single grouped query finds transactions whose first and last booking dates span
+a cutoff, including transfers that span the entire window. Clearing still uses
+the eligible legs before each cutoff. More than 1,000 spanning transactions
+trigger the original paged query per cutoff. Base entries remain individually
+reusable by period overview.
 
 History releases the transaction before valuation. Its endpoint checks the book
 revision before returning a response, and the client loader rejects batches with
