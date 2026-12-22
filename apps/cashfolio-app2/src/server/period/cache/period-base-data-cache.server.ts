@@ -21,7 +21,7 @@ import { getRedisClient } from "../../../redis.server";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
 import {
   loadPeriodBaseDataUncached,
-  loadPeriodBaseDataSnapshot,
+  loadPeriodBaseDataSnapshots,
   type PeriodBaseData,
 } from "../base-data/period-base-data-loader.server";
 import {
@@ -45,7 +45,7 @@ const reportPeriodBaseCacheInvalidationFailure = createCacheFailureReporter(
   "Failed to clean up obsolete period cache entries; database revision still enforces invalidation.",
 );
 
-const runSharedLoad = createUserScopedSharedWork<PeriodBaseData>();
+const runSharedLoad = createUserScopedSharedWork<PeriodBaseData[]>();
 
 export type { PeriodBaseData };
 export async function getOrLoadPeriodBaseData(args: {
@@ -73,79 +73,165 @@ export async function getOrLoadPeriodBaseData(args: {
   if (generation === null) {
     return loadUncached();
   }
-  const inflightKey = `${PERIOD_BASE_CACHE_ENTRY_PREFIX}:inflight:${cacheEnv}:${args.accountBookId}:${generation}:${inflightPeriodKey}`;
-  return runSharedLoad(inflightKey, async () => {
-    const periodCacheKey = await resolvePeriodCachePeriodKey({
-      accountBookId: args.accountBookId,
-      periodValue,
-    });
-    const entryKey = getPeriodBaseCacheEntryKey({
-      cacheEnv,
-      accountBookId: args.accountBookId,
-      generation,
-      periodCacheKey,
-    });
+  const [data] = await loadCachedPeriods({
+    accountBookId: args.accountBookId,
+    periods: [periodValue],
+    periodKeys: [inflightPeriodKey],
+    redis,
+    cacheEnv,
+    generation,
+  });
+  return data;
+}
 
-    const cached = await timeHistoryOperation("baseCacheRead", () =>
-      readValidatedMoneyCache({
-        read: () => redis.get(entryKey),
-        maxBytes: PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES,
-        validate: (value: unknown): value is PeriodBaseData =>
-          isPeriodBaseDataCacheEntry(value) &&
-          value.accountBookId === args.accountBookId &&
-          value.periodValue === periodValue,
-        reportFailure: reportPeriodBaseCacheReadFailure,
-      }),
-    );
-    if (cached !== undefined) return cached;
+type CacheContext = {
+  accountBookId: string;
+  cacheEnv: string;
+  generation: string;
+  redis: NonNullable<Awaited<ReturnType<typeof getRedisClient>>>;
+};
 
-    const snapshot = await loadPeriodBaseDataSnapshot({
-      accountBookId: args.accountBookId,
-      period: periodValue,
-    });
-    const loaded = snapshot.data;
+async function readEntry(
+  { accountBookId, cacheEnv, generation, redis }: CacheContext,
+  periodValue: string,
+) {
+  const periodCacheKey = await resolvePeriodCachePeriodKey({
+    accountBookId,
+    periodValue,
+  });
+  const entryKey = getPeriodBaseCacheEntryKey({
+    cacheEnv,
+    accountBookId,
+    generation,
+    periodCacheKey,
+  });
 
-    // A commit between the lookup and the snapshot must not mislabel its data.
-    if (snapshot.revision !== generation) {
-      return loaded;
-    }
+  const cached = await timeHistoryOperation("baseCacheRead", () =>
+    readValidatedMoneyCache({
+      read: () => redis.get(entryKey),
+      maxBytes: PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES,
+      validate: (value: unknown): value is PeriodBaseData =>
+        isPeriodBaseDataCacheEntry(value) &&
+        value.accountBookId === accountBookId &&
+        value.periodValue === periodValue,
+      reportFailure: reportPeriodBaseCacheReadFailure,
+    }),
+  );
 
-    try {
-      const started = performance.now();
-      const encoded = encodeMoneyCache(loaded);
-      const serialized = JSON.stringify(encoded);
-      recordHistoryTiming("baseSerialization", started);
-      if (
-        Buffer.byteLength(serialized, "utf8") <=
-        PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES
-      ) {
-        const indexKey = getPeriodBaseCacheIndexKey({
+  return { entryKey, cached };
+}
+
+async function writeEntry(
+  { accountBookId, cacheEnv, generation, redis }: CacheContext,
+  entryKey: string,
+  loaded: PeriodBaseData,
+) {
+  try {
+    const started = performance.now();
+    const encoded = encodeMoneyCache(loaded);
+    const serialized = JSON.stringify(encoded);
+    recordHistoryTiming("baseSerialization", started);
+    if (
+      Buffer.byteLength(serialized, "utf8") <=
+      PERIOD_BASE_CACHE_MAX_SERIALIZED_BYTES
+    ) {
+      const indexKey = getPeriodBaseCacheIndexKey({
+        cacheEnv,
+        accountBookId,
+        generation,
+      });
+      checkResourceBudget();
+      await redis.setEx(entryKey, PERIOD_CACHE_TTL_SECONDS, serialized);
+      checkResourceBudget();
+      await redis.sAdd(indexKey, entryKey);
+      checkResourceBudget();
+      await redis.expire(indexKey, PERIOD_CACHE_TTL_SECONDS);
+      // This pointer is only a cleanup hint. Readers use the DB revision.
+      checkResourceBudget();
+      await redis.set(
+        getPeriodCacheGenerationKey({
           cacheEnv,
-          accountBookId: args.accountBookId,
-          generation,
-        });
-        checkResourceBudget();
-        await redis.setEx(entryKey, PERIOD_CACHE_TTL_SECONDS, serialized);
-        checkResourceBudget();
-        await redis.sAdd(indexKey, entryKey);
-        checkResourceBudget();
-        await redis.expire(indexKey, PERIOD_CACHE_TTL_SECONDS);
-        // This pointer is only a cleanup hint. Readers use the DB revision.
-        checkResourceBudget();
-        await redis.set(
-          getPeriodCacheGenerationKey({
-            cacheEnv,
-            accountBookId: args.accountBookId,
-          }),
-          generation,
-          { NX: true },
-        );
-      }
-    } catch (error) {
-      reportPeriodBaseCacheWriteFailure(error);
+          accountBookId,
+        }),
+        generation,
+        { NX: true },
+      );
     }
+  } catch (error) {
+    reportPeriodBaseCacheWriteFailure(error);
+  }
+}
 
-    return loaded;
+/** History supplies adjacent explicit periods from the authorized window. */
+export async function getOrLoadHistoryBaseData(args: {
+  accountBookId: string;
+  periods: string[];
+  generation: string;
+}) {
+  const periodKeys = args.periods.map(getPeriodInflightCacheKey);
+  const redis = await getRedisClient();
+  if (!redis) {
+    const snapshots = await loadPeriodBaseDataSnapshots({
+      ...args,
+      expectedRevision: args.generation,
+    });
+    return snapshots.map((snapshot) => snapshot.data);
+  }
+  return loadCachedPeriods({
+    ...args,
+    periodKeys,
+    redis,
+    cacheEnv: getPeriodCacheEnvOrThrowWhenRedisAvailable(),
+    expectedRevision: args.generation,
+  });
+}
+
+async function loadCachedPeriods(
+  args: CacheContext & {
+    periods: string[];
+    periodKeys: string[];
+    expectedRevision?: string;
+  },
+) {
+  const { accountBookId, cacheEnv, generation, periods } = args;
+  const inflightKey = JSON.stringify([
+    PERIOD_BASE_CACHE_ENTRY_PREFIX,
+    cacheEnv,
+    accountBookId,
+    generation,
+    args.expectedRevision,
+    args.periodKeys,
+  ]);
+  return runSharedLoad(inflightKey, async () => {
+    const entries = await Promise.all(
+      periods.map((period) => readEntry(args, period)),
+    );
+    const results: PeriodBaseData[] = [];
+    // Split at hits so a sparse miss never expands to a scan of cached periods.
+    for (let i = 0; i < entries.length;) {
+      const hit = entries[i].cached;
+      if (hit) {
+        results.push(hit);
+        i++;
+        continue;
+      }
+      let end = i + 1;
+      while (end < entries.length && !entries[end].cached) end++;
+      const snapshots = await loadPeriodBaseDataSnapshots({
+        accountBookId,
+        periods: periods.slice(i, end),
+        expectedRevision: args.expectedRevision,
+      });
+      await Promise.all(
+        snapshots.map(async ({ revision, data }, offset) => {
+          if (revision === generation)
+            await writeEntry(args, entries[i + offset].entryKey, data);
+        }),
+      );
+      results.push(...snapshots.map((snapshot) => snapshot.data));
+      i = end;
+    }
+    return results;
   });
 }
 

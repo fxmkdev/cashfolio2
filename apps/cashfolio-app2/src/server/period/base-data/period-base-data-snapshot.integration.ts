@@ -406,6 +406,87 @@ describe("period read consistency against disposable PostgreSQL", () => {
     ]);
   });
 
+  it("matches single periods across opening, split dates, empty months and exact cancellation", async () => {
+    const { loadPeriodBaseDataSnapshots } =
+      await import("./period-base-data-loader.server");
+    await writer.account.update({
+      where: { id_accountBookId: { id: "cash", accountBookId: bookId } },
+      data: { currency: "USD" },
+    });
+    await writer.account.createMany({
+      data: [
+        {
+          id: "opening",
+          name: "Opening",
+          accountBookId: bookId,
+          type: AccountType.EQUITY,
+          equityAccountSubtype: EquityAccountSubtype.OPENING_BALANCES,
+        },
+        {
+          id: "gain",
+          name: "Gain",
+          accountBookId: bookId,
+          type: AccountType.EQUITY,
+          equityAccountSubtype: EquityAccountSubtype.GAIN_LOSS,
+        },
+      ],
+    });
+    const large =
+      "123456789012345678901234567890.123456789012345678901234567890";
+    for (const [id, accountId, cashDate, otherDate, value] of [
+      ["start", "opening", "2025-12-31", "2025-12-31", large],
+      [
+        "early",
+        "income",
+        "2026-01-31",
+        "2026-02-01",
+        "0.000000000000000000000000000001",
+      ],
+      ["late", "income", "2026-02-01", "2026-01-01", "-" + large],
+      ["gain", "gain", "2026-04-30", "2026-04-30", "2"],
+      ["pending", "income", "2026-04-30", "2026-05-01", "5"],
+    ]) {
+      await writer.transaction.create({
+        data: {
+          id,
+          accountBookId: bookId,
+          description: id,
+          bookings: {
+            create: [
+              { accountId: "cash", date: new Date(cashDate), value },
+              {
+                accountId,
+                date: new Date(otherDate),
+                value: value.startsWith("-") ? value.slice(1) : "-" + value,
+              },
+            ].map((leg, index) => ({
+              ...leg,
+              id: id + index,
+              accountBookId: bookId,
+              description: "",
+              unit: Unit.CURRENCY,
+              currency: "USD",
+            })),
+          },
+        },
+      });
+    }
+    const periods = ["2026-01", "2026-02", "2026-03", "2026-04"];
+    const batch = await loadPeriodBaseDataSnapshots({
+      accountBookId: bookId,
+      periods,
+    });
+    for (const [index, period] of periods.entries()) {
+      const single = await loadSnapshot({ accountBookId: bookId, period });
+      expect(batch[index]).toEqual(single);
+    }
+    expect(batch[2].data.initialHoldingBalances[0].rawBalance.toFixed()).toBe(
+      "0.000000000000000000000000000001",
+    );
+    expect(batch[0].data.transferClearingUnitBuckets).toHaveLength(1);
+    expect(batch[3].data.explicitCounterparts[0].transactionId).toBe("gain");
+  });
+
   it("loads concurrent yearly household snapshots before PostgreSQL has statistics for the new book", async () => {
     // Freeze statistics in this disposable database to reproduce the interval
     // between a large seed/import and autovacuum's next ANALYZE. Statistics for
@@ -457,6 +538,25 @@ describe("period read consistency against disposable PostgreSQL", () => {
         expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
       }
     }
+    const { loadPeriodBaseDataSnapshots } =
+      await import("./period-base-data-loader.server");
+    const batched = await loadPeriodBaseDataSnapshots({
+      accountBookId: household.id,
+      periods: snapshots.map(({ data }) => data.periodValue),
+    });
+    // SQL GROUP BY leaves balance row order unspecified.
+    function normalized({ data, revision }: PeriodBaseDataSnapshot) {
+      const sort = (rows: typeof data.initialHoldingBalances) =>
+        rows.toSorted((a, b) => a.accountId.localeCompare(b.accountId));
+      return {
+        revision,
+        ...data,
+        initialHoldingBalances: sort(data.initialHoldingBalances),
+        endOfPeriodRawBalances: sort(data.endOfPeriodRawBalances),
+      };
+    }
+    for (const [index, snapshot] of snapshots.entries())
+      expect(normalized(batched[index])).toEqual(normalized(snapshot));
     // Exercise multiple cash-flow and residual pages within the unchanged
     // production 30-second snapshot timeout, as a cold yearly History does.
     expect(snapshots[1].data.cashFlowTransactions.length).toBeGreaterThan(200);

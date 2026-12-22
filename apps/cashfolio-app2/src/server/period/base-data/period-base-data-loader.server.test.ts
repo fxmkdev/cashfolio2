@@ -7,6 +7,7 @@ import {
 
 const tx = vi.hoisted(() => ({
   $executeRaw: vi.fn(),
+  $queryRaw: vi.fn(),
   accountBook: { findUniqueOrThrow: vi.fn() },
   accountGroup: { findMany: vi.fn() },
   account: { findMany: vi.fn() },
@@ -25,6 +26,7 @@ vi.mock("../../../prisma.server", () => ({ prisma }));
 
 import {
   loadPeriodBaseDataSnapshot,
+  loadPeriodBaseDataSnapshots,
   loadPeriodBaseDataUncached,
 } from "./period-base-data-loader.server";
 
@@ -163,6 +165,66 @@ describe("period database snapshot boundary", () => {
       for (const read of Object.values(model))
         expect(read).not.toHaveBeenCalled();
     }
+  });
+
+  it("partitions complete transactions by cash leg, holding leg and completion date", async () => {
+    tx.$queryRaw.mockResolvedValue([
+      { accountId: "usd", bucket: 0, balance: "1.23" },
+      { accountId: "usd", bucket: 1, balance: "4.56" },
+    ]);
+    const leg = (accountId: string, date: string) => ({
+      accountId,
+      date: new Date(date),
+      id: accountId,
+      value: "1",
+      unit: Unit.CURRENCY,
+      currency: "USD",
+      cryptocurrency: null,
+      symbol: null,
+      tradeCurrency: null,
+      account: {
+        id: accountId,
+        name: accountId,
+        type: accountId === "usd" ? AccountType.BALANCE : AccountType.EQUITY,
+        isCashAccount: accountId === "usd",
+      },
+    });
+    const jan = "2026-01-31T23:59:59.999Z";
+    const feb = "2026-02-01T00:00:00Z";
+    const rows = [
+      { id: "cash-first", bookings: [leg("usd", jan), leg("income", feb)] },
+      { id: "cash-last", bookings: [leg("expense", jan), leg("usd", feb)] },
+      { id: "settled", bookings: [leg("usd", jan), leg("income", jan)] },
+    ];
+    tx.transaction.findMany.mockResolvedValue(rows);
+    const [a, b] = await loadPeriodBaseDataSnapshots({
+      accountBookId: "book",
+      periods: ["2026-01", "2026-02"],
+    });
+    expect(tx.transaction.findMany).toHaveBeenCalledTimes(3);
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(tx.booking.groupBy).not.toHaveBeenCalled();
+    expect(a.data.initialHoldingBalances[0].rawBalance.toString()).toBe("1.23");
+    expect(b.data.initialHoldingBalances).toEqual(
+      a.data.endOfPeriodRawBalances,
+    );
+    expect(a.data.cashFlowTransactions.map((t) => t.id)).toEqual([
+      "cash-first",
+      "settled",
+    ]);
+    expect(b.data.cashFlowTransactions.map((t) => t.id)).toEqual(["cash-last"]);
+    expect(a.data.holdingTransactions.map((t) => t.id)).toEqual(["settled"]);
+    expect(b.data.holdingTransactions.map((t) => t.id)).toEqual(["cash-last"]);
+    expect(a.data.executionResidualTransactions.map((t) => t.id)).toEqual([
+      "settled",
+    ]);
+    expect(b.data.executionResidualTransactions.map((t) => t.id)).toEqual([
+      "cash-first",
+      "cash-last",
+    ]);
+    expect(b.data.executionResidualTransactions[0].bookings).toHaveLength(2);
+    expect(a.data.explicitCounterparts).toEqual([]);
+    expect(b.data.explicitCounterparts[0].transactionId).toBe("explicit");
   });
 
   it("keeps the uncached facade's payload free of snapshot metadata", async () => {

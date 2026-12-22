@@ -52,6 +52,7 @@ vi.mock("./period-history-opening-balance.server", () => ({
 vi.mock("../cache/period-history-metrics-cache.server", () => ({
   readPeriodHistoryMetricsBatch: vi.fn(async () => ({
     load: vi.fn(),
+    missingPeriods: new Set<string>(),
     validUntil: Date.now() + 900_000,
     stats: {
       cacheReadMs: 0,

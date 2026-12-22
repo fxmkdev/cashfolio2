@@ -308,11 +308,24 @@ valuation. A concurrent edit may leave the response on the older committed
 snapshot, but cannot mix its totals with newer explanation inputs. Labels are
 formatted for the requested locale from the snapshot's resolved month/year.
 
-This snapshot guarantee applies to each period overview or History point
-independently. History does not hold one database transaction across all points
-or external valuation requests. Its batch endpoint checks the book revision
-before returning a response, and the client loader rejects batches with a
-different revision before merging them. Concurrent edits stop loading with an
+History processes up to four adjacent points at a time. When all points in that
+group miss the metrics cache, each contiguous run of base-data misses shares a
+read-only snapshot. The loader checks its revision against the authorized
+History context before resolving period bounds. PostgreSQL groups balance
+changes at the inclusive UTC starts and computes exact cumulative sums, carrying
+prior balances through empty periods. Each holding opens at the previous close.
+Single periods keep their standalone queries.
+
+Paged equity and transaction queries cover the contiguous range. Equity bookings
+and cash legs belong to their own dates. Holding candidates require a holding
+leg in the period and completion before its exclusive end. Execution residuals
+belong to the completion period. All selected transactions retain every leg, and
+transfer clearing is still evaluated at each cutoff. Base entries remain
+individually reusable by period overview.
+
+History releases the transaction before valuation. Its endpoint checks the book
+revision before returning a response, and the client loader rejects batches with
+a different revision before merging them. Concurrent edits stop loading with an
 explicit retry action rather than publishing a mixed-revision History chart.
 Retry starts the complete load again; it does not reuse incomplete batches.
 

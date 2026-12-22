@@ -10,7 +10,8 @@ import type { HistoryValuationContext } from "./period-history-point-metrics.ser
 import { mapWithConcurrencyLimit } from "../../concurrency.server";
 import { readPeriodHistoryMetricsBatch } from "../cache/period-history-metrics-cache.server";
 
-const HISTORY_POINT_LOAD_CONCURRENCY = 4;
+import { HISTORY_SNAPSHOT_LIMIT } from "../base-data/period-base-data-loader.server";
+import { getOrLoadHistoryBaseData } from "../cache/period-base-data-cache.server";
 
 export function getHistoryMetricScopeFilter(
   data: HistoryInput,
@@ -80,20 +81,43 @@ export async function loadHistoryBatchPoints(args: {
   const valuationContext: HistoryValuationContext = {
     exchangeRateByKey: new Map(),
   };
-  const loadedPoints = await mapWithConcurrencyLimit(
-    periodValues,
-    HISTORY_POINT_LOAD_CONCURRENCY,
-    (periodValue) =>
-      loadPeriodHistoryPoint({
-        accountBookId: data.accountBookId,
-        period: periodValue,
-        context,
-        metricScopeFilter: activeMetricScopeFilter,
-        valuationContext,
-        locale: data.locale,
-        metricsLoader: metrics.load,
-      }),
-  );
+  const loadedPoints = [];
+  // Release each window's base data before fetching the next. Keep the same
+  // four-point ceiling even when callers request the maximum History page.
+  for (
+    let start = 0;
+    start < periodValues.length;
+    start += HISTORY_SNAPSHOT_LIMIT
+  ) {
+    const periods = periodValues.slice(start, start + HISTORY_SNAPSHOT_LIMIT);
+    const baseData =
+      periods.length > 1 &&
+      periods.every((period) => metrics.missingPeriods.has(period))
+        ? await timeHistoryOperation("baseData", () =>
+            getOrLoadHistoryBaseData({
+              accountBookId: data.accountBookId,
+              periods,
+              generation: context.revision,
+            }),
+          )
+        : undefined;
+    loadedPoints.push(
+      ...(await mapWithConcurrencyLimit(
+        periods,
+        HISTORY_SNAPSHOT_LIMIT,
+        (periodValue, index) =>
+          loadPeriodHistoryPoint({
+            accountBookId: data.accountBookId,
+            period: periodValue,
+            context,
+            metricScopeFilter: activeMetricScopeFilter,
+            valuationContext,
+            locale: data.locale,
+            metricsLoader: (input) => metrics.load(input, baseData?.[index]),
+          }),
+      )),
+    );
+  }
 
   return {
     loadedPoints,

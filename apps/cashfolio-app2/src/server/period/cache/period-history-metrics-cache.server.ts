@@ -1,3 +1,4 @@
+import type { PeriodBaseData } from "./period-base-data-cache.server";
 import { recordHistoryTiming } from "../../history-performance.server";
 import { historyDeadlines } from "../history/history-deadlines.server";
 import {
@@ -261,7 +262,7 @@ async function readBatchEntries(
 }
 
 async function loadBatchMiss(
-  input: MetricsInput,
+  input: MetricsInput & { baseData?: PeriodBaseData },
   options: {
     redis: RedisClient | null;
     generation: string;
@@ -305,21 +306,28 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
   let validUntil = historyDeadlines(new Date()).browserExpiry;
   return {
     stats,
+    missingPeriods: new Set(args.periods.filter((_, index) => !cached[index])),
     get validUntil() {
       return validUntil;
     },
-    async load(input: MetricsInput): Promise<PeriodHistoryPointMetrics> {
+    async load(
+      input: MetricsInput,
+      baseData?: PeriodBaseData,
+    ): Promise<PeriodHistoryPointMetrics> {
       const index = indexByPeriod.get(input.period);
       if (index === undefined || input.accountBookId !== args.accountBookId)
         throw new Error("History point is outside its cache batch.");
       const result =
         cached[index] ??
-        (await loadBatchMiss(input, {
-          redis,
-          generation: args.generation,
-          cacheKey: keys[index],
-          stats,
-        }));
+        (await loadBatchMiss(
+          { ...input, baseData },
+          {
+            redis,
+            generation: args.generation,
+            cacheKey: keys[index],
+            stats,
+          },
+        ));
       if (!result.cacheable) stats.uncacheablePoints++;
       validUntil = Math.min(validUntil, result.validUntil);
       return result.metrics;
@@ -328,7 +336,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
 }
 
 async function loadMetricsAtRevision(
-  args: MetricsInput,
+  args: MetricsInput & { baseData?: PeriodBaseData },
   options: {
     redis: RedisClient;
     generation: string;
@@ -351,6 +359,7 @@ async function loadMetricsAtRevision(
       accountBookId: args.accountBookId,
       period: args.period,
       metricScopeFilter: args.metricScopeFilter,
+      baseData: args.baseData,
       valuationContext: isSharedResourceWork()
         ? undefined
         : args.valuationContext,

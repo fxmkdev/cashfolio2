@@ -3,10 +3,9 @@ import { prisma } from "../../../prisma.server";
 import { normalizeGainLossScope } from "../../../shared/reporting/history-scope";
 import {
   checkResourceBudget,
-  failResourceRequest,
   startReadBudget,
 } from "../../resource-context.server";
-import { ResourceLimitError } from "../../resource-error";
+import { historyRevisionChanged } from "./history-revision.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import {
   recordHistoryTiming,
@@ -83,14 +82,7 @@ async function verifyCurrent(
     end.utcDay !== dates.utcDay ||
     end.publication !== dates.publication
   )
-    failResourceRequest(
-      new ResourceLimitError(
-        "This account book changed. Reload History and try again.",
-        409,
-        0,
-        "history_revision_changed",
-      ),
-    );
+    historyRevisionChanged();
 }
 
 async function reportBatch(stats: Record<string, unknown>) {
