@@ -227,6 +227,7 @@ describe("getPeriodHistory", () => {
         };
       });
       loadPeriodHistoryPointContext.mockResolvedValueOnce({
+        revision: "revision",
         referenceCurrency: "CHF",
         accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
         holdingAccountsResolved: [],

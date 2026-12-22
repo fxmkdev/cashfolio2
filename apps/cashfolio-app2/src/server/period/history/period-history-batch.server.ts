@@ -1,3 +1,4 @@
+import { timeHistoryOperation } from "../../history-performance.server";
 import {
   loadPeriodHistoryPoint,
   type PeriodHistoryPointContext,
@@ -52,7 +53,7 @@ export async function loadHistoryBatchPoints(args: {
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
 }) {
   const { data, context, periodValues, activeMetricScopeFilter } = args;
-  const started = performance.now();
+  let openingCacheable = true;
   const metrics = await readPeriodHistoryMetricsBatch({
     accountBookId: data.accountBookId,
     periods: periodValues,
@@ -61,15 +62,20 @@ export async function loadHistoryBatchPoints(args: {
   });
   const openingBalancePoint = args.nextBefore
     ? null
-    : await loadHistoryOpeningBalancePoint({
-        accountBookId: data.accountBookId,
-        accountBookStartDate: context.accountBookStartDate,
-        referenceCurrency: context.referenceCurrency,
-        metricScopeFilter:
-          activeMetricScopeFilter?.metric === "netWorth"
-            ? activeMetricScopeFilter
-            : undefined,
-      });
+    : await timeHistoryOperation("openingBalance", () =>
+        loadHistoryOpeningBalancePoint({
+          onUncacheable: () => {
+            openingCacheable = false;
+          },
+          accountBookId: data.accountBookId,
+          accountBookStartDate: context.accountBookStartDate,
+          referenceCurrency: context.referenceCurrency,
+          metricScopeFilter:
+            activeMetricScopeFilter?.metric === "netWorth"
+              ? activeMetricScopeFilter
+              : undefined,
+        }),
+      );
 
   const valuationContext: HistoryValuationContext = {
     exchangeRateByKey: new Map(),
@@ -89,25 +95,12 @@ export async function loadHistoryBatchPoints(args: {
       }),
   );
 
-  if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1") {
-    const { setResponseHeader } = await import("@tanstack/react-start/server");
-    setResponseHeader(
-      "X-History-Benchmark",
-      JSON.stringify({
-        points: periodValues.length,
-        ...metrics.stats,
-      }),
-    );
-  }
-  if (process.env.HISTORY_PERF_LOG === "1")
-    console.info("History batch performance", {
-      granularity: data.granularity,
-      points: periodValues.length,
-      batchMs: performance.now() - started,
-      ...metrics.stats,
-    });
-
-  return { loadedPoints, openingBalancePoint };
+  return {
+    loadedPoints,
+    openingBalancePoint,
+    stats: metrics.stats,
+    validUntil: openingCacheable ? metrics.validUntil : 0,
+  };
 }
 export type LoadedHistoryBatch = Awaited<
   ReturnType<typeof loadHistoryBatchPoints>

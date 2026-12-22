@@ -1,3 +1,7 @@
+import {
+  recordHistoryTiming,
+  timeHistoryOperation,
+} from "../../history-performance.server";
 import { getOrLoadPeriodBaseData } from "../cache/period-base-data-cache.server";
 import { loadHistoryPointValuations } from "./period-history-point-metrics-valuation.server";
 import {
@@ -28,19 +32,26 @@ export async function loadPeriodHistoryPointMetricsWithCacheability(
 ): Promise<PeriodHistoryPointMetricsResult> {
   const baseData =
     args.baseData ??
-    (await getOrLoadPeriodBaseData({
-      accountBookId: args.accountBookId,
-      period: args.period,
-    }));
+    (await timeHistoryOperation("baseData", () =>
+      getOrLoadPeriodBaseData({
+        accountBookId: args.accountBookId,
+        period: args.period,
+      }),
+    ));
   if (baseData.selection.isBeforeAccountBookStart)
     return createEmptyHistoryPointMetrics(Boolean(args.metricScopeFilter));
-  const valuations = await loadHistoryPointValuations({
-    baseData,
-    valuationContext: args.valuationContext,
-  });
-  return assembleHistoryPointMetrics({
+  const valuations = await timeHistoryOperation("valuation", () =>
+    loadHistoryPointValuations({
+      baseData,
+      valuationContext: args.valuationContext,
+    }),
+  );
+  const started = performance.now();
+  const result = assembleHistoryPointMetrics({
     baseData,
     valuations,
     metricScopeFilter: args.metricScopeFilter,
   });
+  recordHistoryTiming("assembly", started);
+  return result;
 }

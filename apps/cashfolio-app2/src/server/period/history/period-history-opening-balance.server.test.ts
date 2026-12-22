@@ -15,7 +15,7 @@ const prisma = vi.hoisted(() => ({
 }));
 
 const loadTransferClearingUnitBuckets = vi.hoisted(() => vi.fn());
-const convertBookingValueToReference = vi.hoisted(() => vi.fn());
+const convertBookingValueToReferenceDetails = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../prisma.server", () => ({
   prisma,
@@ -32,7 +32,7 @@ vi.mock("../transfer-clearing/period-transfer-clearing.server", async () => {
 });
 
 vi.mock("../period-conversion.server", () => ({
-  convertBookingValueToReference,
+  convertBookingValueToReferenceDetails,
 }));
 
 import { loadHistoryOpeningBalancePoint } from "./period-history-opening-balance.server";
@@ -95,8 +95,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
       },
     ]);
 
-    convertBookingValueToReference.mockImplementation(
-      async ({ value }: { value: number }) => value,
+    convertBookingValueToReferenceDetails.mockImplementation(
+      async ({ value }: { value: number }) => ({ value, source: "identity" }),
     );
 
     const result = await loadHistoryOpeningBalancePoint({
@@ -135,6 +135,42 @@ describe("loadHistoryOpeningBalancePoint", () => {
     expect(toNumericMoney("scopedMetricValue" in result)).toBe(false);
   });
 
+  test.each(["timeSeries", "fallback", "missing", "provider"] as const)(
+    "checks opening balance reuse with a %s valuation",
+    async (source) => {
+      prisma.account.findMany.mockResolvedValue([
+        {
+          id: "foreign",
+          name: "Cash",
+          groupId: null,
+          type: AccountType.BALANCE,
+          unit: Unit.CURRENCY,
+          currency: "EUR",
+        },
+      ]);
+      prisma.accountGroup.findMany.mockResolvedValue([]);
+      prisma.booking.groupBy.mockResolvedValue([
+        { accountId: "foreign", _sum: { value: 10 } },
+      ]);
+      loadTransferClearingUnitBuckets.mockResolvedValue([]);
+      convertBookingValueToReferenceDetails.mockResolvedValue({
+        source,
+        value: source === "missing" ? null : 12,
+      });
+      const onUncacheable = vi.fn();
+      const point = await loadHistoryOpeningBalancePoint({
+        accountBookId: "book-1",
+        accountBookStartDate: new Date("2026-01-05T00:00:00Z"),
+        referenceCurrency: "CHF",
+        onUncacheable,
+      });
+      expect(toNumericMoney(point.netWorth)).toBe(
+        source === "missing" ? 0 : 12,
+      );
+      expect(onUncacheable.mock.calls.length > 0).toBe(source !== "timeSeries");
+    },
+  );
+
   test("resolves scoped Net Worth opening balance from account groups", async () => {
     prisma.account.findMany.mockResolvedValue([
       {
@@ -169,8 +205,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
       { accountId: "asset-2", _sum: { value: 25 } },
     ]);
     loadTransferClearingUnitBuckets.mockResolvedValue([]);
-    convertBookingValueToReference.mockImplementation(
-      async ({ value }: { value: number }) => value,
+    convertBookingValueToReferenceDetails.mockImplementation(
+      async ({ value }: { value: number }) => ({ value, source: "identity" }),
     );
 
     const result = await loadHistoryOpeningBalancePoint({
@@ -221,8 +257,8 @@ describe("loadHistoryOpeningBalancePoint", () => {
         { accountId: "overpayment", _sum: { value: 10 } },
       ]);
       loadTransferClearingUnitBuckets.mockResolvedValue([]);
-      convertBookingValueToReference.mockImplementation(
-        async ({ value }: { value: number }) => value,
+      convertBookingValueToReferenceDetails.mockImplementation(
+        async ({ value }: { value: number }) => ({ value, source: "identity" }),
       );
       const result = await loadHistoryOpeningBalancePoint({
         accountBookId: "book-1",

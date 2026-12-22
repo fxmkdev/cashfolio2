@@ -99,11 +99,33 @@ environment namespaces and preserves global valuation caches.
   quotes are classified as fallback and do not qualify. Metrics that needed
   provider fetches, short-lived fallback entries, or missing valuation results
   are returned but not persisted as derived History metrics.
-- `HISTORY_PERF_LOG=1` enables structured History batch diagnostics: point
-  counts, cache hits/misses, uncacheable points, cache-read time, accumulated
-  point-load time, and batch elapsed time. Point-load time can exceed wall time
-  because up to four points run concurrently. Logs contain no book IDs or
-  financial values.
+- New v15 History metrics include an absolute `validUntil` time. The upper bound
+  is 24 hours from calculation start. During the pre-publication window, entries
+  expire at the upcoming UTC publication cutoff. Older entries without expiry
+  metadata still support Redis hits but cannot seed browser reuse. An expired or
+  malformed timestamp causes a miss. Shared calculations return cache
+  eligibility to each subscriber. In-flight keys include the publication cutoff
+  so a later request cannot join an earlier calculation across publication.
+- History can retain eight completed datasets in browser memory. Every batch
+  supplies the authenticated user, revision, UTC day, publication cutoff and
+  earliest reuse expiry. The browser takes the minimum across all batches,
+  capped at 15 minutes from the first batch. A provisional or missing valuation,
+  including in the opening balance, prevents reuse. On re-entry
+  `validateHistoryVisit` reauthorizes the book and checks its committed
+  revision. The browser compares the server identity, calendar and server time
+  before publishing. The reuse deadline also stops at midnight UTC or the next
+  publication. To account for device sleep or clock adjustments during
+  validation, the browser adds the larger of the wall-clock and monotonic
+  elapsed times to the server timestamp before checking expiry. Reloads,
+  sign-out navigation and tab closure discard the cache.
+- `HISTORY_PERF_LOG=1` enables per-request timing for authorization, context,
+  metric and base-cache reads, base data, valuation, assembly, opening balances,
+  cache serialization, response mapping and final revision verification.
+  Diagnostics include Prisma model operation counts and elapsed times, valuation
+  source counts, cache hits, misses, uncacheable points and batch wall time.
+  Model operations can issue multiple SQL statements. Timings overlap across
+  nested stages and up to four concurrent points. Shared work is measured in its
+  initiating request. Logs exclude query arguments, IDs and financial values.
 - `updateAccountBookSettings` (`src/server/accounts/settings/handlers.ts`) also
   invalidates period caches when `referenceCurrency` or `startDate` changes.
 - When `startDate` changes via `updateAccountBookSettings`, all bookings in

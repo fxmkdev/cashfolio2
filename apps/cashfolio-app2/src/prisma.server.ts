@@ -1,3 +1,7 @@
+import {
+  historyDiagnosticsEnabled,
+  timeHistoryOperation,
+} from "./server/history-performance.server";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "./.prisma-client/client";
 
@@ -35,7 +39,20 @@ function getClient() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const client = new (PrismaClient as any)({ adapter }) as PrismaClient;
 
-  return client;
+  if (!historyDiagnosticsEnabled()) return client;
+  // Filter by the current History request inside the extension, including
+  // operations issued through a repeatable-read transaction client.
+  return client.$extends({
+    query: {
+      $allModels: {
+        $allOperations({ model, operation, args, query }) {
+          return timeHistoryOperation(`db.${model}.${operation}`, () =>
+            query(args),
+          );
+        },
+      },
+    },
+  }) as unknown as PrismaClient;
 }
 
 async function getConnectedClient() {

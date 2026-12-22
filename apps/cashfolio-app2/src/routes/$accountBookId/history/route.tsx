@@ -152,7 +152,16 @@ function HistoryPage() {
             onRetry={loading.retry}
             onRestore={
               restoreNavigation
-                ? () => void navigate(restoreNavigation)
+                ? () => {
+                    loading.forget(
+                      createHistoryLoadRequest({
+                        accountBookId,
+                        locale,
+                        ...getHistoryDataSelection(restoreNavigation.search),
+                      }),
+                    );
+                    void navigate(restoreNavigation);
+                  }
                 : undefined
             }
           />

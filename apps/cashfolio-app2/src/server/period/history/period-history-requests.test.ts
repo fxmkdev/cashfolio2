@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   cleanupHistory,
   ensureAuthorizedForAccountBookId,
   getPeriodHistory,
+  validateHistoryVisit,
   loadHistoryOpeningBalancePoint,
   loadPeriodHistoryPoint,
   resetHistory,
@@ -11,6 +12,89 @@ import {
 } from "./period-history.test-support";
 
 describe("getPeriodHistory", () => {
+  test("validates the authenticated user, book and publication without loading any point", async () => {
+    const data = { accountBookId: "book-1" };
+    vi.setSystemTime(new Date("2026-03-18T00:04:59Z"));
+    expect(await validateHistoryVisit({ data })).toEqual({
+      userId: "user-1",
+      revision: "revision",
+      utcDay: "2026-03-18",
+      publication: "2026-03-16",
+      now: Date.now(),
+    });
+    vi.setSystemTime(new Date("2026-03-18T00:05:00Z"));
+    expect(await validateHistoryVisit({ data })).toMatchObject({
+      publication: "2026-03-17",
+    });
+    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book-1");
+    expect(loadPeriodHistoryPoint).not.toHaveBeenCalled();
+    expect(loadHistoryOpeningBalancePoint).not.toHaveBeenCalled();
+  });
+
+  test.each(["", "   ", "x".repeat(129)])(
+    "rejects invalid book IDs before authorization (case %#)",
+    async (accountBookId) => {
+      await expect(
+        validateHistoryVisit({ data: { accountBookId } }),
+      ).rejects.toThrow();
+      expect(ensureAuthorizedForAccountBookId).not.toHaveBeenCalled();
+      expect(revisionQuery).not.toHaveBeenCalled();
+    },
+  );
+
+  test("authorizes before reading the revision", async () => {
+    ensureAuthorizedForAccountBookId.mockRejectedValueOnce(new Error("denied"));
+    await expect(
+      validateHistoryVisit({ data: { accountBookId: "book-1" } }),
+    ).rejects.toThrow("denied");
+    expect(revisionQuery).not.toHaveBeenCalled();
+  });
+
+  test("prevents reuse when an opening valuation is temporary", async () => {
+    loadHistoryOpeningBalancePoint.mockImplementationOnce(
+      ({ onUncacheable }) => {
+        onUncacheable();
+        return {
+          date: "2026-01-04",
+          label: "Opening Balance",
+          assets: 0,
+          liabilities: 0,
+          netWorth: 0,
+        };
+      },
+    );
+    const response = await getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "month" },
+    });
+    expect(response.freshness?.validUntil).toBe(0);
+  });
+
+  test("logs timings without including book, user or monetary data", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.stubEnv("HISTORY_PERF_LOG", "1");
+    try {
+      await getPeriodHistory({
+        data: { accountBookId: "secret-book", granularity: "month" },
+      });
+      expect(log).toHaveBeenCalledWith(
+        "History batch performance",
+        expect.objectContaining({
+          points: 3,
+          operations: expect.objectContaining({
+            authorization: expect.objectContaining({ count: 1 }),
+            openingBalance: expect.objectContaining({ count: 1 }),
+          }),
+        }),
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toMatch(
+        /secret-book|user-1|netWorth|CHF/,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      log.mockRestore();
+    }
+  });
+
   test("preserves structured revision conflicts when RPC handles the thrown error", async () => {
     revisionQuery.mockResolvedValue({ periodCacheRevision: "changed" });
     const response = await withResourceRequest(

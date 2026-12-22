@@ -136,6 +136,44 @@ describe("period history metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);
   afterEach(cleanupHistoryMetricsCache);
 
+  it("does not join or overwrite a newer calculation across publication", async () => {
+    const wait = deferred();
+    const ready = deferred();
+    const values: string[] = [];
+    const read = () =>
+      withUserResourceRequest("user", async () => {
+        const metrics = await getOrLoadPeriodHistoryPointMetrics({
+          accountBookId: "book-1",
+          period: "2026-05",
+        });
+        values.push(metrics.income.toString());
+      });
+    loadPeriodHistoryPointMetricsWithCacheability.mockImplementationOnce(
+      async () => {
+        ready.resolve();
+        await wait.promise;
+        return {
+          metrics: createMetrics({ income: toMoney(8) }),
+          cacheableFromPermanentValuationCache: true,
+        };
+      },
+    );
+    vi.setSystemTime(new Date("2026-05-11T00:04:59Z"));
+    const early = read();
+    await ready.promise;
+    vi.setSystemTime(new Date("2026-05-11T00:05:00Z"));
+    const later = read();
+    try {
+      await vi.waitFor(() => expect(values).toEqual(["12"]));
+    } finally {
+      wait.resolve();
+      await Promise.all([early, later]);
+    }
+    await read();
+    expect(values).toEqual(["12", "8", "12"]);
+    expect(redisClient.setEx).toHaveBeenCalledTimes(1);
+  });
+
   it("does not join or reuse metrics from a pre-commit inflight load", async () => {
     let release!: () => void;
     let started!: () => void;

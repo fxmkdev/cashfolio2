@@ -91,6 +91,7 @@ describe("getPeriodHistory", () => {
     expect(loadPeriodHistoryPoint).toHaveBeenCalledTimes(3);
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledTimes(1);
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledWith({
+      onUncacheable: expect.any(Function),
       accountBookId: "book-1",
       accountBookStartDate: new Date("2026-01-05T00:00:00.000Z"),
       referenceCurrency: "CHF",
@@ -167,6 +168,13 @@ describe("getPeriodHistory", () => {
 
     expect(result).toEqual({
       revision: "revision",
+      freshness: {
+        userId: "user-1",
+        revision: "revision",
+        utcDay: "2026-03-18",
+        publication: "2026-03-17",
+        validUntil: Date.now() + 900_000,
+      },
       referenceCurrency: "CHF",
       hasCashAccounts: true,
       openingBalancePoint: {

@@ -223,8 +223,11 @@ crypto. It seeds synthetic daily quotes through the full twelve calendar years,
 including opening balances, without the production ten-year retention cutoff.
 The E2E server blocks provider HTTP calls before dispatch. Cold means empty
 History and period caches with prices available. A warm visit immediately
-reopens the same view. An edit increases a balanced expense by CHF 1 and
-advances the book revision.
+reloads the same view in a new document. An in-app return visits Transactions
+and navigates back to History, requiring one validation and zero History
+batches. A separate probe edits a balanced expense by CHF 1 while away and
+checks that every published snapshot uses the new revision and the closing
+balance changes by CHF 1.
 
 An untimed check holds back the third request in both modes and verifies the
 rendered chart's start and end dates against the default range. Timed visits run
@@ -232,10 +235,13 @@ without interception. Browser marks measure navigation to the first painted
 chart with its default range and to the rendered full chart with navigation
 available. The first published data window is measured separately, since quick
 backfill can finish before the first paint. The workflow reports median times
-from three fresh households per size, with all 36 visits and their cache
-statistics in the `history-benchmark` JSON artifact. Timing is informational.
-The checks enforce bounded publication, complete data, correct opening balances,
-cache reuse, invalidation and zero provider usage.
+from three fresh households per size. The `history-benchmark` JSON artifact
+includes all 48 visits with route mount, first History request and response,
+chart paint, completion, validation counts and per-batch server diagnostics.
+Document timings start at navigation. In-app timings start just before going
+back from Transactions. Timing is informational. The checks enforce bounded
+publication, complete data, correct opening balances, cache reuse, invalidation
+and zero provider usage.
 
 ### Query Priority
 

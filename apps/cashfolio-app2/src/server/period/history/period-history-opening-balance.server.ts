@@ -8,7 +8,9 @@ import {
 
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import { round2 } from "../period-helpers";
-import { convertBookingValueToReference } from "../period-conversion.server";
+import type { DecimalValuationRateLookupResult } from "../../valuation/types";
+import { recordHistorySource } from "../../history-performance.server";
+import { convertBookingValueToReferenceDetails } from "../period-conversion.server";
 import {
   buildTransferClearingVirtualHierarchy,
   loadTransferClearingUnitBuckets,
@@ -33,6 +35,7 @@ export async function loadHistoryOpeningBalancePoint(args: {
   accountBookStartDate: Date;
   referenceCurrency: string;
   metricScopeFilter?: HistoryMetricScopeFilter;
+  onUncacheable?: () => void;
 }): Promise<HistoryOpeningBalancePoint> {
   const accountBookStartDate = startOfUtcDay(args.accountBookStartDate);
   const openingBalanceDate =
@@ -109,19 +112,28 @@ export async function loadHistoryOpeningBalancePoint(args: {
     endOfPeriodRawBalanceByAccountId.set(accountId, toMoney(rawBalance));
   }
 
-  const exchangeRateByKey = new Map<string, Promise<Money | null>>();
+  const exchangeRateByKey = new Map<
+    string,
+    Promise<DecimalValuationRateLookupResult>
+  >();
   const openingBalanceStats =
     await computeEndOfPeriodBalanceStatsWithConvertedBalances({
       accounts: [...baseAssetLiabilityAccounts, ...virtualAccounts],
       rawBalanceByAccountId: endOfPeriodRawBalanceByAccountId,
       periodEnd: openingBalanceDate,
       referenceCurrency: args.referenceCurrency,
-      convertBalanceToReference: (input) =>
-        convertBookingValueToReference({
+      convertBalanceToReference: async (input) => {
+        const { value, source } = await convertBookingValueToReferenceDetails({
           ...input,
           exchangeRateByKey,
-        }),
+        });
+        recordHistorySource(source);
+        if (source !== "identity" && source !== "timeSeries")
+          args.onUncacheable?.();
+        return value;
+      },
     });
+  if (openingBalanceStats.skippedCount) args.onUncacheable?.();
   const netWorthAmountByAccountId = buildNetWorthHistoryScopeAmountMap({
     accounts: [...baseAssetLiabilityAccounts, ...virtualAccounts],
     convertedBalanceByAccountId:

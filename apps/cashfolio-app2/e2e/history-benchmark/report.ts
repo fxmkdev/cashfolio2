@@ -26,14 +26,14 @@ export async function report(
   const lines = [
     "## History benchmark",
     "",
-    "Median milliseconds over three visits per scenario. Each sequence uses a fresh household with seeded daily prices. No provider requests.",
+    "Median milliseconds over three visits per scenario. Each sequence uses a fresh household with seeded daily prices. Return measures in-app navigation from Transactions. Other visits start at document navigation. No provider requests.",
     "",
-    "| Book | View | Visit | First chart (ms) | Complete (ms) | Initial / total points | Batches | Hits | Misses | Uncacheable |",
-    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| Book | View | Visit | First chart (ms) | Complete (ms) | Initial / total points | Batches | Validations | Hits | Misses | Uncacheable |",
+    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   ];
   for (const years of [3, 12]) {
     for (const mode of ["month", "year"]) {
-      for (const scenario of ["cold", "warm", "post-edit"]) {
+      for (const scenario of ["cold", "warm", "return", "post-edit"]) {
         const visits = samples.filter(
           (row) =>
             row.years === years &&
@@ -42,10 +42,11 @@ export async function report(
         );
         const first = median(visits.map((row) => row.firstChartMs));
         const complete = median(visits.map((row) => row.completeMs));
-        const counts = visits.map(({ initial, total, batches }) =>
+        const counts = visits.map(({ initial, total, batches, validations }) =>
           [
             `${initial} / ${total}`,
             batches.length,
+            validations,
             ...(["hits", "misses", "uncacheablePoints"] as const).map((key) =>
               batches.reduce((n, batch) => n + batch[key], 0),
             ),

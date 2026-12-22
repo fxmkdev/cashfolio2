@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getGainLossEquityAccountId } from "@/server/accounts";
-import { getPeriodHistory } from "@/server/period-history";
-import { loadHistoryBatch } from "./-page-loader";
+import {
+  getPeriodHistory,
+  validateHistoryVisit,
+} from "@/server/period-history";
+import { loadHistoryBatch, validateVisit } from "./-page-loader";
 
 vi.mock("@/server/period-history", () => ({
   getPeriodHistory: vi.fn(),
+  validateHistoryVisit: vi.fn(),
 }));
 
 vi.mock("@/server/accounts", () => ({ getGainLossEquityAccountId: vi.fn() }));
@@ -58,6 +62,25 @@ describe("loadHistoryBatch", () => {
   beforeEach(() => {
     mockedGetPeriodHistory.mockReset();
     vi.mocked(getGainLossEquityAccountId).mockReset();
+  });
+
+  test("validates the current book without sending a user identity or loading points", async () => {
+    const signal = new AbortController().signal;
+    const result = {
+      userId: "user",
+      utcDay: "2026-01-05",
+      publication: "2026-01-04",
+      revision: "r1",
+      now: 10,
+    };
+    vi.mocked(validateHistoryVisit).mockResolvedValueOnce(result);
+    expect(await validateVisit("book", signal)).toBe(result);
+    expect(validateHistoryVisit).toHaveBeenCalledExactlyOnceWith({
+      data: { accountBookId: "book" },
+      signal,
+      fetch: expect.any(Function),
+    });
+    expect(mockedGetPeriodHistory).not.toHaveBeenCalled();
   });
 
   test("loads a bounded batch with cancellation and structured-error fetch", async () => {

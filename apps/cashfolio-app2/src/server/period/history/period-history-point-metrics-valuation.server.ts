@@ -1,3 +1,4 @@
+import { recordHistorySource } from "../../history-performance.server";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import {
   convertBookingValueToReferenceDetails,
@@ -32,6 +33,7 @@ export async function loadHistoryPointValuations(args: {
     new Map<string, Promise<ValuationRateLookupResult>>();
   let cacheableFromPermanentValuationCache = true;
   const markValuationSource = (source: ValuationRateSource) => {
+    recordHistorySource(source);
     if (!isPermanentValuationSource(source)) {
       cacheableFromPermanentValuationCache = false;
     }
