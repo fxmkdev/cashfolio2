@@ -149,17 +149,22 @@ function scopeLinks(summary: FundSummary, mode: ValuationMode | "detail") {
   const roots = detail
     ? []
     : directions.flatMap((side) => branches(transactions, side, false));
-  const gross =
-    valuation && mode !== "exclude"
-      ? directions.flatMap((side) => branches([valuation], side, true))
-      : [];
-  const net = netWeight(gross);
-  if (detail) {
-    roots.push(...gross.flatMap((side) => side.children));
-  } else if (mode === "net") {
+  // The valuation hub replaces the wrapper in detail. Build paths relative
+  // to the visible roots so clicking a group and restoring it use the same IDs.
+  function valuationSide(direction: FundDirection) {
+    const groups =
+      valuation && mode !== "exclude"
+        ? branches(detail ? valuation.children : [valuation], direction, true)
+        : [];
+    return { groups, weight: moneySum(groups.map((group) => group.weight)) };
+  }
+  const gains = valuationSide("inflows");
+  const losses = valuationSide("outflows");
+  const net = gains.weight.minus(losses.weight);
+  if (mode === "net") {
     if (!net.isZero()) roots.push(resultBranch(net, "overview"));
   } else {
-    roots.push(...gross);
+    roots.push(...gains.groups, ...losses.groups);
   }
   const change = detail ? net : netWeight(roots);
   if (!change.isZero())
@@ -167,11 +172,9 @@ function scopeLinks(summary: FundSummary, mode: ValuationMode | "detail") {
   return {
     roots,
     detail,
-    offsetting: mode === "net" && gross.length === 2 && net.isZero(),
-    gains:
-      gross.find(({ item }) => item.direction === "inflows")?.item.amount ?? 0,
-    losses:
-      gross.find(({ item }) => item.direction === "outflows")?.item.amount ?? 0,
+    offsetting: mode === "net" && gains.weight.gt(0) && net.isZero(),
+    gains: moneyRound2(gains.weight).toNumber(),
+    losses: moneyRound2(losses.weight).toNumber(),
     displayedChange: moneyRound2(change).toNumber(),
     expectedChange: detail
       ? summary.valuation
