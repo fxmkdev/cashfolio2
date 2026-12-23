@@ -1,10 +1,13 @@
 import { useSessionStorage } from "@mantine/hooks";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
+import type { ValuationMode } from "./chart-model";
+
 type State = {
   scope: FundScope;
   allocation: boolean;
   table: boolean;
   valuations: boolean;
+  valuationMode: ValuationMode;
   paths: Record<string, string[]>;
 };
 const defaults: State = {
@@ -12,9 +15,10 @@ const defaults: State = {
   allocation: false,
   table: false,
   valuations: true,
+  valuationMode: "net",
   paths: {},
 };
-function deserialize(raw?: string): State {
+export function deserialize(raw?: string): State {
   try {
     const parsed = JSON.parse(raw ?? "null") as Partial<State> | null;
     if (!parsed) return defaults;
@@ -28,6 +32,15 @@ function deserialize(raw?: string): State {
       allocation: parsed.allocation === true,
       table: parsed.table === true,
       valuations: parsed.valuations !== false,
+      // The old switch controlled both charts. Keep an explicit opt-out.
+      valuationMode:
+        parsed.valuationMode === "gross" ||
+        parsed.valuationMode === "exclude" ||
+        parsed.valuationMode === "net"
+          ? parsed.valuationMode
+          : parsed.valuations === false
+            ? "exclude"
+            : "net",
       paths,
     };
   } catch {

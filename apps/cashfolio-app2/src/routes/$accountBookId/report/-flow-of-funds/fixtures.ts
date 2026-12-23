@@ -108,3 +108,70 @@ export function exampleFunds(cash: boolean): FundSummary {
     ],
   };
 }
+
+export function mixedValuations(
+  gain: number,
+  loss: number,
+  transactions = true,
+): FundSummary {
+  const base = exampleFunds(false);
+  const { opening } = base;
+  const movement = transactions ? base.movement : 0;
+  const valuation = gain - loss;
+  const change = movement + valuation;
+  const investments = node("investments", "Investments", {
+    valuation,
+    change: valuation,
+    children: [
+      node("stocks", "Stocks", {
+        valuation: gain,
+        change: gain,
+        target: { kind: "valuation", accountId: "stocks" },
+      }),
+      node("bonds", "Bonds", {
+        valuation: -loss,
+        change: -loss,
+        target: { kind: "valuation", accountId: "bonds" },
+      }),
+    ],
+  });
+  const allocation = [
+    node("bank", "Bank", {
+      opening: opening - 20000,
+      movement,
+      change: movement,
+      closing: opening - 20000 + movement,
+      target: { kind: "ledger", accountId: "bank" },
+    }),
+    {
+      ...investments,
+      opening: 20000,
+      closing: 20000 + valuation,
+      children: investments.children.map((n) => ({
+        ...n,
+        opening: 10000,
+        closing: 10000 + n.valuation,
+        target: { kind: "ledger" as const, accountId: n.id },
+      })),
+    },
+  ];
+  return {
+    ...base,
+    movement,
+    valuation,
+    change,
+    afterFlow: opening + movement,
+    closing: opening + change,
+    inflows: transactions ? base.inflows : 0,
+    outflows: transactions ? base.outflows : 0,
+    allocation: { accountStructure: allocation, assetClass: allocation },
+    sources: [
+      ...(transactions ? base.sources.filter((n) => n.id !== "valuation") : []),
+      node("valuation", "Gains/Losses", {
+        valuation,
+        change: valuation,
+        children: [investments],
+      }),
+    ],
+  };
+}

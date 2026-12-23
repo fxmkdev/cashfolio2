@@ -1,0 +1,44 @@
+import { expect, userEvent, within, waitFor } from "storybook/test";
+
+export async function clickFlow(
+  element: HTMLElement,
+  label: string,
+  fraction: number | "firstNode",
+) {
+  const ribbon = await waitFor(async () => {
+    const target = element.querySelector<HTMLElement>(
+      ".ag-charts-series-area",
+    )!;
+    const box = target.getBoundingClientRect();
+    const coords = {
+      clientX: box.left + (fraction === "firstNode" ? 7 : box.width * fraction),
+      clientY: box.top + box.height * 0.5,
+    };
+    await userEvent.pointer({ target, coords });
+    expect(element.querySelector(".ag-charts-tooltip")).toHaveTextContent(
+      label,
+    );
+    return { target, coords };
+  });
+  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]" });
+}
+
+export async function chooseFlow(
+  canvasElement: HTMLElement,
+  name: RegExp,
+  keyboard = false,
+) {
+  const card = within(
+    await within(canvasElement).findByTestId("flow-of-funds"),
+  );
+  await userEvent.click(card.getByRole("button", { name: "Explore Flows" }));
+  const menu = within(canvasElement.ownerDocument.body);
+  const item = await menu.findByRole("menuitem", { name });
+  if (keyboard) {
+    item.focus();
+    await userEvent.keyboard("{Enter}");
+  } else await userEvent.click(item);
+  await waitFor(() =>
+    expect(menu.queryByRole("menuitem", { name })).toBeNull(),
+  );
+}

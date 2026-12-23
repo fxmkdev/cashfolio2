@@ -306,10 +306,15 @@ computations use Decimal and the existing request-local exchange-rate map.
   balancing entry is added.
 
 The Sankey calculates Increase or Decrease once from the unrounded root
-contributions. Gains and losses use separate directions. Links between a group
-and its children subdivide the original amount and never enter the scope total.
-Flow of Funds retains every nonzero contribution before display rounding. For
-source and valuation leaves with fractional cents, the hierarchy supplies
+contributions. Exclude counts only transaction flows. Gross adds positive and
+negative account valuations on opposite sides. Net adds their signed sum once.
+The focused Gains/Losses diagram balances those same gross contributions with
+the net result in the opposite direction. For example, 1,200 in gains funds 900
+in losses and a 300 Net Gain. Exact offsets need no balancing link. The focused
+view compares its result with reported Gains/Losses independently. Links between
+a group and its children subdivide the original amount and never enter the scope
+total. Flow of Funds retains every nonzero contribution before display rounding.
+For source and valuation leaves with fractional cents, the hierarchy supplies
 unrounded decimal strings as weights. Link widths use these weights at every
 level so two half-cent categories still contribute a cent even if their labels
 both round to zero. The chart keeps the reported amounts in tooltips and flags
