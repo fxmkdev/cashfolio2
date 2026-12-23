@@ -91,6 +91,29 @@ export type LoadedHistoryBatch = Awaited<
   ReturnType<typeof loadHistoryBatchPoints>
 >;
 
+// Only shared snapshots need a barrier. Keep adjacent independent windows
+// together so a slow miss cannot stall workers that already finished a hit.
+function pointWindows(
+  periods: string[],
+  granularity: HistoryInput["granularity"],
+  missing: ReadonlySet<string>,
+) {
+  if (granularity === "year" || missing.size < 2)
+    return [{ periods, prefetch: false }];
+
+  const windows: { periods: string[]; prefetch: boolean }[] = [];
+  for (let i = 0; i < periods.length; i += HISTORY_SNAPSHOT_LIMIT) {
+    const group = periods.slice(i, i + HISTORY_SNAPSHOT_LIMIT);
+    const prefetch =
+      group.length > 1 && group.every((period) => missing.has(period));
+    const previous = windows.at(-1);
+    if (!prefetch && previous && !previous.prefetch)
+      previous.periods.push(...group);
+    else windows.push({ periods: group, prefetch });
+  }
+  return windows;
+}
+
 async function loadPoints(
   { data, context, periodValues, activeMetricScopeFilter }: HistoryBatchInput,
   metrics: Awaited<ReturnType<typeof readPeriodHistoryMetricsBatch>>,
@@ -99,24 +122,20 @@ async function loadPoints(
     exchangeRateByKey: new Map(),
   };
   const loadedPoints = [];
-  // Yearly queries already fill multiple transaction pages per point. Keep
-  // their independent workers and the warm path free of window barriers.
-  const batchMonths = data.granularity === "month" && metrics.stats.misses > 1;
-  const windowSize = batchMonths ? HISTORY_SNAPSHOT_LIMIT : periodValues.length;
-  for (let start = 0; start < periodValues.length; start += windowSize) {
-    const periods = periodValues.slice(start, start + windowSize);
-    const baseData =
-      batchMonths &&
-      periods.length > 1 &&
-      periods.every((period) => metrics.missingPeriods.has(period))
-        ? await timeHistoryOperation("baseData", () =>
-            getOrLoadHistoryBaseData({
-              accountBookId: data.accountBookId,
-              periods,
-              generation: context.revision,
-            }),
-          )
-        : undefined;
+  for (const { periods, prefetch } of pointWindows(
+    periodValues,
+    data.granularity,
+    metrics.missingPeriods,
+  )) {
+    const baseData = prefetch
+      ? await timeHistoryOperation("baseData", () =>
+          getOrLoadHistoryBaseData({
+            accountBookId: data.accountBookId,
+            periods,
+            generation: context.revision,
+          }),
+        )
+      : undefined;
     loadedPoints.push(
       ...(await mapWithConcurrencyLimit(
         periods,

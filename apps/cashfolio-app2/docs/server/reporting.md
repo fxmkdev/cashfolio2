@@ -310,12 +310,14 @@ formatted for the requested locale from the snapshot's resolved month/year.
 
 Monthly History batches up to four adjacent points at a time. When all points in
 that group miss the metrics cache, each contiguous run of base-data misses
-shares a read-only snapshot. Yearly loads keep four independent workers because
-each year can already span many transaction pages. The batched loader checks its
-revision against the authorized History context before resolving period bounds.
-PostgreSQL groups balance changes at the inclusive UTC starts and computes exact
-cumulative sums, carrying prior balances through empty periods. Each holding
-opens at the previous close. Single periods keep their standalone queries.
+shares a read-only snapshot. Adjacent groups without a shared read use one pool
+of four workers so scattered misses can run concurrently. Yearly loads keep four
+independent workers because each year can already span many transaction pages.
+The batched loader checks its revision against the authorized History context
+before resolving period bounds. PostgreSQL groups balance changes at the
+inclusive UTC starts and computes exact cumulative sums, carrying prior balances
+through empty periods. Each holding opens at the previous close. Single periods
+keep their standalone queries.
 
 Paged equity and transaction queries cover the contiguous range. Equity bookings
 and cash legs belong to their own dates. Holding candidates require a holding

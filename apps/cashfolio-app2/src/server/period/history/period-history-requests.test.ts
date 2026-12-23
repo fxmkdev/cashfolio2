@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { deferred } from "../../test-support/deferred";
 import {
   cleanupHistory,
   ensureAuthorizedForAccountBookId,
@@ -163,6 +164,41 @@ describe("getPeriodHistory", () => {
     expect(
       getOrLoadHistoryBaseData.mock.calls.map(([args]) => args.periods),
     ).toEqual([months.slice(0, 4), months.slice(8)]);
+    expect(result.points.map((point) => point.periodValue)).toEqual(months);
+  });
+
+  test("starts scattered monthly misses concurrently and preserves point order", async () => {
+    vi.setSystemTime(new Date("2026-12-15T00:00:00Z"));
+    const months = Array.from(
+      { length: 12 },
+      (_, i) => "2026-" + String(i + 1).padStart(2, "0"),
+    );
+    const misses = ["2026-01", "2026-05", "2026-09"];
+    for (const period of misses) missingPeriods.add(period);
+
+    const firstMiss = deferred();
+    const release = deferred();
+    const started: string[] = [];
+    const loadPoint = loadPeriodHistoryPoint.getMockImplementation()!;
+    loadPeriodHistoryPoint.mockImplementation(async (input) => {
+      if (missingPeriods.has(input.period)) {
+        started.push(input.period);
+        firstMiss.resolve();
+        await release.promise;
+      }
+      return loadPoint(input);
+    });
+    const pending = getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "month" },
+    });
+    await firstMiss.promise;
+    // Drain the immediate hits while all three independent misses stay pending.
+    await vi.advanceTimersByTimeAsync(0);
+    const beforeRelease = [...started];
+    release.resolve();
+    const result = await pending;
+    expect(beforeRelease).toEqual(misses);
+    expect(getOrLoadHistoryBaseData).not.toHaveBeenCalled();
     expect(result.points.map((point) => point.periodValue)).toEqual(months);
   });
 
