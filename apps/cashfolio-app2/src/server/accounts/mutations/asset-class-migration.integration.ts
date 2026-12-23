@@ -83,6 +83,7 @@ beforeAll(async () => {
     options,
   );
   await db.accountBook.create({
+    select: { id: true },
     data: {
       id: "book",
       name: "Migration fixture",
