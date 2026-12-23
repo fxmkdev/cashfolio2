@@ -49,21 +49,27 @@ vi.mock("./period-history-point.server", () => ({
 vi.mock("./period-history-opening-balance.server", () => ({
   loadHistoryOpeningBalancePoint,
 }));
+const missingPeriods = vi.hoisted(() => new Set<string>());
+const getOrLoadHistoryBaseData = vi.hoisted(() => vi.fn());
+vi.mock("../cache/period-base-data-cache.server", () => ({
+  getOrLoadHistoryBaseData,
+}));
 vi.mock("../cache/period-history-metrics-cache.server", () => ({
   readPeriodHistoryMetricsBatch: vi.fn(async () => ({
     load: vi.fn(),
+    missingPeriods,
     validUntil: Date.now() + 900_000,
     stats: {
       cacheReadMs: 0,
-      calculationMs: 0,
       hits: 0,
-      misses: 0,
+      misses: missingPeriods.size,
       uncacheablePoints: 0,
     },
   })),
 }));
 const resetHistory = () => {
   vi.clearAllMocks();
+  missingPeriods.clear();
   ensureAuthorizedForAccountBookId.mockResolvedValue({ userId: "user-1" });
   revisionQuery.mockResolvedValue({ periodCacheRevision: "revision" });
   vi.useFakeTimers();
@@ -155,6 +161,8 @@ const cleanupHistory = () => {
 };
 export {
   buildHistoryPeriodValues,
+  getOrLoadHistoryBaseData,
+  missingPeriods,
   cleanupHistory,
   ensureAuthorizedForAccountBookId,
   getPeriodHistory,

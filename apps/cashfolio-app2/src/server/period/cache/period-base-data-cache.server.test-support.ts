@@ -45,6 +45,7 @@ const getRedisClient = vi.hoisted(() =>
 const prisma = vi.hoisted(() => ({
   $transaction: vi.fn(),
   $executeRaw: vi.fn(),
+  $queryRaw: vi.fn(),
   accountBook: {
     findUniqueOrThrow: vi.fn(),
   },
@@ -75,12 +76,19 @@ vi.mock("../../../prisma.server", () => ({
 
 vi.mock("../transfer-clearing/period-transfer-clearing.server", () => ({
   loadTransferClearingUnitBuckets,
+  loadHistoryClearingBuckets: async (
+    _db: unknown,
+    _book: string,
+    _reference: string,
+    cutoffs: Date[],
+  ) => cutoffs.map(() => []),
 }));
 const resetBaseDataCache = () => {
   redisState.kv.clear();
   redisState.sets.clear();
   vi.resetAllMocks();
   prisma.$executeRaw.mockResolvedValue(0);
+  prisma.$queryRaw.mockResolvedValue([]);
   prisma.$transaction.mockImplementation(async (load) => load(prisma));
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-05-01T12:00:00.000Z"));

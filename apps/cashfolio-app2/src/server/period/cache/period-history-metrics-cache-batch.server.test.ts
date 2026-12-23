@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import { encodeMoneyCache } from "../../money-cache-codec";
 import { withUserResourceRequest } from "../../test-support/resource-request";
 import { deferred } from "../../test-support/deferred";
@@ -30,6 +31,24 @@ const key = (period: string) =>
 describe("History batch metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);
   afterEach(cleanupHistoryMetricsCache);
+
+  it.each([
+    ["another-book", "2026-03"],
+    ["book-1", "2026-04"],
+  ])(
+    "rejects a mismatched prefetched snapshot (%s, %s) before calculation",
+    async (accountBookId, periodValue) => {
+      const batch = await readPeriodHistoryMetricsBatch(batchArgs);
+      const mismatched = { accountBookId, periodValue } as PeriodBaseData;
+      await expect(batch.load(input("2026-03"), mismatched)).rejects.toThrow(
+        "outside its cache batch",
+      );
+      expect(
+        loadPeriodHistoryPointMetricsWithCacheability,
+      ).not.toHaveBeenCalled();
+      expect(redisClient.setEx).not.toHaveBeenCalled();
+    },
+  );
 
   it("caps browser reuse at the original point expiry and reloads expired metrics", async () => {
     const first = await readPeriodHistoryMetricsBatch(batchArgs);

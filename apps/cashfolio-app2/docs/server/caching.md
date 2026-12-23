@@ -123,8 +123,10 @@ environment namespaces and preserves global valuation caches.
   cache serialization, response mapping and final revision verification.
   Diagnostics include Prisma model operation counts and elapsed times, valuation
   source counts, cache hits, misses, uncacheable points and batch wall time.
-  Model operations can issue multiple SQL statements. Timings overlap across
-  nested stages and up to four concurrent points. Shared work is measured in its
+  `calculationMs` sums point valuation and assembly times. The separate
+  `baseData` operation measures both shared and individual snapshot loads. Model
+  operations can issue multiple SQL statements. Timings overlap across nested
+  stages and up to four concurrent points. Shared work is measured in its
   initiating request. Logs exclude query arguments, IDs and financial values.
 - `updateAccountBookSettings` (`src/server/accounts/settings/handlers.ts`) also
   invalidates period caches when `referenceCurrency` or `startDate` changes.

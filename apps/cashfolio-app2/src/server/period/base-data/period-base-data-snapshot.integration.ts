@@ -21,6 +21,23 @@ import * as cashFlow from "./period-base-data-cash-flow-transactions.server";
 import type { PeriodBaseDataSnapshot } from "./period-base-data-loader.server";
 import { generateStagingDataset } from "../../../staging-seed/dataset";
 import { insertSeedBooks } from "../../../staging-seed/writer";
+import {
+  expectPeriodParity,
+  seedMonthlyHistory,
+} from "./period-base-data-parity.test-support";
+import { toMoney } from "../../../shared/money";
+
+vi.mock("../../valuation.server", () => {
+  const quote = async ({ date }: { date: Date }) => ({
+    rate: toMoney(date.getUTCDate() % 2 ? "1.125" : "0.98"),
+    source: "timeSeries",
+  });
+  return {
+    getCurrencyExchangeRateDetails: quote,
+    getCryptocurrencyToCurrencyExchangeRateDetails: quote,
+    getSecurityToCurrencyExchangeRateDetails: quote,
+  };
+});
 
 const run = promisify(execFile);
 // Match the mutation suite's safety boundary: only a disposable local database.
@@ -406,6 +423,31 @@ describe("period read consistency against disposable PostgreSQL", () => {
     ]);
   });
 
+  it("matches single periods across opening, split dates, empty months and exact cancellation", async () => {
+    const { loadPeriodBaseDataSnapshots } =
+      await import("./period-base-data-loader.server");
+    await seedMonthlyHistory(writer, bookId);
+    const periods = ["2026-01", "2026-02", "2026-03", "2026-04"];
+    const batch = await loadPeriodBaseDataSnapshots({
+      accountBookId: bookId,
+      periods,
+    });
+    for (const [index, period] of periods.entries()) {
+      const single = await loadSnapshot({ accountBookId: bookId, period });
+      await expectPeriodParity(batch[index], single);
+    }
+    expect(batch[2].data.initialHoldingBalances[0].rawBalance.toFixed()).toBe(
+      "0.000000000000000000000000000001",
+    );
+    expect(batch[0].data.transferClearingUnitBuckets).toHaveLength(1);
+    expect(
+      batch[2].data.transferClearingUnitBuckets[0].bookings.map(
+        (leg) => leg.transactionId,
+      ),
+    ).toEqual(["span"]);
+    expect(batch[3].data.explicitCounterparts[0].transactionId).toBe("gain");
+  });
+
   it("loads concurrent yearly household snapshots before PostgreSQL has statistics for the new book", async () => {
     // Freeze statistics in this disposable database to reproduce the interval
     // between a large seed/import and autovacuum's next ANALYZE. Statistics for
@@ -456,6 +498,15 @@ describe("period read consistency against disposable PostgreSQL", () => {
       ]) {
         expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
       }
+    }
+    const { loadPeriodBaseDataSnapshots } =
+      await import("./period-base-data-loader.server");
+    const batched = await loadPeriodBaseDataSnapshots({
+      accountBookId: household.id,
+      periods: snapshots.map(({ data }) => data.periodValue),
+    });
+    for (const [index, snapshot] of snapshots.entries()) {
+      await expectPeriodParity(batched[index], snapshot);
     }
     // Exercise multiple cash-flow and residual pages within the unchanged
     // production 30-second snapshot timeout, as a cold yearly History does.

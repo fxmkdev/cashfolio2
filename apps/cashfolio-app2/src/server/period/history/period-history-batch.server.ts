@@ -9,8 +9,8 @@ import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
 import type { HistoryValuationContext } from "./period-history-point-metrics.server";
 import { mapWithConcurrencyLimit } from "../../concurrency.server";
 import { readPeriodHistoryMetricsBatch } from "../cache/period-history-metrics-cache.server";
-
-const HISTORY_POINT_LOAD_CONCURRENCY = 4;
+import { HISTORY_SNAPSHOT_LIMIT } from "../base-data/period-base-data-loader.server";
+import { getOrLoadHistoryBaseData } from "../cache/period-base-data-cache.server";
 
 export function getHistoryMetricScopeFilter(
   data: HistoryInput,
@@ -45,13 +45,15 @@ export function getHistoryMetricScopeFilter(
   return undefined;
 }
 
-export async function loadHistoryBatchPoints(args: {
+type HistoryBatchInput = {
   data: HistoryInput;
   context: PeriodHistoryPointContext;
   periodValues: string[];
   nextBefore?: string;
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
-}) {
+};
+
+export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
   const { data, context, periodValues, activeMetricScopeFilter } = args;
   let openingCacheable = true;
   const metrics = await readPeriodHistoryMetricsBatch({
@@ -77,24 +79,7 @@ export async function loadHistoryBatchPoints(args: {
         }),
       );
 
-  const valuationContext: HistoryValuationContext = {
-    exchangeRateByKey: new Map(),
-  };
-  const loadedPoints = await mapWithConcurrencyLimit(
-    periodValues,
-    HISTORY_POINT_LOAD_CONCURRENCY,
-    (periodValue) =>
-      loadPeriodHistoryPoint({
-        accountBookId: data.accountBookId,
-        period: periodValue,
-        context,
-        metricScopeFilter: activeMetricScopeFilter,
-        valuationContext,
-        locale: data.locale,
-        metricsLoader: metrics.load,
-      }),
-  );
-
+  const loadedPoints = await loadPoints(args, metrics);
   return {
     loadedPoints,
     openingBalancePoint,
@@ -105,3 +90,69 @@ export async function loadHistoryBatchPoints(args: {
 export type LoadedHistoryBatch = Awaited<
   ReturnType<typeof loadHistoryBatchPoints>
 >;
+
+// Only shared snapshots need a barrier. Keep adjacent independent windows
+// together so a slow miss cannot stall workers that already finished a hit.
+function pointWindows(
+  periods: string[],
+  granularity: HistoryInput["granularity"],
+  missing: ReadonlySet<string>,
+) {
+  if (granularity === "year" || missing.size < 2)
+    return [{ periods, prefetch: false }];
+
+  const windows: { periods: string[]; prefetch: boolean }[] = [];
+  for (let i = 0; i < periods.length; i += HISTORY_SNAPSHOT_LIMIT) {
+    const group = periods.slice(i, i + HISTORY_SNAPSHOT_LIMIT);
+    const prefetch =
+      group.length > 1 && group.every((period) => missing.has(period));
+    const previous = windows.at(-1);
+    if (!prefetch && previous && !previous.prefetch)
+      previous.periods.push(...group);
+    else windows.push({ periods: group, prefetch });
+  }
+  return windows;
+}
+
+async function loadPoints(
+  { data, context, periodValues, activeMetricScopeFilter }: HistoryBatchInput,
+  metrics: Awaited<ReturnType<typeof readPeriodHistoryMetricsBatch>>,
+) {
+  const valuationContext: HistoryValuationContext = {
+    exchangeRateByKey: new Map(),
+  };
+  const loadedPoints = [];
+  for (const { periods, prefetch } of pointWindows(
+    periodValues,
+    data.granularity,
+    metrics.missingPeriods,
+  )) {
+    const baseData = prefetch
+      ? await timeHistoryOperation("baseData", () =>
+          getOrLoadHistoryBaseData({
+            accountBookId: data.accountBookId,
+            periods,
+            generation: context.revision,
+          }),
+        )
+      : undefined;
+    loadedPoints.push(
+      ...(await mapWithConcurrencyLimit(
+        periods,
+        HISTORY_SNAPSHOT_LIMIT,
+        (periodValue, index) =>
+          loadPeriodHistoryPoint({
+            accountBookId: data.accountBookId,
+            period: periodValue,
+            context,
+            metricScopeFilter: activeMetricScopeFilter,
+            valuationContext,
+            locale: data.locale,
+            metricsLoader: (input) => metrics.load(input, baseData?.[index]),
+          }),
+      )),
+    );
+  }
+
+  return loadedPoints;
+}

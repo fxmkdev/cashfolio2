@@ -76,6 +76,7 @@ async function loadTransferClearingBookings(
   args: {
     accountBookId: string;
     periodEndExclusive: Date;
+    crossingTransactionIds?: string[];
   },
   db: Pick<PeriodReadClient, "booking">,
 ): Promise<TransferClearingBooking[]> {
@@ -102,15 +103,13 @@ async function loadTransferClearingBookings(
             },
           ],
         },
-        transaction: {
-          bookings: {
-            some: {
-              date: {
-                gte: args.periodEndExclusive,
+        ...(args.crossingTransactionIds
+          ? { transactionId: { in: args.crossingTransactionIds } }
+          : {
+              transaction: {
+                bookings: { some: { date: { gte: args.periodEndExclusive } } },
               },
-            },
-          },
-        },
+            }),
       },
       orderBy: { id: "asc" },
       take: TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE,
@@ -233,6 +232,7 @@ export async function loadTransferClearingUnitBuckets(
   args: {
     accountBookId: string;
     periodEndExclusive: Date;
+    crossingTransactionIds?: string[];
     referenceCurrency: string;
   },
   db: Pick<PeriodReadClient, "booking"> = prisma,
@@ -241,6 +241,7 @@ export async function loadTransferClearingUnitBuckets(
     {
       accountBookId: args.accountBookId,
       periodEndExclusive: args.periodEndExclusive,
+      crossingTransactionIds: args.crossingTransactionIds,
     },
     db,
   );
@@ -249,4 +250,53 @@ export async function loadTransferClearingUnitBuckets(
     bookings,
     referenceCurrency: args.referenceCurrency,
   });
+}
+
+/** A transaction is in flight at a cutoff exactly when its first leg is
+ * earlier and its last leg is at or after the cutoff. Find those spans once,
+ * including transfers with neither leg inside the requested window. */
+export async function loadHistoryClearingBuckets(
+  db: Pick<PeriodReadClient, "booking">,
+  accountBookId: string,
+  referenceCurrency: string,
+  cutoffs: Date[],
+) {
+  const spans = await db.booking.groupBy({
+    by: ["transactionId"],
+    where: { accountBookId },
+    _min: { date: true },
+    _max: { date: true },
+    having: {
+      OR: cutoffs.map((cutoff) => ({
+        date: { _min: { lt: cutoff }, _max: { gte: cutoff } },
+      })),
+    },
+    orderBy: { transactionId: "asc" },
+    take: TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE + 1,
+  });
+  return Promise.all(
+    cutoffs.map((periodEndExclusive) => {
+      // Fall back to the paged per-cutoff predicate for unusually many spans.
+      const crossingTransactionIds =
+        spans.length > TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE
+          ? undefined
+          : spans
+              .filter(
+                (row) =>
+                  row._min.date! < periodEndExclusive &&
+                  row._max.date! >= periodEndExclusive,
+              )
+              .map((row) => row.transactionId);
+      if (crossingTransactionIds?.length === 0) return [];
+      return loadTransferClearingUnitBuckets(
+        {
+          accountBookId,
+          referenceCurrency,
+          periodEndExclusive,
+          crossingTransactionIds,
+        },
+        db,
+      );
+    }),
+  );
 }

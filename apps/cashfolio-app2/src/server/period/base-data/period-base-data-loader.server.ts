@@ -1,32 +1,30 @@
-import {
-  AccountType,
-  EquityAccountSubtype,
-} from "../../../.prisma-client/enums";
+import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
 import { addUtcDays, startOfUtcDay } from "../../../shared/date";
 import { toMoney } from "../../../shared/money";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
-import {
-  assetClassSelection,
-  withAssetClassId,
-} from "../../classification-data.server";
-import { filterConvertibleHoldingAccounts } from "../../holdings/events";
+import { checkResourceBudget } from "../../resource-context.server";
+import { historyRevisionChanged } from "../history/history-revision.server";
 import {
   getPeriodEndExclusive,
   resolvePeriodSelection,
 } from "../period-selection";
-import { resolveExplicitCounterpartNonEquityAccounts } from "./period-base-data-explicit-counterparts.server";
-
-import { loadTransferClearingUnitBuckets } from "../transfer-clearing/period-transfer-clearing.server";
 import {
-  loadPeriodCashFlowTransactionsRaw,
-  loadPeriodEquityBookingsRaw,
-  loadPeriodExecutionResidualTransactionsRaw,
-  loadPeriodHoldingTransactionsRaw,
-} from "./period-base-data-queries.server";
+  loadHistoryClearingBuckets,
+  loadTransferClearingUnitBuckets,
+} from "../transfer-clearing/period-transfer-clearing.server";
+import { loadHistoryBalances } from "./history-balances.server";
+import { selectHistoryPeriodInputs } from "./history-period-inputs";
+import {
+  loadPeriodAccounts,
+  type PeriodAccounts,
+} from "./period-base-data-accounts.server";
+import { loadPeriodRangeInputs } from "./period-base-data-queries.server";
 import type { PeriodBaseData } from "./period-base-data-types";
 import type { PeriodReadClient } from "./period-read-client";
 
+type SnapshotClient = PeriodReadClient &
+  Pick<Prisma.TransactionClient, "$queryRaw">;
 export type { PeriodBaseData };
 
 type PeriodBaseDataInput = {
@@ -49,6 +47,27 @@ export async function loadPeriodBaseDataUncached(
 export async function loadPeriodBaseDataSnapshot(
   args: PeriodBaseDataInput,
 ): Promise<PeriodBaseDataSnapshot> {
+  const [snapshot] = await loadPeriodBaseDataSnapshots({
+    accountBookId: args.accountBookId,
+    periods: [normalizePeriodValue(args.period)],
+  });
+  return snapshot;
+}
+
+export const HISTORY_SNAPSHOT_LIMIT = 4;
+
+type PeriodRange = {
+  accountBookId: string;
+  periods: string[];
+  expectedRevision?: string;
+};
+
+export async function loadPeriodBaseDataSnapshots(
+  args: PeriodRange,
+): Promise<PeriodBaseDataSnapshot[]> {
+  if (!args.periods.length || args.periods.length > HISTORY_SNAPSHOT_LIMIT)
+    throw new Error("Invalid period snapshot size.");
+  checkResourceBudget();
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SET TRANSACTION READ ONLY`;
@@ -61,12 +80,7 @@ export async function loadPeriodBaseDataSnapshot(
   );
 }
 
-async function loadPeriodBaseDataFromClient(
-  args: PeriodBaseDataInput,
-  db: PeriodReadClient,
-): Promise<PeriodBaseDataSnapshot> {
-  const periodValue = normalizePeriodValue(args.period);
-
+async function loadBook(db: PeriodReadClient, args: PeriodRange) {
   const accountBook = await db.accountBook.findUniqueOrThrow({
     where: { id: args.accountBookId },
     select: {
@@ -84,283 +98,170 @@ async function loadPeriodBaseDataFromClient(
     },
   });
 
-  const referenceCurrency = accountBook.referenceCurrency.toUpperCase();
-  const [allAccountGroups, baseAssetLiabilityAccounts, allEquityAccounts] =
-    await Promise.all([
-      db.accountGroup.findMany({
-        where: { accountBookId: args.accountBookId },
-        select: {
-          id: true,
-          name: true,
-          parentGroupId: true,
-        },
-      }),
-      db.account.findMany({
-        where: {
-          accountBookId: args.accountBookId,
-          type: {
-            in: [AccountType.BALANCE],
-          },
-        },
-        select: {
-          id: true,
-          name: true,
-          groupId: true,
-          type: true,
-          unit: true,
-          currency: true,
-          cryptocurrency: true,
-          symbol: true,
-          tradeCurrency: true,
-          isCashAccount: true,
-          classifications: assetClassSelection,
-          trackingMethod: true,
-        },
-      }),
-      db.account.findMany({
-        where: {
-          accountBookId: args.accountBookId,
-          type: AccountType.EQUITY,
-          equityAccountSubtype: {
-            in: [
-              EquityAccountSubtype.INCOME,
-              EquityAccountSubtype.EXPENSE,
-              EquityAccountSubtype.GAIN_LOSS,
-              EquityAccountSubtype.OPENING_BALANCES,
-            ],
-          },
-        },
-        select: {
-          id: true,
-          name: true,
-          groupId: true,
-          equityAccountSubtype: true,
-        },
-      }),
-    ]);
+  if (
+    args.expectedRevision !== undefined &&
+    accountBook.periodCacheRevision !== args.expectedRevision
+  )
+    historyRevisionChanged();
 
-  const accountBookStartDate = startOfUtcDay(accountBook.startDate);
-  const selection = resolvePeriodSelection({
-    periodValue,
-    now: new Date(),
-    firstBookingDate: accountBookStartDate,
+  return accountBook;
+}
+
+function resolveSelections(periods: string[], accountBookStartDate: Date) {
+  const now = new Date();
+  const selections = periods.map((periodValue) => {
+    const selection = resolvePeriodSelection({
+      periodValue,
+      now,
+      firstBookingDate: accountBookStartDate,
+    });
+    return {
+      ...selection,
+      queryEndExclusive: getPeriodEndExclusive(selection.to),
+      initialHoldingDate: addUtcDays(selection.from, -1),
+      isBeforeAccountBookStart: selection.to < accountBookStartDate,
+      minPeriodDate: accountBookStartDate,
+    };
   });
-  const queryEndExclusive = getPeriodEndExclusive(selection.to);
-  const queryStart = selection.from;
-  const initialHoldingDate = addUtcDays(queryStart, -1);
-  const isBeforeAccountBookStart = selection.to < accountBookStartDate;
+  for (let i = 1; i < selections.length; i++) {
+    if (
+      selections[i].from.getTime() !==
+      selections[i - 1].queryEndExclusive.getTime()
+    )
+      throw new Error("Expected adjacent reporting periods.");
+  }
 
-  const holdingAccountsResolved = filterConvertibleHoldingAccounts(
-    baseAssetLiabilityAccounts,
-    referenceCurrency,
-  );
-  const assetLiabilityAccountIds = baseAssetLiabilityAccounts.map(
-    (account) => account.id,
-  );
-  const holdingAccountIds = holdingAccountsResolved.map(
-    (account) => account.id,
-  );
-  const cashAccountIds = baseAssetLiabilityAccounts
-    .filter((account) => account.isCashAccount === true)
-    .map((account) => account.id);
-  // Resolve subtype filters once in this snapshot. Joining Account inside each
-  // transaction-page exclusion can make PostgreSQL rescan the whole book for
-  // every candidate when a newly inserted book has no planner statistics yet.
-  const openingBalanceAccountIds = allEquityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES,
-    )
-    .map((account) => account.id);
-  const equityAccounts = allEquityAccounts.filter(
-    (account) =>
-      account.equityAccountSubtype !== EquityAccountSubtype.OPENING_BALANCES,
-  );
-  const incomeExpenseAccountIds = equityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype === EquityAccountSubtype.INCOME ||
-        account.equityAccountSubtype === EquityAccountSubtype.EXPENSE,
-    )
-    .map((account) => account.id);
-  const excludedExecutionAccountIds = allEquityAccounts
-    .filter(
-      (account) =>
-        account.equityAccountSubtype ===
-          EquityAccountSubtype.OPENING_BALANCES ||
-        account.equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS,
-    )
-    .map((account) => account.id);
-  const equityAccountIds = equityAccounts.map((account) => account.id);
-  const equityAccountById = new Map(
-    equityAccounts.map((account) => [account.id, account]),
-  );
+  return selections;
+}
 
-  const [endOfPeriodRawBalancesGrouped, transferClearingUnitBuckets] =
-    await Promise.all([
-      assetLiabilityAccountIds.length > 0
-        ? db.booking.groupBy({
-            by: ["accountId"],
-            where: {
-              accountBookId: args.accountBookId,
-              accountId: { in: assetLiabilityAccountIds },
-              date: { lt: queryEndExclusive },
-            },
-            _sum: { value: true },
-          })
-        : Promise.resolve([]),
+async function loadEndpoints(
+  db: SnapshotClient,
+  accountBookId: string,
+  referenceCurrency: string,
+  accounts: PeriodAccounts,
+  selections: PeriodBaseData["selection"][],
+  holdingIds: Set<string>,
+) {
+  const { assetLiabilityAccountIds, holdingAccountIds } = accounts;
+  if (selections.length === 1) {
+    const [balances, clearing] = await Promise.all([
+      loadSinglePeriodBalances(
+        db,
+        accountBookId,
+        assetLiabilityAccountIds,
+        holdingAccountIds,
+        selections[0],
+      ),
       loadTransferClearingUnitBuckets(
         {
-          accountBookId: args.accountBookId,
-          periodEndExclusive: queryEndExclusive,
+          accountBookId,
+          periodEndExclusive: selections[0].queryEndExclusive,
           referenceCurrency,
         },
         db,
       ),
     ]);
-
-  const [
-    equityBookings,
-    initialHoldingBalancesGrouped,
-    holdingTransactions,
-    cashFlowTransactions,
-    executionResidualTransactions,
-  ] = await Promise.all([
-    isBeforeAccountBookStart
-      ? Promise.resolve([])
-      : loadPeriodEquityBookingsRaw(
-          {
-            accountBookId: args.accountBookId,
-            queryStart,
-            queryEndExclusive,
-            equityAccountById,
-            equityAccountIds,
-          },
-          db,
-        ),
-    isBeforeAccountBookStart || holdingAccountIds.length === 0
-      ? Promise.resolve([])
-      : db.booking.groupBy({
-          by: ["accountId"],
-          where: {
-            accountBookId: args.accountBookId,
-            accountId: { in: holdingAccountIds },
-            date: { lt: queryStart },
-          },
-          _sum: { value: true },
-        }),
-    isBeforeAccountBookStart
-      ? Promise.resolve([])
-      : loadPeriodHoldingTransactionsRaw(
-          {
-            accountBookId: args.accountBookId,
-            holdingAccountIds,
-            openingBalanceAccountIds,
-            queryStart,
-            queryEndExclusive,
-          },
-          db,
-        ),
-    isBeforeAccountBookStart
-      ? Promise.resolve([])
-      : loadPeriodCashFlowTransactionsRaw(
-          {
-            accountBookId: args.accountBookId,
-            cashAccountIds,
-            openingBalanceAccountIds,
-            queryStart,
-            queryEndExclusive,
-          },
-          db,
-        ),
-    isBeforeAccountBookStart
-      ? Promise.resolve([])
-      : loadPeriodExecutionResidualTransactionsRaw(
-          {
-            accountBookId: args.accountBookId,
-            periodStart: queryStart,
-            periodEndExclusive: queryEndExclusive,
-            incomeExpenseAccountIds,
-            excludedAccountIds: excludedExecutionAccountIds,
-          },
-          db,
-        ),
-  ]);
-
-  const explicitTransactionIds = Array.from(
-    new Set(
-      equityBookings
-        .filter(
-          (booking) =>
-            booking.equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS,
-        )
-        .map((booking) => booking.transactionId),
-    ),
-  );
-
-  const explicitCounterpartByTransactionId = new Map<
-    string,
-    { id: string; name: string }
-  >();
-  if (explicitTransactionIds.length > 0) {
-    await resolveExplicitCounterpartNonEquityAccounts(
-      {
-        accountBookId: args.accountBookId,
-        explicitTransactionIds,
-        byTransactionId: explicitCounterpartByTransactionId,
-      },
-      db,
-    );
+    return [{ ...balances, transferClearingUnitBuckets: clearing }];
   }
+  const balances = await loadHistoryBalances(
+    db,
+    accountBookId,
+    assetLiabilityAccountIds,
+    holdingIds,
+    selections,
+  );
+  checkResourceBudget();
+  const clearing = await loadHistoryClearingBuckets(
+    db,
+    accountBookId,
+    referenceCurrency,
+    selections.map((selection) => selection.queryEndExclusive),
+  );
+  return balances.map((row, index) => ({
+    ...row,
+    transferClearingUnitBuckets: clearing[index],
+  }));
+}
 
-  return {
+async function loadPeriodBaseDataFromClient(
+  args: PeriodRange,
+  db: SnapshotClient,
+): Promise<PeriodBaseDataSnapshot[]> {
+  const { accountBookId, periods } = args;
+  const accountBook = await loadBook(db, args);
+  const referenceCurrency = accountBook.referenceCurrency.toUpperCase();
+  const accounts = await loadPeriodAccounts(
+    db,
+    accountBookId,
+    referenceCurrency,
+  );
+  const selections = resolveSelections(
+    periods,
+    startOfUtcDay(accountBook.startDate),
+  );
+  const holdingIds = new Set(accounts.holdingAccountIds);
+  const cashIds = new Set(accounts.cashAccountIds);
+  const endpoints = await loadEndpoints(
+    db,
+    accountBookId,
+    referenceCurrency,
+    accounts,
+    selections,
+    holdingIds,
+  );
+  checkResourceBudget();
+  const range = await loadPeriodRangeInputs(
+    db,
+    accountBookId,
+    accounts,
+    selections,
+  );
+  const assetClasses = accountBook.classificationSchemes.flatMap(
+    (scheme) => scheme.nodes,
+  );
+  return selections.map((selection, index) => ({
     revision: accountBook.periodCacheRevision,
     data: {
-      accountBookId: args.accountBookId,
-      periodValue,
+      ...accounts.metadata,
+      accountBookId,
       referenceCurrency,
-      selection: {
-        periodValue: selection.periodValue,
-        label: selection.label,
-        periodSpecifier: selection.periodSpecifier,
-        granularity: selection.granularity,
-        year: selection.year,
-        month: selection.month,
-        from: selection.from,
-        to: selection.to,
-        queryEndExclusive,
-        initialHoldingDate,
-        isBeforeAccountBookStart,
-        minPeriodDate: accountBookStartDate,
-      },
-      allAccountGroups,
-      baseAssetLiabilityAccounts:
-        baseAssetLiabilityAccounts.map(withAssetClassId),
-      assetClasses: accountBook.classificationSchemes.flatMap(
-        (scheme) => scheme.nodes,
-      ),
-      holdingAccountsResolved,
-      endOfPeriodRawBalances: endOfPeriodRawBalancesGrouped.map((row) => ({
-        accountId: row.accountId,
-        rawBalance: toMoney(row._sum.value ?? toMoney(0)),
-      })),
-      transferClearingUnitBuckets,
-      equityBookings,
-      explicitCounterparts: Array.from(
-        explicitCounterpartByTransactionId.entries(),
-      ).map(([transactionId, counterpart]) => ({
-        transactionId,
-        accountId: counterpart.id,
-        accountName: counterpart.name,
-      })),
-      initialHoldingBalances: initialHoldingBalancesGrouped.map((row) => ({
-        accountId: row.accountId,
-        rawBalance: toMoney(row._sum.value ?? toMoney(0)),
-      })),
-      holdingTransactions,
-      cashFlowTransactions,
-      executionResidualTransactions,
-      hasCashAccounts: cashAccountIds.length > 0,
+      assetClasses,
+      periodValue: periods[index],
+      selection,
+      ...endpoints[index],
+      ...(selections.length === 1
+        ? range
+        : selectHistoryPeriodInputs(range, selection, holdingIds, cashIds)),
     },
+  }));
+}
+
+async function loadSinglePeriodBalances(
+  db: PeriodReadClient,
+  accountBookId: string,
+  accountIds: string[],
+  holdingIds: string[],
+  selection: PeriodBaseData["selection"],
+) {
+  async function balances(ids: string[], before: Date) {
+    if (!ids.length) return [];
+    const rows = await db.booking.groupBy({
+      by: ["accountId"],
+      where: { accountBookId, accountId: { in: ids }, date: { lt: before } },
+      _sum: { value: true },
+    });
+    return rows.map((row) => ({
+      accountId: row.accountId,
+      rawBalance: toMoney(row._sum.value ?? 0),
+    }));
+  }
+  return {
+    endOfPeriodRawBalances: await balances(
+      accountIds,
+      selection.queryEndExclusive,
+    ),
+    initialHoldingBalances: selection.isBeforeAccountBookStart
+      ? []
+      : await balances(holdingIds, selection.from),
   };
 }

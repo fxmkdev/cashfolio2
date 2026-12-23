@@ -7,6 +7,7 @@ import {
 
 const tx = vi.hoisted(() => ({
   $executeRaw: vi.fn(),
+  $queryRaw: vi.fn(),
   accountBook: { findUniqueOrThrow: vi.fn() },
   accountGroup: { findMany: vi.fn() },
   account: { findMany: vi.fn() },
@@ -25,6 +26,7 @@ vi.mock("../../../prisma.server", () => ({ prisma }));
 
 import {
   loadPeriodBaseDataSnapshot,
+  loadPeriodBaseDataSnapshots,
   loadPeriodBaseDataUncached,
 } from "./period-base-data-loader.server";
 
@@ -162,6 +164,113 @@ describe("period database snapshot boundary", () => {
     ]) {
       for (const read of Object.values(model))
         expect(read).not.toHaveBeenCalled();
+    }
+  });
+
+  it("partitions complete transactions by cash leg, holding leg and completion date", async () => {
+    tx.$queryRaw.mockResolvedValue([
+      { accountId: "usd", bucket: 0, balance: "1.23" },
+      { accountId: "usd", bucket: 1, balance: "4.56" },
+    ]);
+    const leg = (accountId: string, date: string) => ({
+      accountId,
+      date: new Date(date),
+      id: accountId,
+      value: "1",
+      unit: Unit.CURRENCY,
+      currency: "USD",
+      cryptocurrency: null,
+      symbol: null,
+      tradeCurrency: null,
+      account: {
+        id: accountId,
+        name: accountId,
+        type: accountId === "usd" ? AccountType.BALANCE : AccountType.EQUITY,
+        isCashAccount: accountId === "usd",
+      },
+    });
+    const jan = "2026-01-31T23:59:59.999Z";
+    const feb = "2026-02-01T00:00:00Z";
+    const rows = [
+      { id: "cash-first", bookings: [leg("usd", jan), leg("income", feb)] },
+      { id: "cash-last", bookings: [leg("expense", jan), leg("usd", feb)] },
+      { id: "settled", bookings: [leg("usd", jan), leg("income", jan)] },
+    ];
+    tx.transaction.findMany.mockResolvedValue(rows);
+    tx.booking.groupBy.mockResolvedValue([
+      {
+        transactionId: "cash-first",
+        _min: { date: new Date(jan) },
+        _max: { date: new Date(feb) },
+      },
+      {
+        transactionId: "cash-last",
+        _min: { date: new Date(jan) },
+        _max: { date: new Date(feb) },
+      },
+    ]);
+    tx.booking.findMany.mockResolvedValueOnce([]);
+    const [a, b] = await loadPeriodBaseDataSnapshots({
+      accountBookId: "book",
+      periods: ["2026-01", "2026-02"],
+    });
+    expect(tx.transaction.findMany).toHaveBeenCalledTimes(3);
+    expect(tx.$queryRaw).toHaveBeenCalledOnce();
+    expect(tx.booking.groupBy).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        by: ["transactionId"],
+        where: { accountBookId: "book" },
+      }),
+    );
+    expect(tx.booking.findMany.mock.calls[0][0].where).toMatchObject({
+      transactionId: { in: ["cash-first", "cash-last"] },
+      date: { lt: new Date(feb) },
+    });
+    expect(a.data.initialHoldingBalances[0].rawBalance.toString()).toBe("1.23");
+    expect(b.data.initialHoldingBalances).toEqual(
+      a.data.endOfPeriodRawBalances,
+    );
+    expect(a.data.cashFlowTransactions.map((t) => t.id)).toEqual([
+      "cash-first",
+      "settled",
+    ]);
+    expect(b.data.cashFlowTransactions.map((t) => t.id)).toEqual(["cash-last"]);
+    expect(a.data.holdingTransactions.map((t) => t.id)).toEqual(["settled"]);
+    expect(b.data.holdingTransactions.map((t) => t.id)).toEqual(["cash-last"]);
+    expect(a.data.executionResidualTransactions.map((t) => t.id)).toEqual([
+      "settled",
+    ]);
+    expect(b.data.executionResidualTransactions.map((t) => t.id)).toEqual([
+      "cash-first",
+      "cash-last",
+    ]);
+    expect(b.data.executionResidualTransactions[0].bookings).toHaveLength(2);
+    expect(a.data.explicitCounterparts).toEqual([]);
+    expect(b.data.explicitCounterparts[0].transactionId).toBe("explicit");
+  });
+
+  it("uses the complete per-cutoff query when crossing transfers exceed the candidate limit", async () => {
+    tx.$queryRaw.mockResolvedValue([]);
+    tx.booking.groupBy.mockResolvedValue(
+      Array.from({ length: 1001 }, (_, i) => ({
+        transactionId: String(i),
+        _min: { date: new Date("2025-12-31") },
+        _max: { date: new Date("2026-03-01") },
+      })),
+    );
+    await loadPeriodBaseDataSnapshots({
+      accountBookId: "book",
+      periods: ["2026-01", "2026-02"],
+    });
+    expect(tx.booking.groupBy.mock.calls[0][0].take).toBe(1001);
+    for (const [index, end] of ["2026-02-01", "2026-03-01"].entries()) {
+      const { where } = tx.booking.findMany.mock.calls[index][0];
+      expect(where).not.toHaveProperty("transactionId");
+      expect(where).toMatchObject({
+        accountBookId: "book",
+        date: { lt: new Date(end) },
+        transaction: { bookings: { some: { date: { gte: new Date(end) } } } },
+      });
     }
   });
 
