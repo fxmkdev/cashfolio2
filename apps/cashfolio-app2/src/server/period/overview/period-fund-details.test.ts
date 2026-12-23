@@ -13,12 +13,16 @@ import {
   isEquityBookingQuery,
   getPeriodOverview,
 } from "./period-overview.test-support";
+import { fundRevision } from "../flow-of-funds/contributions";
 const { getFundTransactions } = await import("../../period");
 const data: FundDetailQuery = {
   accountBookId: "book",
   period: "2026-02",
   accountId: "rent",
-  revision: "revision",
+  revision: fundRevision("revision", {
+    from: "2026-02-01T00:00:00.000Z",
+    to: "2026-02-28T00:00:00.000Z",
+  }),
   kind: "source",
   scope: "all",
   page: 0,
@@ -71,6 +75,11 @@ describe("Flow of Funds details", () => {
     await expect(
       getFundTransactions({ data: { ...data, page: -1 } }),
     ).rejects.toThrow("Invalid flow");
+  });
+  it("rejects different reporting dates even with the same book revision", async () => {
+    await expect(
+      getFundTransactions({ data: { ...data, period: "2026-01" } }),
+    ).rejects.toThrow("report has changed");
   });
   it("does not read before authorization", async () => {
     ensureAuthorizedForAccountBookId.mockRejectedValueOnce(new Error("denied"));

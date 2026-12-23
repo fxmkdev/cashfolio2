@@ -58,10 +58,10 @@ environment namespaces and preserves global valuation caches.
   affected leg onward. Browser validation, shared work, base data, write checks
   and final batch verification still use the full book revision.
 - Base-data v13 includes equity subtypes on cash transaction legs. Report
-  snapshots append `:report` to the entry and in-flight keys and include opening
-  balances and clearing at the same book revision. History metrics v16
-  invalidates prior cash-flow calculations after excluding manual adjustments
-  and transfer portions of mixed transactions.
+  snapshots append `:report` to the Redis key and use a separate flag in the
+  in-flight key. They include opening balances and clearing at the same book
+  revision. History metrics v16 invalidates prior cash-flow calculations after
+  excluding manual adjustments and transfer portions of mixed transactions.
 - Base-data v13 and History metrics v16 store monetary values as tagged exact
   decimal strings through `src/server/money-cache-codec.ts`
   (`{ __cashfolioDecimal: "..." }`). Dates retain their existing

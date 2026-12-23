@@ -275,8 +275,9 @@ computations use Decimal and the existing request-local exchange-rate map.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining
-  quantities. A withdrawal of 102 with a fee of 2 and a later deposit of 100
-  contributes just the fee when the withdrawal posts.
+  quantities. A fee in the paying currency does not require a quote for the
+  receiving currency. A withdrawal of 102 with a fee of 2 and a later deposit of
+  100 contributes just the fee when the withdrawal posts.
 - Cash Sources & Uses allocates each external settlement across its signed
   converted counterparts. A salary of 1,000 with 200 withheld contributes 1,000
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
@@ -294,9 +295,11 @@ computations use Decimal and the existing request-local exchange-rate map.
   balancing entry is added.
 
 `getFundTransactions` checks book access, uses the same contribution pipeline,
-and checks the snapshot and current book revision before returning a page of 50
-transactions. IDs are unique within a page and ordered by descending posting
-date then transaction ID. The overview response carries no transaction list.
+and checks both the current book revision and the resolved reporting dates
+before returning a page of 50 transactions. This prevents a rolling period from
+changing the results of a drill-down after midnight. IDs are unique within a
+page and ordered by descending posting date then transaction ID. The overview
+response carries no transaction list.
 
 ## Reporting data-loading boundary
 
@@ -339,12 +342,13 @@ PostgreSQL statistics predate a newly imported or seeded book, which can
 otherwise exhaust the snapshot timeout during cold yearly History loading.
 Opening-balance accounts remain excluded from period equity bookings.
 
-The snapshot loader returns its revision as internal metadata; public responses
-and cached payloads are unchanged. A base-cache miss is persisted only when the
-snapshot revision matches the lookup revision. Derived History metrics also
-recheck the revision after calculation and skip persistence if it changed or
-cannot be read. An overlapping mutation can therefore return a coherent older
-snapshot without contaminating a newer cache generation.
+The Report payload includes a detail revision derived from the snapshot revision
+and reporting dates. History uses the snapshot revision internally. A base-cache
+miss is persisted only when the snapshot revision matches the lookup revision.
+Derived History metrics also recheck the revision after calculation and skip
+persistence if it changed or cannot be read. An overlapping mutation can
+therefore return a coherent older snapshot without contaminating a newer cache
+generation.
 
 Gain/loss reconciliation loads the same `PeriodBaseData` snapshot once and uses
 it for both contribution totals and real/virtual account explanation rows. Book

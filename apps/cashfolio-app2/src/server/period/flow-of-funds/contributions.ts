@@ -5,6 +5,14 @@ import {
   type FundDetailQuery,
   type FundScope,
 } from "../../../shared/reporting/flow-of-funds";
+// A rolling period may resolve to new dates even when no books were edited.
+export function fundRevision(
+  revision: string,
+  range: { from: string; to: string },
+) {
+  return JSON.stringify([revision, range.from, range.to]);
+}
+
 export type Contribution = {
   scope: FundScope;
   kind: FundDetailQuery["kind"];
