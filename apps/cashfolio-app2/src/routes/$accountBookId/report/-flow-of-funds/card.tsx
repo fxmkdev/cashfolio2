@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Card,
-  Grid,
   Group,
   SegmentedControl,
   Stack,
@@ -13,6 +12,7 @@ import type {
   FlowOfFunds,
   LoadFundTransactions,
   FundNode,
+  FundDirection,
   FundDetailQuery,
 } from "@/shared/reporting/flow-of-funds";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
@@ -60,9 +60,14 @@ export function FlowOfFundsCard({
     kind: FundDetailQuery["kind"];
     accountId: string;
     title: string;
+    direction?: FundDirection;
   } | null>(null);
   const data = funds[scope];
-  const open = (node: FundNode, valuation: boolean) => {
+  const open = (
+    node: FundNode,
+    valuation: boolean,
+    direction?: FundDirection,
+  ) => {
     const target = node.target;
     if (!target) return;
     if (
@@ -80,7 +85,10 @@ export function FlowOfFundsCard({
     setDetails({
       kind: target.kind === "ledger" ? "valuation" : target.kind,
       accountId: target.accountId,
-      title: node.label,
+      direction,
+      title: direction
+        ? node.label + (direction === "inflows" ? " · Inflows" : " · Outflows")
+        : node.label,
     });
   };
   return (
@@ -109,17 +117,11 @@ export function FlowOfFundsCard({
           </Text>
         ) : (
           <>
-            <Grid gap="xl">
-              <Grid.Col span={{ base: 12, md: 4 }}>
-                <Reconciliation data={data} format={format} />
-              </Grid.Col>
-              <Grid.Col span={{ base: 12, md: 8 }} style={{ minWidth: 0 }}>
-                <Breakdown
-                  {...flowState}
-                  {...{ data, grouping, colors, format, violet, open }}
-                />
-              </Grid.Col>
-            </Grid>
+            <Reconciliation data={data} format={format} />
+            <Breakdown
+              {...flowState}
+              {...{ data, grouping, colors, format, violet, open }}
+            />
             <ReconciliationNotes {...{ scope, data, format }} />
           </>
         )}
@@ -136,6 +138,7 @@ export function FlowOfFundsCard({
             scope,
             accountId: details.accountId,
             kind: details.kind,
+            direction: details.direction,
           }}
           format={format}
           onOpen={onTransaction}

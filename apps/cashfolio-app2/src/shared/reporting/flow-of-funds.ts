@@ -1,5 +1,6 @@
 import type { ReportingGrouping } from "./reporting-grouping";
 
+export type FundDirection = "inflows" | "outflows";
 export type FundScope = "all" | "cash";
 export type FundAmounts = {
   opening: number;
@@ -18,6 +19,8 @@ export type FundNode = FundAmounts & {
     kind: "ledger" | "source" | "clearing" | "valuation";
     accountId: string;
   };
+  // Only fractional-cent leaves need extra precision to draw a proportional split.
+  weights?: Record<FundDirection, string>;
   children: FundNode[];
 };
 export type FundSummary = FundAmounts & {
@@ -38,6 +41,7 @@ export type FundDetailQuery = {
   scope: FundScope;
   kind: "source" | "clearing" | "valuation";
   accountId: string;
+  direction?: FundDirection;
   page: number;
 };
 export type FundDetailPage = {

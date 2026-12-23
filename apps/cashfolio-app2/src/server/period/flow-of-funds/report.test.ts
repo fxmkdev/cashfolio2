@@ -368,6 +368,10 @@ describe("Flow of Funds", () => {
       ),
     );
     expect(all.movement).toBe(stats.savings);
+    expect(all.sources.find((n) => n.label === "Salary")?.weights).toEqual({
+      inflows: "0.005",
+      outflows: "0",
+    });
     expect(all).toMatchObject({
       movement: 0,
       inflows: 0.01,

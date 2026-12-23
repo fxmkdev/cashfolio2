@@ -1,18 +1,10 @@
-import type { FundNode, FundSummary } from "@/shared/reporting/flow-of-funds";
-import { moneyRound2, moneySum } from "@/shared/money";
+import type {
+  FundDirection,
+  FundNode,
+  FundSummary,
+} from "@/shared/reporting/flow-of-funds";
+import { moneyRound2, moneySum, toMoney, type Money } from "@/shared/money";
 
-export type Direction = "inflows" | "outflows";
-export type Ribbon = {
-  id: string;
-  from: string;
-  to: string;
-  size: number;
-  label: string;
-  direction: Direction;
-  valuation: boolean;
-  node?: FundNode;
-  path: string[];
-};
 export function drill(nodes: FundNode[], path: string[]) {
   const ancestors: FundNode[] = [];
   for (const id of path) {
@@ -23,80 +15,210 @@ export function drill(nodes: FundNode[], path: string[]) {
   }
   return { nodes, ancestors };
 }
-function valuationSize(node: FundNode, side: Direction): number {
-  if (node.children.length)
-    return moneySum(
-      node.children.map((n) => valuationSize(n, side)),
-    ).toNumber();
-  return Math.max(0, side === "inflows" ? node.valuation : -node.valuation);
+
+export type FlowItem = {
+  id: string;
+  label: string;
+  direction: FundDirection;
+  path: string[];
+  amount: number;
+  valuation: boolean;
+  node?: FundNode;
+  expanded: boolean;
+  selected: boolean;
+};
+export type Ribbon = { from: string; to: string; size: number; item: FlowItem };
+export type FlowPaths = Record<FundDirection, string[]> & { focus?: string[] };
+export const directions = ["inflows", "outflows"] as const;
+export const sideName = (side: FundDirection) =>
+  side === "inflows" ? "Sources" : "Uses";
+
+type Branch = {
+  item: FlowItem;
+  weight: Money;
+  children: Branch[];
+};
+
+// Split gains and losses at the leaves, before offsetting siblings can cancel.
+function branches(
+  nodes: FundNode[],
+  direction: FundDirection,
+  showValuation: boolean,
+  parent: string[] = [],
+): Branch[] {
+  return nodes.flatMap((node) => {
+    const path = [...parent, node.id];
+    const valuation = path[0] === "valuation";
+    if (valuation && !showValuation) return [];
+    const children = branches(node.children, direction, showValuation, path);
+    const positive = direction === "inflows";
+    const leaf = valuation
+      ? Math.max(0, positive ? node.valuation : -node.valuation)
+      : node[direction];
+    const weight = node.children.length
+      ? moneySum(children.map((c) => c.weight))
+      : toMoney(node.weights?.[direction] ?? leaf);
+    if (!weight.gt(0)) return [];
+    return [
+      {
+        children,
+        weight,
+        item: {
+          id: JSON.stringify([direction, ...path]),
+          node,
+          path,
+          direction,
+          valuation,
+          label:
+            node.id === "valuation"
+              ? positive
+                ? "Gains"
+                : "Losses"
+              : node.label,
+          amount: valuation ? moneyRound2(weight).toNumber() : node[direction],
+          expanded: false,
+          selected: false,
+        },
+      },
+    ];
+  });
 }
+
+function groupPath(roots: Branch[], path: string[]) {
+  const groups: Branch[] = [];
+  for (const id of path) {
+    const found = roots.find((b) => b.item.node?.id === id);
+    if (!found?.children.length) break;
+    groups.push(found);
+    roots = found.children;
+  }
+  return groups;
+}
+
+// Only the original scope links enter this calculation. Descendant links
+// describe the same funds and must never contribute a second time.
+function balance(roots: Branch[]) {
+  const net = moneySum(
+    roots.map(({ item }) =>
+      item.direction === "inflows" ? item.amount : -item.amount,
+    ),
+  );
+  if (!net.isZero()) {
+    const amount = net.abs().toNumber();
+    roots.push({
+      children: [],
+      weight: net.abs(),
+      item: {
+        id: "balance",
+        path: [],
+        label: net.gt(0) ? "Increase" : "Decrease",
+        direction: net.gt(0) ? "outflows" : "inflows",
+        amount,
+        valuation: false,
+        expanded: false,
+        selected: false,
+      },
+    });
+  }
+  return net.toNumber();
+}
+
+function graph() {
+  const links: Ribbon[] = [];
+  const items = new Map<string, FlowItem>();
+  const widths = new Map<string, number>();
+  let density = 0;
+  let rounded = false;
+  function stage(
+    parent: Branch | undefined,
+    children: Branch[],
+    expanded?: Branch,
+  ) {
+    const hub = parent?.item.id ?? "funds";
+    const parentSize = parent ? (widths.get(hub) ?? parent.item.amount) : 0;
+    const sum = moneySum(children.map((c) => c.item.amount));
+    if (parent && !sum.eq(parent.item.amount)) rounded = true;
+    const scale = parent
+      ? toMoney(parentSize || parent.weight).div(parent.weight)
+      : null;
+    density = Math.max(density, children.length);
+    for (const child of children) {
+      const item = {
+        ...child.item,
+        expanded: expanded === child,
+        selected: expanded === child || (!!parent && !expanded),
+      };
+      const size = scale ? child.weight.times(scale).toNumber() : item.amount;
+      if (size <= 0) continue;
+      items.set(item.id, item);
+      widths.set(item.id, size);
+      const [from, to] =
+        item.direction === "inflows" ? [item.id, hub] : [hub, item.id];
+      links.push({ from, to, size, item });
+    }
+  }
+  function result(ancestors: FlowItem[], displayedChange: number) {
+    return { links, items, density, rounded, ancestors, displayedChange };
+  }
+  return { items, stage, result };
+}
+
+export function columnLimit(width: number) {
+  if (width >= 1000) return 5;
+  if (width >= 780) return 4;
+  if (width >= 550) return 3;
+  return 2;
+}
+
 export function buildRibbons(
   summary: FundSummary,
   showValuation: boolean,
-  paths: Record<Direction, string[]>,
+  paths: FlowPaths,
+  width = Infinity,
 ) {
-  const links: Ribbon[] = [];
-  function add(
-    direction: Direction,
-    size: number,
-    label: string,
-    path: string[],
-    valuation: boolean,
-    node?: FundNode,
-  ) {
-    if (size <= 0) return;
-    const id = JSON.stringify([direction, ...path]);
-    links.push({
-      id,
-      from: direction === "inflows" ? id : "funds",
-      to: direction === "inflows" ? "funds" : id,
-      size,
-      label,
-      path,
-      valuation,
-      direction,
-      node,
-    });
-  }
-  for (const side of ["inflows", "outflows"] as const) {
-    // Expand the selected branch in place. Other branches keep their weights.
-    function visit(nodes: FundNode[], path: string[]) {
-      for (const node of nodes) {
-        const next = [...path, node.id];
-        const valuation = next[0] === "valuation";
-        if (valuation && !showValuation) continue;
-        if (
-          node.children.length &&
-          next.every((id, i) => paths[side][i] === id)
-        ) {
-          visit(node.children, next);
-          continue;
-        }
-        const size = valuation ? valuationSize(node, side) : node[side];
-        const label =
-          node.id === "valuation"
-            ? side === "inflows"
-              ? "Gains"
-              : "Losses"
-            : node.label;
-        add(side, size, label, next, valuation, node);
-      }
-    }
-    visit(summary.sources, []);
-  }
-  const net = moneyRound2(
-    moneySum(
-      links.map((link) =>
-        link.direction === "inflows" ? link.size : -link.size,
-      ),
+  const roots = directions.flatMap((side) =>
+    branches(summary.sources, side, showValuation).filter(
+      (b) => b.item.amount > 0,
     ),
   );
-  add(
-    net.gt(0) ? "outflows" : "inflows",
-    net.abs().toNumber(),
-    net.gt(0) ? "Increase" : "Decrease",
-    [],
-    false,
+  const displayedChange = balance(roots);
+  const limit = columnLimit(width);
+  const graphData = graph();
+  const [focusSide, ...focusPath] = paths.focus ?? [];
+  const focus = groupPath(
+    roots.filter((b) => b.item.direction === focusSide),
+    focusPath,
   );
-  return { links, displayedChange: net.toNumber() };
+  const current = focus.at(-1);
+  if (current) {
+    const parent = limit >= 3 ? focus.at(-2) : undefined;
+    const start = parent ?? current;
+    graphData.items.set(start.item.id, {
+      ...start.item,
+      expanded: true,
+      selected: true,
+    });
+    if (parent) graphData.stage(parent, parent.children, current);
+    graphData.stage(current, current.children);
+    return graphData.result(
+      focus.map((b) => b.item),
+      displayedChange,
+    );
+  }
+  const sides = directions.map((side) => {
+    const groups = roots.filter((b) => b.item.direction === side);
+    return { groups, expanded: groupPath(groups, paths[side]).at(0) };
+  });
+  // Keep stored paths on resize. Suppress extra stages until they fit again.
+  let available = limit - 3;
+  for (const side of sides) {
+    if (available <= 0) side.expanded = undefined;
+    if (side.expanded) available--;
+    graphData.stage(undefined, side.groups, side.expanded);
+  }
+  for (const { expanded } of sides) {
+    if (expanded) graphData.stage(expanded, expanded.children);
+  }
+  return graphData.result([], displayedChange);
 }
+export type FlowGraph = ReturnType<typeof buildRibbons>;

@@ -9,11 +9,16 @@ import {
 } from "@mantine/core";
 import { IconArrowUp } from "@tabler/icons-react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import type { FundSummary, FundNode } from "@/shared/reporting/flow-of-funds";
+import type {
+  FundSummary,
+  FundNode,
+  FundDirection,
+} from "@/shared/reporting/flow-of-funds";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import type { useFlowState } from "./use-flow-state";
-import { buildRibbons, drill } from "./chart-model";
-import { SourcesChart, AllocationChart } from "./charts";
+import { drill } from "./chart-model";
+import { AllocationChart } from "./charts";
+import { SourcesView } from "./sources-view";
 import { FundTable } from "./tables";
 
 type Props = ReturnType<typeof useFlowState> & {
@@ -22,7 +27,7 @@ type Props = ReturnType<typeof useFlowState> & {
   colors: DashboardChartThemeColors;
   format: Intl.NumberFormat;
   violet: string;
-  open: (node: FundNode, valuation: boolean) => void;
+  open: (node: FundNode, valuation: boolean, direction?: FundDirection) => void;
 };
 
 export function Breakdown({
@@ -45,14 +50,9 @@ export function Breakdown({
   const setPath = (side: string, value: string[]) =>
     update({ paths: { ...paths, [scope + ":" + side]: value } });
   const allocationDrill = drill(nodes, path(grouping));
-  const ribbons = buildRibbons(data, valuations, {
-    inflows: path("inflows"),
-    outflows: path("outflows"),
-  });
   const breadcrumbs = (side: string, label: string) => {
     const { ancestors } = drill(nodes, path(side));
-    if (!ancestors.length || (!valuations && ancestors[0]?.id === "valuation"))
-      return null;
+    if (!ancestors.length) return null;
     const ids = ancestors.map((n) => n.id);
     return (
       <Group gap="xs">
@@ -116,7 +116,7 @@ export function Breakdown({
             onOpen: open,
           }}
         />
-      ) : (
+      ) : allocation ? (
         <>
           <Switch
             checked={valuations}
@@ -125,48 +125,43 @@ export function Breakdown({
             color="violet"
             size="sm"
           />
-          {allocation ? (
-            <>
-              {breadcrumbs(grouping, "All Accounts")}
-              <AllocationChart
-                {...{ colors, format, violet, valuations }}
-                nodes={allocationDrill.nodes}
-                onOpen={(n, v) =>
-                  n.children.length
-                    ? setPath(grouping, [
-                        ...allocationDrill.ancestors.map((a) => a.id),
-                        n.id,
-                      ])
-                    : open(n, v)
-                }
-              />
-            </>
-          ) : (
-            <>
-              {breadcrumbs("inflows", "Sources")}
-              {breadcrumbs("outflows", "Uses")}
-              <SourcesChart
-                {...{ colors, format, violet }}
-                scope={scopeName}
-                links={ribbons.links}
-                onOpen={(l) => {
-                  if (l.node?.children.length) setPath(l.direction, l.path);
-                  else if (l.node) open(l.node, l.valuation);
-                }}
-              />
-              {ribbons.displayedChange !==
-                (valuations ? data.change : data.movement) && (
-                <Text size="xs" c="dimmed">
-                  The chart uses displayed contributions. Their sum differs from
-                  the reported total.
-                </Text>
-              )}
-            </>
-          )}
+          {breadcrumbs(grouping, "All Accounts")}
+          <AllocationChart
+            {...{ colors, format, violet, valuations }}
+            nodes={allocationDrill.nodes}
+            onOpen={(n, v) =>
+              n.children.length
+                ? setPath(grouping, [
+                    ...allocationDrill.ancestors.map((a) => a.id),
+                    n.id,
+                  ])
+                : open(n, v)
+            }
+          />
           <Text size="xs" c="dimmed">
             Double-click a group to drill down or an account to open details.
           </Text>
         </>
+      ) : (
+        <SourcesView
+          {...{ scopeName, colors, format, violet, open, data, valuations }}
+          paths={{
+            inflows: path("inflows"),
+            outflows: path("outflows"),
+            focus: path("focus"),
+          }}
+          onPaths={(next) =>
+            update({
+              paths: {
+                ...paths,
+                [scope + ":inflows"]: next.inflows,
+                [scope + ":outflows"]: next.outflows,
+                [scope + ":focus"]: next.focus ?? [],
+              },
+            })
+          }
+          onValuations={(value) => update({ valuations: value })}
+        />
       )}
     </Stack>
   );

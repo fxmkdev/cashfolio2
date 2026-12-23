@@ -294,12 +294,26 @@ computations use Decimal and the existing request-local exchange-rate map.
   between the reported closing balance and opening balance plus Total Change. No
   balancing entry is added.
 
-`getFundTransactions` checks book access, uses the same contribution pipeline,
-and checks both the current book revision and the resolved reporting dates
-before returning a page of 50 transactions. This prevents a rolling period from
-changing the results of a drill-down after midnight. IDs are unique within a
-page and ordered by descending posting date then transaction ID. The overview
-response carries no transaction list.
+The Sankey calculates Increase or Decrease once from the displayed root
+contributions. Gains and losses use separate directions. Links between a group
+and its children subdivide the original amount and never enter the scope total.
+For source and valuation leaves with fractional cents, the hierarchy supplies
+unrounded decimal strings as weights. The chart scales child widths to their
+parent and keeps the reported amounts in tooltips. It flags differences caused
+by independent rounding.
+
+`getFundTransactions` accepts an optional direction for source details. Filter
+by the sign of each contribution before grouping by transaction, sorting and
+paging. A payment and refund in the same transaction can appear on opposite
+sides with different attributed amounts. The table omits this filter. Valuation
+and clearing requests keep their existing meaning and reject a direction.
+
+The endpoint checks book access, uses the same contribution pipeline, and checks
+both the current book revision and the resolved reporting dates before returning
+a page of 50 transactions. This prevents a rolling period from changing the
+results of a drill-down after midnight. IDs are unique within a page and ordered
+by descending posting date then transaction ID. The overview response carries no
+transaction list.
 
 ## Reporting data-loading boundary
 

@@ -1,0 +1,183 @@
+import type { AgStandaloneChartOptions } from "ag-charts-community";
+import { AgCharts } from "ag-charts-react";
+import { Text } from "@mantine/core";
+import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
+import type { ChartProps } from "./charts";
+import { type Ribbon, type FlowItem, type FlowGraph } from "./chart-model";
+import classes from "../-page-view.module.css";
+
+type Props = ChartProps & {
+  graph: FlowGraph;
+  scope: string;
+  width: number;
+  onOpen: (item: FlowItem) => void;
+};
+
+function nodeName(item: FlowItem) {
+  if (!item.node?.children.length) return item.label;
+  return (item.expanded ? "▾ " : "▸ ") + item.label;
+}
+
+// The native tooltip and style callbacks use the formatted label on implicit
+// nodes. Keep that text unique even when a refund and payment share a name.
+function nodeLabels(
+  items: Map<string, FlowItem>,
+  scope: string,
+  focused: boolean,
+  width: number,
+  format: Intl.NumberFormat,
+) {
+  const names = new Map<string, string>();
+  const labels = new Map<string, FlowItem>();
+  for (const item of items.values()) {
+    const text = nodeName(item);
+    const suffix =
+      (focused || item.expanded) && width >= 550
+        ? " · " + format.format(item.amount)
+        : "";
+    let label = text + suffix;
+    let occurrence = 1;
+    while (labels.has(label) || label === scope) {
+      const side = item.direction === "inflows" ? "In" : "Out";
+      label =
+        text +
+        " (" +
+        side +
+        (occurrence === 1 ? "" : " " + occurrence) +
+        ")" +
+        suffix;
+      occurrence++;
+    }
+    names.set(item.id, label);
+    labels.set(label, item);
+  }
+  return { names, labels };
+}
+
+export function SourcesChart({
+  graph,
+  scope,
+  width,
+  onOpen,
+  colors,
+  format,
+  violet,
+}: Props) {
+  const { links, items, ancestors } = graph;
+  const selected = Array.from(items.values()).some((item) => item.expanded);
+  const color = (item?: FlowItem) =>
+    !item?.node
+      ? colors.incomeFillColor
+      : item.valuation
+        ? violet
+        : item.direction === "inflows"
+          ? colors.positiveMarkerColor
+          : colors.negativeMarkerColor;
+  const { names, labels } = nodeLabels(
+    items,
+    scope,
+    !!ancestors.length,
+    width,
+    format,
+  );
+  const name = (id: string) => items.get(id)?.label ?? scope;
+  const options: AgStandaloneChartOptions<Ribbon> = {
+    data: links,
+    height: Math.max(370, graph.density * 39 + 54),
+    background: { visible: false },
+    theme: { params: buildCommonChartThemeParams(colors) },
+    locale: {
+      getLocaleText: ({ key, variables }) => {
+        if (key !== "ariaAnnounceFlowProportionLink") return;
+        const { from, to } = variables;
+        const link = links.find((l) => l.from === from && l.to === to);
+        if (link)
+          return (
+            name(from) +
+            " to " +
+            name(to) +
+            ", " +
+            format.format(link.item.amount)
+          );
+      },
+    },
+    series: [
+      {
+        type: "sankey",
+        fromKey: "from",
+        toKey: "to",
+        sizeKey: "size",
+        sizeName: "Amount",
+        label: {
+          formatter: ({ value }) => {
+            return names.get(String(value)) ?? scope;
+          },
+          edgePlacement: "inside",
+          fontSize: 13,
+          spacing: 8,
+        },
+        node: {
+          alignment: "center",
+          sort: "data",
+          width: 14,
+          spacing: 24,
+          cornerRadius: 3,
+          itemStyler: ({ label: key }) => {
+            const item = items.get(key ?? "") ?? labels.get(key ?? "");
+            return {
+              fill: color(item),
+              fillOpacity: selected && item && !item.selected ? 0.62 : 1,
+              strokeWidth: item?.expanded ? 1.5 : 0,
+              stroke: colors.chartTextColor,
+            };
+          },
+        },
+        link: {
+          itemStyler: ({ datum, highlightState }) => ({
+            fill: color(datum.item),
+            fillOpacity:
+              highlightState === "highlighted-item"
+                ? 0.55
+                : datum.item.selected
+                  ? 0.42
+                  : selected
+                    ? 0.15
+                    : 0.3,
+          }),
+        },
+        tooltip: {
+          renderer: ({ datum, title, size }) => {
+            const item = datum?.item ?? labels.get(String(title));
+            return {
+              heading: item?.label ?? scope,
+              data: [
+                { label: "Amount", value: format.format(item?.amount ?? size) },
+                ...(item?.node?.children.length
+                  ? [
+                      {
+                        label: "Group",
+                        value: item.expanded ? "Collapse" : "Expand",
+                      },
+                    ]
+                  : []),
+              ],
+            };
+          },
+        },
+        listeners: {
+          seriesNodeClick: ({ datum, itemId }) => {
+            const item = datum?.item ?? items.get(String(itemId));
+            if (item?.node) onOpen(item);
+          },
+        },
+      },
+    ],
+  };
+  return links.length ? (
+    <div className={classes.chartViewport}>
+      <AgCharts options={options} />
+    </div>
+  ) : (
+    <Text c="dimmed">No flows for this period.</Text>
+  );
+}
