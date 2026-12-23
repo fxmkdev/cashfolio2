@@ -11,10 +11,7 @@ import {
   isSharedResourceWork,
 } from "../../resource-context.server";
 import { getHistoryMetricsCacheEntryKey } from "../../../shared/accounts/book-cache-keys";
-import Decimal from "decimal.js";
-import { isReportingGrouping } from "../../../shared/reporting/reporting-grouping";
 import { encodeMoneyCache } from "../../money-cache-codec";
-import { moneyIsFinite, type Money } from "../../../shared/money";
 import { getRedisClient } from "../../../redis.server";
 import {
   PERIOD_CACHE_TTL_SECONDS,
@@ -28,10 +25,7 @@ import {
   type HistoryValuationContext,
 } from "../history/period-history-point-metrics.server";
 import type { HistoryMetricScopeFilter } from "../history/period-history-scopes.server";
-import {
-  isHistoryScopeSelection,
-  type HistoryScopeOption,
-} from "../../../shared/reporting/history-scope";
+import { isHistoryMetricsCacheEntry } from "./period-history-metrics-cache-validation";
 import { rethrowResourceError } from "../../resource-error";
 
 type MetricsInput = {
@@ -82,69 +76,6 @@ function getScopeKey(
   }
 
   return `${metricScopeFilter.metric}:${metricScopeFilter.scope}`;
-}
-
-function isHistoryScopeOption(value: unknown): value is HistoryScopeOption {
-  if (typeof value !== "object" || value == null) {
-    return false;
-  }
-
-  const option = value as Partial<HistoryScopeOption>;
-  return (
-    isHistoryScopeSelection(option.value) &&
-    typeof option.label === "string" &&
-    (option.grouping === undefined || isReportingGrouping(option.grouping)) &&
-    (!option.value?.startsWith("gain-loss-account:") ||
-      (typeof option.accountId === "string" &&
-        option.value === `gain-loss-account:${option.accountId}`)) &&
-    (option.legacyValues === undefined ||
-      (Array.isArray(option.legacyValues) &&
-        option.legacyValues.every((value) => typeof value === "string"))) &&
-    (option.kind === "total" ||
-      option.kind === "group" ||
-      option.kind === "account" ||
-      option.kind === "gainLoss")
-  );
-}
-
-function isHistoryScopeOptionArray(
-  value: unknown,
-): value is HistoryScopeOption[] {
-  return Array.isArray(value) && value.every(isHistoryScopeOption);
-}
-
-function isCachedMoney(value: unknown): value is Money {
-  return Decimal.isDecimal(value) && moneyIsFinite(value as Money);
-}
-
-function isHistoryMetricsCacheEntry(
-  value: unknown,
-): value is PeriodHistoryPointMetrics {
-  if (typeof value !== "object" || value == null) {
-    return false;
-  }
-
-  const record = value as Partial<PeriodHistoryPointMetrics>;
-  return (
-    isCachedMoney(record.totalReturn) &&
-    isCachedMoney(record.savings) &&
-    isCachedMoney(record.cashFlow) &&
-    isCachedMoney(record.income) &&
-    isCachedMoney(record.expenses) &&
-    isCachedMoney(record.gainsLosses) &&
-    isCachedMoney(record.assets) &&
-    isCachedMoney(record.liabilities) &&
-    isCachedMoney(record.netWorth) &&
-    typeof record.scopeOptions === "object" &&
-    record.scopeOptions != null &&
-    isHistoryScopeOptionArray(record.scopeOptions.cashFlow) &&
-    isHistoryScopeOptionArray(record.scopeOptions.income) &&
-    isHistoryScopeOptionArray(record.scopeOptions.expenses) &&
-    isHistoryScopeOptionArray(record.scopeOptions.gainsLosses) &&
-    isHistoryScopeOptionArray(record.scopeOptions.netWorth) &&
-    (record.scopedMetricValue === undefined ||
-      isCachedMoney(record.scopedMetricValue))
-  );
 }
 
 export async function getOrLoadPeriodHistoryPointMetrics(
@@ -315,7 +246,13 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
       baseData?: PeriodBaseData,
     ): Promise<PeriodHistoryPointMetrics> {
       const index = indexByPeriod.get(input.period);
-      if (index === undefined || input.accountBookId !== args.accountBookId)
+      if (
+        index === undefined ||
+        input.accountBookId !== args.accountBookId ||
+        (baseData &&
+          (baseData.accountBookId !== args.accountBookId ||
+            baseData.periodValue !== input.period))
+      )
         throw new Error("History point is outside its cache batch.");
       const result =
         cached[index] ??

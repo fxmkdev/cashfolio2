@@ -10,7 +10,9 @@ import {
 import {
   checkResourceBudget,
   createUserScopedSharedWork,
+  failResourceRequest,
 } from "../../resource-context.server";
+import { ResourceLimitError } from "../../resource-error";
 import {
   PERIOD_BASE_CACHE_ENTRY_PREFIX,
   getPeriodBaseCacheEntryKey,
@@ -177,13 +179,20 @@ export async function getOrLoadHistoryBaseData(args: {
     });
     return snapshots.map((snapshot) => snapshot.data);
   }
-  return loadCachedPeriods({
-    ...args,
-    periodKeys,
-    redis,
-    cacheEnv: getPeriodCacheEnvOrThrowWhenRedisAvailable(),
-    expectedRevision: args.generation,
-  });
+  try {
+    return await loadCachedPeriods({
+      ...args,
+      periodKeys,
+      redis,
+      cacheEnv: getPeriodCacheEnvOrThrowWhenRedisAvailable(),
+      expectedRevision: args.generation,
+    });
+  } catch (error) {
+    // Shared reads have a detached budget. Mark each subscribing request
+    // before RPC serializes the error so its HTTP status and headers survive.
+    if (error instanceof ResourceLimitError) failResourceRequest(error);
+    throw error;
+  }
 }
 
 async function loadCachedPeriods(

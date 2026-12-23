@@ -249,6 +249,31 @@ describe("period database snapshot boundary", () => {
     expect(b.data.explicitCounterparts[0].transactionId).toBe("explicit");
   });
 
+  it("uses the complete per-cutoff query when crossing transfers exceed the candidate limit", async () => {
+    tx.$queryRaw.mockResolvedValue([]);
+    tx.booking.groupBy.mockResolvedValue(
+      Array.from({ length: 1001 }, (_, i) => ({
+        transactionId: String(i),
+        _min: { date: new Date("2025-12-31") },
+        _max: { date: new Date("2026-03-01") },
+      })),
+    );
+    await loadPeriodBaseDataSnapshots({
+      accountBookId: "book",
+      periods: ["2026-01", "2026-02"],
+    });
+    expect(tx.booking.groupBy.mock.calls[0][0].take).toBe(1001);
+    for (const [index, end] of ["2026-02-01", "2026-03-01"].entries()) {
+      const { where } = tx.booking.findMany.mock.calls[index][0];
+      expect(where).not.toHaveProperty("transactionId");
+      expect(where).toMatchObject({
+        accountBookId: "book",
+        date: { lt: new Date(end) },
+        transaction: { bookings: { some: { date: { gte: new Date(end) } } } },
+      });
+    }
+  });
+
   it("keeps the uncached facade's payload free of snapshot metadata", async () => {
     const data = await loadPeriodBaseDataUncached({
       accountBookId: "book",

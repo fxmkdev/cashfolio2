@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { withUserResourceRequest } from "../../test-support/resource-request";
 import {
   cleanupBaseDataCache,
   getRedisClient,
@@ -71,6 +72,29 @@ describe("History base data", () => {
       expect(redisClient.setEx).not.toHaveBeenCalled();
     },
   );
+
+  it("preserves a shared snapshot conflict when RPC catches the rejection", async () => {
+    const request = () =>
+      withUserResourceRequest("user", async () => {
+        // Start serializes handler failures before the request middleware runs.
+        await periodBaseCache
+          .getOrLoadHistoryBaseData({
+            ...args,
+            generation: "old",
+          })
+          .catch(() => {});
+      });
+    const responses = await Promise.all([request(), request()]);
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    for (const response of responses) {
+      expect(response.status).toBe(409);
+      expect(response.headers.get("X-Cashfolio-Resource-Limit")).toBe(
+        "history_revision_changed",
+      );
+      expect(response.headers.get("Retry-After")).toBe("0");
+    }
+    expect(redisClient.setEx).not.toHaveBeenCalled();
+  });
 
   it("bounds the snapshot and checks adjacency without Redis", async () => {
     getRedisClient.mockResolvedValue(null);

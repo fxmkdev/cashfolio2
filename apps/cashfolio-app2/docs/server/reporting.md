@@ -329,9 +329,11 @@ reusable by period overview.
 
 History releases the transaction before valuation. Its endpoint checks the book
 revision before returning a response, and the client loader rejects batches with
-a different revision before merging them. Concurrent edits stop loading with an
-explicit retry action rather than publishing a mixed-revision History chart.
-Retry starts the complete load again; it does not reuse incomplete batches.
+a different revision before merging them. If a shared snapshot detects a
+revision conflict, each subscribing request returns HTTP 409 with the
+`history_revision_changed` code. Concurrent edits stop loading with an explicit
+retry action rather than publishing a mixed-revision History chart. Retry starts
+the complete load again; it does not reuse incomplete batches.
 
 ## Balance-based Asset and Liability Reporting
 

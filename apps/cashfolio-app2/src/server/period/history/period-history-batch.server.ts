@@ -45,13 +45,15 @@ export function getHistoryMetricScopeFilter(
   return undefined;
 }
 
-export async function loadHistoryBatchPoints(args: {
+type HistoryBatchInput = {
   data: HistoryInput;
   context: PeriodHistoryPointContext;
   periodValues: string[];
   nextBefore?: string;
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
-}) {
+};
+
+export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
   const { data, context, periodValues, activeMetricScopeFilter } = args;
   let openingCacheable = true;
   const metrics = await readPeriodHistoryMetricsBatch({
@@ -77,6 +79,22 @@ export async function loadHistoryBatchPoints(args: {
         }),
       );
 
+  const loadedPoints = await loadPoints(args, metrics);
+  return {
+    loadedPoints,
+    openingBalancePoint,
+    stats: metrics.stats,
+    validUntil: openingCacheable ? metrics.validUntil : 0,
+  };
+}
+export type LoadedHistoryBatch = Awaited<
+  ReturnType<typeof loadHistoryBatchPoints>
+>;
+
+async function loadPoints(
+  { data, context, periodValues, activeMetricScopeFilter }: HistoryBatchInput,
+  metrics: Awaited<ReturnType<typeof readPeriodHistoryMetricsBatch>>,
+) {
   const valuationContext: HistoryValuationContext = {
     exchangeRateByKey: new Map(),
   };
@@ -117,13 +135,5 @@ export async function loadHistoryBatchPoints(args: {
     );
   }
 
-  return {
-    loadedPoints,
-    openingBalancePoint,
-    stats: metrics.stats,
-    validUntil: openingCacheable ? metrics.validUntil : 0,
-  };
+  return loadedPoints;
 }
-export type LoadedHistoryBatch = Awaited<
-  ReturnType<typeof loadHistoryBatchPoints>
->;
