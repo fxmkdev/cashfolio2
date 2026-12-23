@@ -5,8 +5,11 @@ transaction, recover from an error and understand a report in their language.
 Changing language should leave their financial data and regional format intact.
 
 **German is the first additional language.** The pilot will use one German
-translation for people in Germany, Austria and Switzerland (DACH). English
-remains available throughout the rollout.
+translation for people in Germany, Austria and Switzerland (DACH).
+
+**Existing users keep English at launch.** They can opt into German in User
+Settings. New users start with their browser's preferred supported language.
+Both groups can override the language without changing Regional Format.
 
 This document is the base for a stack of implementation PRs. The
 [open questions](#open-questions) identify choices to confirm before the
@@ -30,12 +33,13 @@ set to English (Switzerland). The navigation and column headings appear in
 German. Amounts and date inputs still follow `en-CH`. A transaction description
 entered as “Rent” stays “Rent” for everyone.
 
-| Situation                                                                       | Display language                         | Regional format |
-| ------------------------------------------------------------------------------- | ---------------------------------------- | --------------- |
-| No saved choices, browser prefers `fr-CH, de;q=0.8`, English and German enabled | German                                   | `fr-CH`         |
-| Same browser, user explicitly chooses English                                   | English                                  | `fr-CH`         |
-| User chooses German and changes only the format to `en-CH`                      | German                                   | `en-CH`         |
-| German temporarily disabled                                                     | English, with the German choice retained | `en-CH`         |
+| Situation                                                               | Display language                         | Regional format |
+| ----------------------------------------------------------------------- | ---------------------------------------- | --------------- |
+| Existing user at launch, German browser, saved Swiss format             | English                                  | `de-CH`         |
+| New user, browser prefers `fr-CH, de;q=0.8`, English and German enabled | German                                   | `fr-CH`         |
+| Same new user explicitly chooses English                                | English                                  | `fr-CH`         |
+| User chooses German and changes only the format to `en-CH`              | German                                   | `en-CH`         |
+| German temporarily disabled                                             | English, with the German choice retained | `en-CH`         |
 
 ### Resolve the two preferences independently
 
@@ -48,7 +52,8 @@ their first book.
 For automatic selection, match browser preferences in priority order against
 enabled UI languages. Ignore entries with zero quality. Fall back to English.
 Treat a saved but unavailable language as English until it returns. Deriving
-language from the resolved regional format would miss German in the first row.
+language from the resolved regional format would miss the German preference in
+the French (Switzerland) example.
 
 Resolve the language once per request, including anonymous pages. Pass it to the
 [root document](../src/routes/__root.tsx), page titles and the browser's first
@@ -106,9 +111,15 @@ English only. Use the same list for automatic detection and manual choices.
 - Extend [user profile handling](../src/server/user-profile.ts) and the route
   loaders. Keep the preference local to Cashfolio. Preserve it when older
   clients omit the field. Validate before writing profile changes.
-- If existing users should keep English, initialize their preference to English
-  during migration. Reserve an unset preference for automatic detection. Avoid
-  tying language to the book or changing the format field.
+- Initialize existing users to English during migration. Keep assigning English
+  to [new users](../src/auth/subject-revocation.server.ts) until launch. At
+  launch, leave the preference unset for new users so they follow the browser.
+  Apply this default only on creation. Returning users keep their saved choice,
+  including an explicit switch to “Use Browser Language”.
+- **Verify** with the same German browser across three signups. Users created
+  before migration or between migration and launch should see English after
+  launch. A user created after launch should see German. Test opting in and
+  signing back in without changing the regional format.
 - **Verify** that `de-DE`, `de-AT` and `de-CH` all select the same `de` catalog
   when German is enabled. With no saved regional format, each should retain its
   own date and number conventions.
@@ -190,12 +201,12 @@ transactions, warnings and report terminology in context.
 
 ## Rollout and rollback
 
-| Stage      | Who can use the language                  | Evidence to advance                                                                                               |
-| ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Foundation | Storybook and automated tests             | Packages 1–2 pass with production restricted to English.                                                          |
-| Pilot      | Reviewers on a PR preview                 | Packages 3–4 work end to end. Reviewers can find the language selector and recover from errors.                   |
-| Staging    | Testers using representative books        | Packages 5–7 pass. Review the glossary, layouts, accessibility and sign-in path. Rehearse disabling the language. |
-| Production | Users covered by the agreed launch policy | Enable the reviewed catalog, smoke-test settings and a transaction, then check error reports and user feedback.   |
+| Stage      | Who can use the language                               | Evidence to advance                                                                                                |
+| ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Foundation | Storybook and automated tests                          | Packages 1–2 pass with production restricted to English.                                                           |
+| Pilot      | Reviewers on a PR preview                              | Packages 3–4 work end to end. Reviewers can find the language selector and recover from errors.                    |
+| Staging    | Testers using representative books                     | Packages 5–7 pass. Review the glossary, layouts, accessibility and sign-in path. Rehearse disabling the language.  |
+| Production | Existing users opt in. New users follow their browser. | Enable German and automatic selection for new users together. Check both groups, then monitor errors and feedback. |
 
 Before release, require complete translations for the agreed scope and a review
 for hardcoded English that extraction cannot detect. Keep existing English tests
@@ -231,9 +242,6 @@ pilot and release checks for each new language.
 
 ## Open questions
 
-- **Existing users (package 2).** Should existing users keep English until they
-  opt in, or follow the browser immediately? Keeping English initially avoids an
-  unexpected change. New users could still follow their browser.
 - **New books (package 3).** Should new books receive translated asset class
   names? Keeping current seeds is simpler but leaves English names in a new
   book. Localizing once at creation would give all collaborators the creator's
