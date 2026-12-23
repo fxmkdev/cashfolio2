@@ -14,6 +14,7 @@ export type Scenario = "cold" | "warm" | "return" | "post-edit";
 type Batch = HistoryMetricsBatchStats & {
   points: number;
   batchMs: number;
+  calculationMs: number;
   operations: Record<string, { count: number; ms: number }>;
   sources: Record<string, number>;
 };
@@ -160,6 +161,10 @@ function readBatches(responses: Response[], total: number, scenario: Scenario) {
     expect(batch.uncacheablePoints).toBe(0);
     expect(batch.hits).toBe(scenario === "warm" ? batch.points : 0);
     expect(batch.misses).toBe(batch.points - batch.hits);
+    expect(batch.calculationMs).toBe(
+      (batch.operations.valuation?.ms ?? 0) +
+        (batch.operations.assembly?.ms ?? 0),
+    );
     if (scenario === "warm") expect(batch.calculationMs).toBe(0);
     else expect(batch.calculationMs).toBeGreaterThan(0);
     return batch;

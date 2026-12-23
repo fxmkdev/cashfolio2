@@ -131,10 +131,12 @@ export function loadHistory(data: HistoryInput) {
     recordHistoryTiming("responseMapping", mapping);
     await verifyCurrent(data.accountBookId, context.revision, dates);
     if (diagnostics) {
+      const { valuation, assembly } = diagnostics.operations;
       const stats = {
         granularity: data.granularity,
         points: window.values.length,
         batchMs: performance.now() - started,
+        calculationMs: (valuation?.ms ?? 0) + (assembly?.ms ?? 0),
         ...loaded.stats,
         ...diagnostics,
       };

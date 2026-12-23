@@ -61,7 +61,6 @@ vi.mock("../cache/period-history-metrics-cache.server", () => ({
     validUntil: Date.now() + 900_000,
     stats: {
       cacheReadMs: 0,
-      calculationMs: 0,
       hits: 0,
       misses: missingPeriods.size,
       uncacheablePoints: 0,

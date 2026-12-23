@@ -45,7 +45,6 @@ type RedisClient = NonNullable<Awaited<ReturnType<typeof getRedisClient>>>;
 
 export type HistoryMetricsBatchStats = {
   cacheReadMs: number;
-  calculationMs: number;
   hits: number;
   misses: number;
   uncacheablePoints: number;
@@ -149,7 +148,6 @@ async function readMetrics(
 function createBatchStats(): HistoryMetricsBatchStats {
   return {
     cacheReadMs: 0,
-    calculationMs: 0,
     hits: 0,
     misses: 0,
     uncacheablePoints: 0,
@@ -198,28 +196,20 @@ async function loadBatchMiss(
     redis: RedisClient | null;
     generation: string;
     cacheKey: string;
-    stats: HistoryMetricsBatchStats;
   },
 ) {
-  const started = performance.now();
-  try {
-    if (options.redis)
-      return await loadMetricsAtRevision(input, {
-        ...options,
-        redis: options.redis,
-      });
-    const { browserExpiry } = historyDeadlines(new Date());
-    const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
-    return {
-      metrics: result.metrics,
-      cacheable: result.cacheableFromPermanentValuationCache,
-      validUntil: result.cacheableFromPermanentValuationCache
-        ? browserExpiry
-        : 0,
-    };
-  } finally {
-    options.stats.calculationMs += performance.now() - started;
-  }
+  if (options.redis)
+    return loadMetricsAtRevision(input, {
+      ...options,
+      redis: options.redis,
+    });
+  const { browserExpiry } = historyDeadlines(new Date());
+  const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
+  return {
+    metrics: result.metrics,
+    cacheable: result.cacheableFromPermanentValuationCache,
+    validUntil: result.cacheableFromPermanentValuationCache ? browserExpiry : 0,
+  };
 }
 
 /** The revision must come from the authorized batch's database context. */
@@ -262,7 +252,6 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
             redis,
             generation: args.generation,
             cacheKey: keys[index],
-            stats,
           },
         ));
       if (!result.cacheable) stats.uncacheablePoints++;
