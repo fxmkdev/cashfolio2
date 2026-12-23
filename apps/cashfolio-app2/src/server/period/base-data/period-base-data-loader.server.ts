@@ -19,6 +19,7 @@ import {
   loadPeriodAccounts,
   type PeriodAccounts,
 } from "./period-base-data-accounts.server";
+import { loadPeriodCashFlowTransactionsRaw } from "./period-base-data-cash-flow-transactions.server";
 import { loadPeriodRangeInputs } from "./period-base-data-queries.server";
 import type { PeriodBaseData } from "./period-base-data-types";
 import type { PeriodReadClient } from "./period-read-client";
@@ -30,6 +31,7 @@ export type { PeriodBaseData };
 type PeriodBaseDataInput = {
   accountBookId: string;
   period?: unknown;
+  includeFlow?: boolean;
 };
 
 export type PeriodBaseDataSnapshot = {
@@ -50,6 +52,7 @@ export async function loadPeriodBaseDataSnapshot(
   const [snapshot] = await loadPeriodBaseDataSnapshots({
     accountBookId: args.accountBookId,
     periods: [normalizePeriodValue(args.period)],
+    includeFlow: args.includeFlow,
   });
   return snapshot;
 }
@@ -60,12 +63,17 @@ type PeriodRange = {
   accountBookId: string;
   periods: string[];
   expectedRevision?: string;
+  includeFlow?: boolean;
 };
 
 export async function loadPeriodBaseDataSnapshots(
   args: PeriodRange,
 ): Promise<PeriodBaseDataSnapshot[]> {
-  if (!args.periods.length || args.periods.length > HISTORY_SNAPSHOT_LIMIT)
+  if (
+    !args.periods.length ||
+    args.periods.length > HISTORY_SNAPSHOT_LIMIT ||
+    (args.includeFlow && args.periods.length !== 1)
+  )
     throw new Error("Invalid period snapshot size.");
   checkResourceBudget();
   return prisma.$transaction(
@@ -216,6 +224,75 @@ async function loadPeriodBaseDataFromClient(
     accounts,
     selections,
   );
+  // The report needs both sides of the interval in the same database snapshot.
+  // Scalar History points can omit these reads.
+  let flowOpening: PeriodBaseData["flowOpening"];
+  if (args.includeFlow) {
+    checkResourceBudget();
+    const {
+      isBeforeAccountBookStart,
+      minPeriodDate: accountBookStartDate,
+      from: queryStart,
+      queryEndExclusive,
+    } = selections[0];
+    const {
+      assetLiabilityAccountIds,
+      cashAccountIds,
+      openingBalanceAccountIds,
+    } = accounts;
+    const { transferClearingUnitBuckets } = endpoints[0];
+    const { cashFlowTransactions } = range;
+    const start =
+      !isBeforeAccountBookStart && accountBookStartDate > queryStart
+        ? accountBookStartDate
+        : queryStart;
+    const balances = assetLiabilityAccountIds.length
+      ? await db.booking.groupBy({
+          by: ["accountId"],
+          where: {
+            accountBookId: args.accountBookId,
+            accountId: { in: assetLiabilityAccountIds },
+            date: { lt: start },
+          },
+          _sum: { value: true },
+        })
+      : [];
+    const clearing = await loadTransferClearingUnitBuckets(
+      {
+        accountBookId: args.accountBookId,
+        periodEndExclusive: start,
+        referenceCurrency,
+      },
+      db,
+    );
+    flowOpening = {
+      revision: accountBook.periodCacheRevision,
+      balances: balances.map((row) => ({
+        accountId: row.accountId,
+        rawBalance: toMoney(row._sum.value ?? 0),
+      })),
+      clearing,
+    };
+    if (
+      !isBeforeAccountBookStart &&
+      clearing.length &&
+      transferClearingUnitBuckets.length
+    ) {
+      const spanning = await loadPeriodCashFlowTransactionsRaw(
+        {
+          accountBookId: args.accountBookId,
+          cashAccountIds,
+          openingBalanceAccountIds,
+          queryStart,
+          queryEndExclusive,
+          spanning: true,
+        },
+        db,
+      );
+      for (const transaction of spanning)
+        cashFlowTransactions.push(transaction);
+    }
+  }
   const assetClasses = accountBook.classificationSchemes.flatMap(
     (scheme) => scheme.nodes,
   );
@@ -223,6 +300,7 @@ async function loadPeriodBaseDataFromClient(
     revision: accountBook.periodCacheRevision,
     data: {
       ...accounts.metadata,
+      ...(flowOpening ? { flowOpening } : {}),
       accountBookId,
       referenceCurrency,
       assetClasses,

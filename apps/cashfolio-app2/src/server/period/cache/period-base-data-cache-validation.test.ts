@@ -114,7 +114,13 @@ function snapshot(): PeriodBaseData {
       },
     ],
     cashFlowTransactions: [
-      { id: "transaction", bookings: [{ ...booking, account }] },
+      {
+        id: "transaction",
+        description: null,
+        bookings: [
+          { ...booking, account: { ...account, equityAccountSubtype: null } },
+        ],
+      },
     ],
     hasCashAccounts: true,
   };

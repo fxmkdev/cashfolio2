@@ -328,4 +328,82 @@ describe("period database snapshot boundary", () => {
     expect(prisma.accountBook.findUniqueOrThrow).not.toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
+
+  it("loads report opening balances at the book start in its first partial month", async () => {
+    tx.accountBook.findUniqueOrThrow.mockResolvedValue({
+      classificationSchemes: [],
+      referenceCurrency: "CHF",
+      startDate: new Date("2026-02-12"),
+      periodCacheRevision: "revision",
+    });
+    const { data } = await loadPeriodBaseDataSnapshot({
+      accountBookId: "book",
+      period: "2026-02",
+      includeFlow: true,
+    });
+    expect(data.flowOpening?.revision).toBe("revision");
+    expect(data.flowOpening?.balances[0]?.rawBalance.toString()).toBe(
+      "12.3456789123456789",
+    );
+    expect(tx.booking.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          date: { lt: new Date("2026-02-12") },
+        }),
+      }),
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+  it("gets transactions spanning the whole interval without repeating in-period cash legs", async () => {
+    tx.booking.findMany.mockImplementation(async ({ where }) =>
+      where.date.gte
+        ? []
+        : [
+            {
+              id: "leg",
+              transactionId: "spanning",
+              value: -100,
+              date: new Date("2026-01-15"),
+              unit: Unit.CURRENCY,
+              currency: "CHF",
+            },
+          ],
+    );
+    await loadPeriodBaseDataSnapshot({
+      accountBookId: "book",
+      period: "2026-02",
+      includeFlow: true,
+    });
+    const cash = { accountId: { in: ["usd"] } };
+    expect(tx.transaction.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          accountBookId: "book",
+          AND: expect.arrayContaining([
+            {
+              bookings: {
+                some: { ...cash, date: { lt: new Date("2026-02-01") } },
+              },
+            },
+            {
+              bookings: {
+                some: { ...cash, date: { gte: new Date("2026-03-01") } },
+              },
+            },
+            {
+              bookings: {
+                none: {
+                  ...cash,
+                  date: {
+                    gte: new Date("2026-02-01"),
+                    lt: new Date("2026-03-01"),
+                  },
+                },
+              },
+            },
+          ]),
+        },
+      }),
+    );
+  });
 });

@@ -89,7 +89,7 @@ describe("period base-data cache", () => {
 
     expect(toNumericMoney(result.periodValue)).toBe("2026-02");
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
     expect(prisma.accountGroup.findMany).toHaveBeenCalledTimes(1);
   });
@@ -107,7 +107,7 @@ describe("period base-data cache", () => {
 
     expect(toNumericMoney(result.periodValue)).toBe("2026-02");
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
     expect(prisma.accountGroup.findMany).toHaveBeenCalledTimes(1);
   });
@@ -125,7 +125,7 @@ describe("period base-data cache", () => {
 
     expect(toNumericMoney(result.periodValue)).toBe("2026-02");
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
     expect(prisma.accountGroup.findMany).toHaveBeenCalledTimes(1);
   });
@@ -191,6 +191,7 @@ describe("period base-data cache", () => {
       expect(
         toNumericMoney(result.cashFlowTransactions[0]?.bookings[0]?.account),
       ).toEqual({
+        equityAccountSubtype: null,
         id: "asset-1",
         name: "Cash",
         groupId: "cash-group",
@@ -204,13 +205,13 @@ describe("period base-data cache", () => {
     expect(prisma.accountGroup.findMany).toHaveBeenCalledTimes(1);
     expect(redisClient.get).not.toHaveBeenCalledWith(legacyKey);
     expect(redisClient.setEx).toHaveBeenCalledWith(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
       24 * 60 * 60,
       expect.any(String),
     );
     expect(redisClient.sAdd).toHaveBeenCalledWith(
-      "period:base:index:v12:preview-app-123:book-1:0",
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:index:v13:preview-app-123:book-1:0",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
   });
 
@@ -284,7 +285,7 @@ describe("period base-data cache", () => {
     expect(result.executionResidualTransactions).toEqual([]);
     expect(prisma.transaction.findMany).toHaveBeenCalledTimes(1);
     expect(redisClient.setEx.mock.calls[0]![0]).toBe(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
   });
 
@@ -303,7 +304,7 @@ describe("period base-data cache", () => {
       JSON.stringify({ periodValue: "stale" }),
     );
     redisState.kv.set(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
       JSON.stringify({ amount: { __cashfolioDecimal: "Infinity" } }),
     );
     const result = await periodBaseCache.getOrLoadPeriodBaseData({

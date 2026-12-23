@@ -1,3 +1,5 @@
+import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
+import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
   Alert,
   Flex,
@@ -55,6 +57,8 @@ export type ReportPageViewProps = {
   overview: PeriodOverview;
   selectedPeriodValue: string;
   netWorthReconciliation?: NetWorthReconciliationModel | null;
+  loadFundTransactions?: LoadFundTransactions;
+  onFundTransaction?: (id: string, date: string) => void;
   onPeriodChange: (nextPeriodValue: string) => void;
   onBreakdownAccountDoubleClick: (accountId: string) => void;
   onGainLossUnitAccountDoubleClick?: (accountId: string) => void;
@@ -65,6 +69,8 @@ export function ReportPageView({
   overview,
   selectedPeriodValue,
   netWorthReconciliation = null,
+  loadFundTransactions,
+  onFundTransaction,
   onPeriodChange,
   onBreakdownAccountDoubleClick,
   onGainLossUnitAccountDoubleClick,
@@ -256,6 +262,27 @@ export function ReportPageView({
           skippedBookingsCount={overview.skippedBookingsCount}
         />
 
+        <FlowOfFundsCard
+          key={[
+            accountBookId,
+            overview.periodDateRange.from,
+            overview.periodDateRange.to,
+            overview.flowOfFunds.revision,
+          ].join(":")}
+          accountBookId={accountBookId}
+          period={overview.selectedPeriodValue}
+          funds={overview.flowOfFunds}
+          hasCash={overview.hasCashAccounts}
+          currency={overview.referenceCurrency}
+          grouping={selectedGrouping}
+          colors={colors}
+          violet={theme.colors.violet[isDarkMode ? 4 : 6]}
+          format={currencyFormatter}
+          onLedger={onBreakdownAccountDoubleClick}
+          onValuation={onGainLossUnitAccountDoubleClick}
+          load={loadFundTransactions}
+          onTransaction={onFundTransaction}
+        />
         <Stack gap="lg" data-testid="period-analysis-section">
           <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
             <ContributionChartCard

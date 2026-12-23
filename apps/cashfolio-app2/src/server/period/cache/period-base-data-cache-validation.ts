@@ -123,6 +123,7 @@ const cashFlowBooking = cacheObject<
     groupId: nullableString,
     type: accountType,
     isCashAccount: cacheBoolean,
+    equityAccountSubtype: cacheNullable(equitySubtype),
   }),
 });
 const residualBooking = cacheObject<
@@ -155,6 +156,13 @@ export const isPeriodBaseDataCacheEntry = cacheObject<PeriodBaseData>({
   periodValue: cacheString,
   referenceCurrency: cacheString,
   selection,
+  flowOpening: cacheOptional(
+    cacheObject<NonNullable<PeriodBaseData["flowOpening"]>>({
+      revision: cacheString,
+      balances: cacheArray(balance),
+      clearing: cacheArray(clearingBucket),
+    }),
+  ),
   assetClasses: cacheOptional(
     cacheArray(
       cacheObject<ClassificationNode>({
@@ -193,6 +201,7 @@ export const isPeriodBaseDataCacheEntry = cacheObject<PeriodBaseData>({
   ),
   cashFlowTransactions: cacheArray(
     cacheObject<PeriodBaseCashFlowTransaction>({
+      description: nullableString,
       id: cacheString,
       bookings: cacheArray(cashFlowBooking),
     }),
