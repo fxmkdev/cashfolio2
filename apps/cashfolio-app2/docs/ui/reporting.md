@@ -23,7 +23,8 @@ screens, leaving the full width of the card for the selected breakdown.
   balancing Increase or Decrease have no drill action.
 - The overview can show up to five columns. Deeper paths or limited space
   trigger a focused view. It includes the immediate parent and siblings when
-  three columns fit. Up returns one level. The scope breadcrumb restores the
+  three columns fit. Up returns to the parent in the overview if its children
+  fit there, or in focus if space is limited. The scope breadcrumb restores the
   overview with its prior expansions. Collapse All clears both branches and
   focus for this scope.
 - AG Charts uses center alignment and data order. The chart keeps original links

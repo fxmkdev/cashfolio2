@@ -99,12 +99,12 @@ function groupPath(roots: Branch[], path: string[]) {
 // describe the same funds and must never contribute a second time.
 function balance(roots: Branch[]) {
   const net = moneySum(
-    roots.map(({ item }) =>
-      item.direction === "inflows" ? item.amount : -item.amount,
+    roots.map(({ item, weight }) =>
+      item.direction === "inflows" ? weight : weight.neg(),
     ),
   );
   if (!net.isZero()) {
-    const amount = net.abs().toNumber();
+    const amount = moneyRound2(net.abs()).toNumber();
     roots.push({
       children: [],
       weight: net.abs(),
@@ -120,13 +120,12 @@ function balance(roots: Branch[]) {
       },
     });
   }
-  return net.toNumber();
+  return moneyRound2(net).toNumber();
 }
 
-function graph() {
+function graph(overviewExpanded: string[]) {
   const links: Ribbon[] = [];
   const items = new Map<string, FlowItem>();
-  const widths = new Map<string, number>();
   let density = 0;
   let rounded = false;
   function stage(
@@ -135,12 +134,12 @@ function graph() {
     expanded?: Branch,
   ) {
     const hub = parent?.item.id ?? "funds";
-    const parentSize = parent ? (widths.get(hub) ?? parent.item.amount) : 0;
     const sum = moneySum(children.map((c) => c.item.amount));
-    if (parent && !sum.eq(parent.item.amount)) rounded = true;
-    const scale = parent
-      ? toMoney(parentSize || parent.weight).div(parent.weight)
-      : null;
+    const target =
+      parent?.item.amount ??
+      moneyRound2(moneySum(children.map((c) => c.weight)));
+    if (!sum.eq(target) || children.some((c) => c.item.amount === 0))
+      rounded = true;
     density = Math.max(density, children.length);
     for (const child of children) {
       const item = {
@@ -148,17 +147,24 @@ function graph() {
         expanded: expanded === child,
         selected: expanded === child || (!!parent && !expanded),
       };
-      const size = scale ? child.weight.times(scale).toNumber() : item.amount;
+      const size = child.weight.toNumber();
       if (size <= 0) continue;
       items.set(item.id, item);
-      widths.set(item.id, size);
       const [from, to] =
         item.direction === "inflows" ? [item.id, hub] : [hub, item.id];
       links.push({ from, to, size, item });
     }
   }
   function result(ancestors: FlowItem[], displayedChange: number) {
-    return { links, items, density, rounded, ancestors, displayedChange };
+    return {
+      links,
+      items,
+      density,
+      rounded,
+      ancestors,
+      displayedChange,
+      overviewExpanded,
+    };
   }
   return { items, stage, result };
 }
@@ -170,6 +176,20 @@ export function columnLimit(width: number) {
   return 2;
 }
 
+function overviewSides(roots: Branch[], paths: FlowPaths, limit: number) {
+  const sides = directions.map((side) => {
+    const groups = roots.filter((b) => b.item.direction === side);
+    return { groups, expanded: groupPath(groups, paths[side]).at(0) };
+  });
+  // Keep stored paths on resize. Suppress extra stages until they fit again.
+  let available = limit - 3;
+  for (const side of sides) {
+    if (available <= 0) side.expanded = undefined;
+    if (side.expanded) available--;
+  }
+  return sides;
+}
+
 export function buildRibbons(
   summary: FundSummary,
   showValuation: boolean,
@@ -177,13 +197,14 @@ export function buildRibbons(
   width = Infinity,
 ) {
   const roots = directions.flatMap((side) =>
-    branches(summary.sources, side, showValuation).filter(
-      (b) => b.item.amount > 0,
-    ),
+    branches(summary.sources, side, showValuation),
   );
   const displayedChange = balance(roots);
   const limit = columnLimit(width);
-  const graphData = graph();
+  const sides = overviewSides(roots, paths, limit);
+  const graphData = graph(
+    sides.flatMap(({ expanded }) => (expanded ? [expanded.item.id] : [])),
+  );
   const [focusSide, ...focusPath] = paths.focus ?? [];
   const focus = groupPath(
     roots.filter((b) => b.item.direction === focusSide),
@@ -205,15 +226,7 @@ export function buildRibbons(
       displayedChange,
     );
   }
-  const sides = directions.map((side) => {
-    const groups = roots.filter((b) => b.item.direction === side);
-    return { groups, expanded: groupPath(groups, paths[side]).at(0) };
-  });
-  // Keep stored paths on resize. Suppress extra stages until they fit again.
-  let available = limit - 3;
   for (const side of sides) {
-    if (available <= 0) side.expanded = undefined;
-    if (side.expanded) available--;
     graphData.stage(undefined, side.groups, side.expanded);
   }
   for (const { expanded } of sides) {

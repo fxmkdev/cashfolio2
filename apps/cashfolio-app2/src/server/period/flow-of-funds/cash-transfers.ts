@@ -126,28 +126,31 @@ async function matchExchange(
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
-  // A commission recorded in the same currency as its cash leg is exact.
-  // Pricing the other currency here would make the fee depend on an unrelated rate.
-  if (
-    incoming.length === 1 &&
-    outgoing.length === 1 &&
-    counterparts.length === 1
-  ) {
+  // A commission can be charged to the sender or withheld from the
+  // proceeds. Its currency identifies the posting that settled it.
+  if (residual.length === 2 && counterparts.length === 1) {
     const fee = counterparts[0]!;
-    const payer = fee.value.gt(0) ? outgoing[0]! : incoming[0]!;
-    if (
-      fee.unit === Unit.CURRENCY &&
-      payer.unit === Unit.CURRENCY &&
-      fee.currency &&
-      payer.currency === fee.currency &&
-      fee.value.abs().lt(payer.value.abs())
-    ) {
-      parts.external.push({ ...payer, value: fee.value.neg() });
-      payer.value = payer.value.plus(fee.value);
-      parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
-      return parts;
+    const settlement = residual.find(
+      (leg) =>
+        fee.unit === Unit.CURRENCY &&
+        fee.currency &&
+        leg.unit === Unit.CURRENCY &&
+        leg.currency === fee.currency,
+    );
+    if (settlement) {
+      const exchanged = settlement.value.plus(fee.value);
+      if (
+        !exchanged.isZero() &&
+        exchanged.isNegative() === settlement.value.isNegative()
+      ) {
+        parts.external.push({ ...settlement, value: fee.value.neg() });
+        settlement.value = exchanged;
+        parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
+        return parts;
+      }
     }
   }
+  parts.estimated = true;
   return estimateExchange(residual, parts, convert, incoming, outgoing);
 }
 
@@ -178,12 +181,10 @@ async function estimateExchange(
   if (outside.abs().gte(total(reserve))) {
     // No capacity remains for a paired exchange. Both sides must still
     // contribute their actual dated postings instead of dropping a leg.
-    parts.estimated = true;
     parts.external = residual;
     return parts;
   }
   const ratio = outside.abs().div(total(reserve));
-  parts.estimated = residual.length > 2 || counterparts.length > 1;
   for (const b of reserve) {
     const value = b.value.times(ratio);
     if (!value.isZero()) parts.external.push({ ...b, value });

@@ -175,7 +175,7 @@ export function SourcesView({
             size="compact-sm"
             variant="subtle"
             leftSection={<IconArrowUp size={14} />}
-            onClick={() => onPaths(back(paths, graph, width))}
+            onClick={() => onPaths(back(paths, graph))}
           >
             Up
           </Button>
@@ -229,14 +229,13 @@ export function SourcesView({
       )}
       {graph.rounded && (
         <Text size="xs" c="dimmed">
-          Child amounts are rounded independently. Their displayed sum may
-          differ from the group total.
+          The chart uses unrounded amounts. Rounded labels may not add up to the
+          total.
         </Text>
       )}
       {graph.displayedChange !== (valuations ? data.change : data.movement) && (
         <Text size="xs" c="dimmed">
-          The chart uses displayed contributions. Their sum differs from the
-          reported total.
+          The sum of the chart contributions differs from the reported total.
         </Text>
       )}
     </>
