@@ -107,6 +107,7 @@ export type PeriodBaseHoldingTransaction = {
 };
 
 export type PeriodBaseCashFlowTransaction = {
+  description?: string | null;
   id: string;
   bookings: Array<{
     id: string;
@@ -123,6 +124,7 @@ export type PeriodBaseCashFlowTransaction = {
       groupId: string | null;
       type: AccountType;
       isCashAccount: boolean;
+      equityAccountSubtype?: EquityAccountSubtype | null;
     };
   }>;
 };
@@ -149,6 +151,11 @@ type PeriodBaseInitialHoldingBalance = {
 };
 
 export type PeriodBaseData = {
+  flowOpening?: {
+    revision: string;
+    balances: PeriodBaseRawBalance[];
+    clearing: TransferClearingUnitBucket[];
+  };
   assetClasses?: ClassificationNode[];
   accountBookId: string;
   periodValue: string;

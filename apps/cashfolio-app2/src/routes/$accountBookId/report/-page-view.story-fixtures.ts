@@ -1,3 +1,4 @@
+import { exampleFunds } from "./-flow-of-funds/fixtures";
 import {
   PERIOD_MONTH_NAMES,
   parseExplicitMonthPeriod,
@@ -20,6 +21,7 @@ export function clearReportStorySessionStorage(accountBookId: string) {
   }
 
   const storageKeys = [
+    `cashfolio:flowOfFunds:${accountBookId}`,
     `cashfolio:reportPageState:${accountBookId}`,
     `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:expense`,
     `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:income`,
@@ -130,6 +132,11 @@ const originalOverview: Omit<Overview, "accountBreakdownsByGrouping"> &
       "hierarchy"
     >;
   } = {
+  flowOfFunds: {
+    all: exampleFunds(false),
+    cash: exampleFunds(true),
+    revision: "example",
+  },
   selectedPeriodValue: DEFAULT_PERIOD_VALUE,
   selectedPeriodSpecifier: "last-month",
   selectedPeriodLabel: "February 2026",

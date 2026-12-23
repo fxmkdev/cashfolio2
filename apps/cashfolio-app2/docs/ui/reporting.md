@@ -5,6 +5,31 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Flow of Funds
+
+The full-width card follows the summary statistics. All Funds is the default.
+Cash uses accounts marked Include in Cash Flow, including their internal
+transfers in transit. The balance reconciliation and highlighted Net Flow and
+Total Change remain visible in both views.
+
+- Sources & Uses displays an AG Charts Sankey. Sources enter a common node and
+  uses leave it. Increase or Decrease represents the difference. Each direction
+  has independent node IDs and a drill path. Double-clicking a group replaces
+  just that branch with its children. The table shows both directions together.
+- Allocation uses signed horizontal bars for movements and valuations. Group
+  Accounts By switches its hierarchy. Positive movement on a negative balance
+  can reflect debt reduction. Offsetting groups with no visible bar have a
+  separate drill action. The table includes opening and closing values.
+- Include Gains/Losses toggles the violet valuation series in charts only. The
+  complete tables and reconciliation always include valuation effects.
+- Open a source or use to see attributed transactions, then open an individual
+  transaction in Transactions. Real account movements open the ledger. All Funds
+  valuation rows open the existing gain/loss explanation. Cash valuation details
+  show recorded adjustments and link to the account explanation. Clearing opens
+  its contributing transfers.
+- Scope, view, display mode, valuation visibility, drill paths and table
+  expansion use per-book session storage. Only the period is in the URL.
+
 ## Period Breakdown Drill-Down Pattern
 
 - Income and expense bars and allocation donut sectors use the automatic

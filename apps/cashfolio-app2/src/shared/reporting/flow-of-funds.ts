@@ -1,0 +1,57 @@
+import type { ReportingGrouping } from "./reporting-grouping";
+
+export type FundScope = "all" | "cash";
+export type FundAmounts = {
+  opening: number;
+  inflows: number;
+  outflows: number;
+  movement: number;
+  valuation: number;
+  change: number;
+  closing: number;
+};
+export type FundNode = FundAmounts & {
+  id: string;
+  label: string;
+  accountGroupPath?: string[];
+  target?: {
+    kind: "ledger" | "source" | "clearing" | "valuation";
+    accountId: string;
+  };
+  children: FundNode[];
+};
+export type FundSummary = FundAmounts & {
+  afterFlow: number;
+  difference: number;
+  allocationDifference: number;
+  sourceDifference: number;
+  partial: boolean;
+  estimated: boolean;
+  sources: FundNode[];
+  allocation: Record<ReportingGrouping, FundNode[]>;
+};
+export type FlowOfFunds = Record<FundScope, FundSummary> & { revision: string };
+export type FundDetailQuery = {
+  accountBookId: string;
+  period: string;
+  revision: string;
+  scope: FundScope;
+  kind: "source" | "clearing" | "valuation";
+  accountId: string;
+  page: number;
+};
+export type FundDetailPage = {
+  rows: {
+    id: string;
+    date: string;
+    description: string;
+    amount: number;
+    estimated: boolean;
+  }[];
+  total: number;
+};
+export const FUND_PAGE_SIZE = 50;
+
+export type LoadFundTransactions = (args: {
+  data: FundDetailQuery;
+}) => Promise<FundDetailPage>;

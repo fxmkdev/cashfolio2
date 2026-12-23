@@ -53,11 +53,13 @@ export type { PeriodBaseData };
 export async function getOrLoadPeriodBaseData(args: {
   accountBookId: string;
   period?: unknown;
+  includeFlow?: boolean;
 }): Promise<PeriodBaseData> {
   const periodValue = normalizePeriodValue(args.period);
   const inflightPeriodKey = getPeriodInflightCacheKey(periodValue);
   const loadUncached = () =>
     loadPeriodBaseDataUncached({
+      includeFlow: args.includeFlow,
       accountBookId: args.accountBookId,
       period: periodValue,
     });
@@ -79,6 +81,7 @@ export async function getOrLoadPeriodBaseData(args: {
     accountBookId: args.accountBookId,
     periods: [periodValue],
     periodKeys: [inflightPeriodKey],
+    includeFlow: args.includeFlow,
     redis,
     cacheEnv,
     generation,
@@ -87,6 +90,7 @@ export async function getOrLoadPeriodBaseData(args: {
 }
 
 type CacheContext = {
+  includeFlow?: boolean;
   accountBookId: string;
   cacheEnv: string;
   generation: string;
@@ -94,7 +98,7 @@ type CacheContext = {
 };
 
 async function readEntry(
-  { accountBookId, cacheEnv, generation, redis }: CacheContext,
+  { accountBookId, cacheEnv, generation, redis, includeFlow }: CacheContext,
   periodValue: string,
 ) {
   const periodCacheKey = await resolvePeriodCachePeriodKey({
@@ -105,7 +109,7 @@ async function readEntry(
     cacheEnv,
     accountBookId,
     generation,
-    periodCacheKey,
+    periodCacheKey: includeFlow ? periodCacheKey + ":report" : periodCacheKey,
   });
 
   const cached = await timeHistoryOperation("baseCacheRead", () =>
@@ -115,6 +119,7 @@ async function readEntry(
       validate: (value: unknown): value is PeriodBaseData =>
         isPeriodBaseDataCacheEntry(value) &&
         value.accountBookId === accountBookId &&
+        (!includeFlow || value.flowOpening?.revision === generation) &&
         value.periodValue === periodValue,
       reportFailure: reportPeriodBaseCacheReadFailure,
     }),
@@ -209,6 +214,7 @@ async function loadCachedPeriods(
     accountBookId,
     generation,
     args.expectedRevision,
+    !!args.includeFlow,
     args.periodKeys,
   ]);
   return runSharedLoad(inflightKey, async () => {
@@ -230,6 +236,7 @@ async function loadCachedPeriods(
         accountBookId,
         periods: periods.slice(i, end),
         expectedRevision: args.expectedRevision,
+        includeFlow: args.includeFlow,
       });
       await Promise.all(
         snapshots.map(async ({ revision, data }, offset) => {

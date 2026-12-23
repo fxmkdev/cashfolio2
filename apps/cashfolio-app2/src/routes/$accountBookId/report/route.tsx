@@ -1,9 +1,7 @@
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
-import { getPeriodEndNetWorth } from "@/server/period-end-net-worth";
-import { getOpeningBalanceNetWorthForPeriod } from "@/server/period-opening-balance-net-worth";
-import { getPeriodOverview } from "@/server/period";
+import { getFundTransactions, getPeriodOverview } from "@/server/period";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import {
   DEFAULT_PERIOD_VALUE,
@@ -12,7 +10,6 @@ import {
 import {
   buildNetWorthReconciliationModel,
   getPreviousPeriodValue,
-  type NetWorthReconciliationModel,
 } from "./-net-worth/-net-worth-reconciliation";
 import {
   getPeriodValue,
@@ -34,59 +31,6 @@ function getSelectedExplicitPeriodValue(args: {
     : String(args.selectedYear).padStart(4, "0");
 }
 
-async function loadNetWorthReconciliationModel(args: {
-  accountBookId: string;
-  selectedGranularity: "month" | "year";
-  selectedYear: number;
-  selectedMonth: number | null;
-  minBookingDate: string;
-  currentNetWorth: number;
-  totalReturn: number;
-}): Promise<NetWorthReconciliationModel> {
-  const minBookingDate = new Date(args.minBookingDate);
-  const previousPeriodValue = getPreviousPeriodValue({
-    selectedGranularity: args.selectedGranularity,
-    selectedYear: args.selectedYear,
-    selectedMonth: args.selectedMonth,
-    minBookingDate,
-  });
-
-  if (previousPeriodValue) {
-    const previousPeriodNetWorth = await getPeriodEndNetWorth({
-      data: {
-        accountBookId: args.accountBookId,
-        period: previousPeriodValue,
-      },
-    });
-
-    return buildNetWorthReconciliationModel({
-      baselineNetWorth: previousPeriodNetWorth.endOfPeriodNetWorth,
-      baselineSource: "previous-period",
-      currentNetWorth: args.currentNetWorth,
-      totalReturn: args.totalReturn,
-    });
-  }
-
-  const selectedExplicitPeriodValue = getSelectedExplicitPeriodValue({
-    selectedGranularity: args.selectedGranularity,
-    selectedYear: args.selectedYear,
-    selectedMonth: args.selectedMonth,
-  });
-  const openingBalance = await getOpeningBalanceNetWorthForPeriod({
-    data: {
-      accountBookId: args.accountBookId,
-      period: selectedExplicitPeriodValue,
-    },
-  });
-
-  return buildNetWorthReconciliationModel({
-    baselineNetWorth: openingBalance.openingBalanceNetWorth,
-    baselineSource: "opening-balance",
-    currentNetWorth: args.currentNetWorth,
-    totalReturn: args.totalReturn,
-  });
-}
-
 export const Route = createFileRoute("/$accountBookId/report")({
   validateSearch: parsePeriodSearch,
   loaderDeps: ({ search }) => ({
@@ -103,12 +47,15 @@ export const Route = createFileRoute("/$accountBookId/report")({
         locale: userLocale,
       },
     });
-    const netWorthReconciliation = await loadNetWorthReconciliationModel({
-      accountBookId,
+    const previous = getPreviousPeriodValue({
       selectedGranularity: overview.selectedGranularity,
       selectedYear: overview.selectedYear,
       selectedMonth: overview.selectedMonth,
-      minBookingDate: overview.minBookingDate,
+      minBookingDate: new Date(overview.minBookingDate),
+    });
+    const netWorthReconciliation = buildNetWorthReconciliationModel({
+      baselineNetWorth: overview.flowOfFunds.all.opening,
+      baselineSource: previous ? "previous-period" : "opening-balance",
       currentNetWorth: overview.stats.endOfPeriodNetWorth,
       totalReturn: overview.stats.totalReturn,
     });
@@ -153,6 +100,21 @@ export function ReportPageContent() {
                   ? undefined
                   : nextPeriodValue,
             }),
+          })
+        }
+        loadFundTransactions={getFundTransactions}
+        onFundTransaction={(transactionId, date) =>
+          navigate({
+            to: "/$accountBookId/transactions",
+            params: { accountBookId },
+            search: {
+              transactionId,
+              period:
+                date >= overview.periodDateRange.from &&
+                date <= overview.periodDateRange.to
+                  ? explicitLedgerPeriodValue
+                  : date.slice(0, 7),
+            },
           })
         }
         onBreakdownAccountDoubleClick={(accountId) =>

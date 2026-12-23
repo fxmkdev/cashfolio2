@@ -29,7 +29,7 @@ describe("period base-data cache", () => {
     expect(redisClient.setEx).toHaveBeenCalledTimes(1);
     const [entryKey] = redisClient.setEx.mock.calls[0] ?? [];
     expect(entryKey).toContain(
-      "period:base:v12:preview-app-123:book-1:0:2026-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-02",
     );
 
     expect(first.selection.from).toBeInstanceOf(Date);
@@ -45,15 +45,33 @@ describe("period base-data cache", () => {
     );
   });
 
+  it("isolates Report opening inputs and validates their revision on reuse", async () => {
+    const request = { accountBookId: "book-1", period: "2026-02" };
+    const scalar = await periodBaseCache.getOrLoadPeriodBaseData(request);
+    const report = await periodBaseCache.getOrLoadPeriodBaseData({
+      ...request,
+      includeFlow: true,
+    });
+    const warm = await periodBaseCache.getOrLoadPeriodBaseData({
+      ...request,
+      includeFlow: true,
+    });
+    expect(scalar.flowOpening).toBeUndefined();
+    expect(report.flowOpening?.revision).toBe("0");
+    expect(warm.flowOpening).toEqual(report.flowOpening);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(redisClient.setEx.mock.calls[1]?.[0]).toMatch(/2026-02:report$/);
+  });
+
   it("invalidates all cached period entries for one account book in one namespace", async () => {
-    redisState.kv.set("period:base:v12:preview-app-123:book-1:0:2026-01", "{}");
-    redisState.kv.set("period:base:v12:preview-app-123:book-1:0:2026-02", "{}");
-    redisState.kv.set("period:base:v12:preview-app-123:book-2:0:2026-02", "{}");
+    redisState.kv.set("period:base:v13:preview-app-123:book-1:0:2026-01", "{}");
+    redisState.kv.set("period:base:v13:preview-app-123:book-1:0:2026-02", "{}");
+    redisState.kv.set("period:base:v13:preview-app-123:book-2:0:2026-02", "{}");
     redisState.sets.set(
-      "period:base:index:v12:preview-app-123:book-1:0",
+      "period:base:index:v13:preview-app-123:book-1:0",
       new Set([
-        "period:base:v12:preview-app-123:book-1:0:2026-01",
-        "period:base:v12:preview-app-123:book-1:0:2026-02",
+        "period:base:v13:preview-app-123:book-1:0:2026-01",
+        "period:base:v13:preview-app-123:book-1:0:2026-02",
       ]),
     );
 
@@ -61,17 +79,17 @@ describe("period base-data cache", () => {
 
     expect(
       toNumericMoney(
-        redisState.kv.has("period:base:v12:preview-app-123:book-1:0:2026-01"),
+        redisState.kv.has("period:base:v13:preview-app-123:book-1:0:2026-01"),
       ),
     ).toBe(false);
     expect(
       toNumericMoney(
-        redisState.kv.has("period:base:v12:preview-app-123:book-1:0:2026-02"),
+        redisState.kv.has("period:base:v13:preview-app-123:book-1:0:2026-02"),
       ),
     ).toBe(false);
     expect(
       toNumericMoney(
-        redisState.kv.has("period:base:v12:preview-app-123:book-2:0:2026-02"),
+        redisState.kv.has("period:base:v13:preview-app-123:book-2:0:2026-02"),
       ),
     ).toBe(true);
     expect(redisClient.set).toHaveBeenCalledTimes(1);
@@ -88,7 +106,7 @@ describe("period base-data cache", () => {
 
     const [entryKey] = redisClient.setEx.mock.calls[0] ?? [];
     expect(entryKey).toContain(
-      "period:base:v12:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
+      "period:base:v13:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
     );
   });
 
@@ -99,7 +117,7 @@ describe("period base-data cache", () => {
     });
     const [firstKey] = redisClient.setEx.mock.calls[0] ?? [];
     expect(firstKey).toContain(
-      "period:base:v12:preview-app-123:book-1:0:2026-05:2026-05-01",
+      "period:base:v13:preview-app-123:book-1:0:2026-05:2026-05-01",
     );
 
     vi.setSystemTime(new Date("2026-05-02T12:00:00.000Z"));
@@ -109,7 +127,7 @@ describe("period base-data cache", () => {
     });
     const [secondKey] = redisClient.setEx.mock.calls[1] ?? [];
     expect(secondKey).toContain(
-      "period:base:v12:preview-app-123:book-1:0:2026-05:2026-05-02",
+      "period:base:v13:preview-app-123:book-1:0:2026-05:2026-05-02",
     );
   });
 
@@ -132,13 +150,13 @@ describe("period base-data cache", () => {
 
   it("switches generation after invalidation so old entries are not reused", async () => {
     redisState.kv.set(
-      "period:base:v12:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
+      "period:base:v13:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
       JSON.stringify({ cached: true }),
     );
     redisState.sets.set(
-      "period:base:index:v12:preview-app-123:book-1:0",
+      "period:base:index:v13:preview-app-123:book-1:0",
       new Set([
-        "period:base:v12:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
+        "period:base:v13:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
       ]),
     );
 

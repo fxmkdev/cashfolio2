@@ -224,12 +224,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   reports.
 - `$accountBookId/report/route.tsx` - period layout route with shared period
   search validation and loader data used by nested report pages
-- `$accountBookId/report/index.tsx` - report overview page with contribution,
-  allocation, and gains/losses breakdown cards. Group Accounts By sits beside
-  the period control and switches Assets, Liabilities, and Gain/Loss together
-  between Account Structure (default) and Asset Class. Grouping and independent
-  drill paths are stored per book in session storage; category/cash-flow
-  breakdowns retain their existing structure.
+- `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
+  contribution, allocation, and gains/losses breakdown cards. Group Accounts By
+  sits beside the period control and switches Assets, Liabilities, Gain/Loss and
+  Flow of Funds Allocation together between Account Structure (default) and
+  Asset Class. Grouping and independent drill paths are stored per book in
+  session storage; category/cash-flow breakdowns retain their existing
+  structure.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

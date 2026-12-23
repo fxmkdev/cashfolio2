@@ -146,7 +146,7 @@ async function readMetrics(
       validUntil > now + PERIOD_CACHE_TTL_SECONDS * 1000)
   )
     return;
-  // Older v15 entries are valid Redis hits but cannot seed browser reuse.
+  // Entries without an expiry are valid Redis hits but cannot seed browser reuse.
   return { metrics, validUntil: validUntil ?? 0, cacheable: true };
 }
 

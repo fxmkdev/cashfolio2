@@ -1,3 +1,8 @@
+import { toNumericMoney } from "../../money-boundary";
+import { buildFundsReport } from "../flow-of-funds/report";
+import { scopeState, addSource } from "../flow-of-funds/hierarchy";
+import type { Collect } from "../flow-of-funds/contributions";
+import type { CashActivity } from "./period-cash-flow";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
 import { toMoney, type Money, moneyAdd } from "../../../shared/money";
 import { startOfUtcDay } from "../../../shared/date";
@@ -19,7 +24,7 @@ import {
   preparePeriodCalculationContext,
   prepareGainLossStructure,
 } from "../period-calculation-context";
-import { buildPeriodOverviewResponse } from "./period-overview-response";
+import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
 import type { BreakdownHierarchyAccumulatorItem } from "../period-helpers";
 import type { UserLocale } from "../../../user-locale";
@@ -30,6 +35,7 @@ export async function loadPeriodOverview(args: {
   accountBookId: string;
   period?: unknown;
   baseData?: PeriodBaseData;
+  collect?: Collect;
   locale?: UserLocale;
 }) {
   const baseData =
@@ -37,6 +43,7 @@ export async function loadPeriodOverview(args: {
     (await getOrLoadPeriodBaseData({
       accountBookId: args.accountBookId,
       period: args.period,
+      includeFlow: true,
     }));
 
   const referenceCurrency = baseData.referenceCurrency;
@@ -56,6 +63,9 @@ export async function loadPeriodOverview(args: {
     assetLiabilityAccounts,
   } = preparePeriodCalculationContext(baseData);
 
+  const all = scopeState();
+  const activities: CashActivity[] = [];
+  let cashSkipped = 0;
   let bookingsCount = 0;
   let convertedBookingsCount = 0;
   let skippedBookingsCount = 0;
@@ -78,6 +88,22 @@ export async function loadPeriodOverview(args: {
   if (!isBeforeAccountBookStart) {
     const equityBookingTotals = await processPeriodEquityBookingsFromBaseData({
       equityBookings: baseData.equityBookings,
+      onFlow: (b, amount) => {
+        addSource(
+          all,
+          { id: b.accountId, name: b.accountName, groupId: b.accountGroupId },
+          amount,
+        );
+        args.collect?.({
+          scope: "all",
+          kind: "source",
+          accountId: b.accountId,
+          transactionId: b.transactionId,
+          date: b.date,
+          amount,
+          description: b.transactionDescription ?? b.description,
+        });
+      },
       explicitCounterparts: baseData.explicitCounterparts,
       equityAggregation,
       gainsLossesContributionByKey,
@@ -134,6 +160,7 @@ export async function loadPeriodOverview(args: {
 
     const cashFlowResult = await computePeriodCashFlow({
       transactions: baseData.cashFlowTransactions,
+      onActivity: (a) => activities.push(a),
       periodStart: queryStart,
       periodEndExclusive: queryEndExclusive,
       convertBookingToReference: (booking) =>
@@ -143,6 +170,7 @@ export async function loadPeriodOverview(args: {
           exchangeRateByKey,
         }),
     });
+    cashSkipped = cashFlowResult.skippedCount;
     cashFlow = cashFlowResult.cashFlow;
     cashFlowAmountByAccountId = cashFlowResult.cashFlowAmountByAccountId;
     skippedBookingsCount += cashFlowResult.skippedCount;
@@ -162,7 +190,7 @@ export async function loadPeriodOverview(args: {
     });
   skippedBookingsCount += endOfPeriodBalanceStats.skippedCount;
 
-  return buildPeriodOverviewResponse({
+  const overview = buildDecimalPeriodOverview({
     assetClasses: baseData.assetClasses,
     selection,
     minPeriodDate,
@@ -188,4 +216,19 @@ export async function loadPeriodOverview(args: {
     gainLossStructure: prepareGainLossStructure(baseData),
     locale: args.locale,
   });
+  const flowOfFunds = await buildFundsReport({
+    base: baseData,
+    all,
+    activities,
+    collect: args.collect,
+    cashFlow,
+    stats: overview.stats,
+    skipped: skippedBookingsCount,
+    cashSkipped,
+    contributions: [...gainsLossesContributionByKey.values()],
+    closing: endOfPeriodBalanceStats.convertedBalanceByAccountId,
+    convert: (input) =>
+      convertBookingValueToReference({ ...input, exchangeRateByKey }),
+  });
+  return { ...toNumericMoney(overview), flowOfFunds };
 }

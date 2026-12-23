@@ -9,6 +9,7 @@ type LoadPeriodCashFlowTransactionsRawArgs = {
   accountBookId: string;
   cashAccountIds: string[];
   openingBalanceAccountIds: string[];
+  spanning?: boolean;
   queryStart: Date;
   queryEndExclusive: Date;
 };
@@ -75,6 +76,7 @@ async function loadPeriodCashFlowTransactionsPage(
       : {}),
     select: {
       id: true,
+      description: true,
       bookings: {
         select: {
           id: true,
@@ -91,6 +93,7 @@ async function loadPeriodCashFlowTransactionsPage(
               name: true,
               groupId: true,
               type: true,
+              equityAccountSubtype: true,
               isCashAccount: true,
             },
           },
@@ -106,24 +109,56 @@ function getCashFlowTransactionsWhere(
 ) {
   return {
     accountBookId: args.accountBookId,
-    AND: [
-      {
-        bookings: {
-          some: {
-            accountId: { in: args.cashAccountIds },
-            date: {
-              gte: args.queryStart,
-              lt: args.queryEndExclusive,
+    AND: args.spanning
+      ? [
+          {
+            bookings: {
+              some: {
+                accountId: { in: args.cashAccountIds },
+                date: { lt: args.queryStart },
+              },
             },
           },
-        },
-      },
-      {
-        bookings: {
-          none: { accountId: { in: args.openingBalanceAccountIds } },
-        },
-      },
-    ],
+          {
+            bookings: {
+              some: {
+                accountId: { in: args.cashAccountIds },
+                date: { gte: args.queryEndExclusive },
+              },
+            },
+          },
+          {
+            bookings: {
+              none: {
+                accountId: { in: args.cashAccountIds },
+                date: { gte: args.queryStart, lt: args.queryEndExclusive },
+              },
+            },
+          },
+          {
+            bookings: {
+              none: { accountId: { in: args.openingBalanceAccountIds } },
+            },
+          },
+        ]
+      : [
+          {
+            bookings: {
+              some: {
+                accountId: { in: args.cashAccountIds },
+                date: {
+                  gte: args.queryStart,
+                  lt: args.queryEndExclusive,
+                },
+              },
+            },
+          },
+          {
+            bookings: {
+              none: { accountId: { in: args.openingBalanceAccountIds } },
+            },
+          },
+        ],
   };
 }
 
@@ -132,6 +167,7 @@ function mapPeriodCashFlowTransaction(
 ): PeriodBaseCashFlowTransaction {
   return {
     id: transaction.id,
+    description: transaction.description ?? null,
     bookings: transaction.bookings.map((booking) => ({
       id: booking.id,
       date: booking.date,
@@ -146,6 +182,7 @@ function mapPeriodCashFlowTransaction(
         name: booking.account.name,
         groupId: booking.account.groupId,
         type: booking.account.type,
+        equityAccountSubtype: booking.account.equityAccountSubtype ?? null,
         isCashAccount: booking.account.isCashAccount,
       },
     })),

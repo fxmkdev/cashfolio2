@@ -80,7 +80,7 @@ unchanged.
 
 Account queries and period base-data snapshots carry classification as metadata.
 Changing it uses the existing account mutation boundary, database cache revision
-trigger, post-commit cleanup, and router invalidation. Base-data cache v12
+trigger, post-commit cleanup, and router invalidation. Base-data cache v13
 includes classification assignments, the class tree, and tracking method.
 Classification drives the
 [Asset Class → Subclass → Investment Group → Account reporting hierarchy](reporting.md#asset-class-gainloss-reporting)
