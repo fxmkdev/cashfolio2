@@ -67,10 +67,12 @@ failed save keeps the previous language and lets the user retry.
   “Unclassified” and “Opening Balance”. Keep calculations and shared caches
   independent of the viewer. Format dates and amounts using Regional Format.
 - **Preserve book content.** Keep account names, descriptions, imported text and
-  edited classifications verbatim. Even the
+  classifications verbatim. Leave existing books unchanged.
+- **Always initialize asset class names in English.** Keep the current
   [default asset classes](../prisma/migrations/20261101120000_hierarchical_default_asset_classes/migration.sql)
-  become editable records. Matching an English name or a seed ID cannot prove
-  that the owner wants it translated.
+  for every new book, regardless of the creator's language. Translate the
+  surrounding controls. All collaborators see the same editable names, including
+  any changes made in the book.
 - **Preserve machine-readable values.** Keep URLs, enums, currency codes,
   symbols, CSV contracts and confirmation values stable. Translate the
   surrounding instructions.
@@ -146,6 +148,8 @@ states, save failures, field errors and return links.
 - **Verify** in preview that a new user can choose German, correct a rejected
   field, create a book, reload and switch back to English. Check that changing
   language alone preserves number parsing and the chosen regional format.
+  Confirm that the book created in German starts with “Equities” and “Fixed
+  Income” and that both names stay the same after switching languages.
 
 ### 4. Complete shared controls and failure handling
 
@@ -168,11 +172,11 @@ Give feature owners examples for dynamic labels and expected errors.
 can have its own thread and PR. Own the associated server errors, help text,
 destructive confirmations, stories and tests in the same slice.
 
-| Slice | Scope                                                   | Acceptance check in both languages                                                                     |
-| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 5a    | Book settings, accounts, classifications and securities | Create and rename an account, search for a security and verify a custom class name survives switching. |
-| 5b    | Ledger, transactions, editor and bulk actions           | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.       |
-| 5c    | Statement import and review                             | Diagnose an invalid row, then import a valid file without changing its format or descriptions.         |
+| Slice | Scope                                                   | Acceptance check in both languages                                                                                      |
+| ----- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 5a    | Book settings, accounts, classifications and securities | Rename an account, search for a security and verify that renaming “Equities” to “My Shares” survives a language switch. |
+| 5b    | Ledger, transactions, editor and bulk actions           | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.                        |
+| 5c    | Statement import and review                             | Diagnose an invalid row, then import a valid file without changing its format or descriptions.                          |
 
 ### 6. Translate reports and History
 
@@ -242,10 +246,6 @@ pilot and release checks for each new language.
 
 ## Open questions
 
-- **New books (package 3).** Should new books receive translated asset class
-  names? Keeping current seeds is simpler but leaves English names in a new
-  book. Localizing once at creation would give all collaborators the creator's
-  terms.
 - **Launch scope (package 7).** Does launch require translated admin screens and
   provider-hosted sign-in? Prioritize the complete customer journey and
   establish provider support during the pilot.
