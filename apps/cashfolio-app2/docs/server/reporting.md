@@ -275,9 +275,11 @@ computations use Decimal and the existing request-local exchange-rate map.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining
-  quantities. A fee in the paying currency does not require a quote for the
-  receiving currency. A withdrawal of 102 with a fee of 2 and a later deposit of
-  100 contributes just the fee when the withdrawal posts.
+  quantities. A single fee in either exchanged currency follows the matching
+  cash posting without needing a quote for the other currency. A withdrawal of
+  102 with a fee of 2 and a later deposit of 100 contributes the fee on
+  withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
+  deposit settles the transfer and records the fee on receipt.
 - Cash Sources & Uses allocates each external settlement across its signed
   converted counterparts. A salary of 1,000 with 200 withheld contributes 1,000
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
@@ -294,13 +296,14 @@ computations use Decimal and the existing request-local exchange-rate map.
   between the reported closing balance and opening balance plus Total Change. No
   balancing entry is added.
 
-The Sankey calculates Increase or Decrease once from the displayed root
+The Sankey calculates Increase or Decrease once from the unrounded root
 contributions. Gains and losses use separate directions. Links between a group
 and its children subdivide the original amount and never enter the scope total.
 For source and valuation leaves with fractional cents, the hierarchy supplies
-unrounded decimal strings as weights. The chart scales child widths to their
-parent and keeps the reported amounts in tooltips. It flags differences caused
-by independent rounding.
+unrounded decimal strings as weights. Link widths use these weights at every
+level so two half-cent categories still contribute a cent even if their labels
+both round to zero. The chart keeps the reported amounts in tooltips and flags
+differences caused by independent rounding.
 
 `getFundTransactions` accepts an optional direction for source details. Filter
 by the sign of each contribution before grouping by transaction, sorting and

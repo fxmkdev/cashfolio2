@@ -4,11 +4,55 @@ import {
   computePeriodCashFlow,
   type CashActivity,
 } from "../overview/period-cash-flow";
+import { loadPeriodHistoryPointMetrics } from "../period-decimal-pipeline.test-support";
 import { allocateCash } from "./cash-allocation";
 import { scopeState, row } from "./hierarchy";
-import { book, date, leg, expense } from "./report.test-support";
+import { book, date, leg, expense, load } from "./report.test-support";
 
 describe("Cash exchanges with incomplete market data", () => {
+  it("charges a withheld fee on receipt even without an earlier destination quote", async () => {
+    const transactions = [
+      {
+        id: "exchange",
+        bookings: [
+          leg("CHF", -100, new Date("2026-01-31")),
+          leg("USD", 108, date, null, "USD"),
+          leg("Fee", 2, date, expense, "USD"),
+        ],
+      },
+    ];
+    const january = await computePeriodCashFlow({
+      transactions,
+      periodEndExclusive: new Date("2026-02-01"),
+      convertBookingToReference: async (b) =>
+        b.currency === "CHF" ? b.value : null,
+    });
+    expect(january.skippedCount).toBe(0);
+    expect(january.cashFlow.toNumber()).toBe(0);
+
+    const baseData = book(transactions, { CHF: [0, 0], USD: [0, 108, "USD"] });
+    const {
+      flowOfFunds: { cash },
+      stats,
+    } = await load(baseData);
+    const history = await loadPeriodHistoryPointMetrics({
+      accountBookId: "book-1",
+      baseData,
+    });
+    expect(stats.cashFlow).toBe(-1.8);
+    expect(history.cashFlow.toNumber()).toBe(-1.8);
+    expect(cash).toMatchObject({
+      opening: 100,
+      closing: 97.2,
+      movement: -1.8,
+      outflows: 1.8,
+      valuation: -1,
+      difference: 0,
+      allocationDifference: 0,
+      estimated: false,
+    });
+  });
+
   it("preserves a known commission without a destination rate", async () => {
     const result = await computePeriodCashFlow({
       transactions: [

@@ -75,11 +75,11 @@ describe("Sources & Uses", () => {
     expect(byName(wide, "Income")).toBeUndefined();
     expect(byName(wide, "Increase")).toBeUndefined();
     checkConservation(wide);
-    expect(back(paths, wide, 1200)).toEqual({ ...both, focus: [] });
+    expect(back(paths, wide)).toEqual({ ...both, focus: [] });
     const narrow = buildRibbons(data, true, paths, 340);
     expect(byName(narrow, "Housing")).toBeUndefined();
     expect(byName(narrow, "Electricity")).toBeDefined();
-    expect(back(paths, narrow, 340).focus).toEqual(["outflows", "housing"]);
+    expect(back(paths, narrow).focus).toEqual(["outflows", "housing"]);
   });
 
   it("opens focus when a new column cannot fit and collapses one side independently", () => {
@@ -145,6 +145,39 @@ describe("Sources & Uses", () => {
     expect(byName(chart, "Losses").amount).toBe(1700);
     expect(chart.displayedChange).toBe(data.movement);
     checkConservation(chart);
+  });
+
+  it("retains fractional root contributions when each label rounds to zero", () => {
+    const data = exampleFunds(false);
+    data.sources = ["Salary", "Refund"].map((id) => ({
+      ...data.sources[2]!,
+      id,
+      label: id,
+      inflows: 0,
+      outflows: 0,
+      weights: { inflows: "0.005", outflows: "0" },
+    }));
+    const chart = buildRibbons(data, false, empty);
+    expect(chart.displayedChange).toBe(0.01);
+    expect(chart.rounded).toBe(true);
+    expect(byName(chart, "Increase").amount).toBe(0.01);
+    expect(chart.links.map((l) => l.size)).toEqual([0.005, 0.005, 0.01]);
+    checkConservation(chart);
+  });
+
+  it("returns to the focused parent when the other side occupies the only extra column", () => {
+    const data = exampleFunds(false);
+    const graph = buildRibbons(data, true, focused, 820);
+    const parent = back(focused, graph);
+    expect(parent.focus).toEqual(["outflows", "housing"]);
+    const resized = buildRibbons(data, true, parent, 1100);
+    expect(
+      navigateGroup(parent, resized, byName(resized, "Housing"), 1100),
+    ).toEqual({
+      ...both,
+      outflows: [],
+      focus: [],
+    });
   });
 
   it("allocates visual widths to sub-cent children without altering reported cents", () => {
