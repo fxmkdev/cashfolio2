@@ -227,7 +227,10 @@ reloads the same view in a new document. An in-app return visits Transactions
 and navigates back to History, requiring one validation and zero History
 batches. A separate probe edits a balanced expense by CHF 1 while away and
 checks that every published snapshot uses the new revision and the closing
-balance changes by CHF 1.
+balance changes by CHF 1. The timed post-edit visit must reuse all points before
+yesterday's UTC month or year. The newest batch recalculates one point, or two
+when yesterday falls on the other side of a period boundary. Older batches must
+report only hits and zero calculation time.
 
 An untimed check holds back the third request in both modes and verifies the
 rendered chart's start and end dates against the default range. Timed visits run

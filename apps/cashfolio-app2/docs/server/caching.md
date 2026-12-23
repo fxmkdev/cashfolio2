@@ -50,6 +50,13 @@ environment namespaces and preserves global valuation caches.
     `period:base:generation:v1:{PERIOD_BASE_CACHE_ENV}:{accountBookId}`
 - History metrics entry:
   `period:history:metrics:v15:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}:{periodCacheKey}:{scopeKey}`
+  History batches read `historyCacheVersions` with the book revision. Each point
+  uses the latest boundary at or before its final month (December for annual
+  points), or the base version before the first boundary. An empty, malformed or
+  mismatched map falls back to the book revision. This preserves earlier results
+  while refreshing balances, transfer clearing and gains from the earliest
+  affected leg onward. Browser validation, shared work, base data, write checks
+  and final batch verification still use the full book revision.
 - Base-data v12 and History metrics v15 store monetary values as tagged exact
 
   decimal strings through `src/server/money-cache-codec.ts`

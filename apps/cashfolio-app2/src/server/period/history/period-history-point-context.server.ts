@@ -1,4 +1,8 @@
 import { AccountType } from "../../../.prisma-client/enums";
+import {
+  readHistoryCacheVersions,
+  type HistoryCacheVersions,
+} from "../cache/history-cache-versions";
 import { prisma } from "../../../prisma.server";
 import {
   classificationOptions,
@@ -14,6 +18,7 @@ import { buildNetWorthHistoryScopeOptions } from "./period-history-scopes.server
 
 export type PeriodHistoryPointContext = {
   revision: string;
+  historyVersions?: HistoryCacheVersions;
   assetClassScopes?: HistoryScopeOption[];
 
   referenceCurrency: string;
@@ -31,6 +36,7 @@ export async function loadPeriodHistoryPointContext(args: {
     where: { id: args.accountBookId },
     select: {
       periodCacheRevision: true,
+      historyCacheVersions: true,
       referenceCurrency: true,
       startDate: true,
       classificationSchemes: {
@@ -75,6 +81,10 @@ export async function loadPeriodHistoryPointContext(args: {
     accountBook.classificationSchemes.flatMap((s) => s.nodes);
   return {
     revision: accountBook.periodCacheRevision,
+    historyVersions: readHistoryCacheVersions(
+      accountBook.historyCacheVersions,
+      accountBook.periodCacheRevision,
+    ),
     assetClassScopes: [
       ...classificationOptions(classes).map((option) => {
         const node = classes.find((n) => n.id === option.value)!;

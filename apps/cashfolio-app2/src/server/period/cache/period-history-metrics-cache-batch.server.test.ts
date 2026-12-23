@@ -173,6 +173,46 @@ describe("History batch metrics cache", () => {
     expect(prisma.accountBook.findUniqueOrThrow).not.toHaveBeenCalled();
   });
 
+  it("never shares an unfinished historical miss across book revisions", async () => {
+    const ready = deferred();
+    const release = deferred();
+    loadPeriodHistoryPointMetricsWithCacheability.mockImplementationOnce(
+      async () => {
+        ready.resolve();
+        await release.promise;
+        return {
+          metrics: createMetrics(),
+          cacheableFromPermanentValuationCache: true,
+        };
+      },
+    );
+    const load = async (generation: string) => {
+      const batch = await readPeriodHistoryMetricsBatch({
+        ...batchArgs,
+        generation,
+        historyVersions: { base: "stable", changes: [] },
+      });
+      await batch.load(input("2026-03"));
+    };
+    const first = withUserResourceRequest("user", () => load("gen-1"));
+    await ready.promise;
+    prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+      periodCacheRevision: "gen-2",
+    });
+    const second = withUserResourceRequest("user", () => load("gen-2"));
+    try {
+      await vi.waitFor(() =>
+        expect(
+          loadPeriodHistoryPointMetricsWithCacheability,
+        ).toHaveBeenCalledTimes(2),
+      );
+    } finally {
+      release.resolve();
+      await Promise.all([first, second]);
+    }
+    expect(redisClient.setEx).toHaveBeenCalledOnce();
+  });
+
   it("skips writes if the book revision changed during a miss", async () => {
     const batch = await readPeriodHistoryMetricsBatch(batchArgs);
     prisma.accountBook.findUniqueOrThrow.mockResolvedValue({

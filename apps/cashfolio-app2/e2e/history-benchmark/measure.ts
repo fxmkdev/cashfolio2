@@ -145,8 +145,18 @@ function verifyPublications(
   return { initial, total, latestNetWorth: last.latestNetWorth };
 }
 
-function readBatches(responses: Response[], total: number, scenario: Scenario) {
-  const batches = responses.map((response) => {
+function readBatches(
+  responses: Response[],
+  total: number,
+  scenario: Scenario,
+  mode: Mode,
+) {
+  // The edit is dated yesterday. On a UTC boundary it affects two points.
+  const day = toUtcPlainDate(today);
+  const crossedBoundary =
+    mode === "month" ? day.day === 1 : day.dayOfYear === 1;
+  const editedPoints = crossedBoundary ? 2 : 1;
+  const batches = responses.map((response, index) => {
     expect(response.status()).toBe(200);
     const header = response.headers()["x-history-benchmark"];
     expect(header, "Missing History cache statistics").toBeTruthy();
@@ -159,13 +169,19 @@ function readBatches(responses: Response[], total: number, scenario: Scenario) {
     expect(batch.cacheReadMs).toBeGreaterThanOrEqual(0);
     expect(batch.points).toBeGreaterThan(0);
     expect(batch.uncacheablePoints).toBe(0);
-    expect(batch.hits).toBe(scenario === "warm" ? batch.points : 0);
-    expect(batch.misses).toBe(batch.points - batch.hits);
+    const misses =
+      scenario === "cold"
+        ? batch.points
+        : scenario === "post-edit" && index === 0
+          ? editedPoints
+          : 0;
+    expect(batch.hits).toBe(batch.points - misses);
+    expect(batch.misses).toBe(misses);
     expect(batch.calculationMs).toBe(
       (batch.operations.valuation?.ms ?? 0) +
         (batch.operations.assembly?.ms ?? 0),
     );
-    if (scenario === "warm") expect(batch.calculationMs).toBe(0);
+    if (!misses) expect(batch.calculationMs).toBe(0);
     else expect(batch.calculationMs).toBeGreaterThan(0);
     return batch;
   });
@@ -251,7 +267,7 @@ export async function measure(
       revision,
       reused,
     );
-    const batches = readBatches(responses, reused ? 0 : total, scenario);
+    const batches = readBatches(responses, reused ? 0 : total, scenario, mode);
     await verifyCompletedChart(page, book, mode);
     return {
       latestNetWorth,

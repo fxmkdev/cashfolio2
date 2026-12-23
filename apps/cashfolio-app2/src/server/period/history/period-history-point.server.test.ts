@@ -98,6 +98,7 @@ describe("loadPeriodHistoryPointContext", () => {
       where: { id: "book-ctx" },
       select: {
         periodCacheRevision: true,
+        historyCacheVersions: true,
         classificationSchemes: {
           where: { id: "assetClass" },
           select: {
@@ -363,6 +364,7 @@ describe("loadPeriodHistoryPoint", () => {
       where: { id: "book-context" },
       select: {
         periodCacheRevision: true,
+        historyCacheVersions: true,
         classificationSchemes: {
           where: { id: "assetClass" },
           select: {

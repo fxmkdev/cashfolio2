@@ -1,4 +1,8 @@
 import type { PeriodBaseData } from "./period-base-data-cache.server";
+import {
+  historyPeriodGeneration,
+  type HistoryCacheVersions,
+} from "./history-cache-versions";
 import { recordHistoryTiming } from "../../history-performance.server";
 import { historyDeadlines } from "../history/history-deadlines.server";
 import {
@@ -38,6 +42,7 @@ type MetricsInput = {
 type MetricsBatchInput = {
   accountBookId: string;
   periods: string[];
+  historyVersions?: HistoryCacheVersions;
   generation: string;
   metricScopeFilter?: HistoryMetricScopeFilter;
 };
@@ -164,7 +169,11 @@ async function readBatchEntries(
       getHistoryMetricsCacheEntryKey({
         cacheEnv,
         accountBookId: args.accountBookId,
-        generation: args.generation,
+        generation: historyPeriodGeneration(
+          period,
+          args.generation,
+          args.historyVersions,
+        ),
         periodCacheKey: await resolvePeriodCachePeriodKey({
           accountBookId: args.accountBookId,
           periodValue: period,
@@ -276,7 +285,9 @@ async function loadMetricsAtRevision(
   const { publication, metricExpiry: validUntil } = historyDeadlines(
     new Date(),
   );
-  return runSharedLoad(`${cacheKey}:${publication}`, async () => {
+  // A stable historical key may span multiple book revisions. Only completed
+  // entries can be reused across them, never a calculation still in progress.
+  return runSharedLoad(`${cacheKey}:${generation}:${publication}`, async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;

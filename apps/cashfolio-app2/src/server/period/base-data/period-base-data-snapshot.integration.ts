@@ -27,6 +27,19 @@ import {
 } from "./period-base-data-parity.test-support";
 import { toMoney } from "../../../shared/money";
 
+// Keep the real History codec and cache keys. Each miss in the parity test
+// gets an explicit PostgreSQL snapshot, so no base cache or live Redis is used.
+vi.mock("../../../redis.server", () => {
+  const entries = new Map<string, string>();
+  const redis = {
+    get: (key: string) => entries.get(key) ?? null,
+    mGet: (keys: string[]) => keys.map((key) => entries.get(key) ?? null),
+    setEx: (key: string, _ttl: number, value: string) =>
+      entries.set(key, value),
+  };
+  return { getRedisClient: async () => redis };
+});
+
 vi.mock("../../valuation.server", () => {
   const quote = async ({ date }: { date: Date }) => ({
     rate: toMoney(date.getUTCDate() % 2 ? "1.125" : "0.98"),
@@ -421,6 +434,101 @@ describe("period read consistency against disposable PostgreSQL", () => {
       ...ids.slice(0, 200),
       "deposit-new",
     ]);
+  });
+
+  it("matches uncached History through edits, moves, cross-period legs and deletion", async () => {
+    vi.stubEnv("PERIOD_BASE_CACHE_ENV", "history-parity");
+    try {
+      const { readPeriodHistoryMetricsBatch } =
+        await import("../cache/period-history-metrics-cache.server");
+      const { loadPeriodHistoryPointContext } =
+        await import("../history/period-history-point-context.server");
+      const { loadPeriodHistoryPointMetrics } =
+        await import("../history/period-history-point-metrics.server");
+      const periods = [
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026",
+      ];
+      const check = async (hits: number) => {
+        const context = await loadPeriodHistoryPointContext({
+          accountBookId: bookId,
+        });
+        const batch = await readPeriodHistoryMetricsBatch({
+          accountBookId: bookId,
+          periods,
+          generation: context.revision,
+          historyVersions: context.historyVersions,
+        });
+        expect([...batch.missingPeriods]).toEqual(periods.slice(hits));
+        for (const period of periods) {
+          const input = { accountBookId: bookId, period };
+          const { data: baseData } = await loadSnapshot(input);
+          const fresh = await loadPeriodHistoryPointMetrics({
+            ...input,
+            baseData,
+          });
+          expect(await batch.load(input, baseData)).toEqual(fresh);
+        }
+      };
+      await seedMonthlyHistory(writer, bookId);
+      await check(0);
+      await check(6);
+      const move = async (id: string, date: string) =>
+        writer.booking.update({
+          where: { id_accountBookId: { accountBookId: bookId, id } },
+          data: { date: new Date(date) },
+        });
+      // Moving May's leg changes the April clearing balance.
+      await move("pending1", "2026-04-30");
+      await check(3);
+      await move("pending1", "2026-05-01");
+      await check(3);
+      await move("pending0", "2026-03-01");
+      await check(2);
+      await move("pending0", "2026-04-30");
+      await check(2);
+      await writer.transaction.delete({
+        where: { id_accountBookId: { accountBookId: bookId, id: "pending" } },
+      });
+      await check(3);
+      await writer.transaction.create({ data: deposit("extra") });
+      await check(1);
+      await writer.booking.updateMany({
+        where: { accountBookId: bookId, transactionId: "extra" },
+        data: { value: { multiply: 2 } },
+      });
+      await check(1);
+      // The editor replaces the bookings around the header update.
+      await writer.$transaction(async (tx) => {
+        const where = { accountBookId: bookId, transactionId: "extra" };
+        const legs = await tx.booking.findMany({ where });
+        await tx.booking.deleteMany({ where });
+        await tx.transaction.update({
+          where: { id_accountBookId: { accountBookId: bookId, id: "extra" } },
+          data: { description: "Moved to May" },
+        });
+        await tx.booking.createMany({
+          data: legs.map((leg) => ({ ...leg, date: new Date("2026-05-01") })),
+        });
+      });
+      await check(1);
+      await writer.booking.updateMany({
+        where: { accountBookId: bookId, transactionId: "start" },
+        data: { value: { multiply: 2 } },
+      });
+      await check(0);
+      await writer.account.update({
+        where: { id_accountBookId: { id: "cash", accountBookId: bookId } },
+        data: { name: "Changed scope" },
+      });
+      await check(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("matches single periods across opening, split dates, empty months and exact cancellation", async () => {
