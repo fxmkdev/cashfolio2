@@ -262,27 +262,6 @@ export function ReportPageView({
           skippedBookingsCount={overview.skippedBookingsCount}
         />
 
-        <FlowOfFundsCard
-          key={[
-            accountBookId,
-            overview.periodDateRange.from,
-            overview.periodDateRange.to,
-            overview.flowOfFunds.revision,
-          ].join(":")}
-          accountBookId={accountBookId}
-          period={overview.selectedPeriodValue}
-          funds={overview.flowOfFunds}
-          hasCash={overview.hasCashAccounts}
-          currency={overview.referenceCurrency}
-          grouping={selectedGrouping}
-          colors={colors}
-          violet={theme.colors.violet[isDarkMode ? 4 : 6]}
-          format={currencyFormatter}
-          onLedger={onBreakdownAccountDoubleClick}
-          onValuation={onGainLossUnitAccountDoubleClick}
-          load={loadFundTransactions}
-          onTransaction={onFundTransaction}
-        />
         <Stack gap="lg" data-testid="period-analysis-section">
           <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
             <ContributionChartCard
@@ -406,6 +385,28 @@ export function ReportPageView({
             </Grid.Col>
           </Grid>
         </Stack>
+
+        <FlowOfFundsCard
+          key={[
+            accountBookId,
+            overview.periodDateRange.from,
+            overview.periodDateRange.to,
+            overview.flowOfFunds.revision,
+          ].join(":")}
+          accountBookId={accountBookId}
+          period={overview.selectedPeriodValue}
+          funds={overview.flowOfFunds}
+          hasCash={overview.hasCashAccounts}
+          currency={overview.referenceCurrency}
+          grouping={selectedGrouping}
+          colors={colors}
+          violet={theme.colors.violet[isDarkMode ? 4 : 6]}
+          format={currencyFormatter}
+          onLedger={onBreakdownAccountDoubleClick}
+          onValuation={onGainLossUnitAccountDoubleClick}
+          load={loadFundTransactions}
+          onTransaction={onFundTransaction}
+        />
       </Stack>
 
       {selectedPeriodValue !== overview.selectedPeriodValue ? (

@@ -7,11 +7,12 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 
 ## Flow of Funds
 
-The full-width card follows the summary statistics. All Funds is the default.
-Cash uses accounts marked Include in Cash Flow, including their internal
-transfers in transit. Net Flow and Total Change sit above the full balance
-reconciliation in every chart and table view. The amounts stack on narrow
-screens, leaving the full width of the card for the selected breakdown.
+Flow of Funds is the last card on the Report page. It spans the full width below
+the analysis cards on desktop and mobile. All Funds is the default. Cash uses
+accounts marked Include in Cash Flow, including their internal transfers in
+transit. Net Flow and Total Change sit above the full balance reconciliation in
+every chart and table view. The amounts stack on narrow screens, leaving the
+full width of the card for the selected breakdown.
 
 - Sources & Uses shows a Sankey with sources on the left and uses on the right.
   Select a group once to add a column of children. Its original amount and
