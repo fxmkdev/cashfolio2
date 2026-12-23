@@ -1,0 +1,235 @@
+# Multilingual UI implementation and rollout plan
+
+People who struggle with English should be able to set up a book, record a
+transaction, recover from an error and understand a report in their language.
+Changing language should leave their financial data and regional format intact.
+
+This document is the base for a stack of implementation PRs. It proposes a first
+release with English and German. The [open questions](#open-questions) identify
+choices to confirm before the affected work starts.
+
+## Proposed scope
+
+- Let each user choose a display language independently of Regional Format. Keep
+  existing links and return destinations working.
+- Translate complete customer workflows, including validation, status messages,
+  keyboard instructions, accessible names, page titles and third-party controls.
+- Give contributors a way to extract, review and test translations with each
+  feature. Keep English available throughout the migration.
+- Release one additional language at a time. Verify the experience from sign-in
+  through reporting before offering it broadly.
+
+## Proposed experience
+
+Imagine someone opening a shared book with German selected and Regional Format
+set to English (Switzerland). The navigation and column headings appear in
+German. Amounts and date inputs still follow `en-CH`. A transaction description
+entered as “Rent” stays “Rent” for everyone.
+
+| Situation                                                                       | Display language                         | Regional format |
+| ------------------------------------------------------------------------------- | ---------------------------------------- | --------------- |
+| No saved choices, browser prefers `fr-CH, de;q=0.8`, English and German enabled | German                                   | `fr-CH`         |
+| Same browser, user explicitly chooses English                                   | English                                  | `fr-CH`         |
+| User chooses German and changes only the format to `en-CH`                      | German                                   | `en-CH`         |
+| German temporarily disabled                                                     | English, with the German choice retained | `en-CH`         |
+
+### Resolve the two preferences independently
+
+Keep [the existing regional format](../src/user-locale.ts) and its `en-US`
+fallback. Add a nullable language preference on the app's User record. Offer
+“Use Browser Language” and the enabled languages under their own names, such as
+“Deutsch” and “English”. Make the choice reachable before a user has to name
+their first book.
+
+For automatic selection, match browser preferences in priority order against
+enabled UI languages. Ignore entries with zero quality. Fall back to English.
+Treat a saved but unavailable language as English until it returns. Deriving
+language from the resolved regional format would miss German in the first row.
+
+Resolve the language once per request, including anonymous pages. Pass it to the
+[root document](../src/routes/__root.tsx), page titles and the browser's first
+render. Keep translation state isolated between requests. After a successful
+settings save, refresh active and preloaded views, including grids and charts. A
+failed save keeps the previous language and lets the user retry.
+
+### Draw the boundary at the displayed text
+
+- **Translate at display time.** Use stable IDs for built-in concepts such as
+  “Unclassified” and “Opening Balance”. Keep calculations and shared caches
+  independent of the viewer. Format dates and amounts using Regional Format.
+- **Preserve book content.** Keep account names, descriptions, imported text and
+  edited classifications verbatim. Even the
+  [default asset classes](../prisma/migrations/20261101120000_hierarchical_default_asset_classes/migration.sql)
+  become editable records. Matching an English name or a seed ID cannot prove
+  that the owner wants it translated.
+- **Preserve machine-readable values.** Keep URLs, enums, currency codes,
+  symbols, CSV contracts and confirmation values stable. Translate the
+  surrounding instructions.
+- **Preserve error behavior.** Send a stable code and safe parameters for
+  expected failures. Translate at the UI boundary. An unknown failure gets a
+  safe message in the active language. Keep technical diagnostics out of the UI.
+
+## Work packages for stacked PRs
+
+Start with this documentation PR. Each numbered package is a proposed handoff to
+one thread. Follow the order below for a single stack. The dependencies show
+which packages can also proceed independently once their parents exist. Split a
+large package by complete workflow and record the next boundary in the PR
+description.
+
+### 1. Prove the translation workflow
+
+**Depends on this plan.** Test Lingui first with a translated User Settings
+heading and a message with a count. Compare alternatives only if extraction,
+server rendering or the build fails to fit the app. Record the choice and the
+developer commands in the app docs.
+
+- Keep English source messages near their owners. Commit reviewable catalogs in
+  Git. Use whole sentences, named parameters, plural rules and translator
+  context. Load only the selected catalog and the English fallback.
+- Exercise TanStack Start, Vite, tests and Storybook. Add a language control
+  alongside Storybook's regional format control. Keep production in English.
+- **Verify** that extraction is repeatable, a missing message falls back to
+  English, and CI detects stale catalogs and mismatched parameters. Check the
+  production artifact in CI before migrating more screens.
+
+### 2. Resolve language and control availability
+
+**Depends on 1.** Add the nullable preference and a server-controlled list of
+enabled languages. Wire preview, staging and production separately. Default to
+English only. Use the same list for automatic detection and manual choices.
+
+- Extend [user profile handling](../src/server/user-profile.ts) and the route
+  loaders. Keep the preference local to Cashfolio. Preserve it when older
+  clients omit the field. Validate before writing profile changes.
+- If existing users should keep English, initialize their preference to English
+  during migration. Reserve an unset preference for automatic detection. Avoid
+  tying language to the book or changing the format field.
+- **Verify** the scenario table, an anonymous 404, concurrent requests in
+  different languages, and matching initial HTML, document language, titles and
+  hydrated UI. Check that disabling German leaves saved choices intact.
+
+### 3. Deliver the onboarding pilot
+
+**Depends on 2.** Connect the language selector to User Settings and first book
+creation. Translate the shell, book switcher and navigation. Include empty
+states, save failures, field errors and return links. Establish a reviewed
+glossary for terms such as account, account book, debit and credit.
+
+- Check which language choices the hosted Logto sign-in flow can honor before a
+  user signs in. Record any separate configuration or fallback for release.
+- Use one validation failure to prove that a code and parameters survive the
+  server function transport. Follow the
+  [module boundaries](module-boundaries.md) for shared contracts and
+  presentation.
+- **Verify** in preview that a new user can choose German, correct a rejected
+  field, create a book, reload and switch back to English. Check that changing
+  language alone preserves number parsing and the chosen regional format.
+
+### 4. Complete shared controls and failure handling
+
+**Depends on 3.** Cover
+[DataGrid defaults](../src/components/grid/grid-locale.ts) and page overrides,
+Mantine calendars, chart controls, dialogs, notifications and reusable actions.
+Give feature owners examples for dynamic labels and expected errors.
+
+- Replace
+  [the busy-message comparison](../src/shared/resources/mutation-errors.ts) with
+  a stable signal. Preserve existing resource error codes and retry behavior.
+  Account for older responses during deployment.
+- **Verify** grid filters and keyboard prompts after a language switch. Test
+  both a busy book where nothing was saved and a lost response where the user
+  must check before resubmitting. Neither outcome may depend on translated text.
+
+### 5. Migrate daily workflows
+
+**Depends on 4.** Take the following slices in order if they share a stack. Each
+can have its own thread and PR. Own the associated server errors, help text,
+destructive confirmations, stories and tests in the same slice.
+
+| Slice | Scope                                                   | Acceptance check in both languages                                                                     |
+| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 5a    | Book settings, accounts, classifications and securities | Create and rename an account, search for a security and verify a custom class name survives switching. |
+| 5b    | Ledger, transactions, editor and bulk actions           | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.       |
+| 5c    | Statement import and review                             | Diagnose an invalid row, then import a valid file without changing its format or descriptions.         |
+
+### 6. Translate reports and History
+
+**Depends on 4.** Cover overview, breakdowns, History, returns, gain/loss
+explanations, charts and tooltips. Coordinate shared terminology with 5a. Audit
+server-generated labels and cached diagnostic messages in
+[returns](../src/server/accounts/returns/return-cache.server.ts) and
+[gain/loss](../src/server/accounts/gain-loss/cache-data.ts). Version or safely
+reject incompatible cache entries if their shape changes.
+
+- **Verify** with two viewers of the same book. Warm the cache in English, then
+  load in German. System labels should change while balances, totals, group IDs
+  and user names stay identical. Repeat with a cold cache and inspect long
+  labels on narrow screens.
+
+### 7. Close coverage gaps and release
+
+**Depends on 5a–5c and 6.** Audit remaining routes, error pages and library
+defaults. Check the separate Logto sign-in experience and document any
+provider-owned gaps. Apply the agreed admin scope. Have a fluent reviewer check
+transactions, warnings and report terminology in context.
+
+- **Verify** the release criteria below. Record the tested revision, preview
+  links, CI results, unresolved exceptions and rollback rehearsal in the PR.
+  Keep production activation a separate, deliberate release step.
+
+## Rollout and rollback
+
+| Stage      | Who can use the language                  | Evidence to advance                                                                                               |
+| ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Foundation | Storybook and automated tests             | Packages 1–2 pass with production restricted to English.                                                          |
+| Pilot      | Reviewers on a PR preview                 | Packages 3–4 work end to end. Reviewers can find the language selector and recover from errors.                   |
+| Staging    | Testers using representative books        | Packages 5–7 pass. Review the glossary, layouts, accessibility and sign-in path. Rehearse disabling the language. |
+| Production | Users covered by the agreed launch policy | Enable the reviewed catalog, smoke-test settings and a transaction, then check error reports and user feedback.   |
+
+Before release, require complete translations for the agreed scope and a review
+for hardcoded English that extraction cannot detect. Keep existing English tests
+deterministic. Add focused second-language E2E coverage for onboarding,
+transaction entry and reporting. Check German with `en-CH` formatting, long
+labels, screen reader names and missing catalog recovery.
+
+If a translation obscures a financial action, saving fails, or pages render
+inconsistently, remove that language from the enabled list and redeploy if
+needed. Verify English on a fresh request and after reload. Preserve saved
+preferences, book data and the additive schema. Fix and retest on staging before
+restoring access.
+
+For later changes, review new messages and glossary changes alongside each
+feature. Block missing translations for released languages in CI. Repeat the
+pilot and release checks for each new language.
+
+## Handoff between threads
+
+1. Name the package, parent PR and parent revision in the new thread. Fetch
+   `origin` and check the
+   [branch workflow](../../../CONTRIBUTING.md#feature-branch-workflow). Build
+   the stack on fresh `origin/main`. While a parent is open, include its commits
+   and target its branch so reviewers see only the child's work.
+2. Include the package's acceptance evidence and any remaining gaps in its PR.
+   Follow the
+   [verification policy](../../../CONTRIBUTING.md#verification-policy). Update
+   stories and relevant docs. Regenerate catalogs after upstream changes.
+3. Land parents first. After a squash merge, replay only the child's commits
+   onto freshly fetched main, retarget the PR and check the diff. Preserve
+   individual commits and use `--force-with-lease` for rewritten branches.
+   Refresh dependent PRs in order and check CI for each final revision.
+
+## Open questions
+
+- **Pilot language (package 1).** Is German the first additional language? Which
+  audience should guide the financial vocabulary and spelling?
+- **Existing users (package 2).** Should existing users keep English until they
+  opt in, or follow the browser immediately? Keeping English initially avoids an
+  unexpected change. New users could still follow their browser.
+- **New books (package 3).** Should new books receive translated asset class
+  names? Keeping current seeds is simpler but leaves English names in a new
+  book. Localizing once at creation would give all collaborators the creator's
+  terms.
+- **Launch scope (package 7).** Does launch require translated admin screens and
+  provider-hosted sign-in? Prioritize the complete customer journey and
+  establish provider support during the pilot.
