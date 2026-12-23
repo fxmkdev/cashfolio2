@@ -4,9 +4,13 @@ People who struggle with English should be able to set up a book, record a
 transaction, recover from an error and understand a report in their language.
 Changing language should leave their financial data and regional format intact.
 
-This document is the base for a stack of implementation PRs. It proposes a first
-release with English and German. The [open questions](#open-questions) identify
-choices to confirm before the affected work starts.
+**German is the first additional language.** The pilot will use one German
+translation for people in Germany, Austria and Switzerland (DACH). English
+remains available throughout the rollout.
+
+This document is the base for a stack of implementation PRs. The
+[open questions](#open-questions) identify choices to confirm before the
+affected work starts.
 
 ## Proposed scope
 
@@ -105,6 +109,9 @@ English only. Use the same list for automatic detection and manual choices.
 - If existing users should keep English, initialize their preference to English
   during migration. Reserve an unset preference for automatic detection. Avoid
   tying language to the book or changing the format field.
+- **Verify** that `de-DE`, `de-AT` and `de-CH` all select the same `de` catalog
+  when German is enabled. With no saved regional format, each should retain its
+  own date and number conventions.
 - **Verify** the scenario table, an anonymous 404, concurrent requests in
   different languages, and matching initial HTML, document language, titles and
   hydrated UI. Check that disabling German leaves saved choices intact.
@@ -113,9 +120,12 @@ English only. Use the same list for automatic detection and manual choices.
 
 **Depends on 2.** Connect the language selector to User Settings and first book
 creation. Translate the shell, book switcher and navigation. Include empty
-states, save failures, field errors and return links. Establish a reviewed
-glossary for terms such as account, account book, debit and credit.
+states, save failures, field errors and return links.
 
+- Establish one German glossary for the DACH region. Review terms such as
+  account, account book, debit and credit for clarity across all three
+  countries. Record the spelling convention and any regional differences that
+  affect understanding.
 - Check which language choices the hosted Logto sign-in flow can honor before a
   user signs in. Record any separate configuration or fallback for release.
 - Use one validation failure to prove that a code and parameters survive the
@@ -221,8 +231,6 @@ pilot and release checks for each new language.
 
 ## Open questions
 
-- **Pilot language (package 1).** Is German the first additional language? Which
-  audience should guide the financial vocabulary and spelling?
 - **Existing users (package 2).** Should existing users keep English until they
   opt in, or follow the browser immediately? Keeping English initially avoids an
   unexpected change. New users could still follow their browser.
