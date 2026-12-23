@@ -9,13 +9,28 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 
 The full-width card follows the summary statistics. All Funds is the default.
 Cash uses accounts marked Include in Cash Flow, including their internal
-transfers in transit. The balance reconciliation and highlighted Net Flow and
-Total Change remain visible in both views.
+transfers in transit. Net Flow and Total Change sit above the full balance
+reconciliation in every chart and table view. The amounts stack on narrow
+screens, leaving the full width of the card for the selected breakdown.
 
-- Sources & Uses displays an AG Charts Sankey. Sources enter a common node and
-  uses leave it. Increase or Decrease represents the difference. Each direction
-  has independent node IDs and a drill path. Double-clicking a group replaces
-  just that branch with its children. The table shows both directions together.
+- Sources & Uses shows a Sankey with sources on the left and uses on the right.
+  Select a group once to add a column of children. Its original amount and
+  siblings stay visible. Triangles identify groups. Select the group again to
+  collapse it, or select a different group on that side. The two sides expand
+  independently. The active branches stay highlighted.
+- Explore Flows provides keyboard and touch access to the same groups and
+  details, including small flows and labels that do not fit. The scope and the
+  balancing Increase or Decrease have no drill action.
+- The overview can show up to five columns. Deeper paths or limited space
+  trigger a focused view. It includes the immediate parent and siblings when
+  three columns fit. Up returns one level. The scope breadcrumb restores the
+  overview with its prior expansions. Collapse All clears both branches and
+  focus for this scope.
+- AG Charts uses center alignment and data order. The chart keeps original links
+  first, then adds the outer columns. Native layout can move nodes as space
+  changes. Height depends on the busiest column.
+- Select a transaction leaf to open the payments or receipts behind that side of
+  the chart. The Sources & Uses table keeps both directions together.
 - Allocation uses signed horizontal bars for movements and valuations. Group
   Accounts By switches its hierarchy. Positive movement on a negative balance
   can reflect debt reduction. Offsetting groups with no visible bar have a
@@ -27,7 +42,7 @@ Total Change remain visible in both views.
   valuation rows open the existing gain/loss explanation. Cash valuation details
   show recorded adjustments and link to the account explanation. Clearing opens
   its contributing transfers.
-- Scope, view, display mode, valuation visibility, drill paths and table
+- Scope, view, display mode, valuation visibility, drill paths, focus and table
   expansion use per-book session storage. Only the period is in the URL.
 
 ## Period Breakdown Drill-Down Pattern

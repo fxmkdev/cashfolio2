@@ -71,7 +71,25 @@ export function exampleFunds(cash: boolean): FundSummary {
         change: 8000,
         children: [source("Salary", 7500), source("Interest", 500)],
       }),
-      source("Housing", -1900),
+      node("housing", "Housing", {
+        outflows: 1900,
+        movement: -1900,
+        change: -1900,
+        children: [
+          source("Rent", -1500),
+          node("utilities", "Utilities", {
+            outflows: 300,
+            movement: -300,
+            change: -300,
+            children: [
+              source("Electricity", -140),
+              source("Water", -60),
+              source("Heating", -100),
+            ],
+          }),
+          source("Insurance", -100),
+        ],
+      }),
       source("Food", -1300),
       source("Transport", -900),
       source("Other", -1400),

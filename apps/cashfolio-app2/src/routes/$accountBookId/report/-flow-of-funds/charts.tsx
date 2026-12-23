@@ -1,5 +1,4 @@
 import type {
-  AgStandaloneChartOptions,
   AgCartesianChartOptions,
   AgBarSeriesOptions,
 } from "ag-charts-community";
@@ -9,85 +8,14 @@ import type { DashboardChartThemeColors } from "@/components/charts/dashboard-ch
 import type { FundNode } from "@/shared/reporting/flow-of-funds";
 import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
 import { getReportNodeLabel } from "../-breakdown/-account-label";
-import type { Ribbon } from "./chart-model";
+
 import classes from "../-page-view.module.css";
 
-type ChartProps = {
+export type ChartProps = {
   colors: DashboardChartThemeColors;
   format: Intl.NumberFormat;
   violet: string;
 };
-export function SourcesChart({
-  links,
-  scope,
-  onOpen,
-  colors,
-  format,
-  violet,
-}: ChartProps & {
-  links: Ribbon[];
-  scope: string;
-  onOpen: (link: Ribbon) => void;
-}) {
-  const byId = new Map(links.map((l) => [l.id, l]));
-  const label = (id: string) => byId.get(id)?.label ?? scope;
-  const color = (link?: Ribbon) =>
-    !link?.node
-      ? colors.incomeFillColor
-      : link.valuation
-        ? violet
-        : link.direction === "inflows"
-          ? colors.positiveMarkerColor
-          : colors.negativeMarkerColor;
-  const options: AgStandaloneChartOptions<Ribbon> = {
-    data: links,
-    height: Math.max(390, links.length * 28),
-    background: { visible: false },
-    theme: { params: buildCommonChartThemeParams(colors) },
-    series: [
-      {
-        type: "sankey",
-        fromKey: "from",
-        toKey: "to",
-        sizeKey: "size",
-        sizeName: "Amount",
-        label: {
-          formatter: ({ value }) => label(String(value)),
-          edgePlacement: "inside",
-        },
-        node: {
-          width: 12,
-          spacing: 22,
-          cornerRadius: 3,
-          itemStyler: ({ label }) => ({ fill: color(byId.get(label ?? "")) }),
-        },
-        link: {
-          fillOpacity: 0.35,
-          itemStyler: ({ datum }) => ({ fill: color(datum) }),
-        },
-        tooltip: {
-          renderer: ({ datum, title, size }) => ({
-            heading: datum?.label ?? label(String(title)),
-            data: [{ label: "Amount", value: format.format(size) }],
-          }),
-        },
-        listeners: {
-          seriesNodeDoubleClick: ({ datum, itemId }) => {
-            const link = byId.get(datum?.id ?? String(itemId));
-            if (link?.node) onOpen(link);
-          },
-        },
-      },
-    ],
-  };
-  return links.length ? (
-    <div className={classes.chartViewport}>
-      <AgCharts options={options} />
-    </div>
-  ) : (
-    <Text c="dimmed">No flows for this period.</Text>
-  );
-}
 export function AllocationChart({
   nodes,
   valuations,

@@ -30,12 +30,14 @@ export function detailCollector(query: FundDetailQuery) {
     if (
       c.scope !== query.scope ||
       c.kind !== query.kind ||
-      c.accountId !== query.accountId
+      c.accountId !== query.accountId ||
+      (query.direction === "inflows" && !c.amount.gt(0)) ||
+      (query.direction === "outflows" && !c.amount.lt(0))
     )
       return;
     const current = byTransaction.get(c.transactionId);
     if (!current) {
-      byTransaction.set(c.transactionId, c);
+      byTransaction.set(c.transactionId, { ...c });
       return;
     }
     current.amount = current.amount.plus(c.amount);

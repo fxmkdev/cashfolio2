@@ -103,6 +103,9 @@ export const getFundTransactions = createServerFn({ method: "GET" })
       !isSupportedPeriodValue(data.period) ||
       !["all", "cash"].includes(data.scope) ||
       !["source", "valuation", "clearing"].includes(data.kind) ||
+      (data.direction !== undefined &&
+        (data.kind !== "source" ||
+          !["inflows", "outflows"].includes(data.direction))) ||
       !Number.isSafeInteger(data.page) ||
       data.page < 0
     )

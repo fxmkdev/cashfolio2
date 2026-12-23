@@ -1,5 +1,6 @@
-import { Alert, Divider, Group, Paper, Stack, Text } from "@mantine/core";
+import { Alert, Paper, Text } from "@mantine/core";
 import type { FundSummary, FundScope } from "@/shared/reporting/flow-of-funds";
+import styles from "./reconciliation.module.css";
 export function Reconciliation({
   data,
   format,
@@ -7,59 +8,83 @@ export function Reconciliation({
   data: FundSummary;
   format: Intl.NumberFormat;
 }) {
-  const line = (
-    label: string,
-    amount: number,
-    highlight = false,
-    violet = false,
-  ) => (
-    <Group justify="space-between" gap={4} c={violet ? "violet" : undefined}>
-      <Text size="sm" fw={highlight ? 600 : 400}>
-        {label}
-      </Text>
-      <Text
-        size="sm"
-        fw={highlight ? 600 : 500}
-        style={{ fontVariantNumeric: "tabular-nums" }}
-      >
-        {format.format(amount)}
-      </Text>
-    </Group>
-  );
+  const steps = [
+    ["Opening Balance", data.opening, ""],
+    ["Inflows", data.inflows, "+"],
+    ["Outflows", data.outflows, "−"],
+    ["Balance After Flow", data.afterFlow, "="],
+    ["Gains/Losses", data.valuation, "+"],
+    ["Closing Balance", data.closing, "="],
+  ] as const;
   return (
-    <Stack gap="sm">
-      <Paper withBorder radius="md" p="md">
-        <Stack gap="sm">
-          {(
-            [
-              ["Net Flow", data.movement],
-              ["Total Change", data.change],
-            ] as const
-          ).map(([label, amount]) => (
-            <div key={label}>
-              <Text size="sm" c="dimmed">
-                {label}
-              </Text>
-              <Text
-                fw={700}
-                size="xl"
-                c={amount < 0 ? "red" : amount > 0 ? "green" : undefined}
-              >
-                {format.format(amount)}
-              </Text>
-            </div>
-          ))}
-        </Stack>
-      </Paper>
-      {line("Opening Balance", data.opening)}
-      {line("+ Inflows", data.inflows)}
-      {line("− Outflows", data.outflows)}
-      <Divider />
-      {line("Balance After Flow", data.afterFlow, true)}
-      {line("+ Gains/Losses", data.valuation, false, true)}
-      <Divider />
-      {line("Closing Balance", data.closing, true)}
-    </Stack>
+    <Paper withBorder radius="md" className={styles.panel}>
+      <dl className={styles.headlines}>
+        {(
+          [
+            ["Net Flow", data.movement],
+            ["Total Change", data.change],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label}>
+            <Text component="dt" size="sm" c="dimmed">
+              {label}
+            </Text>
+            <Text
+              component="dd"
+              m={0}
+              size="xl"
+              fw={700}
+              c={
+                value < 0
+                  ? "light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4))"
+                  : value > 0
+                    ? "light-dark(var(--mantine-color-green-9), var(--mantine-color-green-4))"
+                    : undefined
+              }
+            >
+              {value > 0 ? "+" : ""}
+              {format.format(value)}
+            </Text>
+          </div>
+        ))}
+      </dl>
+      <dl className={styles.steps}>
+        {steps.map(([label, value, operator]) => (
+          <div key={label} className={styles.step}>
+            <Text
+              component="dt"
+              size="xs"
+              fw={500}
+              c={
+                label === "Gains/Losses"
+                  ? "var(--mantine-color-violet-text)"
+                  : "dimmed"
+              }
+            >
+              {operator && (
+                <span className={styles.operator} aria-hidden>
+                  {operator}
+                </span>
+              )}
+              {label}
+            </Text>
+            <Text
+              component="dd"
+              m={0}
+              size="sm"
+              fw={operator === "=" ? 700 : 500}
+              c={
+                label === "Gains/Losses"
+                  ? "var(--mantine-color-violet-text)"
+                  : undefined
+              }
+            >
+              {format.format(value)}
+            </Text>
+          </div>
+        ))}
+      </dl>
+    </Paper>
   );
 }
 

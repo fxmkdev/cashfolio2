@@ -193,7 +193,8 @@ export function FundTransactions({
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<FundDetailPage | null>(null);
   const [error, setError] = useState(false);
-  const { accountBookId, accountId, kind, period, scope, revision } = query;
+  const { accountBookId, accountId, kind, direction, period, scope, revision } =
+    query;
   useEffect(() => {
     let active = true;
     load({
@@ -201,6 +202,7 @@ export function FundTransactions({
         accountBookId,
         accountId,
         kind,
+        direction,
         period,
         scope,
         revision,
@@ -217,7 +219,17 @@ export function FundTransactions({
     return () => {
       active = false;
     };
-  }, [load, accountBookId, accountId, kind, period, scope, revision, page]);
+  }, [
+    load,
+    accountBookId,
+    accountId,
+    kind,
+    direction,
+    period,
+    scope,
+    revision,
+    page,
+  ]);
   const open = (r: Detail) => onOpen(r.id, r.date);
   const columns: ColDef<Detail>[] = [
     {

@@ -75,10 +75,20 @@ type Context = {
   assetClasses: PeriodBaseData["assetClasses"];
   attribution: Map<string, GainLossAccountAttribution>;
 };
+function leafWeights(entry: Entry | undefined) {
+  if (!entry || entry.target?.kind === "ledger") return;
+  const { inflows, outflows, valuation } = entry.amounts;
+  const positive = inflows.plus(valuation.gt(0) ? valuation : 0);
+  const negative = outflows.minus(valuation.lt(0) ? valuation : 0);
+  if (positive.decimalPlaces() > 2 || negative.decimalPlaces() > 2)
+    return { inflows: positive.toString(), outflows: negative.toString() };
+}
+
 function hierarchy(
   entries: Map<string, Entry>,
   context: Context,
   grouping: ReportingGrouping,
+  sources = false,
 ): FundNode[] {
   // Rank by gross activity to retain offsetting siblings, then roll up the
   // individual columns from exact leaves instead of adding displayed amounts.
@@ -121,6 +131,7 @@ function hierarchy(
         label: node.label,
         accountGroupPath: node.accountGroupPath,
         target: entry?.target,
+        ...(sources && entry ? { weights: leafWeights(entry) } : {}),
         children: children.map((c) => c.node),
         ...display(exact),
       },
@@ -141,7 +152,12 @@ export function summarize(
   const closing = moneyRound2(canonical?.closing ?? accounts.closing);
   const opening = moneyRound2(accounts.opening);
   const change = movement.plus(valuation);
-  const sourceNodes = hierarchy(scope.sources, context, "accountStructure");
+  const sourceNodes = hierarchy(
+    scope.sources,
+    context,
+    "accountStructure",
+    true,
+  );
   const allocation = {
     accountStructure: hierarchy(scope.allocation, context, "accountStructure"),
     assetClass: hierarchy(scope.allocation, context, "assetClass"),
@@ -162,7 +178,7 @@ export function summarize(
       id: "valuation",
       label: "Gains/Losses",
       ...display({ ...empty(), valuation, change: valuation }),
-      children: hierarchy(valuationEntries, context, "accountStructure"),
+      children: hierarchy(valuationEntries, context, "accountStructure", true),
     });
   }
   return {

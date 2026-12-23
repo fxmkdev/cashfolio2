@@ -9,29 +9,43 @@ import {
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
 export default meta;
 type Story = StoryObj<typeof meta>;
+async function clickFlow(
+  element: HTMLElement,
+  label: string,
+  fraction: number | "firstNode",
+) {
+  const ribbon = await waitFor(async () => {
+    const target = element.querySelector<HTMLElement>(
+      ".ag-charts-series-area",
+    )!;
+    const box = target.getBoundingClientRect();
+    const coords = {
+      clientX: box.left + (fraction === "firstNode" ? 7 : box.width * fraction),
+      clientY: box.top + box.height * 0.5,
+    };
+    await userEvent.pointer({ target, coords });
+    expect(element.querySelector(".ag-charts-tooltip")).toHaveTextContent(
+      label,
+    );
+    return { target, coords };
+  });
+  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]" });
+}
+
 export const Explore: Story = {
   play: async ({ canvasElement }) => {
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     const card = within(element);
     await expect(card.getByText("Net Flow")).toBeVisible();
     element.scrollIntoView({ block: "center" });
-    const income = await waitFor(async () => {
-      const target = element.querySelector<HTMLElement>(
-        ".ag-charts-series-area",
-      )!;
-      const box = target.getBoundingClientRect();
-      const coords = {
-        clientX: box.left + box.width * 0.22,
-        clientY: box.top + box.height * 0.5,
-      };
-      await userEvent.pointer({ target, coords });
-      expect(element.querySelector(".ag-charts-tooltip")).toHaveTextContent(
-        "Income",
-      );
-      return { target, coords };
-    });
-    await userEvent.pointer({ ...income, keys: "[MouseLeft][MouseLeft]" });
-    await userEvent.click(await card.findByText("Up"));
+    await clickFlow(element, "Income", "firstNode");
+    await expect(
+      await card.findByText(/Expanded Income|Showing Income/),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Collapse All"));
+    await expect(
+      card.getByRole("button", { name: "Collapse All" }),
+    ).toBeDisabled();
     await userEvent.click(card.getByText("Include Gains/Losses"));
     await userEvent.click(card.getByText("Cash"));
     await expect(card.getByText(/Cash includes transfers/)).toBeVisible();
@@ -60,7 +74,17 @@ export const Explore: Story = {
     await expect(card.getByText("Closing Balance")).toBeVisible();
   },
 };
-export const Dark: Story = { parameters: { colorScheme: "dark" } };
+export const Dark: Story = {
+  parameters: { colorScheme: "dark" },
+  play: async ({ canvasElement }) => {
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await chooseFlow(canvasElement, /Expand Utilities/);
+    const card = within(
+      await within(canvasElement).findByTestId("flow-of-funds"),
+    );
+    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
+  },
+};
 export const EmptyCash: Story = {
   args: { overview: { ...baseOverview, hasCashAccounts: false } },
   play: async ({ canvasElement }) => {
@@ -73,31 +97,248 @@ export const EmptyCash: Story = {
 };
 
 const transaction = {
-  id: "rent",
+  id: "food",
   date: "2026-02-03T00:00:00.000Z",
-  description: "Monthly Rent",
-  amount: -1900,
+  description: "Groceries",
+  amount: -1300,
   estimated: false,
 };
 const onTransaction = fn();
+const loadDetails = fn(async () => ({ total: 1, rows: [transaction] }));
 export const Transactions: Story = {
   args: {
     onFundTransaction: onTransaction,
-    loadFundTransactions: fn(async () => ({ total: 1, rows: [transaction] })),
+    loadFundTransactions: loadDetails,
   },
   play: async ({ canvasElement }) => {
     const card = within(
       await within(canvasElement).findByTestId("flow-of-funds"),
     );
     await userEvent.click(card.getByText("Table"));
-    await userEvent.dblClick(await card.findByText("Housing"));
+    await userEvent.dblClick(await card.findByText("Food"));
     const dialog = within(
       await within(canvasElement.ownerDocument.body).findByRole("dialog"),
     );
-    await userEvent.dblClick(await dialog.findByText("Monthly Rent"));
+    await userEvent.dblClick(await dialog.findByText("Groceries"));
+    await expect(loadDetails).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          accountId: "Food",
+          direction: undefined,
+        }),
+      }),
+    );
     await expect(onTransaction).toHaveBeenCalledWith(
       transaction.id,
       transaction.date,
+    );
+  },
+};
+
+async function chooseFlow(
+  canvasElement: HTMLElement,
+  name: RegExp,
+  keyboard = false,
+) {
+  const card = within(
+    await within(canvasElement).findByTestId("flow-of-funds"),
+  );
+  await userEvent.click(card.getByRole("button", { name: "Explore Flows" }));
+  const menu = within(canvasElement.ownerDocument.body);
+  const item = await menu.findByRole("menuitem", { name });
+  if (keyboard) {
+    item.focus();
+    await userEvent.keyboard("{Enter}");
+  } else await userEvent.click(item);
+  await waitFor(() =>
+    expect(menu.queryByRole("menuitem", { name })).toBeNull(),
+  );
+}
+
+export const BothSides: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ minWidth: 1180 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    const card = within(element);
+    element.scrollIntoView({ block: "center" });
+    await chooseFlow(canvasElement, /Expand Income/, true);
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
+    await chooseFlow(canvasElement, /Expand Utilities/);
+    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Table"));
+    await userEvent.click(card.getByText("Chart"));
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        JSON.parse(
+          sessionStorage.getItem(
+            "cashfolio:flowOfFunds:" + STORYBOOK_ACCOUNT_BOOK_ID,
+          ) ?? "null",
+        ).paths,
+      ).toMatchObject({
+        "all:inflows": ["income"],
+        "all:outflows": ["housing"],
+        "all:focus": [],
+      }),
+    );
+  },
+};
+
+export const Narrow: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 390 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByTestId("flow-of-funds"),
+    );
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
+    await chooseFlow(canvasElement, /Expand Utilities/);
+    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
+  },
+};
+
+const loadSalary = fn(async () => ({
+  total: 1,
+  rows: [
+    {
+      ...transaction,
+      id: "salary",
+      description: "Monthly Salary",
+      amount: 7500,
+    },
+  ],
+}));
+export const InflowDetails: Story = {
+  args: { onFundTransaction: fn(), loadFundTransactions: loadSalary },
+  decorators: [
+    (Story) => (
+      <div style={{ minWidth: 1100 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    element.scrollIntoView({ block: "center" });
+    await clickFlow(element, "Income", 0.22);
+    await expect(
+      await within(element).findByText(/Expanded Income/),
+    ).toBeVisible();
+    await clickFlow(element, "Salary", 0.14);
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await expect(await dialog.findByText("Monthly Salary")).toBeVisible();
+    await expect(loadSalary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          accountId: "Salary",
+          direction: "inflows",
+          kind: "source",
+        }),
+      }),
+    );
+  },
+};
+
+export const NoFlows: Story = {
+  args: {
+    overview: {
+      ...baseOverview,
+      flowOfFunds: {
+        ...baseOverview.flowOfFunds,
+        all: {
+          ...baseOverview.flowOfFunds.all,
+          sources: [],
+          valuation: 0,
+          movement: 0,
+          inflows: 0,
+          outflows: 0,
+          change: 0,
+          opening: 0,
+          afterFlow: 0,
+          closing: 0,
+          allocation: { accountStructure: [], assetClass: [] },
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByTestId("flow-of-funds"),
+    );
+    await expect(
+      await card.findByText("No flows for this period."),
+    ).toBeVisible();
+    await expect(card.getByText("Closing Balance")).toBeVisible();
+  },
+};
+
+const loadOutflows = fn(async () => ({ total: 1, rows: [transaction] }));
+const longName = "Food and Household Supplies for the Entire Family";
+const funds = baseOverview.flowOfFunds;
+export const LongCategoryName: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 390 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    onFundTransaction: fn(),
+    loadFundTransactions: loadOutflows,
+    overview: {
+      ...baseOverview,
+      flowOfFunds: {
+        ...funds,
+        all: {
+          ...funds.all,
+          sources: funds.all.sources.map((n) =>
+            n.id === "Food" ? { ...n, label: longName } : n,
+          ),
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await chooseFlow(canvasElement, /Open Food and Household Supplies/, true);
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await expect(
+      await dialog.findByText(longName + " · Outflows"),
+    ).toBeVisible();
+    await expect(loadOutflows).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          accountId: "Food",
+          direction: "outflows",
+        }),
+      }),
     );
   },
 };

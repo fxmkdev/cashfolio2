@@ -68,6 +68,26 @@ describe("Flow of Funds details", () => {
       await getFundTransactions({ data: { ...data, accountId: "other" } }),
     ).toEqual({ total: 0, rows: [] });
   });
+  it("filters source details before pagination and rejects directions on valuation requests", async () => {
+    await expect(
+      getFundTransactions({ data: { ...data, direction: "inflows" } }),
+    ).resolves.toEqual({ rows: [], total: 0 });
+    await expect(
+      getFundTransactions({
+        data: { ...data, direction: "outflows", page: 1 },
+      }),
+    ).resolves.toMatchObject({ total: 51, rows: [{ amount: -12 }] });
+    await expect(
+      getFundTransactions({
+        data: { ...data, kind: "valuation", direction: "inflows" },
+      }),
+    ).rejects.toThrow("Invalid flow");
+    await expect(
+      getFundTransactions({
+        data: { ...data, direction: "other" as FundDetailQuery["direction"] },
+      }),
+    ).rejects.toThrow("Invalid flow");
+  });
   it("rejects a stale report or an invalid page", async () => {
     await expect(
       getFundTransactions({ data: { ...data, revision: "stale" } }),
