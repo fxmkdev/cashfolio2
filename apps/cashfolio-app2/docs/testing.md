@@ -144,6 +144,12 @@ yearly snapshots concurrently under the production transaction timeout. This
 guards against slow subtype-exclusion query plans before the next automatic
 `ANALYZE`, alongside a concurrent account-reclassification consistency check.
 
+`src/server/period/cache/history-cache-versions.integration.ts` checks the exact
+months and years refreshed after booking edits, reassignment, date moves and
+deletion. It compares both total and scoped metrics with uncached PostgreSQL
+calculations using synthetic valuations and an in-memory cache. It also
+exercises structural resets and the 256-boundary limit.
+
 `e2e/tests/mutation-recovery.spec.ts` verifies rejected simple/split drafts,
 archived selections, archive/delete confirmation errors, account/group edits,
 and import review/inclusion preservation after a constraint refresh. The real
