@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button, Modal, Stack, Text, Pagination, Loader } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
+import { DATE_COLUMN } from "@/components/grid/column-types";
+import { formatUtcDateForLocale } from "@/shared/date";
 import { DataGrid } from "@/components/grid/data-grid";
 import { useExpandedGroups } from "@/hooks/use-expanded-groups";
 
@@ -221,7 +223,12 @@ export function FundTransactions({
     {
       field: "date",
       headerName: "Date",
-      cellDataType: "dateString",
+      type: DATE_COLUMN,
+      valueFormatter: ({ value }) =>
+        formatUtcDateForLocale(
+          new Date(value),
+          format.resolvedOptions().locale,
+        ),
       width: 135,
     },
     {

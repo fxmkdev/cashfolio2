@@ -246,36 +246,16 @@ async function loadPeriodBaseDataFromClient(
       !isBeforeAccountBookStart && accountBookStartDate > queryStart
         ? accountBookStartDate
         : queryStart;
-    const balances = assetLiabilityAccountIds.length
-      ? await db.booking.groupBy({
-          by: ["accountId"],
-          where: {
-            accountBookId: args.accountBookId,
-            accountId: { in: assetLiabilityAccountIds },
-            date: { lt: start },
-          },
-          _sum: { value: true },
-        })
-      : [];
-    const clearing = await loadTransferClearingUnitBuckets(
-      {
-        accountBookId: args.accountBookId,
-        periodEndExclusive: start,
-        referenceCurrency,
-      },
-      db,
-    );
-    flowOpening = {
+    flowOpening = await loadFlowOpening(db, {
+      accountBookId: args.accountBookId,
+      assetLiabilityAccountIds,
+      referenceCurrency,
+      start,
       revision: accountBook.periodCacheRevision,
-      balances: balances.map((row) => ({
-        accountId: row.accountId,
-        rawBalance: toMoney(row._sum.value ?? 0),
-      })),
-      clearing,
-    };
+    });
     if (
       !isBeforeAccountBookStart &&
-      clearing.length &&
+      flowOpening.clearing.length &&
       transferClearingUnitBuckets.length
     ) {
       const spanning = await loadPeriodCashFlowTransactionsRaw(
@@ -341,5 +321,50 @@ async function loadSinglePeriodBalances(
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
       : await balances(holdingIds, selection.from),
+  };
+}
+
+async function loadFlowOpening(
+  db: PeriodReadClient,
+  {
+    accountBookId,
+    assetLiabilityAccountIds,
+    referenceCurrency,
+    start,
+    revision,
+  }: {
+    accountBookId: string;
+    assetLiabilityAccountIds: string[];
+    referenceCurrency: string;
+    start: Date;
+    revision: string;
+  },
+): Promise<NonNullable<PeriodBaseData["flowOpening"]>> {
+  const balances = assetLiabilityAccountIds.length
+    ? await db.booking.groupBy({
+        by: ["accountId"],
+        where: {
+          accountBookId,
+          accountId: { in: assetLiabilityAccountIds },
+          date: { lt: start },
+        },
+        _sum: { value: true },
+      })
+    : [];
+  const clearing = await loadTransferClearingUnitBuckets(
+    {
+      accountBookId,
+      periodEndExclusive: start,
+      referenceCurrency,
+    },
+    db,
+  );
+  return {
+    revision,
+    balances: balances.map((row) => ({
+      accountId: row.accountId,
+      rawBalance: toMoney(row._sum.value ?? 0),
+    })),
+    clearing,
   };
 }

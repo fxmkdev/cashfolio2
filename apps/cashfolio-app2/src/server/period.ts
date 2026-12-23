@@ -116,7 +116,7 @@ export const getFundTransactions = createServerFn({ method: "GET" })
     startReadBudget();
     const { loadPeriodOverview } =
       await import("./period/overview/period-overview.server");
-    const { detailCollector } =
+    const { detailCollector, fundRevision } =
       await import("./period/flow-of-funds/contributions");
     const { getPeriodCacheGeneration } =
       await import("./period/cache/period-cache.server");
@@ -126,9 +126,11 @@ export const getFundTransactions = createServerFn({ method: "GET" })
       period: data.period,
       collect: details.collect,
     });
+    const generation = await getPeriodCacheGeneration(data);
     if (
       report.flowOfFunds.revision !== data.revision ||
-      (await getPeriodCacheGeneration(data)) !== data.revision
+      generation === null ||
+      fundRevision(generation, report.periodDateRange) !== data.revision
     ) {
       throw new Error(
         "The report has changed. Refresh it to view transactions.",

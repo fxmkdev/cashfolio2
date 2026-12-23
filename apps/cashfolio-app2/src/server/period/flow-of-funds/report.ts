@@ -8,14 +8,14 @@ import type { CashActivity } from "../overview/period-cash-flow";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing-hierarchy";
 import { allocateCash, cashClearingGroup } from "./cash-allocation";
-import type { Collect } from "./contributions";
+import { fundRevision, type Collect } from "./contributions";
 import { row, scopeState, summarize, type ScopeState } from "./hierarchy";
 
 type Convert = Parameters<
   typeof computeEndOfPeriodBalanceStatsWithConvertedBalances
 >[0]["convertBalanceToReference"];
 
-export async function buildFundsReport(args: {
+type ReportArgs = {
   base: PeriodBaseData;
   all: ScopeState;
   activities: CashActivity[];
@@ -27,8 +27,9 @@ export async function buildFundsReport(args: {
   stats: { savings: Money; gainsLosses: Money; endOfPeriodNetWorth: Money };
   skipped: number;
   cashSkipped: number;
-}): Promise<FlowOfFunds> {
-  const { base, all, collect } = args;
+};
+async function loadOpening(args: ReportArgs) {
+  const { base } = args;
   const { selection, referenceCurrency, flowOpening } = base;
   const start =
     !selection.isBeforeAccountBookStart &&
@@ -63,6 +64,16 @@ export async function buildFundsReport(args: {
     referenceCurrency,
     convertBalanceToReference: args.convert,
   });
+  return { initial, final, opening, raw, start, openingDate, openingBuckets };
+}
+
+type Opening = Awaited<ReturnType<typeof loadOpening>>;
+
+function prepareAllocations(
+  args: ReportArgs,
+  { initial, final, opening }: Opening,
+) {
+  const { base, all } = args;
   const clearingIds = new Set(
     [...initial.virtualAccounts, ...final.virtualAccounts].map(
       (account) => account.id,
@@ -110,7 +121,19 @@ export async function buildFundsReport(args: {
       if (incomplete.has(id)) cash.partial = true;
     }
   }
-  for (const contribution of args.contributions) {
+  groupById.set("virtual:unattributed", {
+    id: "virtual:unattributed",
+    name: "Unattributed",
+    parentGroupId: null,
+  });
+  return { groupById, incomplete, cash };
+}
+
+function allocateAll(
+  { all, contributions }: ReportArgs,
+  incomplete: Set<string>,
+) {
+  for (const contribution of contributions) {
     const {
       accountId: id,
       realizedGainLoss,
@@ -125,11 +148,6 @@ export async function buildFundsReport(args: {
       });
     a.valuation = a.valuation.plus(realizedGainLoss).plus(unrealizedGainLoss);
   }
-  groupById.set("virtual:unattributed", {
-    id: "virtual:unattributed",
-    name: "Unattributed",
-    parentGroupId: null,
-  });
   for (const [id, { amounts: a }] of all.allocation) {
     if (incomplete.has(id)) continue;
     // The canonical account G/L already includes recorded amounts, carried
@@ -137,6 +155,13 @@ export async function buildFundsReport(args: {
     a.change = a.closing.minus(a.opening);
     a.movement = a.change.minus(a.valuation);
   }
+}
+
+async function collectClearing(
+  { base, collect, convert }: ReportArgs,
+  { openingBuckets, openingDate }: Opening,
+) {
+  const { selection, referenceCurrency } = base;
   if (collect) {
     for (const [buckets, date, sign] of [
       [openingBuckets, openingDate, 1],
@@ -145,7 +170,7 @@ export async function buildFundsReport(args: {
       for (const bucket of buckets) {
         for (const b of bucket.bookings) {
           if (!b.transactionId) continue;
-          const amount = await args.convert({ ...b, referenceCurrency, date });
+          const amount = await convert({ ...b, referenceCurrency, date });
           if (amount)
             collect({
               scope: "all",
@@ -160,6 +185,16 @@ export async function buildFundsReport(args: {
       }
     }
   }
+}
+
+export async function buildFundsReport(args: ReportArgs): Promise<FlowOfFunds> {
+  const { base, all, collect } = args;
+  const { selection, referenceCurrency, flowOpening } = base;
+  const opening = await loadOpening(args);
+  const { start, openingDate, openingBuckets, raw } = opening;
+  const { groupById, incomplete, cash } = prepareAllocations(args, opening);
+  allocateAll(args, incomplete);
+  await collectClearing(args, opening);
   await allocateCash({
     scope: cash,
     activities: args.activities,
@@ -191,7 +226,10 @@ export async function buildFundsReport(args: {
     ),
   };
   return {
-    revision: flowOpening?.revision ?? "",
+    revision: fundRevision(flowOpening?.revision ?? "", {
+      from: selection.from.toISOString(),
+      to: selection.to.toISOString(),
+    }),
     all: summarize(all, context, args.stats.savings, {
       valuation: args.stats.gainsLosses,
       closing: args.stats.endOfPeriodNetWorth,

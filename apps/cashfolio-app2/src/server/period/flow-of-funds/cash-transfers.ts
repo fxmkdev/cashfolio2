@@ -1,5 +1,6 @@
 import {
   AccountType,
+  Unit,
   EquityAccountSubtype,
 } from "../../../.prisma-client/enums";
 import { moneySum, type Money } from "../../../shared/money";
@@ -72,6 +73,12 @@ export async function splitCash(
     parts.external = cash;
     return parts;
   }
+  const residual = matchNative(cash, parts);
+  return matchExchange(residual, parts, convert);
+}
+
+type Identified = CashBooking & { id: string };
+function matchNative(cash: Identified[], parts: CashParts) {
   const original = new Map(cash.map((b) => [b.id, b]));
   const decomposition = decomposeHoldingTransaction(
     cash.map((b) => ({
@@ -95,10 +102,18 @@ export async function splitCash(
       }
     }
   }
-  const residual = decomposition.residualBookings.map((b) => ({
+  return decomposition.residualBookings.map((b) => ({
     ...original.get(b.id)!,
     value: b.value,
   }));
+}
+
+async function matchExchange(
+  residual: Identified[],
+  parts: CashParts,
+  convert: ConvertCash,
+) {
+  const { counterparts } = parts;
   const incoming = residual.filter((b) => b.value.gt(0));
   const outgoing = residual.filter((b) => b.value.lt(0));
   if (!incoming.length || !outgoing.length) {
@@ -111,7 +126,43 @@ export async function splitCash(
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
-  const date = cash.reduce((d, b) => (b.date < d ? b.date : d), cash[0]!.date);
+  // A commission recorded in the same currency as its cash leg is exact.
+  // Pricing the other currency here would make the fee depend on an unrelated rate.
+  if (
+    incoming.length === 1 &&
+    outgoing.length === 1 &&
+    counterparts.length === 1
+  ) {
+    const fee = counterparts[0]!;
+    const payer = fee.value.gt(0) ? outgoing[0]! : incoming[0]!;
+    if (
+      fee.unit === Unit.CURRENCY &&
+      payer.unit === Unit.CURRENCY &&
+      fee.currency &&
+      payer.currency === fee.currency &&
+      fee.value.abs().lt(payer.value.abs())
+    ) {
+      parts.external.push({ ...payer, value: fee.value.neg() });
+      payer.value = payer.value.plus(fee.value);
+      parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
+      return parts;
+    }
+  }
+  return estimateExchange(residual, parts, convert, incoming, outgoing);
+}
+
+async function estimateExchange(
+  residual: Identified[],
+  parts: CashParts,
+  convert: ConvertCash,
+  incoming: Identified[],
+  outgoing: Identified[],
+) {
+  const { counterparts } = parts;
+  const date = residual.reduce(
+    (d, b) => (b.date < d ? b.date : d),
+    residual[0]!.date,
+  );
   const values = await Promise.all(
     [...residual, ...counterparts].map((b) => convert({ ...b, date })),
   );
