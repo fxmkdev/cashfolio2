@@ -160,12 +160,13 @@ async function finishAllocation(
 
 async function allocateTransfer(
   args: CashArgs,
-  { first, second }: Transfer,
+  { first, second, estimated }: Transfer,
   transaction: CashActivity["transaction"],
   post: ReturnType<typeof cashLedger>["post"],
 ) {
   const { scope, start, end, convert } = args;
   if (second.date < start || first.date >= end) return;
+  scope.estimated ||= !!estimated;
   const pendingAtStart = first.date < start;
   const pendingAtEnd = second.date >= end;
   const sent = pendingAtStart
@@ -203,6 +204,7 @@ async function allocateTransfer(
     args.collect?.({
       scope: "cash",
       kind: "clearing",
+      estimated,
       accountId: clearing.id,
       date: pendingAtEnd ? first.date : second.date,
       description: transaction.description,
