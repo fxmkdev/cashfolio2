@@ -228,10 +228,30 @@ describe("Gains/Losses display", () => {
         expect(chart.displayedChange).toBe(data.change);
         expect(chart.expectedChange).toBe(data.change);
       }
-      const detail = buildRibbons(data, "detail", {
-        inflows: ["investments"],
-        outflows: ["investments"],
-      });
+      const initial = buildRibbons(data, "detail", empty);
+      const paths = navigateGroup(
+        empty,
+        initial,
+        byName(initial, "Investments"),
+        1200,
+      );
+      const expanded = buildRibbons(data, "detail", paths);
+      const losses = expanded.links.find(
+        (l) => l.item.direction === "outflows" && l.item.node,
+      )!.item;
+      const detail = buildRibbons(
+        data,
+        "detail",
+        navigateGroup(paths, expanded, losses, 1200),
+      );
+      const narrow = buildRibbons(
+        data,
+        "detail",
+        navigateGroup(empty, initial, losses, 390),
+        390,
+      );
+      expect(narrow.ancestors.map((n) => n.label)).toEqual(["Investments"]);
+      expect(byName(narrow, "Bonds").amount).toBe(loss);
       expect(detail.links.every((l) => l.item.valuation)).toBe(true);
       expect(detail.gains).toBe(gain);
       expect(detail.losses).toBe(loss);
