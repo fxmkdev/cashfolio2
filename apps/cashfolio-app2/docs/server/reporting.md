@@ -278,10 +278,13 @@ computations use Decimal and the existing request-local exchange-rate map.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining
-  quantities. Fees in one exchanged currency follow the matching cash posting
-  without needing a quote for the other currency. Sum split fees in that
-  currency and retain their categories for transaction details. A withdrawal of
-  102 with a fee of 2 and a later deposit of 100 contributes the fee on
+  quantities. If exactly one cash posting matches the currency of all fee
+  bookings, reserve their sum on that posting and retain the individual
+  categories for transaction details. This applies even when several accounts
+  fund the exchange. Split internal transfers by native quantity when each side
+  uses one currency. If a quote needed for mixed-currency allocation is missing,
+  flag partial data and keep the known fee on its settlement date. A withdrawal
+  of 102 with a fee of 2 and a later deposit of 100 contributes the fee on
   withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
   deposit settles the transfer and records the fee on receipt.
 - Cash Sources & Uses allocates each external settlement across its signed

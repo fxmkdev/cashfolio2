@@ -17,7 +17,11 @@ export type CashTransaction = {
   bookings: CashBooking[];
 };
 export type ConvertCash = (booking: CashBooking) => Promise<Money | null>;
-export type Transfer = { first: CashBooking; second: CashBooking };
+export type Transfer = {
+  first: CashBooking;
+  second: CashBooking;
+  estimated?: boolean;
+};
 export type CashParts = {
   transfers: Transfer[];
   external: CashBooking[];
@@ -131,18 +135,22 @@ async function matchExchange(
   }
   // Reserve a split commission as one native settlement. Keep its individual
   // counterparts for Sources & Uses and the transaction details.
-  if (
-    residual.length === 2 &&
-    (!counterparts.length || reserveCommission(residual, parts))
-  ) {
+  const internal = !counterparts.length || reserveCommission(residual, parts);
+  if (internal && residual.length === 2) {
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
-  return estimateExchange(residual, parts, convert, incoming, outgoing);
+  return estimateExchange(
+    parts,
+    convert,
+    incoming,
+    outgoing,
+    internal ? [] : counterparts,
+  );
 }
 
 function reserveCommission(residual: Identified[], parts: CashParts) {
-  const settlement = residual.find(
+  const matches = residual.filter(
     (leg) =>
       leg.unit === Unit.CURRENCY &&
       leg.currency &&
@@ -150,7 +158,8 @@ function reserveCommission(residual: Identified[], parts: CashParts) {
         (b) => b.unit === Unit.CURRENCY && b.currency === leg.currency,
       ),
   );
-  if (!settlement) return false;
+  if (matches.length !== 1) return false;
+  const settlement = matches[0]!;
   const fee = moneySum(parts.counterparts.map((b) => b.value));
   const exchanged = settlement.value.plus(fee);
   if (
@@ -164,20 +173,36 @@ function reserveCommission(residual: Identified[], parts: CashParts) {
 }
 
 async function estimateExchange(
-  residual: Identified[],
   parts: CashParts,
   convert: ConvertCash,
   incoming: Identified[],
   outgoing: Identified[],
+  unmatched: CashBooking[],
 ) {
-  const { counterparts } = parts;
+  const residual = [...incoming, ...outgoing];
   const date = residual.reduce(
     (d, b) => (b.date < d ? b.date : d),
     residual[0]!.date,
   );
-  const values = await Promise.all(
-    [...residual, ...counterparts].map((b) => convert({ ...b, date })),
-  );
+  // After reserving the settlement, only relative weights within each side
+  // matter. A single currency needs no quote to split its own quantities.
+  function weightsForSide(legs: Identified[]) {
+    const native =
+      !unmatched.length &&
+      (legs.length === 1 ||
+        legs.every(
+          (b) =>
+            b.unit === Unit.CURRENCY &&
+            b.currency &&
+            b.currency === legs[0]!.currency,
+        ));
+    return legs.map((b) => (native ? b.value : convert({ ...b, date })));
+  }
+  const values = await Promise.all([
+    ...weightsForSide(incoming),
+    ...weightsForSide(outgoing),
+    ...unmatched.map((b) => convert({ ...b, date })),
+  ]);
   if (values.some((v) => v == null)) return null;
   const weights = new Map(residual.map((b, i) => [b.id, values[i]!.abs()]));
   const outside = moneySum(values.slice(residual.length) as Money[]);
@@ -186,33 +211,47 @@ async function estimateExchange(
   const paid = total(outgoing),
     received = total(incoming);
   if (paid.isZero() || received.isZero()) return null;
-  parts.estimated = true;
-  const reserve = outside.gt(0) ? outgoing : incoming;
-  if (outside.abs().gte(total(reserve))) {
-    // No capacity remains for a paired exchange. Both sides must still
-    // contribute their actual dated postings instead of dropping a leg.
-    parts.external = residual;
-    return parts;
+  parts.estimated = unmatched.length > 0;
+  if (!outside.isZero()) {
+    const reserve = outside.gt(0) ? outgoing : incoming;
+    if (outside.abs().gte(total(reserve))) {
+      // No capacity remains for a paired exchange. Both sides must still
+      // contribute their actual dated postings instead of dropping a leg.
+      parts.external = residual;
+      return parts;
+    }
+    const ratio = outside.abs().div(total(reserve));
+    for (const b of reserve) {
+      const value = b.value.times(ratio);
+      if (!value.isZero()) parts.external.push({ ...b, value });
+      b.value = b.value.minus(value);
+    }
   }
-  const ratio = outside.abs().div(total(reserve));
-  for (const b of reserve) {
-    const value = b.value.times(ratio);
-    if (!value.isZero()) parts.external.push({ ...b, value });
-    b.value = b.value.minus(value);
-  }
+  pairExchange(parts, incoming, outgoing, weights, paid, received);
+  return parts;
+}
+
+function pairExchange(
+  parts: CashParts,
+  incoming: Identified[],
+  outgoing: Identified[],
+  weights: Map<string, Money>,
+  paid: Money,
+  received: Money,
+) {
   for (const from of outgoing) {
     for (const to of incoming) {
       if (from.value.isZero() || to.value.isZero()) continue;
-      parts.transfers.push(
-        ordered(
+      parts.transfers.push({
+        estimated: true,
+        ...ordered(
           {
             ...from,
             value: from.value.times(weights.get(to.id)!).div(received),
           },
           { ...to, value: to.value.times(weights.get(from.id)!).div(paid) },
         ),
-      );
+      });
     }
   }
-  return parts;
 }
