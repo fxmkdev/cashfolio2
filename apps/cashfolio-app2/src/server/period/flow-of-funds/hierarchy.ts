@@ -110,6 +110,7 @@ function hierarchy(
   })).filter((item) => !item.amount.isZero());
   const { hierarchy } = buildAllocationHierarchy({
     items,
+    retainSubcentAmounts: true,
     grouping,
     assetClasses: context.assetClasses,
     groupById: context.groupById,
