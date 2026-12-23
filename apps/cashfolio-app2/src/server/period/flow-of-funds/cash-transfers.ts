@@ -23,6 +23,7 @@ export type CashParts = {
   external: CashBooking[];
   counterparts: CashBooking[];
   adjustments: CashBooking[];
+  unpriced: CashBooking[];
   estimated: boolean;
 };
 
@@ -41,7 +42,7 @@ function ordered(first: CashBooking, second: CashBooking): Transfer {
 export async function splitCash(
   transaction: CashTransaction,
   convert: ConvertCash,
-): Promise<CashParts | null> {
+): Promise<CashParts> {
   const cash = transaction.bookings
     .filter(isCash)
     .map((b, i) => ({ ...b, id: b.id ?? String(i) }));
@@ -51,6 +52,7 @@ export async function splitCash(
     external: [],
     counterparts,
     adjustments: [],
+    unpriced: [],
     estimated: false,
   };
   if (
@@ -74,7 +76,14 @@ export async function splitCash(
     return parts;
   }
   const residual = matchNative(cash, parts);
-  return matchExchange(residual, parts, convert);
+  // If no exchange ratio can be established, keep the known native
+  // transfers and invalidate the basis of the remaining cash postings.
+  return (
+    (await matchExchange(residual, parts, convert)) ?? {
+      ...parts,
+      unpriced: residual,
+    }
+  );
 }
 
 type Identified = CashBooking & { id: string };
@@ -120,38 +129,38 @@ async function matchExchange(
     parts.external = residual;
     return parts;
   }
-  // An exchange is an internal transfer even when the two market values
-  // differ. Reserve the external leg (e.g. commission) before matching it.
-  if (!counterparts.length && incoming.length === 1 && outgoing.length === 1) {
+  // Reserve a split commission as one native settlement. Keep its individual
+  // counterparts for Sources & Uses and the transaction details.
+  if (
+    residual.length === 2 &&
+    (!counterparts.length || reserveCommission(residual, parts))
+  ) {
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
-  // A commission can be charged to the sender or withheld from the
-  // proceeds. Its currency identifies the posting that settled it.
-  if (residual.length === 2 && counterparts.length === 1) {
-    const fee = counterparts[0]!;
-    const settlement = residual.find(
-      (leg) =>
-        fee.unit === Unit.CURRENCY &&
-        fee.currency &&
-        leg.unit === Unit.CURRENCY &&
-        leg.currency === fee.currency,
-    );
-    if (settlement) {
-      const exchanged = settlement.value.plus(fee.value);
-      if (
-        !exchanged.isZero() &&
-        exchanged.isNegative() === settlement.value.isNegative()
-      ) {
-        parts.external.push({ ...settlement, value: fee.value.neg() });
-        settlement.value = exchanged;
-        parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
-        return parts;
-      }
-    }
-  }
-  parts.estimated = true;
   return estimateExchange(residual, parts, convert, incoming, outgoing);
+}
+
+function reserveCommission(residual: Identified[], parts: CashParts) {
+  const settlement = residual.find(
+    (leg) =>
+      leg.unit === Unit.CURRENCY &&
+      leg.currency &&
+      parts.counterparts.every(
+        (b) => b.unit === Unit.CURRENCY && b.currency === leg.currency,
+      ),
+  );
+  if (!settlement) return false;
+  const fee = moneySum(parts.counterparts.map((b) => b.value));
+  const exchanged = settlement.value.plus(fee);
+  if (
+    exchanged.isZero() ||
+    exchanged.isNegative() !== settlement.value.isNegative()
+  )
+    return false;
+  parts.external.push({ ...settlement, value: fee.neg() });
+  settlement.value = exchanged;
+  return true;
 }
 
 async function estimateExchange(
@@ -177,6 +186,7 @@ async function estimateExchange(
   const paid = total(outgoing),
     received = total(incoming);
   if (paid.isZero() || received.isZero()) return null;
+  parts.estimated = true;
   const reserve = outside.gt(0) ? outgoing : incoming;
   if (outside.abs().gte(total(reserve))) {
     // No capacity remains for a paired exchange. Both sides must still

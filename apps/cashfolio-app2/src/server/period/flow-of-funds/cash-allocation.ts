@@ -105,7 +105,13 @@ function cashPositions(args: CashArgs) {
 function cashLedger(args: CashArgs) {
   const { scope, convert } = args;
   const positions = cashPositions(args);
-  const post = async (leg: CashBooking, internalValue?: Money | null) => {
+  const post = async (
+    leg: CashBooking,
+    {
+      internalValue,
+      settlement,
+    }: { internalValue?: Money | null; settlement?: Money | null } = {},
+  ) => {
     const a = row(scope.allocation, leg.account, "ledger");
     const position = positions.getOrInsertComputed(leg.account.id, () => ({
       quantity: args.openingRaw.get(leg.account.id) ?? toMoney(0),
@@ -114,7 +120,7 @@ function cashLedger(args: CashArgs) {
       missing: false,
     }));
     position.quantity = position.quantity.plus(leg.value);
-    const market = await convert(leg);
+    const market = settlement === undefined ? await convert(leg) : settlement;
     if (market == null || internalValue === null) {
       scope.partial = true;
       position.missing = true;
@@ -168,7 +174,7 @@ async function allocateTransfer(
   if (!pendingAtStart && !pendingAtEnd) {
     // Carry the first leg's actual value through settlement. There is no
     // outstanding quantity to price in the sending currency on that date.
-    await post(second, sent);
+    await post(second, { internalValue: sent });
     return;
   }
   const clearing = {
@@ -185,7 +191,7 @@ async function allocateTransfer(
   const closing = pendingAtEnd ? await value(args.closingDate) : toMoney(0);
 
   const received = pendingAtEnd ? toMoney(0) : await value(second.date);
-  if (!pendingAtEnd) await post(second, received);
+  if (!pendingAtEnd) await post(second, { internalValue: received });
   const a = row(scope.allocation, clearing, "clearing");
   if (opening) a.opening = a.opening.plus(opening);
   if (closing) a.closing = a.closing.plus(closing);
@@ -212,13 +218,17 @@ export async function allocateCash(args: CashArgs) {
   for (const activity of args.activities) {
     const { transaction } = activity;
     scope.estimated ||= activity.estimated;
+    for (const leg of activity.unpriced) {
+      if (leg.date >= start && leg.date < end)
+        await post(leg, { settlement: null });
+    }
     for (const { leg, amount } of activity.settlements) {
-      await post(leg);
+      await post(leg, { settlement: amount });
       await attributeSettlement(args, activity, leg, amount);
     }
     for (const leg of activity.adjustments) {
       if (leg.date < start || leg.date >= end) continue;
-      const amount = await post(leg, toMoney(0));
+      const amount = await post(leg, { internalValue: toMoney(0) });
       if (amount)
         args.collect?.({
           scope: "cash",

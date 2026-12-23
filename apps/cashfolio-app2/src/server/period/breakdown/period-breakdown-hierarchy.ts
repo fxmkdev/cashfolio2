@@ -17,6 +17,7 @@ import {
 
 function finalizeBreakdownHierarchyNodes(
   childrenById: Map<string, MutableBreakdownHierarchyNode>,
+  retainSubcentAmounts: boolean,
 ): {
   hierarchy: BreakdownHierarchyNode<Money>[];
   hasHiddenAmountDiscrepancy: boolean;
@@ -30,10 +31,10 @@ function finalizeBreakdownHierarchyNodes(
   let prunedNodeCount = 0;
 
   for (const node of childrenById.values()) {
+    const roundedAmount = round2(node.amount);
+    const positive = (retainSubcentAmounts ? node.amount : roundedAmount).gt(0);
     if (node.kind === "account") {
-      const roundedAmount = round2(node.amount);
-
-      if (toMoney(roundedAmount).comparedTo(0) <= 0) {
+      if (!positive) {
         prunedNodeCount += 1;
         continue;
       }
@@ -55,13 +56,15 @@ function finalizeBreakdownHierarchyNodes(
       hiddenAmountDiscrepancyNodeIdsInSubtree: childDiscrepancyNodeIds,
       rawDisplayedAmount: rawDisplayedChildrenAmount,
       prunedNodeCount: prunedChildNodeCount,
-    } = finalizeBreakdownHierarchyNodes(node.childrenById);
+    } = finalizeBreakdownHierarchyNodes(
+      node.childrenById,
+      retainSubcentAmounts,
+    );
     prunedNodeCount += prunedChildNodeCount;
 
-    const roundedAmount = round2(node.amount);
     const roundedDisplayedChildrenAmount = round2(rawDisplayedChildrenAmount);
 
-    if (toMoney(roundedAmount).comparedTo(0) <= 0) {
+    if (!positive) {
       prunedNodeCount += 1;
       continue;
     }
@@ -112,6 +115,7 @@ function finalizeBreakdownHierarchyNodes(
 }
 
 export function buildBreakdownHierarchyWithMeta(args: {
+  retainSubcentAmounts?: boolean;
   items: BreakdownHierarchyAccumulatorItem[];
   groupById: Map<string, PeriodGroupNode>;
 }): {
@@ -159,7 +163,10 @@ export function buildBreakdownHierarchyWithMeta(args: {
     hierarchy,
     hasHiddenAmountDiscrepancy,
     hiddenAmountDiscrepancyNodeIdsInSubtree,
-  } = finalizeBreakdownHierarchyNodes(rootChildrenById);
+  } = finalizeBreakdownHierarchyNodes(
+    rootChildrenById,
+    args.retainSubcentAmounts ?? false,
+  );
 
   return {
     hierarchy,

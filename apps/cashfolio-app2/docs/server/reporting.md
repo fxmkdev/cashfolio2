@@ -269,14 +269,18 @@ computations use Decimal and the existing request-local exchange-rate map.
   Change uses Savings plus canonical Gains/Losses. Closing Balance is Net Worth.
   Per-account movement is the change in signed balance less that account's
   canonical valuation contribution, including FIFO, recorded gains and execution
-  residuals. Retain virtual clearing and unattributed contributions.
+  residuals. Retain virtual clearing and unattributed contributions. For each
+  clearing unit, use the originating accounts at both opening and closing. Only
+  a single known origin determines the asset class. Mixed or unknown origins
+  remain Unclassified.
 - Cash follows the dates of postings to accounts marked Include in Cash Flow.
   Report, scoped cash breakdowns and History share `computePeriodCashFlow`.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining
-  quantities. A single fee in either exchanged currency follows the matching
-  cash posting without needing a quote for the other currency. A withdrawal of
+  quantities. Fees in one exchanged currency follow the matching cash posting
+  without needing a quote for the other currency. Sum split fees in that
+  currency and retain their categories for transaction details. A withdrawal of
   102 with a fee of 2 and a later deposit of 100 contributes the fee on
   withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
   deposit settles the transfer and records the fee on receipt.
@@ -289,8 +293,10 @@ computations use Decimal and the existing request-local exchange-rate map.
   Clearing until settlement, including credit-first transfers. Revalue the
   opening quantities and dated postings at closing rates. Attribute execution
   differences to the settling account and changes in the value of outstanding
-  quantities to clearing. Recorded adjustments follow the cash posting date.
-  Closing balances are read independently for reconciliation.
+  quantities to clearing. Recorded adjustments follow the cash posting date. A
+  missing posting rate leaves the native quantity change intact but makes the
+  position's cost basis incomplete. Skip revaluation for that position and flag
+  partial data. Closing balances are read independently for reconciliation.
 - The card flags partial data, cent-level differences between gross flows and
   Net Flow, differences between account movements and Net Flow, and differences
   between the reported closing balance and opening balance plus Total Change. No
@@ -299,7 +305,8 @@ computations use Decimal and the existing request-local exchange-rate map.
 The Sankey calculates Increase or Decrease once from the unrounded root
 contributions. Gains and losses use separate directions. Links between a group
 and its children subdivide the original amount and never enter the scope total.
-For source and valuation leaves with fractional cents, the hierarchy supplies
+Flow of Funds retains every nonzero contribution before display rounding. For
+source and valuation leaves with fractional cents, the hierarchy supplies
 unrounded decimal strings as weights. Link widths use these weights at every
 level so two half-cent categories still contribute a cent even if their labels
 both round to zero. The chart keeps the reported amounts in tooltips and flags

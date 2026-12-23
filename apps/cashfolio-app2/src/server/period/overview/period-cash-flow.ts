@@ -11,7 +11,7 @@ import {
 export type PeriodCashFlowTransaction = CashTransaction;
 export type CashActivity = CashParts & {
   transaction: CashTransaction;
-  settlements: { leg: CashTransaction["bookings"][number]; amount: Money }[];
+  settlements: { leg: CashBooking; amount: Money }[];
 };
 
 export async function computePeriodCashFlow(args: {
@@ -36,10 +36,7 @@ export async function computePeriodCashFlow(args: {
       transaction.bookings.length > 1 && transaction.bookings.every(isCash);
     if (internal && !args.onActivity) continue;
     const parts = await splitCash(transaction, convert);
-    if (!parts) {
-      skippedCount++;
-      continue;
-    }
+    if (parts.unpriced.length) skippedCount++;
     const settlements: CashActivity["settlements"] = [];
     for (const leg of internal ? [] : parts.external) {
       if (
@@ -49,11 +46,13 @@ export async function computePeriodCashFlow(args: {
         continue;
       const amount = await convert(leg);
       if (amount == null) {
+        // Allocation still needs the native quantity for an incomplete position.
+        parts.unpriced.push(leg);
         skippedCount++;
         continue;
       }
-      cashFlow = cashFlow.plus(amount);
       settlements.push({ leg, amount });
+      cashFlow = cashFlow.plus(amount);
       const { id, name, groupId } = leg.account;
       cashFlowAmountByAccountId.set(id, {
         accountId: id,
