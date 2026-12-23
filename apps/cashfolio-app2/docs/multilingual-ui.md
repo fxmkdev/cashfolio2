@@ -11,11 +11,11 @@ translation for people in Germany, Austria and Switzerland (DACH).
 Settings. New users start with their browser's preferred supported language.
 Both groups can override the language without changing Regional Format.
 
-This document is the base for a stack of implementation PRs. The
-[open questions](#open-questions) identify choices to confirm before the
-affected work starts.
+**The first release covers customer screens and authentication.** Include
+Logto-hosted sign-in and sign-up. Admin screens stay in English. Visiting them
+must leave the user's language preference intact.
 
-## Proposed scope
+## Scope
 
 - Let each user choose a display language independently of Regional Format. Keep
   existing links and return destinations working.
@@ -129,18 +129,45 @@ English only. Use the same list for automatic detection and manual choices.
   different languages, and matching initial HTML, document language, titles and
   hydrated UI. Check that disabling German leaves saved choices intact.
 
-### 3. Deliver the onboarding pilot
+### 3. Deliver the authentication and onboarding pilot
 
-**Depends on 2.** Connect the language selector to User Settings and first book
-creation. Translate the shell, book switcher and navigation. Include empty
-states, save failures, field errors and return links.
+**Depends on 2.** Split the pilot into two PRs. Both must pass before the pilot
+is complete.
+
+#### 3a. Authentication
+
+Before sign-in, Cashfolio may only know the browser's language. Use the enabled
+language that best matches it, with English as the fallback. After sign-in,
+apply the user's saved preference. For example, an existing user with a German
+browser may see German at sign-in and English in their book.
+
+- Extend the shared
+  [sign-in and sign-up entry point](../src/auth/logto.server.ts). Check how the
+  installed SDK passes Logto's
+  [`ui_locales` parameter](https://docs.logto.io/end-user-flows/authentication-parameters/ui-locales).
+  Request `de en` for German and `en` for English. Translate Cashfolio's own
+  authentication errors, including the prompt to restart an expired sign-in.
+- Check the
+  [Logto language settings](https://docs.logto.io/customization/localized-languages)
+  for each environment. Document the configuration, custom text and any
+  verification or recovery messages used by the enabled sign-in methods.
+- **Verify** redirect language, callback failures and sign-out in the
+  [standalone authentication tests](testing.md#deployment-build-smoke-test).
+  These use a local provider. For the staging check in package 7, document how
+  to walk through the actual hosted flow in both languages, including sign-up, a
+  failed attempt and recovery. Confirm the app applies the correct language on
+  return for both new and existing users.
+
+#### 3b. Customer onboarding
+
+Connect the language selector to User Settings and first book creation.
+Translate the shell, book switcher and navigation. Include empty states, save
+failures, field errors and return links.
 
 - Establish one German glossary for the DACH region. Review terms such as
   account, account book, debit and credit for clarity across all three
   countries. Record the spelling convention and any regional differences that
   affect understanding.
-- Check which language choices the hosted Logto sign-in flow can honor before a
-  user signs in. Record any separate configuration or fallback for release.
 - Use one validation failure to prove that a code and parameters survive the
   server function transport. Follow the
   [module boundaries](module-boundaries.md) for shared contracts and
@@ -153,7 +180,7 @@ states, save failures, field errors and return links.
 
 ### 4. Complete shared controls and failure handling
 
-**Depends on 3.** Cover
+**Depends on 3a and 3b.** Cover
 [DataGrid defaults](../src/components/grid/grid-locale.ts) and page overrides,
 Mantine calendars, chart controls, dialogs, notifications and reusable actions.
 Give feature owners examples for dynamic labels and expected errors.
@@ -194,11 +221,13 @@ reject incompatible cache entries if their shape changes.
 
 ### 7. Close coverage gaps and release
 
-**Depends on 5a–5c and 6.** Audit remaining routes, error pages and library
-defaults. Check the separate Logto sign-in experience and document any
-provider-owned gaps. Apply the agreed admin scope. Have a fluent reviewer check
-transactions, warnings and report terminology in context.
+**Depends on 5a–5c and 6.** Audit remaining customer routes, error pages and
+library defaults. Have a fluent reviewer check authentication, transactions,
+warnings and report terminology in context.
 
+- Run the hosted authentication checks from 3a on staging before launch. Confirm
+  that switching from a German customer screen to an English admin screen and
+  back restores German, including shared controls and page titles.
 - **Verify** the release criteria below. Record the tested revision, preview
   links, CI results, unresolved exceptions and rollback rehearsal in the PR.
   Keep production activation a separate, deliberate release step.
@@ -220,7 +249,8 @@ labels, screen reader names and missing catalog recovery.
 
 If a translation obscures a financial action, saving fails, or pages render
 inconsistently, remove that language from the enabled list and redeploy if
-needed. Verify English on a fresh request and after reload. Preserve saved
+needed. Verify English on a fresh request, after reload and through a new hosted
+sign-in. Restore the previous Logto settings if needed. Preserve saved
 preferences, book data and the additive schema. Fix and retest on staging before
 restoring access.
 
@@ -243,9 +273,3 @@ pilot and release checks for each new language.
    onto freshly fetched main, retarget the PR and check the diff. Preserve
    individual commits and use `--force-with-lease` for rewritten branches.
    Refresh dependent PRs in order and check CI for each final revision.
-
-## Open questions
-
-- **Launch scope (package 7).** Does launch require translated admin screens and
-  provider-hosted sign-in? Prioritize the complete customer journey and
-  establish provider support during the pilot.
