@@ -60,6 +60,7 @@ export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
     accountBookId: data.accountBookId,
     periods: periodValues,
     generation: context.revision,
+    historyVersions: context.historyVersions,
     metricScopeFilter: activeMetricScopeFilter,
   });
   const openingBalancePoint = args.nextBefore

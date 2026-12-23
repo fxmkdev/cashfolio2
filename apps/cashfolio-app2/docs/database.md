@@ -36,6 +36,14 @@ paths are relative to that app directory.
   Report cache readers query the revision before using Redis, so invalidation
   remains correct when Redis cleanup fails. These triggers require ordinary
   UPDATE permission on AccountBook and serialize revision updates per book.
+- `AccountBook.historyCacheVersions` stores the base revision and up to 256
+  monthly boundaries for History. Booking triggers lock each affected book in
+  stable order before reading the remaining legs of both old and new
+  transactions. They keep boundaries before the earliest affected UTC month and
+  replace the rest with a fresh revision at that month. Transaction headers
+  alone preserve these versions. Cascading deletes fire the booking triggers.
+  Structural edits, manual revision bumps, unsupported dates and an overflow
+  reset the map. An empty map uses the current book revision for every point.
 - Revision triggers acquire the book row after child writes, so concurrent
   multi-statement mutations can form a book/child lock cycle. Application
   account/transaction mutations, settings updates, and book/user deletion retry

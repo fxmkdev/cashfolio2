@@ -250,6 +250,7 @@ describe("unified balance account migration against disposable PostgreSQL", () =
 
   it("preserves system-account indexes and new-book Gain/Loss seeding", async () => {
     await db.accountBook.create({
+      select: { id: true },
       data: {
         id: "new-book",
         name: "New",
@@ -321,8 +322,12 @@ describe("unified balance account migration against disposable PostgreSQL", () =
 
   it("keeps cache triggers active and their revisions transactional", async () => {
     async function revision() {
-      return (await db.accountBook.findUniqueOrThrow({ where: { id: "book" } }))
-        .periodCacheRevision;
+      return (
+        await db.accountBook.findUniqueOrThrow({
+          where: { id: "book" },
+          select: { periodCacheRevision: true },
+        })
+      ).periodCacheRevision;
     }
     let previous = await revision();
     for (const table of ["Account", "AccountGroup", "Transaction", "Booking"]) {

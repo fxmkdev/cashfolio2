@@ -95,6 +95,7 @@ beforeAll(async () => {
     options,
   );
   await db.accountBook.create({
+    select: { id: true },
     data: {
       id: "book",
       name: "Old Book",
@@ -129,6 +130,7 @@ beforeAll(async () => {
     options,
   );
   await db.accountBook.create({
+    select: { id: true },
     data: {
       id: "customized",
       name: "Customized Existing Book",

@@ -42,6 +42,46 @@ function createContext(args: {
   };
 }
 
+function expectContextQueries(accountBookId: string) {
+  expect(prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
+    where: { id: accountBookId },
+    select: {
+      periodCacheRevision: true,
+      historyCacheVersions: true,
+      classificationSchemes: {
+        where: { id: "assetClass" },
+        select: {
+          nodes: {
+            select: { id: true, name: true, parentId: true, sortOrder: true },
+          },
+        },
+      },
+
+      referenceCurrency: true,
+      startDate: true,
+    },
+  });
+  expect(prisma.account.findMany).toHaveBeenCalledWith({
+    where: {
+      accountBookId,
+      type: {
+        in: [AccountType.BALANCE],
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      groupId: true,
+      unit: true,
+      currency: true,
+      cryptocurrency: true,
+      symbol: true,
+      tradeCurrency: true,
+      isCashAccount: true,
+    },
+  });
+}
+
 describe("loadPeriodHistoryPointContext", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -94,42 +134,7 @@ describe("loadPeriodHistoryPointContext", () => {
       accountBookId: "book-ctx",
     });
 
-    expect(prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
-      where: { id: "book-ctx" },
-      select: {
-        periodCacheRevision: true,
-        classificationSchemes: {
-          where: { id: "assetClass" },
-          select: {
-            nodes: {
-              select: { id: true, name: true, parentId: true, sortOrder: true },
-            },
-          },
-        },
-
-        referenceCurrency: true,
-        startDate: true,
-      },
-    });
-    expect(prisma.account.findMany).toHaveBeenCalledWith({
-      where: {
-        accountBookId: "book-ctx",
-        type: {
-          in: [AccountType.BALANCE],
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        groupId: true,
-        unit: true,
-        currency: true,
-        cryptocurrency: true,
-        symbol: true,
-        tradeCurrency: true,
-        isCashAccount: true,
-      },
-    });
+    expectContextQueries("book-ctx");
     expect(result.referenceCurrency).toBe("CHF");
     expect(result.accountBookStartDate.toISOString()).toBe(
       "2026-02-12T00:00:00.000Z",
@@ -359,41 +364,6 @@ describe("loadPeriodHistoryPoint", () => {
       period: "2026-02",
     });
 
-    expect(prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
-      where: { id: "book-context" },
-      select: {
-        periodCacheRevision: true,
-        classificationSchemes: {
-          where: { id: "assetClass" },
-          select: {
-            nodes: {
-              select: { id: true, name: true, parentId: true, sortOrder: true },
-            },
-          },
-        },
-
-        referenceCurrency: true,
-        startDate: true,
-      },
-    });
-    expect(prisma.account.findMany).toHaveBeenCalledWith({
-      where: {
-        accountBookId: "book-context",
-        type: {
-          in: [AccountType.BALANCE],
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        groupId: true,
-        unit: true,
-        currency: true,
-        cryptocurrency: true,
-        symbol: true,
-        tradeCurrency: true,
-        isCashAccount: true,
-      },
-    });
+    expectContextQueries("book-context");
   });
 });

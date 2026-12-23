@@ -144,6 +144,12 @@ yearly snapshots concurrently under the production transaction timeout. This
 guards against slow subtype-exclusion query plans before the next automatic
 `ANALYZE`, alongside a concurrent account-reclassification consistency check.
 
+`src/server/period/cache/history-cache-versions.integration.ts` checks the exact
+months and years refreshed after booking edits, reassignment, date moves and
+deletion. It compares both total and scoped metrics with uncached PostgreSQL
+calculations using synthetic valuations and an in-memory cache. It also
+exercises structural resets and the 256-boundary limit.
+
 `e2e/tests/mutation-recovery.spec.ts` verifies rejected simple/split drafts,
 archived selections, archive/delete confirmation errors, account/group edits,
 and import review/inclusion preservation after a constraint refresh. The real
@@ -227,7 +233,10 @@ reloads the same view in a new document. An in-app return visits Transactions
 and navigates back to History, requiring one validation and zero History
 batches. A separate probe edits a balanced expense by CHF 1 while away and
 checks that every published snapshot uses the new revision and the closing
-balance changes by CHF 1.
+balance changes by CHF 1. The timed post-edit visit must reuse all points before
+yesterday's UTC month or year. The newest batch recalculates one point, or two
+when yesterday falls on the other side of a period boundary. Older batches must
+report only hits and zero calculation time.
 
 An untimed check holds back the third request in both modes and verifies the
 rendered chart's start and end dates against the default range. Timed visits run

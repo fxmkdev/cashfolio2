@@ -23,6 +23,15 @@ async function revision(id = bookId, db: Prisma.TransactionClient = prisma) {
   return book.periodCacheRevision;
 }
 
+async function historyVersions(db: Prisma.TransactionClient = prisma) {
+  return (
+    await db.accountBook.findUniqueOrThrow({
+      where: { id: bookId },
+      select: { historyCacheVersions: true },
+    })
+  ).historyCacheVersions;
+}
+
 function booking(id = createId()) {
   return {
     id,
@@ -245,16 +254,20 @@ test("settings changes invalidate reports while name-only edits preserve the rev
 });
 
 test("revision changes are invisible before commit and roll back with failed writes", async () => {
+  const versions = await historyVersions();
   const original = await revision();
   await expect(
     prisma.$transaction(async (tx) => {
       await tx.booking.create({ data: booking() });
       expect(await revision(bookId, tx)).not.toBe(original);
+      expect(await historyVersions(tx)).not.toEqual(versions);
+      expect(await historyVersions()).toEqual(versions);
       expect(await revision()).toBe(original);
       throw new Error("Injected rollback");
     }),
   ).rejects.toThrow("Injected rollback");
   expect(await revision()).toBe(original);
+  expect(await historyVersions()).toEqual(versions);
   expect(await prisma.booking.count({ where: { accountBookId: bookId } })).toBe(
     0,
   );
@@ -313,6 +326,43 @@ async function waitUntilBlocked(waitingPid: number, blockingPid: number) {
     })
     .toBe(true);
 }
+
+test("a waiting writer includes an earlier leg committed while it waited", async () => {
+  const later = booking();
+  await prisma.booking.create({ data: later });
+  const waiting = deferred<number>();
+  const locked = deferred<void>();
+  const first = prisma.$transaction(
+    async (tx) => {
+      await tx.booking.create({
+        data: { ...booking(), date: new Date("2025-12-31") },
+      });
+      locked.resolve();
+      await waitUntilBlocked(await waiting.promise, await backendPid(tx));
+      return revision(bookId, tx);
+    },
+    { timeout: 20_000 },
+  );
+  await Promise.race([first, locked.promise]);
+  const second = prisma.$transaction(
+    async (tx) => {
+      waiting.resolve(await backendPid(tx));
+      await tx.booking.update({
+        where: { id_accountBookId: { id: later.id, accountBookId: bookId } },
+        data: { value: 30 },
+      });
+      return revision(bookId, tx);
+    },
+    { timeout: 20_000 },
+  );
+  const [prior, latest] = await Promise.all([first, second]);
+  expect(latest).not.toBe(prior);
+  expect(await historyVersions()).toEqual({
+    base: expect.any(String),
+    revision: latest,
+    "2025-12": latest,
+  });
+});
 
 for (const victim of ["multi-row", "single-row"] as const) {
   test(`retries ${victim} mutation after a book/child deadlock without partial writes`, async () => {

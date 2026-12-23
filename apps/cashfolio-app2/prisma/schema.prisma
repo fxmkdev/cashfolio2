@@ -130,6 +130,8 @@ model AccountBook {
   startDate           DateTime
   periodCacheRevision String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 
+  historyCacheVersions Json @default(dbgenerated("'{}'::jsonb"))
+
   groups                AccountGroup[]
   accounts              Account[]
   transactions          Transaction[]
