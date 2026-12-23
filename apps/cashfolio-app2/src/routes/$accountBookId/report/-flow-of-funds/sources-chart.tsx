@@ -14,7 +14,7 @@ type Props = ChartProps & {
 };
 
 function nodeName(item: FlowItem) {
-  if (!item.node?.children.length) return item.label;
+  if (!item.node?.children.length && !item.opensValuation) return item.label;
   return (item.expanded ? "▾ " : "▸ ") + item.label;
 }
 
@@ -32,7 +32,7 @@ function nodeLabels(
   for (const item of items.values()) {
     const text = nodeName(item);
     const suffix =
-      (focused || item.expanded) && width >= 550
+      (focused || item.expanded || item.opensValuation) && width >= 550
         ? " · " + format.format(item.amount)
         : "";
     let label = text + suffix;
@@ -65,18 +65,18 @@ export function SourcesChart({
 }: Props) {
   const { links, items, ancestors } = graph;
   const selected = Array.from(items.values()).some((item) => item.expanded);
-  const color = (item?: FlowItem) =>
-    !item?.node
-      ? colors.incomeFillColor
-      : item.valuation
-        ? violet
-        : item.direction === "inflows"
-          ? colors.positiveMarkerColor
-          : colors.negativeMarkerColor;
+  const color = (item?: FlowItem) => {
+    if (!item) return graph.detail ? violet : colors.incomeFillColor;
+    if (item.valuation && (!graph.detail || !item.node)) return violet;
+    if (!item.node) return colors.incomeFillColor;
+    return item.direction === "inflows"
+      ? colors.positiveMarkerColor
+      : colors.negativeMarkerColor;
+  };
   const { names, labels } = nodeLabels(
     items,
     scope,
-    !!ancestors.length,
+    graph.detail || !!ancestors.length,
     width,
     format,
   );
@@ -152,6 +152,9 @@ export function SourcesChart({
               heading: item?.label ?? scope,
               data: [
                 { label: "Amount", value: format.format(item?.amount ?? size) },
+                ...(item?.opensValuation
+                  ? [{ label: "Details", value: "View Gains/Losses" }]
+                  : []),
                 ...(item?.node?.children.length
                   ? [
                       {
@@ -167,7 +170,7 @@ export function SourcesChart({
         listeners: {
           seriesNodeClick: ({ datum, itemId }) => {
             const item = datum?.item ?? items.get(String(itemId));
-            if (item?.node) onOpen(item);
+            if (item?.node || item?.opensValuation) onOpen(item);
           },
         },
       },
@@ -178,6 +181,10 @@ export function SourcesChart({
       <AgCharts options={options} />
     </div>
   ) : (
-    <Text c="dimmed">No flows for this period.</Text>
+    <Text c="dimmed">
+      {graph.offsetting
+        ? "Gains and losses offset each other. There are no transaction flows."
+        : "No flows for this period."}
+    </Text>
   );
 }

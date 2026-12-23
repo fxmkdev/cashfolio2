@@ -17,6 +17,7 @@ import type {
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import type { useFlowState } from "./use-flow-state";
 import { drill } from "./chart-model";
+import { sourceNavigation } from "./flow-navigation";
 import { AllocationChart } from "./charts";
 import { SourcesView } from "./sources-view";
 import { FundTable } from "./tables";
@@ -144,23 +145,8 @@ export function Breakdown({
         </>
       ) : (
         <SourcesView
-          {...{ scopeName, colors, format, violet, open, data, valuations }}
-          paths={{
-            inflows: path("inflows"),
-            outflows: path("outflows"),
-            focus: path("focus"),
-          }}
-          onPaths={(next) =>
-            update({
-              paths: {
-                ...paths,
-                [scope + ":inflows"]: next.inflows,
-                [scope + ":outflows"]: next.outflows,
-                [scope + ":focus"]: next.focus ?? [],
-              },
-            })
-          }
-          onValuations={(value) => update({ valuations: value })}
+          {...{ scopeName, colors, format, violet, open, data }}
+          {...sourceNavigation(state, update, data)}
         />
       )}
     </Stack>

@@ -16,6 +16,8 @@ export function drill(nodes: FundNode[], path: string[]) {
   return { nodes, ancestors };
 }
 
+export type ValuationMode = "exclude" | "net" | "gross";
+
 export type FlowItem = {
   id: string;
   label: string;
@@ -24,14 +26,17 @@ export type FlowItem = {
   amount: number;
   valuation: boolean;
   node?: FundNode;
+  opensValuation?: boolean;
   expanded: boolean;
   selected: boolean;
 };
 export type Ribbon = { from: string; to: string; size: number; item: FlowItem };
 export type FlowPaths = Record<FundDirection, string[]> & { focus?: string[] };
 export const directions = ["inflows", "outflows"] as const;
-export const sideName = (side: FundDirection) =>
-  side === "inflows" ? "Sources" : "Uses";
+export function sideName(side: FundDirection, detail: boolean) {
+  if (detail) return side === "inflows" ? "Gains" : "Losses";
+  return side === "inflows" ? "Sources" : "Uses";
+}
 
 type Branch = {
   item: FlowItem;
@@ -43,14 +48,12 @@ type Branch = {
 function branches(
   nodes: FundNode[],
   direction: FundDirection,
-  showValuation: boolean,
+  valuation: boolean,
   parent: string[] = [],
 ): Branch[] {
   return nodes.flatMap((node) => {
     const path = [...parent, node.id];
-    const valuation = path[0] === "valuation";
-    if (valuation && !showValuation) return [];
-    const children = branches(node.children, direction, showValuation, path);
+    const children = branches(node.children, direction, valuation, path);
     const positive = direction === "inflows";
     const leaf = valuation
       ? Math.max(0, positive ? node.valuation : -node.valuation)
@@ -95,35 +98,93 @@ function groupPath(roots: Branch[], path: string[]) {
   return groups;
 }
 
-// Only the original scope links enter this calculation. Descendant links
-// describe the same funds and must never contribute a second time.
-function balance(roots: Branch[]) {
-  const net = moneySum(
+function netWeight(roots: Branch[]) {
+  return moneySum(
     roots.map(({ item, weight }) =>
       item.direction === "inflows" ? weight : weight.neg(),
     ),
   );
-  if (!net.isZero()) {
-    const amount = moneyRound2(net.abs()).toNumber();
-    roots.push({
-      children: [],
-      weight: net.abs(),
-      item: {
-        id: "balance",
-        path: [],
-        label: net.gt(0) ? "Increase" : "Decrease",
-        direction: net.gt(0) ? "outflows" : "inflows",
-        amount,
-        valuation: false,
-        expanded: false,
-        selected: false,
-      },
-    });
-  }
-  return moneyRound2(net).toNumber();
 }
 
-function graph(overviewExpanded: string[]) {
+// In the valuation view the net result leaves the hub for a gain, or
+// enters it for a loss. In the funds overview those directions reverse.
+function resultBranch(
+  net: Money,
+  kind: "overview" | "detail" | "change",
+): Branch {
+  const positive = net.gt(0);
+  const opensValuation = kind === "overview";
+  const incoming = kind === "overview" ? positive : !positive;
+  const label =
+    kind === "change"
+      ? positive
+        ? "Increase"
+        : "Decrease"
+      : positive
+        ? "Net Gain"
+        : "Net Loss";
+  return {
+    children: [],
+    weight: net.abs(),
+    item: {
+      id: opensValuation ? "net-valuation" : "balance",
+      path: [],
+      label,
+      direction: incoming ? "inflows" : "outflows",
+      amount: moneyRound2(net.abs()).toNumber(),
+      valuation: kind !== "change",
+      opensValuation,
+      expanded: false,
+      selected: false,
+    },
+  };
+}
+
+// Only original root links contribute to the balance. Descendants and
+// the focused view each explain amounts already counted at that level.
+function scopeLinks(summary: FundSummary, mode: ValuationMode | "detail") {
+  const detail = mode === "detail";
+  const transactions = summary.sources.filter((n) => n.id !== "valuation");
+  const valuation = summary.sources.find((n) => n.id === "valuation");
+  const roots = detail
+    ? []
+    : directions.flatMap((side) => branches(transactions, side, false));
+  const gross =
+    valuation && mode !== "exclude"
+      ? directions.flatMap((side) => branches([valuation], side, true))
+      : [];
+  const net = netWeight(gross);
+  if (detail) {
+    roots.push(...gross.flatMap((side) => side.children));
+  } else if (mode === "net") {
+    if (!net.isZero()) roots.push(resultBranch(net, "overview"));
+  } else {
+    roots.push(...gross);
+  }
+  const change = detail ? net : netWeight(roots);
+  if (!change.isZero())
+    roots.push(resultBranch(change, detail ? "detail" : "change"));
+  return {
+    roots,
+    detail,
+    offsetting: mode === "net" && gross.length === 2 && net.isZero(),
+    gains:
+      gross.find(({ item }) => item.direction === "inflows")?.item.amount ?? 0,
+    losses:
+      gross.find(({ item }) => item.direction === "outflows")?.item.amount ?? 0,
+    displayedChange: moneyRound2(change).toNumber(),
+    expectedChange: detail
+      ? summary.valuation
+      : mode === "exclude"
+        ? summary.movement
+        : summary.change,
+  };
+}
+
+function graph(
+  overviewExpanded: string[],
+  totals: Omit<ReturnType<typeof scopeLinks>, "roots">,
+) {
   const links: Ribbon[] = [];
   const items = new Map<string, FlowItem>();
   let density = 0;
@@ -155,14 +216,14 @@ function graph(overviewExpanded: string[]) {
       links.push({ from, to, size, item });
     }
   }
-  function result(ancestors: FlowItem[], displayedChange: number) {
+  function result(ancestors: FlowItem[]) {
     return {
       links,
       items,
       density,
       rounded,
       ancestors,
-      displayedChange,
+      ...totals,
       overviewExpanded,
     };
   }
@@ -192,18 +253,16 @@ function overviewSides(roots: Branch[], paths: FlowPaths, limit: number) {
 
 export function buildRibbons(
   summary: FundSummary,
-  showValuation: boolean,
+  mode: ValuationMode | "detail",
   paths: FlowPaths,
   width = Infinity,
 ) {
-  const roots = directions.flatMap((side) =>
-    branches(summary.sources, side, showValuation),
-  );
-  const displayedChange = balance(roots);
+  const { roots, ...totals } = scopeLinks(summary, mode);
   const limit = columnLimit(width);
   const sides = overviewSides(roots, paths, limit);
   const graphData = graph(
     sides.flatMap(({ expanded }) => (expanded ? [expanded.item.id] : [])),
+    totals,
   );
   const [focusSide, ...focusPath] = paths.focus ?? [];
   const focus = groupPath(
@@ -221,10 +280,7 @@ export function buildRibbons(
     });
     if (parent) graphData.stage(parent, parent.children, current);
     graphData.stage(current, current.children);
-    return graphData.result(
-      focus.map((b) => b.item),
-      displayedChange,
-    );
+    return graphData.result(focus.map((b) => b.item));
   }
   for (const side of sides) {
     graphData.stage(undefined, side.groups, side.expanded);
@@ -232,6 +288,6 @@ export function buildRibbons(
   for (const { expanded } of sides) {
     if (expanded) graphData.stage(expanded, expanded.children);
   }
-  return graphData.result([], displayedChange);
+  return graphData.result([]);
 }
 export type FlowGraph = ReturnType<typeof buildRibbons>;

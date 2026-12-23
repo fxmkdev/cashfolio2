@@ -6,31 +6,11 @@ import {
   baseOverview,
   STORYBOOK_ACCOUNT_BOOK_ID,
 } from "../-page-view.story-fixtures";
+import { clickFlow, chooseFlow } from "./flow.story-support";
+
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
 export default meta;
 type Story = StoryObj<typeof meta>;
-async function clickFlow(
-  element: HTMLElement,
-  label: string,
-  fraction: number | "firstNode",
-) {
-  const ribbon = await waitFor(async () => {
-    const target = element.querySelector<HTMLElement>(
-      ".ag-charts-series-area",
-    )!;
-    const box = target.getBoundingClientRect();
-    const coords = {
-      clientX: box.left + (fraction === "firstNode" ? 7 : box.width * fraction),
-      clientY: box.top + box.height * 0.5,
-    };
-    await userEvent.pointer({ target, coords });
-    expect(element.querySelector(".ag-charts-tooltip")).toHaveTextContent(
-      label,
-    );
-    return { target, coords };
-  });
-  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]" });
-}
 
 export const Explore: Story = {
   play: async ({ canvasElement }) => {
@@ -46,10 +26,13 @@ export const Explore: Story = {
     await expect(
       card.getByRole("button", { name: "Collapse All" }),
     ).toBeDisabled();
-    await userEvent.click(card.getByText("Include Gains/Losses"));
+    await expect(card.getByRole("radio", { name: "Net" })).toBeChecked();
+    await userEvent.click(card.getByText("Exclude"));
     await userEvent.click(card.getByText("Cash"));
     await expect(card.getByText(/Cash includes transfers/)).toBeVisible();
     await userEvent.click(card.getByText("Allocation"));
+    await expect(card.getByLabelText("Include Gains/Losses")).toBeChecked();
+    await userEvent.click(card.getByText("Include Gains/Losses"));
     await userEvent.click(card.getByText("Table"));
     await expect(
       await card.findByText("Transaction Movement"),
@@ -66,11 +49,13 @@ export const Explore: Story = {
         table: true,
         allocation: true,
         valuations: false,
+        valuationMode: "exclude",
       }),
     );
     await userEvent.click(card.getByText("Sources & Uses"));
     await expect(await card.findByText("Counterpart")).toBeInTheDocument();
     await userEvent.click(card.getByText("Chart"));
+    await expect(card.getByRole("radio", { name: "Exclude" })).toBeChecked();
     await expect(card.getByText("Closing Balance")).toBeVisible();
   },
 };
@@ -134,26 +119,6 @@ export const Transactions: Story = {
     );
   },
 };
-
-async function chooseFlow(
-  canvasElement: HTMLElement,
-  name: RegExp,
-  keyboard = false,
-) {
-  const card = within(
-    await within(canvasElement).findByTestId("flow-of-funds"),
-  );
-  await userEvent.click(card.getByRole("button", { name: "Explore Flows" }));
-  const menu = within(canvasElement.ownerDocument.body);
-  const item = await menu.findByRole("menuitem", { name });
-  if (keyboard) {
-    item.focus();
-    await userEvent.keyboard("{Enter}");
-  } else await userEvent.click(item);
-  await waitFor(() =>
-    expect(menu.queryByRole("menuitem", { name })).toBeNull(),
-  );
-}
 
 export const BothSides: Story = {
   decorators: [
