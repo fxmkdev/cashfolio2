@@ -65,6 +65,7 @@ function formatAssetClassHierarchy(
 
 export function buildAllocationHierarchy(args: {
   items: AllocationHierarchyItem[];
+  retainSubcentAmounts?: boolean;
   grouping?: ReportingGrouping;
   assetClasses?: readonly ClassificationNode[];
   groupById: Map<string, PeriodGroupNode>;
@@ -106,7 +107,11 @@ export function buildAllocationHierarchy(args: {
   });
 
   return formatAssetClassHierarchy(
-    buildBreakdownHierarchyWithMeta({ items, groupById: allocationGroups }),
+    buildBreakdownHierarchyWithMeta({
+      items,
+      groupById: allocationGroups,
+      retainSubcentAmounts: args.retainSubcentAmounts,
+    }),
     assetClasses,
     accountGroupPaths,
   );

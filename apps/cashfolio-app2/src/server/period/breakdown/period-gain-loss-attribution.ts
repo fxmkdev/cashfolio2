@@ -62,19 +62,23 @@ export function buildGainLossAccountAttribution(
         : "No single originating asset/liability account can be established; the amount remains Unclassified.",
     };
   };
-  for (const bucket of baseData.transferClearingUnitBuckets) {
-    result.set(`virtual:transfer-clearing:account:${bucket.unitKey}`, {
-      ...originating(
-        new Set(
-          bucket.bookings.flatMap((booking) =>
-            booking.originatingAccountIds?.length
-              ? booking.originatingAccountIds
-              : ["unknown"],
-          ),
-        ),
-        "transferClearing",
-      ),
-      investmentGroup: getGainLossInvestmentGroup(bucket),
+  // Flow of Funds pools opening and closing clearing for each unit. A
+  // class requires one unique origin across all available snapshots.
+  const byUnit = Map.groupBy(
+    baseData.transferClearingUnitBuckets,
+    (b) => b.unitKey,
+  );
+  for (const [unitKey, buckets] of byUnit) {
+    const origins = new Set<string>();
+    for (const bucket of buckets) {
+      for (const booking of bucket.bookings) {
+        const ids = booking.originatingAccountIds;
+        for (const id of ids?.length ? ids : ["unknown"]) origins.add(id);
+      }
+    }
+    result.set(`virtual:transfer-clearing:account:${unitKey}`, {
+      ...originating(origins, "transferClearing"),
+      investmentGroup: getGainLossInvestmentGroup(buckets[0]!),
     });
   }
   const residualOrigins = new Map<string, Set<string>>();

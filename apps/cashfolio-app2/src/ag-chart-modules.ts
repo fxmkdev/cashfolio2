@@ -2,10 +2,12 @@ import {
   AreaSeriesModule,
   BarSeriesModule,
   CartesianChartModule,
+  StandaloneChartModule,
   CategoryAxisModule,
   CrossLinesModule,
   DonutSeriesModule,
   LegendModule,
+  LocaleModule,
   LineSeriesModule,
   ModuleRegistry,
   NumberAxisModule,
@@ -16,6 +18,7 @@ import {
 import {
   NavigatorModule,
   RangesModule,
+  SankeySeriesModule,
   WaterfallSeriesModule,
   ZoomModule,
 } from "ag-charts-enterprise";
@@ -24,7 +27,9 @@ let chartModulesRegistered = false;
 
 const CHART_MODULES = [
   CartesianChartModule,
+  StandaloneChartModule,
   LegendModule,
+  LocaleModule,
   AreaSeriesModule,
   BarSeriesModule,
   LineSeriesModule,
@@ -35,6 +40,7 @@ const CHART_MODULES = [
   NumberAxisModule,
   PolarChartModule,
   DonutSeriesModule,
+  SankeySeriesModule,
   WaterfallSeriesModule,
   NavigatorModule,
   RangesModule,

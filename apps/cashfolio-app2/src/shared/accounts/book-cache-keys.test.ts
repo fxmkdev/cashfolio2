@@ -29,9 +29,9 @@ it("preserves deployed cache key formats and versions", () => {
   ).toBe("account:gain-loss:v5:local:book-1:revision-1:2026-05-11:2026-05-10");
   expect(
     getPeriodBaseCacheEntryKey({ ...scope, periodCacheKey: "2026-01" }),
-  ).toBe("period:base:v12:local:book-1:revision-1:2026-01");
+  ).toBe("period:base:v13:local:book-1:revision-1:2026-01");
   expect(getPeriodBaseCacheIndexKey(scope)).toBe(
-    "period:base:index:v12:local:book-1:revision-1",
+    "period:base:index:v13:local:book-1:revision-1",
   );
   expect(getPeriodCacheGenerationKey(scope)).toBe(
     "period:base:generation:v1:local:book-1",
@@ -43,7 +43,7 @@ it("preserves deployed cache key formats and versions", () => {
       scopeKey: "cashFlow:account:asset-1",
     }),
   ).toBe(
-    "period:history:metrics:v15:local:book-1:revision-1:2026-01:cashFlow:account:asset-1",
+    "period:history:metrics:v17:local:book-1:revision-1:2026-01:cashFlow:account:asset-1",
   );
 });
 

@@ -1,0 +1,134 @@
+import type {
+  AgCartesianChartOptions,
+  AgBarSeriesOptions,
+} from "ag-charts-community";
+import { AgCharts } from "ag-charts-react";
+import { Text, Button, Group } from "@mantine/core";
+import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import type { FundNode } from "@/shared/reporting/flow-of-funds";
+import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
+import { getReportNodeLabel } from "../-breakdown/-account-label";
+
+import classes from "../-page-view.module.css";
+
+export type ChartProps = {
+  colors: DashboardChartThemeColors;
+  format: Intl.NumberFormat;
+  violet: string;
+};
+export function AllocationChart({
+  nodes,
+  valuations,
+  onOpen,
+  colors,
+  format,
+  violet,
+}: ChartProps & {
+  nodes: FundNode[];
+  valuations: boolean;
+  onOpen: (node: FundNode, valuation: boolean) => void;
+}) {
+  const visible = (node: FundNode): boolean =>
+    !!(node.movement || (valuations && node.valuation));
+  const hasActivity = (node: FundNode): boolean =>
+    visible(node) || node.children.some(hasActivity);
+  // Zero-length bars cannot receive a double-click.
+  const offsetGroups = nodes.filter(
+    (n) => !visible(n) && n.children.some(hasActivity),
+  );
+  const data = nodes
+    .filter(visible)
+    .sort((a, b) =>
+      valuations ? b.change - a.change : b.movement - a.movement,
+    );
+  const labels = new Map(data.map((n) => [n.id, getReportNodeLabel(n)]));
+  const series = (valuation: boolean): AgBarSeriesOptions<FundNode> => ({
+    type: "bar",
+    direction: "horizontal",
+    xKey: "id",
+    yKey: valuation ? "valuation" : "movement",
+    yName: valuation ? "Gains/Losses" : "Transaction Movement",
+    fill: valuation ? violet : colors.incomeFillColor,
+    tooltip: {
+      renderer: ({ datum }) => ({
+        heading: getReportNodeLabel(datum),
+        data: [
+          {
+            label: "Transaction Movement",
+            value: format.format(datum.movement),
+          },
+          ...(valuations
+            ? [
+                {
+                  label: "Gains/Losses",
+                  value: format.format(datum.valuation),
+                },
+                { label: "Total Change", value: format.format(datum.change) },
+              ]
+            : []),
+          ...(datum.opening < 0 && datum.closing > datum.opening
+            ? [
+                {
+                  label: "Debt Reduction",
+                  value: format.format(
+                    Math.min(-datum.opening, datum.closing - datum.opening),
+                  ),
+                },
+              ]
+            : []),
+        ],
+      }),
+    },
+    listeners: {
+      seriesNodeDoubleClick: ({ datum }) => onOpen(datum, valuation),
+    },
+  });
+  const options: AgCartesianChartOptions<FundNode> = {
+    data,
+    height: Math.max(390, data.length * 54 + 100),
+    background: { visible: false },
+    theme: { params: buildCommonChartThemeParams(colors) },
+    series: valuations ? [series(false), series(true)] : [series(false)],
+    axes: {
+      y: {
+        type: "category",
+        label: {
+          formatter: ({ value }) => labels.get(String(value)) ?? String(value),
+        },
+      },
+      x: {
+        type: "number",
+        crossLines: [{ type: "line", value: 0, stroke: colors.zeroLineColor }],
+      },
+    },
+    legend: { position: "bottom" },
+  };
+  return data.length || offsetGroups.length ? (
+    <>
+      {offsetGroups.length > 0 && (
+        <Group gap="xs">
+          <Text size="sm" c="dimmed">
+            Offsetting Movements
+          </Text>
+          {offsetGroups.map((n) => (
+            <Button
+              key={n.id}
+              variant="light"
+              size="compact-sm"
+              onClick={() => onOpen(n, false)}
+            >
+              {n.label}
+            </Button>
+          ))}
+        </Group>
+      )}
+      {data.length > 0 && (
+        <div className={classes.chartViewport}>
+          <AgCharts options={options} />
+        </div>
+      )}{" "}
+    </>
+  ) : (
+    <Text c="dimmed">No account movements for this period.</Text>
+  );
+}

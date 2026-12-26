@@ -15,6 +15,8 @@ Period implementation modules are grouped by concern under `src/server/period/`:
 - `holdings/`: period adapters for real/synthetic holdings, batching, report
   contributions, and execution-residual attribution; reusable FIFO belongs to
   the independent `src/server/holdings/` domain
+- `flow-of-funds/`: cash transfer decomposition, allocation, fund reconciliation
+  and transaction attribution
 - `history/`: History loading, point metrics, scopes, and opening-balance points
 - `reconciliation/`: gain/loss reconciliation and event-level explain data
 - `breakdown/`: gain/loss breakdowns and contribution attribution
@@ -183,7 +185,7 @@ History G/L options carry `grouping` metadata. Account Structure uses
 intermediate scopes. Both leaves carry account metadata for reconciliation. The
 grouping headings exist only in the client selector. Scopes are unioned across
 periods; an absent contribution at a point evaluates to zero. History metrics
-cache v14 includes both grouping lenses and investment scopes; base-data v12
+cache v14 includes both grouping lenses and investment scopes; base-data v13
 includes tracking methods and the classification tree. Valuation cache versions
 remain compatible.
 
@@ -217,8 +219,8 @@ booking ensures inclusion even when the financial-account booking falls in a
 different month or year. Calculated-event and execution-residual links retain
 the real account's ledger and period, or Transactions for virtual accounts.
 
-Base-data v12 includes account tracking methods alongside originating-account
-IDs and recorded booking descriptions. History metrics v15 carries both grouping
+Base-data v13 includes account tracking methods alongside originating-account
+IDs and recorded booking descriptions. History metrics v17 carries both grouping
 lenses, investment scopes, and explicit account metadata; older hierarchy
 payloads are not reused. Classification and tracking-method edits advance
 
@@ -247,9 +249,91 @@ due to unavailable valuation data.
 
 The report page also shows a net-worth reconciliation warning when
 `endOfPeriodNetWorth` does not match `baselineNetWorth + totalReturn` at cent
-precision. The baseline uses the previous period's end net worth when available,
-and falls back to opening-balance net worth derived from balances strictly
-before the current period start.
+precision. The baseline is the All Funds opening value from the same snapshot.
+It values bookings strictly before the period and outstanding clearing balances
+at the previous day’s rates. In the first month or year it uses the account book
+start date as the cutoff, including opening bookings on the preceding day.
+
+## Flow of Funds
+
+`getPeriodOverview` returns `flowOfFunds` for All Funds and Cash. The Report
+snapshot adds opening balances, opening transfer clearing, and transactions
+whose cash postings span the entire period. History omits these extra reads. The
+two scopes include archived balance accounts under their current grouping. All
+computations use Decimal and the existing request-local exchange-rate map.
+
+- All Funds follows the date of each income or expense booking. Its signed
+  contributions are the negatives of the converted equity values. Sum positive
+  and negative contributions separately so refunds and withholding remain
+  visible. Net Flow uses Savings, including its existing rounding order. Total
+  Change uses Savings plus canonical Gains/Losses. Closing Balance is Net Worth.
+  Per-account movement is the change in signed balance less that account's
+  canonical valuation contribution, including FIFO, recorded gains and execution
+  residuals. Retain virtual clearing and unattributed contributions. For each
+  clearing unit, use the originating accounts at both opening and closing. Only
+  a single known origin determines the asset class. Mixed or unknown origins
+  remain Unclassified.
+- Cash follows the dates of postings to accounts marked Include in Cash Flow.
+  Report, scoped cash breakdowns and History share `computePeriodCashFlow`.
+  Opening transactions and recorded gain/loss adjustments contribute no cash
+  flow. Decompose same-unit internal transfers before filtering by period. For
+  an exchange, reserve external costs or receipts before matching the remaining
+  quantities. Group fees by currency. When each currency has a unique matching
+  cash posting, reserve its fees there and retain their individual categories
+  for transaction details. This works when several accounts fund an exchange and
+  when both sides charge fees. For example, a CHF fee on a January withdrawal
+  and a USD fee on a February deposit use their respective posting dates and
+  rates. Split internal transfers by native quantity when each side uses one
+  currency. If a quote needed for mixed-currency allocation is missing, flag
+  partial data and keep the known fee on its settlement date. A withdrawal of
+  102 with a fee of 2 and a later deposit of 100 contributes the fee on
+  withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
+  deposit settles the transfer and records the fee on receipt.
+- Cash Sources & Uses allocates each external settlement across its signed
+  converted counterparts. A salary of 1,000 with 200 withheld contributes 1,000
+  in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
+  allocations use proportional estimates, labelled in the card and transaction
+  details.
+- Cash Allocation carries the opposite of the first internal posting in Transfer
+  Clearing until settlement, including credit-first transfers. Revalue the
+  opening quantities and dated postings at closing rates. Attribute execution
+  differences to the settling account and changes in the value of outstanding
+  quantities to clearing. Recorded adjustments follow the cash posting date. A
+  missing posting rate leaves the native quantity change intact but makes the
+  position's cost basis incomplete. Skip revaluation for that position and flag
+  partial data. Closing balances are read independently for reconciliation.
+- The card flags partial data, cent-level differences between gross flows and
+  Net Flow, differences between account movements and Net Flow, and differences
+  between the reported closing balance and opening balance plus Total Change. No
+  balancing entry is added.
+
+The Sankey calculates Increase or Decrease once from the unrounded root
+contributions. Exclude counts only transaction flows. Gross adds positive and
+negative account valuations on opposite sides. Net adds their signed sum once.
+The focused Gains/Losses diagram balances those same gross contributions with
+the net result in the opposite direction. For example, 1,200 in gains funds 900
+in losses and a 300 Net Gain. Exact offsets need no balancing link. The focused
+view compares its result with reported Gains/Losses independently. Links between
+a group and its children subdivide the original amount and never enter the scope
+total. Flow of Funds retains every nonzero contribution before display rounding.
+For source and valuation leaves with fractional cents, the hierarchy supplies
+unrounded decimal strings as weights. Link widths use these weights at every
+level so two half-cent categories still contribute a cent even if their labels
+both round to zero. The chart keeps the reported amounts in tooltips and flags
+differences caused by independent rounding.
+
+`getFundTransactions` accepts an optional direction for source details. Filter
+by the sign of each contribution before grouping by transaction, sorting and
+paging. A payment and refund in the same transaction can appear on opposite
+sides with different attributed amounts. The table omits this filter. Valuation
+and clearing requests keep their existing meaning and reject a direction.
+
+The endpoint checks book access, uses the same contribution pipeline, and checks
+both the current book revision and the resolved reporting dates before returning
+a page of 50 transactions. This prevents a rolling period from changing the
+results of a drill-down after midnight. IDs are unique within a page and ordered
+by descending posting date then transaction ID. The overview response carries no
+transaction list.
 
 ## Reporting data-loading boundary
 
@@ -292,12 +376,13 @@ PostgreSQL statistics predate a newly imported or seeded book, which can
 otherwise exhaust the snapshot timeout during cold yearly History loading.
 Opening-balance accounts remain excluded from period equity bookings.
 
-The snapshot loader returns its revision as internal metadata; public responses
-and cached payloads are unchanged. A base-cache miss is persisted only when the
-snapshot revision matches the lookup revision. Derived History metrics also
-recheck the revision after calculation and skip persistence if it changed or
-cannot be read. An overlapping mutation can therefore return a coherent older
-snapshot without contaminating a newer cache generation.
+The Report payload includes a detail revision derived from the snapshot revision
+and reporting dates. History uses the snapshot revision internally. A base-cache
+miss is persisted only when the snapshot revision matches the lookup revision.
+Derived History metrics also recheck the revision after calculation and skip
+persistence if it changed or cannot be read. An overlapping mutation can
+therefore return a coherent older snapshot without contaminating a newer cache
+generation.
 
 Gain/loss reconciliation loads the same `PeriodBaseData` snapshot once and uses
 it for both contribution totals and real/virtual account explanation rows. Book
@@ -374,6 +459,6 @@ rounding. The complete real Balance Account hierarchy is loaded once per
 request, including archived accounts, zero balances, and empty Balance Account
 groups. Virtual transfer-clearing scopes are merged across period points.
 Unavailable valuations remain omitted from amounts without removing real scope
-options. History metrics v15 includes Net Worth scopes, both Gain/Loss grouping
-lenses, and investment groups; base-data v12 includes tracking methods.
+options. History metrics v17 includes Net Worth scopes, both Gain/Loss grouping
+lenses, and investment groups; base-data v13 includes tracking methods.
 Valuation caches remain compatible.

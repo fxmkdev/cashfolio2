@@ -40,7 +40,7 @@ describe("period history metrics cache", () => {
     expect(redisClient.setEx).toHaveBeenCalledTimes(1);
     const [entryKey] = redisClient.setEx.mock.calls[0] ?? [];
     expect(entryKey).toBe(
-      "period:history:metrics:v15:preview-app-123:book-1:gen-1:2026-04:income:account:income-a",
+      "period:history:metrics:v17:preview-app-123:book-1:gen-1:2026-04:income:account:income-a",
     );
   });
 
@@ -51,7 +51,7 @@ describe("period history metrics cache", () => {
     });
     const [firstKey] = redisClient.setEx.mock.calls[0] ?? [];
     expect(firstKey).toBe(
-      "period:history:metrics:v15:preview-app-123:book-1:gen-1:2026-05:2026-05-11:total",
+      "period:history:metrics:v17:preview-app-123:book-1:gen-1:2026-05:2026-05-11:total",
     );
 
     vi.setSystemTime(new Date("2026-05-12T14:30:00.000Z"));
@@ -61,7 +61,7 @@ describe("period history metrics cache", () => {
     });
     const [secondKey] = redisClient.setEx.mock.calls[1] ?? [];
     expect(secondKey).toBe(
-      "period:history:metrics:v15:preview-app-123:book-1:gen-1:2026-05:2026-05-12:total",
+      "period:history:metrics:v17:preview-app-123:book-1:gen-1:2026-05:2026-05-12:total",
     );
   });
 

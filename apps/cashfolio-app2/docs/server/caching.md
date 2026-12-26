@@ -43,13 +43,13 @@ environment namespaces and preserves global valuation caches.
 - Redis key namespace includes deployment scope and the database-backed
   invalidation generation (`AccountBook.periodCacheRevision`):
   - Entry:
-    `period:base:v12:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}:{periodCacheKey}`
+    `period:base:v13:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}:{periodCacheKey}`
   - Index:
-    `period:base:index:v12:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}`
+    `period:base:index:v13:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}`
   - Cleanup hint (never used to determine cache validity):
     `period:base:generation:v1:{PERIOD_BASE_CACHE_ENV}:{accountBookId}`
 - History metrics entry:
-  `period:history:metrics:v15:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}:{periodCacheKey}:{scopeKey}`
+  `period:history:metrics:v17:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{generation}:{periodCacheKey}:{scopeKey}`
   History batches read `historyCacheVersions` with the book revision. Each point
   uses the latest boundary at or before its final month (December for annual
   points), or the base version before the first boundary. An empty, malformed or
@@ -57,8 +57,13 @@ environment namespaces and preserves global valuation caches.
   while refreshing balances, transfer clearing and gains from the earliest
   affected leg onward. Browser validation, shared work, base data, write checks
   and final batch verification still use the full book revision.
-- Base-data v12 and History metrics v15 store monetary values as tagged exact
-
+- Base-data v13 includes equity subtypes on cash transaction legs. Report
+  snapshots append `:report` to the Redis key and use a separate flag in the
+  in-flight key. They include opening balances and clearing at the same book
+  revision. History metrics v17 invalidates earlier Cash Flow calculations. The
+  new values exclude manual adjustments and internal transfers and attribute
+  exchange fees to their respective cash postings.
+- Base-data v13 and History metrics v17 store monetary values as tagged exact
   decimal strings through `src/server/money-cache-codec.ts`
   (`{ __cashfolioDecimal: "..." }`). Dates retain their existing
   `{ __cashfolioDateMs: milliseconds }` representation. Reads reconstruct
@@ -106,7 +111,7 @@ environment namespaces and preserves global valuation caches.
   quotes are classified as fallback and do not qualify. Metrics that needed
   provider fetches, short-lived fallback entries, or missing valuation results
   are returned but not persisted as derived History metrics.
-- New v15 History metrics include an absolute `validUntil` time. The upper bound
+- New v17 History metrics include an absolute `validUntil` time. The upper bound
   is 24 hours from calculation start. During the pre-publication window, entries
   expire at the upcoming UTC publication cutoff. Older entries without expiry
   metadata still support Redis hits but cannot seed browser reuse. An expired or
