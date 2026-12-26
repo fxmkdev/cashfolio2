@@ -15,6 +15,10 @@ Both groups can override the language without changing Regional Format.
 Logto-hosted sign-in and sign-up. Admin screens stay in English. Visiting them
 must leave the user's language preference intact.
 
+**Use react-i18next for the Cashfolio UI.** Cashfolio resolves the display
+language. i18next supplies translations and the English fallback. Logto manages
+the text on its hosted screens.
+
 ## Scope
 
 - Let each user choose a display language independently of Regional Format. Keep
@@ -88,21 +92,31 @@ which packages can also proceed independently once their parents exist. Split a
 large package by complete workflow and record the next boundary in the PR
 description.
 
-### 1. Prove the translation workflow
+### 1. Set up react-i18next
 
-**Depends on this plan.** Test Lingui first with a translated User Settings
-heading and a message with a count. Compare alternatives only if extraction,
-server rendering or the build fails to fit the app. Record the choice and the
-developer commands in the app docs.
+**Depends on this plan.** Translate the User Settings heading and a message with
+a count. Exercise both languages in tests and Storybook while production stays
+in English.
 
-- Keep English source messages near their owners. Commit reviewable catalogs in
-  Git. Use whole sentences, named parameters, plural rules and translator
-  context. Load only the selected catalog and the English fallback.
-- Exercise TanStack Start, Vite, tests and Storybook. Add a language control
-  alongside Storybook's regional format control. Keep production in English.
-- **Verify** that extraction is repeatable, a missing message falls back to
-  English, and CI detects stale catalogs and mismatched parameters. Check the
-  production artifact in CI before migrating more screens.
+- Use [useTranslation](https://www.i18next.com/react/latest/usetranslation-hook)
+  with stable keys. Group related messages in a namespace per feature and
+  reserve a shared namespace for common controls. Commit English and German JSON
+  files together. Use whole sentences, named parameters and plural forms.
+- Follow the
+  [react-i18next server rendering guidance](https://www.i18next.com/react/latest/ssr).
+  Create an i18next instance per TanStack Start request and pass it through
+  `I18nextProvider`. Initialize the browser with the same language and the
+  page's resources, including the English fallback, before hydration. Pass the
+  request's translator to non-React callers such as page title builders.
+- Add a Storybook language control alongside Regional Format. Document how to
+  add messages and run
+  [key extraction](https://www.i18next.com/how-to/extracting-translations)
+  through pnpm. Start with `i18next-cli`. Keep reviewed translations intact when
+  extracting keys after a rebase.
+- **Verify** singular and plural messages, missing-key fallback to English and
+  matching server and browser output. Check that running extraction twice
+  produces no further changes. Have CI catch stale resources and mismatched
+  parameters, and verify that the production build includes the required files.
 
 ### 2. Resolve language and control availability
 
