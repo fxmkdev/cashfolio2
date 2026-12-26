@@ -26,7 +26,7 @@ const input = (period: string) => ({
   period,
 });
 const key = (period: string) =>
-  `period:history:metrics:v16:preview-app-123:book-1:gen-1:${period}:total`;
+  `period:history:metrics:v17:preview-app-123:book-1:gen-1:${period}:total`;
 
 describe("History batch metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);

@@ -21,10 +21,10 @@ type CashArgs = {
 async function attributeSettlement(
   args: CashArgs,
   activity: CashActivity,
-  leg: CashBooking,
-  amount: Money,
+  { leg, amount, counterpart }: CashActivity["settlements"][number],
 ) {
-  const { counterparts, transaction } = activity;
+  const { transaction } = activity;
+  const counterparts = counterpart ? [counterpart] : activity.counterparts;
   const weights = await Promise.all(
     counterparts.map((b) =>
       counterparts.length === 1
@@ -224,9 +224,9 @@ export async function allocateCash(args: CashArgs) {
       if (leg.date >= start && leg.date < end)
         await post(leg, { settlement: null });
     }
-    for (const { leg, amount } of activity.settlements) {
-      await post(leg, { settlement: amount });
-      await attributeSettlement(args, activity, leg, amount);
+    for (const settlement of activity.settlements) {
+      await post(settlement.leg, { settlement: settlement.amount });
+      await attributeSettlement(args, activity, settlement);
     }
     for (const leg of activity.adjustments) {
       if (leg.date < start || leg.date >= end) continue;

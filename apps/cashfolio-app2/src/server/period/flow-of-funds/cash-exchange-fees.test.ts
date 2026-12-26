@@ -188,6 +188,115 @@ describe("Cash exchange fees", () => {
     },
   );
 
+  it.each([true, false])(
+    "settles fees in both currencies on their own posting dates (January USD quote available: %s)",
+    async (quoted) => {
+      const sent = new Date("2026-01-31");
+      const transactions = [
+        {
+          id: "two-fees",
+          bookings: [
+            leg("CHF", -102, sent),
+            // The fee is booked in February, but the CHF account paid it in January.
+            leg("Sending fee", 2, date, expense),
+            leg("USD", 108, date, null, "USD"),
+            leg("Receiving fee", 2, date, expense, "USD"),
+          ],
+        },
+      ];
+      const january = asJanuary(
+        book(transactions, { CHF: [102, 0], USD: [0, 0, "USD"] }),
+      );
+      const february = book(transactions, {
+        CHF: [0, 0],
+        USD: [0, 108, "USD"],
+      });
+      const restore = await mockExchangeRates(quoted);
+      try {
+        for (const [baseData, account, fee, day, flow, closing] of [
+          [january, "CHF", "Sending fee", sent, -2, 100],
+          [february, "USD", "Receiving fee", date, -1.8, 97.2],
+        ] as const) {
+          const args = { accountBookId: "book-1", baseData };
+          const details: Contribution[] = [];
+          const report = await loadPeriodOverview({
+            ...args,
+            collect: (c) => {
+              if (c.scope === "cash" && c.kind === "source") details.push(c);
+            },
+          });
+          expect(report.stats.cashFlow).toBe(flow);
+          expect(report.flowOfFunds.cash).toMatchObject({
+            movement: flow,
+            outflows: -flow,
+            closing,
+            estimated: false,
+            partial: false,
+            difference: 0,
+            allocationDifference: 0,
+            sourceDifference: 0,
+          });
+          expect(
+            details.map((c) => [
+              c.accountId,
+              c.date,
+              c.amount.toNumber(),
+              c.estimated,
+            ]),
+          ).toEqual([[fee, day, flow, false]]);
+          const history = await loadPeriodHistoryPointMetrics({
+            ...args,
+            metricScopeFilter: {
+              metric: "cashFlow",
+              scope: `account:${account}`,
+            },
+          });
+          expect(history.cashFlow.toNumber()).toBe(flow);
+          expect(history.scopedMetricValue?.toNumber()).toBe(flow);
+        }
+      } finally {
+        restore();
+      }
+    },
+  );
+
+  it("retains gross contributions when a fee and rebate offset on the same exchange leg", async () => {
+    const report = await loadPeriodOverview({
+      accountBookId: "book-1",
+      baseData: book(
+        [
+          {
+            id: "fee-refund",
+            bookings: [
+              leg("CHF", -100),
+              leg("USD", 110, date, null, "USD"),
+              leg("Fee", 2, date, expense, "USD"),
+              leg("Refund", -2, date, expense, "USD"),
+            ],
+          },
+        ],
+        { CHF: [100, 0], USD: [0, 110, "USD"] },
+      ),
+    });
+    const { cash } = report.flowOfFunds;
+    expect(cash).toMatchObject({
+      inflows: 1.8,
+      outflows: 1.8,
+      movement: 0,
+      valuation: -1,
+      closing: 99,
+      estimated: false,
+      difference: 0,
+      sourceDifference: 0,
+    });
+    expect(cash.sources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: "Fee", outflows: 1.8 }),
+        expect.objectContaining({ label: "Refund", inflows: 1.8 }),
+      ]),
+    );
+  });
+
   it("estimates a fee when multiple cash postings match its currency", async () => {
     const result = await computePeriodCashFlow({
       transactions: [

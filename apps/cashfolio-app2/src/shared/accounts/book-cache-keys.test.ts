@@ -43,7 +43,7 @@ it("preserves deployed cache key formats and versions", () => {
       scopeKey: "cashFlow:account:asset-1",
     }),
   ).toBe(
-    "period:history:metrics:v16:local:book-1:revision-1:2026-01:cashFlow:account:asset-1",
+    "period:history:metrics:v17:local:book-1:revision-1:2026-01:cashFlow:account:asset-1",
   );
 });
 

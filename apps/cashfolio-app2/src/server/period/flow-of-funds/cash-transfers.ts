@@ -24,7 +24,7 @@ export type Transfer = {
 };
 export type CashParts = {
   transfers: Transfer[];
-  external: CashBooking[];
+  external: (CashBooking & { counterpart?: CashBooking })[];
   counterparts: CashBooking[];
   adjustments: CashBooking[];
   unpriced: CashBooking[];
@@ -133,9 +133,7 @@ async function matchExchange(
     parts.external = residual;
     return parts;
   }
-  // Reserve a split commission as one native settlement. Keep its individual
-  // counterparts for Sources & Uses and the transaction details.
-  const internal = !counterparts.length || reserveCommission(residual, parts);
+  const internal = !counterparts.length || reserveCommissions(residual, parts);
   if (internal && residual.length === 2) {
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
@@ -149,26 +147,37 @@ async function matchExchange(
   );
 }
 
-function reserveCommission(residual: Identified[], parts: CashParts) {
-  const matches = residual.filter(
-    (leg) =>
-      leg.unit === Unit.CURRENCY &&
-      leg.currency &&
-      parts.counterparts.every(
-        (b) => b.unit === Unit.CURRENCY && b.currency === leg.currency,
-      ),
-  );
-  if (matches.length !== 1) return false;
-  const settlement = matches[0]!;
-  const fee = moneySum(parts.counterparts.map((b) => b.value));
-  const exchanged = settlement.value.plus(fee);
-  if (
-    exchanged.isZero() ||
-    exchanged.isNegative() !== settlement.value.isNegative()
-  )
-    return false;
-  parts.external.push({ ...settlement, value: fee.neg() });
-  settlement.value = exchanged;
+// A fee can be charged on each side of an exchange. Resolve every currency
+// before changing the postings so ambiguous transactions still use the full
+// original quantities for proportional attribution.
+function reserveCommissions(residual: Identified[], parts: CashParts) {
+  const settlements = new Map<
+    Identified,
+    { exchanged: Money; fees: CashBooking[] }
+  >();
+  const byCurrency = Map.groupBy(parts.counterparts, (b) => b.currency);
+  for (const [currency, fees] of byCurrency) {
+    if (!currency || fees.some((b) => b.unit !== Unit.CURRENCY)) return false;
+    const matches = residual.filter(
+      (leg) => leg.unit === Unit.CURRENCY && leg.currency === currency,
+    );
+    if (matches.length !== 1) return false;
+    const leg = matches[0]!;
+    const exchanged = leg.value.plus(moneySum(fees.map((b) => b.value)));
+    if (exchanged.isZero() || exchanged.isNegative() !== leg.value.isNegative())
+      return false;
+    settlements.set(leg, { exchanged, fees });
+  }
+  for (const [leg, { exchanged, fees }] of settlements) {
+    leg.value = exchanged;
+    for (const counterpart of fees) {
+      parts.external.push({
+        ...leg,
+        value: counterpart.value.neg(),
+        counterpart,
+      });
+    }
+  }
   return true;
 }
 
