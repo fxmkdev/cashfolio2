@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
+import en from "../src/locales/en.json" with { type: "json" };
+import de from "../src/locales/de.json" with { type: "json" };
 import {
   assertRejectedStartup,
   copyArtifact,
@@ -32,4 +34,26 @@ test("the standalone deployment bundles contracts and excludes E2E capabilities"
     /Unsafe E2E configuration: APP_ENVIRONMENT=e2e requires an E2E build\./,
   );
   await startArtifact(t, directory);
+});
+
+test("the server and browser bundles include both translation catalogs", async () => {
+  for (const target of ["server", "public"]) {
+    const directory = join(".output", target);
+    const missing = new Set(
+      [en, de].flatMap((catalog) => [
+        catalog.userSettings.heading,
+        catalog.transactions.bookingCount_one,
+        catalog.transactions.bookingCount_other,
+      ]),
+    );
+    for (const file of await readdir(directory, { recursive: true })) {
+      if (!/\.[mc]?js$/.test(file)) continue;
+      const source = await readFile(join(directory, file), "utf8");
+      for (const message of missing) {
+        if (source.includes(message)) missing.delete(message);
+      }
+      if (!missing.size) break;
+    }
+    assert.deepEqual([...missing], [], `Missing translations in ${target}`);
+  }
 });

@@ -414,7 +414,7 @@ pnpm --filter cashfolio-app2 storybook
 Current CI gates for `cashfolio-app2`:
 
 - `typecheck`
-- `lint`
+- `lint` and [translation checks](translations.md) (`i18n:check`)
 - `format`
 - `unit + coverage` with coverage-ratchet enforcement
 - `e2e` shards (`cashfolio-app2: E2E (Shard X/Y)`)

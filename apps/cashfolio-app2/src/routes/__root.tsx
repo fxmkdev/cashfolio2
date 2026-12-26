@@ -1,5 +1,5 @@
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   HeadContent,
   Outlet,
   Scripts,
@@ -16,18 +16,20 @@ import { GlobalLoadingProvider } from "../components/navigation/global-loading";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import "../mantine";
 import { theme } from "../theme";
+import type { i18n } from "i18next";
 import { useEffect } from "react";
 import { NotFoundPage } from "./-not-found-page";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ i18n: i18n }>()({
   head: () => createDocumentTitleHead(),
   component: RootComponent,
   notFoundComponent: NotFoundPage,
 });
 
 function RootComponent() {
+  const { i18n } = Route.useRouteContext();
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    <html lang={i18n.language} {...mantineHtmlProps}>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />

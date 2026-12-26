@@ -302,6 +302,8 @@ jobs:
         run: pnpm --filter cashfolio-app2 install
       - name: Run lint
         run: pnpm --filter cashfolio-app2 lint
+      - name: Check translation catalogs
+        run: pnpm --filter cashfolio-app2 i18n:check
 
   cashfolio-app2-storybook-tests:
     name: "cashfolio-app2: Storybook Tests"
