@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { expect, fn, waitFor } from "storybook/test";
 import { createAppI18n } from "@/i18n";
-import { BookingCount } from "./booking-details";
+import { BookingCount } from "./booking-messages";
 
 const meta = {
   title: "Screens/Transactions/Booking Count",

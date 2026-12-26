@@ -50,7 +50,14 @@ test("the server and browser bundles include both translation catalogs", async (
       if (!/\.[mc]?js$/.test(file)) continue;
       const source = await readFile(join(directory, file), "utf8");
       for (const message of missing) {
-        if (source.includes(message)) missing.delete(message);
+        // The singular is a prefix of the plural and also appears in announcements.
+        if (
+          ['"', "'", "`"].some((quote) =>
+            source.includes(quote + message + quote),
+          )
+        ) {
+          missing.delete(message);
+        }
       }
       if (!missing.size) break;
     }

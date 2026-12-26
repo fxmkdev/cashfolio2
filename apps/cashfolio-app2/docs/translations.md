@@ -23,9 +23,11 @@ and numbers separately.
    `count` for plural selection. For example, German uses `"{{count}} Buchung"`
    for `bookingCount_one` and `"{{count}} Buchungen"` for `bookingCount_other`.
 3. Run `pnpm --filter cashfolio-app2 i18n:check`. CI checks for stale keys,
-   missing translations and inconsistent parameters. Add tests for the rendered
-   message in both languages. Check accessible names and titles alongside
-   visible text.
+   missing translations and inconsistent parameters. The
+   [catalog unit test](../src/i18n.test.ts) also checks each English and German
+   plural form separately. Keep the same named parameters in each matching pair.
+   Add tests for the rendered message in both languages. Check accessible names
+   and titles alongside visible text.
 
 After a rebase, reconcile reviewed wording in both catalogs before extracting.
 Extraction preserves values for existing keys and removes unused keys. Check
@@ -36,9 +38,10 @@ are no further changes. Avoid `--sync-all`, which can clear translations.
 
 [Each router](../src/router.tsx) creates its own
 [i18next instance](../src/i18n.ts) and supplies it through `I18nextProvider`.
-The two small JSON catalogs ship in both bundles. Synchronous initialization
-makes the same messages available to server rendering and the browser before
-hydration. Missing or empty German messages fall back to English.
+The two small JSON catalogs ship in both bundles. TanStack serializes the
+server's display language with the page. Its hydration hook restores that
+language before the browser builds titles or renders React components. Missing
+or empty German messages fall back to English.
 
 Outside React, use the request's translator. For example, the
 [User Settings title](../src/routes/user-settings.tsx) calls

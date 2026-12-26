@@ -53,3 +53,17 @@ it("isolates the document language, title and heading across concurrent requests
   expect(german).toContain("<title>Benutzereinstellungen · Cashfolio</title>");
   expect(german).toMatch(/<h2[^>]*>Benutzereinstellungen<\/h2>/);
 });
+
+it("restores the server language before the browser builds titles and renders", async () => {
+  const server = getRouter();
+  await server.options.context.i18n.changeLanguage("de");
+  const state = await server.options.dehydrate!();
+  expect(state).toEqual({ language: "de" });
+
+  const browser = getRouter();
+  expect(browser.options.context.i18n.language).toBe("en");
+  await browser.options.hydrate!(state);
+  expect(browser.options.context.i18n.t("userSettings:heading")).toBe(
+    "Benutzereinstellungen",
+  );
+});

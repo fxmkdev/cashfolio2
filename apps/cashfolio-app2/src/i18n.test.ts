@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "./i18n";
+import de from "./locales/de.json";
+import en from "./locales/en.json";
+
+type Messages = string | { [key: string]: Messages };
+
+function messageParameters(messages: Messages): unknown {
+  if (typeof messages === "string") {
+    const names = messages.matchAll(/\{\{\s*-?\s*([^,}\s]+)/g);
+    return new Set(Array.from(names, ([, name]) => name));
+  }
+  return Object.fromEntries(
+    Object.entries(messages).map(([key, value]) => [
+      key,
+      messageParameters(value),
+    ]),
+  );
+}
+
+it("keeps named parameters in each German message and plural form", () => {
+  // The CLI compares plural families as a group. English and German use
+  // the same two forms, so we can also compare them individually.
+  expect(messageParameters(de)).toEqual(messageParameters(en));
+});
 
 describe("display language", () => {
   it.each([

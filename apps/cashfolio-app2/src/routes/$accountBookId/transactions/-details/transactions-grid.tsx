@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import type { BulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { Drawer, Flex, VisuallyHidden, useMantineTheme } from "@mantine/core";
@@ -13,6 +12,7 @@ import type { AgGridReactProps } from "ag-grid-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { TransactionsBookingRow, TransactionsRow } from "../-page-types";
 import { BookingDetails, type TransactionActions } from "./booking-details";
+import { BookingAnnouncement } from "./booking-messages";
 import classes from "./details.module.css";
 
 const DEFAULT_COL_DEF = {
@@ -49,7 +49,6 @@ export function TransactionsGrid({
   onCopyClick,
   onDeleteClick,
 }: TransactionsGridProps) {
-  const { t } = useTranslation("transactions");
   const [inspected, setInspected] = useState<{
     id: string;
     scopeKey: string;
@@ -227,19 +226,7 @@ export function TransactionsGrid({
         Press Enter on a transaction cell to view details. Press Space to select
         a transaction.
       </VisuallyHidden>
-      <VisuallyHidden
-        role="status"
-        aria-label="Transaction details announcement"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {transaction
-          ? t("detailsAnnouncement", {
-              description: transaction.description || t("untitled"),
-              count: transaction.bookings.length,
-            })
-          : ""}
-      </VisuallyHidden>
+      <BookingAnnouncement transaction={transaction} />
       <Flex flex={1} direction="column" mih={0} miw={0}>
         <DataGrid
           {...bulkActions?.gridProps}

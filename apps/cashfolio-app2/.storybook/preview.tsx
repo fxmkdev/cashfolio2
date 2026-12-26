@@ -1,14 +1,7 @@
 import type { IndexEntry } from "storybook/internal/types";
 import type { Preview } from "@storybook/react-vite";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  type ComponentType,
-  type ReactNode,
-} from "react";
-import { I18nextProvider } from "react-i18next";
-import { createAppI18n, type DisplayLanguage } from "../src/i18n";
+import { createContext, useContext, type ComponentType } from "react";
+import { languageControl, StoryLanguage } from "./story-language";
 import { themes } from "storybook/theming";
 import { ensureGridModulesRegistered } from "../src/ag-grid-modules";
 import { MantineProvider, Text } from "@mantine/core";
@@ -46,17 +39,6 @@ function StoryFromContext() {
   return <Story />;
 }
 
-function StoryLanguage({
-  language,
-  children,
-}: {
-  language: DisplayLanguage;
-  children: ReactNode;
-}) {
-  const i18n = useMemo(() => createAppI18n(language), [language]);
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
-}
-
 const preview: Preview & {
   parameters: {
     options: { storySort: (a: IndexEntry, b: IndexEntry) => number };
@@ -73,17 +55,7 @@ const preview: Preview & {
         items: ["light", "dark"],
       },
     },
-    language: {
-      description: "Display Language",
-      toolbar: {
-        title: "Language",
-        dynamicTitle: true,
-        items: [
-          { value: "en", title: "English" },
-          { value: "de", title: "Deutsch" },
-        ],
-      },
-    },
+    language: languageControl,
     locale: {
       description:
         "Regional Format (explicit component locale props take precedence)",

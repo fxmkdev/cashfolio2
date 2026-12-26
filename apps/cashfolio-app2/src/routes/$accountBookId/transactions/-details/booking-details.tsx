@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import { SplitButton } from "@/components/controls/split-button";
 import { Box, Button, Flex, Stack, Text, Title, Tooltip } from "@mantine/core";
@@ -8,6 +7,7 @@ import type { ColumnState, GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { useEffect, useRef, type RefObject } from "react";
 import type { TransactionsBookingRow, TransactionsRow } from "../-page-types";
+import { BookingCount } from "./booking-messages";
 import classes from "./details.module.css";
 
 const DEFAULT_COL_DEF = {
@@ -34,11 +34,6 @@ export type BookingDetailsProps = TransactionActions & {
   panelId: string;
   onClose: () => void;
 };
-
-export function BookingCount({ count }: { count: number }) {
-  const { t } = useTranslation("transactions");
-  return t("bookingCount", { count });
-}
 
 export function BookingDetails({
   transaction,
