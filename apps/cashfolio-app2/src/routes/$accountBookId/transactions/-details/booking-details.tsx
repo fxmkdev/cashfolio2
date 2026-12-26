@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import { SplitButton } from "@/components/controls/split-button";
 import { Box, Button, Flex, Stack, Text, Title, Tooltip } from "@mantine/core";
@@ -33,6 +34,11 @@ export type BookingDetailsProps = TransactionActions & {
   panelId: string;
   onClose: () => void;
 };
+
+export function BookingCount({ count }: { count: number }) {
+  const { t } = useTranslation("transactions");
+  return t("bookingCount", { count });
+}
 
 export function BookingDetails({
   transaction,
@@ -109,8 +115,7 @@ export function BookingDetails({
           <Text size="sm" c="dimmed">
             {transaction.date}
             {" · "}
-            {transaction.bookings.length}{" "}
-            {transaction.bookings.length === 1 ? "booking" : "bookings"}
+            <BookingCount count={transaction.bookings.length} />
           </Text>
         </Stack>
         <Box className={classes.actions} ref={actionsRef}>

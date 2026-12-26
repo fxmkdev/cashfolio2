@@ -37,7 +37,8 @@ export const Route = createFileRoute("/user-settings")({
       userLocale,
     };
   },
-  head: () => createDocumentTitleHead("User Settings"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("userSettings:heading")),
   component: UserSettingsPage,
 });
 
