@@ -1,0 +1,12 @@
+{
+  "transactions": {
+    "bookingCount_one": "{{count}} booking",
+    "bookingCount_other": "{{count}} bookings",
+    "detailsAnnouncement_one": "Details for {{description}}, {{count}} booking",
+    "detailsAnnouncement_other": "Details for {{description}}, {{count}} bookings",
+    "untitled": "Untitled transaction"
+  },
+  "userSettings": {
+    "heading": "User Settings"
+  }
+}

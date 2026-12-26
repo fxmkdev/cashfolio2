@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import type { BulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { Drawer, Flex, VisuallyHidden, useMantineTheme } from "@mantine/core";
@@ -48,6 +49,7 @@ export function TransactionsGrid({
   onCopyClick,
   onDeleteClick,
 }: TransactionsGridProps) {
+  const { t } = useTranslation("transactions");
   const [inspected, setInspected] = useState<{
     id: string;
     scopeKey: string;
@@ -232,7 +234,10 @@ export function TransactionsGrid({
         aria-atomic="true"
       >
         {transaction
-          ? `Details for ${transaction.description || "Untitled transaction"}, ${transaction.bookings.length} bookings`
+          ? t("detailsAnnouncement", {
+              description: transaction.description || t("untitled"),
+              count: transaction.bookings.length,
+            })
           : ""}
       </VisuallyHidden>
       <Flex flex={1} direction="column" mih={0} miw={0}>

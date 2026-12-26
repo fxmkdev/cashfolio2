@@ -1,6 +1,14 @@
 import type { IndexEntry } from "storybook/internal/types";
 import type { Preview } from "@storybook/react-vite";
-import { createContext, useContext, type ComponentType } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n, type DisplayLanguage } from "../src/i18n";
 import { themes } from "storybook/theming";
 import { ensureGridModulesRegistered } from "../src/ag-grid-modules";
 import { MantineProvider, Text } from "@mantine/core";
@@ -38,6 +46,17 @@ function StoryFromContext() {
   return <Story />;
 }
 
+function StoryLanguage({
+  language,
+  children,
+}: {
+  language: DisplayLanguage;
+  children: ReactNode;
+}) {
+  const i18n = useMemo(() => createAppI18n(language), [language]);
+  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+}
+
 const preview: Preview & {
   parameters: {
     options: { storySort: (a: IndexEntry, b: IndexEntry) => number };
@@ -54,11 +73,22 @@ const preview: Preview & {
         items: ["light", "dark"],
       },
     },
+    language: {
+      description: "Display Language",
+      toolbar: {
+        title: "Language",
+        dynamicTitle: true,
+        items: [
+          { value: "en", title: "English" },
+          { value: "de", title: "Deutsch" },
+        ],
+      },
+    },
     locale: {
       description:
-        "User locale (explicit component locale props take precedence)",
+        "Regional Format (explicit component locale props take precedence)",
       toolbar: {
-        title: "Locale",
+        title: "Regional Format",
         icon: "globe",
         dynamicTitle: true,
         items: USER_LOCALE_OPTIONS.map(({ value, label }) => ({
@@ -70,6 +100,7 @@ const preview: Preview & {
   },
   initialGlobals: {
     colorScheme: "light",
+    language: "en",
     locale: DEFAULT_USER_LOCALE,
     viewport: { value: "cashfolioDesktop", isRotated: false },
   },
@@ -162,15 +193,17 @@ const preview: Preview & {
                 {(context.parameters as RouterStoryParameters).manualSetup}
               </Text>
             )}
-          <UserLocaleProvider
-            locale={normalizeUserLocaleInput(context.globals.locale)}
-          >
-            <GlobalLoadingProvider>
-              <StoryContext.Provider value={Story}>
-                <RouterProvider router={context.loaded.storyRouter} />
-              </StoryContext.Provider>
-            </GlobalLoadingProvider>
-          </UserLocaleProvider>
+          <StoryLanguage language={context.globals.language}>
+            <UserLocaleProvider
+              locale={normalizeUserLocaleInput(context.globals.locale)}
+            >
+              <GlobalLoadingProvider>
+                <StoryContext.Provider value={Story}>
+                  <RouterProvider router={context.loaded.storyRouter} />
+                </StoryContext.Provider>
+              </GlobalLoadingProvider>
+            </UserLocaleProvider>
+          </StoryLanguage>
         </MantineProvider>
       </div>
     ),

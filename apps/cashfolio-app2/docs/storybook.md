@@ -99,12 +99,15 @@ portals cannot cover sibling examples.
 
 ## Preview Environment
 
-The toolbar defaults to light theme, en-US, and Desktop (1280 × 900). It also
-provides Tablet (768 × 1024), Mobile (390 × 844), and all supported user
-locales. Mantine and AG Grid use the same effective theme; `UserLocaleProvider`
-supplies the global locale. Explicit `parameters.colorScheme`, locale props, or
-nested locale providers take precedence and must be explained in story
-descriptions.
+The toolbar defaults to light theme, English, en-US, and Desktop (1280 × 900).
+It also provides Tablet (768 × 1024) and Mobile (390 × 844). Mantine and AG Grid
+use the same effective theme.
+
+**Language** sets the [translation provider](translations.md) to English or
+Deutsch. **Regional Format** independently sets the locale in
+`UserLocaleProvider`. A story can pin the language with `globals.language` (`en`
+or `de`). Explain any pinned language, explicit `parameters.colorScheme`, locale
+props or nested locale providers in the story description.
 
 Define viewport choices in `parameters.viewport.options`; select an initial
 viewport in `initialGlobals.viewport` or pin a story using `globals.viewport`.
