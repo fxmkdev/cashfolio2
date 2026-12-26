@@ -224,55 +224,17 @@ async function loadPeriodBaseDataFromClient(
     accounts,
     selections,
   );
-  // The report needs both sides of the interval in the same database snapshot.
-  // Scalar History points can omit these reads.
-  let flowOpening: PeriodBaseData["flowOpening"];
-  if (args.includeFlow) {
-    checkResourceBudget();
-    const {
-      isBeforeAccountBookStart,
-      minPeriodDate: accountBookStartDate,
-      from: queryStart,
-      queryEndExclusive,
-    } = selections[0];
-    const {
-      assetLiabilityAccountIds,
-      cashAccountIds,
-      openingBalanceAccountIds,
-    } = accounts;
-    const { transferClearingUnitBuckets } = endpoints[0];
-    const { cashFlowTransactions } = range;
-    const start =
-      !isBeforeAccountBookStart && accountBookStartDate > queryStart
-        ? accountBookStartDate
-        : queryStart;
-    flowOpening = await loadFlowOpening(db, {
-      accountBookId: args.accountBookId,
-      assetLiabilityAccountIds,
-      referenceCurrency,
-      start,
-      revision: accountBook.periodCacheRevision,
-    });
-    if (
-      !isBeforeAccountBookStart &&
-      flowOpening.clearing.length &&
-      transferClearingUnitBuckets.length
-    ) {
-      const spanning = await loadPeriodCashFlowTransactionsRaw(
-        {
-          accountBookId: args.accountBookId,
-          cashAccountIds,
-          openingBalanceAccountIds,
-          queryStart,
-          queryEndExclusive,
-          spanning: true,
-        },
-        db,
-      );
-      for (const transaction of spanning)
-        cashFlowTransactions.push(transaction);
-    }
-  }
+  const flow = args.includeFlow
+    ? await loadFlowInputs(db, {
+        accountBookId,
+        referenceCurrency,
+        revision: accountBook.periodCacheRevision,
+        accounts,
+        selection: selections[0],
+        closingClearing: endpoints[0].transferClearingUnitBuckets,
+        cashFlowTransactions: range.cashFlowTransactions,
+      })
+    : undefined;
   const assetClasses = accountBook.classificationSchemes.flatMap(
     (scheme) => scheme.nodes,
   );
@@ -280,7 +242,6 @@ async function loadPeriodBaseDataFromClient(
     revision: accountBook.periodCacheRevision,
     data: {
       ...accounts.metadata,
-      ...(flowOpening ? { flowOpening } : {}),
       accountBookId,
       referenceCurrency,
       assetClasses,
@@ -290,6 +251,7 @@ async function loadPeriodBaseDataFromClient(
       ...(selections.length === 1
         ? range
         : selectHistoryPeriodInputs(range, selection, holdingIds, cashIds)),
+      ...flow,
     },
   }));
 }
@@ -321,6 +283,71 @@ async function loadSinglePeriodBalances(
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
       : await balances(holdingIds, selection.from),
+  };
+}
+
+// Add both cutoffs to the Report snapshot without extending the scalar
+// History path or mutating the cash transactions shared by its periods.
+async function loadFlowInputs(
+  db: PeriodReadClient,
+  args: Pick<
+    PeriodBaseData,
+    "accountBookId" | "referenceCurrency" | "selection" | "cashFlowTransactions"
+  > & {
+    accounts: PeriodAccounts;
+    revision: string;
+    closingClearing: PeriodBaseData["transferClearingUnitBuckets"];
+  },
+) {
+  checkResourceBudget();
+  const {
+    accountBookId,
+    referenceCurrency,
+    revision,
+    selection,
+    accounts,
+    closingClearing,
+    cashFlowTransactions,
+  } = args;
+  const { assetLiabilityAccountIds, cashAccountIds, openingBalanceAccountIds } =
+    accounts;
+  const {
+    isBeforeAccountBookStart,
+    minPeriodDate,
+    from: queryStart,
+    queryEndExclusive,
+  } = selection;
+  const start =
+    !isBeforeAccountBookStart && minPeriodDate > queryStart
+      ? minPeriodDate
+      : queryStart;
+  const flowOpening = await loadFlowOpening(db, {
+    accountBookId,
+    assetLiabilityAccountIds,
+    referenceCurrency,
+    start,
+    revision,
+  });
+  if (
+    isBeforeAccountBookStart ||
+    !flowOpening.clearing.length ||
+    !closingClearing.length
+  )
+    return { flowOpening };
+  const spanning = await loadPeriodCashFlowTransactionsRaw(
+    {
+      accountBookId,
+      cashAccountIds,
+      openingBalanceAccountIds,
+      queryStart,
+      queryEndExclusive,
+      spanning: true,
+    },
+    db,
+  );
+  return {
+    flowOpening,
+    cashFlowTransactions: cashFlowTransactions.concat(spanning),
   };
 }
 

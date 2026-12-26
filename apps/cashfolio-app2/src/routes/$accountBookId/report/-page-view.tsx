@@ -1,19 +1,16 @@
 import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
 import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
-  Alert,
   Flex,
   Select,
-  Grid,
-  SimpleGrid,
   Stack,
   Text,
   Title,
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
-import { useCallback, useMemo } from "react";
+import { ReportAnalysisSection } from "./-analysis-section";
+import { useMemo } from "react";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
 import { TopPageHeader } from "@/components/layout/top-page-header";
@@ -26,13 +23,6 @@ import {
 } from "@/shared/units/unit-format";
 import { useUserLocale } from "@/user-locale-context";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { PeriodAllocationBreakdownCard } from "./-breakdown/-allocation-breakdown-card";
-import { ContributionChartCard } from "./-contribution-chart-card";
-import { PeriodBreakdownCard } from "./-breakdown/-breakdown-card";
-import { GainsLossesCard } from "./-gains-losses/-gains-losses-card";
-import { usePeriodAllocationBreakdownViewModel } from "./-breakdown/-period-allocation-breakdown-view-model";
-import { usePeriodBreakdownViewModel } from "./-breakdown/-period-breakdown-view-model";
-import { usePeriodGainsLossesViewModel } from "./-period-gains-losses-view-model";
 import { buildReportPageStats } from "./-report-page-stats";
 import type { NetWorthReconciliationModel } from "./-net-worth/-net-worth-reconciliation";
 import {
@@ -42,7 +32,6 @@ import {
 import { PeriodStatsCardsSection } from "./-period-stats-cards";
 import { useReportPageSessionState } from "./-selector/-page-session-state";
 import { useReportPeriodFilterActionProps } from "./-selector/-period-filter-action-props";
-import { useSyncedReportDrillPaths } from "./-report-page-drill-path-sync";
 import {
   isReportingGrouping,
   reportingGroupingOptions,
@@ -77,28 +66,8 @@ export function ReportPageView({
 }: ReportPageViewProps) {
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
-  const {
-    selectedGrouping,
-    setSelectedGrouping,
-    selectedBreakdown,
-    selectedChartType,
-    selectedAllocationBreakdown,
-    selectedAllocationChartType,
-    selectedGainsLossesChartType,
-    drillPathByBreakdown,
-    drillPathByAllocationBreakdown,
-    drillPathByGainsLosses,
-    setSelectedBreakdown,
-    setSelectedChartType,
-    setSelectedAllocationBreakdown,
-    setSelectedAllocationChartType,
-    setSelectedGainsLossesChartType,
-    setDrillPathByBreakdown,
-    setDrillPathByAllocationBreakdown,
-    setDrillPathByGainsLosses,
-  } = useReportPageSessionState(accountBookId);
-  const accountBreakdowns =
-    overview.accountBreakdownsByGrouping[selectedGrouping];
+  const session = useReportPageSessionState(accountBookId);
+  const { selectedGrouping, setSelectedGrouping } = session;
   const theme = useMantineTheme();
   const isDarkMode = useComputedColorScheme() === "dark";
   const colors = useMemo(
@@ -151,70 +120,6 @@ export function ReportPageView({
     overview,
     onPeriodChange,
   });
-  useSyncedReportDrillPaths({
-    drillPathByBreakdown,
-    drillPathByAllocationBreakdown,
-    drillPathByGainsLosses,
-    expenseBreakdownHierarchy: overview.expenseBreakdown.hierarchy,
-    incomeBreakdownHierarchy: overview.incomeBreakdown.hierarchy,
-    cashFlowBreakdownHierarchy: overview.cashFlowBreakdown.hierarchy,
-    assetBreakdownHierarchy: accountBreakdowns.assetBreakdown.hierarchy,
-    liabilityBreakdownHierarchy: accountBreakdowns.liabilityBreakdown.hierarchy,
-    gainsLossesBreakdownHierarchy:
-      accountBreakdowns.gainsLossesBreakdown.hierarchy,
-    setDrillPathByBreakdown,
-    setDrillPathByAllocationBreakdown,
-    setDrillPathByGainsLosses,
-  });
-  const breakdown = usePeriodBreakdownViewModel({
-    accountBookId,
-    overview,
-    selectedBreakdown,
-    selectedChartType,
-    drillPathByBreakdown,
-    setDrillPathByBreakdown,
-    currencyFormatter,
-    percentageFormatter,
-    colors,
-    onBreakdownAccountDoubleClick,
-  });
-  const onAllocationBreakdownAccountDoubleClick = useCallback(
-    (accountId: string) => {
-      if (accountId.startsWith("virtual:")) {
-        return;
-      }
-
-      onBreakdownAccountDoubleClick(accountId);
-    },
-    [onBreakdownAccountDoubleClick],
-  );
-
-  const allocationBreakdown = usePeriodAllocationBreakdownViewModel({
-    accountBookId,
-    overview,
-    grouping: selectedGrouping,
-    selectedAllocationBreakdown,
-    selectedAllocationChartType,
-    drillPathByAllocationBreakdown,
-    setDrillPathByAllocationBreakdown,
-    currencyFormatter,
-    percentageFormatter,
-    colors,
-    onBreakdownAccountDoubleClick: onAllocationBreakdownAccountDoubleClick,
-  });
-  const gainsLosses = usePeriodGainsLossesViewModel({
-    accountBookId,
-    grouping: selectedGrouping,
-    gainsLossesBreakdown: accountBreakdowns.gainsLossesBreakdown,
-    selectedGainsLossesChartType,
-    drillPathByGainsLosses,
-    setDrillPathByGainsLosses,
-    currencyFormatter,
-    colors,
-    waterfallPalette,
-    onUnitAccountDoubleClick: onGainLossUnitAccountDoubleClick,
-  });
-
   const { statCards, endOfPeriodStatCards } = buildReportPageStats({
     overview,
     currencyFormatter,
@@ -262,129 +167,21 @@ export function ReportPageView({
           skippedBookingsCount={overview.skippedBookingsCount}
         />
 
-        <Stack gap="lg" data-testid="period-analysis-section">
-          <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
-            <ContributionChartCard
-              stats={overview.stats}
-              currencyFormatter={currencyFormatter}
-              locale={userLocale}
-              colors={colors}
-              waterfallPalette={waterfallPalette}
-            />
-
-            <PeriodAllocationBreakdownCard
-              totalAmount={
-                allocationBreakdown.activeAllocationBreakdown.totalAmount
-              }
-              selectedBreakdown={selectedAllocationBreakdown}
-              selectedChartType={selectedAllocationChartType}
-              tableExpandedGroupsStorageKey={
-                allocationBreakdown.allocationTableExpandedGroupsStorageKey
-              }
-              breakdownTitle={allocationBreakdown.allocationBreakdownTitle}
-              breakdownSubtitle={`${allocationBreakdown.allocationBreakdownSubtitle} · Amounts shown in ${overview.referenceCurrency}`}
-              breadcrumbs={allocationBreakdown.allocationDrillState.breadcrumbs}
-              clampedPath={allocationBreakdown.allocationDrillState.clampedPath}
-              hasBreakdownAmountDiscrepancy={
-                allocationBreakdown.hasAllocationBreakdownAmountDiscrepancy
-              }
-              hasBreakdown={allocationBreakdown.hasAllocationBreakdown}
-              displayDecimals={referenceCurrencyDisplayDecimals}
-              emptyBreakdownMessage={
-                allocationBreakdown.emptyAllocationBreakdownMessage
-              }
-              breakdownHierarchy={
-                allocationBreakdown.activeAllocationBreakdown.hierarchy
-              }
-              chartOptions={allocationBreakdown.allocationChartOptions}
-              otherRows={allocationBreakdown.otherRows}
-              otherSubtotal={allocationBreakdown.otherSubtotal}
-              isOtherDetailsOpen={allocationBreakdown.isOtherDetailsOpen}
-              onOpenOtherDetails={allocationBreakdown.openOtherDetails}
-              onCloseOtherDetails={allocationBreakdown.closeOtherDetails}
-              onOtherRowOpen={allocationBreakdown.onOtherRowOpen}
-              onSelectedBreakdownChange={setSelectedAllocationBreakdown}
-              onSelectedChartTypeChange={setSelectedAllocationChartType}
-              onDrillPathChange={
-                allocationBreakdown.updateSelectedAllocationBreakdownPath
-              }
-              onBreakdownAccountDoubleClick={
-                onAllocationBreakdownAccountDoubleClick
-              }
-              onChartContainerDoubleClick={
-                allocationBreakdown.handleAllocationChartContainerDoubleClick
-              }
-              footer={
-                allocationBreakdown.hasAllocationPartialData ? (
-                  <Alert
-                    mt="md"
-                    variant="light"
-                    color="yellow"
-                    icon={<IconAlertTriangle size={16} />}
-                    title="Partial Data"
-                  >
-                    {allocationBreakdown.allocationPartialDataNotes}
-                  </Alert>
-                ) : null
-              }
-            />
-          </SimpleGrid>
-
-          <Grid gap="lg">
-            <Grid.Col span={{ base: 12, lg: 6 }}>
-              <PeriodBreakdownCard
-                selectedBreakdown={selectedBreakdown}
-                selectedChartType={selectedChartType}
-                tableExpandedGroupsStorageKey={
-                  breakdown.breakdownTableExpandedGroupsStorageKey
-                }
-                breakdownTitle={breakdown.breakdownTitle}
-                breakdownSubtitle={breakdown.breakdownSubtitle}
-                breadcrumbs={breakdown.drillState.breadcrumbs}
-                clampedPath={breakdown.drillState.clampedPath}
-                hasBreakdownAmountDiscrepancy={
-                  breakdown.hasBreakdownAmountDiscrepancy
-                }
-                hasBreakdown={breakdown.hasBreakdown}
-                displayDecimals={referenceCurrencyDisplayDecimals}
-                emptyBreakdownMessage={breakdown.emptyBreakdownMessage}
-                breakdownHierarchy={breakdown.activeBreakdown.hierarchy}
-                chartOptions={breakdown.chartOptions}
-                onSelectedBreakdownChange={setSelectedBreakdown}
-                onSelectedChartTypeChange={setSelectedChartType}
-                onDrillPathChange={breakdown.updateSelectedBreakdownPath}
-                onBreakdownAccountDoubleClick={onBreakdownAccountDoubleClick}
-                onChartContainerDoubleClick={
-                  breakdown.handleChartContainerDoubleClick
-                }
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, lg: 6 }}>
-              <GainsLossesCard
-                grouping={selectedGrouping}
-                totals={accountBreakdowns.gainsLossesBreakdown}
-                selectedChartType={selectedGainsLossesChartType}
-                displayDecimals={referenceCurrencyDisplayDecimals}
-                tableExpandedGroupsStorageKey={
-                  gainsLosses.gainsLossesTableExpandedGroupsStorageKey
-                }
-                subtitle={`${gainsLosses.gainsLossesSubtitle} · Amounts shown in ${overview.referenceCurrency}`}
-                breadcrumbs={gainsLosses.gainsLossesDrillState.breadcrumbs}
-                clampedPath={gainsLosses.gainsLossesDrillState.clampedPath}
-                hasGainsLosses={gainsLosses.hasGainsLosses}
-                emptyMessage={gainsLosses.emptyGainsLossesMessage}
-                hierarchy={accountBreakdowns.gainsLossesBreakdown.hierarchy}
-                chartOptions={gainsLosses.gainsLossesChartOptions}
-                onSelectedChartTypeChange={setSelectedGainsLossesChartType}
-                onDrillPathChange={gainsLosses.updateGainsLossesDrillPath}
-                onChartContainerDoubleClick={
-                  gainsLosses.handleChartContainerDoubleClick
-                }
-                onUnitAccountDoubleClick={onGainLossUnitAccountDoubleClick}
-              />
-            </Grid.Col>
-          </Grid>
-        </Stack>
+        <ReportAnalysisSection
+          {...{
+            accountBookId,
+            overview,
+            session,
+            currencyFormatter,
+            percentageFormatter,
+            referenceCurrencyDisplayDecimals,
+            userLocale,
+            colors,
+            waterfallPalette,
+            onBreakdownAccountDoubleClick,
+            onGainLossUnitAccountDoubleClick,
+          }}
+        />
 
         <FlowOfFundsCard
           key={[

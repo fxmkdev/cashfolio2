@@ -342,6 +342,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - The account route directory keeps only `route.tsx`, `index.tsx`, and
       `import-statement.tsx` as route entry files alongside these private
       folders.
+  - Report overview modules
+    - `$accountBookId/report/-page-view.tsx` composes the header, summary,
+      analysis and Flow of Funds card.
+    - `$accountBookId/report/-analysis-section.tsx` owns the analysis cards and
+      synchronizes their drill paths with the active hierarchies.
+    - `$accountBookId/report/-flow-of-funds/` owns the reconciliation, chart
+      navigation, allocation, tables and transaction details.
   - period gain/loss reconciliation modules:
     - `$accountBookId/report/gains-losses/$accountId/-page-view.tsx`
     - `$accountBookId/report/gains-losses/$accountId/-page-view-types.ts`
