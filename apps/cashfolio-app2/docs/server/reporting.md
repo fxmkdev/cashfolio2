@@ -220,7 +220,7 @@ different month or year. Calculated-event and execution-residual links retain
 the real account's ledger and period, or Transactions for virtual accounts.
 
 Base-data v13 includes account tracking methods alongside originating-account
-IDs and recorded booking descriptions. History metrics v16 carries both grouping
+IDs and recorded booking descriptions. History metrics v17 carries both grouping
 lenses, investment scopes, and explicit account metadata; older hierarchy
 payloads are not reused. Classification and tracking-method edits advance
 
@@ -278,13 +278,15 @@ computations use Decimal and the existing request-local exchange-rate map.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining
-  quantities. If exactly one cash posting matches the currency of all fee
-  bookings, reserve their sum on that posting and retain the individual
-  categories for transaction details. This applies even when several accounts
-  fund the exchange. Split internal transfers by native quantity when each side
-  uses one currency. If a quote needed for mixed-currency allocation is missing,
-  flag partial data and keep the known fee on its settlement date. A withdrawal
-  of 102 with a fee of 2 and a later deposit of 100 contributes the fee on
+  quantities. Group fees by currency. When each currency has a unique matching
+  cash posting, reserve its fees there and retain their individual categories
+  for transaction details. This works when several accounts fund an exchange and
+  when both sides charge fees. For example, a CHF fee on a January withdrawal
+  and a USD fee on a February deposit use their respective posting dates and
+  rates. Split internal transfers by native quantity when each side uses one
+  currency. If a quote needed for mixed-currency allocation is missing, flag
+  partial data and keep the known fee on its settlement date. A withdrawal of
+  102 with a fee of 2 and a later deposit of 100 contributes the fee on
   withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
   deposit settles the transfer and records the fee on receipt.
 - Cash Sources & Uses allocates each external settlement across its signed
@@ -457,6 +459,6 @@ rounding. The complete real Balance Account hierarchy is loaded once per
 request, including archived accounts, zero balances, and empty Balance Account
 groups. Virtual transfer-clearing scopes are merged across period points.
 Unavailable valuations remain omitted from amounts without removing real scope
-options. History metrics v16 includes Net Worth scopes, both Gain/Loss grouping
+options. History metrics v17 includes Net Worth scopes, both Gain/Loss grouping
 lenses, and investment groups; base-data v13 includes tracking methods.
 Valuation caches remain compatible.

@@ -11,7 +11,7 @@ import {
 export type PeriodCashFlowTransaction = CashTransaction;
 export type CashActivity = CashParts & {
   transaction: CashTransaction;
-  settlements: { leg: CashBooking; amount: Money }[];
+  settlements: { leg: CashBooking; amount: Money; counterpart?: CashBooking }[];
 };
 
 export async function computePeriodCashFlow(args: {
@@ -38,7 +38,7 @@ export async function computePeriodCashFlow(args: {
     const parts = await splitCash(transaction, convert);
     if (parts.unpriced.length) skippedCount++;
     const settlements: CashActivity["settlements"] = [];
-    for (const leg of internal ? [] : parts.external) {
+    for (const { counterpart, ...leg } of internal ? [] : parts.external) {
       if (
         (args.periodStart && leg.date < args.periodStart) ||
         (args.periodEndExclusive && leg.date >= args.periodEndExclusive)
@@ -51,7 +51,7 @@ export async function computePeriodCashFlow(args: {
         skippedCount++;
         continue;
       }
-      settlements.push({ leg, amount });
+      settlements.push({ leg, amount, counterpart });
       cashFlow = cashFlow.plus(amount);
       const { id, name, groupId } = leg.account;
       cashFlowAmountByAccountId.set(id, {
