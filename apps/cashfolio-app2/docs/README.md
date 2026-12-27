@@ -31,6 +31,9 @@ pnpm --filter cashfolio-app2 prisma:generate
 pnpm --filter cashfolio-app2 storybook
 ```
 
+The `storybook` command opens a browser on port 6006. Use `storybook:dev` to
+start the same server without opening a tab, as Vitest does in watch mode.
+
 For local development or debugging, build Storybook with:
 
 ```bash
@@ -70,6 +73,12 @@ Chromatic publishing:
 - Behavior: publish-only (`exitZeroOnChanges` + `exitOnceUploaded` +
   `autoAcceptChanges`) so CI does not block on visual/component review results
   and does not require baseline acceptance
+- Snapshot scope: Chromatic 19 enables TurboSnap by default. Keep
+  `onlyChanged: false` in the action and `--no-only-changed` in the local CLI
+  script so all stories stay eligible for snapshots. The Chromatic project
+  currently has UI Tests and UI Review disabled. A successful upload confirms
+  publication only. If visual tests are enabled, check the Chromatic build for
+  results because the workflow returns after upload.
 - Pull requests from forks skip Storybook publishing to avoid exposing
   `CHROMATIC_PROJECT_TOKEN`
 - For trusted pull requests, GitHub Environment `preview-cashfolio-storybook`

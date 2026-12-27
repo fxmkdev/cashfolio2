@@ -507,10 +507,11 @@ jobs:
         run: pnpm --filter cashfolio-app2 build-storybook
       - name: Publish Storybook to Chromatic
         id: publish-chromatic
-        uses: chromaui/action@v17
+        uses: chromaui/action@v19.0.3
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           storybookBuildDir: apps/cashfolio-app2/storybook-static
+          onlyChanged: false
           exitZeroOnChanges: true
           exitOnceUploaded: true
           autoAcceptChanges: true

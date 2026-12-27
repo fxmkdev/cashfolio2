@@ -478,12 +478,12 @@ unloaded router can leave the canvas empty when a synchronous interaction query
 runs. The decorator supplies the current story through React context so the
 loaded router remains stable when story args change.
 
-Storybook 10.6 applies preview annotations automatically. The browser project
-uses the existing TanStack stubs and loaded memory router, runs every story in
-headless Playwright Chromium, and clears local/session storage before each
-story. Viewport parameters preserve the 1280×900 desktop default and 390×844
-mobile story. Regression assertions check viewport dimensions, initial route
-state, and storage isolation between stories.
+The Storybook Vitest addon applies preview annotations automatically. The
+browser project uses the existing TanStack stubs and loaded memory router, runs
+every story in headless Playwright Chromium, and clears local/session storage
+before each story. Viewport parameters preserve the 1280×900 desktop default and
+390×844 mobile story. Regression assertions check viewport dimensions, initial
+route state, and storage isolation between stories.
 
 The root Vitest config lists separate unit and Storybook projects. Unit scripts
 invoke the unit config directly, retaining Node execution and `coverage/` for

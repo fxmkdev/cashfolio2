@@ -18,6 +18,10 @@ landing entry. Components without Docs retain their existing ordering, and
 direct story links still open the requested story. Preserve existing exported
 story names when reorganizing.
 
+The `storySorts` comparator in `.storybook/main.ts` controls this order.
+Storybook 11 generates prop information on the server. Check the Docs table and
+Controls after changing component types or story metadata.
+
 Large story collections may use several colocated story files with the same
 explicit sidebar title. Keep exported story names unique within that title so
 IDs and direct links stay stable. Share metadata, fixtures, and viewing

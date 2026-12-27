@@ -24,7 +24,7 @@ const meta = {
   args: {
     targetAccounts,
     onClose: fn(),
-    onSubmit: fn(async () => undefined),
+    onSubmit: fn(async (): Promise<void> => undefined),
   },
 } satisfies Meta<typeof RebookBookingModal>;
 

@@ -34,7 +34,7 @@ const meta = {
     accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
     currentAccountId: "account-checking",
     onClose: fn(),
-    onSubmit: fn(async () => undefined),
+    onSubmit: fn(async (): Promise<void> => undefined),
   },
 } satisfies Meta<typeof EditTransactionModal>;
 
