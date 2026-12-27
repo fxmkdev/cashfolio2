@@ -45,12 +45,14 @@ export function AccountGainLossSection(args: {
   const summary = useGainLossRequest({
     enabled: true,
     scopeKey,
+    errorMessage: t("reports:gainLossFailed"),
     refreshKey: args.refreshKey,
     load: loadSummary,
   });
   const details = useGainLossRequest({
     enabled: opened,
     scopeKey,
+    errorMessage: t("reports:gainLossFailed"),
     refreshKey: args.refreshKey,
     load: loadDetails,
   });

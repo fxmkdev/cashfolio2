@@ -467,6 +467,7 @@
     "recordedHelp": "Calculated realised G/L: {{realised}}. Recorded adjustments: {{adjustments}}. Recorded adjustments are included in Realised / Recorded for reporting; recording an adjustment does not establish that a gain or loss was economically realised.",
     "reload": "Reload Report",
     "reportingRange": "Reporting range: {{start}} – {{end}}",
+    "residualDescription": "Execution residual allocated by absolute converted amount.",
     "residuals": "Execution Residuals",
     "restoreView": "Restore Previous View",
     "retry": "Retry",

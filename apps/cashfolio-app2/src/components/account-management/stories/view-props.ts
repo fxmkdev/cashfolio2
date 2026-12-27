@@ -52,10 +52,7 @@ export function getStoryViewProps(
           ? undefined
           : presentation.gainLossData,
       loading: !isEquityTab && gainLossState === "loading",
-      error:
-        gainLossState === "error"
-          ? "Gain/loss could not be loaded. Please try again."
-          : undefined,
+      error: model.gainLossError,
       retry: () => model.setGainLossState("ready"),
     },
     accountBookId: "storybook-book",

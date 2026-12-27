@@ -467,6 +467,7 @@
     "recordedHelp": "Berechneter realisierter Gewinn/Verlust: {{realised}}. Gebuchte Anpassungen: {{adjustments}}. Gebuchte Anpassungen sind im Bericht unter „Realisiert / Gebucht“ enthalten. Die Buchung belegt keine wirtschaftliche Realisierung.",
     "reload": "Bericht neu laden",
     "reportingRange": "Berichtszeitraum: {{start}} – {{end}}",
+    "residualDescription": "Die Ausführungsdifferenz wurde nach dem Absolutbetrag der umgerechneten Buchungen verteilt.",
     "residuals": "Ausführungsdifferenzen",
     "restoreView": "Vorherige Ansicht wiederherstellen",
     "retry": "Erneut versuchen",

@@ -100,13 +100,11 @@ describe("account return cache", () => {
   it("shares a cached diagnostic between English and German viewers", async () => {
     const result = data();
     result.total.diagnostics = [{ code: "negative" }];
-    const calculate = vi
-      .fn()
-      .mockResolvedValue({
-        data: result,
-        revision: "revision",
-        cacheable: true,
-      });
+    const calculate = vi.fn().mockResolvedValue({
+      data: result,
+      revision: "revision",
+      cacheable: true,
+    });
     const cold = await getOrLoadAccountReturnSummaries(scope, calculate);
     const serialized = mocks.set.mock.calls[0]![2];
     expect(JSON.parse(serialized)).toEqual(result);

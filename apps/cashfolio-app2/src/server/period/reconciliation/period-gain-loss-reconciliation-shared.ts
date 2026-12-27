@@ -22,7 +22,6 @@ export function pushDiagnostic(
 ) {
   diagnostics.push({
     reason: args.reason,
-
     bookingId: args.bookingId ?? null,
     bookingDescription: args.bookingDescription ?? null,
     transactionId: args.transactionId ?? null,

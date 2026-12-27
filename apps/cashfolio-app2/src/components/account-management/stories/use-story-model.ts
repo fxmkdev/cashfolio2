@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAccountReturnBasis } from "@/hooks/use-account-return-basis";
 import { useMemo, useRef, useState } from "react";
 import type { GridApi } from "ag-grid-enterprise";
@@ -17,6 +18,7 @@ import { useStoryModals } from "./use-story-modals";
 import type { AccountsStoryOptions } from "./types";
 
 export function useAccountsStoryModel(options: AccountsStoryOptions) {
+  const { t } = useTranslation("reports");
   const returnBasis = useAccountReturnBasis("storybook-book");
   const routing = useStoryRouting(options);
   const { tab, mode, showArchived, isEquityTab } = routing;
@@ -111,6 +113,8 @@ export function useAccountsStoryModel(options: AccountsStoryOptions) {
     expansion,
     bulkApiRef,
     gainLossState,
+    gainLossError:
+      gainLossState === "error" ? t("reports:gainLossFailed") : undefined,
     setGainLossState,
     presentation,
     assignment,

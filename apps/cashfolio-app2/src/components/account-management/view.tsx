@@ -94,18 +94,18 @@ function AccountsGridFeedback({
         </Text>
       )}
       {gainLoss?.error ? (
-        <Alert color="red" title="Gain/Loss Unavailable" mb="sm">
+        <Alert color="red" title={t("reports:gainLossUnavailable")} mb="sm">
           {gainLoss.error}
           <Button variant="subtle" size="xs" onClick={gainLoss.retry}>
-            Retry
+            {t("reports:retry")}
           </Button>
         </Alert>
       ) : null}
       {props.returns?.error ? (
-        <Alert color="red" title="Return Unavailable" mb="sm">
+        <Alert color="red" title={t("reports:returnUnavailable")} mb="sm">
           {props.returns.error}
           <Button variant="subtle" size="xs" onClick={props.returns.retry}>
-            Retry
+            {t("reports:retry")}
           </Button>
         </Alert>
       ) : null}

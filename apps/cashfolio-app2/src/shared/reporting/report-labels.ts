@@ -1,5 +1,8 @@
 import type { TFunction } from "i18next";
-import type { ClassificationNode } from "../classification/asset-class";
+import {
+  classificationOptions,
+  type ClassificationNode,
+} from "../classification/asset-class";
 import {
   assetClassDisplayNames,
   translatedDefaults,
@@ -24,6 +27,13 @@ export function reportLabels(
     return id && id !== "unclassified"
       ? (names.get(id) ?? fallback)
       : unclassified;
+  }
+  function classPath(id: string | null) {
+    if (!id) return unclassified;
+    return (
+      classificationOptions(nodes, names).find((option) => option.value === id)
+        ?.label ?? unclassified
+    );
   }
   function investment(key: string, label: string) {
     if (key === "managed-portfolios") return t("reports:managed");
@@ -102,5 +112,5 @@ export function reportLabels(
       return { ...option, treeLabel, label: path.join(" / ") };
     });
   }
-  return { clearing, tree, history, returnGroup, className };
+  return { clearing, tree, history, returnGroup, classPath };
 }

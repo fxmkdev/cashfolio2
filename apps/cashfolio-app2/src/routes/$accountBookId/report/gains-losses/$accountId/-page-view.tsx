@@ -174,61 +174,33 @@ function LoadedGainLossReconciliationPageView({
       }),
     [quantityDisplayDecimals, userLocale],
   );
-  const realizedColumns = useMemo(
-    () =>
-      buildRealizedColumns(
-        {
-          isVirtualTarget: reconciliation.target.isVirtual,
-          quantityDisplayDecimals,
-          referenceCurrencyDisplayDecimals,
-          unitPriceDisplayDecimals,
-          onOpenEventTransaction,
-        },
-        t,
-      ),
-    [
+  const { realizedColumns, realizedLotMatchColumns, openLotColumns } =
+    useMemo(() => {
+      const decimals = {
+        quantityDisplayDecimals,
+        referenceCurrencyDisplayDecimals,
+        unitPriceDisplayDecimals,
+      };
+      return {
+        realizedColumns: buildRealizedColumns(
+          {
+            ...decimals,
+            isVirtualTarget: reconciliation.target.isVirtual,
+            onOpenEventTransaction,
+          },
+          t,
+        ),
+        realizedLotMatchColumns: buildRealizedLotMatchColumns(decimals, t),
+        openLotColumns: buildOpenLotColumns(decimals, t),
+      };
+    }, [
       t,
       onOpenEventTransaction,
       quantityDisplayDecimals,
       reconciliation.target.isVirtual,
       referenceCurrencyDisplayDecimals,
       unitPriceDisplayDecimals,
-    ],
-  );
-  const realizedLotMatchColumns = useMemo(
-    () =>
-      buildRealizedLotMatchColumns(
-        {
-          quantityDisplayDecimals,
-          referenceCurrencyDisplayDecimals,
-          unitPriceDisplayDecimals,
-        },
-        t,
-      ),
-    [
-      t,
-      quantityDisplayDecimals,
-      referenceCurrencyDisplayDecimals,
-      unitPriceDisplayDecimals,
-    ],
-  );
-  const openLotColumns = useMemo(
-    () =>
-      buildOpenLotColumns(
-        {
-          quantityDisplayDecimals,
-          referenceCurrencyDisplayDecimals,
-          unitPriceDisplayDecimals,
-        },
-        t,
-      ),
-    [
-      t,
-      quantityDisplayDecimals,
-      referenceCurrencyDisplayDecimals,
-      unitPriceDisplayDecimals,
-    ],
-  );
+    ]);
 
   const selectedEvent = useMemo<RealizedEventRow | null>(
     () =>
@@ -261,6 +233,7 @@ function LoadedGainLossReconciliationPageView({
 
         <GainLossSourceDetails
           sources={reconciliation.sources}
+          referenceCurrency={reconciliation.referenceCurrency}
           currencyFormatter={currencyFormatter}
           onOpenTransaction={onOpenEventTransaction}
           onOpenRecordedTransaction={onOpenRecordedTransaction}

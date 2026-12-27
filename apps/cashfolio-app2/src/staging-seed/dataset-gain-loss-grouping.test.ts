@@ -169,8 +169,11 @@ describe("staging gain/loss grouping demo", () => {
                       account: {
                         id: "travel",
                         assetClassId: defaultAssetClassIds.BANK_DEPOSITS,
-                        explanation:
-                          "Grouped under Cash & Cash Equivalents / Bank Deposits based on the originating account: Everyday account CHF.",
+                        explanation: {
+                          kind: "origin",
+                          assetClassId: defaultAssetClassIds.BANK_DEPOSITS,
+                          accountName: "Everyday account CHF",
+                        },
                       },
                     },
                   ],

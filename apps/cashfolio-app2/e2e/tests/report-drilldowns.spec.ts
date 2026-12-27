@@ -396,8 +396,10 @@ for (const scenario of [
       hasText: "E2E Explicit Gain/Loss Seed",
     });
     await expect(adjustmentRow).toBeVisible();
-    await expect(adjustmentRow.getByRole("cell").nth(2)).toContainText("25.00");
-    const amount = await adjustmentRow.getByRole("cell").nth(2).innerText();
+    await expect(adjustmentRow.locator('[col-id="amount"]')).toContainText(
+      "25.00",
+    );
+    const amount = await adjustmentRow.locator('[col-id="amount"]').innerText();
 
     await adjustmentRow
       .getByRole("button", { name: "Open Transaction" })
@@ -434,7 +436,7 @@ for (const scenario of [
 
     await page.goBack();
     await expect(page).toHaveURL(explanationPath);
-    await expect(adjustmentRow.getByRole("cell").nth(2)).toHaveText(amount);
+    await expect(adjustmentRow.locator('[col-id="amount"]')).toHaveText(amount);
   });
 }
 

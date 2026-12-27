@@ -11,15 +11,18 @@ import {
   getCurrencyDecimals,
 } from "@/shared/units/unit-format";
 
-export function RecordedGainLoss({
-  rows,
-  referenceCurrency,
-  onOpenTransaction,
-}: {
+type SourceGridProps = {
   rows: AccountGainLossSourceRow[];
   referenceCurrency: string;
   onOpenTransaction: (transactionId: string) => void;
-}) {
+};
+
+export function GainLossSourceGrid({
+  rows,
+  referenceCurrency,
+  onOpenTransaction,
+  fallbackDescription = "—",
+}: SourceGridProps & { fallbackDescription?: string }) {
   const { t } = useTranslation("reports");
 
   const locale = useUserLocale();
@@ -41,6 +44,9 @@ export function RecordedGainLoss({
       {
         field: "description",
         headerName: t("reports:description"),
+        wrapText: true,
+        autoHeight: true,
+        valueFormatter: ({ value }) => value ?? fallbackDescription,
         flex: 1,
         minWidth: 160,
       },
@@ -55,7 +61,7 @@ export function RecordedGainLoss({
       {
         colId: "transaction",
         headerName: t("reports:transaction"),
-        width: 170,
+        width: 200,
         cellRenderer: ({ data }: { data?: AccountGainLossSourceRow }) =>
           data ? (
             <Button
@@ -68,19 +74,26 @@ export function RecordedGainLoss({
           ) : null,
       },
     ];
-  }, [t, locale, referenceCurrency, onOpenTransaction]);
-  if (!rows.length) return null;
+  }, [t, locale, referenceCurrency, onOpenTransaction, fallbackDescription]);
+  return (
+    <DataGrid
+      containerStyle={{ height: 240 }}
+      rowData={rows}
+      columnDefs={columns}
+    />
+  );
+}
+
+export function RecordedGainLoss(props: SourceGridProps) {
+  const { t } = useTranslation("reports");
+  if (!props.rows.length) return null;
   return (
     <Stack gap="sm">
       <Title order={5}>{t("reports:adjustments")}</Title>
       <Text size="xs" c="dimmed">
         {t("reports:adjustmentsHelp")}
       </Text>
-      <DataGrid
-        containerStyle={{ height: 240 }}
-        rowData={rows}
-        columnDefs={columns}
-      />
+      <GainLossSourceGrid {...props} />
     </Stack>
   );
 }

@@ -233,7 +233,7 @@ export function ReportPageView({
 
           <ReportSummary
             accountBookId={accountBookId}
-            overview={overview}
+            overview={source}
             loadHistory={loadHistory}
             colors={colors}
             currencyFormatter={currencyFormatter}

@@ -364,7 +364,9 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
     hasText: "Execution residual allocated by absolute converted amount.",
   });
   await expect(residualRow).toHaveCount(1);
-  await expect(residualRow.getByRole("cell").nth(2)).toContainText("-59.55");
+  await expect(residualRow.locator('[col-id="amount"]')).toContainText(
+    "-59.55",
+  );
   await residualRow.getByRole("button", { name: "Open Transaction" }).click();
   await expect(page).toHaveURL(
     (url) =>

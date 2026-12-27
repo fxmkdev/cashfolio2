@@ -79,6 +79,27 @@ describe("viewer-specific report labels", () => {
       label: "Aktien / Portfolio",
     });
   });
+  it("shows the full current path in attribution explanations", () => {
+    for (const [t, path] of [
+      [en, "Cash & Cash Equivalents / Bank Deposits"],
+      [de, "Zahlungsmittel und Zahlungsmitteläquivalente / Bankguthaben"],
+    ] as const) {
+      expect(
+        reportLabels(defaultAssetClassNodes, t).classPath("BANK_DEPOSITS"),
+      ).toBe(path);
+    }
+    const renamed = defaultAssetClassNodes.map((node) =>
+      node.id === "CASH_AND_CASH_EQUIVALENTS"
+        ? { ...node, name: "My Cash", usesDefaultName: false }
+        : node,
+    );
+    expect(reportLabels(renamed, de).classPath("BANK_DEPOSITS")).toBe(
+      "My Cash / Bankguthaben",
+    );
+    expect(reportLabels(renamed, de).classPath(null)).toBe(
+      "Nicht klassifiziert",
+    );
+  });
   it("labels virtual groups by ID even when their names match custom content", () => {
     const labels = reportLabels([equity], de);
     expect(

@@ -44,6 +44,25 @@ export const GainLossFailure: Story = {
   },
 };
 
+export const GermanGainLossFailure: Story = {
+  ...GainLossFailureView,
+  globals: { language: "de", locale: "en-CH" },
+  name: "German Gain Loss Failure Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = "Gewinn/Verlust nicht verfügbar";
+    await expect(await canvas.findByText(title)).toBeVisible();
+    await expect(
+      canvas.getByText(/Gewinn\/Verlust konnte nicht geladen werden/),
+    ).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Erneut versuchen" }),
+    );
+    await expect(canvas.queryByText(title)).not.toBeInTheDocument();
+  },
+};
+
 export const GainLossPartialView: Story = {
   parameters: {
     manualSetup:
