@@ -294,19 +294,26 @@ export const LanguageSwitch: Story = {
       const input = canvas.getByLabelText("Date");
       await expect(input).toHaveValue("29.03.2026");
       await userEvent.click(input);
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
           body.getByRole("button", {
             name: german ? "Nächster Monat" : "Next Month",
           }),
-        ).toBeVisible(),
-      );
-      await expect(
-        await body.findByRole("button", {
-          name: german ? "März 2026" : "March 2026",
-        }),
-      ).toBeVisible();
+        ).toBeVisible();
+        expect(
+          body.getByRole("button", {
+            name: german ? "März 2026" : "March 2026",
+          }),
+        ).toBeVisible();
+      });
       await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(
+          body.queryByRole("button", {
+            name: german ? "März 2026" : "March 2026",
+          }),
+        ).not.toBeInTheDocument(),
+      );
     }
   },
 };

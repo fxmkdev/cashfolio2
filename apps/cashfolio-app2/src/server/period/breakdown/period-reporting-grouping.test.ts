@@ -65,8 +65,20 @@ describe("reporting grouping", () => {
       convertedBalanceInReferenceCurrency: toMoney(amount),
     }));
     const assetClasses = [
-      { id: "equities", name: "Equities", parentId: null, sortOrder: 0 },
-      { id: "pension", name: "Pension", parentId: "equities", sortOrder: 0 },
+      {
+        id: "equities",
+        name: "Equities",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
+      {
+        id: "pension",
+        name: "Pension",
+        parentId: "equities",
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
     ];
     const before = toNumericMoney(
       buildPeriodEndAllocationBreakdown({

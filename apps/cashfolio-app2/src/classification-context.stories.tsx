@@ -17,10 +17,22 @@ import {
 } from "./components/testing/storybook-fixtures";
 
 const initialNodes = [
-  { id: "old", name: "Old Class", parentId: null, sortOrder: 0 },
+  {
+    id: "old",
+    name: "Old Class",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 const updatedNodes = [
-  { id: "new", name: "New Class", parentId: null, sortOrder: 0 },
+  {
+    id: "new",
+    name: "New Class",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 function DraftEditor() {
   const refresh = useRefreshAssetClasses();

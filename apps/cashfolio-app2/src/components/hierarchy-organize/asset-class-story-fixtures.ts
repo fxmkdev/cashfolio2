@@ -12,6 +12,7 @@ export const assetClassStoryNodes: AssetClassOrganizeNode[] = [
     id: "equities",
     name: "Equities",
     parentId: null,
+    usesDefaultName: false,
     sortOrder: 0,
     nodeType: "assetClass",
     activeCount: 1,
@@ -21,6 +22,7 @@ export const assetClassStoryNodes: AssetClassOrganizeNode[] = [
     id: "swiss",
     name: "Swiss Equities",
     parentId: "equities",
+    usesDefaultName: false,
     sortOrder: 0,
     nodeType: "assetClass",
     activeCount: 2,
@@ -30,6 +32,7 @@ export const assetClassStoryNodes: AssetClassOrganizeNode[] = [
     id: "cash",
     name: "Cash",
     parentId: null,
+    usesDefaultName: false,
     sortOrder: 1,
     nodeType: "assetClass",
     activeCount: 0,
@@ -43,6 +46,7 @@ export function createAssetClassStoryApi(
   save: (draft: {
     id?: string;
     name: string;
+    nameAction?: "keep" | "rename";
     parentId: string | null;
   }) => Promise<void>;
 } {
@@ -71,9 +75,10 @@ export function createAssetClassStoryApi(
     });
   return {
     kind: "assetClasses",
-    save: async (draft) => {
-      validateClassificationChange(nodes, draft);
+    save: async ({ nameAction, ...draft }) => {
       const current = nodes.find((node) => node.id === draft.id);
+      if (current && nameAction === "keep") draft.name = current.name;
+      validateClassificationChange(nodes, draft);
       const sortOrder =
         current?.parentId === draft.parentId
           ? current.sortOrder
@@ -83,11 +88,19 @@ export function createAssetClassStoryApi(
                 .filter((node) => node.parentId === draft.parentId)
                 .map((node) => node.sortOrder),
             ) + 1;
-      if (current) Object.assign(current, draft, { sortOrder });
+      if (current)
+        Object.assign(current, draft, {
+          sortOrder,
+          usesDefaultName:
+            current.usesDefaultName &&
+            nameAction !== "rename" &&
+            draft.name === current.name,
+        });
       else
         nodes.push({
           ...draft,
           id: createId(),
+          usesDefaultName: false,
           sortOrder,
           nodeType: "assetClass",
           activeCount: 0,

@@ -1,6 +1,14 @@
 import type { Prisma } from "../.prisma-client/client";
 import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
 
+export const assetClassNodeSelection = {
+  id: true,
+  name: true,
+  usesDefaultName: true,
+  parentId: true,
+  sortOrder: true,
+} as const;
+
 /** Settings and Organize use the same class metadata and assignment counts. */
 export async function readManagedAssetClasses(
   tx: Pick<Prisma.TransactionClient, "classificationNode">,
@@ -9,10 +17,7 @@ export async function readManagedAssetClasses(
   const nodes = await tx.classificationNode.findMany({
     where: { accountBookId, schemeId: ASSET_CLASS_SCHEME_ID },
     select: {
-      id: true,
-      name: true,
-      parentId: true,
-      sortOrder: true,
+      ...assetClassNodeSelection,
       assignments: { select: { account: { select: { isActive: true } } } },
     },
   });

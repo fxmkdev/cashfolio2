@@ -11,6 +11,7 @@ import {
   ClassDialog,
   type ManagedClass,
   type ClassDraft,
+  type ClassSave,
 } from "./-class-dialog";
 
 const COLUMNS: ColDef<OrganizeDisplayRow>[] = [
@@ -29,7 +30,7 @@ export type ClassificationsPageProps = {
   accountBookId?: string;
   organizerApi?: OrganizerApi;
   nodes: ManagedClass[];
-  onSave: (draft: ClassDraft) => Promise<void>;
+  onSave: (draft: ClassSave) => Promise<void>;
   onDelete: (id: string, replacementId: string | null) => Promise<void>;
   onRefresh: () => Promise<void>;
 };

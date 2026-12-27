@@ -8,19 +8,17 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { PrismaClient } from "../.prisma-client/client";
 import { defaultAssetClassNodes } from "../shared/classification/asset-class";
+import {
+  customizeFlatBook,
+  existingClassifications,
+  legacyAssetClassNodes,
+  seedExistingHierarchy,
+  seedLegacyAccounts,
+} from "./classification-migration.test-support";
+
 const run = promisify(execFile);
-// Historical enum values and flat defaults must not follow today's taxonomy.
-const legacyAssetClassNodes = Object.entries({
-  CASH_AND_CASH_EQUIVALENTS: "Cash & Cash Equivalents",
-  EQUITIES: "Equities",
-  FIXED_INCOME: "Fixed Income",
-  REAL_ESTATE: "Real Estate",
-  COMMODITIES_AND_PRECIOUS_METALS: "Commodities & Precious Metals",
-  DIGITAL_ASSETS: "Digital Assets",
-  ALTERNATIVE_INVESTMENTS: "Alternative Investments",
-  OTHER_ASSETS: "Other Assets",
-}).map(([id, name], sortOrder) => ({ id, name, parentId: null, sortOrder }));
 const hierarchyMigration = "20261101120000_hierarchical_default_asset_classes";
+const defaultNameMigration = "20261227150000_asset_class_default_names";
 const adminUrl = new URL(
   process.env.MUTATION_TEST_ADMIN_DATABASE_URL ??
     "postgresql://postgres:postgres@127.0.0.1:5433/postgres",
@@ -45,172 +43,48 @@ const db = new PrismaClient({
 });
 let created = false,
   directory: string | undefined;
-async function existingClassifications() {
-  return {
-    schemes: await db.classificationScheme.findMany({
-      orderBy: [{ accountBookId: "asc" }, { id: "asc" }],
-    }),
-    nodes: await db.classificationNode.findMany({
-      orderBy: [{ accountBookId: "asc" }, { id: "asc" }],
-    }),
-    assignments: await db.accountClassification.findMany({
-      orderBy: [{ accountBookId: "asc" }, { accountId: "asc" }],
-    }),
-    books: await db.accountBook.findMany({
-      orderBy: { id: "asc" },
-      select: { id: true, periodCacheRevision: true },
-    }),
-  };
-}
-let beforeHierarchy: Awaited<ReturnType<typeof existingClassifications>>;
+type Snapshot = Awaited<ReturnType<typeof existingClassifications>>;
+let beforeHierarchy: Snapshot, afterHierarchy: Snapshot, beforeNames: Snapshot;
 beforeAll(async () => {
   await admin.$executeRawUnsafe(`CREATE DATABASE "${name}"`);
   created = true;
   directory = await mkdtemp(join(tmpdir(), "classification-migration-"));
-  await cp("prisma", directory, {
-    recursive: true,
-    filter: (source) =>
-      !source
-        .split(/[\\/]/)
-        .some(
-          (part) =>
-            /^\d{14}_/.test(part) &&
-            part >= "20261031120000_editable_classifications",
-        ),
-  });
   const options = {
     env: { ...process.env, DATABASE_URL: url.href },
     maxBuffer: 4 * 1024 * 1024,
   };
-  await run(
-    "pnpm",
-    [
-      "exec",
-      "prisma",
-      "migrate",
-      "deploy",
-      "--schema",
-      join(directory, "schema.prisma"),
-    ],
-    options,
-  );
-  await db.accountBook.create({
-    select: { id: true },
-    data: {
-      id: "book",
-      name: "Old Book",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01"),
-    },
-  });
-  for (const node of legacyAssetClassNodes)
-    for (const isActive of [true, false]) {
-      const id = `${node.id}-${isActive}`;
-      await db.$executeRaw`INSERT INTO "Account" ("id","accountBookId","name","type","unit","currency","assetClass","isActive","updatedAt") VALUES (${id},'book',${id},'BALANCE','CURRENCY','CHF',${node.id}::"AssetClass",${isActive},NOW())`;
-    }
-  await db.$executeRaw`INSERT INTO "Account" ("id","accountBookId","name","type","unit","currency","updatedAt") VALUES ('unclassified','book','Unclassified','BALANCE','CURRENCY','CHF',NOW())`;
-  // Apply the original classifications migration before testing the new defaults.
-  await cp("prisma", directory, {
-    recursive: true,
-    filter: (source) =>
-      !source
-        .split(/[\\/]/)
-        .some((part) => /^\d{14}_/.test(part) && part >= hierarchyMigration),
-  });
-  await run(
-    "pnpm",
-    [
-      "exec",
-      "prisma",
-      "migrate",
-      "deploy",
-      "--schema",
-      join(directory, "schema.prisma"),
-    ],
-    options,
-  );
-  await db.accountBook.create({
-    select: { id: true },
-    data: {
-      id: "customized",
-      name: "Customized Existing Book",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01"),
-    },
-  });
-  await db.classificationScheme.update({
-    where: {
-      id_accountBookId: { id: "assetClass", accountBookId: "customized" },
-    },
-    data: { name: "My Asset Classes" },
-  });
-  await db.classificationNode.update({
-    where: {
-      id_schemeId_accountBookId: {
-        id: "EQUITIES",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-    data: { name: "My Shares", sortOrder: 10 },
-  });
-  await db.classificationNode.update({
-    where: {
-      id_schemeId_accountBookId: {
-        id: "OTHER_ASSETS",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-    data: {
-      name: "Collectibles",
-      parentId: "ALTERNATIVE_INVESTMENTS",
-      sortOrder: 4,
-    },
-  });
-  // Even a custom node colliding with a new default ID must remain untouched.
-  await db.classificationNode.create({
-    data: {
-      id: "BANK_DEPOSITS",
-      schemeId: "assetClass",
-      accountBookId: "customized",
-      name: "My Custom Holding",
-      parentId: "EQUITIES",
-      sortOrder: 3,
-    },
-  });
-  await db.classificationNode.delete({
-    where: {
-      id_schemeId_accountBookId: {
-        id: "REAL_ESTATE",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-  });
-  for (const isActive of [true, false]) {
-    const id = `customized-${isActive}`;
-    await db.account.create({
-      data: {
-        id,
-        accountBookId: "customized",
-        name: id,
-        type: "BALANCE",
-        unit: "CURRENCY",
-        currency: "CHF",
-        isActive,
-      },
+  const schemaDirectory = directory;
+  async function deployBefore(migration: string) {
+    await cp("prisma", schemaDirectory, {
+      recursive: true,
+      filter: (source) =>
+        !source
+          .split(/[\\/]/)
+          .some((part) => /^\d{14}_/.test(part) && part >= migration),
     });
-    await db.accountClassification.create({
-      data: {
-        accountId: id,
-        accountBookId: "customized",
-        schemeId: "assetClass",
-        nodeId: isActive ? "BANK_DEPOSITS" : "OTHER_ASSETS",
-      },
-    });
+    await run(
+      "pnpm",
+      [
+        "exec",
+        "prisma",
+        "migrate",
+        "deploy",
+        "--schema",
+        join(schemaDirectory, "schema.prisma"),
+      ],
+      options,
+    );
   }
-  beforeHierarchy = await existingClassifications();
+  await deployBefore("20261031120000_editable_classifications");
+  await seedLegacyAccounts(db);
+  // Apply the original classifications migration before testing the new defaults.
+  await deployBefore(hierarchyMigration);
+  await customizeFlatBook(db);
+  beforeHierarchy = await existingClassifications(db);
+  await deployBefore(defaultNameMigration);
+  afterHierarchy = await existingClassifications(db);
+  await seedExistingHierarchy(db);
+  beforeNames = await existingClassifications(db);
   await run("pnpm", ["exec", "prisma", "migrate", "deploy"], options);
 });
 afterAll(async () => {
@@ -220,8 +94,77 @@ afterAll(async () => {
   await admin.$disconnect();
   if (directory) await rm(directory, { recursive: true, force: true });
 });
-it("preserves existing schemes, customized trees, assignments and cache revisions", async () => {
-  expect(await existingClassifications()).toEqual(beforeHierarchy);
+it("preserves existing schemes, customized trees, assignments and cache revisions in the hierarchy migration", () => {
+  expect(afterHierarchy).toEqual(beforeHierarchy);
+});
+it("backfills only exact built-in names and preserves all existing nodes and assignments", async () => {
+  const after = await existingClassifications(db);
+  expect(after).toEqual({
+    ...beforeNames,
+    books: beforeNames.books.map(({ id }) => ({
+      id,
+      periodCacheRevision: expect.any(String),
+    })),
+  });
+  for (const book of beforeNames.books) {
+    expect(
+      after.books.find((item) => item.id === book.id)?.periodCacheRevision,
+    ).not.toBe(book.periodCacheRevision);
+  }
+  const nodes = await db.classificationNode.findMany({
+    orderBy: [{ accountBookId: "asc" }, { id: "asc" }],
+  });
+  expect(nodes).toEqual(
+    beforeNames.nodes.map((node) => ({
+      ...node,
+      usesDefaultName:
+        node.accountBookId !== "customized" ||
+        ![
+          "custom",
+          "EQUITIES",
+          "BANK_DEPOSITS",
+          "OTHER_ASSETS",
+          "FIXED_INCOME",
+        ].includes(node.id),
+    })),
+  );
+});
+it("keeps defaults on old-server moves and treats old-server renames as custom until restored", async () => {
+  const where = {
+    id_schemeId_accountBookId: {
+      accountBookId: "hierarchy",
+      schemeId: "assetClass",
+      id: "EQUITIES",
+    },
+  };
+  const write = (name: string, usesDefaultName?: boolean) =>
+    db.classificationNode.update({
+      where,
+      data: { name, usesDefaultName, parentId: "OTHER_ASSETS" },
+    });
+  expect((await write("Equities")).usesDefaultName).toBe(true);
+  expect((await write("Shares")).usesDefaultName).toBe(false);
+  expect((await write("Equities")).usesDefaultName).toBe(false);
+  const revision = async () =>
+    (
+      await db.accountBook.findUniqueOrThrow({
+        where: { id: "hierarchy" },
+        select: { periodCacheRevision: true },
+      })
+    ).periodCacheRevision;
+  const beforeRestore = await revision();
+  const restored = await db.classificationNode.update({
+    where,
+    data: { usesDefaultName: true },
+  });
+  expect(restored).toMatchObject({
+    usesDefaultName: true,
+    name: "Equities",
+    parentId: "OTHER_ASSETS",
+  });
+  expect(await revision()).not.toBe(beforeRestore);
+  expect((await write("My Shares")).usesDefaultName).toBe(false);
+  expect((await write("Equities", true)).usesDefaultName).toBe(true);
 });
 it("backfills stable class IDs and preserves active and archived assignments", async () => {
   expect(
@@ -267,7 +210,13 @@ it("initializes every new book, enforces uniqueness, book isolation and balance 
     await db.classificationNode.findMany({
       where: { accountBookId: "second" },
       orderBy: { id: "asc" },
-      select: { id: true, name: true, parentId: true, sortOrder: true },
+      select: {
+        id: true,
+        name: true,
+        usesDefaultName: true,
+        parentId: true,
+        sortOrder: true,
+      },
     }),
   ).toEqual(
     defaultAssetClassNodes.toSorted((a, b) => a.id.localeCompare(b.id)),

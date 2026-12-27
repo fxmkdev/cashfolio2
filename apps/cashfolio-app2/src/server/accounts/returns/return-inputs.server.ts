@@ -1,3 +1,4 @@
+import { assetClassNodeSelection } from "../../classification-data.server";
 import { prisma } from "../../../prisma.server";
 import { toMoney } from "../../../shared/money";
 import { ASSET_CLASS_SCHEME_ID } from "../../../shared/classification/asset-class";
@@ -48,7 +49,7 @@ export function loadAccountReturnInputs(
         }),
         db.classificationNode.findMany({
           where: { accountBookId, schemeId: ASSET_CLASS_SCHEME_ID },
-          select: { id: true, name: true, parentId: true, sortOrder: true },
+          select: assetClassNodeSelection,
         }),
       ]);
       const startDate = startOfUtcDay(book.startDate);

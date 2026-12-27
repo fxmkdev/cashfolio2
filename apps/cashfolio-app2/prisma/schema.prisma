@@ -220,16 +220,17 @@ model ClassificationScheme {
 }
 
 model ClassificationNode {
-  id            String
-  schemeId      String
-  accountBookId String
-  name          String
-  parentId      String?
-  sortOrder     Int
-  scheme        ClassificationScheme    @relation(fields: [schemeId, accountBookId], references: [id, accountBookId], onDelete: Cascade)
-  parent        ClassificationNode?     @relation("classification-parent", fields: [parentId, schemeId, accountBookId], references: [id, schemeId, accountBookId], onDelete: Restrict)
-  children      ClassificationNode[]    @relation("classification-parent")
-  assignments   AccountClassification[]
+  id              String
+  schemeId        String
+  accountBookId   String
+  name            String
+  usesDefaultName Boolean                 @default(false)
+  parentId        String?
+  sortOrder       Int
+  scheme          ClassificationScheme    @relation(fields: [schemeId, accountBookId], references: [id, accountBookId], onDelete: Cascade)
+  parent          ClassificationNode?     @relation("classification-parent", fields: [parentId, schemeId, accountBookId], references: [id, schemeId, accountBookId], onDelete: Restrict)
+  children        ClassificationNode[]    @relation("classification-parent")
+  assignments     AccountClassification[]
 
   @@id([id, schemeId, accountBookId])
   @@index([accountBookId, schemeId, parentId, sortOrder])

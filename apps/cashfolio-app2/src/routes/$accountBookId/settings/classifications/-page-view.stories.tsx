@@ -67,6 +67,7 @@ const meta = {
         id: "equities",
         name: "Equities",
         parentId: null,
+        usesDefaultName: false,
         sortOrder: 0,
         activeCount: 1,
         archivedCount: 0,
@@ -75,6 +76,7 @@ const meta = {
         id: "swiss",
         name: "Swiss Equities",
         parentId: "equities",
+        usesDefaultName: false,
         sortOrder: 0,
         activeCount: 2,
         archivedCount: 1,
@@ -83,6 +85,7 @@ const meta = {
         id: "cash",
         name: "Cash",
         parentId: null,
+        usesDefaultName: false,
         sortOrder: 1,
         activeCount: 0,
         archivedCount: 0,
@@ -160,6 +163,7 @@ export const CreateChild: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith({
+        nameAction: "rename",
         id: undefined,
         name: "International",
         parentId: "equities",
@@ -215,6 +219,7 @@ export const ParentSelectionExcludesSubtree: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith({
+        nameAction: "keep",
         id: "equities",
         name: "Equities",
         parentId: "cash",
@@ -244,6 +249,7 @@ export const ClearParentToTopLevel: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith({
+        nameAction: "keep",
         id: "swiss",
         name: "Swiss Equities",
         parentId: null,
@@ -276,6 +282,7 @@ export const NestedParentSelection: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith({
+        nameAction: "rename",
         id: undefined,
         name: "Pension",
         parentId: "swiss",
@@ -355,6 +362,7 @@ export const Edit: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSave).toHaveBeenCalledWith({
+        nameAction: "rename",
         id: "swiss",
         name: "Domestic Equities",
         parentId: "equities",
@@ -432,6 +440,7 @@ export const DeepHierarchy: Story = {
         id: "grandchild",
         name: "Pension",
         parentId: "swiss",
+        usesDefaultName: false,
         sortOrder: 0,
         activeCount: 0,
         archivedCount: 0,

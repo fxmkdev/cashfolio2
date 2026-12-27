@@ -10,13 +10,14 @@ export type ManagedClass = ClassificationNode & {
   archivedCount: number;
 };
 export type ClassDraft = { id?: string; name: string; parentId: string | null };
+export type ClassSave = ClassDraft & { nameAction: "keep" | "rename" };
 export function ClassDialog(props: {
   nodes: ManagedClass[];
   draft: ClassDraft;
   deleting?: boolean;
   onClose: () => void;
   onRefresh: () => Promise<void>;
-  onSave: (draft: ClassDraft) => Promise<void>;
+  onSave: (draft: ClassSave) => Promise<void>;
   onDelete: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
@@ -73,7 +74,13 @@ export function ClassDialog(props: {
             } else {
               const draft = { id: props.draft.id, name: name.trim(), parentId };
               validateClassificationChange(props.nodes, draft);
-              await props.onSave(draft);
+              await props.onSave({
+                ...draft,
+                nameAction:
+                  draft.id && draft.name === props.draft.name
+                    ? "keep"
+                    : "rename",
+              });
             }
             props.onClose();
           });

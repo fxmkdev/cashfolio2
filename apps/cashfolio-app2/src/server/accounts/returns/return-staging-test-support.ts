@@ -104,7 +104,13 @@ export function groupingReturnInputs(): ReturnInputs {
       { id: "group", name: "Group", parentGroupId: null, isActive: true },
     ],
     classes: [
-      { id: "equities", name: "Equities", parentId: null, sortOrder: 0 },
+      {
+        id: "equities",
+        name: "Equities",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
     ],
     transactions: [
       {

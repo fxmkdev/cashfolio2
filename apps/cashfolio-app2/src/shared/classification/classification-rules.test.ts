@@ -6,9 +6,27 @@ import {
 } from "./asset-class";
 import { validateClassificationChange } from "./classification-rules";
 const nodes: ClassificationNode[] = [
-  { id: "equities", name: "Equities", parentId: null, sortOrder: 1 },
-  { id: "swiss", name: "Swiss Equities", parentId: "equities", sortOrder: 0 },
-  { id: "cash", name: "Cash", parentId: null, sortOrder: 0 },
+  {
+    id: "equities",
+    name: "Equities",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 1,
+  },
+  {
+    id: "swiss",
+    name: "Swiss Equities",
+    parentId: "equities",
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "cash",
+    name: "Cash",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 describe("classification trees", () => {
   it("orders siblings and provides searchable paths", () => {

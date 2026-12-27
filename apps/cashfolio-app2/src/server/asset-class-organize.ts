@@ -40,9 +40,10 @@ async function readSnapshot(
       JSON.stringify(
         nodes
           .toSorted((a, b) => a.id.localeCompare(b.id))
-          .map(({ id, name, parentId, sortOrder }) => ({
+          .map(({ id, name, usesDefaultName, parentId, sortOrder }) => ({
             id,
             name,
+            usesDefaultName,
             parentId,
             sortOrder,
           })),

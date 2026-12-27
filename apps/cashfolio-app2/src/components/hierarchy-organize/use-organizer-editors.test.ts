@@ -10,7 +10,10 @@ import {
   setupOrganizerTests,
 } from "./organizer-test-support";
 import { createOrganizerStoryApi } from "./story-fixtures";
-import { createAssetClassStoryApi } from "./asset-class-story-fixtures";
+import {
+  assetClassStoryNodes,
+  createAssetClassStoryApi,
+} from "./asset-class-story-fixtures";
 
 setupOrganizerTests();
 
@@ -53,6 +56,25 @@ describe("asset class lifecycle recovery", () => {
 });
 
 describe("management editor submissions", () => {
+  it("preserves a default on a move and records a same-text rename in the story API", async () => {
+    const api = createAssetClassStoryApi([
+      { ...assetClassStoryNodes[0], id: "EQUITIES", usesDefaultName: true },
+      assetClassStoryNodes[2],
+    ]);
+    const edit = { id: "EQUITIES", parentId: "cash" };
+    await api.save({ ...edit, nameAction: "keep", name: "Aktien" });
+    const moved = (await api.load()).nodes[0];
+    expect(moved).toMatchObject({
+      ...edit,
+      name: "Equities",
+      usesDefaultName: true,
+    });
+    expect(moved).not.toHaveProperty("nameAction");
+    await api.save({ ...edit, nameAction: "rename", name: "Equities" });
+    expect((await api.load()).nodes[0]).toMatchObject({
+      usesDefaultName: false,
+    });
+  });
   it("preserves category wording in shared editor errors", async () => {
     const api = { ...createOrganizerStoryApi(), kind: "categories" as const };
     const organizer = await ready(api);

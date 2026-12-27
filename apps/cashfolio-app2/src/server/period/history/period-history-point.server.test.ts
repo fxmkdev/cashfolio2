@@ -52,7 +52,13 @@ function expectContextQueries(accountBookId: string) {
         where: { id: "assetClass" },
         select: {
           nodes: {
-            select: { id: true, name: true, parentId: true, sortOrder: true },
+            select: {
+              id: true,
+              name: true,
+              usesDefaultName: true,
+              parentId: true,
+              sortOrder: true,
+            },
           },
         },
       },

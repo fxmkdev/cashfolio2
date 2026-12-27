@@ -22,6 +22,14 @@ describe("period base-data cache", () => {
       },
     ],
     [
+      "legacy asset classes without a name choice",
+      (value: Record<string, any>) => {
+        value.assetClasses = [
+          { id: "EQUITIES", name: "Equities", parentId: null, sortOrder: 0 },
+        ];
+      },
+    ],
+    [
       "invalid nested money",
       (value: Record<string, any>) => {
         value.endOfPeriodRawBalances = [

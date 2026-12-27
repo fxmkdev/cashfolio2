@@ -25,9 +25,27 @@ const meta = {
     unclassifiedValue: "",
     onChange: fn(),
     nodes: [
-      { id: "swiss", name: "Swiss Shares", parentId: "equities", sortOrder: 0 },
-      { id: "cash", name: "Cash", parentId: null, sortOrder: 1 },
-      { id: "equities", name: "Equities", parentId: null, sortOrder: 0 },
+      {
+        id: "swiss",
+        name: "Swiss Shares",
+        parentId: "equities",
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
+      {
+        id: "cash",
+        name: "Cash",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 1,
+      },
+      {
+        id: "equities",
+        name: "Equities",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
     ],
   },
 } satisfies Meta<typeof AssetClassTreeSelect>;

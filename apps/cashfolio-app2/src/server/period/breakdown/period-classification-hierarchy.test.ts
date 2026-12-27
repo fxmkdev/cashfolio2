@@ -15,10 +15,34 @@ import {
   resolveScopedMetricValue,
 } from "../history/period-history-scopes.server";
 const classes: ClassificationNode[] = [
-  { id: "equities", name: "Equities", parentId: null, sortOrder: 1 },
-  { id: "swiss", name: "Swiss", parentId: "equities", sortOrder: 1 },
-  { id: "global", name: "Global", parentId: "equities", sortOrder: 0 },
-  { id: "cash", name: "Cash", parentId: null, sortOrder: 0 },
+  {
+    id: "equities",
+    name: "Equities",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 1,
+  },
+  {
+    id: "swiss",
+    name: "Swiss",
+    parentId: "equities",
+    usesDefaultName: false,
+    sortOrder: 1,
+  },
+  {
+    id: "global",
+    name: "Global",
+    parentId: "equities",
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "cash",
+    name: "Cash",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 function contribution(
   accountId: string,
