@@ -1,4 +1,6 @@
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Box } from "@mantine/core";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { emptyAccountReturnResult } from "@/shared/accounts/account-returns";
 import { bulkRows, groupSelectionRows } from "./assignment-fixtures";
 import {
   findVisibleDialog,
@@ -31,6 +33,96 @@ export const Default: Story = {
   play: undefined,
 };
 
+export const ScrolledKeyboardSelection: Story = {
+  name: "Narrow Scrolled Keyboard Selection Interaction Test",
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <Box w={390}>
+      <AccountsPageStoryHarness
+        initialMode="active"
+        bulkAssignment
+        expandGroups
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await showAccountColumn(canvasElement, "trackingMethod");
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector(".ag-grid-viewport")?.scrollLeft,
+      ).toBeGreaterThan(0),
+    );
+    const cell = canvasElement.querySelector(
+      '[row-id="account-checking"] [col-id="trackingMethod"]',
+    );
+    await expect(cell).toBeVisible();
+    await userEvent.click(cell!);
+    await userEvent.keyboard(" ");
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "1 account selected",
+    );
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Shift>} {/Shift}");
+    await waitFor(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "3 accounts selected",
+      ),
+    );
+  },
+};
+
+const onOpenReturn = fn();
+export const ReturnKeyboardSelection: Story = {
+  name: "Return Cell Keyboard Selection Interaction Test",
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <Box w={1100}>
+      <AccountsPageStoryHarness
+        initialMode="active"
+        bulkAssignment
+        expandGroups
+        returnData={{
+          referenceCurrency: "CHF",
+          startDate: "2024-01-01",
+          asOfDate: "2026-01-01",
+          rows: [
+            { ...emptyAccountReturnResult(false), id: "account-checking" },
+            {
+              ...emptyAccountReturnResult(),
+              id: "account-wallet",
+              annualizedMwr: 0.15,
+            },
+          ],
+          total: emptyAccountReturnResult(),
+        }}
+        onOpenReturn={onOpenReturn}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await showAccountColumn(canvasElement, "account-return");
+    const cell = canvasElement.querySelector(
+      '[row-id="account-checking"] [col-id="account-return"]',
+    );
+    await expect(cell).toHaveTextContent("—");
+    await userEvent.click(cell!);
+    await userEvent.keyboard(" ");
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "1 account selected",
+    );
+    await expect(onOpenReturn).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown} ");
+    await expect(onOpenReturn).toHaveBeenCalledWith({
+      kind: "account",
+      id: "account-wallet",
+    });
+    await expect(
+      assignmentCheckbox(canvasElement, "account-wallet"),
+    ).not.toBeChecked();
+  },
+};
+
 export const BulkGroupCheckboxSelection: Story = {
   ...Default,
   name: "Bulk Group Checkbox Selection Interaction Test",
@@ -49,7 +141,7 @@ export const BulkGroupCheckboxSelection: Story = {
     await expect(
       canvas.queryByRole("toolbar", { name: "Selected Account Actions" }),
     ).not.toBeInTheDocument();
-    await selectAssignmentAccount(canvasElement, "portfolio");
+    await userEvent.keyboard(" ");
     await expect(await canvas.findByRole("status")).toHaveTextContent(
       "2 accounts selected",
     );

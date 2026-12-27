@@ -503,9 +503,9 @@ row has a `nodeType` field (`"account"` or `"accountGroup"`). AG Grid's tree
 data groups them hierarchically. Fields that don't apply to a node type are
 `null`.
 
-## AG Grid 36 containers and diagnostics
+## AG Grid containers and diagnostics
 
-AG Grid 36 uses `.ag-grid-viewport` for native horizontal and vertical
+AG Grid 37 uses `.ag-grid-viewport` for native horizontal and vertical
 scrolling. Rendered body rows are direct children of
 `.ag-grid-scrolling-container`, with scrolling, left-pinned, and right-pinned
 cell sections inside each row. Scrolling descendants into view can move group
@@ -519,8 +519,18 @@ center-column, pinned-column, or floating-bottom containers. Scope row actions
 to their row and modal editing locators to their dialog. Transactions list and
 bookings grids have independent row indices; scope booking queries to the named
 details region or drawer. Both grids use constrained heights with independent
-scrolling. Loading and empty overlays are siblings of the viewport in v36; do
-not depend on them being viewport children.
+scrolling. Loading and empty overlays are siblings of the viewport.
+
+In Grid 37, Space on ordinary cells follows click selection. For grids with bulk
+actions, `DataGrid` forwards Space and Shift+Space to the row checkbox so clicks
+remain available for opening details. Accounts keeps the checkbox column pinned
+so horizontal scrolling on narrow screens cannot virtualize it away. Columns
+that override `suppressKeyboardEvent` should preserve this shortcut on ordinary
+cells and leave controls and editors in charge of their own keys. In a Return
+cell, Space activates the button when present and selects the row otherwise.
+Dropdown editors temporarily handle Enter and restore the column handler on
+close or unmount. Text, number and date filters focus the comparison dropdown
+first when available. Tab moves to the value field.
 
 `ensureGridModulesRegistered` supplies the same selective feature modules in the
 application and Storybook. Development registers `ValidationModule` with

@@ -12,6 +12,7 @@ import {
   getAccountReturnDisplay,
 } from "@/shared/accounts/account-return-display";
 import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
+import { handleRowSelectionSpace } from "@/components/grid/row-selection";
 import {
   isReferenceCurrencyTotalFooterRow,
   type AccountsGridRow,
@@ -50,7 +51,9 @@ export function buildAccountReturnColumn(
     initialWidth: 180,
     type: "numericColumn",
     cellRendererParams: rowActionsColumnProps.cellRendererParams,
-    suppressKeyboardEvent: rowActionsColumnProps.suppressKeyboardEvent,
+    suppressKeyboardEvent: (params) =>
+      rowActionsColumnProps.suppressKeyboardEvent(params) ||
+      handleRowSelectionSpace(params),
     valueGetter: ({ data }) =>
       getAccountReturnDisplay(resultFor(data), basis, t).value,
     valueFormatter: ({ value }) =>

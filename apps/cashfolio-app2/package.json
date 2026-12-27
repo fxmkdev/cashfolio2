@@ -48,7 +48,7 @@
     "build:contracts": "pnpm --filter @cashfolio/book-cache-contracts build"
   },
   "dependencies": {
-    "@ag-grid-community/locale": "36.3.0",
+    "@ag-grid-community/locale": "37.0.0",
     "@cashfolio/book-cache-contracts": "workspace:*",
     "@logto/node": "^4.0.3",
     "@mantine/core": "^9.7.2",
@@ -68,8 +68,8 @@
     "ag-charts-enterprise": "^15.0.0",
     "ag-charts-locale": "15.0.0",
     "ag-charts-react": "^15.0.0",
-    "ag-grid-enterprise": "^36.3.0",
-    "ag-grid-react": "^36.3.0",
+    "ag-grid-enterprise": "^37.0.0",
+    "ag-grid-react": "^37.0.0",
     "dayjs": "1.11.23",
     "decimal.js": "^10.6.0",
     "i18next": "^27.2.17",

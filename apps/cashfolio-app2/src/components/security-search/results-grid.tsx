@@ -36,6 +36,7 @@ import {
   getHistoryLabel,
 } from "@/shared/securities/contracts";
 import { DataGrid } from "../grid/data-grid";
+import { keepSelectedRowOnClick } from "../grid/row-selection";
 import { TEXT_COLUMN } from "../grid/column-types";
 import {
   RESULTS_PAGE_SIZE,
@@ -316,6 +317,7 @@ export function SecurityResultsGrid({
   );
 }
 const defaultColumn: ColDef<SecurityListing> = {
+  ...keepSelectedRowOnClick,
   type: TEXT_COLUMN,
   loadingCellRenderer: SecurityLoadingCell,
   sortable: false,

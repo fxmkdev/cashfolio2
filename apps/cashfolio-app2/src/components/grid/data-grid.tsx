@@ -7,12 +7,16 @@ import { formatUtcDateForLocale } from "@/shared/date";
 import { useUserLocale } from "@/user-locale-context";
 import { useMemo } from "react";
 import { getGridUserLocale, getGridLocaleText } from "./grid-locale";
+import { handleRowSelectionSpace } from "./row-selection";
 
 ensureGridModulesRegistered();
+
+const tooltipOffset = { vertical: 6, horizontal: 0 };
 
 export function DataGrid({
   context,
   localeText,
+  defaultColDef,
   ...props
 }: AgGridReactProps & { ref?: React.Ref<AgGridReact> }) {
   const { i18n } = useTranslation();
@@ -26,12 +30,27 @@ export function DataGrid({
     () => getGridLocaleText(language, localeText),
     [language, localeText],
   );
+  const multiRow =
+    typeof props.rowSelection === "object" &&
+    props.rowSelection.mode === "multiRow";
+  const resolvedDefaultColDef = useMemo(
+    () =>
+      multiRow
+        ? { suppressKeyboardEvent: handleRowSelectionSpace, ...defaultColDef }
+        : defaultColDef,
+    [defaultColDef, multiRow],
+  );
 
   return (
     // AG Grid reads localeText only when the grid is created.
     <AgGridReact
       key={language}
       singleClickEdit={true}
+      defaultColDef={resolvedDefaultColDef}
+      tooltipAnchor="pointer"
+      tooltipPosition="bottom-start"
+      tooltipOffset={tooltipOffset}
+      tooltipHideDelay={10000}
       theme={gridTheme}
       columnTypes={columnTypes}
       dataTypeDefinitions={dataTypeDefinitions}

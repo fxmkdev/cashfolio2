@@ -863,10 +863,16 @@ test("resets booking filters and scrolling between transactions, retains column 
 
   await description.focus();
   await description.press("Control+Enter");
-  await page
-    .getByRole("textbox", { name: "Filter Value", exact: true })
-    .first()
-    .fill("Cash");
+  // Entering a value adds a second condition with the same accessible name.
+  const filterInput = page
+    .getByRole("textbox", { name: "Description Filter Value", exact: true })
+    .first();
+  await expect(
+    page.getByRole("combobox", { name: "Description Filtering Operator" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(filterInput).toBeFocused();
+  await filterInput.fill("Cash");
   await page.keyboard.press("Escape");
   await expect(
     bookings.locator(".ag-grid-scrolling-container > .ag-row"),
@@ -904,16 +910,10 @@ test("resets booking filters and scrolling between transactions, retains column 
     .getByRole("columnheader", { name: "Description", exact: true });
   await mainDescription.focus();
   await mainDescription.press("Control+Enter");
-  await page
-    .getByRole("textbox", { name: "Filter Value", exact: true })
-    .first()
-    .fill("Newer");
+  await filterInput.fill("Newer");
   await expect(detailsRegion(page)).toHaveCount(0);
   await expect(newer).toBeVisible();
   await expect(older).toHaveCount(0);
-  const filterInput = page
-    .getByRole("textbox", { name: "Filter Value", exact: true })
-    .first();
   await filterInput.press("Escape");
   await expect(filterInput).not.toBeVisible();
   await expect

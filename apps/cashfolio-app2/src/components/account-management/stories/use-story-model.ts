@@ -78,6 +78,8 @@ export function useAccountsStoryModel(options: AccountsStoryOptions) {
   const columnDefs = useAccountTreeColumnDefs({
     filterContext: presentation.filterContext,
     showReturn: options.showReturn ?? true,
+    returnData: options.returnData,
+    onOpenReturn: options.onOpenReturn,
     returnBasis: returnBasis.basis,
     grouping,
     gainLossData:

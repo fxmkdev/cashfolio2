@@ -85,7 +85,7 @@ topic pages.
 - <a id="session-storage-for-ui-state"></a>[Session Storage for UI State](ui/layout-and-navigation.md#session-storage-for-ui-state)
 - <a id="transaction-highlighting"></a>[Transaction Highlighting](ui/transactions-and-import.md#transaction-highlighting)
 - <a id="theme--styling"></a>[Theme & Styling](ui/layout-and-navigation.md#theme--styling)
-- <a id="ag-grid-36-containers-and-diagnostics"></a>[AG Grid 36 containers and diagnostics](ui/grids-and-hierarchies.md#ag-grid-36-containers-and-diagnostics)
+- <a id="ag-grid-36-containers-and-diagnostics"></a>[AG Grid containers and diagnostics](ui/grids-and-hierarchies.md#ag-grid-containers-and-diagnostics)
 - <a id="rejected-book-mutations"></a>[Rejected book mutations](ui/dialogs-and-forms.md#rejected-book-mutations)
 - <a id="balance-based-report-and-history-allocation"></a>[Balance-based Report and History Allocation](ui/reporting.md#balance-based-report-and-history-allocation)
 - <a id="calendar-dates-and-temporal"></a>[Calendar Dates and Temporal](ui/copy-and-formatting.md#calendar-dates-and-temporal)

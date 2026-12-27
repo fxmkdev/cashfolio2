@@ -101,6 +101,8 @@ export const BrowseAndSelect: Story = {
       ).toHaveTextContent("31 listings"),
     );
     const details = await selectListing(canvasElement, "ALP:XSWX");
+    // A second click on the same listing should leave its details open.
+    await selectListing(canvasElement, "ALP:XSWX");
     await expect(
       details.getByText("SIX Swiss Exchange (XSWX)", { exact: true }),
     ).toBeVisible();

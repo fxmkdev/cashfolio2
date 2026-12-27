@@ -10,6 +10,18 @@ const meta: Meta<typeof AccountsPageView> = {
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+// Grid 37 repeats the group label for screen readers above each child column.
+async function findGainLossHeader(canvas: ReturnType<typeof within>) {
+  const button: HTMLElement = await canvas.findByRole("button", {
+    name: "Show Gain/Loss Details",
+  });
+  const header = button.closest<HTMLElement>('[role="columnheader"]');
+  if (!header) throw new Error("Missing gain/loss header");
+  expect(header).toHaveAccessibleName(/G\/L Since Start \(CHF\)/);
+  return header;
+}
+
 export const Default: Story = {
   parameters: {
     manualSetup:
@@ -56,9 +68,7 @@ export const GainLossLoadingToReady: Story = {
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    let header = await canvas.findByRole("columnheader", {
-      name: /G\/L Since Start \(CHF\)/,
-    });
+    let header = await findGainLossHeader(canvas);
     await within(canvas.getByRole("treegrid")).findByText("Assets", {
       exact: true,
     });
@@ -78,9 +88,7 @@ export const GainLossLoadingToReady: Story = {
         firstRow.querySelector('[col-id="totalGainLoss"]'),
       ).toHaveTextContent("10.00"),
     );
-    header = canvas.getByRole("columnheader", {
-      name: /G\/L Since Start \(CHF\)/,
-    });
+    header = await findGainLossHeader(canvas);
     expect(grid.getBoundingClientRect().top).toBe(gridTop);
     expect(firstRow.getBoundingClientRect().top).toBe(rowTop);
     expect(header.getBoundingClientRect().top).toBe(headerBounds.top);
@@ -113,9 +121,7 @@ export const GainLossLoadingToReady: Story = {
       canvas.getByRole("button", { name: "Toggle gain/loss loading" }),
     );
     const loadingDetails = await openGainLossDetails(canvasElement);
-    header = canvas.getByRole("columnheader", {
-      name: /G\/L Since Start \(CHF\)/,
-    });
+    header = await findGainLossHeader(canvas);
     expect(loadingDetails).toHaveTextContent("Loading calculation dates…");
     expect(loadingDetails).not.toHaveTextContent("Since 1/1/2026");
     expect(grid.getBoundingClientRect().top).toBe(gridTop);
@@ -133,9 +139,7 @@ export const GainLossCompletesWithDetailsOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const header = await canvas.findByRole("columnheader", {
-      name: /G\/L Since Start \(CHF\)/,
-    });
+    const header = await findGainLossHeader(canvas);
     header.focus();
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
