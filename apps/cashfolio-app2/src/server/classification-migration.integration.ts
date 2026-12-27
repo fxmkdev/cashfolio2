@@ -8,18 +8,15 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { PrismaClient } from "../.prisma-client/client";
 import { defaultAssetClassNodes } from "../shared/classification/asset-class";
+import {
+  customizeFlatBook,
+  existingClassifications,
+  legacyAssetClassNodes,
+  seedExistingHierarchy,
+  seedLegacyAccounts,
+} from "./classification-migration.test-support";
+
 const run = promisify(execFile);
-// Historical enum values and flat defaults must not follow today's taxonomy.
-const legacyAssetClassNodes = Object.entries({
-  CASH_AND_CASH_EQUIVALENTS: "Cash & Cash Equivalents",
-  EQUITIES: "Equities",
-  FIXED_INCOME: "Fixed Income",
-  REAL_ESTATE: "Real Estate",
-  COMMODITIES_AND_PRECIOUS_METALS: "Commodities & Precious Metals",
-  DIGITAL_ASSETS: "Digital Assets",
-  ALTERNATIVE_INVESTMENTS: "Alternative Investments",
-  OTHER_ASSETS: "Other Assets",
-}).map(([id, name], sortOrder) => ({ id, name, parentId: null, sortOrder }));
 const hierarchyMigration = "20261101120000_hierarchical_default_asset_classes";
 const defaultNameMigration = "20261227150000_asset_class_default_names";
 const adminUrl = new URL(
@@ -46,31 +43,6 @@ const db = new PrismaClient({
 });
 let created = false,
   directory: string | undefined;
-async function existingClassifications() {
-  return {
-    schemes: await db.classificationScheme.findMany({
-      orderBy: [{ accountBookId: "asc" }, { id: "asc" }],
-    }),
-    nodes: await db.classificationNode.findMany({
-      select: {
-        id: true,
-        schemeId: true,
-        accountBookId: true,
-        name: true,
-        parentId: true,
-        sortOrder: true,
-      },
-      orderBy: [{ accountBookId: "asc" }, { id: "asc" }],
-    }),
-    assignments: await db.accountClassification.findMany({
-      orderBy: [{ accountBookId: "asc" }, { accountId: "asc" }],
-    }),
-    books: await db.accountBook.findMany({
-      orderBy: { id: "asc" },
-      select: { id: true, periodCacheRevision: true },
-    }),
-  };
-}
 type Snapshot = Awaited<ReturnType<typeof existingClassifications>>;
 let beforeHierarchy: Snapshot, afterHierarchy: Snapshot, beforeNames: Snapshot;
 beforeAll(async () => {
@@ -104,120 +76,15 @@ beforeAll(async () => {
     );
   }
   await deployBefore("20261031120000_editable_classifications");
-  await db.accountBook.create({
-    select: { id: true },
-    data: {
-      id: "book",
-      name: "Old Book",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01"),
-    },
-  });
-  for (const node of legacyAssetClassNodes)
-    for (const isActive of [true, false]) {
-      const id = `${node.id}-${isActive}`;
-      await db.$executeRaw`INSERT INTO "Account" ("id","accountBookId","name","type","unit","currency","assetClass","isActive","updatedAt") VALUES (${id},'book',${id},'BALANCE','CURRENCY','CHF',${node.id}::"AssetClass",${isActive},NOW())`;
-    }
-  await db.$executeRaw`INSERT INTO "Account" ("id","accountBookId","name","type","unit","currency","updatedAt") VALUES ('unclassified','book','Unclassified','BALANCE','CURRENCY','CHF',NOW())`;
+  await seedLegacyAccounts(db);
   // Apply the original classifications migration before testing the new defaults.
   await deployBefore(hierarchyMigration);
-  await db.accountBook.create({
-    select: { id: true },
-    data: {
-      id: "customized",
-      name: "Customized Existing Book",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01"),
-    },
-  });
-  await db.classificationScheme.update({
-    where: {
-      id_accountBookId: { id: "assetClass", accountBookId: "customized" },
-    },
-    data: { name: "My Asset Classes" },
-  });
-  await db.classificationNode.update({
-    select: { id: true },
-    where: {
-      id_schemeId_accountBookId: {
-        id: "EQUITIES",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-    data: { name: "My Shares", sortOrder: 10 },
-  });
-  await db.classificationNode.update({
-    select: { id: true },
-    where: {
-      id_schemeId_accountBookId: {
-        id: "OTHER_ASSETS",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-    data: {
-      name: "Collectibles",
-      parentId: "ALTERNATIVE_INVESTMENTS",
-      sortOrder: 4,
-    },
-  });
-  // Even a custom node colliding with a new default ID must remain untouched.
-  await db.$executeRaw`INSERT INTO "ClassificationNode" ("id", "accountBookId", "schemeId", "name", "parentId", "sortOrder")
-    VALUES ('BANK_DEPOSITS', 'customized', 'assetClass', 'My Custom Holding', 'EQUITIES', 3)`;
-  await db.classificationNode.delete({
-    select: { id: true },
-    where: {
-      id_schemeId_accountBookId: {
-        id: "REAL_ESTATE",
-        schemeId: "assetClass",
-        accountBookId: "customized",
-      },
-    },
-  });
-  for (const isActive of [true, false]) {
-    const id = `customized-${isActive}`;
-    await db.account.create({
-      data: {
-        id,
-        accountBookId: "customized",
-        name: id,
-        type: "BALANCE",
-        unit: "CURRENCY",
-        currency: "CHF",
-        isActive,
-      },
-    });
-    await db.accountClassification.create({
-      data: {
-        accountId: id,
-        accountBookId: "customized",
-        schemeId: "assetClass",
-        nodeId: isActive ? "BANK_DEPOSITS" : "OTHER_ASSETS",
-      },
-    });
-  }
-  beforeHierarchy = await existingClassifications();
+  await customizeFlatBook(db);
+  beforeHierarchy = await existingClassifications(db);
   await deployBefore(defaultNameMigration);
-  afterHierarchy = await existingClassifications();
-  await db.accountBook.create({
-    select: { id: true },
-    data: {
-      id: "hierarchy",
-      name: "Existing Hierarchy",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01"),
-    },
-  });
-  await db.$executeRaw`INSERT INTO "ClassificationNode" ("id", "accountBookId", "schemeId", "name", "parentId", "sortOrder")
-    VALUES ('custom', 'customized', 'assetClass', 'Equities', 'EQUITIES', 2)`;
-  await db.$executeRaw`UPDATE "ClassificationNode" SET "name" = 'fixed income'
-    WHERE "accountBookId" = 'customized' AND "id" = 'FIXED_INCOME'`;
-  await db.$executeRaw`UPDATE "ClassificationNode" SET "name" = 'Shares'
-    WHERE "accountBookId" = 'hierarchy' AND "id" = 'EQUITIES'`;
-  await db.$executeRaw`UPDATE "ClassificationNode" SET "name" = 'Equities'
-    WHERE "accountBookId" = 'hierarchy' AND "id" = 'EQUITIES'`;
-  beforeNames = await existingClassifications();
+  afterHierarchy = await existingClassifications(db);
+  await seedExistingHierarchy(db);
+  beforeNames = await existingClassifications(db);
   await run("pnpm", ["exec", "prisma", "migrate", "deploy"], options);
 });
 afterAll(async () => {
@@ -231,7 +98,7 @@ it("preserves existing schemes, customized trees, assignments and cache revision
   expect(afterHierarchy).toEqual(beforeHierarchy);
 });
 it("backfills only exact built-in names and preserves all existing nodes and assignments", async () => {
-  const after = await existingClassifications();
+  const after = await existingClassifications(db);
   expect(after).toEqual({
     ...beforeNames,
     books: beforeNames.books.map(({ id }) => ({
@@ -278,7 +145,24 @@ it("keeps defaults on old-server moves and treats old-server renames as custom u
   expect((await write("Equities")).usesDefaultName).toBe(true);
   expect((await write("Shares")).usesDefaultName).toBe(false);
   expect((await write("Equities")).usesDefaultName).toBe(false);
-  expect((await write("Equities", true)).usesDefaultName).toBe(true);
+  const revision = async () =>
+    (
+      await db.accountBook.findUniqueOrThrow({
+        where: { id: "hierarchy" },
+        select: { periodCacheRevision: true },
+      })
+    ).periodCacheRevision;
+  const beforeRestore = await revision();
+  const restored = await db.classificationNode.update({
+    where,
+    data: { usesDefaultName: true },
+  });
+  expect(restored).toMatchObject({
+    usesDefaultName: true,
+    name: "Equities",
+    parentId: "OTHER_ASSETS",
+  });
+  expect(await revision()).not.toBe(beforeRestore);
   expect((await write("My Shares")).usesDefaultName).toBe(false);
   expect((await write("Equities", true)).usesDefaultName).toBe(true);
 });

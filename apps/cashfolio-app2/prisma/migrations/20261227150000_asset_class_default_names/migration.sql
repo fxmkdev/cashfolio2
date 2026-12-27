@@ -1,5 +1,10 @@
 BEGIN;
 
+-- Match the book-first lock order of withAccountBookMutation. The backfill
+-- takes book row locks through the period revision trigger. Also let in-flight
+-- book creation finish seeding before we switch to the new seed function.
+LOCK TABLE "AccountBook" IN EXCLUSIVE MODE;
+
 ALTER TABLE "ClassificationNode"
   ADD COLUMN "usesDefaultName" BOOLEAN NOT NULL DEFAULT FALSE;
 

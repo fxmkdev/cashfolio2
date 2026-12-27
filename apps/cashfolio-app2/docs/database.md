@@ -135,9 +135,11 @@ paths are relative to that app directory.
   defaults only when both the built-in ID and original English spelling match
   exactly. This one-time rule includes names previously changed back. It
   preserves custom names, missing nodes, older eight-root books, assignments and
-  order. The update advances affected books' period cache revisions. Cached
-  nodes must include the flag. Organize also versions it so restoring a name
-  invalidates stale snapshots even if the text stays the same.
+  order. The migration locks `AccountBook` before `ClassificationNode` to match
+  the app's write order. New book creation and edits wait during the backfill,
+  which advances affected books' period cache revisions. Cached nodes must
+  include the flag. Organize also versions it so restoring a name invalidates
+  stale snapshots even if the text stays the same.
 - During a rolling deployment, the database initialization trigger seeds
   defaults for books created by either app version. The legacy rename trigger
   clears the flag when an older server changes a default's text. An unchanged
