@@ -237,10 +237,14 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   stored per book in session storage; category/cash-flow breakdowns retain their
   existing structure.
   - **12 Months** opens on the latest 12 calendar months that have ended in UTC.
-    The arrows move the ending month by one month. The picker selects the ending
-    month directly. The range starts no earlier than the book's start date,
-    including a partial first month. A book that starts this month shows “No
-    completed months yet.” The Report still defaults to Last Month.
+    The outer arrows move the ending month by one month. The shared picker shows
+    two consecutive years, stacked on narrow screens. Hover or focus an ending
+    month in either year to preview the range. Click or press Enter to select
+    it. On touchscreens, tap to preview and choose **Apply** to confirm. The
+    arrows inside the picker browse one year at a time without changing the
+    report. The range starts no earlier than the book's start date, including a
+    partial first month. A book that starts this month shows “No completed
+    months yet.” The Report still defaults to Last Month.
   - Yearly reports and **12 Months** show a History card below the summary. The
     summary buttons and History Metric selector share one selection, initially
     Total Return. Monthly bars show flows and area charts show closing balances.

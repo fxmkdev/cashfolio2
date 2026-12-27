@@ -91,6 +91,7 @@ export type PeriodSelectorModel = {
   selectedYearMonthBounds: MonthBounds;
   canGoToPreviousPeriod: boolean;
   canGoToNextPeriod: boolean;
+  bookStart: Date | null;
   minMonthPickerDate: Date;
   maxMonthPickerDate: Date;
   minYearPickerDate: Date;
@@ -150,6 +151,7 @@ export function buildPeriodSelectorModel(args: {
       periodMode !== "year"
         ? selectedMonthIndex < maxMonthIndex
         : args.selectedYear < maxYear,
+    bookStart: args.minBookingDate,
     minMonthPickerDate: toPickerMonthDate(minMonthYear, minMonthValue),
     maxMonthPickerDate: toPickerMonthDate(currentYear, currentMonth),
     minYearPickerDate: toPickerYearDate(minYear),

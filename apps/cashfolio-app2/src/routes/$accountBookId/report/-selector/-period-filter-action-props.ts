@@ -99,6 +99,7 @@ export function useReportPeriodFilterActionProps(args: {
         periodSelectorModel.selectedMonth,
       ) + "-01",
     yearPickerDefaultValue: `${String(overview.selectedYear).padStart(4, "0")}-01-01`,
+    bookStart: periodSelectorModel.bookStart,
     minMonthPickerDate: periodSelectorModel.minMonthPickerDate,
     maxMonthPickerDate: periodSelectorModel.maxMonthPickerDate,
     minYearPickerDate: periodSelectorModel.minYearPickerDate,

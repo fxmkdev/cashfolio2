@@ -16,7 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { SplitButtonGroup } from "@/components/controls/split-button";
 import type { PeriodMode } from "@/shared/reporting/period-selector-model";
-
+import { RollingMonthPicker } from "./rolling-month-picker";
 import classes from "./period-filter-action.module.css";
 
 export type PeriodFilterActionProps = {
@@ -34,6 +34,7 @@ export type PeriodFilterActionProps = {
   selectedYearValue: string | null;
   monthPickerDefaultValue: string;
   yearPickerDefaultValue: string;
+  bookStart: Date | null;
   minMonthPickerDate: Date;
   maxMonthPickerDate: Date;
   minYearPickerDate: Date;
@@ -60,6 +61,7 @@ export function PeriodFilterAction({
   selectedYearValue,
   monthPickerDefaultValue,
   yearPickerDefaultValue,
+  bookStart,
   minMonthPickerDate,
   maxMonthPickerDate,
   minYearPickerDate,
@@ -71,6 +73,7 @@ export function PeriodFilterAction({
   onClearFilter,
 }: PeriodFilterActionProps) {
   const { t } = useTranslation("calendar");
+  const rolling = periodMode === "rolling" && !noClosedMonths;
 
   return (
     <SplitButtonGroup>
@@ -87,8 +90,15 @@ export function PeriodFilterAction({
         opened={pickerOpened}
         onChange={onPickerOpenedChange}
         position="bottom-end"
+        trapFocus={rolling}
+        returnFocus={rolling}
+        middlewares={
+          rolling
+            ? { flip: true, shift: { crossAxis: true, padding: 8 } }
+            : undefined
+        }
         shadow="md"
-        withArrow
+        withArrow={!rolling}
       >
         <Popover.Target>
           <Button
@@ -101,14 +111,20 @@ export function PeriodFilterAction({
           >
             <span className={classes.triggerContent}>
               <span className={classes.triggerLabel}>
-                {selectedPeriodLabel}
+                {noClosedMonths ? t("rolling") : selectedPeriodLabel}
               </span>
               <IconChevronDown size={16} />
             </span>
           </Button>
         </Popover.Target>
-        <Popover.Dropdown p="xs">
-          <Stack gap="xs">
+        <Popover.Dropdown
+          p="xs"
+          className={rolling ? classes.rollingDropdown : undefined}
+        >
+          <Stack
+            gap="xs"
+            className={rolling ? classes.rollingContent : undefined}
+          >
             <SegmentedControl
               fullWidth
               size="sm"
@@ -119,22 +135,27 @@ export function PeriodFilterAction({
                 { label: t("month"), value: "month" },
                 { label: t("year"), value: "year" },
                 ...(allowRolling || periodMode === "rolling"
-                  ? [{ label: "12 Months", value: "rolling" }]
+                  ? [{ label: t("rolling"), value: "rolling" }]
                   : []),
               ]}
             />
-            {periodMode === "rolling" && !noClosedMonths && (
-              <Text size="sm" fw={500}>
-                Ending Month
-              </Text>
-            )}
             {noClosedMonths ? (
               <Text size="sm" c="dimmed">
-                No completed months yet.
+                {t("noClosedMonths")}
               </Text>
-            ) : periodMode !== "year" ? (
+            ) : rolling ? (
+              pickerOpened && (
+                <RollingMonthPicker
+                  value={selectedMonthValue ?? monthPickerDefaultValue}
+                  bookStart={bookStart}
+                  minDate={minMonthPickerDate}
+                  maxDate={maxMonthPickerDate}
+                  onChange={onMonthPickerChange}
+                  onCancel={() => onPickerOpenedChange(false)}
+                />
+              )
+            ) : periodMode === "month" ? (
               <MonthPicker
-                key={periodMode}
                 data-testid="period-month-picker"
                 value={selectedMonthValue}
                 defaultDate={monthPickerDefaultValue}

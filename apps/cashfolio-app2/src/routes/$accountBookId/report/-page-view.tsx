@@ -11,6 +11,7 @@ import {
 } from "@mantine/core";
 import { ReportAnalysisSection } from "./-analysis-section";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DEFAULT_HISTORY_METRIC,
   type HistoryMetric,
@@ -133,6 +134,7 @@ export function ReportPageView({
   onBreakdownAccountDoubleClick,
   onGainLossUnitAccountDoubleClick,
 }: ReportPageViewProps) {
+  const { t } = useTranslation("calendar");
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -182,7 +184,13 @@ export function ReportPageView({
   return (
     <PageShell>
       <TopPageHeader
-        heading={<Title order={2}>{overview.selectedPeriodLabel}</Title>}
+        heading={
+          <Title order={2}>
+            {periodFilterActionProps.noClosedMonths
+              ? t("rolling")
+              : overview.selectedPeriodLabel}
+          </Title>
+        }
         actions={
           <Flex
             gap="sm"
@@ -207,7 +215,7 @@ export function ReportPageView({
       />
 
       {periodFilterActionProps.noClosedMonths ? (
-        <Text c="dimmed">No completed months yet.</Text>
+        <Text c="dimmed">{t("noClosedMonths")}</Text>
       ) : (
         <Stack gap="lg">
           <PeriodNetWorthReconciliationWarning

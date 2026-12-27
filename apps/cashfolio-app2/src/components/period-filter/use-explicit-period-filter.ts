@@ -187,6 +187,7 @@ export function useExplicitPeriodFilter({
     selectedYearValue: hasPeriodFilter ? yearPickerDefaultValue : null,
     monthPickerDefaultValue,
     yearPickerDefaultValue,
+    bookStart: model.bookStart,
     minMonthPickerDate: model.minMonthPickerDate,
     maxMonthPickerDate: model.maxMonthPickerDate,
     minYearPickerDate: model.minYearPickerDate,
