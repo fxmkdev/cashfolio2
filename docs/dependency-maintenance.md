@@ -25,19 +25,19 @@ The refreshed manifest versions are:
 | ESLint / typescript-eslint / utils       | 10.15.0 / 8.72.2 / 8.72.2 |
 | Tabler React icons                       | 3.52.0                    |
 | Redis / PostgreSQL driver                | 6.3.1 / 8.23.1            |
-| Node runtime / typings                   | 26.13.1 / 26.6.6          |
+| Node runtime / typings                   | 26.15.1 / 26.6.6          |
 | pnpm / Prettier                          | 12.22.0 / 3.10.1          |
 | Commander / Papa Parse                   | 15.1.0 / 5.7.1            |
 | temporal-polyfill / PostCSS / globals    | 1.0.8 / 8.5.33 / 17.14.0  |
 
 Prisma prereleases remain deferred. Storybook uses addon-vitest 10.6.8 with the
 Playwright browser provider 5.1.1. Vitest, coverage, and browser packages are
-upgraded together to stable 5.1.1 alongside MSW 3.0.7. Nitro is now pinned exactly to
-`3.0.261103-rc`. Its stable H3 2.0.8 and ocache 0.3.2 graph replaces the beta's
-scoped H3 workaround; TanStack's independent `h3-v2` alias remains unchanged.
-The RC resolves the installed Vite 8 builder and retains default FastResponse.
-Standalone authentication, artifact isolation, and MSW WASM checks accompany
-the upgrade. See the app's
+upgraded together to stable 5.1.1 alongside MSW 3.0.7. Nitro is now pinned
+exactly to `3.0.261103-rc`. Its stable H3 2.0.8 and ocache 0.3.2 graph replaces
+the beta's scoped H3 workaround; TanStack's independent `h3-v2` alias remains
+unchanged. The RC resolves the installed Vite 8 builder and retains default
+FastResponse. Standalone authentication, artifact isolation, and MSW WASM checks
+accompany the upgrade. See the app's
 [Nitro compatibility notes](../apps/cashfolio-app2/docs/deployment.md#nitro-version-pin)
 for migration details and CI acceptance requirements.
 
@@ -73,6 +73,17 @@ patched Effect without it. Docker's separate migration-tools stage copies the
 workspace override policy, so the same fix applies to its independent install.
 The release-age policy and build-script approvals remain unchanged.
 
+## Node.js and PostCSS security updates
+
+The managed Node.js range is `^26.15.1` and the lockfile and Docker image use
+26.15.1. This release fixes the critical `JSON.parse` vulnerability
+[CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+Rebuild and redeploy containers to pick up the patched runtime.
+
+The lockfile updates `postcss-selector-parser` from 7.1.6 to 7.2.1 to address
+[GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738). The
+existing `postcss-nested` range accepts this version without an override.
+
 ## November 21 stable refresh
 
 Registry publication timestamps were checked against the unchanged 1440-minute
@@ -102,7 +113,7 @@ module imports, broader module bundles, focus-trap overrides, or weakened
 keyboard assertions are introduced. Revisit the newer Mantine versions after
 this modal/grid focus regression is resolved.
 
-Exact declarations and caret ranges retain their existing styles. Node 26.13.1
+Exact declarations and caret ranges retain their existing styles. Node 26.15.1
 is aligned between the managed runtime and Docker; Node engines and CI remain on
 major 26. pnpm's integrity-qualified package-manager declaration, engine,
 platform lock entries, and Docker pin agree on 12.22.0. Docker's migration tools
