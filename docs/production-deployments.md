@@ -15,7 +15,19 @@ prereleases, and tags without a published stable GitHub release. It also stops
 if GitHub cannot verify the release or the tag no longer matches the build.
 Staging and preview deployments keep their existing rules.
 
-For a rollback, select an earlier published stable release and confirm the image
-is still available. GitHub runs the workflow from the selected revision. Tags
-and reruns from before this check was introduced may use older workflows, so
-verify the release and commit manually in those cases.
+## Rollback
+
+Before selecting an earlier app release, confirm that it works with the
+[migrations already applied in production](../apps/cashfolio-app2/docs/deployment.md#balance-account-type-cutover)
+and preserves
+[session security](../apps/cashfolio-app2/docs/deployment.md#session-security-cutover).
+If any
+[Viewer links](../apps/cashfolio-app2/docs/deployment.md#account-book-sharing)
+exist, the release must enforce account book roles even when invitations are
+disabled. For example, `v0.29.0` checks membership alone and would let Viewers
+edit book settings. Stop if you cannot verify compatibility.
+
+Choose a compatible published stable release and confirm the image is still
+available. GitHub runs the workflow from the selected revision. For older tags
+or reruns that predate the production check, verify the release and commit
+manually before deploying.
