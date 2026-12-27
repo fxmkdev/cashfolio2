@@ -2,7 +2,7 @@ import type {
   AgCartesianChartOptions,
   AgBarSeriesOptions,
 } from "ag-charts-community";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text, Button, Group } from "@mantine/core";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { FundNode } from "@/shared/reporting/flow-of-funds";
@@ -124,7 +124,7 @@ export function AllocationChart({
       )}
       {data.length > 0 && (
         <div className={classes.chartViewport}>
-          <AgCharts options={options} />
+          <LocalizedChart options={options} />
         </div>
       )}{" "}
     </>

@@ -255,7 +255,7 @@ export const FailedSubmitRetainsDraft: Story = {
     await userEvent.type(description, "Retained draft");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Draft could not be saved.",
+      "The change could not be saved.",
     );
     await waitFor(() =>
       expect(args.onRefreshConstraints).toHaveBeenCalledTimes(1),
@@ -330,7 +330,7 @@ export const SaveFailed: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Draft could not be saved.",
+      "The change could not be saved.",
     );
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
   },

@@ -1,6 +1,6 @@
 import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { Button, Group, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { fixtures, history, salary } from "./-backfill-story-fixtures";
@@ -120,6 +120,41 @@ export const PreservesViewportAndLegend: Story = {
 export const PreservesBalanceViewport: Story = {
   args: { metric: "netWorth" },
   play: async ({ canvasElement }) => checkBackfillState(canvasElement, false),
+};
+
+export const GermanRangeControls: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  name: "German Range Controls Interaction Test",
+  args: { metric: "totalReturn" },
+  play: async ({ canvasElement }) => {
+    const { click } = rangeControls(canvasElement);
+    const canvas = within(canvasElement);
+    await click("Complete History");
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "1J" })).toHaveClass(
+        "ag-charts-toolbar__button--active",
+      ),
+    );
+    await expect(
+      canvas.getByRole("slider", { name: "Mindestwert" }),
+    ).toBeVisible();
+    await click("3J");
+    await click("Show Net Worth");
+    await waitFor(async () => {
+      await click("Read Chart State");
+      const input = canvas.getByRole("textbox", {
+        name: "Chart State",
+      }) as HTMLInputElement;
+      expect(JSON.parse(input.value).rangeX.start.value).toBe(
+        "2023-12-31T00:00:00.000Z",
+      );
+      expect(canvas.getByRole("button", { name: "3J" })).toHaveClass(
+        "ag-charts-toolbar__button--active",
+      );
+    });
+    await click("Alle");
+  },
 };
 
 export const SyncsMonthlyRanges: Story = {

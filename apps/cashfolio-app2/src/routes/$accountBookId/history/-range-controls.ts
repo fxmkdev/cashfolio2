@@ -19,17 +19,19 @@ export function historyPresetStart(
   return fromUtcPlainDate(toUtcPlainDate(end).subtract(durations[label]));
 }
 
+export function historyPresets(mode: HistoryPeriodMode): HistoryPreset[] {
+  return mode === "year"
+    ? ["3Y", "5Y", "10Y", "All"]
+    : ["6M", "1Y", "3Y", "All"];
+}
+
 export function getHistoryRangeButtons(
   periodMode: HistoryPeriodMode,
   onPreset?: (preset: HistoryPreset) => void,
+  labels?: Record<HistoryPreset, string>,
 ): AgRangesButton[] {
-  const labels: HistoryPreset[] =
-    periodMode === "year"
-      ? ["3Y", "5Y", "10Y", "All"]
-      : ["6M", "1Y", "3Y", "All"];
-
-  return labels.map((label): AgRangesButton => ({
-    label,
+  return historyPresets(periodMode).map((label): AgRangesButton => ({
+    label: labels?.[label] ?? label,
     // AG Charts' built-in intervals use local dates and can roll past month-end.
     value: ({ start, end, source }) => {
       // Selecting a preset at the current dates doesn't fire a zoom event.

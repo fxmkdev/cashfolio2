@@ -1,3 +1,4 @@
+import { LocalizedControls } from "@/components/controls/localized-controls";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -82,13 +83,15 @@ function RootComponent() {
       <body>
         <I18nextProvider i18n={i18n}>
           <MantineProvider theme={theme} defaultColorScheme="auto">
-            <Notifications />
-            <GlobalLoadingProvider>
-              <NavigationLoadingBar />
-              <AgThemeModeSynchronizer>
-                <Outlet />
-              </AgThemeModeSynchronizer>
-            </GlobalLoadingProvider>
+            <LocalizedControls>
+              <Notifications />
+              <GlobalLoadingProvider>
+                <NavigationLoadingBar />
+                <AgThemeModeSynchronizer>
+                  <Outlet />
+                </AgThemeModeSynchronizer>
+              </GlobalLoadingProvider>
+            </LocalizedControls>
           </MantineProvider>
         </I18nextProvider>
         <Scripts />

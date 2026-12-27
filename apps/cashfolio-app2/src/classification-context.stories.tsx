@@ -41,7 +41,9 @@ function DraftEditor() {
         onSubmit={async (values) => {
           if (failOnce.current) {
             failOnce.current = false;
-            throw new Error("The selected asset class is no longer available.");
+            throw new Error(
+              "The selected asset class is no longer available. Refresh and choose another class.",
+            );
           }
           setSubmitted(values);
           setOpened(false);

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
@@ -40,12 +41,13 @@ export function OrganizerRowActions({
   onAddGroup?: () => void;
   addChildLabel?: string;
 }) {
+  const { t } = useTranslation("common");
   const reason = (message?: string) =>
     getAccountConstraintMessage(
       message,
       isCategory ? "categories" : "accounts",
     );
-  const statusAction = node.isActive ? "Archive" : "Unarchive";
+  const statusAction = node.isActive ? t("archive") : t("unarchive");
   const statusEnabled = node.isActive
     ? availability?.archivable
     : availability?.unarchivable;
@@ -54,13 +56,13 @@ export function OrganizerRowActions({
     : availability?.unarchiveDisabledReason;
   return (
     <Group gap={4} wrap="nowrap" h="100%" align="center">
-      <Tooltip label="Move To…">
+      <Tooltip label={t("moveTo")}>
         <span style={{ display: "inline-flex" }}>
           <ActionIcon
             variant="subtle"
             size="sm"
             color="blue"
-            aria-label={`Move ${node.name}`}
+            aria-label={t("moveName", { name: node.name })}
             disabled={blocked}
             onClick={onMove}
           >
@@ -69,16 +71,16 @@ export function OrganizerRowActions({
         </span>
       </Tooltip>
       {[
-        { label: "Edit", icon: <IconPencil size={16} />, onClick: onEdit },
+        { label: t("edit"), icon: <IconPencil size={16} />, onClick: onEdit },
         {
           label:
             addChildLabel ??
-            (node.nodeType === "assetClass" ? "Add Child" : "Add Category"),
+            (node.nodeType === "assetClass" ? t("addChild") : t("addCategory")),
           icon: <IconPlus size={16} />,
           onClick: onAddChild,
         },
         {
-          label: "Add Group",
+          label: t("addGroup"),
           icon: <IconPlus size={16} />,
           onClick: onAddGroup,
         },
@@ -91,7 +93,10 @@ export function OrganizerRowActions({
                 variant="subtle"
                 size="sm"
                 color="blue"
-                aria-label={`${action.label} ${node.name}`}
+                aria-label={t("actionFor", {
+                  action: action.label,
+                  name: node.name,
+                })}
                 disabled={blocked}
                 onClick={action.onClick}
               >
@@ -107,7 +112,11 @@ export function OrganizerRowActions({
               variant="subtle"
               size="sm"
               color={node.isActive ? "yellow" : "blue"}
-              aria-label={`${statusAction} ${node.name}`}
+              aria-label={
+                node.isActive
+                  ? t("archiveName", { name: node.name })
+                  : t("unarchiveName", { name: node.name })
+              }
               aria-description={reason(statusReason)}
               disabled={blocked || !statusEnabled}
               onClick={node.isActive ? onArchive : onUnarchive}
@@ -121,13 +130,15 @@ export function OrganizerRowActions({
           </span>
         </Tooltip>
       )}
-      <Tooltip label={reason(availability?.deleteDisabledReason) ?? "Delete"}>
+      <Tooltip
+        label={reason(availability?.deleteDisabledReason) ?? t("delete")}
+      >
         <span style={{ display: "inline-flex" }}>
           <ActionIcon
             variant="subtle"
             size="sm"
             color="red"
-            aria-label={`Delete ${node.name}`}
+            aria-label={t("deleteName", { name: node.name })}
             aria-description={reason(availability?.deleteDisabledReason)}
             disabled={blocked || !availability?.deletable}
             onClick={onDelete}

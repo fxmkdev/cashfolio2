@@ -11,7 +11,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { IconAlertTriangle, IconArrowUp } from "@tabler/icons-react";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
 import type { BreakdownBreadcrumb } from "./-breakdown-drill";
@@ -156,7 +156,7 @@ export function DrilldownCardShell({
               data-testid={chartContainerTestId}
               onDoubleClick={onChartContainerDoubleClick ?? undefined}
             >
-              {chartOptions ? <AgCharts options={chartOptions} /> : null}
+              {chartOptions ? <LocalizedChart options={chartOptions} /> : null}
             </div>
           ) : (
             <div

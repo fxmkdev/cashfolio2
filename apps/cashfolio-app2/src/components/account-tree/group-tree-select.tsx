@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   TreeSelect,
   type TreeNodeData,
@@ -101,8 +102,8 @@ export const GroupTreeSelect = forwardRef<
   {
     groups,
     comboboxProps,
-    placeholder = "Top Level",
-    nothingFoundMessage = "Nothing found",
+    placeholder,
+    nothingFoundMessage,
     searchable = true,
     allowDeselect = false,
     onChange,
@@ -110,6 +111,8 @@ export const GroupTreeSelect = forwardRef<
   },
   ref,
 ) {
+  const { t } = useTranslation("common");
+
   const previousGroups = useRef(new Map<string, GroupTreeOption>());
   for (const group of groups) previousGroups.current.set(group.value, group);
   const value = props.value ?? props.defaultValue;
@@ -125,7 +128,7 @@ export const GroupTreeSelect = forwardRef<
           ...groups,
           {
             value: selectedValue,
-            label: `${previous?.label ?? selectedValue} (no longer available)`,
+            label: t("unavailable", { name: previous?.label ?? selectedValue }),
           },
         ]
       : groups,
@@ -135,18 +138,13 @@ export const GroupTreeSelect = forwardRef<
     <TreeSelect
       ref={ref}
       {...props}
-      placeholder={placeholder}
+      placeholder={placeholder ?? t("topLevel")}
       data={data}
-      error={
-        props.error ??
-        (unavailable
-          ? "The selected group is no longer available. Choose another group or clear the selection."
-          : undefined)
-      }
+      error={props.error ?? (unavailable ? t("missingGroup") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
       comboboxProps={{ withinPortal: true, ...comboboxProps }}
-      nothingFoundMessage={nothingFoundMessage}
+      nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
       filter={(query, node) =>
         getGroupTreeSearchLabel(node)
           .toLowerCase()

@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconTrash } from "@tabler/icons-react";
@@ -5,12 +7,12 @@ import { type FormEvent, useEffect, useState } from "react";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 
-function showAccountBookDeletedNotification() {
+function showAccountBookDeletedNotification(t: TFunction<"notifications">) {
   notifications.show({
     color: "green",
     icon: <IconCheck size={16} />,
-    title: "Deleted",
-    message: "Account book deleted.",
+    title: t("deleted"),
+    message: t("bookDeleted"),
     withBorder: true,
   });
 }
@@ -30,6 +32,7 @@ export function DeleteAccountBookModal(args: {
   onRefreshConstraints?: () => Promise<void>;
   onSubmittingChange?: (isSubmitting: boolean) => void;
 }) {
+  const { t } = useTranslation("notifications");
   const submitState = useDialogSubmitState({
     captureErrors: true,
     onRefreshConstraints: args.onRefreshConstraints,
@@ -61,7 +64,7 @@ export function DeleteAccountBookModal(args: {
     clearSubmissionError();
     await runSubmit(async () => {
       await args.onConfirm({ confirmationName });
-      showAccountBookDeletedNotification();
+      showAccountBookDeletedNotification(t);
     });
   }
 

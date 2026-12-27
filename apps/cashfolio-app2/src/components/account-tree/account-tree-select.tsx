@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   TreeSelect,
   type TreeNodeData,
@@ -113,7 +114,7 @@ export const AccountTreeSelect = forwardRef<
   {
     accounts,
     comboboxProps,
-    nothingFoundMessage = "Nothing found",
+    nothingFoundMessage,
     searchable = true,
     allowDeselect = false,
     expandOnClick = true,
@@ -122,6 +123,8 @@ export const AccountTreeSelect = forwardRef<
   },
   ref,
 ) {
+  const { t } = useTranslation("common");
+
   const previousOptions = useRef(new Map<string, AccountTreeOption>());
   for (const account of accounts)
     previousOptions.current.set(account.value, account);
@@ -139,7 +142,7 @@ export const AccountTreeSelect = forwardRef<
     missing
       ? [
           ...accounts,
-          { ...missing, label: `${missing.label} (no longer available)` },
+          { ...missing, label: t("unavailable", { name: missing.label }) },
         ]
       : accounts,
   );
@@ -153,17 +156,12 @@ export const AccountTreeSelect = forwardRef<
       ref={ref}
       {...props}
       data={data}
-      error={
-        props.error ??
-        (missing
-          ? "The selected account or category is no longer available. Choose another account or category."
-          : undefined)
-      }
+      error={props.error ?? (missing ? t("missingAccount") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
       expandOnClick={expandOnClick}
       comboboxProps={{ withinPortal: true, ...comboboxProps }}
-      nothingFoundMessage={nothingFoundMessage}
+      nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
       filter={(query, node) =>
         getAccountTreeSearchLabel(node)
           .toLowerCase()

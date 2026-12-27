@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Center, Group, Loader, Stack, Stepper, Text } from "@mantine/core";
 import { IconFileUpload, IconTable } from "@tabler/icons-react";
 import { DataGrid } from "@/components/grid/data-grid";
@@ -56,6 +57,7 @@ export function AccountStatementImportPageView({
   onSubmit,
   onRefreshConstraints,
 }: StatementImportPageViewProps) {
+  const { t } = useTranslation("grid");
   const state = useStatementImportPageState({
     accountBookId,
     account,
@@ -208,19 +210,16 @@ export function AccountStatementImportPageView({
                 }}
                 selectionColumnDef={{
                   pinned: "left",
-                  headerTooltip:
-                    "Checked rows will be imported. Unchecked rows are ignored.",
+                  headerTooltip: t("inclusionHint"),
                   resizable: false,
                   suppressKeyboardEvent: state.suppressInclusionKeyboardEvent,
                 }}
                 localeText={{
-                  ariaRowToggleSelection:
-                    "Press Space to toggle inclusion; Shift+Space to apply to a range",
-                  ariaRowSelectAll:
-                    "Press Space to toggle inclusion of all rows",
-                  ariaHeaderSelection: "Include All Rows",
-                  ariaRowSelect: "Include Row",
-                  ariaRowDeselect: "Ignore Row",
+                  ariaRowToggleSelection: t("toggle"),
+                  ariaRowSelectAll: t("toggleAll"),
+                  ariaHeaderSelection: t("includeAll"),
+                  ariaRowSelect: t("include"),
+                  ariaRowDeselect: t("ignore"),
                 }}
                 onGridReady={state.handleInclusionGridReady}
                 onRowSelected={state.handleInclusionRowSelected}

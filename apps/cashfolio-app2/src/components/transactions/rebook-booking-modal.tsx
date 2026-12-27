@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { type FormEvent, useRef, useState } from "react";
@@ -26,6 +27,7 @@ export function RebookBookingModal({
   onSubmittingChange?: (isSubmitting: boolean) => void;
   onSubmit: (values: { targetAccountId: string }) => Promise<void>;
 }) {
+  const { t } = useTranslation("rebook");
   const submitState = useDialogSubmitState({
     onSubmittingChange,
     captureErrors: true,
@@ -38,10 +40,7 @@ export function RebookBookingModal({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const noEligibleAccountReason =
-    disabledReason ??
-    (targetAccounts.length === 0
-      ? "No eligible target account or category is available."
-      : null);
+    disabledReason ?? (targetAccounts.length === 0 ? t("noTarget") : null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,9 +56,7 @@ export function RebookBookingModal({
       )
     ) {
       setValidationError(
-        selectedTargetAccountId
-          ? "The selected account or category is no longer available. Choose another account or category."
-          : "Account or category is required",
+        selectedTargetAccountId ? t("common:missingAccount") : t("required"),
       );
       return;
     }
@@ -77,8 +74,8 @@ export function RebookBookingModal({
       <Stack gap="md">
         {description && <Text size="sm">{description}</Text>}
         <AccountTreeSelect
-          label="Account or Category"
-          placeholder="Select account or category"
+          label={t("account")}
+          placeholder={t("select")}
           accounts={targetAccounts}
           data-autofocus
           value={targetAccountId}
@@ -120,14 +117,14 @@ export function RebookBookingModal({
 
         <Group justify="end">
           <Button variant="subtle" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t("common:cancel")}
           </Button>
           <Button
             type="submit"
             loading={isSubmitting}
             disabled={isSubmitting || !!noEligibleAccountReason}
           >
-            Rebook
+            {t("submit")}
           </Button>
         </Group>
       </Stack>

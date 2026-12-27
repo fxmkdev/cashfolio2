@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useAssetClasses } from "@/classification-context";
 import type { AccountGainLossSummaries } from "@/shared/accounts/account-gain-loss";
@@ -64,6 +65,7 @@ export function useAccountsPresentation({
   isEquityTab: boolean;
   gainLossData?: AccountGainLossSummaries;
 }) {
+  const { t } = useTranslation("common");
   const classes = useAssetClasses();
   const projectedRows = useMemo(
     () =>
@@ -76,8 +78,8 @@ export function useAccountsPresentation({
     useRowsWithGroupSummaries(projectedRows, !isEquityTab);
   const gridRows = useMemo(() => rows.map(toAccountGridTreeRow), [rows]);
   const filterContext = useMemo(
-    () => buildAccountFilterContext(sourceRows, rows, classes),
-    [sourceRows, rows, classes],
+    () => buildAccountFilterContext(sourceRows, rows, classes, t),
+    [sourceRows, rows, classes, t],
   );
   const rowsByParentKey = useRowsByParentKey(gridRows);
   const projectedGainLoss = useMemo(

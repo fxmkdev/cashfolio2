@@ -63,9 +63,7 @@ export function LedgerPageView(props: LedgerPageViewProps) {
       )}
       <LedgerPageHeader {...props} />
       <UnarchiveMutationFeedback
-        listLabel={
-          entityLabel === "Category" ? "category list" : "account list"
-        }
+        isCategory={entityLabel === "Category"}
         recovery={props.unarchiveRecovery}
         onRefreshConstraints={props.onRefreshConstraints}
       />

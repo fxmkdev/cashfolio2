@@ -110,7 +110,7 @@ export const MoveSubtreeAndDeleteWithReplacement: Story = {
     );
     const move = within(await body.findByRole("dialog", { name: "Move To…" }));
     await waitFor(() =>
-      expect(move.getByText(/1 included descendants/)).toBeVisible(),
+      expect(move.getByText(/1 included descendant/)).toBeVisible(),
     );
     await userEvent.click(move.getByLabelText("Destination"));
     await userEvent.click(await body.findByRole("option", { name: "Cash" }));

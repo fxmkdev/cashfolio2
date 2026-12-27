@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import type { AgChartOptions } from "ag-charts-community";
 import { useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
@@ -106,7 +106,7 @@ export function SecurityPriceChart({
 
   return (
     <div role="img" aria-label={`${name} closing price chart`}>
-      <AgCharts options={options} className={classes.chart} />
+      <LocalizedChart options={options} className={classes.chart} />
     </div>
   );
 }

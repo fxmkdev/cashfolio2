@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { notifications } from "@mantine/notifications";
 import type { AccountTrackingMethod } from "@/.prisma-client/enums";
@@ -15,6 +17,7 @@ async function applyTrackingMethod(
   args: BulkAccountActionOptions,
   target: TrackingMethodBulkActionTarget,
   value: AccountTrackingMethod,
+  t: TFunction<"notifications">,
   onSuccess: () => void,
 ) {
   await args.submitTrackingMethod(target.accountIds, value);
@@ -23,7 +26,7 @@ async function applyTrackingMethod(
   const count = target.accountIds.length;
   notifications.show({
     color: "green",
-    message: `Tracking method updated for ${count} ${count === 1 ? "account" : "accounts"}.`,
+    message: t("trackingUpdated", { count }),
   });
 }
 
@@ -31,6 +34,7 @@ async function applyAssetClass(
   args: BulkAccountActionOptions,
   target: AccountBulkActionTarget,
   value: string | null,
+  t: TFunction<"notifications">,
   onSuccess: () => void,
 ) {
   await args.submitAssetClass(target.accountIds, value);
@@ -39,7 +43,7 @@ async function applyAssetClass(
   const count = target.accountIds.length;
   notifications.show({
     color: "green",
-    message: `Asset class updated for ${count} ${count === 1 ? "account" : "accounts"}.`,
+    message: t("classUpdated", { count }),
   });
 }
 
@@ -47,6 +51,7 @@ export function useBulkAssignmentActions(
   args: BulkAccountActionOptions,
   selection: Selection,
 ) {
+  const { t } = useTranslation("notifications");
   const [assetClassTarget, setAssetClassTarget] =
     useState<AccountBulkActionTarget>();
   const [trackingMethodTarget, setTrackingMethodTarget] =
@@ -74,14 +79,14 @@ export function useBulkAssignmentActions(
     onRefreshConstraints: args.onRefreshConstraints,
     applyTrackingMethod: async (value: AccountTrackingMethod) => {
       if (!trackingMethodTarget) return;
-      await applyTrackingMethod(args, trackingMethodTarget, value, () => {
+      await applyTrackingMethod(args, trackingMethodTarget, value, t, () => {
         setTrackingMethodTarget(undefined);
         clearSelection();
       });
     },
     applyAssetClass: async (value: string | null) => {
       if (!assetClassTarget) return;
-      await applyAssetClass(args, assetClassTarget, value, () => {
+      await applyAssetClass(args, assetClassTarget, value, t, () => {
         setAssetClassTarget(undefined);
         clearSelection();
       });

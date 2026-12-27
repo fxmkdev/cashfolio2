@@ -17,7 +17,7 @@ export function useDialogSubmitState({
   const [submissionError, setSubmissionError] = useState<ReturnType<
     typeof getMutationError
   > | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<true | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const isRefreshingRef = useRef(false);
   const waitingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -53,9 +53,7 @@ export function useDialogSubmitState({
     try {
       await refreshRef.current();
     } catch {
-      setRefreshError(
-        "Could not refresh choices. Your draft is still here. Please try refreshing again.",
-      );
+      setRefreshError(true);
     } finally {
       isRefreshingRef.current = false;
       setIsRefreshing(false);
@@ -75,12 +73,12 @@ export function useDialogSubmitState({
       } catch (error) {
         if (!captureErrors) throw error;
         const mutationError = getMutationError(error);
-        setSubmissionError({
-          ...mutationError,
-          message:
-            formatErrorMessageRef.current?.(mutationError.message) ??
+        if (mutationError.message && formatErrorMessageRef.current) {
+          mutationError.message = formatErrorMessageRef.current(
             mutationError.message,
-        });
+          );
+        }
+        setSubmissionError(mutationError);
         clearTimeout(waitingTimer.current);
         setIsWaiting(false);
         await refreshConstraints();

@@ -23,6 +23,7 @@ export type HistoryChartOptionsArgs = {
   theme: MantineTheme;
   isDarkMode: boolean;
   onPeriodDoubleClick?: (periodValue: string) => void;
+  rangeLabels?: Record<HistoryPreset, string>;
   onPreset?: (preset: HistoryPreset) => void;
   onZoom?: (event: AgZoomEvent) => void;
   onSeriesVisibilityChange?: (event: AgSeriesVisibilityChange) => void;

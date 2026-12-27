@@ -1,13 +1,20 @@
+import type { TFunction } from "i18next";
 import type {
   OrganizeMove,
   OrganizeNode,
 } from "@/shared/hierarchy-organize/types";
 import { descendants, organizePath } from "@/shared/hierarchy-organize/tree";
 
-export function moveSummary(nodes: OrganizeNode[], next: OrganizeNode[]) {
+export function moveSummary(
+  nodes: OrganizeNode[],
+  next: OrganizeNode[],
+  t?: TFunction<"common">,
+) {
   const changed = next.filter(
     (node, i) => node.isCashAccount !== nodes[i].isCashAccount,
   );
+  if (t && changed.length)
+    return t("organize:cashChanged", { count: changed.length });
   return changed.length
     ? `This move changes the Cash Account setting for ${changed.length} ${changed.length === 1 ? "item" : "items"}, including descendants, to match the destination group.`
     : "";

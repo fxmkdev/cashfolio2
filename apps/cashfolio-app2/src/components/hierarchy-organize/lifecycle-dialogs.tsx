@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ConfirmArchiveModal } from "@/components/dialogs/confirm-archive-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
 import type { OrganizeNode } from "@/shared/hierarchy-organize/types";
@@ -17,6 +18,7 @@ export function OrganizerLifecycleDialogs({
   organizer: Organizer;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("common");
   const props = {
     onClose,
     name: dialog?.node.name,
@@ -30,21 +32,21 @@ export function OrganizerLifecycleDialogs({
   const entity =
     organizer.kind === "categories"
       ? dialog?.node.nodeType === "accountGroup"
-        ? "Category Group"
-        : "Category"
+        ? t("categoryGroup")
+        : t("category")
       : dialog?.node.nodeType === "accountGroup"
-        ? "Group"
-        : "Account";
+        ? t("group")
+        : t("account");
   return (
     <>
       <ConfirmArchiveModal
         {...props}
-        title={`Archive ${entity}`}
+        title={t("archiveTitle", { entity })}
         opened={dialog?.action === "archive"}
       />
       <ConfirmDeleteModal
         {...props}
-        title={`Delete ${entity}`}
+        title={t("deleteTitle", { entity })}
         opened={dialog?.action === "delete"}
       />
     </>

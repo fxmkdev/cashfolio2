@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "./mutation-submit-feedback";
 import { Button, Group, Modal, Text } from "@mantine/core";
 import type { FormEvent } from "react";
@@ -24,6 +25,7 @@ export function ConfirmArchiveModal({
   confirmDisabled?: boolean;
   onConfirm: () => void | Promise<void>;
 }) {
+  const { t } = useTranslation("common");
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
     formatErrorMessage,
@@ -55,7 +57,7 @@ export function ConfirmArchiveModal({
       withCloseButton={!isSubmitting}
     >
       <form onSubmit={handleSubmit}>
-        <Text mb="lg">Are you sure you want to archive {name}?</Text>
+        <Text mb="lg">{t("confirmArchive", { name: name ?? "" })}</Text>
         <MutationSubmitFeedback
           state={submitState}
           onRefreshConstraints={onRefreshConstraints}
@@ -67,7 +69,7 @@ export function ConfirmArchiveModal({
             onClick={handleClose}
             disabled={isSubmitting}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             color="yellow"
@@ -75,7 +77,7 @@ export function ConfirmArchiveModal({
             loading={isSubmitting}
             disabled={isSubmitting || confirmDisabled}
           >
-            Archive
+            {t("archive")}
           </Button>
         </Group>
       </form>

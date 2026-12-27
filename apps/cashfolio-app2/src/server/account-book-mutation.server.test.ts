@@ -5,7 +5,7 @@ const prisma = vi.hoisted(() => ({ $transaction: vi.fn() }));
 vi.mock("../prisma.server", () => ({ prisma }));
 
 import { Prisma } from "../.prisma-client/client";
-import { ACCOUNT_BOOK_BUSY_MESSAGE } from "../shared/resources/mutation-errors";
+import { ACCOUNT_BOOK_BUSY_CODE } from "../shared/resources/mutation-errors";
 import { withAccountBookMutation } from "./account-book-mutation.server";
 
 describe("withAccountBookMutation", () => {
@@ -81,7 +81,7 @@ describe("withAccountBookMutation", () => {
       const operation = vi.fn();
       await expect(
         withAccountBookMutation("book-1", operation),
-      ).rejects.toThrow(ACCOUNT_BOOK_BUSY_MESSAGE);
+      ).rejects.toEqual({ code: ACCOUNT_BOOK_BUSY_CODE });
       expect(rolledBack).toBe(true);
       expect(operation).not.toHaveBeenCalled();
     },
@@ -90,9 +90,9 @@ describe("withAccountBookMutation", () => {
     tx.$queryRaw.mockRejectedValue(
       Object.assign(new Error("lock timeout"), { code: "55P03" }),
     );
-    await expect(withAccountBookMutation("book-1", vi.fn())).rejects.toThrow(
-      ACCOUNT_BOOK_BUSY_MESSAGE,
-    );
+    await expect(withAccountBookMutation("book-1", vi.fn())).rejects.toEqual({
+      code: ACCOUNT_BOOK_BUSY_CODE,
+    });
   });
 
   it("preserves unrelated Prisma errors", async () => {

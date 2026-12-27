@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { createAppI18n } from "@/i18n";
+import { getMutationError } from "@/shared/resources/mutation-errors";
+import { ResourceLimitError } from "@/shared/resources/resource-error";
+import { mutationMessage } from "./mutation-message";
+
+describe("localized mutation messages", () => {
+  const t = createAppI18n("de").getFixedT(null, "mutation");
+  it.each([
+    ["provider_request_limit", "Zu viele Anfragen"],
+    ["read_deadline", "zu lange gedauert"],
+    ["history_revision_changed", "Verlauf hat sich geändert"],
+    ["unknown", "konnte nicht gespeichert werden"],
+    ["cancelled", "prüfen Sie die gespeicherten Daten"],
+  ] as const)(
+    "uses resource code %s without leaking provider text",
+    (code, expected) => {
+      const failure = getMutationError(
+        new ResourceLimitError("diagnostics", 503, 3, code),
+      );
+      expect(failure.isBusy).toBe(false);
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+    },
+  );
+
+  it("formats only the safe date parameter in the regional format", () => {
+    const error = getMutationError(
+      new Error(
+        "Booking 2: Date cannot be before account book start date (2026-03-29).",
+      ),
+    );
+    expect(mutationMessage(error, t, "en-US")).toBe(
+      "Das Datum darf nicht vor dem Startdatum des Kontenbuchs (3/29/2026) liegen.",
+    );
+    expect(mutationMessage(error, t, "de-DE")).toContain("29.3.2026");
+  });
+
+  it.each([
+    [
+      "Cannot unarchive account because its parent group is archived",
+      "Das Konto",
+    ],
+    [
+      "Cannot unarchive group because its parent group is archived",
+      "Die Gruppe",
+    ],
+    ["Cannot delete group because it contains accounts", "Die Gruppe"],
+    ["Cannot delete group because it contains sub-groups", "Die Gruppe"],
+    ["Cannot archive group because it contains active accounts", "Die Gruppe"],
+    [
+      "Cannot archive group because it contains active sub-groups",
+      "Die Gruppe",
+    ],
+    [
+      "Cannot delete category group because it contains categories",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot delete category group because it contains sub-category groups",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot archive category group because it contains active categories",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot archive category group because it contains active sub-category groups",
+      "Die Kategoriegruppe",
+    ],
+    ["Cannot delete category because it has bookings", "Die Kategorie"],
+    [
+      "Cannot unarchive category because its parent category group is archived",
+      "Die Kategorie",
+    ],
+    [
+      "Cannot unarchive category group because its parent category group is archived",
+      "Die Kategoriegruppe",
+    ],
+    ["This account is no longer available.", "Dieses Konto"],
+    ["Cannot delete account because it has bookings", "Buchungen"],
+    [
+      "Cannot archive account because its current or scheduled balance is not 0",
+      "Saldo",
+    ],
+    ["An account with this name already exists in this group", "Konto"],
+    ["A group with this name already exists", "Gruppe"],
+    [
+      "A category with this name already exists in this category group",
+      "Kategorie",
+    ],
+    ["A category group with this name already exists", "Kategoriegruppe"],
+    [
+      "The selected parent is no longer available. Refresh and choose another parent.",
+      "Eintrag",
+    ],
+    [
+      "The selected asset class is no longer available. Refresh and choose another class.",
+      "Anlageklasse",
+    ],
+    ["This category is no longer available.", "Kategorie"],
+    [
+      "Opening balance transactions can only be managed from account settings.",
+      "Eröffnungssaldo",
+    ],
+    ["The selected transaction changed. Refresh and try again.", "Transaktion"],
+    ["Target account is no longer active.", "Zielkonto"],
+  ])(
+    "recognizes a legacy constraint without allowing retry: %s",
+    (message, expected) => {
+      const failure = getMutationError(new Error(message));
+      expect(failure.isBusy).toBe(false);
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+      expect(
+        mutationMessage(
+          failure,
+          createAppI18n("en").getFixedT(null, "mutation"),
+          "en-US",
+        ),
+      ).toBe(message);
+    },
+  );
+  it("falls back safely when no message is available", () => {
+    expect(mutationMessage(getMutationError(null), t, "en-US")).toBe(
+      t("failed"),
+    );
+  });
+});

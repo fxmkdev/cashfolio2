@@ -312,7 +312,9 @@ export const SaveFailurePreservesDraft: Story = {
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
     args.onSave.mockRejectedValueOnce(
-      new Error("The selected parent is no longer available."),
+      new Error(
+        "The selected parent is no longer available. Refresh and choose another parent.",
+      ),
     );
     const canvas = within(canvasElement),
       body = within(canvasElement.ownerDocument.body);

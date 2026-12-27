@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import { useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import type {
@@ -167,6 +168,7 @@ export function useHistoryChartModel({
     [drillTarget, onAccountPeriodDoubleClick],
   );
 
+  const { t } = useTranslation("chart");
   const chartOptions = useMemo(
     () =>
       createHistoryChartOptions({
@@ -184,6 +186,14 @@ export function useHistoryChartModel({
         onPeriodDoubleClick: drillTarget ? handlePeriodDoubleClick : undefined,
         onZoom: handleChartZoom,
         onPreset: rememberPreset,
+        rangeLabels: {
+          "6M": t("sixMonths"),
+          "1Y": t("oneYear"),
+          "3Y": t("threeYears"),
+          "5Y": t("fiveYears"),
+          "10Y": t("tenYears"),
+          All: t("all"),
+        },
         onSeriesVisibilityChange: handleSeriesVisibilityChange,
         isHistoryComplete,
       }),
@@ -194,6 +204,7 @@ export function useHistoryChartModel({
       currencyFormatter,
       handleChartZoom,
       rememberPreset,
+      t,
       drillTarget,
       handlePeriodDoubleClick,
       handleSeriesVisibilityChange,

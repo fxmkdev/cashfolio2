@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActionIcon, Menu, Tooltip } from "@mantine/core";
 import { IconDotsVertical } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
@@ -51,6 +52,7 @@ export function RowActionsMenu({
   rowLabel: string;
   actions: readonly RowAction[];
 }) {
+  const { t } = useTranslation("common");
   const [opened, setOpened] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -72,12 +74,12 @@ export function RowActionsMenu({
       }}
     >
       <Menu.Target>
-        <Tooltip label="More Actions" disabled={opened}>
+        <Tooltip label={t("moreActions")} disabled={opened}>
           <ActionIcon
             ref={triggerRef}
             variant="subtle"
             size="sm"
-            aria-label={`More Actions for ${rowLabel}`}
+            aria-label={t("moreActionsFor", { name: rowLabel })}
             data-row-actions-trigger
             data-row-actions-open={opened || undefined}
           >

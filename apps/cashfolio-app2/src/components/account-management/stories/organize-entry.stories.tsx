@@ -136,7 +136,9 @@ function entryStory({
         await expect(save).toHaveBeenCalledOnce();
         submission.release();
         if (failSave) {
-          await dialog.findByText("Save rejected", { exact: true });
+          await dialog.findByText("The change could not be saved.", {
+            exact: true,
+          });
           await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
           await expect(submit).toBeDisabled();
           await expect(
@@ -146,7 +148,7 @@ function entryStory({
           await waitFor(() => expect(submit).toBeEnabled());
           await expect(name).toHaveValue("Saved During Organize Entry");
           await expect(dialog.getByRole("alert")).toHaveTextContent(
-            "Save rejected",
+            "The change could not be saved.",
           );
           await expect(
             canvas.queryByRole("region", { name: "Organize Accounts" }),

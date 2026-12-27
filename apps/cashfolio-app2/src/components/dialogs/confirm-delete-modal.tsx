@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "./mutation-submit-feedback";
 import { Button, Group, Modal, Text } from "@mantine/core";
 import type { ReactNode, FormEvent } from "react";
@@ -28,6 +29,7 @@ export function ConfirmDeleteModal({
   onExitTransitionEnd?: () => void;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
+  const { t } = useTranslation("common");
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
     formatErrorMessage,
@@ -60,7 +62,7 @@ export function ConfirmDeleteModal({
       withCloseButton={!isSubmitting}
     >
       <form onSubmit={handleSubmit}>
-        <Text mb="lg">Are you sure you want to delete {name}?</Text>
+        <Text mb="lg">{t("confirmDelete", { name: name ?? "" })}</Text>
         {description && (
           <Text mb="lg" size="sm">
             {description}
@@ -77,7 +79,7 @@ export function ConfirmDeleteModal({
             onClick={handleClose}
             disabled={isSubmitting}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             color="red"
@@ -85,7 +87,7 @@ export function ConfirmDeleteModal({
             loading={isSubmitting}
             disabled={isSubmitting || confirmDisabled}
           >
-            Delete
+            {t("delete")}
           </Button>
         </Group>
       </form>

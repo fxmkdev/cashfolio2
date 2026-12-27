@@ -73,13 +73,7 @@ function renderActiveActions(props: PersistedActionProps) {
   return (
     <ActiveAccountTreeActionsCell
       {...commonActionProps(props)}
-      addAccountLabel={
-        isEquityTab
-          ? categoryType === "INCOME"
-            ? "Add Income Category"
-            : "Add Expense Category"
-          : "Add Account"
-      }
+      categoryType={isEquityTab ? categoryType : undefined}
       onAddAccount={
         data.nodeType === "accountGroup" && onAddChild
           ? () => onAddChild(data, "account")

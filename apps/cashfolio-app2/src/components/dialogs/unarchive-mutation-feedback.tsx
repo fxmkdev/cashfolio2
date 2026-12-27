@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Stack, Text } from "@mantine/core";
 import type { useUnarchiveMutation } from "../../hooks/use-unarchive-mutation";
 import { MutationSubmitFeedback } from "./mutation-submit-feedback";
@@ -5,16 +6,19 @@ import { MutationSubmitFeedback } from "./mutation-submit-feedback";
 export function UnarchiveMutationFeedback({
   recovery,
   onRefreshConstraints,
-  listLabel = "account list",
+  isCategory = false,
 }: {
-  listLabel?: string;
+  isCategory?: boolean;
   recovery?: ReturnType<typeof useUnarchiveMutation>;
   onRefreshConstraints?: () => Promise<void>;
 }) {
+  const { t } = useTranslation("common");
   if (!recovery?.target) return null;
   return (
     <Stack gap="xs">
-      <Text size="sm">Unarchive {recovery.target.name}</Text>
+      <Text size="sm">
+        {t("unarchiveName", { name: recovery.target.name })}
+      </Text>
       <MutationSubmitFeedback
         state={recovery.submitState}
         onRefreshConstraints={onRefreshConstraints}
@@ -23,8 +27,9 @@ export function UnarchiveMutationFeedback({
       />
       {recovery.submitState.submissionError && recovery.retryDisabled && (
         <Text size="sm">
-          This item is no longer eligible to unarchive. Check the refreshed{" "}
-          {listLabel}.
+          {isCategory
+            ? t("unarchiveCategoryUnavailable")
+            : t("unarchiveAccountUnavailable")}
         </Text>
       )}
     </Stack>

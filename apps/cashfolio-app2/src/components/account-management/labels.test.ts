@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, it } from "vitest";
 import { getManagementTabs } from "@/shared/accounts/account-tabs";
 import { getAccountsPageTitle, getEntityLabel } from "./labels";
@@ -17,10 +18,24 @@ describe("getAccountsPageTitle", () => {
     expect(getAccountsPageTitle("archived", "categories")).toBe(
       "Income & Expense Categories",
     );
-    expect(getEntityLabel("account", "categories")).toBe("Category");
-    expect(getEntityLabel("accountGroup", "categories")).toBe("Category Group");
+    const t = createAppI18n("en").getFixedT(null, "common");
+    expect(getEntityLabel(t, "account", "categories")).toBe("Category");
+    expect(getEntityLabel(t, "accountGroup", "categories")).toBe(
+      "Category Group",
+    );
   });
 
+  it("uses localized nouns in action titles", () => {
+    const t = createAppI18n("de").getFixedT(null, "common");
+    expect(t("deleteTitle", { entity: getEntityLabel(t, "account") })).toBe(
+      "Konto löschen",
+    );
+    expect(
+      t("archiveTitle", {
+        entity: getEntityLabel(t, "accountGroup", "categories"),
+      }),
+    ).toBe("Kategoriegruppe archivieren");
+  });
   it("uses the active accounts heading for active mode", () => {
     expect(getAccountsPageTitle("active")).toBe("Accounts");
   });

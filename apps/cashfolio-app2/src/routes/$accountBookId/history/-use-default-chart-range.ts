@@ -16,6 +16,7 @@ import {
   type HistoryRangeSelection,
 } from "./-chart-data";
 import {
+  historyPresets,
   getDefaultRangeButtonLabel,
   type HistoryPreset,
 } from "./-range-controls";
@@ -45,9 +46,6 @@ function getRangeButtons(chart: HistoryChart) {
   );
   return Array.from(buttons, (button) => ({
     button,
-    label: button
-      .querySelector(".ag-charts-toolbar__label")
-      ?.textContent?.trim(),
     active: button.classList.contains(activeClass),
     enabled: button.getAttribute("aria-disabled") === "false",
   }));
@@ -96,8 +94,11 @@ async function applyRangeSelection(
   let target;
   if (args.isHistoryComplete && typeof selection === "string") {
     const buttons = getRangeButtons(chart);
-    const all = buttons.find((b) => b.label === "All");
-    const preset = buttons.find((b) => b.label === selection);
+    // AG Charts renders buttons in configured order. Labels can be translated.
+    const presets = historyPresets(args.selectedMode);
+    if (buttons.length !== presets.length) return false;
+    const all = buttons[presets.indexOf("All")];
+    const preset = buttons[presets.indexOf(selection)];
     if (!preset || !all?.enabled) return false;
     target = preset.enabled ? preset : all;
     if (!preset.enabled) selection = "All";
@@ -132,10 +133,7 @@ async function applyRangeSelection(
       target.button.click();
       await chart.waitForUpdate();
     }
-    return (
-      getRangeButtons(chart).some((b) => b.label === selection && b.active) &&
-      matches()
-    );
+    return target.button.classList.contains(activeClass) && matches();
   }
   if (!matches()) {
     await chart.setState({

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   BulkTransactionToolbar,
   BulkTransactionDialogs,
@@ -157,6 +158,7 @@ export function TransactionsPageView({
   onCopyClick,
   onDeleteClick,
 }: TransactionsPageViewProps) {
+  const { t } = useTranslation("common");
   const createDialogText = getTransactionCreateDialogText(
     !!createTransactionInitialValues,
   );
@@ -265,7 +267,7 @@ export function TransactionsPageView({
           if (isRebookSubmitting) return;
           onCloseRebookModal();
         }}
-        title="Rebook Booking"
+        title={t("rebook:one")}
         size="md"
         closeOnEscape={!isRebookSubmitting}
         closeOnClickOutside={!isRebookSubmitting}
@@ -277,9 +279,7 @@ export function TransactionsPageView({
             onRefreshConstraints={onRefreshConstraints}
             targetAccounts={rebookTargetAccountOptions}
             disabledReason={
-              !hasCompleteBookingUnit
-                ? "This booking has incomplete unit data and cannot be rebooked."
-                : undefined
+              !hasCompleteBookingUnit ? t("rebook:incomplete") : undefined
             }
             onClose={() => {
               if (isRebookSubmitting) return;
@@ -295,8 +295,8 @@ export function TransactionsPageView({
         onRefreshConstraints={onRefreshConstraints}
         opened={!!deletingTransaction}
         onClose={onCloseDeleteModal}
-        title="Delete Transaction"
-        name={deletingTransaction?.description}
+        title={t("deleteTransaction")}
+        name={deletingTransaction?.description || t("transactions:untitled")}
         onConfirm={onConfirmDeleteTransaction}
       />
     </PageShell>

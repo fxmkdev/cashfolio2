@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 describe("contextual mutation feedback", () => {
-  it("formats error copy while preserving busy retry metadata and refreshing choices", async () => {
+  it("skips legacy formatting for confirmed rollback and refreshes choices", async () => {
     const refresh = vi.fn(async () => undefined);
     const useHook = () =>
       useDialogSubmitState({
@@ -83,7 +83,6 @@ describe("contextual mutation feedback", () => {
       throw new Error(ACCOUNT_BOOK_BUSY_MESSAGE);
     });
     expect(render(useHook).submissionError).toMatchObject({
-      message: `Category: ${ACCOUNT_BOOK_BUSY_MESSAGE}`,
       isBusy: true,
       isUncertainOutcome: false,
     });
@@ -145,7 +144,7 @@ describe("direct unarchive recovery", () => {
     let eligible = true;
     const onUnarchive = vi
       .fn()
-      .mockRejectedValueOnce(new Error(ACCOUNT_BOOK_BUSY_MESSAGE))
+      .mockRejectedValueOnce({ code: "account_book_busy" })
       .mockResolvedValue(undefined);
     const useHook = () =>
       useUnarchiveMutation({
@@ -181,9 +180,7 @@ describe("direct unarchive recovery", () => {
     expect(
       render(useHook).submitState.submissionError?.isUncertainOutcome,
     ).toBe(true);
-    expect(render(useHook).submitState.refreshError).toContain(
-      "Could not refresh",
-    );
+    expect(render(useHook).submitState.refreshError).toBe(true);
     await render(useHook).retry();
     expect(onUnarchive).toHaveBeenCalledOnce();
     scopeKey = "book:b";
@@ -255,7 +252,6 @@ describe("dialog submission lifecycle", () => {
     await expect(render(useHook).runSubmit(submit)).resolves.toBe(false);
     expect(render(useHook).submissionError).toMatchObject({
       isBusy: true,
-      message: ACCOUNT_BOOK_BUSY_MESSAGE,
     });
     expect(refresh).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(10_000);
@@ -284,7 +280,7 @@ describe("dialog submission lifecycle", () => {
     pending.reject(new Error("offline"));
     await result;
     expect(render(useHook).submissionError?.message).toBe("Date rejected");
-    expect(render(useHook).refreshError).toContain("Your draft is still here");
+    expect(render(useHook).refreshError).toBe(true);
     refresh.mockResolvedValueOnce();
     await render(useHook).refreshConstraints();
     expect(render(useHook).refreshError).toBeNull();

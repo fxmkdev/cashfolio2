@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { moveSummary } from "./move-summary";
 import {
   Alert,
@@ -53,13 +54,14 @@ type MoveDialogProps = {
 };
 
 export function MoveDialog(props: MoveDialogProps) {
+  const { t } = useTranslation("common");
   // Keep the shell mounted so Mantine captures the trigger on opening and
   // returns focus on closing; reset destination choices with the content.
   return (
     <Modal
       opened={!!props.items}
       onClose={props.onClose}
-      title="Move To…"
+      title={t("moveTo")}
       closeOnEscape={!props.pending}
       closeOnClickOutside={!props.pending}
       withCloseButton={!props.pending}
@@ -70,15 +72,15 @@ export function MoveDialog(props: MoveDialogProps) {
           <Stack>
             {props.initialLoad.error && (
               <Alert color="red" role="alert">
-                {props.initialLoad.error}
+                {t("mutation:loadHierarchy")}
                 <Button variant="subtle" onClick={props.initialLoad.onRetry}>
-                  Try Again
+                  {t("mutation:retry")}
                 </Button>
               </Alert>
             )}
             <Group justify="flex-end">
               <Button variant="default" onClick={props.onClose}>
-                Cancel
+                {t("cancel")}
               </Button>
             </Group>
           </Stack>
@@ -100,6 +102,7 @@ function MoveDialogContent({
   onMove,
   formatErrorMessage,
 }: MoveDialogProps & { items: OrganizeNodeRef[] }) {
+  const { t } = useTranslation("common");
   const positionLabelId = useId();
   const [parent, setParent] = useState<string | null>(null);
   const [placement, setPlacement] = useState<OrganizePlacement>("last");
@@ -131,8 +134,8 @@ function MoveDialogContent({
     ...(anchor ? { anchorId: anchor } : {}),
   });
   const destinations = useMemo(
-    () => moveDestinationGroups(nodes, items, showArchived),
-    [nodes, items, showArchived],
+    () => moveDestinationGroups(nodes, items, showArchived, t),
+    [nodes, items, showArchived, t],
   );
   const anchors = nodes
     .filter(
@@ -152,43 +155,63 @@ function MoveDialogContent({
     })
     .map((node) => ({
       value: node.id,
-      label: `${node.name}${node.isActive === false ? " (Archived)" : ""}`,
+      label:
+        node.isActive === false
+          ? t("organize:archivedName", { name: node.name })
+          : node.name,
     }));
   const preview = useMemo(() => {
     try {
-      if (missing)
-        throw new Error(
-          "A selected item is no longer available. Close this dialog and select the updated items.",
-        );
+      if (missing) throw new Error(t("organize:missing"));
       const next = planOrganizeMove(nodes, {
         items,
         parentId: parent,
         placement,
         ...(anchorId ? { anchorId } : {}),
       });
-      return { effect: moveSummary(nodes, next), error: undefined };
+      return { effect: moveSummary(nodes, next, t), error: undefined };
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Choose a destination.";
+        error instanceof Error
+          ? error.message
+          : t("organize:chooseDestination");
       return {
         effect: "",
         error: formatErrorMessage?.(message) ?? message,
       };
     }
-  }, [nodes, items, parent, placement, anchorId, missing, formatErrorMessage]);
+  }, [
+    nodes,
+    items,
+    parent,
+    placement,
+    anchorId,
+    missing,
+    formatErrorMessage,
+    t,
+  ]);
   const submitMove = async () => {
     if (preview.error || blocked) return;
     if (await onMove(makeMove(parent))) onClose();
   };
+  const summary = {
+    selection: t("organize:selection", { count: roots.length }),
+    descendants: t("organize:descendants", {
+      count: included.size - roots.length,
+    }),
+  };
   return (
     <Stack>
       <Text>
-        {roots.length} selected {roots.length === 1 ? "item" : "items"};{" "}
-        {included.size - roots.length} included descendants
-        {archivedDescendants ? ` (${archivedDescendants} archived)` : ""}.
+        {archivedDescendants
+          ? t("organize:summaryArchived", {
+              ...summary,
+              archived: archivedDescendants,
+            })
+          : t("organize:summary", summary)}
       </Text>
       <GroupTreeSelect
-        label="Destination"
+        label={t("organize:destination")}
         searchable
         allowDeselect={false}
         groups={destinations}
@@ -200,17 +223,25 @@ function MoveDialogContent({
         }}
       />
       <Stack gap={4}>
-        <Input.Label id={positionLabelId}>Position</Input.Label>
+        <Input.Label id={positionLabelId}>{t("organize:position")}</Input.Label>
         <SegmentedControl<OrganizePlacement>
           aria-labelledby={positionLabelId}
           fullWidth
           value={placement}
           disabled={blocked}
           data={[
-            { value: "first", label: "First" },
-            { value: "last", label: "Last" },
-            { value: "before", label: "Before", disabled: !anchors.length },
-            { value: "after", label: "After", disabled: !anchors.length },
+            { value: "first", label: t("organize:first") },
+            { value: "last", label: t("organize:last") },
+            {
+              value: "before",
+              label: t("organize:before"),
+              disabled: !anchors.length,
+            },
+            {
+              value: "after",
+              label: t("organize:after"),
+              disabled: !anchors.length,
+            },
           ]}
           onChange={(value) => {
             setPlacement(value);
@@ -220,7 +251,7 @@ function MoveDialogContent({
       </Stack>
       {(placement === "before" || placement === "after") && (
         <Select
-          label="Sibling"
+          label={t("organize:sibling")}
           searchable
           data={anchors}
           value={anchorId}
@@ -243,14 +274,14 @@ function MoveDialogContent({
       )}
       <Group justify="flex-end">
         <Button variant="default" disabled={pending} onClick={onClose}>
-          Cancel
+          {t("cancel")}
         </Button>
         <Button
           disabled={!!preview.error || blocked}
           loading={pending}
           onClick={() => void submitMove()}
         >
-          Move
+          {t("organize:move")}
         </Button>
       </Group>
     </Stack>

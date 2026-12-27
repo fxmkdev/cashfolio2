@@ -1,8 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { EditAccountModal } from "@/components/account-editor/edit-account-modal";
 import { ConfirmArchiveModal } from "@/components/dialogs/confirm-archive-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
 import {
-  getAccountEntityLabel,
   getAccountManagementContext,
   getAccountConstraintMessage,
 } from "@/shared/accounts/account-presentation";
@@ -44,8 +44,10 @@ export function LedgerAccountDialogs({
   | "onCloseDeleteAccount"
   | "onConfirmDeleteAccount"
 >) {
-  const entityLabel = getAccountEntityLabel(account);
+  const { t } = useTranslation("common");
+
   const context = getAccountManagementContext(account);
+  const entity = context === "categories" ? t("category") : t("account");
   const formatErrorMessage = (message: string) =>
     getAccountConstraintMessage(message, context) ?? message;
   return (
@@ -70,7 +72,7 @@ export function LedgerAccountDialogs({
         onRefreshConstraints={onRefreshConstraints}
         opened={!!archivingAccount}
         onClose={onCloseArchiveAccount}
-        title={`Archive ${entityLabel}`}
+        title={t("archiveTitle", { entity })}
         name={archivingAccount?.name}
         onConfirm={onConfirmArchiveAccount}
       />
@@ -80,7 +82,7 @@ export function LedgerAccountDialogs({
         onRefreshConstraints={onRefreshConstraints}
         opened={!!deletingAccount}
         onClose={onCloseDeleteAccount}
-        title={`Delete ${entityLabel}`}
+        title={t("deleteTitle", { entity })}
         name={deletingAccount?.name}
         onConfirm={onConfirmDeleteAccount}
       />

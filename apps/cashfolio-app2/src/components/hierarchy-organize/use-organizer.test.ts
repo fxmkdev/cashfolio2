@@ -11,7 +11,6 @@ import {
   setupOrganizerTests,
 } from "./organizer-test-support";
 import { createOrganizerStoryApi, organizeStoryNodes } from "./story-fixtures";
-import { ACCOUNT_BOOK_BUSY_MESSAGE } from "@/shared/resources/mutation-errors";
 import { harness } from "./organizer-test-hook-harness";
 
 setupOrganizerTests();
@@ -125,9 +124,7 @@ describe("organizer controller", () => {
     expect(await organizer.saveMove(move)).toBe(false);
     const failed = render(api);
     expect(failed.snapshot).toEqual(before);
-    expect(failed.submitState.submissionError?.message).toBe(
-      ACCOUNT_BOOK_BUSY_MESSAGE,
-    );
+    expect(failed.submitState.submissionError?.isBusy).toBe(true);
     expect(failed.retryDisabled).toBe(false);
     failed.retry();
     for (let i = 0; i < 12; i++) await Promise.resolve();
