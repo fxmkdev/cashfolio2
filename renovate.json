@@ -1,0 +1,182 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": [
+    "npm",
+    "dockerfile",
+    "docker-compose",
+    "github-actions",
+    "custom.regex"
+  ],
+  "dependencyDashboard": { "enabled": true },
+  "semanticCommits": "enabled",
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 0,
+  "timezone": "Etc/UTC",
+  "schedule": ["* * * * 1"],
+  "minimumReleaseAge": "24 hours",
+  "minimumReleaseAgeBuffer": null,
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
+  "major": {
+    "dependencyDashboardApproval": true
+  },
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": "24 hours",
+    "dependencyDashboardApproval": false,
+    "schedule": [],
+    "groupName": null,
+    "prConcurrentLimit": 0,
+    "prCreation": "immediate"
+  },
+  "docker-compose": {
+    "managerFilePatterns": ["test.docker-compose.yml"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["apps/cashfolio-app2/Dockerfile"],
+      "matchStrings": ["ARG NODE_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "docker",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-slim$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["apps/cashfolio-app2/Dockerfile"],
+      "matchStrings": [
+        "ARG (?<tool>PRISMA|DOTENV|COREPACK)_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "{{lowercase tool}}",
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": [
+        "dependencies",
+        "devDependencies",
+        "devEngines.runtime"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "application dependencies"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "development dependencies"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchDatasources": ["github-tags"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchPackageNames": ["@mantine/**"],
+      "groupName": "Mantine",
+      "description": "Hold 9.7.2 until the original Other Allocation keyboard tests pass.",
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["@tanstack/**"],
+      "groupName": "TanStack"
+    },
+    {
+      "matchPackageNames": ["prisma", "@prisma/**"],
+      "groupName": "Prisma"
+    },
+    {
+      "matchPackageNames": [
+        "ag-grid-*",
+        "@ag-grid-community/**",
+        "ag-charts-*"
+      ],
+      "groupName": "AG Grid and Charts"
+    },
+    {
+      "matchPackageNames": ["storybook", "@storybook/**", "chromatic"],
+      "groupName": "Storybook"
+    },
+    {
+      "matchPackageNames": ["vitest", "@vitest/**"],
+      "groupName": "Vitest"
+    },
+    {
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "groupName": "React"
+    },
+    {
+      "matchPackageNames": [
+        "eslint",
+        "@eslint/**",
+        "typescript-eslint",
+        "@typescript-eslint/**",
+        "eslint-plugin-*"
+      ],
+      "groupName": "ESLint"
+    },
+    {
+      "matchPackageNames": ["i18next", "i18next-cli", "react-i18next"],
+      "groupName": "i18next"
+    },
+    {
+      "matchPackageNames": ["dotenv"],
+      "groupName": "dotenv"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "redis"],
+      "groupName": "{{{depName}}} images"
+    },
+    {
+      "matchPackageNames": ["node", "@types/node"],
+      "allowedVersions": "/^26\\./",
+      "groupName": "Node.js"
+    },
+    {
+      "description": "Update NODE_VERSION via the custom manager because the -slim suffix is outside the ARG.",
+      "matchManagers": ["dockerfile"],
+      "matchFileNames": ["apps/cashfolio-app2/Dockerfile"],
+      "matchPackageNames": ["node"],
+      "enabled": false
+    },
+    {
+      "description": "Keep workflow Node and flyctl inputs aligned with the shared environment variables.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "matchPackageNames": ["actions/node-versions", "superfly/flyctl"],
+      "enabled": false
+    },
+    {
+      "description": "Keep the Node engine range and reviewed workspace overrides intact.",
+      "matchDepTypes": ["engines", "pnpm-workspace.overrides"],
+      "enabled": false
+    },
+    {
+      "description": "Review coupled pins, compiler aliases and the local Redis build manually.",
+      "matchPackageNames": [
+        "@fxmk/releaser",
+        "nitro",
+        "vite",
+        "pnpm",
+        "typescript",
+        "@typescript/typescript6",
+        "cashfolio-redis"
+      ],
+      "enabled": false
+    }
+  ]
+}
