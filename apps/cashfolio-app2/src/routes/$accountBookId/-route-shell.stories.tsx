@@ -1,106 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Box, Text, Title } from "@mantine/core";
-import { Notifications } from "@mantine/notifications";
-import { useRouterState } from "@tanstack/react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { findVisibleMenuItem } from "@/storybook-test-utils";
-import { AccountBookShell } from "./-account-book-shell";
-import { DESKTOP_RAIL_COLLAPSED_STORAGE_KEY } from "./-route-helpers";
+import {
+  AccountBookShellSmokeHarness,
+  readDesktopRailPreference,
+  resetDesktopRailPreference,
+} from "./-route-shell.story-fixtures";
 
-const STORYBOOK_ACCOUNT_BOOK_ID = "storybook-book";
-
-function getHeadingLabel(pathname: string): string {
-  const segments = pathname.split("/").filter(Boolean);
-  const section = segments[1];
-
-  if (section === "transactions") return "Transactions";
-  if (section === "report") return "Report";
-  if (section === "history") return "History";
-  if (section === "securities") return "Security Search";
-  if (section === "settings") return "Settings";
-  if (section === "accounts") return "Accounts";
-
-  return "Accounts";
-}
-
-function AccountBookShellSmokeHarness({
-  neutralLedger = false,
-  canAccessAdmin = true,
-}: {
-  neutralLedger?: boolean;
-  canAccessAdmin?: boolean;
-}) {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  });
-  const href = useRouterState({
-    select: (state) => state.location.href,
-  });
-  const search = useRouterState({
-    select: (state) => state.location.search,
-  });
-  const accountBookId =
-    pathname.split("/").filter(Boolean)[0] ?? STORYBOOK_ACCOUNT_BOOK_ID;
-
-  return (
-    <>
-      <Notifications />
-      <AccountBookShell
-        userSecurityUrl="https://tenant.logto.app/account/security"
-        accountBookId={accountBookId}
-        canAccessAdmin={canAccessAdmin}
-        currentHref={href}
-        accountBooks={[
-          { id: "storybook-book", name: "Storybook Book" },
-          { id: "storybook-alt-book", name: "Storybook Alt Book" },
-        ]}
-        appVersion="storybook"
-        userProfile={{
-          displayName: "Storybook User",
-          avatarUrl: null,
-          initials: "SU",
-        }}
-        pathname={pathname}
-        activeSection={neutralLedger ? null : undefined}
-        accountsLinkSearch={{ tab: "BALANCE", mode: "active" }}
-        periodLinkSearch={{}}
-      >
-        <Box px="xl" py="xl">
-          <Title order={2}>
-            {neutralLedger ? "Category Activity" : getHeadingLabel(pathname)}
-          </Title>
-          <Text data-testid="router-path">{pathname}</Text>
-          <Text data-testid="router-search">{JSON.stringify(search)}</Text>
-        </Box>
-      </AccountBookShell>
-    </>
-  );
-}
-
-function resetDesktopRailPreference() {
-  if (typeof window === "undefined") {
-    return {};
-  }
-
-  try {
-    window.localStorage.removeItem(DESKTOP_RAIL_COLLAPSED_STORAGE_KEY);
-  } catch {
-    // Ignore blocked storage in Storybook sandboxes.
-  }
-
-  return {};
-}
-
-function readDesktopRailPreference() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    return window.localStorage.getItem(DESKTOP_RAIL_COLLAPSED_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+function getSecuritySearchLink(canvasElement: HTMLElement) {
+  const tools = within(canvasElement).getByRole("group", { name: "Tools" });
+  return within(tools).getByRole("link", { name: "Security Search" });
 }
 
 async function findUserMenuButton(canvasElement: HTMLElement) {
@@ -191,9 +100,14 @@ export const RouteSmoke: Story = {
     });
 
     await expect(canvas.getByText("Tools")).toBeVisible();
-    const securitySearch = canvas.getByRole("link", {
-      name: "Security Search",
-    });
+    const securitySearch = getSecuritySearchLink(canvasElement);
+    const tools = canvas.getByRole("group", { name: "Tools" });
+    await expect(tools).not.toContainElement(
+      canvas.getByRole("link", { name: "Settings" }),
+    );
+    await expect(tools).not.toContainElement(
+      canvas.getByRole("link", { name: "Admin" }),
+    );
     await userEvent.click(securitySearch);
     await expect(
       await canvas.findByRole("heading", { name: "Security Search" }),
@@ -324,9 +238,7 @@ export const DesktopRailSmoke: Story = {
     await expect(await body.findByRole("tooltip")).toHaveTextContent("Report");
     await userEvent.unhover(reportRailLink);
 
-    const searchRailLink = canvas.getByRole("link", {
-      name: "Security Search",
-    });
+    const searchRailLink = getSecuritySearchLink(canvasElement);
     await userEvent.hover(searchRailLink);
     await waitFor(() => {
       expect(
@@ -410,9 +322,7 @@ export const MobileFooterControlsSmoke: Story = {
       await canvas.findByRole("button", { name: "Storybook Book" }),
     ).toBeVisible();
     await expect(canvas.getByText("Tools")).toBeVisible();
-    await expect(
-      canvas.getByRole("link", { name: "Security Search" }),
-    ).toBeVisible();
+    await expect(getSecuritySearchLink(canvasElement)).toBeVisible();
     await expect(await findUserMenuButton(canvasElement)).toBeVisible();
     await userEvent.click(await findUserMenuButton(canvasElement));
     await expect(await findVisibleMenuItem(body, "Sign Out")).toBeVisible();
@@ -421,9 +331,8 @@ export const MobileFooterControlsSmoke: Story = {
   tags: ["regression", "!autodocs"],
 };
 
-export const ShortSidebarWithoutAdmin: Story = {
-  name: "Short Sidebar Without Admin Interaction Test",
-  tags: ["regression", "!autodocs"],
+export const ShortSidebarWithoutAdminView: Story = {
+  name: "Short Sidebar Without Admin",
   globals: { viewport: { value: "cashfolioShortDesktop", isRotated: false } },
   loaders: [resetDesktopRailPreference],
   parameters: {
@@ -438,6 +347,12 @@ export const ShortSidebarWithoutAdmin: Story = {
     },
   },
   render: () => <AccountBookShellSmokeHarness canAccessAdmin={false} />,
+};
+
+export const ShortSidebarWithoutAdmin: Story = {
+  ...ShortSidebarWithoutAdminView,
+  name: "Short Sidebar Without Admin Interaction Test",
+  tags: ["regression", "!autodocs"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const search = await canvas.findByRole("link", { name: "Security Search" });

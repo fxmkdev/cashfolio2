@@ -77,25 +77,10 @@ type AccountBookNavigationLinksProps = {
   };
 };
 
-export function AccountBookNavigationLinks({
-  accountBookId,
-  activeSection,
-  accountsLinkSearch,
-  collapsed,
-  onNavigate,
-  periodLinkSearch,
-}: AccountBookNavigationLinksProps) {
-  return (
-    <AccountBookNavigationLinkList
-      accountBookId={accountBookId}
-      activeSection={activeSection}
-      accountsLinkSearch={accountsLinkSearch}
-      collapsed={collapsed}
-      links={navigationLinks}
-      onNavigate={onNavigate}
-      periodLinkSearch={periodLinkSearch}
-    />
-  );
+export function AccountBookNavigationLinks(
+  props: AccountBookNavigationLinksProps,
+) {
+  return <AccountBookNavigationLinkList {...props} links={navigationLinks} />;
 }
 
 export function AccountBookFooterNavigationLinks({
@@ -104,11 +89,18 @@ export function AccountBookFooterNavigationLinks({
 }: AccountBookNavigationLinksProps & { canAccessAdmin: boolean }) {
   return (
     <>
-      <AccountBookNavigationLinkList
-        {...props}
-        links={toolNavigationLinks}
-        sectionLabel="Tools"
-      />
+      <Stack gap="xs" role="group" aria-label="Tools">
+        <Text
+          c="dimmed"
+          fw={600}
+          px="xs"
+          size="xs"
+          hiddenFrom={props.collapsed ? "sm" : undefined}
+        >
+          Tools
+        </Text>
+        <AccountBookNavigationLinkList {...props} links={toolNavigationLinks} />
+      </Stack>
       <Divider />
       {canAccessAdmin ? (
         <AccountBookNavigationLinkList
@@ -120,80 +112,32 @@ export function AccountBookFooterNavigationLinks({
   );
 }
 
-type AccountBookNavigationLinkListProps = AccountBookNavigationLinksProps & {
-  links: AccountBookNavigationLink[];
-  sectionLabel?: string;
-};
-
 function AccountBookNavigationLinkList({
-  accountBookId,
-  activeSection,
-  accountsLinkSearch,
   collapsed,
   links,
-  onNavigate,
-  periodLinkSearch,
-  sectionLabel,
-}: AccountBookNavigationLinkListProps) {
-  if (collapsed) {
-    return (
-      <>
-        <Stack gap="xs" hiddenFrom="sm">
-          {sectionLabel ? (
-            <Text c="dimmed" fw={600} px="xs" size="xs">
-              {sectionLabel}
-            </Text>
-          ) : null}
-          {links.map((link) => (
-            <AccountBookNavigationLinkItem
-              key={link.section}
-              accountBookId={accountBookId}
-              activeSection={activeSection}
-              accountsLinkSearch={accountsLinkSearch}
-              link={link}
-              onNavigate={onNavigate}
-              periodLinkSearch={periodLinkSearch}
-            />
-          ))}
-        </Stack>
+  ...props
+}: AccountBookNavigationLinksProps & { links: AccountBookNavigationLink[] }) {
+  return (
+    <>
+      <Stack gap="xs" hiddenFrom={collapsed ? "sm" : undefined}>
+        {links.map((link) => (
+          <AccountBookNavigationLinkItem
+            key={link.section}
+            {...props}
+            link={link}
+          />
+        ))}
+      </Stack>
+      {collapsed ? (
         <Stack align="center" gap="xs" visibleFrom="sm">
           {links.map((link) => (
             <Tooltip key={link.section} label={link.label} position="right">
-              <AccountBookNavigationLinkItem
-                accountBookId={accountBookId}
-                activeSection={activeSection}
-                accountsLinkSearch={accountsLinkSearch}
-                collapsed
-                link={link}
-                onNavigate={onNavigate}
-                periodLinkSearch={periodLinkSearch}
-              />
+              <AccountBookNavigationLinkItem {...props} collapsed link={link} />
             </Tooltip>
           ))}
         </Stack>
-      </>
-    );
-  }
-
-  return (
-    <Stack gap="xs">
-      {sectionLabel ? (
-        <Text c="dimmed" fw={600} px="xs" size="xs">
-          {sectionLabel}
-        </Text>
       ) : null}
-      {links.map((link) => (
-        <AccountBookNavigationLinkItem
-          key={link.section}
-          accountBookId={accountBookId}
-          activeSection={activeSection}
-          accountsLinkSearch={accountsLinkSearch}
-          link={link}
-          onNavigate={onNavigate}
-          periodLinkSearch={periodLinkSearch}
-        />
-      ))}
-    </Stack>
+    </>
   );
 }
 
