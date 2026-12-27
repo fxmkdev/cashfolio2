@@ -224,12 +224,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   reports.
 - `$accountBookId/report/route.tsx` - period layout route with shared period
   search validation and loader data used by nested report pages
-- `$accountBookId/report/index.tsx` - report overview page with contribution,
-  allocation, and gains/losses breakdown cards. Group Accounts By sits beside
-  the period control and switches Assets, Liabilities, and Gain/Loss together
-  between Account Structure (default) and Asset Class. Grouping and independent
-  drill paths are stored per book in session storage; category/cash-flow
-  breakdowns retain their existing structure.
+- `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
+  contribution, allocation, and gains/losses breakdown cards. Group Accounts By
+  sits beside the period control and switches Assets, Liabilities, Gain/Loss and
+  Flow of Funds Allocation together between Account Structure (default) and
+  Asset Class. Grouping and independent drill paths are stored per book in
+  session storage; category/cash-flow breakdowns retain their existing
+  structure.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -341,6 +342,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - The account route directory keeps only `route.tsx`, `index.tsx`, and
       `import-statement.tsx` as route entry files alongside these private
       folders.
+  - Report overview modules
+    - `$accountBookId/report/-page-view.tsx` composes the header, summary,
+      analysis and Flow of Funds card.
+    - `$accountBookId/report/-analysis-section.tsx` owns the analysis cards and
+      synchronizes their drill paths with the active hierarchies.
+    - `$accountBookId/report/-flow-of-funds/` owns the reconciliation, chart
+      navigation, allocation, tables and transaction details.
   - period gain/loss reconciliation modules:
     - `$accountBookId/report/gains-losses/$accountId/-page-view.tsx`
     - `$accountBookId/report/gains-losses/$accountId/-page-view-types.ts`

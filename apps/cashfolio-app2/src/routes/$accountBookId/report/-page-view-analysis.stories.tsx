@@ -74,7 +74,9 @@ export const GainsLossesDrillSmoke: Story = {
         canvas.getByText(/Drilled gains\/losses in the selected period/),
       ).toBeInTheDocument();
     });
-    await expect(canvas.getByText("Cash")).toBeInTheDocument();
+    await expect(
+      within(canvas.getByTestId("period-analysis-section")).getByText("Cash"),
+    ).toBeInTheDocument();
   },
   name: "Gains Losses Drill Smoke Interaction Test",
   tags: ["regression", "!autodocs"],

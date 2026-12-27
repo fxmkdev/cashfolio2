@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import type {
   GainLossReconciliationDetails,
   GainLossReconciliationDiagnostic,
@@ -161,7 +162,7 @@ async function calculateTransferClearingReconciliation(
     args.exchangeRateByKey ?? new Map<string, Promise<Money | null>>();
   const split = await computeTransferClearingGainLossSplit({
     unitBuckets: [targetBucket],
-    periodStart: selection.from,
+    periodStart: getEffectivePeriodStart(selection),
     periodEndExclusive: selection.queryEndExclusive,
     initialRateDate: selection.initialHoldingDate,
     periodEnd: selection.to,

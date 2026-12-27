@@ -49,7 +49,7 @@ type PeriodOverviewEndOfPeriodStats = {
   convertedBalanceByAccountId: Map<string, Money | null>;
 };
 
-export function buildPeriodOverviewResponse(args: {
+export function buildDecimalPeriodOverview(args: {
   assetClasses?: readonly ClassificationNode[];
   selection: NormalizedPeriodSelection;
   minPeriodDate: Date;
@@ -232,7 +232,7 @@ export function buildPeriodOverviewResponse(args: {
     }),
   });
 
-  return toNumericMoney({
+  return {
     selectedPeriodValue: args.selection.periodValue,
     selectedPeriodSpecifier: args.selection.periodSpecifier,
     selectedPeriodLabel:
@@ -302,5 +302,10 @@ export function buildPeriodOverviewResponse(args: {
       accountStructure: buildAccountBreakdowns("accountStructure"),
       assetClass: buildAccountBreakdowns("assetClass"),
     },
-  });
+  };
+}
+export function buildPeriodOverviewResponse(
+  args: Parameters<typeof buildDecimalPeriodOverview>[0],
+) {
+  return toNumericMoney(buildDecimalPeriodOverview(args));
 }

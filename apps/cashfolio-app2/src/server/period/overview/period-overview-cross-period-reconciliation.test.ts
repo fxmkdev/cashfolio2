@@ -179,6 +179,14 @@ describe("getPeriodOverview", () => {
     expect(january.stats.totalReturn).toBe(-80);
     expect(january.stats.endOfPeriodNetWorth).toBe(-80);
     expect(february.stats.totalReturn).toBe(-10);
+    expect(february.flowOfFunds.all).toMatchObject({
+      opening: january.stats.endOfPeriodNetWorth,
+      closing: february.stats.endOfPeriodNetWorth,
+      movement: february.stats.savings,
+      change: february.stats.totalReturn,
+      difference: 0,
+      allocationDifference: 0,
+    });
     expect(february.stats.totalReturn).toBe(
       february.stats.endOfPeriodNetWorth - january.stats.endOfPeriodNetWorth,
     );
@@ -344,6 +352,14 @@ describe("getPeriodOverview", () => {
     expect(january.stats.totalReturn).toBe(0);
     expect(january.stats.endOfPeriodNetWorth).toBe(0);
     expect(february.stats.totalReturn).toBe(-90);
+    expect(february.flowOfFunds.all).toMatchObject({
+      opening: january.stats.endOfPeriodNetWorth,
+      closing: february.stats.endOfPeriodNetWorth,
+      movement: february.stats.savings,
+      change: february.stats.totalReturn,
+      difference: 0,
+      allocationDifference: 0,
+    });
     expect(february.stats.totalReturn).toBe(
       february.stats.endOfPeriodNetWorth - january.stats.endOfPeriodNetWorth,
     );

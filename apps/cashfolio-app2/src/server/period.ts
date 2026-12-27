@@ -1,3 +1,4 @@
+import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import { startReadBudget } from "./resource-context.server";
 import { toNumericMoney } from "./money-boundary";
 import { createServerFn } from "@tanstack/react-start";
@@ -92,3 +93,51 @@ export function computeHoldingGainLossForEventSeries(
 ) {
   return toNumericMoney(computeHoldingGainLossForEventSeriesDecimal(args));
 }
+
+export const getFundTransactions = createServerFn({ method: "GET" })
+  .validator((data: FundDetailQuery) => {
+    if (
+      typeof data.accountBookId !== "string" ||
+      typeof data.accountId !== "string" ||
+      typeof data.revision !== "string" ||
+      !isSupportedPeriodValue(data.period) ||
+      !["all", "cash"].includes(data.scope) ||
+      !["source", "valuation", "clearing"].includes(data.kind) ||
+      (data.direction !== undefined &&
+        (data.kind !== "source" ||
+          !["inflows", "outflows"].includes(data.direction))) ||
+      !Number.isSafeInteger(data.page) ||
+      data.page < 0
+    )
+      throw new Error("Invalid flow detail request.");
+    return data;
+  })
+  .handler(async ({ data }) => {
+    const { ensureAuthorizedForAccountBookId } =
+      await import("../account-books/functions.server");
+    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    startReadBudget();
+    const { loadPeriodOverview } =
+      await import("./period/overview/period-overview.server");
+    const { detailCollector, fundRevision } =
+      await import("./period/flow-of-funds/contributions");
+    const { getPeriodCacheGeneration } =
+      await import("./period/cache/period-cache.server");
+    const details = detailCollector(data);
+    const report = await loadPeriodOverview({
+      accountBookId: data.accountBookId,
+      period: data.period,
+      collect: details.collect,
+    });
+    const generation = await getPeriodCacheGeneration(data);
+    if (
+      report.flowOfFunds.revision !== data.revision ||
+      generation === null ||
+      fundRevision(generation, report.periodDateRange) !== data.revision
+    ) {
+      throw new Error(
+        "The report has changed. Refresh it to view transactions.",
+      );
+    }
+    return details.page();
+  });

@@ -29,6 +29,7 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
     date: Date;
   }) => Promise<Money | null>;
   conversionBatchSize?: number;
+  onFlow?: (booking: PeriodBaseEquityBooking, amount: Money) => void;
   onRecordedAdjustment?: (
     booking: PeriodBaseEquityBooking,
     amount: Money,
@@ -97,6 +98,12 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
       }
 
       convertedCount += 1;
+      if (
+        booking.equityAccountSubtype === EquityAccountSubtype.INCOME ||
+        booking.equityAccountSubtype === EquityAccountSubtype.EXPENSE
+      ) {
+        args.onFlow?.(booking, toMoney(convertedValue).neg());
+      }
 
       if (
         booking.equityAccountSubtype === EquityAccountSubtype.INCOME ||

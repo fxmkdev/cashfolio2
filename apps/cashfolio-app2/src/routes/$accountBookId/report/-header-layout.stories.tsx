@@ -113,6 +113,17 @@ const checkLayout: NonNullable<Story["play"]> = async ({
       expect(
         warning.getBoundingClientRect().top - headerRect.bottom,
       ).toBeGreaterThanOrEqual(16);
+      const analysis = canvas.getByTestId("period-analysis-section");
+      const flow = canvas.getByTestId("flow-of-funds");
+      const flowRect = flow.getBoundingClientRect();
+      expect(analysis.parentElement?.lastElementChild).toBe(flow);
+      expect(flowRect.top).toBeGreaterThanOrEqual(
+        analysis.getBoundingClientRect().bottom,
+      );
+      expect(flowRect.width).toBeCloseTo(
+        shell.getBoundingClientRect().width,
+        0,
+      );
       expect(shell.scrollHeight).toBeGreaterThan(main.clientHeight);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
         window.innerWidth,

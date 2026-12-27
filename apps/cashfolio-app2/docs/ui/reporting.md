@@ -5,6 +5,66 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Flow of Funds
+
+Flow of Funds is the last card on the Report page. It spans the full width below
+the analysis cards on desktop and mobile. All Funds is the default. Cash uses
+accounts marked Include in Cash Flow, including their internal transfers in
+transit. Net Flow and Total Change sit above the full balance reconciliation in
+every chart and table view. The amounts stack on narrow screens, leaving the
+full width of the card for the selected breakdown.
+
+- Sources & Uses shows a Sankey with sources on the left and uses on the right.
+  Select a group once to add a column of children. Its original amount and
+  siblings stay visible. Triangles identify drill-downs. Select the group again
+  to collapse it, or select a different group on that side. The two sides expand
+  independently. The active branches stay highlighted.
+- The Gains/Losses control applies to the Sources & Uses chart.
+  - **Net** (default) shows one violet Net Gain on the left or Net Loss on the
+    right. Select it to see which accounts gained or lost value. When gains and
+    losses cancel exactly, use **View Gains/Losses** even if there are no
+    transactions. The action is hidden when there are no valuation
+    contributions.
+  - **Gross** shows separate violet Gains and Losses branches in the overview.
+    Both Net and Gross include valuation in the Increase or Decrease and compare
+    the result with Total Change.
+  - **Exclude** shows transaction flows only and compares the result with Net
+    Flow.
+- In the focused Gains/Losses chart, gains enter from the left and losses leave
+  on the right. Gross gains, gross losses and the net amount appear above the
+  chart. The violet remainder shows how the net amount reaches the overview. It
+  has no further drill action. Explore either side by account, then use Up or
+  the scope breadcrumb to return to the previous overview.
+- Explore Flows provides keyboard and touch access to the same groups and
+  details, including small flows and labels that do not fit. The scope and the
+  balancing Increase or Decrease have no drill action.
+- The overview can show up to five columns. Deeper paths or limited space
+  trigger a focused view. It includes the immediate parent and siblings when
+  three columns fit. Up returns to the parent in the overview if its children
+  fit there, or in focus if space is limited. The scope breadcrumb restores the
+  overview with its prior expansions. Collapse All clears both branches and
+  focus within the current diagram.
+- AG Charts uses center alignment and data order. The chart keeps original links
+  first, then adds the outer columns. Native layout can move nodes as space
+  changes. Height depends on the busiest column.
+- Select a transaction leaf to open the payments or receipts behind that side of
+  the chart. The Sources & Uses table keeps both directions together.
+- Allocation uses signed horizontal bars for movements and valuations. Group
+  Accounts By switches its hierarchy. Positive movement on a negative balance
+  can reflect debt reduction. Offsetting groups with no visible bar have a
+  separate drill action. The table includes opening and closing values.
+- Allocation has its own Include Gains/Losses switch for the violet series. Both
+  tables and the numerical reconciliation always include valuation effects.
+- Open a source or use to see attributed transactions, then open an individual
+  transaction in Transactions. Real account movements open the ledger. All Funds
+  valuation rows open the existing gain/loss explanation. Cash valuation details
+  show recorded adjustments and link to the account explanation. Clearing opens
+  its contributing transfers.
+- Scope, view, display mode, valuation visibility, drill paths, focus and table
+  expansion use per-book session storage. A previously disabled Include
+  Gains/Losses switch initializes Sources & Uses to Exclude. Subsequent changes
+  are independent. Only the period is in the URL.
+
 ## Period Breakdown Drill-Down Pattern
 
 - Income and expense bars and allocation donut sectors use the automatic

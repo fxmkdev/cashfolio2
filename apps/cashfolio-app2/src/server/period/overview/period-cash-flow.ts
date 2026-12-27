@@ -1,131 +1,67 @@
-import { toMoney, type Money, moneyAdd } from "../../../shared/money";
-import { AccountType, Unit } from "../../../.prisma-client/enums";
-
+import { toMoney, type Money } from "../../../shared/money";
 import type { BreakdownHierarchyAccumulatorItem } from "../period-helpers";
+import {
+  isCash,
+  splitCash,
+  type CashTransaction,
+  type CashBooking,
+  type CashParts,
+} from "../flow-of-funds/cash-transfers";
 
-export type PeriodCashFlowBooking = {
-  value: Money;
-  unit: Unit;
-  currency: string | null;
-  cryptocurrency: string | null;
-  symbol: string | null;
-  tradeCurrency: string | null;
-  date: Date;
-  account: {
-    id: string;
-    name: string;
-    groupId: string | null;
-    type: AccountType;
-    isCashAccount: boolean;
-  };
+export type PeriodCashFlowTransaction = CashTransaction;
+export type CashActivity = CashParts & {
+  transaction: CashTransaction;
+  settlements: { leg: CashBooking; amount: Money; counterpart?: CashBooking }[];
 };
-
-export type PeriodCashFlowTransaction = {
-  id: string;
-  bookings: PeriodCashFlowBooking[];
-};
-
-type ConvertBookingToReference = (booking: {
-  value: Money;
-  unit: Unit;
-  currency: string | null;
-  cryptocurrency: string | null;
-  symbol: string | null;
-  tradeCurrency: string | null;
-  date: Date;
-}) => Promise<Money | null>;
-
-function isPureCashTransfer(transaction: PeriodCashFlowTransaction): boolean {
-  return (
-    transaction.bookings.length > 1 &&
-    transaction.bookings.every(
-      (booking) =>
-        booking.account.type !== AccountType.EQUITY &&
-        booking.account.isCashAccount,
-    )
-  );
-}
-
-function isWithinPeriod(args: {
-  date: Date;
-  periodStart?: Date;
-  periodEndExclusive?: Date;
-}): boolean {
-  if (args.periodStart && args.date < args.periodStart) {
-    return false;
-  }
-  if (args.periodEndExclusive && args.date >= args.periodEndExclusive) {
-    return false;
-  }
-  return true;
-}
 
 export async function computePeriodCashFlow(args: {
   transactions: PeriodCashFlowTransaction[];
-  convertBookingToReference: ConvertBookingToReference;
+  convertBookingToReference: (
+    booking: Omit<CashBooking, "account" | "id">,
+  ) => Promise<Money | null>;
   periodStart?: Date;
   periodEndExclusive?: Date;
-}): Promise<{
-  cashFlow: Money;
-  skippedCount: number;
-  cashFlowAmountByAccountId: Map<string, BreakdownHierarchyAccumulatorItem>;
-}> {
-  let cashFlow: Money = toMoney(0);
+  onActivity?: (activity: CashActivity) => void;
+}) {
+  const convert = ({ id: _id, account: _account, ...input }: CashBooking) =>
+    args.convertBookingToReference(input);
+  let cashFlow = toMoney(0);
   let skippedCount = 0;
   const cashFlowAmountByAccountId = new Map<
     string,
     BreakdownHierarchyAccumulatorItem
   >();
-
   for (const transaction of args.transactions) {
-    if (isPureCashTransfer(transaction)) {
-      continue;
-    }
-
-    const cashBookings = transaction.bookings.filter(
-      (booking) =>
-        booking.account.type === AccountType.BALANCE &&
-        booking.account.isCashAccount &&
-        isWithinPeriod({
-          date: booking.date,
-          periodStart: args.periodStart,
-          periodEndExclusive: args.periodEndExclusive,
-        }),
-    );
-    const convertedValues = await Promise.all(
-      cashBookings.map((booking) =>
-        args.convertBookingToReference({
-          value: booking.value,
-          unit: booking.unit,
-          currency: booking.currency,
-          cryptocurrency: booking.cryptocurrency,
-          symbol: booking.symbol,
-          tradeCurrency: booking.tradeCurrency,
-          date: booking.date,
-        }),
-      ),
-    );
-
-    for (const [index, convertedValue] of convertedValues.entries()) {
-      if (convertedValue == null) {
-        skippedCount += 1;
+    const internal =
+      transaction.bookings.length > 1 && transaction.bookings.every(isCash);
+    if (internal && !args.onActivity) continue;
+    const parts = await splitCash(transaction, convert);
+    if (parts.unpriced.length) skippedCount++;
+    const settlements: CashActivity["settlements"] = [];
+    for (const { counterpart, ...leg } of internal ? [] : parts.external) {
+      if (
+        (args.periodStart && leg.date < args.periodStart) ||
+        (args.periodEndExclusive && leg.date >= args.periodEndExclusive)
+      )
+        continue;
+      const amount = await convert(leg);
+      if (amount == null) {
+        // Allocation still needs the native quantity for an incomplete position.
+        parts.unpriced.push(leg);
+        skippedCount++;
         continue;
       }
-      cashFlow = moneyAdd(cashFlow, convertedValue);
-      const booking = cashBookings[index];
-      if (!booking) {
-        continue;
-      }
-
-      const existing = cashFlowAmountByAccountId.get(booking.account.id);
-      cashFlowAmountByAccountId.set(booking.account.id, {
-        accountId: booking.account.id,
-        accountName: booking.account.name,
-        groupId: booking.account.groupId,
-        amount: moneyAdd(existing?.amount ?? toMoney(0), convertedValue),
+      settlements.push({ leg, amount, counterpart });
+      cashFlow = cashFlow.plus(amount);
+      const { id, name, groupId } = leg.account;
+      cashFlowAmountByAccountId.set(id, {
+        accountId: id,
+        accountName: name,
+        groupId,
+        amount: amount.plus(cashFlowAmountByAccountId.get(id)?.amount ?? 0),
       });
     }
+    args.onActivity?.({ ...parts, transaction, settlements });
   }
-
   return { cashFlow, skippedCount, cashFlowAmountByAccountId };
 }

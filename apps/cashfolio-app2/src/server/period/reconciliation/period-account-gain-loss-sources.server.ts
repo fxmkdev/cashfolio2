@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import type { AccountGainLossSourceRow } from "../../../shared/reporting/gain-loss-reconciliation";
 export type { AccountGainLossSourceRow } from "../../../shared/reporting/gain-loss-reconciliation";
 import type { PeriodBaseData } from "../base-data/period-base-data-types";
@@ -60,7 +61,7 @@ export async function loadAccountGainLossSources(
       },
     });
     await computePeriodHoldingGainLoss({
-      periodStart: baseData.selection.from,
+      periodStart: getEffectivePeriodStart(baseData.selection),
       periodEndExclusive: baseData.selection.queryEndExclusive,
       periodEnd: baseData.selection.to,
       initialHoldingDate: baseData.selection.initialHoldingDate,
