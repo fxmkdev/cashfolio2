@@ -13,6 +13,12 @@ function isDocumentation(path: string) {
 }
 
 export function isDocsOnly(base: string, head: string) {
+  // Actions checks out the PR merge commit. A rename on the base branch
+  // can carry a Markdown edit into a different file in that checkout.
+  return onlyDocsChanged(base, head) && onlyDocsChanged(base, "HEAD");
+}
+
+function onlyDocsChanged(base: string, head: string) {
   // Without rename detection, both the deleted and added paths must qualify.
   const diff = execFileSync("git", [
     "diff",

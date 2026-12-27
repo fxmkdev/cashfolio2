@@ -52,7 +52,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/docs-only.mts
+        # Changes to the detector itself must always take the full path.
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- scripts/docs-only.mts; then
+            node scripts/docs-only.mts
+          fi
 
   version:
     name: "Generate version"
@@ -328,7 +332,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          fetch-depth: ${{ needs.changes.outputs.docs_only == 'true' && '0' || '1' }}
+          fetch-depth: 2
       - name: Setup
         uses: ./.github/actions/setup
       - name: Check changed Markdown
@@ -336,10 +340,9 @@ jobs:
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           pnpm --workspace-root install --frozen-lockfile
-          git diff --no-renames --name-only -z --diff-filter=AM --merge-base "$BASE_SHA" "$HEAD_SHA" -- |
+          git diff --no-renames --name-only -z --diff-filter=AM "$BASE_SHA" HEAD -- |
             xargs -0 -r pnpm exec prettier --check --
       - name: Run format check
         if: needs.changes.outputs.docs_only != 'true'

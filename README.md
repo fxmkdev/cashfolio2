@@ -30,7 +30,10 @@ non-executable Markdown file in this list:
 - `AGENTS.md`, `CONTRIBUTING.md`, or `README.md` at the repository root
 - `*.md` anywhere under `docs/` or `apps/cashfolio-app2/docs/`
 
-CI checks the whole PR from its merge base, including both paths of a rename.
+CI checks the whole PR from its merge base and the resulting merge against the
+base branch. Both paths of a rename must qualify, even if the base branch moved
+a file while the PR was open.
+
 Images, Storybook `.mdx` files, symlinks, other paths, and mixed changes run
 full CI. An empty diff or a detection error also runs full CI.
 

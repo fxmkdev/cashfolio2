@@ -547,10 +547,12 @@ After installing Playwright Chromium, run only these projects with:
 pnpm --filter cashfolio-app2 exec vitest run --project 'temporal-*'
 ```
 
-The Storybook Tests job builds static Storybook on every PR, including forks
-where Chromatic publishing is skipped. This step also compiles the book cache
-contracts. Vitest then runs Storybook and all six Temporal projects together
-with a shared Chromium installation and failure artifacts:
+The Storybook Tests job builds static Storybook on PRs that run full CI,
+including forks where Chromatic publishing is skipped.
+[Documentation-only PRs](../../../README.md#documentation-only-pull-requests)
+skip this job. The build also compiles the book cache contracts. Vitest then
+runs Storybook and all six Temporal projects together with a shared Chromium
+installation and failure artifacts:
 
 ```bash
 pnpm --filter cashfolio-app2 exec vitest run --project storybook --project 'temporal-*' --maxWorkers=2
