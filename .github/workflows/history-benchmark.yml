@@ -55,7 +55,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/history_e2e?schema=public
       REDIS_URL: redis://127.0.0.1:6379
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Install dependencies
         run: pnpm --filter cashfolio-app2 install --frozen-lockfile

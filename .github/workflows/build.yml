@@ -32,7 +32,7 @@ jobs:
       docs_only: ${{ steps.classify.outcome == 'success' && steps.classify.outputs.docs_only == 'true' }}
     steps:
       # A missing result, including checkout or setup failure, means full CI.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         id: checkout
         if: github.event_name == 'pull_request'
         continue-on-error: true
@@ -73,7 +73,7 @@ jobs:
       image: ${{ steps.image-name.outputs.image }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:
@@ -124,7 +124,7 @@ jobs:
       ARTIFACT_AUTH_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/artifact_auth
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -171,7 +171,7 @@ jobs:
       E2E_SHARD: ${{ matrix.shard_index }}/${{ matrix.shard_total }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -234,7 +234,7 @@ jobs:
       STAGING_SEED_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -273,7 +273,7 @@ jobs:
       PROVIDER_USAGE_CLEANUP_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -290,7 +290,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -314,7 +314,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -330,7 +330,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - name: Setup
@@ -358,7 +358,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -375,7 +375,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -407,7 +407,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -426,7 +426,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -447,7 +447,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -462,7 +462,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -494,7 +494,7 @@ jobs:
       cancel-in-progress: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Setup
@@ -530,7 +530,7 @@ jobs:
       neon_branch_name: ${{ steps.names.outputs.neon_branch_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Resolve preview resource names
         id: names
         uses: ./.github/actions/resolve-preview-names
@@ -685,7 +685,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout with full history
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Setup

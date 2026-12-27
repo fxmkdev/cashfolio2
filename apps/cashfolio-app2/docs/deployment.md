@@ -164,27 +164,19 @@ shared contract boundary and local checks.
 
 ## Nitro version pin
 
-The app pins `nitro` exactly to `3.0.261103-rc`, the current Vite 8-compatible
-release candidate checked on 2026-11-22. This replaces `3.0.260429-beta`. The RC
-has no Vite peer dependency: it resolves the project's installed builder, and
-the existing `nitro/vite` plugin uses Vite 8.3.8. Node 26 satisfies its minimum
-Node.js 22.22 requirement. See the
-[RC announcement](https://nitro.build/blog/v3-rc),
-[release notes](https://github.com/nitrojs/nitro/releases/tag/v3.0.261103-rc),
-and [migration guide](https://nitro.build/docs/migration).
+The app pins stable
+[Nitro 3.0.26122300](https://github.com/nitrojs/nitro/releases/tag/v3.0.26122300)
+with [Vite 8.4.6](https://github.com/vitejs/vite/releases/tag/v8.4.6). The
+`nitro/vite` plugin resolves the installed builder. Node 26 meets Nitro's
+minimum of 22.22.0. Nitro resolves H3 2.1.2 and ocache 0.3.3 without an
+override. The current TanStack Start graph no longer includes `h3-v2`.
 
-Nitro now resolves stable H3 2.0.8 and ocache 0.3.2 together. The old `nitro>h3`
-override to `2.0.1-rc.20` is removed: it existed because the beta's ocache 0.1
-dependency could not satisfy newer H3. TanStack Start's separate `h3-v2` alias
-remains on its upstream-declared release; do not unify these independent
-dependency paths with a global override.
-
-The upgrade retains the default Node FastResponse implementation, explicit
-runtime plugins, normal and E2E output directories, and standalone Node command.
-No server-directory scanning, Nitro cache storage, or removed experimental Vite
-options are used. Keep the exact RC pin until a later release passes the same
-standalone, authentication, E2E, Docker, and preview checks. Recheck published
-metadata when updating rather than treating missing peers as incompatibility:
+This release changes the static asset manifest and Vite WASM handling. Keep the
+default Node FastResponse, explicit runtime plugins, separate normal and E2E
+outputs and standalone Node command. Verify public assets and
+[MSW runtime assets](#msw-runtime-assets) in the isolated outputs, plus
+authentication, Docker and preview checks on the final revision. Check published
+requirements when changing the pin.
 
 ```bash
 pnpm view nitro version dist-tags engines dependencies peerDependencies --json
