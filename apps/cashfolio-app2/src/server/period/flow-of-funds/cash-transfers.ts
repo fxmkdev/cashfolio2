@@ -85,7 +85,8 @@ export async function splitCash(
   return (
     (await matchExchange(residual, parts, convert)) ?? {
       ...parts,
-      unpriced: residual,
+      // A fully settled fee has no exchange quantity left to price.
+      unpriced: residual.filter((leg) => !leg.value.isZero()),
     }
   );
 }

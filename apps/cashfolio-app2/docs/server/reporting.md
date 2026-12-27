@@ -308,7 +308,10 @@ computations use Decimal and the existing request-local exchange-rate map.
   quantities to clearing. Recorded adjustments follow the cash posting date. A
   missing posting rate leaves the native quantity change intact but makes the
   position's cost basis incomplete. Skip revaluation for that position and flag
-  partial data. Closing balances are read independently for reconciliation.
+  partial data. A separate posting used entirely to pay a priced fee has no
+  remaining exchange quantity. Its account still revalues when a quote for
+  another exchange leg is missing. Closing balances are read independently for
+  reconciliation.
 - The card flags partial data, cent-level differences between gross flows and
   Net Flow, differences between account movements and Net Flow, and differences
   between the reported closing balance and opening balance plus Total Change. No

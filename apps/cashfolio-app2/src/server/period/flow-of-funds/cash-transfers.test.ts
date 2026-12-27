@@ -56,6 +56,69 @@ describe("Cash exchanges with incomplete market data", () => {
     },
   );
 
+  it.each([true, false])(
+    "preserves the separately paid USD fee account's gain (exchange-day EUR quote available: %s)",
+    async (quoted) => {
+      const rates = await import("../../valuation.server");
+      const lookup = vi
+        .spyOn(rates, "getCurrencyExchangeRate")
+        .mockImplementation(async ({ sourceCurrency, date: day }) => {
+          if (
+            !quoted &&
+            sourceCurrency === "EUR" &&
+            day.getTime() === date.getTime()
+          )
+            return null;
+          if (sourceCurrency === "USD")
+            return toMoney(day.getUTCMonth() === 0 ? "0.8" : "0.9");
+          return toMoney(1);
+        });
+      try {
+        const {
+          flowOfFunds: { cash },
+        } = await load(
+          book(
+            [
+              {
+                id: "separate-fee",
+                bookings: [
+                  leg("CHF", -60),
+                  leg("EUR", -40, date, null, "EUR"),
+                  leg("GBP", 100, date, null, "GBP"),
+                  leg("USD", -2, date, null, "USD"),
+                  leg("Fee", 2, date, expense, "USD"),
+                ],
+              },
+            ],
+            {
+              CHF: [60, 0],
+              EUR: [40, 0, "EUR"],
+              GBP: [0, 100, "GBP"],
+              USD: [100, 98, "USD"],
+            },
+          ),
+        );
+        expect(cash.partial).toBe(!quoted);
+        const accounts = cash.allocation.accountStructure[0]!.children;
+        expect(accounts.find((n) => n.label === "USD")).toMatchObject({
+          opening: 80,
+          movement: -1.8,
+          valuation: 10,
+          change: 8.2,
+          closing: 88.2,
+        });
+        expect(cash).toMatchObject({
+          movement: -1.8,
+          valuation: 10,
+          change: 8.2,
+          difference: 0,
+        });
+      } finally {
+        lookup.mockRestore();
+      }
+    },
+  );
+
   it("charges a withheld fee on receipt even without an earlier destination quote", async () => {
     const transactions = [
       {
