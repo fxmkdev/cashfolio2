@@ -444,9 +444,9 @@ The root workflow scripts, app, CLI and book-cache contracts use native `tsc`
 through `@typescript/native`, an alias of `typescript@^7.1.2`. The app and CLI
 also install `typescript` as an alias of `@typescript/typescript6@^6.0.2`. This
 wrapper resolves TypeScript 6.0.3 in the lockfile. It exposes `tsc6` and the
-TypeScript 6 compiler API for ESLint, Storybook react-docgen-typescript, and
-other tooling that imports `typescript`. Do not replace that API alias with the
-native compiler package until those consumers support its API.
+TypeScript 6 compiler API for ESLint and other tooling that imports
+`typescript`. Storybook 11 uses the same alias for server-side prop extraction.
+Keep the alias until all consumers support the native compiler API.
 
 Verify `pnpm --filter cashfolio-app2 exec tsc --version` and
 `pnpm --filter cli exec tsc --version` report 7.x, while importing `typescript`
