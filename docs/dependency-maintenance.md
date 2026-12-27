@@ -134,7 +134,7 @@ cutoff. Build and agent-skill approvals are unchanged.
 | Day.js / temporal-polyfill / Papa Parse / its types | 1.11.23 / 1.0.9 / 5.7.2 / 5.5.3 |
 | Mantine                                             | 9.7.2                           |
 | Prisma CLI / client / PostgreSQL adapter            | 7.10.1                          |
-| AG Grid / AG Charts                                 | 36.3.0 / 15.0.0                 |
+| AG Grid / AG Charts                                 | 37.0.0 / 15.0.0                 |
 
 ### Compatibility decisions
 
@@ -342,13 +342,31 @@ typecheck, lint, formatting, all 994 unit tests, the production build, and CLI
 typecheck also passed. Database-backed migrations and application E2E tests
 remain part of the CI gate.
 
+## AG Grid 37 migration
+
+Upgrade `ag-grid-enterprise` and `ag-grid-react` together. Pin
+`@ag-grid-community/locale` to the exact Grid release. Check that the lockfile
+also resolves `ag-grid-community` and `ag-stack` to the same version. With
+37.0.0, both `ag-charts-types` and the optional Charts packages resolve to
+15.0.0 alongside the standalone charts. The Charts 14 entries are gone. Keep the
+selective modules in `src/ag-grid-modules.ts` and development-only validation.
+Cashfolio does not use Integrated Charts or grid sparklines.
+
+The
+[Grid 37 migration guide](https://www.ag-grid.com/react-data-grid/upgrading-to-ag-grid-37/)
+changes row selection, filter focus and tooltips. Verify that Space and
+Shift+Space still work from ordinary cells without making row clicks select
+transactions. In security search, clicking the selected listing again should
+keep its details open. Check the comparison dropdown receives focus before the
+filter value and that English and German filter labels include the column name.
+Compare pinned cells, totals and pointer tooltips in both color schemes.
+
 ## AG Charts 15 migration
 
 Update `ag-charts-community`, `ag-charts-enterprise`, `ag-charts-react`, and
 `ag-charts-locale` together. All four resolve to 15.0.0. Keep the locale package
-at the exact version used by Community. AG Grid stays on 36.3.0 and still
-references Charts 14.3.0 through its types and optional dependencies. Keep those
-lockfile entries separate from the app's standalone Charts packages.
+at the exact version used by Community. Check Grid's optional dependencies and
+types against these versions when upgrading either library.
 
 The
 [AG Charts 15 migration guide](https://www.ag-grid.com/charts/react/upgrade-to-ag-charts-15/)

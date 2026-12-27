@@ -80,7 +80,11 @@ const meta = {
         rowData={rows}
         columnDefs={columns}
         getRowId={({ data }) => data.id}
-        rowSelection="single"
+        rowSelection={{
+          mode: "singleRow",
+          checkboxes: false,
+          enableClickSelection: true,
+        }}
       />
     </Box>
   ),
@@ -92,7 +96,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// A long, wide grid exercises v36's unified scroll viewport and pinned cells.
+// A long, wide grid exercises the unified scroll viewport and pinned cells.
 export const ScrollingAndPinnedCells: Story = {
   render: () => (
     <Box h={280} w="100%">
@@ -289,6 +293,13 @@ export const LanguageSwitch: Story = {
       );
       await expect(
         await body.findByText(german ? "Enthält" : "Contains"),
+      ).toBeVisible();
+      await expect(
+        body.getByRole("textbox", {
+          name: german
+            ? "Filterwert für Description"
+            : "Description Filter Value",
+        }),
       ).toBeVisible();
       await userEvent.keyboard("{Escape}");
       const input = canvas.getByLabelText("Date");

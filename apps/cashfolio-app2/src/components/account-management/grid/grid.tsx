@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
+import { handleRowSelectionSpace } from "@/components/grid/row-selection";
 import { useMemo } from "react";
 import { postSortAccountRows } from "./archived-rows";
 import { AccountNameCell, suppressAccountNameKeyboardEvent } from "./name-cell";
@@ -41,7 +42,9 @@ function accountNameColumn(
     filter: "agTextColumnFilter",
     valueGetter: ({ data }) => data?.name,
     tooltipValueGetter: ({ data }) => data?.name,
-    suppressKeyboardEvent: suppressAccountNameKeyboardEvent,
+    suppressKeyboardEvent: (params) =>
+      suppressAccountNameKeyboardEvent(params) ||
+      handleRowSelectionSpace(params),
     cellRendererParams: {
       suppressCount: true,
       innerRenderer: AccountNameCell,

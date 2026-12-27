@@ -442,6 +442,19 @@ export const ShiftSelectionAndClear: Story = {
       )!,
     );
     await expect(canvas.queryByRole("toolbar")).not.toBeInTheDocument();
+    await userEvent.keyboard(" ");
+    await expect(await canvas.findByRole("status")).toHaveTextContent(
+      "1 booking selected",
+    );
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Shift>} {/Shift}");
+    await waitFor(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "3 bookings selected",
+      ),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Clear Selection" }),
+    );
     await selectRow(canvasElement, "b1");
     const user = userEvent.setup();
     await user.keyboard("{Shift>}");

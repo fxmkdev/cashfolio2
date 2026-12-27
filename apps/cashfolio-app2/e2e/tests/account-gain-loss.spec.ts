@@ -106,9 +106,11 @@ test("accumulated account G/L, nested totals, historical summary, and FIFO expla
     book.cashAccount.id,
   );
   await page.goto(`/${book.accountBookId}/accounts`);
-  const gainLossHeader = page.getByRole("columnheader", {
-    name: /G\/L Since Start \(CHF\)/,
-  });
+  const gainLossHeader = page
+    .getByRole("columnheader", { name: /G\/L Since Start \(CHF\)/ })
+    .filter({
+      has: page.getByRole("button", { name: "Show Gain/Loss Details" }),
+    });
   await expect(gainLossHeader).toBeVisible();
   await expect(gainLossHeader).not.toContainText("1/1/2026");
   await expect(

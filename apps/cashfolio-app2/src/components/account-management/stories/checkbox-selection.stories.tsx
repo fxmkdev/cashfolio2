@@ -49,7 +49,7 @@ export const BulkGroupCheckboxSelection: Story = {
     await expect(
       canvas.queryByRole("toolbar", { name: "Selected Account Actions" }),
     ).not.toBeInTheDocument();
-    await selectAssignmentAccount(canvasElement, "portfolio");
+    await userEvent.keyboard(" ");
     await expect(await canvas.findByRole("status")).toHaveTextContent(
       "2 accounts selected",
     );
