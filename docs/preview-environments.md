@@ -1,7 +1,8 @@
 # Preview environments
 
-This repository uses dynamic preview deployments for `cashfolio-app2`: each
-push/update to a pull request branch triggers a new deployment.
+Each push to a pull request branch starts a new Build run. It cancels the
+previous run for that PR, even if the `cashfolio-app2` preview deployment is
+already in progress.
 
 ## Dynamic preview behavior
 
