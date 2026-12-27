@@ -5,23 +5,24 @@ import en from "./locales/en.json";
 
 type Messages = string | { [key: string]: Messages };
 
-function messageParameters(messages: Messages): unknown {
+function messageParameters(messages: Messages, path: string): unknown {
   if (typeof messages === "string") {
+    expect(messages.trim(), `${path} must not be blank`).not.toBe("");
     const names = messages.matchAll(/\{\{\s*-?\s*([^,}\s]+)/g);
     return new Set(Array.from(names, ([, name]) => name));
   }
   return Object.fromEntries(
     Object.entries(messages).map(([key, value]) => [
       key,
-      messageParameters(value),
+      messageParameters(value, `${path}.${key}`),
     ]),
   );
 }
 
-it("keeps named parameters in each German message and plural form", () => {
+it("requires nonblank messages and matching parameters in each plural form", () => {
   // The CLI compares plural families as a group. English and German use
   // the same two forms, so we can also compare them individually.
-  expect(messageParameters(de)).toEqual(messageParameters(en));
+  expect(messageParameters(de, "de")).toEqual(messageParameters(en, "en"));
 });
 
 describe("display language", () => {
@@ -42,6 +43,17 @@ describe("display language", () => {
       ).toBe(announcement);
     },
   );
+
+  it("tries the German other form before falling back to English", () => {
+    const i18n = createAppI18n("de");
+    i18n.addResource("de", "transactions", "bookingCount_one", "");
+    expect(i18n.t("transactions:bookingCount", { count: 1 })).toBe(
+      "1 Buchungen",
+    );
+
+    i18n.addResource("de", "transactions", "bookingCount_other", "");
+    expect(i18n.t("transactions:bookingCount", { count: 1 })).toBe("1 booking");
+  });
 
   it("falls back to English without changing another request's store or language", () => {
     const first = createAppI18n("de");

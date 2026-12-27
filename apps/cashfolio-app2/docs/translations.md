@@ -24,10 +24,10 @@ and numbers separately.
    for `bookingCount_one` and `"{{count}} Buchungen"` for `bookingCount_other`.
 3. Run `pnpm --filter cashfolio-app2 i18n:check`. CI checks for stale keys,
    missing translations and inconsistent parameters. The
-   [catalog unit test](../src/i18n.test.ts) also checks each English and German
-   plural form separately. Keep the same named parameters in each matching pair.
-   Add tests for the rendered message in both languages. Check accessible names
-   and titles alongside visible text.
+   [catalog unit test](../src/i18n.test.ts) rejects blank strings in both
+   catalogs and checks each plural form separately. Keep the same named
+   parameters in each matching pair. Add tests for the rendered message in both
+   languages. Check accessible names and titles alongside visible text.
 
 After a rebase, reconcile reviewed wording in both catalogs before extracting.
 Extraction preserves values for existing keys and removes unused keys. Check
@@ -40,8 +40,13 @@ are no further changes. Avoid `--sync-all`, which can clear translations.
 [i18next instance](../src/i18n.ts) and supplies it through `I18nextProvider`.
 The two small JSON catalogs ship in both bundles. TanStack serializes the
 server's display language with the page. Its hydration hook restores that
-language before the browser builds titles or renders React components. Missing
-or empty German messages fall back to English.
+language before the browser builds titles or renders React components.
+
+Missing or empty German messages fall back to English once i18next has tried the
+available German forms. For example, if `bookingCount_one` is missing or empty,
+i18next tries German `bookingCount_other` first. This produces the incorrect “1
+Buchungen”. Only when both forms are unavailable does it use English “1
+booking”. Check each plural form in both languages.
 
 Outside React, use the request's translator. For example, the
 [User Settings title](../src/routes/user-settings.tsx) calls
