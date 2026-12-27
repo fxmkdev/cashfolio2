@@ -1,4 +1,9 @@
 import {
+  DEFAULT_HISTORY_METRIC,
+  isHistoryMetric,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import {
   isHistoryScopedMetric,
   parseHistoryScopeSelection,
   type HistoryScopeSelection,
@@ -6,16 +11,6 @@ import {
 } from "@/shared/reporting/history-scope";
 
 export type HistoryPeriodMode = "month" | "year";
-export type HistoryMetric =
-  | "totalReturn"
-  | "savings"
-  | "cashFlow"
-  | "income"
-  | "expenses"
-  | "gainsLosses"
-  | "assets"
-  | "liabilities"
-  | "netWorth";
 
 export type HistoryViewSelection = {
   metric: HistoryMetric;
@@ -33,54 +28,12 @@ export type HistorySearch = {
 };
 
 export const DEFAULT_HISTORY_MODE: HistoryPeriodMode = "month";
-export const DEFAULT_HISTORY_METRIC: HistoryMetric = "totalReturn";
 export const DEFAULT_HISTORY_SCOPE: HistoryScopeSelection = "total";
 
 export function isHistoryPeriodMode(
   value: unknown,
 ): value is HistoryPeriodMode {
   return value === "month" || value === "year";
-}
-
-export function isHistoryMetric(value: unknown): value is HistoryMetric {
-  return (
-    value === "totalReturn" ||
-    value === "savings" ||
-    value === "cashFlow" ||
-    value === "income" ||
-    value === "expenses" ||
-    value === "gainsLosses" ||
-    value === "assets" ||
-    value === "liabilities" ||
-    value === "netWorth"
-  );
-}
-
-export const HISTORY_METRIC_OPTIONS: Array<{
-  value: HistoryMetric;
-  label: string;
-}> = [
-  { value: "totalReturn", label: "Total Return" },
-  { value: "savings", label: "Savings" },
-  { value: "cashFlow", label: "Cash Flow" },
-  { value: "income", label: "Income" },
-  { value: "expenses", label: "Expenses" },
-  { value: "gainsLosses", label: "Gain/Loss" },
-  { value: "assets", label: "Assets" },
-  { value: "liabilities", label: "Liabilities" },
-  { value: "netWorth", label: "Net Worth" },
-];
-
-export function getHistoryMetricLabel(metric: HistoryMetric): string {
-  const matchedMetric = HISTORY_METRIC_OPTIONS.find(
-    (option) => option.value === metric,
-  );
-
-  if (matchedMetric) {
-    return matchedMetric.label;
-  }
-
-  throw new Error(`Unsupported history metric: ${metric}`);
 }
 
 export function parseHistorySearch(

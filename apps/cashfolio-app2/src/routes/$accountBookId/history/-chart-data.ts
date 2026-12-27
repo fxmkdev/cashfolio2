@@ -5,7 +5,11 @@ import {
   parseExplicitPeriodSelection,
 } from "@/shared/reporting/period";
 import type { PeriodHistoryResponse } from "@/server/period-history";
-import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import {
+  isAreaHistoryMetric,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import type { HistoryPeriodMode } from "./-page-types";
 import {
   getDefaultRangeButtonLabel,
   historyPresetStart,
@@ -35,15 +39,6 @@ export type HistoryOpeningBalancePoint =
   PeriodHistoryResponse["openingBalancePoint"];
 
 export type HistoryVisibleRange = NonNullable<AgZoomEvent["rangeX"]>;
-
-const AREA_HISTORY_METRICS = ["assets", "liabilities", "netWorth"] as const;
-export type AreaHistoryMetric = (typeof AREA_HISTORY_METRICS)[number];
-
-export function isAreaHistoryMetric(
-  metric: HistoryMetric,
-): metric is AreaHistoryMetric {
-  return (AREA_HISTORY_METRICS as readonly string[]).includes(metric);
-}
 
 export type HistoryRangeSelection =
   | HistoryPreset

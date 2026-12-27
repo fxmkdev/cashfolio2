@@ -1,0 +1,75 @@
+import { DEFAULT_THEME } from "@mantine/core";
+import { describe, expect, it } from "vitest";
+import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import { HISTORY_METRIC_OPTIONS } from "@/shared/reporting/history-metric";
+import { monthlyHistoryOptions, reportHistoryWindow } from "./monthly-history";
+
+describe("reportHistoryWindow", () => {
+  it.each([
+    ["2024-01-01", "2024-12-31", 12, "2025-01"],
+    ["2025-05-01", "2025-12-31", 8, "2026-01"],
+    ["2026-01-01", "2026-09-15", 9, undefined],
+    ["2026-05-01", "2026-09-15", 5, undefined],
+    ["2026-09-01", "2026-09-01", 1, undefined],
+    // On September 1, the report may end on August 31.
+    ["2026-01-01", "2026-08-31", 8, "2026-09"],
+  ] as const)("requests only %s through %s", (from, to, pageSize, before) => {
+    expect(
+      reportHistoryWindow({
+        periodDateRange: {
+          from: from + "T00:00:00.000Z",
+          to: to + "T00:00:00.000Z",
+        },
+        currentMonthValue: "2026-09",
+      }),
+    ).toEqual({ pageSize, before });
+  });
+});
+
+describe("monthlyHistoryOptions", () => {
+  it.each(HISTORY_METRIC_OPTIONS)(
+    "shows one series for $label",
+    ({ value: metric, label }) => {
+      const point = {
+        periodValue: "2025-05",
+        periodLabel: "May 2025",
+        periodEndDate: "2025-05-31T00:00:00.000Z",
+        totalReturn: 320,
+        savings: 300,
+        cashFlow: 260,
+        income: 900,
+        expenses: 600,
+        gainsLosses: 20,
+        assets: 1300,
+        liabilities: 200,
+        netWorth: 1100,
+      };
+      const options = monthlyHistoryOptions({
+        metric,
+        points: [point],
+        locale: "en-US",
+        currencyFormatter: new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }),
+        colors: getDashboardChartThemeColors({
+          theme: DEFAULT_THEME,
+          isDarkMode: false,
+        }),
+      });
+      const balance = ["assets", "liabilities", "netWorth"].includes(metric);
+      expect(options.data).toMatchObject([{ ...point, month: "May" }]);
+      expect(options.series).toMatchObject([
+        {
+          type: balance ? "area" : "bar",
+          xKey: "month",
+          yKey: metric,
+          yName: label,
+          ...(balance ? { marker: { enabled: true } } : {}),
+        },
+      ]);
+      expect(options.navigator).toBeUndefined();
+      expect(options.ranges).toBeUndefined();
+    },
+  );
+});

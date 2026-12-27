@@ -10,7 +10,12 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { ReportAnalysisSection } from "./-analysis-section";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import {
+  DEFAULT_HISTORY_METRIC,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import { ReportHistoryCard, type LoadReportHistory } from "./-history/card";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
 import { TopPageHeader } from "@/components/layout/top-page-header";
@@ -46,6 +51,7 @@ export type ReportPageViewProps = {
   overview: PeriodOverview;
   selectedPeriodValue: string;
   netWorthReconciliation?: NetWorthReconciliationModel | null;
+  loadHistory?: LoadReportHistory;
   loadFundTransactions?: LoadFundTransactions;
   onFundTransaction?: (id: string, date: string) => void;
   onPeriodChange: (nextPeriodValue: string) => void;
@@ -58,12 +64,16 @@ export function ReportPageView({
   overview,
   selectedPeriodValue,
   netWorthReconciliation = null,
+  loadHistory,
   loadFundTransactions,
   onFundTransaction,
   onPeriodChange,
   onBreakdownAccountDoubleClick,
   onGainLossUnitAccountDoubleClick,
 }: ReportPageViewProps) {
+  const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
+  const showHistory =
+    overview.selectedGranularity === "year" && loadHistory !== undefined;
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -160,12 +170,26 @@ export function ReportPageView({
         />
 
         <PeriodStatsCardsSection
+          selection={showHistory ? { metric, onChange: setMetric } : undefined}
           statCards={statCards}
           endOfPeriodStatCards={endOfPeriodStatCards}
         />
         <PeriodSkippedValuationWarning
           skippedBookingsCount={overview.skippedBookingsCount}
         />
+
+        {showHistory ? (
+          <ReportHistoryCard
+            accountBookId={accountBookId}
+            overview={overview}
+            loadHistory={loadHistory}
+            metric={metric}
+            onChange={setMetric}
+            colors={colors}
+            currencyFormatter={currencyFormatter}
+            locale={userLocale}
+          />
+        ) : null}
 
         <ReportAnalysisSection
           {...{

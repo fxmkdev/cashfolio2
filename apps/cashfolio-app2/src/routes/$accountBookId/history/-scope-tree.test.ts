@@ -1,5 +1,5 @@
+import { HISTORY_METRIC_OPTIONS } from "@/shared/reporting/history-metric";
 import { describe, expect, test } from "vitest";
-import { HISTORY_METRIC_OPTIONS } from "./-page-types";
 import {
   buildHistoryViewTreeData,
   getHistoryScopeTreeSearchLabel,

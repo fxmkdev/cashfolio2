@@ -1,3 +1,4 @@
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import { useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import type {
   AgSeriesVisibilityChange,
@@ -11,7 +12,7 @@ import {
   getCurrencyDecimals,
 } from "@/shared/units/unit-format";
 import { useUserLocale } from "@/user-locale-context";
-import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import type { HistoryPeriodMode } from "./-page-types";
 import {
   addRollingAverageMetricToChartData,
   createHistoryChartOptions,

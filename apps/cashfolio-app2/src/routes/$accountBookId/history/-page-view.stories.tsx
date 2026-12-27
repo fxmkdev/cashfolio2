@@ -1,9 +1,9 @@
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button, Group } from "@mantine/core";
 import { useState } from "react";
 import { HistoryPageView, type HistoryPageViewProps } from "./-page-view";
-import type { HistoryMetric } from "./-page-types";
 import type { PeriodHistoryResponse } from "@/server/period-history";
 import { netWorthScopeOptions } from "./-story-fixtures";
 import { HistoryLoadError } from "./-loading-view";

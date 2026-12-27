@@ -73,7 +73,7 @@ describe("buildReportPageStats", () => {
       (card) => card.id === "gainsLosses",
     );
     const liabilitiesCard = result.endOfPeriodStatCards.find(
-      (card) => card.id === "endOfPeriodLiabilities",
+      (card) => card.id === "liabilities",
     );
     const cashFlowCard = result.statCards.find(
       (card) => card.id === "cashFlow",

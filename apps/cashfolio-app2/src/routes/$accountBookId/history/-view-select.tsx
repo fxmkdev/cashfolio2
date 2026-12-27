@@ -1,12 +1,12 @@
+import {
+  HISTORY_METRIC_OPTIONS,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
 import { TreeSelect } from "@mantine/core";
 import { useMemo, useState } from "react";
 import type { PeriodHistoryResponse } from "@/server/period-history";
 import { isHistoryScopedMetric } from "@/shared/reporting/history-scope";
-import {
-  HISTORY_METRIC_OPTIONS,
-  type HistoryMetric,
-  type HistoryViewSelection,
-} from "./-page-types";
+import { type HistoryViewSelection } from "./-page-types";
 import {
   buildHistoryViewTreeData,
   getHistoryScopeTreeSearchLabel,

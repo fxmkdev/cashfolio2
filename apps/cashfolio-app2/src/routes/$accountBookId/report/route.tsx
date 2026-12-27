@@ -1,3 +1,4 @@
+import { getPeriodHistory } from "@/server/period-history";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
@@ -102,6 +103,7 @@ export function ReportPageContent() {
             }),
           })
         }
+        loadHistory={getPeriodHistory}
         loadFundTransactions={getFundTransactions}
         onFundTransaction={(transactionId, date) =>
           navigate({

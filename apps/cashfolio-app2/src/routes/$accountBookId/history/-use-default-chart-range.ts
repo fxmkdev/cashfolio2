@@ -1,13 +1,16 @@
+import {
+  type HistoryMetric,
+  isAreaHistoryMetric,
+} from "@/shared/reporting/history-metric";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import type {
   AgChartInstance,
   AgChartOptions,
   AgZoomEvent,
 } from "ag-charts-community";
-import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import type { HistoryPeriodMode } from "./-page-types";
 import {
   getHistoryChartRange,
-  isAreaHistoryMetric,
   toRangeBoundaryTimestamp,
   type HistoryChartDatum,
   type HistoryRangeSelection,

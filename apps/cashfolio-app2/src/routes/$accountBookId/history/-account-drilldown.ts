@@ -1,10 +1,10 @@
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import {
   isHistoryScopedMetric,
   type HistoryScopeOption,
   type HistoryScopeSelection,
 } from "@/shared/reporting/history-scope";
 import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
-import type { HistoryMetric } from "./-page-types";
 
 export type HistoryAccountDrillTarget = {
   kind: "ledger" | "reconciliation";

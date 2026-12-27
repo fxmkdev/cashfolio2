@@ -1,6 +1,6 @@
+import { isAreaHistoryMetric } from "@/shared/reporting/history-metric";
 import type { AgCartesianChartOptions } from "ag-charts-community";
-import { isAreaHistoryMetric } from "./-chart-data";
-import { createHistoryAreaSeries } from "./-chart-options-area-series";
+import { createHistoryAreaSeries } from "@/components/charts/history-series";
 import { createHistoryFlowSeries } from "./-chart-options-flow-series";
 import {
   createHistoryCommonOptions,
@@ -25,7 +25,7 @@ export function createHistoryChartOptions(
   return {
     ...createHistoryCommonOptions(args, context),
     series: isAreaHistoryMetric(args.selectedMetric)
-      ? createHistoryAreaSeries(args, context)
+      ? [createHistoryAreaSeries(args, context)]
       : createHistoryFlowSeries(args, context),
   };
 }

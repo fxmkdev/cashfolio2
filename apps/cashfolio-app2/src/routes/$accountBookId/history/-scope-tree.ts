@@ -1,3 +1,7 @@
+import {
+  HISTORY_METRIC_OPTIONS,
+  isHistoryMetric,
+} from "@/shared/reporting/history-metric";
 import type { TreeNodeData } from "@mantine/core";
 import { reportingGroupingOptions } from "@/shared/reporting/reporting-grouping";
 import {
@@ -8,11 +12,7 @@ import {
   type HistoryScopedMetric,
 } from "@/shared/reporting/history-scope";
 
-import {
-  HISTORY_METRIC_OPTIONS,
-  isHistoryMetric,
-  type HistoryViewSelection,
-} from "./-page-types";
+import { type HistoryViewSelection } from "./-page-types";
 
 type HistoryScopeOptions = Record<HistoryScopedMetric, HistoryScopeOption[]>;
 

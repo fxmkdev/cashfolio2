@@ -233,6 +233,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Asset Class. Grouping and independent drill paths are stored per book in
   session storage; category/cash-flow breakdowns retain their existing
   structure.
+  - Yearly reports, including Year to Date and Last Year, show a History card
+    below the summary. The summary buttons and History Metric selector share one
+    selection, initially Total Return. Monthly bars show flows and area charts
+    show closing balances. The card loads all nine book totals in one
+    independent monthly request bounded by the report dates. Changing the metric
+    reuses that response. Monthly reports keep static summaries and skip the
+    request. Scopes, zoom and rolling averages remain on the History page.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
