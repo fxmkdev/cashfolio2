@@ -90,19 +90,21 @@ function NewAccountBookPageContent({
     () => resolveNewAccountBookReturnTarget({ accountBooks, returnTo }),
     [accountBooks, returnTo],
   );
-  const formController = useNewAccountBookForm(async (values) => {
-    const { createAccountBook } = await import("@/server/account-books");
-    const created = await createAccountBook({ data: values });
-
-    if ("code" in created) return created;
-    invalidateCachedUserAccountBooks();
-    showAccountBookCreatedNotification(t("createdTitle"), t("created"));
-    await navigate({
-      to: "/$accountBookId/accounts",
-      params: { accountBookId: created.id },
-      search: { tab: "BALANCE", mode: "active" },
-    });
-  });
+  const formController = useNewAccountBookForm(
+    async (values) => {
+      const { createAccountBook } = await import("@/server/account-books");
+      return createAccountBook({ data: values });
+    },
+    async (accountBookId) => {
+      invalidateCachedUserAccountBooks();
+      showAccountBookCreatedNotification(t("createdTitle"), t("created"));
+      await navigate({
+        to: "/$accountBookId/accounts",
+        params: { accountBookId },
+        search: { tab: "BALANCE", mode: "active" },
+      });
+    },
+  );
 
   return (
     <NewAccountBookPageView

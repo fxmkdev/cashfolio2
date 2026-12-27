@@ -22,6 +22,9 @@ describe("UserSettingsPageView", () => {
       language: "de" as const,
       enabledLanguages: ["en", "de"] as ("en" | "de")[],
     };
+    expect(changedSettings(settings, settings, true)).toEqual({
+      locale: "fr-CH",
+    });
     expect(changedSettings(settings, { ...settings, language: "en" })).toEqual({
       language: "en",
     });

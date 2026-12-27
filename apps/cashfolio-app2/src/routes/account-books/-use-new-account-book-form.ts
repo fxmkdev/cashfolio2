@@ -92,11 +92,13 @@ function validateName(value: string) {
 export function useNewAccountBookForm(
   submit: (
     values: NewAccountBookSubmission,
-  ) => Promise<void | AccountBookNameError>,
+  ) => Promise<{ id: string } | AccountBookNameError>,
+  onCreated: (id: string) => Promise<void>,
 ) {
-  const { isSubmitting, runSubmit } = useDialogSubmitState();
-  const { t } = useTranslation("onboarding");
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const { isSubmitting, runSubmit, submissionError } = useDialogSubmitState({
+    captureErrors: true,
+  });
+  const [createdBookId, setCreatedBookId] = useState<string | null>(null);
   const currencyOptions = useCurrencyOptions();
   const form = useForm<NewAccountBookFormValues>({
     mode: "controlled",
@@ -122,19 +124,21 @@ export function useNewAccountBookForm(
     const referenceCurrency = values.referenceCurrency;
     if (!normalizedStartDate || !referenceCurrency) return;
 
-    setSubmitFailed(false);
+    if (createdBookId) return;
     await runSubmit(async () => {
-      try {
-        const error = await submit({
-          name: values.name.trim(),
-          referenceCurrency,
-          startDate: startOfUtcDay(normalizedStartDate).toISOString(),
-        });
-        if (error?.code === "accountBookNameTooLong")
-          form.setFieldError("name", nameLengthError(error));
-      } catch {
-        setSubmitFailed(true);
+      const result = await submit({
+        name: values.name.trim(),
+        referenceCurrency,
+        startDate: startOfUtcDay(normalizedStartDate).toISOString(),
+      });
+      if ("code" in result) {
+        form.setFieldError("name", nameLengthError(result));
+        return;
       }
+
+      // A failed or cancelled redirect must never offer another creation.
+      setCreatedBookId(result.id);
+      await onCreated(result.id);
     });
   });
 
@@ -143,7 +147,8 @@ export function useNewAccountBookForm(
     currencyOptions,
     maxDate: startOfUtcDay(new Date()),
     isSubmitting,
-    submitError: submitFailed ? t("createError") : null,
+    createdBookId,
+    submitError: createdBookId ? null : submissionError,
     onSubmit,
   };
 }

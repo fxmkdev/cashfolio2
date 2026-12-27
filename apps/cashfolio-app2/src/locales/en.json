@@ -69,10 +69,12 @@
     "signOut": "Sign Out"
   },
   "onboarding": {
+    "checkBooks": "Check Account Books",
     "create": "Create",
     "created": "Account book created.",
     "createdTitle": "Created",
     "createError": "Could not create the account book. Please try again.",
+    "createUncertain": "We couldn't confirm whether the account book was created. Refresh and check your account books before trying again.",
     "currency": "Reference Currency",
     "currencyRequired": "Reference currency is required",
     "dateFuture": "Start date cannot be in the future",
@@ -87,6 +89,7 @@
     "nameRequired": "Account book name is required",
     "nameTooLong": "Name cannot exceed {{max}} characters.",
     "noCurrency": "No currency found",
+    "openBook": "Open Account Book",
     "startDate": "Start Date"
   }
 }

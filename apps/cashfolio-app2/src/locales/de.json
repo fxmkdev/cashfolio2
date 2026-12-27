@@ -69,10 +69,12 @@
     "signOut": "Abmelden"
   },
   "onboarding": {
+    "checkBooks": "Kontenbücher prüfen",
     "create": "Erstellen",
     "created": "Kontenbuch erstellt.",
     "createdTitle": "Erstellt",
     "createError": "Das Kontenbuch konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+    "createUncertain": "Wir konnten nicht bestätigen, ob das Kontenbuch erstellt wurde. Laden Sie die Seite neu und prüfen Sie Ihre Kontenbücher, bevor Sie es erneut versuchen.",
     "currency": "Referenzwährung",
     "currencyRequired": "Wählen Sie eine Referenzwährung.",
     "dateFuture": "Das Startdatum darf nicht in der Zukunft liegen.",
@@ -87,6 +89,7 @@
     "nameRequired": "Geben Sie einen Namen für das Kontenbuch ein.",
     "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein.",
     "noCurrency": "Keine Währung gefunden",
+    "openBook": "Kontenbuch öffnen",
     "startDate": "Startdatum"
   }
 }

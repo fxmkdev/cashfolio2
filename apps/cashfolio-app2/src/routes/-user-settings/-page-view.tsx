@@ -15,7 +15,7 @@ import {
 import { useForm, type UseFormReturnType } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconCheck } from "@tabler/icons-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LinkButton } from "@/components/navigation/link-button";
 import { NarrowPageShell } from "@/components/layout/narrow-page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
@@ -56,11 +56,14 @@ function initialValues(settings: UserSettingsPageData): UserSettingsFormValues {
 export function changedSettings(
   settings: UserSettingsPageData,
   values: UserSettingsFormValues,
+  localeSelected = false,
 ) {
   const initial = initialValues(settings);
   return {
     ...(values.language !== initial.language && { language: values.language }),
-    ...(values.locale !== initial.locale && { locale: values.locale }),
+    ...((localeSelected || values.locale !== initial.locale) && {
+      locale: values.locale,
+    }),
     ...(settings.profileAvailable &&
       values.name !== initial.name && { name: values.name.trim() }),
     ...(settings.profileAvailable &&
@@ -115,6 +118,7 @@ function useUserSettingsForm({ settings, onSubmit }: UserSettingsPageProps) {
   const { t, i18n } = useTranslation("userSettings");
   const { isSubmitting, runSubmit } = useDialogSubmitState();
   const [submitError, setSubmitError] = useState(false);
+  const localeSelected = useRef(false);
   const form = useForm<UserSettingsFormValues>({
     mode: "controlled",
     initialValues: initialValues(settings),
@@ -133,6 +137,7 @@ function useUserSettingsForm({ settings, onSubmit }: UserSettingsPageProps) {
   useEffect(() => {
     form.setValues(initialValues(settings));
     form.resetDirty();
+    localeSelected.current = false;
     setSubmitError(false);
     // Mantine's form object is intentionally omitted to reset only when loader data changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,15 +147,24 @@ function useUserSettingsForm({ settings, onSubmit }: UserSettingsPageProps) {
     setSubmitError(false);
     await runSubmit(async () => {
       try {
-        const changes = changedSettings(settings, values);
+        const changes = changedSettings(
+          settings,
+          values,
+          localeSelected.current,
+        );
         if (Object.keys(changes).length) await onSubmit(changes);
+        localeSelected.current = false;
         showSettingsSavedNotification(i18n.getFixedT(null, "userSettings"));
       } catch {
         setSubmitError(true);
       }
     });
   });
-  return { form, isSubmitting, submitError, submit };
+  function onLocaleSelect() {
+    // Reselecting the browser format pins it even when onChange doesn't fire.
+    localeSelected.current = true;
+  }
+  return { form, isSubmitting, submitError, submit, onLocaleSelect };
 }
 
 function useLocaleOptions() {
@@ -218,7 +232,8 @@ function ProfileFields({
 export function UserSettingsPageView(args: UserSettingsPageProps) {
   const { t } = useTranslation("userSettings");
   const { returnTarget, settings } = args;
-  const { form, isSubmitting, submitError, submit } = useUserSettingsForm(args);
+  const { form, isSubmitting, submitError, submit, onLocaleSelect } =
+    useUserSettingsForm(args);
   const localeOptions = useLocaleOptions();
   const selectedLocale = resolveSupportedUserLocale(form.values.locale);
   const selectedLocaleOption = selectedLocale
@@ -272,6 +287,7 @@ export function UserSettingsPageView(args: UserSettingsPageProps) {
             searchable
             nothingFoundMessage={t("noFormat")}
             data={localeOptions}
+            onOptionSubmit={onLocaleSelect}
             {...form.getInputProps("locale")}
           />
 

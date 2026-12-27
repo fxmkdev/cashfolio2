@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
+import { LinkButton } from "@/components/navigation/link-button";
 import { LanguageSelect } from "@/components/controls/language-select";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import type { DisplayLanguage } from "@/i18n";
@@ -36,7 +37,8 @@ export type NewAccountBookPageViewProps = {
   actions: ReactNode;
   maxDate: Date;
   isSubmitting: boolean;
-  submitError: string | null;
+  createdBookId: string | null;
+  submitError: { isUncertainOutcome: boolean } | null;
   onSubmit: FormEventHandler<HTMLFormElement>;
 };
 
@@ -48,6 +50,7 @@ export function NewAccountBookPageView({
   actions,
   maxDate,
   isSubmitting: creating,
+  createdBookId,
   submitError,
   onSubmit,
 }: NewAccountBookPageViewProps) {
@@ -55,6 +58,24 @@ export function NewAccountBookPageView({
   const { isSubmitting: savingLanguage, runSubmit } = useDialogSubmitState();
   const [languageFailed, setLanguageFailed] = useState(false);
   const isSubmitting = creating || savingLanguage;
+
+  if (createdBookId && !creating) {
+    return (
+      <Container size="xs" py="xl">
+        <Stack>
+          <Title order={2}>{t("created")}</Title>
+          <LinkButton
+            to="/$accountBookId/accounts"
+            params={{ accountBookId: createdBookId }}
+            search={{ tab: "BALANCE", mode: "active" }}
+            reloadDocument
+          >
+            {t("openBook")}
+          </LinkButton>
+        </Stack>
+      </Container>
+    );
+  }
   return (
     <Container size="xs" py="xl">
       <Stack gap="lg">
@@ -119,11 +140,18 @@ export function NewAccountBookPageView({
 
             {submitError && (
               <Text role="alert" size="sm" c="red">
-                {submitError}
+                {submitError.isUncertainOutcome
+                  ? t("createUncertain")
+                  : t("createError")}
               </Text>
             )}
 
             <Group justify="end">
+              {submitError?.isUncertainOutcome && (
+                <LinkButton to="/" reloadDocument variant="default">
+                  {t("checkBooks")}
+                </LinkButton>
+              )}
               <Button
                 type="submit"
                 loading={creating}

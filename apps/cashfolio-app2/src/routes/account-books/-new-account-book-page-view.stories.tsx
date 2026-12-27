@@ -33,18 +33,23 @@ const userProfile = {
 function NewAccountBookStory({
   onSubmit,
   onLanguageChange,
+  onCreated,
   returnTo,
   userLocale = "en-US",
   routeSmoke = false,
 }: {
   onSubmit: (values: NewAccountBookSubmission) => Promise<void>;
+  onCreated: (id: string) => Promise<void>;
   onLanguageChange: (language: DisplayLanguage | null) => Promise<void>;
   returnTo?: string;
   userLocale?: UserLocale;
   routeSmoke?: boolean;
 }) {
   const { i18n } = useTranslation();
-  const controller = useNewAccountBookForm(onSubmit);
+  const controller = useNewAccountBookForm(async (values) => {
+    await onSubmit(values);
+    return { id: "created-book" };
+  }, onCreated);
   const location = useRouterState({ select: (state) => state.location });
   const searchReturnTo = new URLSearchParams(location.searchStr).get(
     "returnTo",
@@ -99,6 +104,7 @@ const meta = {
     router: { initialPath: "/account-books/new" },
   },
   args: {
+    onCreated: fn<(id: string) => Promise<void>>(async () => undefined),
     onLanguageChange: fn<(language: DisplayLanguage | null) => Promise<void>>(
       async () => undefined,
     ),
@@ -293,6 +299,27 @@ export const FailureAndRetry: Story = {
         "Could not create the account book. Please try again.",
       ),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const FailedRedirect: Story = {
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    args.onCreated.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      canvas.getByLabelText(/Account Book Name/),
+      "Household",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+    const open = await canvas.findByRole("link", { name: "Open Account Book" });
+    await expect(open.getAttribute("href")).toContain("/created-book/accounts");
+    await expect(canvas.getByText("Account book created.")).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Create" }),
+    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(args.onSubmit).toHaveBeenCalledTimes(1);
   },
 };
 

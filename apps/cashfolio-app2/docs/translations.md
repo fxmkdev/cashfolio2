@@ -14,13 +14,18 @@ Only edited profile fields are validated and sent to Logto. If the profile
 cannot load, the user can still change local preferences. Omitted values stay
 unchanged. In particular, never send the browser's suggested format for a
 language-only change. A null `User.locale` follows each browser's regional
-format.
+format. Explicitly selecting the displayed format pins that choice on **Save**,
+even when it matches the current browser.
 
 Before the first book, choosing a language saves it immediately. User Settings
 applies changes on **Save**. Both use the display language resolved by the
 server after saving, including for **Use Browser Language**. Update i18next and
 invalidate the router so current and preloaded views pick up the change. If the
 save fails, keep the previous language and the user's draft.
+
+If the creation response is lost, ask the user to check saved books before
+retrying. Once creation is confirmed, offer a direct link to the new book if
+navigation fails.
 
 The root route resolves the language once before child loaders and titles. With
 multiple languages enabled, it reads the preference from an unexpired session

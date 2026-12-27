@@ -1,3 +1,4 @@
+import { getUserAccountBooks } from "../support/db";
 import { openDialogFromButton } from "../support/ui";
 import { prisma } from "../support/db-client";
 import {
@@ -112,7 +113,7 @@ test("German onboarding persists the language and translates a server field erro
   await expect(balance).toHaveValue("1.234,56");
 });
 
-test("a language-only save keeps the regional format automatic across browsers", async ({
+test("the regional format follows each browser until its suggestion is explicitly selected", async ({
   context,
   page,
   browser,
@@ -135,24 +136,77 @@ test("a language-only save keeps the regional format automatic across browsers",
       select: { language: true, locale: true },
     }),
   ).toEqual({ language: "en", locale: null });
-  const other = await browser.newContext({
-    locale: "de-AT",
-    baseURL: testInfo.project.use.baseURL,
-  });
-  try {
-    await setE2EAuthCookie(other, externalId, testInfo);
-    const settings = await other.newPage();
-    await settings.goto("/user-settings");
-    await expect(
-      settings.getByRole("combobox", { name: "Language" }),
-    ).toHaveValue("English");
-    await expect(
-      settings.getByRole("combobox", { name: /Regional Format/ }),
-    ).toHaveValue("German (Austria)");
-    await expect(
-      settings.getByText(/Example: .*1[.\s]234[.\s]567,89/),
-    ).toBeVisible();
-  } finally {
-    await other.close();
+  await expectFormatInAustria("German (Austria)");
+
+  // Choosing the current suggestion explicitly must now persist it.
+  const format = page.getByRole("combobox", { name: /Regional Format/ });
+  await expect(format).toHaveValue("French (Switzerland)");
+  await format.click();
+  await page.getByRole("option", { name: "French (Switzerland)" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect
+    .poll(
+      async () =>
+        (
+          await prisma.user.findUniqueOrThrow({
+            where: { externalId },
+            select: { locale: true },
+          })
+        ).locale,
+    )
+    .toBe("fr-CH");
+  await expectFormatInAustria("French (Switzerland)");
+
+  async function expectFormatInAustria(expected: string) {
+    const other = await browser.newContext({
+      locale: "de-AT",
+      baseURL: testInfo.project.use.baseURL,
+    });
+    try {
+      await setE2EAuthCookie(other, externalId, testInfo);
+      const settings = await other.newPage();
+      await settings.goto("/user-settings");
+      await expect(
+        settings.getByRole("combobox", { name: "Language" }),
+      ).toHaveValue("English");
+      await expect(
+        settings.getByRole("combobox", { name: /Regional Format/ }),
+      ).toHaveValue(expected);
+      if (expected === "German (Austria)")
+        await expect(
+          settings.getByText(/Example: .*1[.\s]234[.\s]567,89/),
+        ).toBeVisible();
+    } finally {
+      await other.close();
+    }
   }
+});
+
+test("a lost creation response lets the user check the committed book before retrying", async ({
+  context,
+  page,
+}, testInfo) => {
+  const externalId = await useIsolatedE2EUser(context, testInfo);
+  await prisma.user.create({ data: { externalId, language: "de" } });
+  await page.goto("/account-books/new");
+  const name = "LostBookResponse";
+  await page.getByLabel("Name des Kontenbuchs").fill(name);
+  await page.route("**/_serverFn/**", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || !request.postData()?.includes(name))
+      return route.fallback();
+    // Let the real transaction commit, then drop only the response.
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.abort("failed");
+  });
+  await page.getByRole("button", { name: "Erstellen", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "prüfen Sie Ihre Kontenbücher",
+  );
+  const books = await getUserAccountBooks(externalId);
+  expect(books).toMatchObject([{ name }]);
+  await page.getByRole("link", { name: "Kontenbücher prüfen" }).click();
+  await expect(page).toHaveURL(new RegExp(`/${books[0]!.id}/`));
+  expect(await getUserAccountBooks(externalId)).toHaveLength(1);
 });
