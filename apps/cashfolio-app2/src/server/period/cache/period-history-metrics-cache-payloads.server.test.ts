@@ -55,30 +55,40 @@ describe("period history metrics cache", () => {
     );
   });
 
-  it.each(["v6", "v7", "v8", "v9", "v10", "v11", "v12", "v14", "v14", "v15"])(
-    "ignores %s metrics from earlier calculations",
-    async (version) => {
-      const oldKey = `period:history:metrics:${version}:preview-app-123:book-1:gen-1:2026-04:total`;
-      redisState.kv.set(
-        oldKey,
-        JSON.stringify(
-          encodeMoneyCache(createMetrics({ gainsLosses: toMoney(999) })),
-        ),
-      );
-      const result = await getOrLoadPeriodHistoryPointMetrics({
-        accountBookId: "book-1",
-        period: "2026-04",
-      });
-      expect(result.gainsLosses.toString()).toBe("2");
-      expect(
-        loadPeriodHistoryPointMetricsWithCacheability,
-      ).toHaveBeenCalledTimes(1);
-      expect(redisClient.get).toHaveBeenCalledWith(
-        "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
-      );
-      expect(redisState.kv.has(oldKey)).toBe(true);
-    },
-  );
+  it.each([
+    "v6",
+    "v7",
+    "v8",
+    "v9",
+    "v10",
+    "v11",
+    "v12",
+    "v13",
+    "v14",
+    "v15",
+    "v16",
+    "v17",
+  ])("ignores %s metrics from earlier calculations", async (version) => {
+    const oldKey = `period:history:metrics:${version}:preview-app-123:book-1:gen-1:2026-04:total`;
+    redisState.kv.set(
+      oldKey,
+      JSON.stringify(
+        encodeMoneyCache(createMetrics({ gainsLosses: toMoney(999) })),
+      ),
+    );
+    const result = await getOrLoadPeriodHistoryPointMetrics({
+      accountBookId: "book-1",
+      period: "2026-04",
+    });
+    expect(result.gainsLosses.toString()).toBe("2");
+    expect(loadPeriodHistoryPointMetricsWithCacheability).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(redisClient.get).toHaveBeenCalledWith(
+      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+    );
+    expect(redisState.kv.has(oldKey)).toBe(true);
+  });
 
   it("ignores v14 scopes with the old reporting label while preserving their identity", async () => {
     const scope = "gain-loss-investment:EQUITIES:managed-portfolios";
