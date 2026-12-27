@@ -1,7 +1,8 @@
 import {
   RESOURCE_LIMITS,
-  assertTransactionLimits,
+  transactionLimit,
 } from "@/shared/resources/resource-limits";
+import type { StatementIssue } from "./types";
 import { useRef, useState } from "react";
 import {
   getStatementImportExistingBookings,
@@ -41,7 +42,7 @@ export function useStatementImportUploadState(args: {
     requestConfirmation,
   } = args;
   const [file, setFile] = useState<File | null>(null);
-  const [parseErrors, setParseErrors] = useState<string[]>([]);
+  const [parseErrors, setParseErrors] = useState<StatementIssue[]>([]);
   const [isCheckingExistingBookings, setIsCheckingExistingBookings] =
     useState(false);
   const [activeStep, setActiveStep] =
@@ -66,9 +67,7 @@ export function useStatementImportUploadState(args: {
     setIsCheckingExistingBookings(true);
     try {
       if (nextFile.size > RESOURCE_LIMITS.bodyBytes) {
-        setParseErrors([
-          "The statement exceeds 5 MiB. Split the file and try again.",
-        ]);
+        setParseErrors([{ code: "size" }]);
         return;
       }
       const text = await nextFile.text();
@@ -82,16 +81,11 @@ export function useStatementImportUploadState(args: {
       setParseErrors(result.errors);
       if (result.errors.length > 0 || result.drafts.length === 0) return;
 
-      try {
-        assertTransactionLimits(
-          result.drafts.map((draft) => draft.transaction),
-        );
-      } catch (error) {
-        setParseErrors([
-          error instanceof Error
-            ? error.message
-            : "The statement exceeds the import limits.",
-        ]);
+      const limit = transactionLimit(
+        result.drafts.map((draft) => draft.transaction),
+      );
+      if (limit) {
+        setParseErrors([{ code: "importLimit", limit }]);
         return;
       }
       const bookings = await getStatementImportExistingBookings({
@@ -107,9 +101,7 @@ export function useStatementImportUploadState(args: {
       setActiveStep("review");
     } catch {
       if (requestId !== fileReadRequestId.current) return;
-      setParseErrors([
-        "Could not read the statement or check for existing transactions. Please upload the file again to retry.",
-      ]);
+      setParseErrors([{ code: "read" }]);
     } finally {
       if (requestId === fileReadRequestId.current) {
         setIsCheckingExistingBookings(false);

@@ -71,5 +71,39 @@ export type HeaderIndex = Map<string, number>;
 
 export type ReadFormatResult = {
   format: StatementImportCsvFormat | null;
-  errors: string[];
+  errors: CsvFormatIssue[];
 };
+
+export type CsvFormatIssue =
+  | {
+      code:
+        | "formatObject"
+        | "headerFlag"
+        | "delimiters"
+        | "json"
+        | "columns"
+        | "dateFormat"
+        | "numberFormat"
+        | "decimal"
+        | "thousands"
+        | "mappings"
+        | "amountMapping"
+        | "amountMode"
+        | "descriptionMapping"
+        | "mappingRequired"
+        | "index"
+        | "sides"
+        | "separators"
+        | "accountsOnly";
+    }
+  | { code: "reference"; path: string }
+  | { code: "headerDisabled"; header: string };
+
+export type CsvShapeIssue =
+  | { code: "ordered"; minimum: number; columns: string }
+  | { code: "minimum"; minimum: number }
+  | { code: "missingHeader"; header: string };
+
+export function csvFormatFailure(issue: CsvFormatIssue) {
+  return { code: "statementImportFormat", issue } as const;
+}

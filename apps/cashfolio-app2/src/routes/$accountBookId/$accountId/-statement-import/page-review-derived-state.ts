@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { useUserLocale } from "@/user-locale-context";
 import type { StatementImportExistingBooking } from "@/server/statement-import";
 import { useMemo } from "react";
 import type { AccountOption } from "@/shared/accounts/account-options";
@@ -32,6 +34,8 @@ export function useStatementImportReviewDerivedState(args: {
     isSubmitting,
     isEditSubmitting,
   } = args;
+  const { t } = useTranslation("statement");
+  const locale = useUserLocale();
   const counterAccountOptions = useMemo(
     () => accountOptions.filter((option) => option.value !== account.id),
     [account.id, accountOptions],
@@ -42,13 +46,15 @@ export function useStatementImportReviewDerivedState(args: {
         drafts.map((draft) => [
           draft.id,
           getStatementImportDraftStatus({
+            t,
+            locale,
             draft,
             accounts: accountOptions,
             accountBookStartDate,
           }),
         ]),
       ),
-    [accountBookStartDate, accountOptions, drafts],
+    [accountBookStartDate, accountOptions, drafts, t, locale],
   );
   const readyCount = useMemo(
     () =>
@@ -86,6 +92,8 @@ export function useStatementImportReviewDerivedState(args: {
     reviewRows,
     statuses,
     summaryText: getStatementImportSummaryText({
+      t,
+      locale,
       drafts,
       readyCount,
       ignoredCount,

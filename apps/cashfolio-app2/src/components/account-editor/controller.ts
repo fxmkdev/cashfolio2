@@ -1,3 +1,5 @@
+import { csvFormatMessage } from "@/components/dialogs/csv-format-message";
+import { useTranslation } from "react-i18next";
 import {
   type EditAccountModalProps,
   type FormValues,
@@ -43,6 +45,7 @@ export function useEditAccountModalController({
   editingId,
   typeDescriptor,
 }: EditAccountModalProps) {
+  const { t } = useTranslation("mutation");
   const isEdit = !!initialValues;
   const statementImportCsvFormatInputId = useId();
   const [statementImportSettingsOpened, setStatementImportSettingsOpened] =
@@ -136,8 +139,13 @@ export function useEditAccountModalController({
           values.unit,
           transformAccountValues(values).type,
         ),
-      statementImportCsvFormat: (value, values) =>
-        validateStatementImportCsvFormatFormValue(value, values.typeDescriptor),
+      statementImportCsvFormat: (value, values) => {
+        const issue = validateStatementImportCsvFormatFormValue(
+          value,
+          values.typeDescriptor,
+        );
+        return issue ? csvFormatMessage(issue, t) : null;
+      },
     },
     transformValues: transformAccountValues,
     onValuesChange: (values: FormValues, previous: FormValues) => {

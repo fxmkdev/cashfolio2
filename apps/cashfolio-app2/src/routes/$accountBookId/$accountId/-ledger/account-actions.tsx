@@ -1,3 +1,4 @@
+import { importDisabledMessage } from "../-statement-import/draft/account-options";
 import { useAccountActionReason } from "@/components/account-tree/use-account-action-reason";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@mantine/core";
@@ -42,16 +43,17 @@ export type LedgerAccountActionsProps = Pick<
   | "unarchiveRecovery"
 >;
 
-function getSecondaryActions(
+function useSecondaryActions(
   props: LedgerAccountActionsProps,
   isImportPrimary: boolean,
 ): SplitButtonMenuItem[] {
+  const { t } = useTranslation("statement");
   const context = getAccountManagementContext(props.account);
   const actions: SplitButtonMenuItem[] = [];
   if (isImportPrimary) {
     actions.push({
       key: "edit",
-      label: "Edit",
+      label: t("common:edit"),
       disabledReason: getAccountConstraintMessage(
         props.accountEditDisabledReason,
         context,
@@ -75,8 +77,11 @@ function getSecondaryActions(
   ) {
     actions.push({
       key: "import-statement",
-      label: "Import Statement",
-      disabledReason: props.statementImportDisabledReason,
+      label: t("import"),
+      disabledReason: importDisabledMessage(
+        props.statementImportDisabledReason,
+        t,
+      ),
       disabled: true,
       leftSection: <IconFileImport size={16} />,
       onClick: props.onOpenImportPage,
@@ -126,12 +131,13 @@ function useDangerActions(
 }
 
 export function LedgerAccountActions(props: LedgerAccountActionsProps) {
+  const { t } = useTranslation("statement");
   const entityLabel = getAccountEntityLabel(props.account);
   const context = getAccountManagementContext(props.account);
   const isImportPrimary =
     !isCategoryAccount(props.account) && !props.statementImportDisabledReason;
   const dangerActions = useDangerActions(props);
-  const secondaryActions = getSecondaryActions(props, isImportPrimary);
+  const secondaryActions = useSecondaryActions(props, isImportPrimary);
   return (
     <Tooltip
       label={
@@ -164,7 +170,7 @@ export function LedgerAccountActions(props: LedgerAccountActionsProps) {
             ...dangerActions,
           ]}
         >
-          {isImportPrimary ? "Import Statement" : "Edit"}
+          {isImportPrimary ? t("import") : t("common:edit")}
         </SplitButton>
       </span>
     </Tooltip>

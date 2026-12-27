@@ -4,7 +4,10 @@ import {
   EquityAccountSubtype,
   Unit,
 } from "../../../.prisma-client/enums";
-import { readStatementImportCsvFormat } from "../../../shared/statement-import-csv-format";
+import {
+  csvFormatFailure,
+  readStatementImportCsvFormat,
+} from "../../../shared/statement-import-csv-format";
 import {
   assertRecord,
   nullableOptionalField,
@@ -51,7 +54,7 @@ export function validateAccountMutationInput(data: unknown): AccountInput {
   const parsedCsv =
     csv === undefined ? undefined : readStatementImportCsvFormat(csv);
   if (parsedCsv?.errors.length) {
-    throw new Error(parsedCsv.errors[0]);
+    throw csvFormatFailure(parsedCsv.errors[0]);
   }
   return {
     ...commonFields,

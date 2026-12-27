@@ -7,6 +7,7 @@ import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/openi
 import { validateRebookGainLossSimpleTransactionInvariant } from "./rebook-gain-loss-validation.server";
 import { validateRebookBookingTarget } from "./rebook-booking-validation";
 import {
+  TransactionValidationError,
   accountTypeMeta,
   buildTransactionCreateData,
   getBookingUnitFields,
@@ -122,24 +123,35 @@ export async function createTransactionOperation(
   return { data: transaction, invalidatePeriodCache: true };
 }
 
+async function validateStatementTransactions(
+  data: CreateTransactionsInput,
+  tx: Prisma.TransactionClient,
+) {
+  try {
+    const inputs = data.transactions.map((transaction) =>
+      validateCreateTransaction({
+        ...transaction,
+        accountBookId: data.accountBookId,
+      }),
+    );
+    for (const input of inputs)
+      await validateAccountTypeBookings(
+        input.bookings,
+        input.accountBookId,
+        tx,
+      );
+    return inputs;
+  } catch (error) {
+    if (error instanceof TransactionValidationError)
+      throw { code: "statementRejected", ...error.rejection };
+    throw error;
+  }
+}
 export async function createTransactionsOperation(
   data: CreateTransactionsInput,
   tx: Prisma.TransactionClient,
 ) {
-  const createInputs = data.transactions.map((transaction) =>
-    validateCreateTransaction({
-      ...transaction,
-      accountBookId: data.accountBookId,
-    }),
-  );
-
-  for (const createInput of createInputs) {
-    await validateAccountTypeBookings(
-      createInput.bookings,
-      createInput.accountBookId,
-      tx,
-    );
-  }
+  const createInputs = await validateStatementTransactions(data, tx);
 
   const transactions = await Promise.all(
     createInputs.map((createInput) =>

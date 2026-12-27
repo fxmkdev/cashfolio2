@@ -1,3 +1,4 @@
+import type { CsvFormatIssue } from "./types";
 import {
   STATEMENT_IMPORT_CSV_HEADERS,
   type ReadFormatResult,
@@ -30,19 +31,19 @@ export function readStatementImportCsvFormat(input: unknown): ReadFormatResult {
   if (!isRecord(input)) {
     return {
       format: null,
-      errors: ["Statement import CSV format must be an object."],
+      errors: [{ code: "formatObject" }],
     };
   }
 
-  const errors: string[] = [];
+  const errors: CsvFormatIssue[] = [];
   const hasHeader = readRequiredBoolean(
     input.hasHeader,
-    "CSV format hasHeader must be true or false.",
+    { code: "headerFlag" },
     errors,
   );
   const delimitersToGuess = readRequiredStringArray(
     input.delimitersToGuess,
-    "CSV format delimitersToGuess must be a non-empty string array.",
+    { code: "delimiters" },
     errors,
   );
   const columns = readOptionalColumns(input.columns, errors);
@@ -81,7 +82,7 @@ export function parseStatementImportCsvFormatJson(
   } catch {
     return {
       format: null,
-      errors: ["Statement import CSV format must be valid JSON."],
+      errors: [{ code: "json" }],
     };
   }
 
@@ -90,11 +91,11 @@ export function parseStatementImportCsvFormatJson(
 
 function readRequiredBoolean(
   value: unknown,
-  message: string,
-  errors: string[],
+  issue: CsvFormatIssue,
+  errors: CsvFormatIssue[],
 ): boolean | undefined {
   if (typeof value !== "boolean") {
-    errors.push(message);
+    errors.push(issue);
     return undefined;
   }
   return value;
@@ -102,15 +103,15 @@ function readRequiredBoolean(
 
 function readRequiredStringArray(
   value: unknown,
-  message: string,
-  errors: string[],
+  issue: CsvFormatIssue,
+  errors: CsvFormatIssue[],
 ): readonly string[] | undefined {
   if (
     !Array.isArray(value) ||
     value.length === 0 ||
     value.some((item) => typeof item !== "string" || item.length === 0)
   ) {
-    errors.push(message);
+    errors.push(issue);
     return undefined;
   }
   return value;
@@ -118,7 +119,7 @@ function readRequiredStringArray(
 
 function readOptionalColumns(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): readonly StatementImportCsvHeader[] | undefined {
   if (value === undefined) {
     return undefined;
@@ -131,9 +132,7 @@ function readOptionalColumns(
         !STATEMENT_IMPORT_CSV_HEADER_SET.has(column),
     )
   ) {
-    errors.push(
-      "CSV format columns must use supported statement import fields.",
-    );
+    errors.push({ code: "columns" });
     return undefined;
   }
   return value as StatementImportCsvHeader[];
@@ -141,7 +140,7 @@ function readOptionalColumns(
 
 function readOptionalDateFormat(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): StatementImportCsvDateFormat | undefined {
   if (value === undefined) {
     return undefined;
@@ -150,7 +149,7 @@ function readOptionalDateFormat(
     typeof value !== "string" ||
     !STATEMENT_IMPORT_CSV_DATE_FORMAT_SET.has(value)
   ) {
-    errors.push("CSV format dateFormat is invalid.");
+    errors.push({ code: "dateFormat" });
     return undefined;
   }
   return value as StatementImportCsvDateFormat;
@@ -158,13 +157,13 @@ function readOptionalDateFormat(
 
 function readOptionalNumberFormat(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): StatementImportCsvNumberFormat | undefined {
   if (value === undefined) {
     return undefined;
   }
   if (!isRecord(value)) {
-    errors.push("CSV format numberFormat must be an object.");
+    errors.push({ code: "numberFormat" });
     return undefined;
   }
   const decimalSeparator = value.decimalSeparator;
@@ -173,14 +172,14 @@ function readOptionalNumberFormat(
     typeof decimalSeparator !== "string" ||
     !DECIMAL_SEPARATOR_SET.has(decimalSeparator)
   ) {
-    errors.push("CSV format decimal separator is invalid.");
+    errors.push({ code: "decimal" });
   }
   if (
     thousandsSeparator !== undefined &&
     (typeof thousandsSeparator !== "string" ||
       !THOUSANDS_SEPARATOR_SET.has(thousandsSeparator))
   ) {
-    errors.push("CSV format thousands separator is invalid.");
+    errors.push({ code: "thousands" });
   }
   if (errors.length > 0) {
     return undefined;

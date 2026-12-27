@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   getBookingPeriodValue,
   getLatestBookingDate,
@@ -73,17 +74,23 @@ export function getStatementImportIgnoredCount(
 }
 
 export function getStatementImportSummaryText(args: {
+  t: TFunction<"statement">;
+  locale: string;
   drafts: StatementImportDraft[];
   readyCount: number;
   ignoredCount: number;
 }): string {
-  if (args.drafts.length === 0) {
-    return "No statement loaded";
-  }
-
-  const ignoredSuffix =
-    args.ignoredCount > 0 ? `, ${args.ignoredCount} ignored` : "";
-  return `${args.readyCount} of ${args.drafts.length} ready${ignoredSuffix}`;
+  const { t, locale } = args;
+  if (!args.drafts.length) return t("statement:noStatement");
+  const ready = args.readyCount.toLocaleString(locale),
+    total = args.drafts.length.toLocaleString(locale);
+  return args.ignoredCount > 0
+    ? t("statement:withIgnored", {
+        ready,
+        total,
+        ignored: args.ignoredCount.toLocaleString(locale),
+      })
+    : t("statement:summary", { ready, total });
 }
 
 export function getStatementImportTransactionsToSubmit(

@@ -95,7 +95,7 @@ describe("statement import draft status", () => {
     expect(getImportDraftStatus(updated)).toMatchObject({
       kind: "error",
       message:
-        "Booking 1: Date cannot be before account book start date (2026-01-01).",
+        "Booking 1: Date cannot be before account book start date (1/1/2026).",
     });
   });
 

@@ -4,7 +4,11 @@ import type {
   AccountGroupInput,
   AccountInput,
 } from "./account-validation-types";
-import { readStatementImportCsvFormat } from "../statement-import-csv-format";
+import {
+  csvFormatFailure,
+  type CsvFormatIssue,
+  readStatementImportCsvFormat,
+} from "../statement-import-csv-format";
 
 // Per-field validators return an error message string or null if valid.
 
@@ -159,10 +163,10 @@ export function validateAccountTradeCurrency(
 export function validateAccountStatementImportCsvFormat(
   statementImportCsvFormat: AccountInput["statementImportCsvFormat"],
   type?: AccountType,
-): string | null {
+): CsvFormatIssue | null {
   if (statementImportCsvFormat == null) return null;
   if (!isBalanceAccountType(type)) {
-    return "Statement import CSV format is only available for accounts";
+    return { code: "accountsOnly" };
   }
 
   const result = readStatementImportCsvFormat(statementImportCsvFormat);
@@ -250,7 +254,9 @@ export function validateAccountInput(
   ].filter(Boolean);
 
   if (errors.length > 0) {
-    throw new Error(errors[0]!);
+    const first = errors[0]!;
+    if (typeof first !== "string") throw csvFormatFailure(first);
+    throw new Error(first);
   }
 }
 

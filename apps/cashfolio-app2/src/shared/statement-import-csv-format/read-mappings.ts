@@ -1,3 +1,4 @@
+import type { CsvFormatIssue } from "./types";
 import {
   type StatementImportCsvMappings,
   type StatementImportCsvAmountMapping,
@@ -11,31 +12,31 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function readOptionalMappings(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): StatementImportCsvMappings | undefined {
   if (value === undefined) {
     return undefined;
   }
   if (!isRecord(value)) {
-    errors.push("CSV format mappings must be an object.");
+    errors.push({ code: "mappings" });
     return undefined;
   }
 
-  const date = readColumnRef(value.date, "CSV format date mapping", errors);
+  const date = readColumnRef(value.date, "mappings.date", errors);
   const amount = readAmountMapping(value.amount, errors);
   const originalAmount = readOptionalColumnRef(
     value.originalAmount,
-    "CSV format originalAmount mapping",
+    "mappings.originalAmount",
     errors,
   );
   const originalCurrency = readOptionalColumnRef(
     value.originalCurrency,
-    "CSV format originalCurrency mapping",
+    "mappings.originalCurrency",
     errors,
   );
   const exchangeRate = readOptionalColumnRef(
     value.exchangeRate,
-    "CSV format exchangeRate mapping",
+    "mappings.exchangeRate",
     errors,
   );
   const description = readOptionalDescriptionMapping(value.description, errors);
@@ -56,16 +57,16 @@ export function readOptionalMappings(
 
 function readAmountMapping(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): StatementImportCsvAmountMapping | undefined {
   if (!isRecord(value)) {
-    errors.push("CSV format amount mapping must be an object.");
+    errors.push({ code: "amountMapping" });
     return undefined;
   }
   if (value.mode === "signed") {
     const column = readColumnRef(
       value.column,
-      "CSV format signed amount column",
+      "mappings.amount.column",
       errors,
     );
     if (column === undefined) {
@@ -86,7 +87,7 @@ function readAmountMapping(
         ? {
             debitColumn: readColumnRef(
               value.debitColumn,
-              "CSV format debit column",
+              "mappings.amount.debitColumn",
               errors,
             ),
           }
@@ -95,7 +96,7 @@ function readAmountMapping(
         ? {
             creditColumn: readColumnRef(
               value.creditColumn,
-              "CSV format credit column",
+              "mappings.amount.creditColumn",
               errors,
             ),
           }
@@ -103,13 +104,13 @@ function readAmountMapping(
     };
   }
 
-  errors.push("CSV format amount mapping mode is invalid.");
+  errors.push({ code: "amountMode" });
   return undefined;
 }
 
 function readOptionalDescriptionMapping(
   value: unknown,
-  errors: string[],
+  errors: CsvFormatIssue[],
 ): StatementImportCsvDescriptionMapping | undefined {
   if (value === undefined) {
     return undefined;
@@ -120,12 +121,12 @@ function readOptionalDescriptionMapping(
       value.columns.length === 0 ||
       (value.separator !== undefined && typeof value.separator !== "string")
     ) {
-      errors.push("CSV format description columns mapping is invalid.");
+      errors.push({ code: "descriptionMapping" });
       return undefined;
     }
     const columns = value.columns
       .map((column) =>
-        readColumnRef(column, "CSV format description column", errors),
+        readColumnRef(column, "mappings.description.columns", errors),
       )
       .filter(
         (column): column is StatementImportCsvColumnRef => column !== undefined,
@@ -141,27 +142,27 @@ function readOptionalDescriptionMapping(
     };
   }
 
-  return readColumnRef(value, "CSV format description mapping", errors);
+  return readColumnRef(value, "mappings.description", errors);
 }
 
 function readOptionalColumnRef(
   value: unknown,
-  label: string,
-  errors: string[],
+  path: string,
+  errors: CsvFormatIssue[],
 ): StatementImportCsvColumnRef | undefined {
-  return value === undefined ? undefined : readColumnRef(value, label, errors);
+  return value === undefined ? undefined : readColumnRef(value, path, errors);
 }
 
 function readColumnRef(
   value: unknown,
-  label: string,
-  errors: string[],
+  path: string,
+  errors: CsvFormatIssue[],
 ): StatementImportCsvColumnRef | undefined {
   if (typeof value === "number") {
     return value;
   }
   if (!isRecord(value)) {
-    errors.push(`${label} must be a column index or header reference.`);
+    errors.push({ code: "reference", path });
     return undefined;
   }
   if (typeof value.index === "number") {
@@ -171,6 +172,6 @@ function readColumnRef(
     return { header: value.header };
   }
 
-  errors.push(`${label} must be a column index or header reference.`);
+  errors.push({ code: "reference", path });
   return undefined;
 }

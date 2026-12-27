@@ -54,6 +54,7 @@ const editCategoryUnitAndCurrency: Story["play"] = async ({
   canvasElement,
   args,
 }) => {
+  const german = args.submitLabel === "Entwurf speichern";
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
   await canvas.findByText("Groceries (Expense)");
@@ -75,8 +76,8 @@ const editCategoryUnitAndCurrency: Story["play"] = async ({
     await waitFor(() => expect(categoryCell(column)).toHaveTextContent(label));
   }
 
-  await selectCellOption("unit", "Crypto");
-  await selectCellOption("unit", "Currency");
+  await selectCellOption("unit", german ? "Krypto" : "Crypto");
+  await selectCellOption("unit", german ? "Währung" : "Currency");
   await selectCellOption("ccy", "EUR");
   await userEvent.click(
     canvas.getByRole("button", { name: args.submitLabel ?? "Save" }),
@@ -333,5 +334,23 @@ export const SaveFailed: Story = {
       "The change could not be saved.",
     );
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+  },
+};
+
+export const GermanImportedDraft: Story = {
+  ...ImportedCategoryUnitAndCurrencyEditing,
+  name: "German Imported Draft Interaction Test",
+  globals: { language: "de", locale: "en-CH" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "German booking controls with Swiss English regional formatting.",
+      },
+    },
+  },
+  args: {
+    ...ImportedCategoryUnitAndCurrencyEditingView.args,
+    submitLabel: "Entwurf speichern",
   },
 };

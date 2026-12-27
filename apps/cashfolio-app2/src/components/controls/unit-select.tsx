@@ -5,6 +5,7 @@ import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-u
 import {
   buildCryptocurrencySelectData,
   buildCurrencySelectData,
+  localizedUnitGroups,
   type UnitSelectData,
 } from "./unit-select-options";
 
@@ -12,10 +13,7 @@ function useUnitSelectProps(data: UnitSelectData) {
   const { t } = useTranslation("common");
   return useMemo(
     () => ({
-      data: data.map(({ group, items }) => ({
-        group: group === "Used" ? t("used") : t("others"),
-        items,
-      })),
+      data: localizedUnitGroups(data, t),
       nothingFoundMessage: t("nothingFound"),
     }),
     [data, t],

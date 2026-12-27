@@ -39,7 +39,7 @@ export type StatementImportBalanceCarriedForwardRow =
     rowType: "balanceCarriedForward";
     date?: undefined;
     amount?: undefined;
-    description: "Balance carried forward";
+    description?: undefined;
     balance: number;
   };
 
@@ -169,7 +169,7 @@ export function getStatementImportGridRows(
     rows.push({
       id: STATEMENT_IMPORT_BALANCE_CARRIED_FORWARD_ROW_ID,
       rowType: "balanceCarriedForward",
-      description: "Balance carried forward",
+
       balance: toMoneyNumber(balanceBeforeReview),
     });
   }

@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, test } from "vitest";
 import {
   AccountType,
@@ -91,11 +92,12 @@ describe("createAccountOptions", () => {
         } as unknown as Parameters<typeof createAccountOptions>[0][number],
       ],
       () => true,
+      createAppI18n("de").getFixedT("de", "transactions"),
     );
 
     expect(option?.label).toBe("Checking");
     expect(option?.treePath).toEqual([
-      "Accounts",
+      "Konten",
       "Assets",
       "Cash / Bank",
       "Daily",

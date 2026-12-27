@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import { EditTransactionModal } from "@/components/transaction-editor/edit-transaction-modal";
@@ -32,11 +33,12 @@ export function StatementImportEditModal({
   onSubmittingChange: (isSubmitting: boolean) => void;
   onDirtyChange: (isDirty: boolean) => void;
 }) {
+  const { t } = useTranslation("statement");
   return (
     <Modal
       opened={!!editingDraft}
       onClose={onClose}
-      title="Edit Imported Transaction"
+      title={t("edit")}
       size="100%"
       closeOnEscape={!isEditSubmitting}
       closeOnClickOutside={!isEditSubmitting}
@@ -45,7 +47,7 @@ export function StatementImportEditModal({
       {editingDraft ? (
         <EditTransactionModal
           initialValues={toStatementImportEditInitialValues(editingDraft)}
-          submitLabel="Save Draft"
+          submitLabel={t("saveDraft")}
           accounts={accountOptions}
           currentAccountId={account.id}
           accountBookStartDate={accountBookStartDate}

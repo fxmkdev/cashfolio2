@@ -431,3 +431,47 @@ export const Pending: Story = {
     await expect(submit).toHaveAttribute("data-loading");
   },
 };
+
+export const GermanStatementImportError: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  parameters: {
+    docs: {
+      description: {
+        story: "German CSV validation with Swiss English regional formatting.",
+      },
+    },
+  },
+
+  ...Edit,
+  name: "German Statement Import Error Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Edit Account" });
+    const settings = within(dialog).getByRole("button", {
+      name: "Einstellungen für den Kontoauszugsimport",
+    });
+    const format = within(dialog).getByLabelText("CSV-Format für Kontoauszüge");
+
+    await userEvent.click(settings);
+    await waitFor(() => expect(format).toBeVisible());
+    await userEvent.click(format);
+    await userEvent.paste("invalid JSON");
+    await userEvent.click(settings);
+    await waitFor(() => expect(format).not.toBeVisible());
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(settings).toHaveAttribute("aria-expanded", "true"),
+    );
+    await waitFor(() => expect(format).toBeVisible());
+    await expect(format).toHaveAttribute("aria-invalid", "true");
+    await expect(format).toHaveValue("invalid JSON");
+    await expect(
+      within(dialog).getByText(
+        "Geben Sie das CSV-Format für Kontoauszüge als gültiges JSON an.",
+      ),
+    ).toBeVisible();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};

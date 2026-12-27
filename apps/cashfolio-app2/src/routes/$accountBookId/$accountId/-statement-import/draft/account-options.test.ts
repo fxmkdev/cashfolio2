@@ -66,9 +66,7 @@ describe("statement import account options", () => {
         tradeCurrency: null,
         statementImportCsvFormat: null,
       }),
-    ).toBe(
-      "Statement imports require a CSV format configured on this account.",
-    );
+    ).toBe("noFormat");
     expect(
       getStatementImportDisabledReason({
         type: AccountType.BALANCE,

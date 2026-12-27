@@ -1,3 +1,4 @@
+import type { CsvShapeIssue } from "./types";
 import {
   type StatementImportCsvMappings,
   type StatementImportCsvColumnRef,
@@ -77,15 +78,17 @@ export function getMinimumColumnCount(
   return indexes.length === 0 ? 0 : Math.max(...indexes) + 1;
 }
 
-export function getMissingCsvShapeMessage(
+export function getMissingCsvShapeIssue(
   format: NormalizedStatementImportCsvFormat,
   minimumColumnCount: number,
-): string {
-  if (format.orderedColumns) {
-    return `CSV must include at least ${minimumColumnCount} columns in this order: ${format.orderedColumns.join(", ")}`;
-  }
-
-  return `CSV must include at least ${minimumColumnCount} columns for the selected import format.`;
+): CsvShapeIssue {
+  return format.orderedColumns
+    ? {
+        code: "ordered",
+        minimum: minimumColumnCount,
+        columns: format.orderedColumns.join(", "),
+      }
+    : { code: "minimum", minimum: minimumColumnCount };
 }
 
 export function createHeaderIndex(headerRow: string[]): HeaderIndex {
@@ -101,11 +104,11 @@ function normalizeHeaderName(value: string): string {
 export function validateMappedHeaders(
   format: NormalizedStatementImportCsvFormat,
   headerIndex: HeaderIndex,
-): string[] {
+): CsvShapeIssue[] {
   return collectColumnRefs(format.mappings)
     .filter(isHeaderRef)
     .filter((ref) => !headerIndex.has(normalizeHeaderName(ref.header)))
-    .map((ref) => `CSV header is missing mapped column "${ref.header}".`);
+    .map((ref) => ({ code: "missingHeader", header: ref.header }));
 }
 
 export function shouldRejectLikelyHeaderlessFirstRow(

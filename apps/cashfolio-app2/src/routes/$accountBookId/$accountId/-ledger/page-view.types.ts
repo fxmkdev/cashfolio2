@@ -1,3 +1,4 @@
+import type { ImportDisabledReason } from "../-statement-import/draft/account-options";
 import type { ReactNode } from "react";
 import type { AgGridReactProps } from "ag-grid-react";
 import type { LedgerReturnTarget } from "@/shared/navigation/ledger-navigation";
@@ -58,7 +59,7 @@ export type LedgerPageViewProps = LedgerTransactionCreateDialogsProps &
     accountUnarchiveLabel: string;
     accountDeletable: boolean;
     accountDeleteLabel: string;
-    statementImportDisabledReason: string | null;
+    statementImportDisabledReason: ImportDisabledReason | null;
     gainLossSection?: ReactNode;
     periodFilterControls?: ReactNode;
     onRowDataUpdated: AgGridReactProps<LedgerRow>["onRowDataUpdated"];

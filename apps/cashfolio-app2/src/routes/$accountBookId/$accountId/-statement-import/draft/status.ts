@@ -7,8 +7,12 @@ import {
   isIncomeAccount,
   isOpeningBalancesAccount,
 } from "@/shared/accounts/account-utils";
-import { formatUtcDate, parseUtcDayDate, startOfUtcDay } from "@/shared/date";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
+import {
+  formatUtcDateForLocale,
+  parseUtcDayDate,
+  startOfUtcDay,
+} from "@/shared/date";
+import type { TFunction } from "i18next";
 import type {
   StatementImportDraft,
   StatementImportDraftStatus,
@@ -16,86 +20,89 @@ import type {
 
 export function getStatementImportDraftStatus(args: {
   draft: StatementImportDraft;
+  t: TFunction<"statement">;
+  locale: string;
   accounts: AccountOption[];
   accountBookStartDate: Date;
 }): StatementImportDraftStatus {
+  const { t } = args;
   if (args.draft.ignored) {
     return {
       kind: "ignored",
-      label: args.draft.matchedExistingBooking ? "Already exists" : "Ignored",
+      label: args.draft.matchedExistingBooking ? t("matched") : t("ignored"),
       color: "gray",
       message: args.draft.matchedExistingBooking
-        ? "An existing booking in this account has the same date and amount. Check this row to import it anyway."
-        : "This row will not be imported.",
+        ? t("matchedHint")
+        : t("ignoredHint"),
     };
   }
 
   const bookings = args.draft.transaction.bookings;
   const accountBookStartDay = startOfUtcDay(args.accountBookStartDate);
-  const accountBookStartDateLabel = formatUtcDate(accountBookStartDay);
+  const accountBookStartDateLabel = formatUtcDateForLocale(
+    accountBookStartDay,
+    args.locale,
+  );
 
   if (
     !bookings.some(
       (booking) => booking.accountId === args.draft.currentAccountId,
     )
   ) {
-    return error(
-      "Imported transaction must include the current ledger account.",
-    );
+    return error(t("ledgerRequired"), t);
   }
 
   for (let index = 0; index < bookings.length; index += 1) {
     const booking = bookings[index];
     if (!booking.accountId) {
-      return needsEdit("Counter account is required.");
+      return needsEdit(t("counter"), t);
     }
 
     const account = args.accounts.find(
       (candidate) => candidate.value === booking.accountId,
     );
     if (!account) {
-      return error(`Booking ${index + 1}: account is not available.`);
+      return error(t("missing", { index: index + 1 }), t);
     }
     if (isOpeningBalancesAccount(account)) {
-      return error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+      return error(t("mutation:opening"), t);
     }
     if (isIncomeAccount(account) && booking.value > 0) {
-      return error("Income categories cannot have debit entries.");
+      return error(t("mutation:incomeDebit"), t);
     }
     if (isExpenseAccount(account) && booking.value < 0) {
-      return error("Expense categories cannot have credit entries.");
+      return error(t("mutation:expenseCredit"), t);
     }
 
     const bookingDate = parseUtcDayDate(booking.date);
     if (!bookingDate) {
-      return error(`Booking ${index + 1}: date must be a valid UTC day.`);
+      return error(t("invalidDate", { index: index + 1 }), t);
     }
     const bookingDay = startOfUtcDay(bookingDate);
     if (isBeforeDate(bookingDay, accountBookStartDay)) {
       return error(
-        `Booking ${index + 1}: Date cannot be before account book start date (${accountBookStartDateLabel}).`,
+        t("tooEarly", { index: index + 1, date: accountBookStartDateLabel }),
+        t,
       );
     }
 
     if (!booking.unit) {
-      return error(`Booking ${index + 1}: unit is required.`);
+      return error(t("unit", { index: index + 1 }), t);
     }
     if (booking.unit === Unit.CURRENCY && !booking.currency) {
-      return error(`Booking ${index + 1}: currency is required.`);
+      return error(t("currency", { index: index + 1 }), t);
     }
     if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency) {
-      return error(`Booking ${index + 1}: cryptocurrency is required.`);
+      return error(t("crypto", { index: index + 1 }), t);
     }
     if (
       booking.unit === Unit.SECURITY &&
       (!booking.symbol || !booking.tradeCurrency)
     ) {
-      return error(
-        `Booking ${index + 1}: symbol and trade currency are required.`,
-      );
+      return error(t("security", { index: index + 1 }), t);
     }
     if (booking.value === 0) {
-      return error(`Booking ${index + 1}: value must be non-zero.`);
+      return error(t("zero", { index: index + 1 }), t);
     }
   }
 
@@ -105,31 +112,37 @@ export function getStatementImportDraftStatus(args: {
   if (unitIdentifiers.size === 1) {
     const sum = bookings.reduce((acc, booking) => acc + booking.value, 0);
     if (Math.abs(sum) > 0.001) {
-      return error("The sum of all bookings must be zero.");
+      return error(t("sum"), t);
     }
   }
 
   return {
     kind: "ready",
-    label: "Ready",
+    label: t("ready"),
     color: "green",
     message: null,
   };
 }
 
-function needsEdit(message: string): StatementImportDraftStatus {
+function needsEdit(
+  message: string,
+  t: TFunction<"statement">,
+): StatementImportDraftStatus {
   return {
     kind: "needs-edit",
-    label: "Needs edit",
+    label: t("needsEdit"),
     color: "yellow",
     message,
   };
 }
 
-function error(message: string): StatementImportDraftStatus {
+function error(
+  message: string,
+  t: TFunction<"statement">,
+): StatementImportDraftStatus {
   return {
     kind: "error",
-    label: "Error",
+    label: t("error"),
     color: "red",
     message,
   };

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { useForm } from "@mantine/form";
 import type { DateInputProps } from "@mantine/dates";
@@ -72,6 +73,7 @@ export function useEditTransactionForm(
   locale: string,
   accountBookStartDay: Date,
 ) {
+  const { t } = useTranslation("transactions");
   const submitState = useDialogSubmitState({
     onSubmittingChange: props.onSubmittingChange,
     captureErrors: true,
@@ -98,6 +100,7 @@ export function useEditTransactionForm(
       propagateTransactionDate({ form, date, previousDate, locale });
     },
     validate: createEditTransactionValidation({
+      t,
       accounts: props.accounts,
       accountBookStartDay,
       locale,

@@ -1,3 +1,4 @@
+import type { StatementIssue, NumberField } from "../types";
 import { createUtcDateFromParts } from "@/shared/date";
 import { parseUtcDayDate } from "@/shared/date";
 import {
@@ -30,7 +31,7 @@ export function toStatementImportCsvRow(args: {
   format: NormalizedStatementImportCsvFormat;
   headerIndex: HeaderIndex | undefined;
   sourceRowNumber: number;
-}): { row: StatementImportCsvRow; errors: string[] } {
+}): { row: StatementImportCsvRow; errors: StatementIssue[] } {
   const { format, headerIndex, row, sourceRowNumber } = args;
   if (shouldUseLegacyOrderedRowMapping(format)) {
     return toLegacyStatementImportCsvRow({ row, format, headerIndex });
@@ -48,7 +49,7 @@ function toLegacyStatementImportCsvRow(args: {
   row: string[];
   format: NormalizedStatementImportCsvFormat;
   headerIndex: HeaderIndex | undefined;
-}): { row: StatementImportCsvRow; errors: string[] } {
+}): { row: StatementImportCsvRow; errors: StatementIssue[] } {
   const { format, headerIndex, row } = args;
   const mappings = format.mappings;
   return {
@@ -80,10 +81,10 @@ function toNormalizedStatementImportCsvRow(args: {
   format: NormalizedStatementImportCsvFormat;
   headerIndex: HeaderIndex | undefined;
   sourceRowNumber: number;
-}): { row: StatementImportCsvRow; errors: string[] } {
+}): { row: StatementImportCsvRow; errors: StatementIssue[] } {
   const { format, headerIndex, row, sourceRowNumber } = args;
   const mappings = format.mappings;
-  const errors: string[] = [];
+  const errors: StatementIssue[] = [];
   const date = normalizeDateValue({
     value: getColumnValue(row, mappings.date, headerIndex),
     format: format.dateFormat,
@@ -158,13 +159,19 @@ function normalizeDateValue(args: {
   value: string;
   format: StatementImportCsvDateFormat;
   sourceRowNumber: number;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   const trimmed = args.value.trim();
   const date = parseDateWithFormat(trimmed, args.format);
   if (!date) {
     return {
       value: trimmed,
-      errors: [`Row ${args.sourceRowNumber}: date must match ${args.format}.`],
+      errors: [
+        {
+          code: "datePattern",
+          row: args.sourceRowNumber,
+          pattern: args.format,
+        },
+      ],
     };
   }
 
@@ -201,7 +208,7 @@ function normalizeAmountValue(args: {
   headerIndex: HeaderIndex | undefined;
   numberFormat: StatementImportCsvNumberFormat;
   sourceRowNumber: number;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   if (args.mapping.mode === "signed") {
     return normalizeSignedAmountValue({
       ...args,
@@ -221,7 +228,7 @@ function normalizeSignedAmountValue(args: {
   headerIndex: HeaderIndex | undefined;
   numberFormat: StatementImportCsvNumberFormat;
   sourceRowNumber: number;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   const parsed = normalizeNumberValue({
     value: getColumnValue(args.row, args.mapping.column, args.headerIndex),
     field: "amount",
@@ -247,7 +254,7 @@ function normalizeDebitCreditAmountValue(args: {
   headerIndex: HeaderIndex | undefined;
   numberFormat: StatementImportCsvNumberFormat;
   sourceRowNumber: number;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   const debit = normalizeOptionalNumberValue({
     value: getColumnValue(args.row, args.mapping.debitColumn, args.headerIndex),
     field: "debit",
@@ -271,14 +278,10 @@ function normalizeDebitCreditAmountValue(args: {
   const hasCredit = Math.abs(creditAmount) > 0;
 
   if (hasDebit && hasCredit) {
-    errors.push(
-      `Row ${args.sourceRowNumber}: debit and credit cannot both be set.`,
-    );
+    errors.push({ code: "both", row: args.sourceRowNumber });
   }
   if (!hasDebit && !hasCredit) {
-    errors.push(
-      `Row ${args.sourceRowNumber}: debit or credit amount is required.`,
-    );
+    errors.push({ code: "neither", row: args.sourceRowNumber });
   }
 
   return {
@@ -291,10 +294,10 @@ function normalizeDebitCreditAmountValue(args: {
 
 function normalizeOptionalNumberValue(args: {
   value: string;
-  field: string;
+  field: NumberField;
   numberFormat: StatementImportCsvNumberFormat;
   sourceRowNumber: number;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   return normalizeNumberValue({ ...args, required: false });
 }
 

@@ -1,3 +1,4 @@
+import type { StatementIssue, NumberField } from "../types";
 import { parseUtcDayDate } from "@/shared/date";
 import { type StatementImportCsvRow } from "../types";
 import {
@@ -18,20 +19,20 @@ export function validateCsvRowShape(args: {
   format: NormalizedStatementImportCsvFormat;
   minimumColumnCount: number;
   sourceRowNumber: number;
-}): string[] {
-  const errors: string[] = [];
+}): StatementIssue[] {
+  const errors: StatementIssue[] = [];
   if (args.row.length < args.minimumColumnCount) {
-    errors.push(
-      `Row ${args.sourceRowNumber}: CSV row must include at least ${args.minimumColumnCount} columns.`,
-    );
+    errors.push({
+      code: "shortRow",
+      row: args.sourceRowNumber,
+      minimum: args.minimumColumnCount,
+    });
   }
   if (
     args.headerColumnCount != null &&
     args.row.length > args.headerColumnCount
   ) {
-    errors.push(
-      `Row ${args.sourceRowNumber}: CSV row has more columns than the header row; check for unquoted delimiters in values.`,
-    );
+    errors.push({ code: "extraColumns", row: args.sourceRowNumber });
   }
   if (
     args.delimiter === "," &&
@@ -42,9 +43,7 @@ export function validateCsvRowShape(args: {
       args.headerIndex,
     )
   ) {
-    errors.push(
-      `Row ${args.sourceRowNumber}: CSV row appears to have an unquoted decimal comma before the description column; use semicolon delimiter or quote the value.`,
-    );
+    errors.push({ code: "decimalComma", row: args.sourceRowNumber });
   }
 
   return errors;
@@ -86,11 +85,11 @@ function isLikelyShiftedByUnquotedExchangeRateDecimalComma(
 export function validateCsvRow(
   row: StatementImportCsvRow,
   sourceRowNumber: number,
-): string[] {
-  const errors: string[] = [];
+): StatementIssue[] {
+  const errors: StatementIssue[] = [];
   const date = parseUtcDayDate(row.date?.trim() ?? "");
   if (!date) {
-    errors.push(`Row ${sourceRowNumber}: date must be ISO yyyy-mm-dd.`);
+    errors.push({ code: "isoDate", row: sourceRowNumber });
   }
 
   const amount = validateStrictNumber(row.amount, "amount", sourceRowNumber);
@@ -103,30 +102,24 @@ export function validateCsvRow(
   errors.push(...amount, ...originalAmount);
 
   if (Number(row.amount) === 0) {
-    errors.push(`Row ${sourceRowNumber}: amount must be non-zero.`);
+    errors.push({ code: "zero", row: sourceRowNumber });
   }
   const hasOriginalAmount = row["original amount"].trim() !== "";
   const hasOriginalCurrency = row["original currency"].trim() !== "";
   if (hasOriginalAmount && Number(row["original amount"]) === 0) {
-    errors.push(`Row ${sourceRowNumber}: original amount must be non-zero.`);
+    errors.push({ code: "originalZero", row: sourceRowNumber });
   }
   if (!hasOriginalAmount && hasOriginalCurrency) {
-    errors.push(
-      `Row ${sourceRowNumber}: original amount is required when original currency is set.`,
-    );
+    errors.push({ code: "originalRequired", row: sourceRowNumber });
   }
   if (hasOriginalAmount && !hasOriginalCurrency) {
-    errors.push(
-      `Row ${sourceRowNumber}: original currency is required when original amount is set.`,
-    );
+    errors.push({ code: "currencyRequired", row: sourceRowNumber });
   }
   if (
     row["original currency"].trim() !== "" &&
     !CURRENCY_PATTERN.test(row["original currency"].trim())
   ) {
-    errors.push(
-      `Row ${sourceRowNumber}: original currency must be a 3-letter uppercase code.`,
-    );
+    errors.push({ code: "currencyCode", row: sourceRowNumber });
   }
 
   return errors;
@@ -134,22 +127,22 @@ export function validateCsvRow(
 
 function validateStrictNumber(
   value: string | undefined,
-  field: string,
+  field: NumberField,
   sourceRowNumber: number,
   options?: { required?: boolean },
-): string[] {
+): StatementIssue[] {
   const required = options?.required ?? true;
   const trimmed = value?.trim() ?? "";
   if (!trimmed && !required) {
     return [];
   }
   if (!trimmed || !STRICT_DECIMAL_PATTERN.test(trimmed)) {
-    return [`Row ${sourceRowNumber}: ${field} must be a dot-decimal number.`];
+    return [{ code: "decimalNumber", row: sourceRowNumber, field: field }];
   }
 
   const number = Number(trimmed);
   if (!Number.isFinite(number)) {
-    return [`Row ${sourceRowNumber}: ${field} must be finite.`];
+    return [{ code: "finite", row: sourceRowNumber, field: field }];
   }
 
   return [];

@@ -1,3 +1,6 @@
+import { createAppI18n } from "@/i18n";
+import { statementIssueMessage } from "../issue-message";
+import type { StatementIssue } from "../types";
 import { describe, expect, test } from "vitest";
 import { Unit } from "@/.prisma-client/enums";
 import {
@@ -5,6 +8,10 @@ import {
   type StatementImportCsvFormat,
 } from "../index";
 import { currentAccount } from "../test-fixtures";
+
+const t = createAppI18n("en").getFixedT("en", "mutation");
+const english = (issue: StatementIssue) =>
+  statementIssueMessage(issue, t, "en-CH");
 
 const legacyCsvFormat = {
   hasHeader: true,
@@ -343,7 +350,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "CSV format decimal and thousands separators must be different.",
     );
   });
@@ -495,10 +502,10 @@ describe("statement import CSV parser", () => {
       text: "31.02.2026;10,00;5,00",
     });
 
-    expect(missingHeader.errors).toContain(
+    expect(missingHeader.errors.map(english)).toContain(
       'CSV header is missing mapped column "Amount".',
     );
-    expect(malformed.errors).toEqual(
+    expect(malformed.errors.map(english)).toEqual(
       expect.arrayContaining([
         "Row 1: date must match dd.MM.yyyy.",
         "Row 1: debit and credit cannot both be set.",
@@ -560,7 +567,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "Row 2: CSV row has more columns than the header row; check for unquoted delimiters in values.",
     );
   });
@@ -575,7 +582,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "Row 2: CSV row appears to have an unquoted decimal comma before the description column; use semicolon delimiter or quote the value.",
     );
   });
@@ -602,7 +609,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "Row 2: CSV row appears to have an unquoted decimal comma before the description column; use semicolon delimiter or quote the value.",
     );
   });
@@ -656,10 +663,10 @@ describe("statement import CSV parser", () => {
       ].join("\n"),
     });
 
-    expect(missingCurrency.errors).toContain(
+    expect(missingCurrency.errors.map(english)).toContain(
       "Row 2: original currency is required when original amount is set.",
     );
-    expect(missingAmount.errors).toContain(
+    expect(missingAmount.errors.map(english)).toContain(
       "Row 2: original amount is required when original currency is set.",
     );
   });
@@ -673,7 +680,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors[0]).toBe(
+    expect(english(result.errors[0])).toBe(
       "CSV must include at least 6 columns in this order: date, amount, original amount, original currency, exchange rate, description",
     );
   });
@@ -688,7 +695,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "CSV must include a header row before transaction rows.",
     );
   });
@@ -703,7 +710,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "CSV must include a header row before transaction rows.",
     );
   });
@@ -718,7 +725,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "CSV must include a header row before transaction rows.",
     );
   });
@@ -742,7 +749,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toContain(
+    expect(result.errors.map(english)).toContain(
       "CSV must include a header row before transaction rows.",
     );
   });
@@ -757,7 +764,7 @@ describe("statement import CSV parser", () => {
     });
 
     expect(result.drafts).toEqual([]);
-    expect(result.errors).toEqual(
+    expect(result.errors.map(english)).toEqual(
       expect.arrayContaining([
         "Row 2: date must be ISO yyyy-mm-dd.",
         "Row 2: original amount must be a dot-decimal number.",
@@ -765,4 +772,36 @@ describe("statement import CSV parser", () => {
       ]),
     );
   });
+});
+
+test("localizes the same invalid amount without translating the statement", () => {
+  const parse = (amount: string) =>
+    parseWithLegacyFormat({
+      currentAccount,
+      text: `Date;Amount;Original;Currency;Rate;Memo\n2026-05-14;${amount};;;;Balance carried forward`,
+    });
+  const { errors, drafts } = parse("oops");
+  expect(drafts).toEqual([]);
+  expect(errors).toEqual([{ code: "decimalNumber", field: "amount", row: 2 }]);
+  const de = createAppI18n("de").getFixedT("de", "mutation");
+  expect(english(errors[0])).toBe(
+    "Row 2: amount must be a dot-decimal number.",
+  );
+  expect(statementIssueMessage(errors[0], de, "en-CH")).toBe(
+    "Zeile 2 (Betrag) erfordert eine Zahl mit einem Punkt als Dezimaltrennzeichen.",
+  );
+  expect(parse("-42.55").drafts[0]).toMatchObject({
+    amount: -42.55,
+    description: "Balance carried forward",
+  });
+});
+test("reports malformed quotes without exposing parser diagnostics", () => {
+  const result = parseWithLegacyFormat({
+    currentAccount,
+    text: 'Date,Amount,Original,Currency,Rate,Memo\n2026-01-01,10,,,,"unclosed',
+  });
+  expect(result.errors).toContainEqual({ code: "quotes", row: 2 });
+  expect(result.errors.map(english)).toContain(
+    "Row 2: Check the quotation marks in the CSV file.",
+  );
 });

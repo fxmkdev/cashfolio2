@@ -160,7 +160,7 @@ describe("transformAccountValues", () => {
         "{not-json",
         AccountType.BALANCE,
       ),
-    ).toBe("Statement import CSV format must be valid JSON.");
+    ).toEqual({ code: "json" });
     expect(
       validateStatementImportCsvFormatFormValue(
         JSON.stringify({

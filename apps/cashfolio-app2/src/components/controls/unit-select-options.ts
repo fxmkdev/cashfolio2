@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { cryptocurrencies } from "@/cryptocurrencies";
 import { currencies } from "@/currencies";
 import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
@@ -130,4 +131,14 @@ export function buildCryptocurrencySelectData(args?: {
     formatLabel:
       args?.compactLabels === false ? formatFullLabel : formatCodeLabel,
   });
+}
+
+export function localizedUnitGroups(
+  data: UnitSelectData,
+  t: TFunction<"transactions"> | TFunction<"common">,
+) {
+  return data.map(({ group, items }) => ({
+    group: group === "Used" ? t("common:used") : t("common:others"),
+    items,
+  }));
 }

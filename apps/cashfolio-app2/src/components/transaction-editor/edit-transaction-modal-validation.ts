@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
 import { Unit } from "../../.prisma-client/enums";
 import {
@@ -8,7 +9,7 @@ import {
 } from "../../shared/accounts/account-utils";
 import { moneyIsZero, moneySubtract, moneySum } from "../../shared/money";
 import { validateGainLossSimpleTransactionInvariant } from "../../shared/transactions/gain-loss-transaction-invariant";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
+import { transactionLimitMessage } from "../dialogs/transaction-limit-message";
 import { numericFormatter } from "react-number-format";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type {
@@ -28,34 +29,35 @@ import {
 import { getNumberFormatSymbols } from "../controls/formatted-number-input";
 
 export function validateEditTransactionBookingsRoot(args: {
+  t: TFunction<"transactions">;
+  locale: string;
   bookings: BookingValues[];
   accounts: AccountOption[];
   thousandSeparator: string | undefined;
   decimalSeparator: string | undefined;
 }): string | null {
-  const { bookings, accounts, thousandSeparator, decimalSeparator } = args;
+  const { t, bookings, accounts, thousandSeparator, decimalSeparator } = args;
 
   if (bookings.length > RESOURCE_LIMITS.bookingsPerTransaction)
-    return "A transaction cannot exceed 100 bookings.";
+    return transactionLimitMessage("bookingsPerTransaction", t, args.locale);
   for (const booking of bookings) {
     if ((booking.description?.length ?? 0) > RESOURCE_LIMITS.description)
-      return "Booking descriptions cannot exceed 4’000 characters.";
+      return transactionLimitMessage("description", t, args.locale);
     if (!booking.account) continue;
 
     const account = accounts.find(
       (candidate) => candidate.value === booking.account,
     );
-    if (!account)
-      return "A selected account is no longer available. Choose another account.";
+    if (!account) return t("missing");
 
     if (isIncomeAccount(account) && booking.debit !== undefined) {
-      return "Income categories cannot have debit entries.";
+      return t("mutation:incomeDebit");
     }
     if (isExpenseAccount(account) && booking.credit !== undefined) {
-      return "Expense categories cannot have credit entries.";
+      return t("mutation:expenseCredit");
     }
     if (isOpeningBalancesAccount(account)) {
-      return OPENING_BALANCES_MANAGEMENT_MESSAGE;
+      return t("mutation:opening");
     }
   }
 
@@ -71,7 +73,7 @@ export function validateEditTransactionBookingsRoot(args: {
     const gainLossInvariantError =
       validateGainLossSimpleTransactionInvariant(bookingAccounts);
     if (gainLossInvariantError) {
-      return gainLossInvariantError;
+      return t("mutation:gainLossPair");
     }
   }
 
@@ -90,33 +92,38 @@ export function validateEditTransactionBookingsRoot(args: {
     moneySum(bookings.map((booking) => booking.credit ?? 0)),
   );
   return !moneyIsZero(difference)
-    ? `Transaction is not balanced; debits and credits differ by ${numericFormatter(
-        difference.toString(),
-        {
+    ? t("imbalance", {
+        difference: numericFormatter(difference.toString(), {
           thousandSeparator,
           decimalSeparator,
-        },
-      )}.`
+        }),
+      })
     : null;
 }
 
 export function validateEditTransactionDate(args: {
+  t: TFunction<"transactions">;
   value: Date | string | null | undefined;
   accountBookStartDay: Date;
   locale: string;
 }): string | null {
+  const { t } = args;
   const date = normalizeDateInputValueToUtcDay(args.value, args.locale);
-  if (!date) return args.value ? "Date is invalid" : "Date is required";
+  if (!date) return args.value ? t("invalidDate") : t("dateRequired");
   return startOfUtcDay(date) < args.accountBookStartDay
-    ? `Date cannot be before account book start date (${formatUtcDateForLocale(args.accountBookStartDay, args.locale)}).`
+    ? t("mutation:earlyDate", {
+        date: formatUtcDateForLocale(args.accountBookStartDay, args.locale),
+      })
     : null;
 }
 
 export function createEditTransactionValidation(args: {
+  t: TFunction<"transactions">;
   accounts: AccountOption[];
   accountBookStartDay: Date;
   locale: string;
 }): FormValidateInput<TransactionFormValues> {
+  const { t } = args;
   const { thousandSeparator, decimalSeparator } = getNumberFormatSymbols(
     args.locale,
   );
@@ -125,12 +132,14 @@ export function createEditTransactionValidation(args: {
   return {
     description: (value) =>
       value && value.length > RESOURCE_LIMITS.description
-        ? "Description cannot exceed 4’000 characters."
+        ? transactionLimitMessage("description", t, args.locale)
         : null,
     date: validateDate,
     bookings: {
       [formRootRule]: (bookings) =>
         validateEditTransactionBookingsRoot({
+          t,
+          locale: args.locale,
           bookings,
           accounts: args.accounts,
           thousandSeparator,
@@ -139,13 +148,13 @@ export function createEditTransactionValidation(args: {
       date: validateDate,
       account: (value) =>
         !value
-          ? "Account or category is required"
+          ? t("accountRequired")
           : args.accounts.some((account) => account.value === value)
             ? null
-            : "The selected account or category is no longer available. Choose another account or category.",
-      unit: isNotEmpty("Unit is required"),
-      debit: (value) => (value === 0 ? "Must be non-zero" : null),
-      credit: (value) => (value === 0 ? "Must be non-zero" : null),
+            : t("common:missingAccount"),
+      unit: isNotEmpty(t("unitRequired")),
+      debit: (value) => (value === 0 ? t("nonZero") : null),
+      credit: (value) => (value === 0 ? t("nonZero") : null),
     },
   };
 }

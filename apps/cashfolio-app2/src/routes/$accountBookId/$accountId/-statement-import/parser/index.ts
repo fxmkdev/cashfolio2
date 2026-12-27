@@ -1,3 +1,4 @@
+import type { StatementIssue } from "../types";
 import Papa from "papaparse";
 import { createStatementImportDraft } from "../draft";
 import {
@@ -11,7 +12,7 @@ import {
   createHeaderIndex,
   getColumnValue,
   getMinimumColumnCount,
-  getMissingCsvShapeMessage,
+  getMissingCsvShapeIssue,
   normalizeStatementImportCsvFormat,
   shouldRejectLikelyHeaderlessFirstRow,
   validateMappedHeaders,
@@ -45,7 +46,7 @@ export function parseStatementImportCsv(args: {
   const errors = getParseErrors(parsed.errors);
   const [firstRow, ...remainingRows] = parsed.data;
   if (!firstRow) {
-    errors.unshift(getMissingCsvShapeMessage(format, minimumColumnCount));
+    errors.unshift(getMissingCsvShapeIssue(format, minimumColumnCount));
     return { drafts: [], errors };
   }
 
@@ -72,7 +73,7 @@ export function parseStatementImportCsv(args: {
     ),
   );
   if (rows.length === 0) {
-    errors.push("CSV must contain at least one transaction row.");
+    errors.push({ code: "empty" });
   }
 
   const drafts = parseDrafts({
@@ -100,12 +101,16 @@ function parseCsvText(
   });
 }
 
-function getParseErrors(errors: Papa.ParseError[]): string[] {
-  return errors.map((error) =>
-    error.row != null
-      ? `Row ${error.row + 1}: ${error.message}`
-      : error.message,
-  );
+function getParseErrors(errors: Papa.ParseError[]): StatementIssue[] {
+  return errors.map(({ code, row }) => ({
+    code:
+      code === "MissingQuotes" || code === "InvalidQuotes"
+        ? "quotes"
+        : code === "UndetectableDelimiter"
+          ? "delimiter"
+          : "invalid",
+    row: row == null ? undefined : row + 1,
+  }));
 }
 
 function getHeaderResult(args: {
@@ -115,7 +120,7 @@ function getHeaderResult(args: {
 }): {
   headerRow: string[] | undefined;
   headerIndex: HeaderIndex | undefined;
-  errors: string[];
+  errors: StatementIssue[];
 } {
   const { firstRow, format, minimumColumnCount } = args;
   if (!format.hasHeader) {
@@ -124,7 +129,7 @@ function getHeaderResult(args: {
       headerIndex: undefined,
       errors:
         firstRow.length < minimumColumnCount
-          ? [getMissingCsvShapeMessage(format, minimumColumnCount)]
+          ? [getMissingCsvShapeIssue(format, minimumColumnCount)]
           : [],
     };
   }
@@ -133,7 +138,7 @@ function getHeaderResult(args: {
     return {
       headerRow: firstRow,
       headerIndex: undefined,
-      errors: [getMissingCsvShapeMessage(format, minimumColumnCount)],
+      errors: [getMissingCsvShapeIssue(format, minimumColumnCount)],
     };
   }
   if (
@@ -143,7 +148,7 @@ function getHeaderResult(args: {
     return {
       headerRow: firstRow,
       headerIndex: undefined,
-      errors: ["CSV must include a header row before transaction rows."],
+      errors: [{ code: "header" }],
     };
   }
 
@@ -196,7 +201,7 @@ function parseDrafts(args: {
   delimiter: string;
   minimumColumnCount: number;
   currentAccount: CurrentAccountForStatementImport;
-  errors: string[];
+  errors: StatementIssue[];
 }): StatementImportDraft[] {
   const drafts: StatementImportDraft[] = [];
   args.rows.forEach(({ row, sourceRowNumber }) => {

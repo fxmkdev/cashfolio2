@@ -1,8 +1,8 @@
+import { importDisabledMessage } from "./draft/account-options";
 import { useTranslation } from "react-i18next";
 import { Center, Group, Loader, Stack, Stepper, Text } from "@mantine/core";
 import { IconFileUpload, IconTable } from "@tabler/icons-react";
-import { DataGrid } from "@/components/grid/data-grid";
-import { gridTheme } from "@/components/grid/grid-theme";
+import { StatementReviewGrid } from "./review-grid";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
 import { getStatementImportDisabledReason } from "./index";
 import type { AccountOption } from "@/shared/accounts/account-options";
@@ -17,16 +17,10 @@ import { StatementImportActions } from "./actions";
 import { StatementImportDiscardModal } from "./discard-modal";
 import { StatementImportEditModal } from "./edit-modal";
 import {
-  StatementImportReviewSummary,
   StatementImportFileControls,
   StatementImportParseErrors,
 } from "./file-controls";
 import { useStatementImportPageState } from "./page-state";
-import { isStatementImportReviewDraftRow } from "./page-controller";
-
-const statementImportGridTheme = gridTheme.withParams({
-  selectedRowBackgroundColor: "transparent",
-});
 
 type StatementImportPageViewProps = {
   accountBookId: string;
@@ -57,7 +51,7 @@ export function AccountStatementImportPageView({
   onSubmit,
   onRefreshConstraints,
 }: StatementImportPageViewProps) {
-  const { t } = useTranslation("grid");
+  const { t } = useTranslation("statement");
   const state = useStatementImportPageState({
     accountBookId,
     account,
@@ -70,6 +64,7 @@ export function AccountStatementImportPageView({
     onSubmit,
     onRefreshConstraints,
   });
+  const disabledReason = getStatementImportDisabledReason(account);
   const activeStep = state.activeStep === "upload" ? 0 : 1;
 
   return (
@@ -85,7 +80,7 @@ export function AccountStatementImportPageView({
                 search: { period },
                 disabled: isSubmitting || state.isEditSubmitting,
               },
-              { label: "Import Statement" },
+              { label: t("import") },
             ]}
           />
         }
@@ -115,7 +110,7 @@ export function AccountStatementImportPageView({
         onStepClick={state.handleStepClick}
       >
         <Stepper.Step
-          label="Upload"
+          label={t("upload")}
           icon={<IconFileUpload size={18} />}
           allowStepSelect={!isSubmitting && !state.isEditSubmitting}
         >
@@ -134,7 +129,7 @@ export function AccountStatementImportPageView({
                 <Group gap="xs" role="status">
                   <Loader size="sm" />
                   <Text size="sm" c="dimmed">
-                    Checking for existing transactions…
+                    {t("checking")}
                   </Text>
                 </Group>
               ) : null}
@@ -143,7 +138,7 @@ export function AccountStatementImportPageView({
         </Stepper.Step>
 
         <Stepper.Step
-          label="Review"
+          label={t("review")}
           icon={<IconTable size={18} />}
           allowStepSelect={
             state.canReviewStatementImport &&
@@ -157,88 +152,23 @@ export function AccountStatementImportPageView({
               onRefreshConstraints={state.refreshConstraints}
               onRetry={() => void state.handleImport()}
             />
-            {getStatementImportDisabledReason(account) && (
+            {disabledReason && (
               <Text c="red" role="alert">
-                {getStatementImportDisabledReason(account)}
+                {importDisabledMessage(disabledReason, t)}
               </Text>
             )}
             <Text size="sm" c="dimmed">
-              Check rows to include them in the import; uncheck to ignore them.
+              {t("include")}
             </Text>
-            <Stack
-              gap={0}
-              flex={1}
-              mih={0}
-              onClickCapture={state.handleInclusionClickCapture}
-              onKeyDownCapture={state.handleInclusionKeyDownCapture}
-            >
-              <StatementImportReviewSummary summaryText={state.summaryText} />
-
-              <DataGrid
-                context={{
-                  onCellEditorDirtyChange: state.setIsReviewCellDirty,
-                }}
-                theme={statementImportGridTheme}
-                containerStyle={{
-                  flex: 1,
-                  minHeight: 0,
-                  borderTopLeftRadius: 0,
-                  borderTopRightRadius: 0,
-                }}
-                rowData={state.reviewRows}
-                columnDefs={state.columnDefs}
-                suppressColumnVirtualisation={true}
-                getRowId={({ data }) => data.id}
-                defaultColDef={{
-                  editable: false,
-                  sortable: false,
-                  suppressHeaderMenuButton: true,
-                }}
-                rowClassRules={{
-                  "statement-import-row-ignored": ({ data }) =>
-                    !!data && "ignored" in data && !!data.ignored,
-                }}
-                rowSelection={{
-                  mode: "multiRow",
-                  checkboxes: ({ data }) =>
-                    isStatementImportReviewDraftRow(data),
-                  headerCheckbox: true,
-                  hideDisabledCheckboxes: true,
-                  isRowSelectable: ({ data }) =>
-                    isStatementImportReviewDraftRow(data),
-                  enableClickSelection: false,
-                }}
-                selectionColumnDef={{
-                  pinned: "left",
-                  headerTooltip: t("inclusionHint"),
-                  resizable: false,
-                  suppressKeyboardEvent: state.suppressInclusionKeyboardEvent,
-                }}
-                localeText={{
-                  ariaRowToggleSelection: t("toggle"),
-                  ariaRowSelectAll: t("toggleAll"),
-                  ariaHeaderSelection: t("includeAll"),
-                  ariaRowSelect: t("include"),
-                  ariaRowDeselect: t("ignore"),
-                }}
-                onGridReady={state.handleInclusionGridReady}
-                onRowSelected={state.handleInclusionRowSelected}
-                onSortChanged={state.resetInclusionAnchor}
-                onFilterChanged={state.resetInclusionAnchor}
-                onCellValueChanged={state.handleDraftCellChange}
-                onSelectionChanged={state.handleSelectionChange}
-                onRowDataUpdated={state.handleReviewRowsUpdated}
-                onFirstDataRendered={state.handleReviewRowsUpdated}
-              />
-            </Stack>
+            <StatementReviewGrid
+              state={state}
+              onCellEditorDirtyChange={state.setIsReviewCellDirty}
+            />
 
             <StatementImportActions
               draftsLength={state.drafts.length}
               includedCount={state.includedCount}
-              importDisabled={
-                state.importDisabled ||
-                !!getStatementImportDisabledReason(account)
-              }
+              importDisabled={state.importDisabled || !!disabledReason}
               isSubmitting={isSubmitting}
               onImport={() => void state.handleImport()}
             />
