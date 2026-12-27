@@ -167,22 +167,27 @@ export const assetClassOptions = classificationOptions(
   defaultAssetClassNodes,
 ).map(({ value, label }) => ({ value, label }));
 
+export function classificationPath(
+  node: ClassificationNode,
+  byId: ReadonlyMap<string, ClassificationNode>,
+  labels?: ReadonlyMap<string, string>,
+) {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let current: ClassificationNode | undefined = node;
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    names.unshift(labels?.get(current.id) ?? current.name);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return names.join(" / ");
+}
+
 export function classificationOptions(
   nodes: readonly ClassificationNode[],
   labels?: ReadonlyMap<string, string>,
 ) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const path = (node: ClassificationNode): string => {
-    const names: string[] = [];
-    const seen = new Set<string>();
-    let current: ClassificationNode | undefined = node;
-    while (current && !seen.has(current.id)) {
-      seen.add(current.id);
-      names.unshift(labels?.get(current.id) ?? current.name);
-      current = current.parentId ? byId.get(current.parentId) : undefined;
-    }
-    return names.join(" / ");
-  };
   const result: Array<{ value: string; label: string; depth: number }> = [];
   const visited = new Set<string>();
   const append = (parentId: string | null, depth: number) => {
@@ -196,7 +201,11 @@ export function classificationOptions(
       )) {
       if (visited.has(node.id)) continue;
       visited.add(node.id);
-      result.push({ value: node.id, label: path(node), depth });
+      result.push({
+        value: node.id,
+        label: classificationPath(node, byId, labels),
+        depth,
+      });
       append(node.id, depth + 1);
     }
   };

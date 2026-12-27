@@ -319,10 +319,11 @@ identifies a class created in the book, even if its name matches a default.
 
 Owners can use **Review Defaults** to add missing classes, including previously
 deleted ones. The preview selects all available additions and shows children
-under their parent's current path. Selecting a child includes its missing parent
-in the count. Clearing the parent clears its children. A sibling name conflict
-in any enabled language or the stored English name blocks that addition and any
-children that depend on it. Other additions remain available.
+under their parent's current path. Selecting a child includes all missing
+ancestors in the count. Clearing a parent clears its dependent selections. A
+sibling name conflict in any enabled language or the stored English name blocks
+that addition and any children that depend on it. Other additions remain
+available.
 
 Management editors optionally share the organizer submission controller. While
 an editor or confirmation is open, block conflicting actions and dragging. While

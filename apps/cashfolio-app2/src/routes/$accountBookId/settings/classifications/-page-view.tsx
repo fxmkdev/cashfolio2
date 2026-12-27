@@ -8,7 +8,7 @@ import { useCanEditBook } from "@/components/book-role";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { HierarchyOrganizer } from "@/components/hierarchy-organize/organizer";
 import { useHierarchyManagement } from "@/components/hierarchy-organize/use-hierarchy-management";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
@@ -99,9 +99,12 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
   const snapshot = organizer.snapshot;
   const blocked =
     organizer.blocked || interactionBlocked || !!dialog || reviewing;
-  const nodes =
-    snapshot?.nodes.filter((node) => node.nodeType === "assetClass") ??
-    props.nodes;
+  const nodes = useMemo(
+    () =>
+      snapshot?.nodes.filter((node) => node.nodeType === "assetClass") ??
+      props.nodes,
+    [snapshot, props.nodes],
+  );
   return (
     <Stack flex={1} mih={0}>
       {useCanEditBook() && (
