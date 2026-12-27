@@ -13,6 +13,7 @@ import { translatedDefaults } from "@/shared/classification/asset-class-names";
 import { accountConstraint } from "@/components/account-tree/account-constraint";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { formatUtcDateForLocale, parseUtcDayDate } from "@/shared/date";
+import type { StatementRejection } from "@/shared/transactions/statement-rejection";
 import type { UserLocale } from "@/user-locale";
 
 export function classConflictMessage(
@@ -57,17 +58,12 @@ export function classIssueMessage(
   }
 }
 
-export function mutationMessage(
-  error: MutationError,
+function statementRejectionMessage(
+  rejection: StatementRejection,
   t: TFunction<"mutation">,
   locale: UserLocale,
 ) {
-  if (error.isUncertainOutcome) return t("uncertain");
-  if (error.isBusy) return t("busy");
-  if (error.validationCode === MEMBERSHIP_CHANGED_CODE)
-    return t("membershipChanged");
-  const rejection = error.statementRejection;
-  switch (rejection?.reason) {
+  switch (rejection.reason) {
     case "minimum":
       return t("transactions:minimum");
     case "sum":
@@ -91,6 +87,19 @@ export function mutationMessage(
     case "invalid":
       return t("failed");
   }
+}
+
+export function mutationMessage(
+  error: MutationError,
+  t: TFunction<"mutation">,
+  locale: UserLocale,
+) {
+  if (error.isUncertainOutcome) return t("uncertain");
+  if (error.isBusy) return t("busy");
+  if (error.validationCode === MEMBERSHIP_CHANGED_CODE)
+    return t("membershipChanged");
+  if (error.statementRejection)
+    return statementRejectionMessage(error.statementRejection, t, locale);
   if (error.importLimit)
     return transactionLimitMessage(error.importLimit, t, locale);
   if (error.csvFormatIssue) return csvFormatMessage(error.csvFormatIssue, t);

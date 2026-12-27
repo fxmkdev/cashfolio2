@@ -1,10 +1,10 @@
-import type { StatementIssue } from "../types";
 import Papa from "papaparse";
 import { createStatementImportDraft } from "../draft";
 import {
   type CurrentAccountForStatementImport,
   type StatementImportDraft,
   type StatementImportParseResult,
+  type StatementIssue,
 } from "../types";
 import { type StatementImportCsvFormat } from "@/shared/statement-import-csv-format";
 import {
@@ -44,7 +44,7 @@ export function parseStatementImportCsv(args: {
   const minimumColumnCount = getMinimumColumnCount(format);
   const parsed = parseCsvText(args.text, format);
   const errors = getParseErrors(parsed.errors);
-  const [firstRow, ...remainingRows] = parsed.data;
+  const firstRow = parsed.data[0]?.row;
   if (!firstRow) {
     errors.unshift(getMissingCsvShapeIssue(format, minimumColumnCount));
     return { drafts: [], errors };
@@ -59,11 +59,7 @@ export function parseStatementImportCsv(args: {
     return { drafts: [], errors: [...errors, ...headerResult.errors] };
   }
 
-  const dataRows = getDataRows({
-    format,
-    parsedRows: parsed.data,
-    remainingRows,
-  });
+  const dataRows = format.hasHeader ? parsed.data.slice(1) : parsed.data;
   const rows = dataRows.filter(({ row }) =>
     rowHasMappedValues(
       row,
@@ -81,7 +77,7 @@ export function parseStatementImportCsv(args: {
     format,
     headerRow: headerResult.headerRow,
     headerIndex: headerResult.headerIndex,
-    delimiter: parsed.meta.delimiter,
+    delimiter: parsed.delimiter,
     minimumColumnCount,
     currentAccount: args.currentAccount,
     errors,
@@ -94,11 +90,26 @@ function parseCsvText(
   text: string,
   format: NormalizedStatementImportCsvFormat,
 ) {
-  return Papa.parse<string[]>(text, {
-    header: false,
+  // Let Papa ignore blank records when guessing the delimiter, but keep them
+  // in the full parse until we have assigned the original CSV row numbers.
+  const preview = Papa.parse<string[]>(text, {
+    preview: 1,
     delimitersToGuess: [...format.delimitersToGuess],
     skipEmptyLines: "greedy",
   });
+  const delimiter = preview.meta.delimiter;
+  const parsed = Papa.parse<string[]>(text, { delimiter });
+  const data: ParsedCsvDataRow[] = [];
+  parsed.data.forEach((row, index) => {
+    if (row.some((cell) => cell.trim() !== "")) {
+      data.push({ row, sourceRowNumber: index + 1 });
+    }
+  });
+  const errors = [
+    ...preview.errors.filter((error) => error.code === "UndetectableDelimiter"),
+    ...parsed.errors,
+  ];
+  return { data, delimiter, errors };
 }
 
 function getParseErrors(errors: Papa.ParseError[]): StatementIssue[] {
@@ -158,22 +169,6 @@ function getHeaderResult(args: {
     headerIndex,
     errors: validateMappedHeaders(format, headerIndex),
   };
-}
-
-function getDataRows(args: {
-  format: NormalizedStatementImportCsvFormat;
-  parsedRows: string[][];
-  remainingRows: string[][];
-}): ParsedCsvDataRow[] {
-  return args.format.hasHeader
-    ? args.remainingRows.map((row, index) => ({
-        row,
-        sourceRowNumber: index + 2,
-      }))
-    : args.parsedRows.map((row, index) => ({
-        row,
-        sourceRowNumber: index + 1,
-      }));
 }
 
 function rowHasMappedValues(

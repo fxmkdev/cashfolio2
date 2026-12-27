@@ -277,6 +277,11 @@ mappings can reference column indexes or header names, split debit and credit,
 and join description columns. Display language and Regional Format never change
 the CSV contract.
 
+- CSV diagnostics count records from one, including the header and blank rows.
+  Empty rows are skipped when creating drafts. A quoted multiline field belongs
+  to a single record.
+- For bookings in one unit, review requires the same exact decimal balance as
+  the split editor and the batch mutation.
 - Imported rows are virtual transaction drafts until the user confirms import.
 - Modified statement reviews require confirmation before returning to Upload or
   navigating elsewhere, including browser Back/Forward. Reloading, closing the

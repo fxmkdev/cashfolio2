@@ -795,6 +795,25 @@ test("localizes the same invalid amount without translating the statement", () =
     description: "Balance carried forward",
   });
 });
+
+test("keeps original CSV row numbers when skipping empty records", () => {
+  const parse = (amount: string) =>
+    parseWithLegacyFormat({
+      currentAccount,
+      text: [
+        "",
+        "Date;Amount;Original;Currency;Rate;Memo",
+        "  ;;;;;",
+        "",
+        `2026-05-14;${amount};;;;Lunch`,
+      ].join("\n"),
+    });
+  expect(parse("oops").errors).toEqual([
+    { code: "decimalNumber", field: "amount", row: 5 },
+  ]);
+  expect(parse("10").drafts[0]?.sourceRowNumber).toBe(5);
+});
+
 test("reports malformed quotes without exposing parser diagnostics", () => {
   const result = parseWithLegacyFormat({
     currentAccount,

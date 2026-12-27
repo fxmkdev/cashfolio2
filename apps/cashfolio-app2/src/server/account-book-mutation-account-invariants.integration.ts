@@ -28,6 +28,23 @@ import {
 } from "./account-book-mutation.test-support";
 import type { CreateTransactionInput } from "./transactions/transactions-types";
 
+async function createTransferInput(): Promise<CreateTransactionInput> {
+  const source = await mutations.createAccount({ data: account("Source") });
+  const target = await mutations.createAccount({ data: account("Target") });
+  return {
+    accountBookId: bookId,
+    description: "Original transfer",
+    bookings: [source.id, target.id].map((accountId, index) => ({
+      accountId,
+      date: "2026-01-12",
+      description: "",
+      unit: Unit.CURRENCY,
+      currency: "CHF",
+      value: index === 0 ? 100 : -100,
+    })),
+  };
+}
+
 describe("account-book mutation invariants against disposable PostgreSQL", () => {
   beforeAll(createMutationDatabase);
   beforeEach(resetMutationDatabase);
@@ -36,20 +53,7 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
   it.each(["update", "import"] as const)(
     "preserves persisted transactions and cache revision after an incompatible-unit %s",
     async (operation) => {
-      const source = await mutations.createAccount({ data: account("Source") });
-      const target = await mutations.createAccount({ data: account("Target") });
-      const valid: CreateTransactionInput = {
-        accountBookId: bookId,
-        description: "Original transfer",
-        bookings: [source.id, target.id].map((accountId, index) => ({
-          accountId,
-          date: "2026-01-12",
-          description: "",
-          unit: Unit.CURRENCY,
-          currency: "CHF",
-          value: index === 0 ? 100 : -100,
-        })),
-      };
+      const valid = await createTransferInput();
       const original = await transactions.createTransaction({ data: valid });
       const snapshot = () =>
         db.transaction.findMany({
@@ -84,9 +88,16 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
               },
             });
 
-      await expect(mutation).rejects.toThrow(
-        "Booking 0: Account must use the same unit as the booking.",
-      );
+      if (operation === "import") {
+        await expect(mutation).rejects.toEqual({
+          code: "statementRejected",
+          reason: "unitMismatch",
+        });
+      } else {
+        await expect(mutation).rejects.toThrow(
+          "Booking 0: Account must use the same unit as the booking.",
+        );
+      }
       expect(await snapshot()).toEqual(before);
       expect(
         (await db.accountBook.findUniqueOrThrow({ where: { id: bookId } }))

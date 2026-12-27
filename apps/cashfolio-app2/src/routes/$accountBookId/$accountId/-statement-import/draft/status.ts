@@ -1,4 +1,4 @@
-import { isBeforeDate } from "@/shared/date";
+import { moneyIsZero, moneySum } from "@/shared/money";
 import { Unit } from "@/.prisma-client/enums";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/shared/accounts/account-utils";
 import {
   formatUtcDateForLocale,
+  isBeforeDate,
   parseUtcDayDate,
   startOfUtcDay,
 } from "@/shared/date";
@@ -18,13 +19,17 @@ import type {
   StatementImportDraftStatus,
 } from "../types";
 
-export function getStatementImportDraftStatus(args: {
+type DraftStatusInput = {
   draft: StatementImportDraft;
   t: TFunction<"statement">;
   locale: string;
   accounts: AccountOption[];
   accountBookStartDate: Date;
-}): StatementImportDraftStatus {
+};
+
+export function getStatementImportDraftStatus(
+  args: DraftStatusInput,
+): StatementImportDraftStatus {
   const { t } = args;
   if (args.draft.ignored) {
     return {
@@ -48,69 +53,17 @@ export function getStatementImportDraftStatus(args: {
     return error(t("ledgerRequired"), t);
   }
 
-  for (let index = 0; index < bookings.length; index += 1) {
-    const booking = bookings[index];
-    if (!booking.accountId) {
-      return needsEdit(t("counter"), t);
-    }
-
-    const account = args.accounts.find(
-      (candidate) => candidate.value === booking.accountId,
-    );
-    if (!account) {
-      return error(t("missing", { index: index + 1 }), t);
-    }
-    if (isOpeningBalancesAccount(account)) {
-      return error(t("mutation:opening"), t);
-    }
-    if (isIncomeAccount(account) && booking.value > 0) {
-      return error(t("mutation:incomeDebit"), t);
-    }
-    if (isExpenseAccount(account) && booking.value < 0) {
-      return error(t("mutation:expenseCredit"), t);
-    }
-
-    const bookingDate = parseUtcDayDate(booking.date);
-    if (!bookingDate) {
-      return error(t("invalidDate", { index: index + 1 }), t);
-    }
-    const bookingDay = startOfUtcDay(bookingDate);
-    if (isBeforeDate(bookingDay, accountBookStartDay)) {
-      return error(
-        t("tooEarly", {
-          index: index + 1,
-          date: formatUtcDateForLocale(accountBookStartDay, args.locale),
-        }),
-        t,
-      );
-    }
-
-    if (!booking.unit) {
-      return error(t("unit", { index: index + 1 }), t);
-    }
-    if (booking.unit === Unit.CURRENCY && !booking.currency) {
-      return error(t("currency", { index: index + 1 }), t);
-    }
-    if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency) {
-      return error(t("crypto", { index: index + 1 }), t);
-    }
-    if (
-      booking.unit === Unit.SECURITY &&
-      (!booking.symbol || !booking.tradeCurrency)
-    ) {
-      return error(t("security", { index: index + 1 }), t);
-    }
-    if (booking.value === 0) {
-      return error(t("zero", { index: index + 1 }), t);
-    }
+  for (const [index, booking] of bookings.entries()) {
+    const issue = bookingIssue(booking, index + 1, accountBookStartDay, args);
+    if (issue) return issue;
   }
 
   const unitIdentifiers = new Set(
     bookings.map((booking) => getUnitIdentifier(booking)),
   );
   if (unitIdentifiers.size === 1) {
-    const sum = bookings.reduce((acc, booking) => acc + booking.value, 0);
-    if (Math.abs(sum) > 0.001) {
+    const sum = moneySum(bookings.map((booking) => booking.value));
+    if (!moneyIsZero(sum)) {
       return error(t("sum"), t);
     }
   }
@@ -121,6 +74,68 @@ export function getStatementImportDraftStatus(args: {
     color: "green",
     message: null,
   };
+}
+
+function bookingIssue(
+  booking: StatementImportDraft["transaction"]["bookings"][number],
+  index: number,
+  accountBookStartDay: Date,
+  { accounts, t, locale }: DraftStatusInput,
+): StatementImportDraftStatus | null {
+  if (!booking.accountId) {
+    return needsEdit(t("counter"), t);
+  }
+
+  const account = accounts.find(
+    (candidate) => candidate.value === booking.accountId,
+  );
+  if (!account) {
+    return error(t("missing", { index }), t);
+  }
+  if (isOpeningBalancesAccount(account)) {
+    return error(t("mutation:opening"), t);
+  }
+  if (isIncomeAccount(account) && booking.value > 0) {
+    return error(t("mutation:incomeDebit"), t);
+  }
+  if (isExpenseAccount(account) && booking.value < 0) {
+    return error(t("mutation:expenseCredit"), t);
+  }
+
+  const bookingDate = parseUtcDayDate(booking.date);
+  if (!bookingDate) {
+    return error(t("invalidDate", { index }), t);
+  }
+  const bookingDay = startOfUtcDay(bookingDate);
+  if (isBeforeDate(bookingDay, accountBookStartDay)) {
+    return error(
+      t("tooEarly", {
+        index,
+        date: formatUtcDateForLocale(accountBookStartDay, locale),
+      }),
+      t,
+    );
+  }
+
+  if (!booking.unit) {
+    return error(t("unit", { index }), t);
+  }
+  if (booking.unit === Unit.CURRENCY && !booking.currency) {
+    return error(t("currency", { index }), t);
+  }
+  if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency) {
+    return error(t("crypto", { index }), t);
+  }
+  if (
+    booking.unit === Unit.SECURITY &&
+    (!booking.symbol || !booking.tradeCurrency)
+  ) {
+    return error(t("security", { index }), t);
+  }
+  if (booking.value === 0) {
+    return error(t("zero", { index }), t);
+  }
+  return null;
 }
 
 function needsEdit(
