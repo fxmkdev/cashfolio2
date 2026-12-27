@@ -7,26 +7,29 @@ Set these GitHub environment variables independently in `preview-cashfolio-app`,
 them in the Fly runtime configuration. Redeploy and reload the page after a
 change. For local development, set them before starting the server.
 
-| Variable                         | Default | Behavior                                                                                          |
-| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `ENABLED_UI_LANGUAGES`           | `en`    | Use `en,de` to enable German for browser matching and saved choices. English is always available. |
-| `USE_BROWSER_LANGUAGE_ON_SIGNUP` | `false` | Only `true` starts new users in browser mode. Existing users keep their preference.               |
+| Variable                         | Default | Behavior                                                                                    |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `ENABLED_UI_LANGUAGES`           | `en`    | Use `en,de,es` for English, German and Latin American Spanish. English is always available. |
+| `USE_BROWSER_LANGUAGE_ON_SIGNUP` | `false` | Only `true` starts new users in browser mode. Existing users keep their preference.         |
 
-Keep production on the defaults until
-[launch](multilingual-ui.md#rollout-and-rollback). At launch set both `en,de`
-and `true`. To roll back German, change only `ENABLED_UI_LANGUAGES` to `en`.
-Users who join during the rollback will follow their browser when German
-returns. Explicit choices survive both changes.
+Enable each language separately after its
+[release checks](multilingual-ui.md#rollout-and-rollback). For example, add `es`
+to `en,de` to offer Spanish alongside German, or use `en,es` for English and
+Spanish. Leave the existing signup policy in place. To roll back Spanish, remove
+only `es` and redeploy. Explicit Spanish choices fall back to English until
+restored. Automatic selection follows the next supported browser preference.
+[Regional formats](translations.md#spanish-regional-formats) remain available
+regardless of this flag.
 
 ### Hosted authentication language
 
 [Sign-in and sign-up](../src/auth/logto.server.ts) match the browser against
 `ENABLED_UI_LANGUAGES` before the user is known. Both send Logto an explicit
 [`ui_locales`](https://docs.logto.io/end-user-flows/authentication-parameters/ui-locales)
-of `de en` for German or `en` otherwise. This keeps the hosted flow in English
-when German is disabled, even in a German browser. Cashfolio uses the same
-browser matching for callback errors. After sign-in the saved preference takes
-precedence. Signing out returns to browser matching.
+of `es en` for Spanish, `de en` for German, or `en` for English. Cashfolio uses
+the same browser matching for callback errors. After sign-in the saved
+preference takes precedence. Account Center links use that resolved customer
+language, even from Admin. Signing out returns to browser matching.
 
 These settings were visible through the deployment environments'
 `LOGTO_ENDPOINT` and Logto's public `GET /api/.well-known/experience` on
@@ -45,9 +48,9 @@ requires email verification where enabled. The public settings showed empty
 
 Before launch, check each tenant's
 [language settings](https://docs.logto.io/customization/localized-languages) for
-English and German support, custom phrase overrides and the subject and body of
-verification and password reset emails. These details are unverified in the
-public settings. Record the results alongside the
+English, German and Spanish support, custom phrase overrides and the subject and
+body of verification and password reset emails. These details are unverified in
+the public settings. Record the results alongside the
 [hosted staging checks](testing.md#hosted-authentication-on-staging). Keep
 production registration and language settings unchanged during the pilot.
 

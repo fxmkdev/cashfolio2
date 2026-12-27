@@ -357,8 +357,9 @@ E2E runtime capabilities are used.
 For [step 7](multilingual-ui.md#7-close-coverage-gaps-and-release), record the
 revision, [Logto settings](deployment.md#hosted-authentication-language) and
 results. Use a staging test inbox and a fresh browser session for each run. With
-`ENABLED_UI_LANGUAGES=en,de` and `USE_BROWSER_LANGUAGE_ON_SIGNUP=true`, repeat
-in English and German (for example, `de-CH`).
+`ENABLED_UI_LANGUAGES=en,de,es` and `USE_BROWSER_LANGUAGE_ON_SIGNUP=true`,
+repeat in English, German (`de-CH`) and Spanish (`es-MX`). Verify that `es-ES`
+also requests Spanish with `ui_locales=es en`.
 
 1. Open `/api/logto/sign-up`. Check the hosted language, verification prompt and
    email subject and body. Complete registration. The new user should return to
@@ -380,6 +381,18 @@ in English and German (for example, `de-CH`).
 During the rollback rehearsal, repeat sign-in in a German browser with only
 English enabled. Check English on both sides of the redirect and in Account
 Center, then restore German and confirm that the saved choice survived.
+
+For Spanish, switch from `en,de,es` to `en,de` and redeploy. Verify English for
+a saved Spanish preference, German for a browser that prefers Spanish then
+German, and an unchanged saved Argentine format. Restore Spanish and check the
+saved language and a shared book's default and custom names.
+
+Before production activation, have a fluent reviewer check the
+[Spanish glossary](translations.md#latin-american-spanish-glossary), all 24
+default asset classes, debit and credit labels, reports, warnings and hosted
+messages. Check narrow dialogs, grid filter instructions and keyboard
+navigation. Record the tested revision, environment, CI results and any gaps in
+the PR.
 
 ### Database Lifecycle
 
