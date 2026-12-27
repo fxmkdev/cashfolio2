@@ -14,6 +14,7 @@ manifest pins the exact pnpm version.
 - Shared workspace docs: `docs/`
   - [Cashfolio domain diagram](docs/cashfolio.excalidraw)
   - [Preview environments](docs/preview-environments.md)
+  - [Production deployments](docs/production-deployments.md)
 - App/package docs live alongside code:
   - [Shared book-cache contracts](libs/book-cache-contracts/README.md)
   - `apps/cashfolio-app2/docs/`

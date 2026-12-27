@@ -2,6 +2,10 @@ name: Version
 on:
   workflow_call:
     inputs:
+      require_published_release:
+        description: Verify the selected tag before deploying to production
+        type: boolean
+        default: false
       force_release:
         description: Force a release even without a !release commit marker
         required: false
@@ -76,3 +80,10 @@ jobs:
             echo "prerelease_tag=$(printf '%s\n' "$RESULT" | jq -r '.prereleaseTag // ""')"
             echo "sha=$(printf '%s\n' "$RESULT" | jq -r '.sha')"
           } >> "$GITHUB_OUTPUT"
+      - name: Require a published stable release for production
+        if: inputs.require_published_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.get-version.outputs.version }}
+          VERSION_WITH_SHA: ${{ steps.get-version.outputs.version_with_sha }}
+        run: node scripts/verify-production-release.mts
