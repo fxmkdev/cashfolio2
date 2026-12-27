@@ -1,3 +1,8 @@
+import {
+  providerFailure,
+  type ProviderFailure,
+} from "@/shared/securities/failures";
+import { providerMessage } from "./provider-message";
 import { useTranslation } from "react-i18next";
 import {
   useEffect,
@@ -64,7 +69,9 @@ export function SecurityResultsGrid({
   useGlobalLoading(pending > 0);
   const [initialPage] = useState(page);
   const latestRequest = useRef(0);
-  const [error, setError] = useState<"missing" | "failed" | null>(null);
+  const [error, setError] = useState<
+    "missing" | "failed" | ProviderFailure | null
+  >(null);
   const requests = useRef(new Set<AbortController>());
   useEffect(() => {
     const pending = requests.current;
@@ -134,9 +141,10 @@ export function SecurityResultsGrid({
             rowData: result.rows,
             rowCount: result.totalCount,
           });
-        } catch {
+        } catch (error) {
           if (controller.signal.aborted) return;
-          if (requestId === latestRequest.current) setError("failed");
+          if (requestId === latestRequest.current)
+            setError(providerFailure(error) ?? "failed");
           params.fail();
         } finally {
           requests.current.delete(controller);
@@ -191,12 +199,16 @@ export function SecurityResultsGrid({
           <Text size="sm">
             {error === "missing"
               ? t("securities:missingPage")
-              : t("securities:resultsError")}
+              : error === "failed"
+                ? t("securities:resultsError")
+                : providerMessage(error, t)}
           </Text>
-          <Button variant="light" onClick={() => api?.retryServerSideLoads()}>
-            {t("securities:retryResults")}
-          </Button>
-          {page > 1 && (
+          {(error === "failed" || error === "missing") && (
+            <Button variant="light" onClick={() => api?.retryServerSideLoads()}>
+              {t("securities:retryResults")}
+            </Button>
+          )}
+          {page > 1 && (error === "missing" || error === "failed") && (
             <Button variant="light" onClick={() => onPageChange(1)}>
               {t("securities:first")}
             </Button>

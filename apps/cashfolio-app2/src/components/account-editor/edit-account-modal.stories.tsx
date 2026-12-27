@@ -269,7 +269,9 @@ export const CollapsedStatementImportError: Story = {
   play: async ({ canvasElement, args, globals }) => {
     const german = globals.language === "de";
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Edit Account" });
+    const dialog = await body.findByRole("dialog", {
+      name: german ? "Konto bearbeiten" : "Edit Account",
+    });
     const settings = within(dialog).getByRole("button", {
       name: german
         ? "Einstellungen für den Kontoauszugsimport"
@@ -285,7 +287,11 @@ export const CollapsedStatementImportError: Story = {
     await userEvent.paste("invalid JSON");
     await userEvent.click(settings);
     await waitFor(() => expect(format).not.toBeVisible());
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: german ? "Speichern" : "Save",
+      }),
+    );
 
     await waitFor(() =>
       expect(settings).toHaveAttribute("aria-expanded", "true"),

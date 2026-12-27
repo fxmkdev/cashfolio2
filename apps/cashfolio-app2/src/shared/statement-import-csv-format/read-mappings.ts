@@ -1,4 +1,4 @@
-import type { CsvFormatIssue } from "./types";
+import type { CsvFormatIssue, CsvMappingPath } from "./types";
 import {
   type StatementImportCsvMappings,
   type StatementImportCsvAmountMapping,
@@ -147,7 +147,7 @@ function readOptionalDescriptionMapping(
 
 function readOptionalColumnRef(
   value: unknown,
-  path: string,
+  path: CsvMappingPath,
   errors: CsvFormatIssue[],
 ): StatementImportCsvColumnRef | undefined {
   return value === undefined ? undefined : readColumnRef(value, path, errors);
@@ -155,7 +155,7 @@ function readOptionalColumnRef(
 
 function readColumnRef(
   value: unknown,
-  path: string,
+  path: CsvMappingPath,
   errors: CsvFormatIssue[],
 ): StatementImportCsvColumnRef | undefined {
   if (typeof value === "number") {

@@ -1,3 +1,8 @@
+import {
+  historyFailure,
+  providerFailure,
+  type ProviderFailure,
+} from "@/shared/securities/failures";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Temporal } from "@/shared/temporal";
 import {
@@ -16,13 +21,13 @@ import type { SecuritiesServices } from "./controller";
 export type SelectionSource = {
   key: string;
   rows: Map<string, SecurityListing>;
-  firstPage: Promise<void>;
+  firstPage: Promise<ProviderFailure | undefined>;
 };
 type SelectionState = {
   key: string;
   sourceKey: string;
   listing: SecurityListing | null;
-  error: "missing" | "failed" | null;
+  error: "missing" | "failed" | ProviderFailure | null;
   metadata: SecurityMetadata | null;
   metadataPending: boolean;
   history: HistoryState;
@@ -63,6 +68,12 @@ export function useSecuritySelection(
       historyRequest.current = request;
       const signal = AbortSignal.any([request.signal, selection.signal]);
       if (listing.hasHistory === false) return;
+      if (!listing.mic) {
+        update(selection, {
+          history: { status: "error", reason: "missing-mic" },
+        });
+        return;
+      }
       update(selection, {
         history: { status: "loading" },
         quote: null,
@@ -87,10 +98,10 @@ export function useSecuritySelection(
             securityType: response.listing.securityType,
           },
         });
-      } catch {
+      } catch (error) {
         if (!signal.aborted)
           update(selection, {
-            history: { status: "error" },
+            history: { status: "error", reason: historyFailure(error) },
           });
       }
     },
@@ -117,8 +128,13 @@ export function useSecuritySelection(
           [...source.rows.values()].find((row) => identityKey(row) === key);
         let listing = findRow();
         if (!listing) {
-          await source.firstPage;
+          const failure = await source.firstPage;
           if (request.signal.aborted) return;
+          // A second lookup cannot recover from a provider refusal on the same search.
+          if (failure) {
+            update(request, { error: failure, metadataPending: false });
+            return;
+          }
           listing = findRow();
         }
         listing ??=
@@ -147,9 +163,9 @@ export function useSecuritySelection(
           })
           .finally(() => update(request, { metadataPending: false }));
         void loadHistory(selected, request);
-      } catch {
+      } catch (error) {
         update(request, {
-          error: "failed",
+          error: providerFailure(error) ?? "failed",
           metadataPending: false,
           history: { status: "error" },
         });
@@ -215,6 +231,7 @@ export function useSecuritySelection(
     history,
     onRetrySelection: () => setRetry((value) => value + 1),
     onRetryHistory: () => {
+      if (history.status === "error" && history.reason) return;
       if (
         history.status === "unavailable" &&
         Temporal.Instant.compare(

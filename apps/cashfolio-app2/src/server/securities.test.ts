@@ -1,3 +1,5 @@
+import { SecuritiesError } from "./securities/failures.server";
+import { providerFailure, historyFailure } from "@/shared/securities/failures";
 import { beforeEach, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
@@ -122,4 +124,66 @@ test("selection resolution authorizes before delegating to the bounded lookup", 
     symbol: " BRK B ",
     mic: "XNYS",
   });
+});
+
+test.each([
+  "configuration",
+  "credentials",
+  "subscription",
+  "quota",
+  "malformed",
+] as const)(
+  "returns only the %s code from provider operations",
+  async (reason) => {
+    const failure = new SecuritiesError(reason, "private provider details");
+    const response = { code: "securities", reason };
+    mocks.search.mockRejectedValueOnce(failure);
+    mocks.history.mockRejectedValueOnce(failure);
+    mocks.restore.mockRejectedValueOnce(failure);
+    mocks.exchanges.mockRejectedValueOnce(failure);
+    await expect(
+      searchSecurities({
+        data: {
+          criteria: { query: "ABC", exchange: null },
+          offset: 0,
+          limit: 20,
+        },
+      }),
+    ).rejects.toEqual(response);
+    await expect(
+      getSecurityHistory({ data: { selectionToken: "reference" } }),
+    ).rejects.toEqual(response);
+    await expect(
+      resolveSecuritySelection({ data: { symbol: "ABC", mic: "XNAS" } }),
+    ).rejects.toEqual(response);
+    await expect(getSecuritiesExchanges()).rejects.toEqual(response);
+    expect(providerFailure(response)).toBe(reason);
+    expect(historyFailure(response)).toBe(reason);
+  },
+);
+test.each(["expired", "missing-mic"] as const)(
+  "keeps %s specific to selected listings",
+  async (reason) => {
+    mocks.history.mockRejectedValueOnce(
+      new SecuritiesError(reason, "private reference"),
+    );
+    const response = { code: "securities", reason };
+    await expect(
+      getSecurityHistory({ data: { selectionToken: "reference" } }),
+    ).rejects.toEqual(response);
+    expect(historyFailure(response)).toBe(reason);
+    expect(providerFailure(response)).toBeUndefined();
+  },
+);
+test("never turns an unexpected exception or unknown reason into provider guidance", () => {
+  for (const error of [
+    null,
+    new Error("Marketstack is not configured."),
+    { code: "securities", reason: "private details" },
+    { code: "other", reason: "quota" },
+    { code: "securities", reason: "constructor" },
+  ]) {
+    expect(historyFailure(error)).toBeUndefined();
+    expect(providerFailure(error)).toBeUndefined();
+  }
 });

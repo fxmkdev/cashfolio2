@@ -1,3 +1,5 @@
+import { validateStatementImportCsvFormatFormValue } from "@/components/account-editor/values";
+import { csvFormatMessage } from "./csv-format-message";
 import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import {
   transactionError,
@@ -40,6 +42,33 @@ describe("localized mutation messages", () => {
     },
   );
 
+  it.each([
+    [{ amount: { mode: "signed", column: 1 } }, "mappings.date"],
+    [{ date: 0, amount: { mode: "signed" } }, "mappings.amount.column"],
+  ] as const)(
+    "identifies the invalid CSV mapping in the editor and on save for %s",
+    (mappings, field) => {
+      const json = JSON.stringify({
+        hasHeader: true,
+        delimitersToGuess: [","],
+        mappings,
+      });
+      const issue = validateStatementImportCsvFormatFormValue(json, "BALANCE");
+      expect(issue).toEqual({ code: "reference", path: field });
+      for (const lang of ["en", "de"] as const) {
+        const translate = createAppI18n(lang).getFixedT(null, "mutation");
+        const local = csvFormatMessage(issue!, translate);
+        expect(local).toContain(field);
+        expect(
+          mutationMessage(
+            getMutationError({ code: "statementImportFormat", issue }),
+            translate,
+            "en-US",
+          ),
+        ).toBe(local);
+      }
+    },
+  );
   it("translates recognized account issue codes and rejects unknown values", () => {
     const en = createAppI18n("en").getFixedT(null, "mutation");
     for (const [issue, message] of Object.entries(accountIssues)) {
@@ -134,6 +163,7 @@ describe("localized mutation messages", () => {
   it.each([
     { code: "headerDisabled" },
     { code: "reference", path: 42 },
+    { code: "reference", path: "mappings.private-value" },
     { code: "unknown" },
   ])("ignores malformed CSV issues %j", (issue) => {
     expect(

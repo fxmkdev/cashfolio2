@@ -39,7 +39,12 @@ export function ControllerHarness({
         onBack={() => setIndex(index - 1)}
         onForward={() => setIndex(index + 1)}
       />
-      <SecuritySearchView {...controller} />
+      <SecuritySearchView
+        {...controller}
+        onCopySymbol={
+          scenario === "missingMic" ? async () => {} : controller.onCopySymbol
+        }
+      />
     </>
   );
 }

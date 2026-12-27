@@ -1,6 +1,8 @@
+import { providerMessage } from "./provider-message";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
+  Button,
   Badge,
   Group,
   SegmentedControl,
@@ -21,12 +23,14 @@ export function SecurityHistoryPanel({
   range,
   onRangeChange,
   onRetryHistory,
+  onRefreshResults,
 }: {
   listing: SecurityListing;
   history: HistoryState;
   range: PriceRange;
   onRangeChange: (range: PriceRange) => void;
   onRetryHistory: () => void;
+  onRefreshResults: () => void;
 }) {
   const { t } = useTranslation("securities");
   const locale = useUserLocale();
@@ -85,8 +89,21 @@ export function SecurityHistoryPanel({
               role="alert"
             >
               <Stack gap="sm" align="start">
-                <Text size="sm">{t("historyError")}</Text>
-                <HistoryRetry onRetry={onRetryHistory} />
+                <Text size="sm">
+                  {!history.reason
+                    ? t("historyError")
+                    : history.reason === "expired"
+                      ? t("expired")
+                      : history.reason === "missing-mic"
+                        ? t("missingMic")
+                        : providerMessage(history.reason, t)}
+                </Text>
+                {history.reason === "expired" && (
+                  <Button variant="light" onClick={onRefreshResults}>
+                    {t("refreshResults")}
+                  </Button>
+                )}
+                {!history.reason && <HistoryRetry onRetry={onRetryHistory} />}
               </Stack>
             </Alert>
           ) : history.status === "unavailable" ? (

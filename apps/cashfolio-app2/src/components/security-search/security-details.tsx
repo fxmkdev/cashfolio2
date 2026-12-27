@@ -29,6 +29,7 @@ export function SecurityDetails({
   range,
   onRangeChange,
   onRetryHistory,
+  onRefreshResults,
   onCopySymbol,
   onClose,
 }: {
@@ -39,6 +40,7 @@ export function SecurityDetails({
   range: PriceRange;
   onRangeChange: (range: PriceRange) => void;
   onRetryHistory: () => void;
+  onRefreshResults: () => void;
   onCopySymbol: (symbol: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -170,6 +172,7 @@ export function SecurityDetails({
           range={range}
           onRangeChange={onRangeChange}
           onRetryHistory={onRetryHistory}
+          onRefreshResults={onRefreshResults}
         />
       </Stack>
     </Paper>

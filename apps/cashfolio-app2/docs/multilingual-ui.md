@@ -107,10 +107,9 @@ name is fine under a different parent.
 ## Work packages for stacked PRs
 
 Packages 1–5b cover the foundation, authentication, onboarding, shared controls,
-asset class names, book settings, accounts and securities. Continue with 5c for
-transactions and 6 for reports and History. These can proceed in parallel. For a
-single stack, follow the order below. Record the next handoff in each PR
-description.
+asset class names, book settings, accounts and securities. Packages 5c–6 cover
+the ledger, transactions, statement import, reports and History. Continue with
+step 7 to close coverage gaps and prepare for release.
 
 ### 1. Set up react-i18next
 
@@ -333,8 +332,8 @@ translations in 5c. Step 5b covers the rest of the account editor. See
 
 The [5b translation guide](translations.md#accounts-and-securities) covers mixed
 account paths and Marketstack values. Step 5b includes security price history
-and the account grid action that opens Return Calculation. Translate the drawer
-and detailed diagnostics with returns in step 6.
+and uses the [report translations](translations.md#reports-and-history) from
+step 6 for account performance, the Return Calculation drawer and diagnostics.
 
 ### 6. Translate reports and History
 

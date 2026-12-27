@@ -21,6 +21,12 @@ export type ControllerScenario =
   | "obsoleteSearch"
   | "exchangesError"
   | "historyError"
+  | "expiredReference"
+  | "missingMic"
+  | "missingConfiguration"
+  | "searchQuota"
+  | "historyQuota"
+  | "historySubscription"
   | "partial"
   | "unusable"
   | "cooldown"
@@ -117,10 +123,30 @@ function createDiscoveryServices({
         (scenario === "pageError" && pageCalls === 2)
       )
         throw new Error("Temporary securities query failure.");
-      return createFixtureSource(query.criteria).loadPage(
+      if (scenario === "missingConfiguration")
+        throw { code: "securities", reason: "configuration" };
+      if (scenario === "searchQuota")
+        throw { code: "securities", reason: "quota" };
+      const page = await createFixtureSource(query.criteria).loadPage(
         query,
         scenario === "obsoleteSearch" ? new AbortController().signal : signal,
       );
+      if (scenario === "expiredReference" && pageCalls === 1)
+        return {
+          ...page,
+          rows: page.rows.map((row) => ({
+            ...row,
+            selectionToken: "expired:" + row.selectionToken,
+          })),
+        };
+      if (scenario === "missingMic")
+        return {
+          ...page,
+          rows: page.rows.map((row) =>
+            row.symbol === "OLD" ? { ...row, hasHistory: null } : row,
+          ),
+        };
+      return page;
     },
   };
 }
@@ -181,10 +207,12 @@ function createSelectionServices({
   const waitForSwitch = () => (switchGate ??= new Promise<void>(onPending));
   return {
     async metadata({ selectionToken }, signal) {
+      onRequest("metadata", ++metadataCalls);
+      if (selectionToken.startsWith("expired:"))
+        throw { code: "securities", reason: "expired" };
       const listing = listings.find(
         (row) => row.selectionToken === selectionToken,
       )!;
-      onRequest("metadata", ++metadataCalls);
       if (scenario === "switchPending" && metadataCalls === 2)
         await waitForSwitch();
       if (scenario === "metadataError") throw new Error("Metadata unavailable");
@@ -201,6 +229,12 @@ function createSelectionServices({
       if (scenario === "switchPending" && historyCalls === 2)
         await waitForSwitch();
       onRequest("history", historyCalls);
+      if (selectionToken.startsWith("expired:"))
+        throw { code: "securities", reason: "expired" };
+      if (scenario === "historyQuota")
+        throw { code: "securities", reason: "quota" };
+      if (scenario === "historySubscription")
+        throw { code: "securities", reason: "subscription" };
       if (scenario === "historyError" && historyCalls === 1)
         throw new Error("Temporary price lookup failure.");
       if (

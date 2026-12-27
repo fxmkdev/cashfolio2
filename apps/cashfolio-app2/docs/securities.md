@@ -123,7 +123,13 @@ and a signed reference containing its listing metadata, format version and
 a catalogue row, Redis lookup or extra provider call to resolve. Signature
 comparison is timing-safe, and payload bounds, version, metadata and expiry are
 checked before history or metadata access. Invalid/expired references require a
-new search. Secret rotation invalidates outstanding references.
+new search. **Refresh Results** repeats the submitted search and restores the
+selection by its symbol and MIC using a fresh reference. Secret rotation
+invalidates outstanding references.
+
+When a listing has no exchange MIC, the client skips the price history request
+and explains why the prices cannot be matched. **Copy Symbol** remains
+available.
 
 Symbols such as `NEE 6.219` and vendor exchange identifiers such as `XETRA` and
 `NMFQS` are preserved exactly. Client-supplied symbols or metadata cannot
@@ -223,7 +229,13 @@ JSON. HTTP 429 retains its separate bounded rate-limit retry policy. Every HTTP
 attempt is reported with `SECURITY_SEARCH`, `SECURITY_EXCHANGES`,
 `SECURITY_HISTORY`, `SECURITY_METADATA` or `RATE_LIMIT_RETRY`. Configuration,
 subscription/quota, malformed data and transient errors have separate safe
-messages. Existing financial-account valuation is unchanged.
+messages. The [failure codes](../src/shared/securities/failures.ts) keep raw
+provider errors out of translations. Missing configuration, rejected credentials
+and subscription restrictions direct users to an administrator. Quota limits and
+malformed responses suggest trying later. When a saved search encounters one of
+these errors, the client skips the extra lookup for the selected listing.
+Transient failures still offer a retry. Existing financial-account valuation is
+unchanged.
 
 ## Deployment and schema compatibility
 

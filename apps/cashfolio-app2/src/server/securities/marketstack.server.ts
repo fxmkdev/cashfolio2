@@ -1,3 +1,4 @@
+import { SecuritiesError } from "./failures.server";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseTickerMetadata, type TickerMetadata } from "./metadata-data";
 import {
@@ -41,13 +42,19 @@ export type MarketstackOptions = {
 };
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Marketstack returned malformed data.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned malformed data.",
+    );
   return value as Record<string, unknown>;
 }
 function text(value: unknown, max = 255): string | null {
   if (value == null || value === "") return null;
   if (typeof value !== "string" || value.length > max)
-    throw new Error("Marketstack returned malformed metadata.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned malformed metadata.",
+    );
   return value.trim() || null;
 }
 export function parseMarketstackPage(
@@ -67,7 +74,10 @@ export function parseMarketstackPage(
     (root.data.length > 0 &&
       (pagination.count as number) + offset > (pagination.total as number))
   )
-    throw new Error("Marketstack returned inconsistent pagination.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned inconsistent pagination.",
+    );
   return {
     data: root.data,
     pagination: {
@@ -88,13 +98,22 @@ export function parseListingRow(raw: unknown): ListingMetadata {
       (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
     )
   )
-    throw new Error("Marketstack returned an invalid symbol.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned an invalid symbol.",
+    );
   const exchange = row.stock_exchange == null ? {} : object(row.stock_exchange);
   const mic = text(exchange.mic, 64) ? (exchange.mic as string) : "";
   if (mic && !/^[A-Za-z0-9._-]{1,64}$/.test(mic))
-    throw new Error("Marketstack returned an invalid exchange identifier.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned an invalid exchange identifier.",
+    );
   if (row.has_eod != null && typeof row.has_eod !== "boolean")
-    throw new Error("Marketstack returned invalid availability metadata.");
+    throw new SecuritiesError(
+      "malformed",
+      "Marketstack returned invalid availability metadata.",
+    );
   const name = text(exchange.name);
   return {
     symbol,
@@ -118,10 +137,9 @@ function providerError(raw: unknown, status: number): Error | null {
     code === "101" ||
     ["invalid_access_key", "unauthorized"].includes(code)
   )
-    return new Error("Marketstack credentials are unavailable or invalid.");
-  if (status === 403 || ["105", "function_access_restricted"].includes(code))
-    return new Error(
-      "This Marketstack subscription does not include the requested data.",
+    return new SecuritiesError(
+      "credentials",
+      "Marketstack credentials are unavailable or invalid.",
     );
   if (
     status === 429 ||
@@ -132,8 +150,14 @@ function providerError(raw: unknown, status: number): Error | null {
       "too_many_requests",
     ].includes(code)
   )
-    return new Error(
+    return new SecuritiesError(
+      "quota",
       "Marketstack request quota or rate limit reached. Try again later.",
+    );
+  if (status === 403 || ["105", "function_access_restricted"].includes(code))
+    return new SecuritiesError(
+      "subscription",
+      "This Marketstack subscription does not include the requested data.",
     );
   return new Error("Marketstack data could not be retrieved. Try again later.");
 }
@@ -229,7 +253,10 @@ async function requestMarketstack<T>(
       "MARKETSTACK_API_KEY is not set; Securities provider data is unavailable.",
   });
   if (!key)
-    throw new Error("Marketstack is not configured. Contact an administrator.");
+    throw new SecuritiesError(
+      "configuration",
+      "Marketstack is not configured. Contact an administrator.",
+    );
   const record = options.record ?? recordValuationProviderRequest;
   let previousRateLimit = false;
   for (let retry = 0; ; retry++) {

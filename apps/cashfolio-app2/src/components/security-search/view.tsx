@@ -1,3 +1,5 @@
+import type { ProviderFailure } from "@/shared/securities/failures";
+import { providerMessage } from "./provider-message";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import {
@@ -29,7 +31,8 @@ export type SecuritySearchViewProps = SecuritySearchControlsProps & {
   onRetryPreferenceLoad?: () => void;
   onRetryPreferenceSave?: () => void;
   selectionPending?: boolean;
-  selectionError?: string | null;
+  selectionError?: "missing" | "failed" | ProviderFailure | null;
+  exchangeFailure?: ProviderFailure;
   onRetrySelection?: () => void;
   metadataPending?: boolean;
   page: number;
@@ -112,10 +115,16 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
               title={t("securities:exchangesUnavailable")}
               role="alert"
             >
-              <Text size="sm">{t("securities:exchangeError")}</Text>
-              <Button variant="light" onClick={props.onLoadExchanges}>
-                {t("securities:retryExchanges")}
-              </Button>
+              <Text size="sm">
+                {props.exchangeFailure
+                  ? providerMessage(props.exchangeFailure, t)
+                  : t("securities:exchangeError")}
+              </Text>
+              {!props.exchangeFailure && (
+                <Button variant="light" onClick={props.onLoadExchanges}>
+                  {t("securities:retryExchanges")}
+                </Button>
+              )}
             </Alert>
           )}
           {search.status !== "idle" && (
@@ -183,11 +192,17 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
                   <Text size="sm">
                     {props.selectionError === "missing"
                       ? t("missing")
-                      : t("selectionError")}
+                      : !props.selectionError ||
+                          props.selectionError === "failed"
+                        ? t("selectionError")
+                        : providerMessage(props.selectionError, t)}
                   </Text>
-                  <Button variant="light" onClick={props.onRetrySelection}>
-                    {t("securities:retrySelection")}
-                  </Button>
+                  {(props.selectionError === "missing" ||
+                    props.selectionError === "failed") && (
+                    <Button variant="light" onClick={props.onRetrySelection}>
+                      {t("securities:retrySelection")}
+                    </Button>
+                  )}
                 </Alert>
               )}
             </Stack>
@@ -208,6 +223,7 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
             onClose={props.onCloseDetails}
             onRangeChange={props.onRangeChange}
             onRetryHistory={props.onRetryHistory}
+            onRefreshResults={props.onRetrySearch}
             onCopySymbol={props.onCopySymbol}
           />
         )}

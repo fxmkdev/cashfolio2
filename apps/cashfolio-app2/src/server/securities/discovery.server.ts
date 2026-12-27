@@ -1,3 +1,4 @@
+import { SecuritiesError } from "./failures.server";
 import { getRedisClient } from "../../redis.server";
 import type {
   SecuritiesExchanges,
@@ -54,7 +55,8 @@ export async function searchListings(
   const key = `securities:marketstack:search:v1:${encodeURIComponent(JSON.stringify([criteria.query, criteria.exchange, limit, offset]))}`;
   function readPage(value: unknown): ListingPage {
     if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new Error(
+      throw new SecuritiesError(
+        "malformed",
         "Marketstack returned malformed listing data. Try again.",
       );
     const page = value as Record<string, unknown>;
@@ -68,7 +70,8 @@ export async function searchListings(
       (page.rows.length &&
         offset + page.rows.length > (page.totalCount as number))
     )
-      throw new Error(
+      throw new SecuritiesError(
+        "malformed",
         "Marketstack returned inconsistent listing pagination. Try again.",
       );
     const rows = page.rows.map(readListingMetadata);
@@ -76,9 +79,13 @@ export async function searchListings(
       new Set(rows.map((row) => JSON.stringify([row.symbol, row.mic]))).size !==
       rows.length
     )
-      throw new Error("Marketstack returned duplicate listing identities.");
+      throw new SecuritiesError(
+        "malformed",
+        "Marketstack returned duplicate listing identities.",
+      );
     if (criteria.exchange && rows.some((row) => row.mic !== criteria.exchange))
-      throw new Error(
+      throw new SecuritiesError(
+        "malformed",
         "Marketstack returned a different exchange listing. Try again.",
       );
     return { rows, totalCount: page.totalCount as number };
@@ -102,11 +109,11 @@ export async function searchListings(
 }
 function readExchanges(value: unknown): SecuritiesExchanges {
   if (!Array.isArray(value) || !value.length || value.length > 10000)
-    throw new Error("Invalid exchange directory.");
+    throw new SecuritiesError("malformed", "Invalid exchange directory.");
   const seen = new Set<string>();
   return value.map((entry: unknown) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry))
-      throw new Error("Invalid exchange.");
+      throw new SecuritiesError("malformed", "Invalid exchange.");
     const row = entry as Record<string, unknown>;
     if (
       typeof row.value !== "string" ||
@@ -116,7 +123,7 @@ function readExchanges(value: unknown): SecuritiesExchanges {
       !row.label.trim() ||
       row.label.length > 400
     )
-      throw new Error("Invalid exchange.");
+      throw new SecuritiesError("malformed", "Invalid exchange.");
     seen.add(row.value);
     return { value: row.value, label: row.label };
   });
@@ -139,11 +146,17 @@ export async function exchangeDirectory(): Promise<SecuritiesExchanges> {
           page.pagination.total > 10000 ||
           (!page.data.length && offset < page.pagination.total)
         )
-          throw new Error("Marketstack returned incomplete exchange metadata.");
+          throw new SecuritiesError(
+            "malformed",
+            "Marketstack returned incomplete exchange metadata.",
+          );
         total ??= page.pagination.total;
         for (const value of page.data) {
           if (!value || typeof value !== "object" || Array.isArray(value))
-            throw new Error("Marketstack returned invalid exchange metadata.");
+            throw new SecuritiesError(
+              "malformed",
+              "Marketstack returned invalid exchange metadata.",
+            );
           const row = value as Record<string, unknown>;
           if (
             typeof row.name !== "string" ||
@@ -151,7 +164,10 @@ export async function exchangeDirectory(): Promise<SecuritiesExchanges> {
             row.name.length > 255 ||
             typeof row.mic !== "string"
           )
-            throw new Error("Marketstack returned invalid exchange metadata.");
+            throw new SecuritiesError(
+              "malformed",
+              "Marketstack returned invalid exchange metadata.",
+            );
           rows.push({ value: row.mic, label: `${row.name} (${row.mic})` });
         }
         offset += page.data.length;

@@ -143,6 +143,11 @@ literal translation key to the
 date after the first non-opening booking carries the UTC accounting day
 separately so Regional Format can control how it appears.
 
+CSV column errors identify the field using an
+[allowlisted mapping path](../src/shared/statement-import-csv-format/types.ts).
+Translate the instruction around `{{path}}` and preserve paths such as
+`mappings.date` and `mappings.amount.column` verbatim.
+
 In Members, translate role badges and missing-name labels. Preserve a member’s
 name even when it matches a role such as “Owner”. The server returns `null` for
 a missing name so the UI can distinguish the two cases.
