@@ -67,6 +67,8 @@ export function useBulkAccountSelection(args: SelectionOptions) {
         rowSelection,
         selectionColumnDef: {
           pinned: "left",
+          // Space and Shift+Space need the checkbox even when Name must unpin.
+          lockPinned: true,
           width: 48,
           resizable: false,
           suppressHeaderMenuButton: true,

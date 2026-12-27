@@ -2,9 +2,12 @@ import type { AccountsPageViewProps } from "../view-types";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
 import type { TreeRow } from "../grid/rows";
+import type { AccountTreeColumnParams } from "../grid/column-types";
 import type { AccountsMode, TabValue } from "@/shared/accounts/account-tabs";
 export type AccountsStoryOptions = {
   showReturn?: boolean;
+  returnData?: AccountTreeColumnParams["returnData"];
+  onOpenReturn?: AccountTreeColumnParams["onOpenReturn"];
   refreshConstraints?: AccountsPageViewProps["onRefreshConstraints"];
   submitUpdateAccount?: AccountsPageViewProps["onSubmitUpdateAccount"];
   submitCreateAccount?: AccountsPageViewProps["onSubmitCreateAccount"];

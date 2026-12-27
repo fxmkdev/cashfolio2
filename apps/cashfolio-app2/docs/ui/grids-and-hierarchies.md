@@ -523,12 +523,14 @@ scrolling. Loading and empty overlays are siblings of the viewport.
 
 In Grid 37, Space on ordinary cells follows click selection. For grids with bulk
 actions, `DataGrid` forwards Space and Shift+Space to the row checkbox so clicks
-remain available for opening details. Columns that override
-`suppressKeyboardEvent` should preserve this shortcut on ordinary cells and
-leave controls and editors in charge of their own keys. Dropdown editors
-temporarily handle Enter and restore the column handler on close or unmount.
-Text, number and date filters focus the comparison dropdown first when
-available. Tab moves to the value field.
+remain available for opening details. Accounts keeps the checkbox column pinned
+so horizontal scrolling on narrow screens cannot virtualize it away. Columns
+that override `suppressKeyboardEvent` should preserve this shortcut on ordinary
+cells and leave controls and editors in charge of their own keys. In a Return
+cell, Space activates the button when present and selects the row otherwise.
+Dropdown editors temporarily handle Enter and restore the column handler on
+close or unmount. Text, number and date filters focus the comparison dropdown
+first when available. Tab moves to the value field.
 
 `ensureGridModulesRegistered` supplies the same selective feature modules in the
 application and Storybook. Development registers `ValidationModule` with
