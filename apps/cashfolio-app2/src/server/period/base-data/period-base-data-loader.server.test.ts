@@ -139,6 +139,7 @@ describe("period database snapshot boundary", () => {
                 select: {
                   id: true,
                   name: true,
+                  usesDefaultName: true,
                   parentId: true,
                   sortOrder: true,
                 },

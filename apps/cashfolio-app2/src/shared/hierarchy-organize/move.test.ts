@@ -11,6 +11,7 @@ const node = (
   id,
   name: id,
   parentId,
+  usesDefaultName: false,
   sortOrder,
   nodeType: "assetClass",
   activeCount: 0,

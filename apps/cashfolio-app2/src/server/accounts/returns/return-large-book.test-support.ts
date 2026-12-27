@@ -17,7 +17,13 @@ export function largeReturnInputs(): ReturnInputs {
       { id: "group", name: "Group", parentGroupId: null, isActive: true },
     ],
     classes: [
-      { id: "equities", name: "Equities", parentId: null, sortOrder: 0 },
+      {
+        id: "equities",
+        name: "Equities",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
     ],
     transactions: Array.from(
       { length: LARGE_RETURN_TRANSACTION_COUNT },

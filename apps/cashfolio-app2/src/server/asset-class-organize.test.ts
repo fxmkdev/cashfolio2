@@ -53,6 +53,7 @@ const initial = [
   {
     id: "first",
     name: "First",
+    usesDefaultName: true,
     parentId: null as string | null,
     sortOrder: 0,
     assignments: [{ account: { isActive: true } }],
@@ -60,11 +61,19 @@ const initial = [
   {
     id: "child",
     name: "Child",
+    usesDefaultName: false,
     parentId: "first",
     sortOrder: 0,
     assignments: [{ account: { isActive: false } }],
   },
-  { id: "last", name: "Last", parentId: null, sortOrder: 1, assignments: [] },
+  {
+    id: "last",
+    name: "Last",
+    usesDefaultName: false,
+    parentId: null,
+    sortOrder: 1,
+    assignments: [],
+  },
 ];
 let records = structuredClone(initial);
 const accountBookId = "book";
@@ -135,6 +144,15 @@ describe("asset class organization", () => {
     records.reverse();
     expect((await snapshot()).version).toBe(before.version);
   });
+  it("rejects a stale move when only the name choice changed", async () => {
+    const before = await snapshot();
+    expect(before.nodes[0]).toMatchObject({ usesDefaultName: true });
+    records[0].usesDefaultName = false;
+    await expect(move({ version: before.version })).rejects.toThrow(
+      "hierarchy changed",
+    );
+    expect(mocks.write).not.toHaveBeenCalled();
+  });
   it("serializes subtree moves and writes structural fields only", async () => {
     const result = await move();
     expect(mocks.authorizeWrite).toHaveBeenCalledWith(accountBookId);
@@ -185,6 +203,7 @@ describe("asset class organization", () => {
     records.push({
       id: "duplicate",
       name: "First",
+      usesDefaultName: true,
       parentId: "last",
       sortOrder: 0,
       assignments: [],

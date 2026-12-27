@@ -26,12 +26,14 @@ const longAssetClassNodes = [
     id: "long-parent",
     name: "Institutional Cash Reserves and Long-Term Liquidity Management",
     parentId: null,
+    usesDefaultName: false,
     sortOrder: 0,
   },
   {
     id: "long-child",
     name: "VeryLongUnbrokenClassificationName".repeat(3),
     parentId: "long-parent",
+    usesDefaultName: false,
     sortOrder: 0,
   },
 ];

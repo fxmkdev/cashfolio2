@@ -66,11 +66,18 @@ export const CustomNestedClassView: Story = {
     (Story) => (
       <AssetClassContext.Provider
         value={[
-          { id: "root", name: "Investments", parentId: null, sortOrder: 0 },
+          {
+            id: "root",
+            name: "Investments",
+            parentId: null,
+            usesDefaultName: false,
+            sortOrder: 0,
+          },
           {
             id: "custom",
             name: "Swiss Shares",
             parentId: "root",
+            usesDefaultName: false,
             sortOrder: 0,
           },
         ]}

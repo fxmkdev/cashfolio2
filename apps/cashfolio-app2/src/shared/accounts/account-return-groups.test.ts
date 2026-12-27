@@ -8,8 +8,20 @@ import {
 import { account } from "../../server/accounts/returns/return-test-support";
 
 const classes = [
-  { id: "assets", name: "Assets", parentId: null, sortOrder: 0 },
-  { id: "equities", name: "Equities", parentId: "assets", sortOrder: 0 },
+  {
+    id: "assets",
+    name: "Assets",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "equities",
+    name: "Equities",
+    parentId: "assets",
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 const groups = [
   { id: "group", name: "Group", parentGroupId: null, isActive: true },

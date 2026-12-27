@@ -34,11 +34,18 @@ it("offers broad parents and specific children with complete hierarchy paths", (
 
 it("uses a book's own names and hierarchy without adding default children", () => {
   const nodes = [
-    { id: "EQUITIES", name: "My Shares", parentId: null, sortOrder: 0 },
+    {
+      id: "EQUITIES",
+      name: "My Shares",
+      parentId: null,
+      usesDefaultName: false,
+      sortOrder: 0,
+    },
     {
       id: "BANK_DEPOSITS",
       name: "Custom Holding",
       parentId: "EQUITIES",
+      usesDefaultName: false,
       sortOrder: 0,
     },
   ];

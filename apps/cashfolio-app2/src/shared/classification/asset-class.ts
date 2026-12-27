@@ -1,4 +1,4 @@
-/** Stable IDs used only to initialize a book and preserve legacy History links. */
+/** Stable IDs for book initialization, name restoration and legacy History links. */
 export const defaultAssetClassIds = {
   CASH_AND_CASH_EQUIVALENTS: "CASH_AND_CASH_EQUIVALENTS",
   EQUITIES: "EQUITIES",
@@ -29,6 +29,7 @@ export const ASSET_CLASS_SCHEME_ID = "assetClass";
 export type ClassificationNode = {
   id: string;
   name: string;
+  usesDefaultName: boolean;
   parentId: string | null;
   sortOrder: number;
 };
@@ -157,7 +158,7 @@ export const defaultAssetClassNodes: ClassificationNode[] = [
     parentId: "ALTERNATIVE_INVESTMENTS",
     sortOrder: 1,
   },
-];
+].map((node) => ({ ...node, usesDefaultName: true }));
 export const assetClassLabels: Record<string, string> = Object.fromEntries(
   defaultAssetClassNodes.map((node) => [node.id, node.name]),
 );

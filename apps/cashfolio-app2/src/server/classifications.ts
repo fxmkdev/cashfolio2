@@ -3,10 +3,15 @@ import { createId } from "@paralleldrive/cuid2";
 import type { Prisma } from "../.prisma-client/client";
 import { prisma } from "../prisma.server";
 import { ensureAuthorizedForAccountBookId } from "../account-books/functions.server";
-import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
+import {
+  ASSET_CLASS_SCHEME_ID,
+  defaultAssetClassNodes,
+  type ClassificationNode,
+} from "../shared/classification/asset-class";
 import { validateClassificationChange } from "../shared/classification/classification-rules";
 import {
   assertRecord,
+  requireEnumField,
   requireStringField,
   optionalField,
 } from "./input-validation";
@@ -15,6 +20,7 @@ import { withAccountBookMutation } from "./account-book-mutation.server";
 import { withDatabaseConflictRetry } from "./database-conflict-retry.server";
 import { invalidatePeriodBaseDataCacheForAccountBook } from "./period/cache/period-base-data-cache.server";
 import {
+  assetClassNodeSelection,
   readManagedAssetClasses,
   writeAssetClass,
 } from "./classification-data.server";
@@ -26,13 +32,6 @@ function bookInput(value: unknown) {
 function nullableId(value: Record<string, unknown>, field: string) {
   return value[field] === null ? null : requireStringField(value, field);
 }
-const nodeSelection = {
-  id: true,
-  name: true,
-  parentId: true,
-  sortOrder: true,
-} as const;
-
 /** Shared editor metadata; assignment counts are only needed by Settings. */
 export const getAssetClassNodes = createServerFn({ method: "GET" })
   .validator(bookInput)
@@ -43,7 +42,7 @@ export const getAssetClassNodes = createServerFn({ method: "GET" })
         accountBookId: data.accountBookId,
         schemeId: ASSET_CLASS_SCHEME_ID,
       },
-      select: nodeSelection,
+      select: assetClassNodeSelection,
     });
   });
 
@@ -63,16 +62,71 @@ async function mutate(
   );
   await invalidatePeriodBaseDataCacheForAccountBook(accountBookId);
 }
-export const saveAssetClass = createServerFn({ method: "POST" })
-  .validator((value: unknown) => {
-    assertRecord(value);
+
+function saveInput(value: unknown) {
+  assertRecord(value);
+  const book = bookInput(value);
+  const nameAction = optionalField(value, "nameAction", (data, field) =>
+    requireEnumField(data, field, ["keep", "rename", "restore"] as const),
+  );
+  if (nameAction === "restore")
     return {
-      ...bookInput(value),
-      id: optionalField(value, "id", requireStringField),
-      name: requireStringField(value, "name").trim(),
-      parentId: nullableId(value, "parentId"),
+      ...book,
+      id: requireStringField(value, "id"),
+      nameAction,
+    } as const;
+  const parentId = nullableId(value, "parentId");
+  if (nameAction === "keep")
+    return {
+      ...book,
+      id: requireStringField(value, "id"),
+      nameAction,
+      parentId,
+    } as const;
+  return {
+    ...book,
+    id: optionalField(value, "id", requireStringField),
+    nameAction,
+    name: requireStringField(value, "name").trim(),
+    parentId,
+  };
+}
+
+function resolveClassChange(
+  current: ClassificationNode | undefined,
+  data: ReturnType<typeof saveInput>,
+) {
+  // Older editors always send the stored name, even for a parent-only edit.
+  if (
+    data.nameAction === "rename" ||
+    (data.nameAction === undefined && data.name !== current?.name)
+  ) {
+    return { name: data.name, usesDefaultName: false, parentId: data.parentId };
+  }
+  if (!current)
+    throw new Error(
+      "This asset class is no longer available. Refresh and try again.",
+    );
+  if (data.nameAction === "restore") {
+    const original = defaultAssetClassNodes.find(
+      (node) => node.id === current.id,
+    );
+    if (!original) throw new Error("This asset class has no default name.");
+    return {
+      name: original.name,
+      usesDefaultName: true,
+      parentId: current.parentId,
     };
-  })
+  }
+  return {
+    name: current.name,
+    usesDefaultName: current.usesDefaultName,
+    parentId: data.parentId,
+  };
+}
+
+export const saveAssetClass = createServerFn({ method: "POST" })
+  .validator(saveInput)
   .handler(async ({ data }) =>
     mutate(data.accountBookId, async (tx) => {
       const where = {
@@ -80,29 +134,29 @@ export const saveAssetClass = createServerFn({ method: "POST" })
         schemeId: ASSET_CLASS_SCHEME_ID,
       };
       const nodes = await tx.classificationNode.findMany({ where });
-      validateClassificationChange(nodes, data);
       const current = nodes.find((n) => n.id === data.id);
+      const change = resolveClassChange(current, data);
+      validateClassificationChange(nodes, { id: data.id, ...change });
       const sortOrder =
-        current?.parentId === data.parentId
+        current?.parentId === change.parentId
           ? current.sortOrder
           : Math.max(
               -1,
               ...nodes
-                .filter((n) => n.parentId === data.parentId)
+                .filter((n) => n.parentId === change.parentId)
                 .map((n) => n.sortOrder),
             ) + 1;
       if (data.id)
         await tx.classificationNode.update({
           where: { id_schemeId_accountBookId: { ...where, id: data.id } },
-          data: { name: data.name, parentId: data.parentId, sortOrder },
+          data: { ...change, sortOrder },
         });
       else
         await tx.classificationNode.create({
           data: {
             ...where,
             id: createId(),
-            name: data.name,
-            parentId: data.parentId,
+            ...change,
             sortOrder,
           },
         });

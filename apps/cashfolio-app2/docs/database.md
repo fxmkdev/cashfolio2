@@ -125,6 +125,25 @@ paths are relative to that app directory.
   names have a case-insensitive unique index; cycle checks run within the
   serialized account-book mutation boundary.
 
+- `ClassificationNode.usesDefaultName` records the book's name choice. New books
+  store the English names of all 24 built-in nodes with the flag set. New custom
+  classes and explicit renames clear the flag, even when the chosen name matches
+  a default. A move preserves the choice. Restoring a built-in name uses its
+  stable ID and keeps its current parent and position. Only an explicit restore
+  can undo a rename.
+- `20261227150000_asset_class_default_names` marks existing asset classes as
+  defaults only when both the built-in ID and original English spelling match
+  exactly. This one-time rule includes names previously changed back. It
+  preserves custom names, missing nodes, older eight-root books, assignments and
+  order. The update advances affected books' period cache revisions. Cached
+  nodes must include the flag. Organize also versions it so restoring a name
+  invalidates stale snapshots even if the text stays the same.
+- During a rolling deployment, the database initialization trigger seeds
+  defaults for books created by either app version. The legacy rename trigger
+  clears the flag when an older server changes a default's text. An unchanged
+  name submitted by an older editor counts as a keep, so moving a class cannot
+  turn its default into a custom name.
+
 - `AccountType`: `BALANCE`, `EQUITY`. Balance accounts and their groups use
   `BALANCE` regardless of whether their signed balances are owned or owed.
   Income, expense, and gain/loss categories remain `Account` records, and their

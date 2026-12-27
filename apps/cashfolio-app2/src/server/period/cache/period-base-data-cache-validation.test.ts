@@ -43,7 +43,15 @@ function snapshot(): PeriodBaseData {
       isBeforeAccountBookStart: false,
       minPeriodDate: new Date("2026-01-01Z"),
     },
-    assetClasses: [{ id: "class", name: "Cash", parentId: null, sortOrder: 0 }],
+    assetClasses: [
+      {
+        id: "class",
+        name: "Cash",
+        parentId: null,
+        usesDefaultName: false,
+        sortOrder: 0,
+      },
+    ],
     allAccountGroups: [{ id: "group", name: "Cash", parentGroupId: null }],
     baseAssetLiabilityAccounts: [
       {
@@ -130,12 +138,11 @@ describe("period snapshot cache structure", () => {
   it("accepts complete snapshots with every calculation input and exact Decimal amounts", () => {
     expect(isPeriodBaseDataCacheEntry(snapshot())).toBe(true);
     const optional = snapshot();
-    delete optional.assetClasses;
     delete optional.baseAssetLiabilityAccounts[0].trackingMethod;
     expect(isPeriodBaseDataCacheEntry(optional)).toBe(true);
   });
 
-  it.each(Object.keys(snapshot()).filter((key) => key !== "assetClasses"))(
+  it.each(Object.keys(snapshot()))(
     "rejects missing required collection or metadata: %s",
     (key) => {
       const data = { ...snapshot() } as Record<string, unknown>;
@@ -152,6 +159,7 @@ describe("period snapshot cache structure", () => {
     ["baseAssetLiabilityAccounts", "unit", "UNKNOWN"],
     ["baseAssetLiabilityAccounts", "type", "UNKNOWN"],
     ["assetClasses", "sortOrder", 0.5],
+    ["assetClasses", "usesDefaultName", undefined],
     ["transferClearingUnitBuckets", "unitType", "UNKNOWN"],
   ])("rejects malformed nested %s.%s", (collection, field, invalid) => {
     const data = snapshot();

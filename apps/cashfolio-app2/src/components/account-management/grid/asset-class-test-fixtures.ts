@@ -36,8 +36,32 @@ export function account(id: string, overrides: Partial<TreeRow> = {}): TreeRow {
 }
 
 export const classes: ClassificationNode[] = [
-  { id: "swiss", name: "Swiss", parentId: "equities", sortOrder: 0 },
-  { id: "empty", name: "Empty", parentId: null, sortOrder: 0 },
-  { id: "equities", name: "Equities", parentId: null, sortOrder: 2 },
-  { id: "cash", name: "Cash", parentId: null, sortOrder: 1 },
+  {
+    id: "swiss",
+    name: "Swiss",
+    parentId: "equities",
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "empty",
+    name: "Empty",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "equities",
+    name: "Equities",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 2,
+  },
+  {
+    id: "cash",
+    name: "Cash",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 1,
+  },
 ];

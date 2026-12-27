@@ -55,8 +55,20 @@ import {
   deleteAssetClass,
 } from "./classifications";
 const nodes = [
-  { id: "equities", name: "Equities", parentId: null, sortOrder: 0 },
-  { id: "cash", name: "Cash", parentId: null, sortOrder: 1 },
+  {
+    id: "equities",
+    name: "Equities",
+    usesDefaultName: false,
+    parentId: null,
+    sortOrder: 0,
+  },
+  {
+    id: "cash",
+    name: "Cash",
+    usesDefaultName: false,
+    parentId: null,
+    sortOrder: 1,
+  },
 ];
 beforeEach(() => {
   vi.resetAllMocks();
@@ -72,7 +84,13 @@ describe("classification endpoints", () => {
     expect(mocks.authorize).toHaveBeenCalledWith("book");
     expect(mocks.tx.classificationNode.findMany).toHaveBeenCalledWith({
       where: { accountBookId: "book", schemeId: "assetClass" },
-      select: { id: true, name: true, parentId: true, sortOrder: true },
+      select: {
+        id: true,
+        name: true,
+        usesDefaultName: true,
+        parentId: true,
+        sortOrder: true,
+      },
     });
   });
   it("rejects unauthorized metadata reads before querying nodes", async () => {
@@ -134,6 +152,7 @@ describe("classification endpoints", () => {
       data: expect.objectContaining({
         id: expect.any(String),
         name: "Swiss",
+        usesDefaultName: false,
         parentId: "equities",
         schemeId: "assetClass",
         accountBookId: "book",
@@ -159,8 +178,106 @@ describe("classification endpoints", () => {
           accountBookId: "book",
         },
       },
-      data: { name: "Cash Holdings", parentId: "equities", sortOrder: 0 },
+      data: {
+        name: "Cash Holdings",
+        usesDefaultName: false,
+        parentId: "equities",
+        sortOrder: 0,
+      },
     });
+  });
+  const builtIn = { ...nodes[0], id: "EQUITIES", usesDefaultName: true };
+  const target = { accountBookId: "book", id: builtIn.id };
+  it.each([true, false])(
+    "preserves usesDefaultName=%s on explicit and legacy moves",
+    async (usesDefaultName) => {
+      mocks.tx.classificationNode.findMany.mockResolvedValue([
+        { ...builtIn, usesDefaultName },
+        nodes[1],
+      ]);
+      for (const input of [
+        { nameAction: "keep" },
+        { name: "Equities" },
+      ] as const) {
+        await saveAssetClass({
+          data: { ...target, parentId: "cash", ...input },
+        });
+        expect(mocks.tx.classificationNode.update).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            data: {
+              name: "Equities",
+              usesDefaultName,
+              parentId: "cash",
+              sortOrder: 0,
+            },
+          }),
+        );
+      }
+    },
+  );
+  it("marks an explicit rename as custom even when the English text stays the same", async () => {
+    mocks.tx.classificationNode.findMany.mockResolvedValue([builtIn]);
+    await saveAssetClass({
+      data: {
+        ...target,
+        nameAction: "rename",
+        name: "Equities",
+        parentId: null,
+      },
+    });
+    expect(mocks.tx.classificationNode.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          name: "Equities",
+          usesDefaultName: false,
+          parentId: null,
+          sortOrder: 0,
+        },
+      }),
+    );
+    expect(mocks.invalidate).toHaveBeenCalledWith("book");
+  });
+  it.each(["My Shares", "Equities"])(
+    "restores %s by ID without moving it",
+    async (name) => {
+      mocks.tx.classificationNode.findMany.mockResolvedValue([
+        {
+          ...builtIn,
+          name,
+          usesDefaultName: false,
+          parentId: "cash",
+          sortOrder: 7,
+        },
+        nodes[1],
+      ]);
+      await saveAssetClass({ data: { ...target, nameAction: "restore" } });
+      expect(mocks.tx.classificationNode.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            name: "Equities",
+            usesDefaultName: true,
+            parentId: "cash",
+            sortOrder: 7,
+          },
+        }),
+      );
+      expect(mocks.invalidate).toHaveBeenCalledWith("book");
+    },
+  );
+  it("rejects restoration of unknown IDs, custom classes and duplicate sibling names", async () => {
+    const restore = (id: string) =>
+      saveAssetClass({
+        data: { accountBookId: "book", id, nameAction: "restore" },
+      });
+    await expect(restore("deleted")).rejects.toThrow("no longer available");
+    await expect(restore("equities")).rejects.toThrow("no default name");
+    mocks.tx.classificationNode.findMany.mockResolvedValue([
+      { ...builtIn, name: "Shares", usesDefaultName: false },
+      nodes[0],
+    ]);
+    await expect(restore(builtIn.id)).rejects.toThrow("already exists");
+    expect(mocks.tx.classificationNode.update).not.toHaveBeenCalled();
+    expect(mocks.invalidate).not.toHaveBeenCalled();
   });
   it.each(["cash", null])(
     "reassigns all accounts before deleting a leaf (%s)",

@@ -1,3 +1,4 @@
+import { assetClassNodeSelection } from "../../classification-data.server";
 import { AccountType } from "../../../.prisma-client/enums";
 import {
   readHistoryCacheVersions,
@@ -43,7 +44,7 @@ export async function loadPeriodHistoryPointContext(args: {
         where: { id: "assetClass" },
         select: {
           nodes: {
-            select: { id: true, name: true, parentId: true, sortOrder: true },
+            select: assetClassNodeSelection,
           },
         },
       },

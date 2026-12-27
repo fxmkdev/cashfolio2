@@ -163,15 +163,14 @@ export const isPeriodBaseDataCacheEntry = cacheObject<PeriodBaseData>({
       clearing: cacheArray(clearingBucket),
     }),
   ),
-  assetClasses: cacheOptional(
-    cacheArray(
-      cacheObject<ClassificationNode>({
-        id: cacheString,
-        name: cacheString,
-        parentId: nullableString,
-        sortOrder: cacheInteger,
-      }),
-    ),
+  assetClasses: cacheArray(
+    cacheObject<ClassificationNode>({
+      id: cacheString,
+      name: cacheString,
+      usesDefaultName: cacheBoolean,
+      parentId: nullableString,
+      sortOrder: cacheInteger,
+    }),
   ),
   allAccountGroups: cacheArray(group),
   baseAssetLiabilityAccounts: cacheArray(account),

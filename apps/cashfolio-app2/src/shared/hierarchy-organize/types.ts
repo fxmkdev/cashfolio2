@@ -19,6 +19,7 @@ export type HierarchyNode = {
 };
 export type AssetClassOrganizeNode = HierarchyNode & {
   nodeType: "assetClass";
+  usesDefaultName: boolean;
   sortOrder: number;
   activeCount: number;
   archivedCount: number;

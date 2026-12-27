@@ -12,8 +12,20 @@ const groups = [
 ];
 const groupById = new Map(groups.map((group) => [group.id, group]));
 const assetClasses = [
-  { id: "investments", name: "Investments", parentId: null, sortOrder: 0 },
-  { id: "equities", name: "Equities", parentId: "investments", sortOrder: 0 },
+  {
+    id: "investments",
+    name: "Investments",
+    parentId: null,
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
+  {
+    id: "equities",
+    name: "Equities",
+    parentId: "investments",
+    usesDefaultName: false,
+    sortOrder: 0,
+  },
 ];
 function account(
   id: string,
