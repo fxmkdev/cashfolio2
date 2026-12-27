@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import { addUtcDays } from "../../../shared/date";
 import { toMoney, type Money } from "../../../shared/money";
 import type { FlowOfFunds } from "../../../shared/reporting/flow-of-funds";
@@ -31,11 +32,7 @@ type ReportArgs = {
 async function loadOpening(args: ReportArgs) {
   const { base } = args;
   const { selection, referenceCurrency, flowOpening } = base;
-  const start =
-    !selection.isBeforeAccountBookStart &&
-    selection.minPeriodDate > selection.from
-      ? selection.minPeriodDate
-      : selection.from;
+  const start = getEffectivePeriodStart(selection);
   const openingDate = addUtcDays(start, -1);
   const openingBuckets = flowOpening?.clearing ?? [];
   const initial = buildTransferClearingVirtualHierarchy({

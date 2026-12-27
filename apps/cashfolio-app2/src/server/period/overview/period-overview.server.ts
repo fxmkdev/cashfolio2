@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import { toNumericMoney } from "../../money-boundary";
 import { buildFundsReport } from "../flow-of-funds/report";
 import { scopeState, addSource } from "../flow-of-funds/hierarchy";
@@ -119,7 +120,7 @@ export async function loadPeriodOverview(args: {
     skippedBookingsCount += equityBookingTotals.skippedCount;
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
-      periodStart: queryStart,
+      periodStart: getEffectivePeriodStart(selection),
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,

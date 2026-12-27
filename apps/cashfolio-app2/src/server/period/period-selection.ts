@@ -264,3 +264,13 @@ export function resolvePeriodSelection(args: {
 export function getPeriodEndExclusive(periodEnd: Date): Date {
   return addUtcDays(startOfUtcDay(periodEnd), 1);
 }
+
+// Keep the calendar range for labels and navigation. Opening balances are
+// booked on the day before the book starts, even within the first month.
+export function getEffectivePeriodStart({
+  from,
+  to,
+  minPeriodDate,
+}: Pick<NormalizedPeriodSelection, "from" | "to"> & { minPeriodDate: Date }) {
+  return minPeriodDate > from && minPeriodDate <= to ? minPeriodDate : from;
+}

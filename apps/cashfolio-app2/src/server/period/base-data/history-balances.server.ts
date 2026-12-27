@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import { Prisma } from "../../../.prisma-client/client";
 import { toMoney, type Money } from "../../../shared/money";
 import { timeHistoryOperation } from "../../history-performance.server";
@@ -15,7 +16,9 @@ export async function loadHistoryBalances(
   holdingIds: Set<string>,
   selections: PeriodBaseData["selection"][],
 ) {
-  const starts = selections.map(({ from }) => from.toISOString());
+  const starts = selections.map((selection) =>
+    getEffectivePeriodStart(selection).toISOString(),
+  );
   const end = selections.at(-1)!.queryEndExclusive.toISOString();
   const rows =
     accountIds.length === 0

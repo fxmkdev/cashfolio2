@@ -7,6 +7,7 @@ import { checkResourceBudget } from "../../resource-context.server";
 import { historyRevisionChanged } from "../history/history-revision.server";
 import {
   getPeriodEndExclusive,
+  getEffectivePeriodStart,
   resolvePeriodSelection,
 } from "../period-selection";
 import {
@@ -123,12 +124,12 @@ function resolveSelections(periods: string[], accountBookStartDate: Date) {
       now,
       firstBookingDate: accountBookStartDate,
     });
+    const bounds = { ...selection, minPeriodDate: accountBookStartDate };
     return {
-      ...selection,
+      ...bounds,
       queryEndExclusive: getPeriodEndExclusive(selection.to),
-      initialHoldingDate: addUtcDays(selection.from, -1),
+      initialHoldingDate: addUtcDays(getEffectivePeriodStart(bounds), -1),
       isBeforeAccountBookStart: selection.to < accountBookStartDate,
-      minPeriodDate: accountBookStartDate,
     };
   });
   for (let i = 1; i < selections.length; i++) {
@@ -282,7 +283,7 @@ async function loadSinglePeriodBalances(
     ),
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
-      : await balances(holdingIds, selection.from),
+      : await balances(holdingIds, getEffectivePeriodStart(selection)),
   };
 }
 
@@ -313,14 +314,10 @@ async function loadFlowInputs(
     accounts;
   const {
     isBeforeAccountBookStart,
-    minPeriodDate,
     from: queryStart,
     queryEndExclusive,
   } = selection;
-  const start =
-    !isBeforeAccountBookStart && minPeriodDate > queryStart
-      ? minPeriodDate
-      : queryStart;
+  const start = getEffectivePeriodStart(selection);
   const flowOpening = await loadFlowOpening(db, {
     accountBookId,
     assetLiabilityAccountIds,

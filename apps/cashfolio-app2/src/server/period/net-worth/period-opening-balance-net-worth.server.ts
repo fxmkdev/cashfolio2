@@ -12,7 +12,10 @@ import { convertBookingValueToReference } from "../period-conversion.server";
 
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing.server";
 import { loadTransferClearingUnitBuckets } from "../transfer-clearing/period-transfer-clearing-buckets.server";
-import { resolvePeriodSelection } from "../period-selection";
+import {
+  getEffectivePeriodStart,
+  resolvePeriodSelection,
+} from "../period-selection";
 
 async function loadAssetLiabilityAccounts(args: {
   accountBookId: string;
@@ -111,7 +114,10 @@ export async function loadOpeningBalanceNetWorthForPeriod(args: {
     now: new Date(),
     firstBookingDate: accountBookStartDate,
   });
-  const periodStart = selection.from;
+  const periodStart = getEffectivePeriodStart({
+    ...selection,
+    minPeriodDate: accountBookStartDate,
+  });
   const conversionDate = addUtcDays(periodStart, -1);
 
   const accounts = await loadAssetLiabilityAccounts({

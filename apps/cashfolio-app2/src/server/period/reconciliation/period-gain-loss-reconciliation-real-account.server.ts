@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import { moneyAdd, toMoney, type Money } from "../../../shared/money";
 import { computeHoldingGainLossSplit } from "../../holdings/engine.server";
 import type {
@@ -185,7 +186,7 @@ async function collectRealAccountReconciliation(
     initialBalanceByAccountId: initialHoldingBalanceByAccountId,
     initialRateDate: selection.initialHoldingDate,
     transactions: baseData.holdingTransactions,
-    periodStart: selection.from,
+    periodStart: getEffectivePeriodStart(selection),
     periodEndExclusive: selection.queryEndExclusive,
     periodEnd: selection.to,
     resolveRate: (input) =>

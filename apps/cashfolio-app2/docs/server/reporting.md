@@ -185,7 +185,7 @@ History G/L options carry `grouping` metadata. Account Structure uses
 intermediate scopes. Both leaves carry account metadata for reconciliation. The
 grouping headings exist only in the client selector. Scopes are unioned across
 periods; an absent contribution at a point evaluates to zero. History metrics
-cache v14 includes both grouping lenses and investment scopes; base-data v13
+cache v18 includes both grouping lenses and investment scopes; base-data v14
 includes tracking methods and the classification tree. Valuation cache versions
 remain compatible.
 
@@ -219,8 +219,8 @@ booking ensures inclusion even when the financial-account booking falls in a
 different month or year. Calculated-event and execution-residual links retain
 the real account's ledger and period, or Transactions for virtual accounts.
 
-Base-data v13 includes account tracking methods alongside originating-account
-IDs and recorded booking descriptions. History metrics v17 carries both grouping
+Base-data v14 includes account tracking methods alongside originating-account
+IDs and recorded booking descriptions. History metrics v18 carries both grouping
 lenses, investment scopes, and explicit account metadata; older hierarchy
 payloads are not reused. Classification and tracking-method edits advance
 
@@ -253,6 +253,11 @@ precision. The baseline is the All Funds opening value from the same snapshot.
 It values bookings strictly before the period and outstanding clearing balances
 at the previous day’s rates. In the first month or year it uses the account book
 start date as the cutoff, including opening bookings on the preceding day.
+Report, History and account gain/loss details use this same cutoff for holding
+quantities and the preceding day's rates for their opening value. For example,
+if a book starts on February 12, an idle USD 100 position valued at CHF 80 on
+February 11 and CHF 90 at month end contributes a CHF 10 gain and zero movement.
+The selected calendar period stays unchanged.
 
 ## Flow of Funds
 
@@ -280,15 +285,17 @@ computations use Decimal and the existing request-local exchange-rate map.
   an exchange, reserve external costs or receipts before matching the remaining
   quantities. Group fees by currency. When each currency has a unique matching
   cash posting, reserve its fees there and retain their individual categories
-  for transaction details. This works when several accounts fund an exchange and
-  when both sides charge fees. For example, a CHF fee on a January withdrawal
-  and a USD fee on a February deposit use their respective posting dates and
-  rates. Split internal transfers by native quantity when each side uses one
-  currency. If a quote needed for mixed-currency allocation is missing, flag
-  partial data and keep the known fee on its settlement date. A withdrawal of
-  102 with a fee of 2 and a later deposit of 100 contributes the fee on
-  withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
-  deposit settles the transfer and records the fee on receipt.
+  for transaction details. If a separate cash posting pays the entire fee, only
+  the other postings enter the exchange and transfer clearing. This works when
+  several accounts fund an exchange and when both sides charge fees. For
+  example, a CHF fee on a January withdrawal and a USD fee on a February deposit
+  use their respective posting dates and rates. Split internal transfers by
+  native quantity when each side uses one currency. If a quote needed for
+  mixed-currency allocation is missing, flag partial data and keep the known fee
+  on its settlement date. A withdrawal of 102 with a fee of 2 and a later
+  deposit of 100 contributes the fee on withdrawal. If a USD 2 fee is withheld
+  from USD 110 of proceeds, the USD 108 deposit settles the transfer and records
+  the fee on receipt.
 - Cash Sources & Uses allocates each external settlement across its signed
   converted counterparts. A salary of 1,000 with 200 withheld contributes 1,000
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
@@ -459,6 +466,6 @@ rounding. The complete real Balance Account hierarchy is loaded once per
 request, including archived accounts, zero balances, and empty Balance Account
 groups. Virtual transfer-clearing scopes are merged across period points.
 Unavailable valuations remain omitted from amounts without removing real scope
-options. History metrics v17 includes Net Worth scopes, both Gain/Loss grouping
-lenses, and investment groups; base-data v13 includes tracking methods.
+options. History metrics v18 includes Net Worth scopes, both Gain/Loss grouping
+lenses, and investment groups; base-data v14 includes tracking methods.
 Valuation caches remain compatible.

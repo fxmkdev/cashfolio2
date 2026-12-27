@@ -1,3 +1,4 @@
+import { getEffectivePeriodStart } from "../period-selection";
 import { recordHistorySource } from "../../history-performance.server";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import {
@@ -71,7 +72,7 @@ export async function loadHistoryPointValuations(args: {
   const [holdingGainLossTotals, endOfPeriodBalanceStats, cashFlowResult] =
     await Promise.all([
       computePeriodHoldingGainLoss({
-        periodStart: selection.from,
+        periodStart: getEffectivePeriodStart(selection),
         periodEndExclusive: selection.queryEndExclusive,
         periodEnd: selection.to,
         initialHoldingDate: selection.initialHoldingDate,
