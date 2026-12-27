@@ -203,7 +203,7 @@ export const FailedPageRetryKeepsSelection: Story = {
       await canvas.findByRole("button", { name: "Release Previous Response" }),
     );
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Temporary securities query failure",
+      "Securities could not be loaded. Try again.",
     );
     const results = canvas.getByRole("region", { name: "Security Results" });
     await waitFor(() =>

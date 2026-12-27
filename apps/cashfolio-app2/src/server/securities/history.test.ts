@@ -213,7 +213,11 @@ describe("selected Securities history", () => {
     expect((await securityHistory(input)).points).toEqual([]);
     expect(mocks.fetch).not.toHaveBeenCalled();
     find.mockReturnValueOnce({ ...row, mic: "" });
-    await expect(securityHistory(input)).rejects.toThrow("no exchange MIC");
+    await expect(securityHistory(input)).rejects.toMatchObject({
+      reason: "missing-mic",
+      message: expect.stringContaining("no exchange MIC"),
+    });
+    expect(mocks.fetch).not.toHaveBeenCalled();
     find.mockImplementationOnce(() => {
       throw new Error("Search again.");
     });

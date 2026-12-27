@@ -1,6 +1,5 @@
 import { Temporal } from "@/shared/temporal";
 import type { PricePoint, PriceRange, SecurityListing } from "../types";
-import { getExchangeLabel } from "@/shared/securities/contracts";
 
 // Illustrative listings only: these symbols, MIC combinations and prices do not
 // assert Marketstack coverage. Keep all fixtures out of production imports.
@@ -97,7 +96,7 @@ export function fixtureIsin(listing: SecurityListing): string | null {
 }
 export const exchangeOptions = exchanges.map(({ mic, exchange }) => ({
   value: mic,
-  label: getExchangeLabel({ exchange, mic }),
+  label: `${exchange} (${mic})`,
 }));
 
 const end = Temporal.PlainDate.from("2026-10-30");

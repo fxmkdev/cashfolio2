@@ -1,7 +1,14 @@
+import { validateStatementImportCsvFormatFormValue } from "@/components/account-editor/values";
+import { csvFormatMessage } from "./csv-format-message";
+import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import {
   transactionError,
   transactionReasons,
 } from "@/shared/transactions/transaction-errors";
+import {
+  accountIssues,
+  accountIssueFor,
+} from "@/shared/accounts/account-issues";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
@@ -12,6 +19,89 @@ import { simpleTransactionError } from "../transactions/transaction-issue-messag
 
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
+  it.each([
+    ["archivedParent", "archivierten Kategoriegruppe"],
+    ["incompatible", "Kategoriegruppe passt nicht"],
+    ["descendant", "Untergruppen"],
+    ["self", "Kategoriegruppe"],
+    ["typeLocked", "Kategorieart"],
+    ["groupLocked", "Art der Kategoriegruppe"],
+    ["duplicateAccount", "Kategorie mit diesem Namen"],
+  ] as const)(
+    "preserves %s when the category editor formats a server error",
+    (issue, expected) => {
+      const failure = getMutationError({ code: "accountConstraint", issue });
+      failure.message = getAccountConstraintMessage(
+        failure.message,
+        "categories",
+      );
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+      expect(getAccountConstraintMessage(failure.message, "categories")).toBe(
+        failure.message,
+      );
+    },
+  );
+
+  it.each([
+    [{ amount: { mode: "signed", column: 1 } }, "mappings.date"],
+    [{ date: 0, amount: { mode: "signed" } }, "mappings.amount.column"],
+  ] as const)(
+    "identifies the invalid CSV mapping in the editor and on save for %s",
+    (mappings, field) => {
+      const json = JSON.stringify({
+        hasHeader: true,
+        delimitersToGuess: [","],
+        mappings,
+      });
+      const issue = validateStatementImportCsvFormatFormValue(json, "BALANCE");
+      expect(issue).toEqual({ code: "reference", path: field });
+      for (const lang of ["en", "de"] as const) {
+        const translate = createAppI18n(lang).getFixedT(null, "mutation");
+        const local = csvFormatMessage(issue!, translate);
+        expect(local).toContain(field);
+        expect(
+          mutationMessage(
+            getMutationError({ code: "statementImportFormat", issue }),
+            translate,
+            "en-US",
+          ),
+        ).toBe(local);
+      }
+    },
+  );
+  it("translates recognized account issue codes and rejects unknown values", () => {
+    const en = createAppI18n("en").getFixedT(null, "mutation");
+    for (const [issue, message] of Object.entries(accountIssues)) {
+      expect(accountIssueFor(message)).toBe(issue);
+      const error = getMutationError({ code: "accountConstraint", issue });
+      const translated = mutationMessage(error, t, "en-US");
+      expect(translated).not.toBe(t("failed"));
+      expect(translated).not.toBe(mutationMessage(error, en, "en-US"));
+    }
+    for (const issue of ["constructor", "unknown", null]) {
+      expect(
+        mutationMessage(
+          getMutationError({ code: "accountConstraint", issue }),
+          t,
+          "en-US",
+        ),
+      ).toBe(t("failed"));
+    }
+    expect(
+      mutationMessage(
+        getMutationError({ code: "bookStartAfterBooking", date: "2026-03-29" }),
+        t,
+        "de-DE",
+      ),
+    ).toContain("29.3.2026");
+    expect(
+      mutationMessage(
+        getMutationError({ code: "bookStartAfterBooking", date: "bad" }),
+        t,
+        "de-DE",
+      ),
+    ).toBe(t("failed"));
+  });
   it.each([
     ["en", "The number of Viewers has changed", "before confirming again"],
     ["de", "Personen mit Lesezugriff", "vor der erneuten Bestätigung"],
@@ -73,6 +163,7 @@ describe("localized mutation messages", () => {
   it.each([
     { code: "headerDisabled" },
     { code: "reference", path: 42 },
+    { code: "reference", path: "mappings.private-value" },
     { code: "unknown" },
   ])("ignores malformed CSV issues %j", (issue) => {
     expect(

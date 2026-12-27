@@ -115,7 +115,10 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       () => mutations.createAccount({ data: account("Wallet") }),
       () => mutations.createAccount({ data: account("wallet") }),
     );
-    expectRejected(outcomes, "already exists");
+    expectRejected(outcomes, {
+      code: "accountConstraint",
+      issue: "duplicateAccount",
+    });
     expect(
       await db.account.count({ where: { type: AccountType.BALANCE } }),
     ).toBe(1);
@@ -166,7 +169,7 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           }),
         }),
     );
-    expectRejected(outcomes, "currency accounts");
+    expectRejected(outcomes, { code: "accountConstraint", issue: "cashOnly" });
     expect(await db.account.count({ where: { groupId: "A" } })).toBe(0);
   });
 
@@ -187,7 +190,10 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           data: { accountBookId: bookId, id: child.id },
         }),
     );
-    expectRejected(outcomes, "parent group is archived");
+    expectRejected(outcomes, {
+      code: "accountConstraint",
+      issue: "parentArchived",
+    });
     expect(
       (
         await db.account.findUniqueOrThrow({
@@ -284,7 +290,9 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       );
       expectRejected(
         outcomes,
-        first === "archive" ? { reason: "activeTarget" } : "balance is not 0",
+        first === "archive"
+          ? { reason: "activeTarget" }
+          : { code: "accountConstraint", issue: "hasBalance" },
       );
       const saved = await db.account.findUniqueOrThrow({
         where: { id_accountBookId: { id: target.id, accountBookId: bookId } },

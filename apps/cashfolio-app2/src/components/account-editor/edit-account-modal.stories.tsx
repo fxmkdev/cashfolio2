@@ -269,7 +269,9 @@ export const CollapsedStatementImportError: Story = {
   play: async ({ canvasElement, args, globals }) => {
     const german = globals.language === "de";
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = await body.findByRole("dialog", { name: "Edit Account" });
+    const dialog = await body.findByRole("dialog", {
+      name: german ? "Konto bearbeiten" : "Edit Account",
+    });
     const settings = within(dialog).getByRole("button", {
       name: german
         ? "Einstellungen für den Kontoauszugsimport"
@@ -285,7 +287,11 @@ export const CollapsedStatementImportError: Story = {
     await userEvent.paste("invalid JSON");
     await userEvent.click(settings);
     await waitFor(() => expect(format).not.toBeVisible());
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: german ? "Speichern" : "Save",
+      }),
+    );
 
     await waitFor(() =>
       expect(settings).toHaveAttribute("aria-expanded", "true"),
@@ -456,5 +462,35 @@ export const GermanStatementImportError: Story = {
         story: "German CSV validation with Swiss English regional formatting.",
       },
     },
+  },
+};
+
+export const GermanRename: Story = {
+  ...Edit,
+  globals: { language: "de" },
+  name: "German Rename Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", {
+      name: "Konto bearbeiten",
+    });
+    await expect(getFieldControl(dialog, "Währung")).toHaveValue(
+      "CHF – Schweizer Franken",
+    );
+    const field = getFieldControl(dialog, "Name");
+    await userEvent.clear(field);
+    const save = within(dialog).getByRole("button", { name: "Speichern" });
+    await userEvent.click(save);
+    await expect(
+      await within(dialog).findByText("Geben Sie einen Namen ein."),
+    ).toBeVisible();
+    await userEvent.type(field, "My Checking");
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "My Checking" }),
+      ),
+    );
   },
 };

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconTrash } from "@tabler/icons-react";
@@ -73,7 +73,8 @@ export function DeleteAccountBookModal(args: {
     <Modal
       opened={args.opened}
       onClose={handleClose}
-      title="Delete Account Book"
+      title={t("bookSettings:deleteTitle")}
+      closeButtonProps={{ "aria-label": t("common:close") }}
       closeOnEscape={!isSubmitting}
       closeOnClickOutside={!isSubmitting}
       withCloseButton={!isSubmitting}
@@ -81,24 +82,21 @@ export function DeleteAccountBookModal(args: {
       <form onSubmit={handleSubmit}>
         <Stack gap="md">
           <Text>
-            This will permanently delete the account book{" "}
-            <Text component="span" fw={700}>
-              {args.accountBookName}
-            </Text>{" "}
-            and all of its accounts, transactions, bookings, and user access.
+            <Trans
+              i18nKey="bookSettings:warning"
+              components={{ bookName: <strong>{args.accountBookName}</strong> }}
+            />
           </Text>
           {!!args.viewerCount && (
             <Text fw={600} c="red">
-              Deleting this shared book will remove access for{" "}
-              {args.viewerCount} {args.viewerCount === 1 ? "Viewer" : "Viewers"}
-              .
+              {t("bookSettings:removeAccess", { count: args.viewerCount })}
             </Text>
           )}
           <Text size="sm" c="dimmed">
-            Type the account book name to confirm.
+            {t("bookSettings:confirm")}
           </Text>
           <TextInput
-            label="Account Book Name"
+            label={t("onboarding:name")}
             value={confirmationName}
             onChange={(event) => setConfirmationName(event.currentTarget.value)}
             disabled={isSubmitting}
@@ -116,7 +114,7 @@ export function DeleteAccountBookModal(args: {
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {t("common:cancel")}
             </Button>
             <Button
               color="red"
@@ -125,7 +123,7 @@ export function DeleteAccountBookModal(args: {
               disabled={isSubmitting || !confirmationMatches}
               leftSection={<IconTrash size={16} />}
             >
-              Delete Account Book
+              {t("bookSettings:deleteTitle")}
             </Button>
           </Group>
         </Stack>

@@ -1,3 +1,4 @@
+import { withAccountIssues } from "../account-issues.server";
 import { withDatabaseConflictRetry } from "../../database-conflict-retry.server";
 import { withAccountBookMutation } from "../../account-book-mutation.server";
 import { createServerFn } from "@tanstack/react-start";
@@ -120,9 +121,10 @@ function assertStartDateNotAfterFirstNonOpeningBooking(args: {
   }
 
   if (args.startDate > args.firstNonOpeningBookingDay) {
-    throw new Error(
-      `Start date cannot be after first non-opening booking date (${formatUtcDate(args.firstNonOpeningBookingDay)}).`,
-    );
+    throw {
+      code: "bookStartAfterBooking",
+      date: formatUtcDate(args.firstNonOpeningBookingDay),
+    };
   }
 }
 
@@ -219,7 +221,7 @@ export const getAccountBookSettings = createServerFn({ method: "GET" })
   });
 
 export const updateAccountBookSettings = createServerFn({ method: "POST" })
-  .validator(validateUpdateAccountBookSettingsInput)
+  .validator(withAccountIssues(validateUpdateAccountBookSettingsInput))
   .handler(async ({ data }): Promise<AccountBookSettings> => {
     await ensureAuthorizedAccountBookMutation(data.accountBookId);
 
@@ -289,7 +291,7 @@ export const updateAccountBookSettings = createServerFn({ method: "POST" })
   });
 
 export const deleteAccountBook = createServerFn({ method: "POST" })
-  .validator(validateDeleteAccountBookInput)
+  .validator(withAccountIssues(validateDeleteAccountBookInput))
   .handler(async ({ data }): Promise<void> => {
     await ensureAuthorizedAccountBookMutation(data.accountBookId);
 
@@ -302,7 +304,7 @@ export const deleteAccountBook = createServerFn({ method: "POST" })
         });
 
         if (confirmationName !== accountBook.name) {
-          throw new Error("Account book name confirmation does not match.");
+          throw { code: "accountConstraint", issue: "confirmationMismatch" };
         }
 
         if (accountBook._count.userLinks - 1 !== (data.viewerCount ?? 0))

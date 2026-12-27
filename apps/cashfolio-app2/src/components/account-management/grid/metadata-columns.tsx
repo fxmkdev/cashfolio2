@@ -1,28 +1,41 @@
+import type { TFunction } from "i18next";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
-import type { ClassificationNode } from "@/shared/classification/asset-class";
+import {
+  classificationOptions,
+  type ClassificationNode,
+} from "@/shared/classification/asset-class";
 import { Text } from "@mantine/core";
 import { type ColDef, type ICellRendererParams } from "ag-grid-enterprise";
 import { type AccountsGridRow } from "./rows";
 import type { AccountSetFilters } from "./use-set-filters";
 import {
   getAccountListPathValue,
+  accountClassId,
   getAccountListAssetClassValue,
   getAccountListTrackingMethodValue,
 } from "./column-values";
 export function buildAccountMetadataColumns({
+  t,
   grouping,
   assetClasses,
   filters,
 }: {
   grouping: ReportingGrouping;
+  t: TFunction<"common">;
   assetClasses: readonly ClassificationNode[];
   filters: AccountSetFilters;
 }): ColDef<AccountsGridRow>[] {
+  const paths = new Map(
+    classificationOptions(assetClasses).map(({ value, label }) => [
+      value,
+      label,
+    ]),
+  );
   return [
     grouping === "assetClass"
       ? ({
           colId: "path",
-          headerName: "Account Group",
+          headerName: t("accounts:groupHeader"),
           width: 220,
           resizable: true,
           sortable: false,
@@ -32,19 +45,21 @@ export function buildAccountMetadataColumns({
         } satisfies ColDef<AccountsGridRow>)
       : ({
           colId: "assetClass",
-          headerName: "Asset Class",
+          headerName: t("accounts:assetClass"),
           width: 220,
           resizable: true,
           sortable: false,
           ...filters.assetClass,
           valueGetter: ({ data }) =>
-            getAccountListAssetClassValue(data, assetClasses),
+            getAccountListAssetClassValue(data, paths, t),
           tooltipValueGetter: ({ data }) =>
-            getAccountListAssetClassValue(data, assetClasses),
+            getAccountListAssetClassValue(data, paths, t),
           cellRenderer: ({
+            data,
             value,
           }: ICellRendererParams<AccountsGridRow, string | undefined>) =>
-            value === "Unclassified" ? (
+            value === t("unclassified") &&
+            !paths.has(accountClassId(data) ?? "") ? (
               <Text component="span" inherit c="dimmed">
                 {value}
               </Text>
@@ -54,13 +69,14 @@ export function buildAccountMetadataColumns({
         } satisfies ColDef<AccountsGridRow>),
     {
       colId: "trackingMethod",
-      headerName: "Tracking Method",
+      headerName: t("accounts:tracking"),
       initialWidth: 220,
       resizable: true,
       sortable: false,
       ...filters.trackingMethod,
-      valueGetter: ({ data }) => getAccountListTrackingMethodValue(data),
-      tooltipValueGetter: ({ data }) => getAccountListTrackingMethodValue(data),
+      valueGetter: ({ data }) => getAccountListTrackingMethodValue(data, t),
+      tooltipValueGetter: ({ data }) =>
+        getAccountListTrackingMethodValue(data, t),
     } satisfies ColDef<AccountsGridRow>,
   ];
 }

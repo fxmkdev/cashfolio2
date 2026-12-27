@@ -122,7 +122,7 @@ it.each([
   ["Bob", email, "Bob", email],
   [null, email, email, null],
   ["personal@example.test", email, email, null],
-  [null, null, "Unnamed Viewer", null],
+  [null, null, null, null],
   ["Bob", null, "Bob", null],
 ])(
   "keeps the membership address private after a profile change %#",

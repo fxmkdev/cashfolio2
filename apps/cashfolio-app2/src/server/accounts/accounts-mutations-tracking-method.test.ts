@@ -90,9 +90,10 @@ describe("setAccountsTrackingMethod", () => {
     ["missing unit", [accounts[0], { ...accounts[1], unit: null }]],
   ])("rejects the entire selection for a %s", async (_, targets) => {
     tx.account.findMany.mockResolvedValue(targets);
-    await expect(setAccountsTrackingMethod({ data: input })).rejects.toThrow(
-      "no longer available as currency accounts",
-    );
+    await expect(setAccountsTrackingMethod({ data: input })).rejects.toEqual({
+      code: "accountConstraint",
+      issue: "currencyAccountsMissing",
+    });
     expect(tx.account.updateMany).not.toHaveBeenCalled();
     expect(invalidatePeriodBaseDataCacheForAccountBook).not.toHaveBeenCalled();
   });

@@ -1,4 +1,5 @@
 import { csvFormatMessage } from "@/components/dialogs/csv-format-message";
+import { accountFieldError } from "@/components/account-tree/account-constraint";
 import { useTranslation } from "react-i18next";
 import {
   type EditAccountModalProps,
@@ -84,24 +85,28 @@ export function useEditAccountModalController({
               n.id !== editingId,
           )
           .map((n) => n.name);
-        return (
+        return accountFieldError(
           getAccountConstraintMessage(
             validateAccountName(value, siblingNames),
             typeDescriptor.startsWith("EQUITY-") ? "categories" : "accounts",
-          ) ?? null
+          ),
+          t,
         );
       },
-      typeDescriptor: isNotEmpty("Type is required"),
+      typeDescriptor: isNotEmpty(t("accounts:typeRequired")),
       groupId: (value, values) =>
         (value && !accountGroups.some((group) => group.value === value)
-          ? "The selected group is no longer available. Choose another group or clear the selection."
+          ? t("common:missingGroup")
           : null) ??
-        getAccountCashParentCompatibilityError({
-          accountType: transformAccountValues(values).type,
-          accountUnit: values.unit,
-          groupId: value,
-          accountGroups,
-        }),
+        accountFieldError(
+          getAccountCashParentCompatibilityError({
+            accountType: transformAccountValues(values).type,
+            accountUnit: values.unit,
+            groupId: value,
+            accountGroups,
+          }),
+          t,
+        ),
       openingBalance: (value, values) => {
         if (values.typeDescriptor !== AccountType.BALANCE) {
           return null;
@@ -111,33 +116,48 @@ export function useEditAccountModalController({
         }
         return Number.isFinite(Number(value))
           ? null
-          : "Opening balance is invalid";
+          : t("accounts:invalidOpening");
       },
       unit: (value, values) =>
-        validateAccountUnit(value, transformAccountValues(values).type),
+        accountFieldError(
+          validateAccountUnit(value, transformAccountValues(values).type),
+          t,
+        ),
       currency: (value, values) =>
-        validateAccountCurrency(
-          value,
-          values.unit,
-          transformAccountValues(values).type,
+        accountFieldError(
+          validateAccountCurrency(
+            value,
+            values.unit,
+            transformAccountValues(values).type,
+          ),
+          t,
         ),
       cryptocurrency: (value, values) =>
-        validateAccountCryptocurrency(
-          value,
-          values.unit,
-          transformAccountValues(values).type,
+        accountFieldError(
+          validateAccountCryptocurrency(
+            value,
+            values.unit,
+            transformAccountValues(values).type,
+          ),
+          t,
         ),
       symbol: (value, values) =>
-        validateAccountSymbol(
-          value,
-          values.unit,
-          transformAccountValues(values).type,
+        accountFieldError(
+          validateAccountSymbol(
+            value,
+            values.unit,
+            transformAccountValues(values).type,
+          ),
+          t,
         ),
       tradeCurrency: (value, values) =>
-        validateAccountTradeCurrency(
-          value,
-          values.unit,
-          transformAccountValues(values).type,
+        accountFieldError(
+          validateAccountTradeCurrency(
+            value,
+            values.unit,
+            transformAccountValues(values).type,
+          ),
+          t,
         ),
       statementImportCsvFormat: (value, values) => {
         const issue = validateStatementImportCsvFormatFormValue(
@@ -211,11 +231,15 @@ export function useEditAccountModalController({
     unit,
     groupId,
   });
-  const cashAccountDisabledReason = getCashAccountDisabledReason({
-    type,
-    unit,
-    groupId,
-  });
+  const cashAccountDisabledReason =
+    accountFieldError(
+      getCashAccountDisabledReason({
+        type,
+        unit,
+        groupId,
+      }),
+      t,
+    ) ?? undefined;
   const cashAccountValue = resolveAccountCashAccountFormValue({
     type,
     unit,

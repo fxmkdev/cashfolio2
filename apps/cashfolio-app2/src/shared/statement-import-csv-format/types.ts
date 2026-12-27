@@ -94,9 +94,23 @@ const formatIssueCodes = [
   "separators",
   "accountsOnly",
 ] as const;
+
+const mappingPaths = [
+  "mappings.date",
+  "mappings.amount.column",
+  "mappings.amount.debitColumn",
+  "mappings.amount.creditColumn",
+  "mappings.originalAmount",
+  "mappings.originalCurrency",
+  "mappings.exchangeRate",
+  "mappings.description",
+  "mappings.description.columns",
+] as const;
+export type CsvMappingPath = (typeof mappingPaths)[number];
+
 export type CsvFormatIssue =
   | { code: (typeof formatIssueCodes)[number] }
-  | { code: "reference"; path: string }
+  | { code: "reference"; path: CsvMappingPath }
   | { code: "headerDisabled"; header: string };
 
 export type CsvShapeIssue =
@@ -112,7 +126,9 @@ export function isCsvFormatIssue(issue: unknown): issue is CsvFormatIssue {
   if (typeof issue !== "object" || !issue || !("code" in issue)) return false;
   switch (issue.code) {
     case "reference":
-      return "path" in issue && typeof issue.path === "string";
+      return (
+        "path" in issue && mappingPaths.some((path) => path === issue.path)
+      );
     case "headerDisabled":
       return "header" in issue && typeof issue.header === "string";
     default:

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -24,6 +25,7 @@ export type SecuritySearchControlsProps = {
   onSearch: (criteria: SecuritySearchCriteria) => void;
 };
 export function SecuritySearchControls(props: SecuritySearchControlsProps) {
+  const { t } = useTranslation("securities");
   const { search } = props;
   const [query, setQuery] = useState(
     search.status === "idle" ? "" : search.criteria.query,
@@ -53,8 +55,8 @@ export function SecuritySearchControls(props: SecuritySearchControlsProps) {
         }}
       >
         <TextInput
-          label="Security"
-          placeholder="Search by name or symbol"
+          label={t("securities:security")}
+          placeholder={t("securities:query")}
           leftSection={<IconSearch size={16} />}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
@@ -62,18 +64,21 @@ export function SecuritySearchControls(props: SecuritySearchControlsProps) {
         {props.preferencePending ? (
           <Stack gap={6}>
             <Text size="sm" fw={500}>
-              Exchange
+              {t("securities:exchange")}
             </Text>
-            <Skeleton height={36} aria-label="Loading Exchange Preference" />
+            <Skeleton
+              height={36}
+              aria-label={t("securities:loadingPreference")}
+            />
           </Stack>
         ) : (
           <Select
-            label="Exchange"
-            placeholder="All Exchanges"
+            label={t("securities:exchange")}
+            placeholder={t("securities:allExchanges")}
             searchable
             clearable
             clearButtonProps={{
-              "aria-label": "Clear Exchange",
+              "aria-label": t("securities:clear"),
               "aria-hidden": false,
               tabIndex: 0,
             }}
@@ -94,7 +99,7 @@ export function SecuritySearchControls(props: SecuritySearchControlsProps) {
                 <Skeleton
                   height={12}
                   width={12}
-                  aria-label="Loading Exchanges"
+                  aria-label={t("securities:loadingExchanges")}
                 />
               ) : undefined
             }
@@ -105,7 +110,7 @@ export function SecuritySearchControls(props: SecuritySearchControlsProps) {
           type="submit"
           loading={search.status === "loading"}
         >
-          Search
+          {t("securities:search")}
         </Button>
       </form>
     </Paper>

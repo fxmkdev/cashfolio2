@@ -1,3 +1,7 @@
+import {
+  providerFailure,
+  type ProviderFailure,
+} from "@/shared/securities/failures";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createId } from "@paralleldrive/cuid2";
 import type {
@@ -62,12 +66,14 @@ export function useSecuritiesController(
   const [exchangeStatus, setExchangeStatus] = useState<
     "idle" | "loading" | "ready" | "error"
   >("idle");
+  const [exchangeFailure, setExchangeFailure] = useState<ProviderFailure>();
   const exchangeRequest = useRef<AbortController | null>(null);
   const loadExchanges = useCallback(() => {
     if (exchangeRequest.current || exchangeStatus === "ready") return;
     const request = new AbortController();
     exchangeRequest.current = request;
     setExchangeStatus("loading");
+    setExchangeFailure(undefined);
     void services
       .exchanges(request.signal)
       .then((options) => {
@@ -76,8 +82,10 @@ export function useSecuritiesController(
           setExchangeStatus("ready");
         }
       })
-      .catch(() => {
-        if (!request.signal.aborted) setExchangeStatus("error");
+      .catch((error: unknown) => {
+        if (request.signal.aborted) return;
+        setExchangeFailure(providerFailure(error));
+        setExchangeStatus("error");
       })
       .finally(() => {
         if (exchangeRequest.current === request) exchangeRequest.current = null;
@@ -96,11 +104,11 @@ export function useSecuritiesController(
   const context = useMemo(() => {
     if (view.q === undefined) return null;
     const request = new AbortController();
-    let firstDone!: () => void;
+    let firstDone!: (failure?: ProviderFailure) => void;
     const selection: SelectionSource = {
       key: `${createId()}:${refresh}`,
       rows: new Map(),
-      firstPage: new Promise<void>((resolve) => {
+      firstPage: new Promise<ProviderFailure | undefined>((resolve) => {
         firstDone = resolve;
       }),
     };
@@ -122,9 +130,11 @@ export function useSecuritiesController(
               if (!request.signal.aborted && !signal.aborted)
                 for (const row of response.rows)
                   selection.rows.set(row.id, row);
-              return response;
-            } finally {
               firstDone();
+              return response;
+            } catch (error) {
+              firstDone(providerFailure(error));
+              throw error;
             }
           },
         },
@@ -151,6 +161,7 @@ export function useSecuritiesController(
     search: context?.search ?? { status: "idle" as const },
     exchanges,
     exchangeStatus,
+    exchangeFailure,
     onLoadExchanges: loadExchanges,
     page: view.page ?? 1,
     range,

@@ -280,6 +280,42 @@ describe("Marketstack Securities contract", () => {
     );
     expect(JSON.stringify(record.mock.calls)).not.toContain("secret-test-key");
   });
+  test("reports configuration on a search cache miss without calling Marketstack", async () => {
+    apiKey.mockResolvedValueOnce(null);
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("Unexpected request"));
+    await expect(
+      fetchMarketstackPage("tickerslist", { limit: "20", offset: "0" }),
+    ).rejects.toMatchObject({ reason: "configuration" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+  test.each([
+    [200, 104, "quota"],
+    [403, "usage_limit_reached", "quota"],
+    [401, 101, "credentials"],
+    [403, 105, "subscription"],
+  ] as const)(
+    "maps HTTP %s and provider code %s to a safe reason",
+    async (status, code, reason) => {
+      const fetch = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: { code, message: "private provider details" } },
+            { status },
+          ),
+        );
+      await expect(
+        fetchMarketstackPage("tickerslist", {}),
+      ).rejects.toMatchObject({ reason });
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(JSON.stringify(record.mock.calls)).not.toContain(
+        "private provider details",
+      );
+    },
+  );
   test("distinguishes configuration, entitlement, quota, malformed and transient failures", async () => {
     apiKey.mockResolvedValueOnce(null);
     await expect(fetchMarketstackPage("eod", {})).rejects.toThrow(

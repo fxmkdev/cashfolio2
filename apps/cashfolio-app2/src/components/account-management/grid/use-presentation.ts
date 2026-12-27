@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
-import { useAssetClasses } from "@/classification-context";
+import { useDisplayClasses } from "./use-display-classes";
 import type { AccountGainLossSummaries } from "@/shared/accounts/account-gain-loss";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { buildAssetClassTree } from "./asset-class-tree";
@@ -66,17 +66,25 @@ export function useAccountsPresentation({
   gainLossData?: AccountGainLossSummaries;
 }) {
   const { t } = useTranslation("common");
-  const classes = useAssetClasses();
+  const classes = useDisplayClasses();
   const projectedRows = useMemo(
     () =>
       grouping === "assetClass"
-        ? buildAssetClassTree(sourceRows, classes)
+        ? buildAssetClassTree(sourceRows, classes, t)
         : sourceRows,
-    [grouping, sourceRows, classes],
+    [grouping, sourceRows, classes, t],
   );
   const { rows, balanceInReferenceCurrencyByGroupId } =
     useRowsWithGroupSummaries(projectedRows, !isEquityTab);
-  const gridRows = useMemo(() => rows.map(toAccountGridTreeRow), [rows]);
+  const gridRows = useMemo(
+    () =>
+      rows.map((row) =>
+        toAccountGridTreeRow(
+          row.isVirtualArchivedGroup ? { ...row, name: t("archived") } : row,
+        ),
+      ),
+    [rows, t],
+  );
   const filterContext = useMemo(
     () => buildAccountFilterContext(sourceRows, rows, classes, t),
     [sourceRows, rows, classes, t],
@@ -97,7 +105,7 @@ export function useAccountsPresentation({
           {
             id: REFERENCE_CURRENCY_TOTAL_FOOTER_ROW_ID,
             rowType: "referenceCurrencyTotalFooter",
-            name: "Total",
+            name: t("accounts:total"),
             balanceInReferenceCurrency: total,
           },
         ];

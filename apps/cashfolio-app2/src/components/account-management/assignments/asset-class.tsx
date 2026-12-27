@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAssetClasses } from "@/classification-context";
 import { Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useState } from "react";
@@ -21,27 +22,25 @@ type FieldProps = {
   nodes: ReturnType<typeof useAssetClasses>;
 };
 function AssignmentDescription({ target }: Pick<AssignmentProps, "target">) {
+  const { t } = useTranslation("accounts");
   const count = target.accountIds.length;
   return (
     <>
       <Text size="sm">
-        Update {count} {count === 1 ? "account" : "accounts"} (
-        {target.archivedCount} archived).
+        {t("update", { count, archived: target.archivedCount })}
       </Text>
-      <Text size="sm">
-        This replaces existing classifications and applies to all historical
-        periods in Report and History.
-      </Text>
+      <Text size="sm">{t("accounts:replaceClasses")}</Text>
     </>
   );
 }
 function AssignmentField({ value, setValue, state, nodes }: FieldProps) {
+  const { t } = useTranslation("accounts");
   return (
     <AssetClassTreeSelect
       openOnFocus={false}
       searchable
-      label="Asset Class"
-      placeholder="Select asset class"
+      label={t("accounts:assetClass")}
+      placeholder={t("accounts:selectClass")}
       nodes={nodes}
       unclassifiedValue="unclassified"
       value={value}
@@ -59,22 +58,24 @@ function AssignmentButtons({
   state,
   onClose,
 }: Pick<FieldProps, "value" | "state"> & Pick<AssignmentProps, "onClose">) {
+  const { t } = useTranslation("accounts");
   return (
     <Group justify="end">
       <Button variant="subtle" onClick={onClose} disabled={state.isSubmitting}>
-        Cancel
+        {t("common:cancel")}
       </Button>
       <Button
         type="submit"
         loading={state.isSubmitting}
         disabled={value === null || state.isSubmitting || state.isRefreshing}
       >
-        Apply
+        {t("accounts:apply")}
       </Button>
     </Group>
   );
 }
 export function AssetClassAssignmentDialog(props: AssignmentProps) {
+  const { t } = useTranslation("accounts");
   const nodes = useAssetClasses();
   const [value, setValue] = useState<string | null>(null);
   const state = useDialogSubmitState({
@@ -88,7 +89,8 @@ export function AssetClassAssignmentDialog(props: AssignmentProps) {
       onClose={() => {
         if (!state.isSubmitting) props.onClose();
       }}
-      title="Set Asset Class"
+      title={t("bulkActions:setClass")}
+      closeButtonProps={{ "aria-label": t("common:close") }}
       closeOnEscape={!state.isSubmitting}
       closeOnClickOutside={!state.isSubmitting}
       withCloseButton={!state.isSubmitting}

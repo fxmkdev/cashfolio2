@@ -1,3 +1,4 @@
+import { useCurrencyLabel } from "./use-currency-label";
 import { useTranslation } from "react-i18next";
 import { Select, type SelectProps } from "@mantine/core";
 import { forwardRef, useMemo } from "react";
@@ -49,9 +50,11 @@ export const CurrencySelect = forwardRef<HTMLInputElement, CurrencySelectProps>(
     },
     ref,
   ) {
+    const formatLabel = useCurrencyLabel();
     const data = useMemo(
       () =>
         buildCurrencySelectData({
+          formatLabel,
           unitUsage,
           usedCurrencies,
           selectedCurrencies:
@@ -60,6 +63,7 @@ export const CurrencySelect = forwardRef<HTMLInputElement, CurrencySelectProps>(
           compactLabels,
         }),
       [
+        formatLabel,
         compactLabels,
         selectedCurrencies,
         selectedCurrency,

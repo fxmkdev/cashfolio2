@@ -1,3 +1,4 @@
+import type { HistoryFailure } from "@/shared/securities/failures";
 import type {
   PricePoint,
   SecuritySearchCriteria,
@@ -23,7 +24,7 @@ export type SecuritiesDataSource = {
 export type SearchState =
   | { status: "idle" }
   | { status: "loading"; criteria: SecuritySearchCriteria }
-  | { status: "error"; criteria: SecuritySearchCriteria; message: string }
+  | { status: "error"; criteria: SecuritySearchCriteria }
   | {
       status: "ready";
       criteria: SecuritySearchCriteria;
@@ -32,7 +33,7 @@ export type SearchState =
 
 export type HistoryState =
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error"; reason?: HistoryFailure }
   | ({
       points: PricePoint[];
       omissions: PriceOmission[];

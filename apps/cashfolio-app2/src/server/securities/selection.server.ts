@@ -1,3 +1,4 @@
+import { SecuritiesError } from "./failures.server";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Temporal } from "../../shared/temporal";
 import type { SecurityListing } from "../../shared/securities/contracts";
@@ -99,7 +100,8 @@ export function resolveListing(token: string): SecurityListing {
       securityType: null,
     };
   } catch {
-    throw new Error(
+    throw new SecuritiesError(
+      "expired",
       "This listing reference is invalid or expired. Search again.",
     );
   }

@@ -91,7 +91,10 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           },
         }),
     );
-    expectRejected(outcomes, "after first non-opening booking date");
+    expectRejected(outcomes, {
+      code: "bookStartAfterBooking",
+      date: "2026-01-12",
+    });
     expect(
       (
         await db.accountBook.findUniqueOrThrow({ where: { id: bookId } })

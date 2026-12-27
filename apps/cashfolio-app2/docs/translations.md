@@ -119,6 +119,44 @@ Simple entry shows a shared start-date error once. Split entry identifies each
 affected booking. Statement imports map the first issue to a statement rejection
 without exposing transaction-local booking numbers.
 
+## Accounts and securities
+
+In Accounts, resolve names against the full asset class tree before pruning
+empty groups or building filters. The
+[grid display helper](../src/components/account-management/grid/use-display-classes.ts)
+provides the names for group headings, paths, tooltips and filter options. Use
+IDs for selections and grouping. For example, switching to German changes
+“Equities / My Shares” to “Aktien / My Shares” when only the parent uses a
+default name. The **Mixed Language Path** story exercises this switch.
+
+Keep the account book name used for deletion and the account editor’s CSV
+configuration unchanged. In the deletion warning, place `<bookName/>` where the
+emphasized name belongs. React renders the saved name as text, including any
+angle brackets in it.
+
+The [account issue codes](../src/shared/accounts/account-issues.ts) connect
+validator results to localized messages. When a constraint needs different
+wording for categories, map its code in
+[`categoryIssues`](../src/shared/accounts/account-presentation.ts) and add a
+literal translation key to the
+[message table](../src/components/account-tree/account-constraint.ts). A start
+date after the first non-opening booking carries the UTC accounting day
+separately so Regional Format can control how it appears.
+
+CSV column errors identify the field using an
+[allowlisted mapping path](../src/shared/statement-import-csv-format/types.ts).
+Translate the instruction around `{{path}}` and preserve paths such as
+`mappings.date` and `mappings.amount.column` verbatim.
+
+In Members, translate role badges and missing-name labels. Preserve a member’s
+name even when it matches a role such as “Owner”. The server returns `null` for
+a missing name so the UI can distinguish the two cases.
+
+In Security Search, translate field labels and availability, including missing
+values. Keep Marketstack data such as “Stock” and “United States” verbatim. Use
+the history reason for messages and preserve the retry deadline. Range labels
+can change, but the URL still uses `1M`, `6M`, `1Y` and `5Y`.
+
 ## Validation during onboarding
 
 The form checks the trimmed name before sending it. The server checks the same

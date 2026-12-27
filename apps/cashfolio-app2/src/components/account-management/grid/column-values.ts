@@ -1,26 +1,41 @@
-import type { ClassificationNode } from "@/shared/classification/asset-class";
+import type { TFunction } from "i18next";
 import { Unit } from "@/.prisma-client/enums";
-import { getAssetClassLabel } from "@/shared/classification/asset-class";
+import { assetClassOptions } from "@/shared/classification/asset-class";
 import { getAccountTrackingMethodLabel } from "@/shared/accounts/account-tracking-method";
 import {
   isReferenceCurrencyTotalFooterRow,
   type AccountsGridRow,
   type TreeRow,
 } from "./rows";
+
+const defaultPaths = new Map(
+  assetClassOptions.map(({ value, label }) => [value, label]),
+);
+
+export function accountClassId(data: TreeRow | AccountsGridRow | undefined) {
+  if (!data || isReferenceCurrencyTotalFooterRow(data)) return undefined;
+  return data.nodeType === "accountGroup"
+    ? data.groupAssetClass
+    : (data.assetClassId ?? null);
+}
+
 export function getAccountListAssetClassValue(
   data: TreeRow | AccountsGridRow | undefined,
-  assetClasses?: readonly ClassificationNode[],
+  paths: ReadonlyMap<string, string> = defaultPaths,
+  t?: TFunction<"common">,
 ): string | undefined {
-  if (!data || isReferenceCurrencyTotalFooterRow(data)) {
-    return undefined;
-  }
-  if (data.nodeType === "accountGroup") {
-    if (data.groupAssetClass === undefined) return undefined;
-    return data.groupAssetClass === "Mixed"
-      ? "Mixed"
-      : getAssetClassLabel(data.groupAssetClass, assetClasses);
-  }
-  return getAssetClassLabel(data.assetClassId, assetClasses);
+  const id = accountClassId(data);
+  if (id === undefined) return undefined;
+  if (
+    id === "Mixed" &&
+    data &&
+    "nodeType" in data &&
+    data.nodeType === "accountGroup"
+  )
+    return t?.("mixed") ?? "Mixed";
+  return (
+    (id ? paths.get(id) : undefined) ?? t?.("unclassified") ?? "Unclassified"
+  );
 }
 
 export function getAccountListPathValue(
@@ -39,15 +54,16 @@ export function getAccountListPathValue(
 
 export function getAccountListTrackingMethodValue(
   data: TreeRow | AccountsGridRow | undefined,
+  t?: TFunction<"common">,
 ): string | undefined {
   if (!data || isReferenceCurrencyTotalFooterRow(data)) return undefined;
   if (data.nodeType === "accountGroup") {
     if (data.groupTrackingMethod === undefined) return undefined;
     return data.groupTrackingMethod === "Mixed"
-      ? "Mixed"
-      : getAccountTrackingMethodLabel(data.groupTrackingMethod);
+      ? (t?.("mixed") ?? "Mixed")
+      : getAccountTrackingMethodLabel(data.groupTrackingMethod, t);
   }
-  return getAccountTrackingMethodLabel(data.trackingMethod);
+  return getAccountTrackingMethodLabel(data.trackingMethod, t);
 }
 
 export function getAccountListUnitIdentifierDisplayValue(args: {

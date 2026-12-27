@@ -101,9 +101,10 @@ describe("setAccountsAssetClass", () => {
     ],
   ])("rejects the entire selection for a %s", async (_, accounts) => {
     tx.account.findMany.mockResolvedValue(accounts);
-    await expect(setAccountsAssetClass({ data: input })).rejects.toThrow(
-      "no longer available",
-    );
+    await expect(setAccountsAssetClass({ data: input })).rejects.toEqual({
+      code: "accountConstraint",
+      issue: "accountsMissing",
+    });
     expect(tx.account.updateMany).not.toHaveBeenCalled();
     expect(invalidatePeriodBaseDataCacheForAccountBook).not.toHaveBeenCalled();
   });

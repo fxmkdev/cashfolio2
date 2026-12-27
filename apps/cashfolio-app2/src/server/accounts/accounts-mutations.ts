@@ -1,3 +1,7 @@
+import {
+  rethrowAccountIssue,
+  withAccountIssues,
+} from "./account-issues.server";
 import type { Prisma } from "../../.prisma-client/client";
 import { withAccountBookMutation } from "../account-book-mutation.server";
 import { createServerFn } from "@tanstack/react-start";
@@ -38,7 +42,7 @@ async function runAccountMutation<T>(
   await ensureAuthorizedAccountBookMutation(accountBookId);
   const result = await withDatabaseConflictRetry(() =>
     withAccountBookMutation(accountBookId, operation),
-  );
+  ).catch(rethrowAccountIssue);
   if (result.invalidatePeriodCache) {
     await invalidatePeriodBaseDataCacheForAccountBook(accountBookId);
   }
@@ -46,7 +50,7 @@ async function runAccountMutation<T>(
 }
 
 export const createAccount = createServerFn({ method: "POST" })
-  .validator(validateAccountMutationInput)
+  .validator(withAccountIssues(validateAccountMutationInput))
   .handler(async ({ data }) =>
     runAccountMutation(data.accountBookId, (tx) =>
       createAccountOperation(data, tx),
@@ -54,7 +58,7 @@ export const createAccount = createServerFn({ method: "POST" })
   );
 
 export const updateAccount = createServerFn({ method: "POST" })
-  .validator(validateAccountUpdateInput)
+  .validator(withAccountIssues(validateAccountUpdateInput))
   .handler(async ({ data }) =>
     runAccountMutation(data.accountBookId, (tx) =>
       updateAccountOperation(data, tx),
@@ -62,7 +66,7 @@ export const updateAccount = createServerFn({ method: "POST" })
   );
 
 export const createAccountGroup = createServerFn({ method: "POST" })
-  .validator(validateAccountGroupMutationInput)
+  .validator(withAccountIssues(validateAccountGroupMutationInput))
   .handler(async ({ data }) =>
     runAccountMutation(data.accountBookId, (tx) =>
       createAccountGroupOperation(data, tx),
@@ -70,7 +74,7 @@ export const createAccountGroup = createServerFn({ method: "POST" })
   );
 
 export const updateAccountGroup = createServerFn({ method: "POST" })
-  .validator(validateAccountGroupUpdateInput)
+  .validator(withAccountIssues(validateAccountGroupUpdateInput))
   .handler(async ({ data }) =>
     runAccountMutation(data.accountBookId, (tx) =>
       updateAccountGroupOperation(data, tx),

@@ -1,3 +1,6 @@
+import type { ProviderFailure } from "@/shared/securities/failures";
+import { providerMessage } from "./provider-message";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import {
   Alert,
@@ -28,7 +31,8 @@ export type SecuritySearchViewProps = SecuritySearchControlsProps & {
   onRetryPreferenceLoad?: () => void;
   onRetryPreferenceSave?: () => void;
   selectionPending?: boolean;
-  selectionError?: string | null;
+  selectionError?: "missing" | "failed" | ProviderFailure | null;
+  exchangeFailure?: ProviderFailure;
   onRetrySelection?: () => void;
   metadataPending?: boolean;
   page: number;
@@ -46,6 +50,7 @@ export type SecuritySearchViewProps = SecuritySearchControlsProps & {
 };
 
 export function SecuritySearchView(props: SecuritySearchViewProps) {
+  const { t } = useTranslation("securities");
   const { search, selectedListing } = props;
   const grid = useRef<SecurityResultsGridHandle>(null);
   const previousSelection = useRef<string | null>(null);
@@ -69,12 +74,12 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
       : null;
 
   return (
-    <section className={classes.page} aria-label="Security Search">
+    <section className={classes.page} aria-label={t("navigation:securities")}>
       <TopPageHeader
-        heading={<Title order={1}>Security Search</Title>}
+        heading={<Title order={1}>{t("navigation:securities")}</Title>}
         description={
           <Text c="dimmed" size="sm">
-            Find a security and explore its exchange listing and price history.
+            {t("securities:intro")}
           </Text>
         }
       />
@@ -89,61 +94,67 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
         <div className={classes.resultsPane}>
           <SecuritySearchControls {...props} />
           {props.preferenceLoadError && (
-            <Alert color="red" title="Exchange Preference Unavailable">
-              <Text size="sm">
-                Your saved exchange could not be loaded. Choose an exchange or
-                search all exchanges.
-              </Text>
+            <Alert color="red" title={t("securities:loadPreference")}>
+              <Text size="sm">{t("securities:preferenceError")}</Text>
               <Button variant="light" onClick={props.onRetryPreferenceLoad}>
-                Retry Preference
+                {t("securities:retryPreference")}
               </Button>
             </Alert>
           )}
           {props.preferenceSaveError && (
-            <Alert color="red" title="Exchange Preference Not Saved">
-              <Text size="sm">
-                Your search still works. Retry to save this exchange for your
-                next visit.
-              </Text>
+            <Alert color="red" title={t("securities:savePreference")}>
+              <Text size="sm">{t("securities:saveError")}</Text>
               <Button variant="light" onClick={props.onRetryPreferenceSave}>
-                Retry Saving Preference
+                {t("securities:retrySave")}
               </Button>
             </Alert>
           )}
           {props.exchangeStatus === "error" && (
-            <Alert color="red" title="Exchanges Unavailable" role="alert">
+            <Alert
+              color="red"
+              title={t("securities:exchangesUnavailable")}
+              role="alert"
+            >
               <Text size="sm">
-                Exchange names could not be loaded. Your selected exchange is
-                preserved; you can still search.
+                {props.exchangeFailure
+                  ? providerMessage(props.exchangeFailure, t)
+                  : t("securities:exchangeError")}
               </Text>
-              <Button variant="light" onClick={props.onLoadExchanges}>
-                Retry Exchanges
-              </Button>
+              {!props.exchangeFailure && (
+                <Button variant="light" onClick={props.onLoadExchanges}>
+                  {t("securities:retryExchanges")}
+                </Button>
+              )}
             </Alert>
           )}
           {search.status !== "idle" && (
-            <Text size="sm" c="dimmed" aria-label="Submitted Search">
+            <Text size="sm" c="dimmed" aria-label={t("securities:submitted")}>
               {search.criteria.query
-                ? `Results for “${search.criteria.query}”`
-                : "All securities"}
-              {exchangeLabel ? ` · ${exchangeLabel}` : " · All exchanges"}
+                ? t("resultsFor", { query: search.criteria.query })
+                : t("securities:all")}
+              {exchangeLabel
+                ? ` · ${exchangeLabel}`
+                : ` · ${t("allExchangesSummary")}`}
             </Text>
           )}
           {search.status === "idle" ? (
             <Paper withBorder p="xl">
               <Text c="dimmed" ta="center">
-                Search by name or symbol, or select Search to browse all
-                securities.
+                {t("securities:prompt")}
               </Text>
             </Paper>
           ) : search.status === "loading" ? (
-            <Skeleton height={180} aria-label="Loading search results" />
+            <Skeleton height={180} aria-label={t("securities:loading")} />
           ) : search.status === "error" ? (
-            <Alert color="red" title="Search Unavailable" role="alert">
+            <Alert
+              color="red"
+              title={t("securities:searchUnavailable")}
+              role="alert"
+            >
               <Stack gap="sm" align="start">
-                <Text size="sm">{search.message}</Text>
+                <Text size="sm">{t("searchError")}</Text>
                 <Button variant="light" onClick={props.onRetrySearch}>
-                  Retry Search
+                  {t("securities:retrySearch")}
                 </Button>
               </Stack>
             </Alert>
@@ -162,23 +173,36 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
         {(props.selectionPending || props.selectionError) && (
           <Paper
             component="section"
-            aria-label="Security Details"
+            aria-label={t("securities:details")}
             withBorder
             p="md"
             className={classes.detailsPane}
           >
             <Stack>
               <Button variant="subtle" onClick={props.onCloseDetails}>
-                Back to Results
+                {t("securities:back")}
               </Button>
               {props.selectionPending ? (
-                <Skeleton height={300} aria-label="Loading Security Details" />
+                <Skeleton
+                  height={300}
+                  aria-label={t("securities:loadingDetails")}
+                />
               ) : (
-                <Alert color="red" title="Selection Unavailable">
-                  <Text size="sm">{props.selectionError}</Text>
-                  <Button variant="light" onClick={props.onRetrySelection}>
-                    Retry Selection
-                  </Button>
+                <Alert color="red" title={t("securities:selectionUnavailable")}>
+                  <Text size="sm">
+                    {props.selectionError === "missing"
+                      ? t("missing")
+                      : !props.selectionError ||
+                          props.selectionError === "failed"
+                        ? t("selectionError")
+                        : providerMessage(props.selectionError, t)}
+                  </Text>
+                  {(props.selectionError === "missing" ||
+                    props.selectionError === "failed") && (
+                    <Button variant="light" onClick={props.onRetrySelection}>
+                      {t("securities:retrySelection")}
+                    </Button>
+                  )}
                 </Alert>
               )}
             </Stack>
@@ -199,6 +223,7 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
             onClose={props.onCloseDetails}
             onRangeChange={props.onRangeChange}
             onRetryHistory={props.onRetryHistory}
+            onRefreshResults={props.onRetrySearch}
             onCopySymbol={props.onCopySymbol}
           />
         )}

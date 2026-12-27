@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button, Stack, Text } from "@mantine/core";
 import { Temporal } from "@/shared/temporal";
@@ -10,6 +11,7 @@ export function HistoryRetry({
   retryAt?: string;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation("securities");
   const locale = useUserLocale();
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
@@ -36,15 +38,15 @@ export function HistoryRetry({
     <Stack gap="xs" align="start">
       {blocked && retryAt && (
         <Text size="sm" role="status">
-          Retry available at{" "}
-          {new Intl.DateTimeFormat(locale, { timeStyle: "medium" }).format(
-            new Date(retryAt),
-          )}
-          .
+          {t("retryAt", {
+            time: new Intl.DateTimeFormat(locale, {
+              timeStyle: "medium",
+            }).format(new Date(retryAt)),
+          })}
         </Text>
       )}
       <Button variant="light" disabled={blocked} onClick={onRetry}>
-        Retry Price History
+        {t("securities:retryHistory")}
       </Button>
     </Stack>
   );

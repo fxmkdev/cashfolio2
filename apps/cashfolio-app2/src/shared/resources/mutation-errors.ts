@@ -1,3 +1,4 @@
+import { accountIssues, readAccountIssue } from "../accounts/account-issues";
 import {
   transactionIssues,
   type TransactionIssue,
@@ -34,6 +35,7 @@ export type MutationError = {
   statementRejection?: StatementRejection;
   importLimit?: TransactionLimit;
   csvFormatIssue?: CsvFormatIssue;
+  latestStart?: string;
   classIssue?: ClassIssueCode;
   classConflict?: ClassNameConflict;
   /** Untrusted legacy constraint. Never display this string directly. */
@@ -84,6 +86,28 @@ export function getMutationError(error: unknown): MutationError {
       isBusy: false,
       isUncertainOutcome: false,
     };
+  if (typeof error === "object" && error && "code" in error) {
+    if (
+      error.code === "bookStartAfterBooking" &&
+      "date" in error &&
+      typeof error.date === "string"
+    ) {
+      return {
+        latestStart: error.date,
+        isBusy: false,
+        isUncertainOutcome: false,
+      };
+    }
+    if (error.code === "accountConstraint" && "issue" in error) {
+      const issue = readAccountIssue(error.issue);
+      if (issue)
+        return {
+          message: accountIssues[issue],
+          isBusy: false,
+          isUncertainOutcome: false,
+        };
+    }
+  }
   const classIssue = classIssueCode(error);
   if (classIssue)
     return { classIssue, isBusy: false, isUncertainOutcome: false };

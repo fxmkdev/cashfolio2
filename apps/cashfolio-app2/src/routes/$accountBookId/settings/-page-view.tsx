@@ -35,15 +35,18 @@ type SettingsFormValues = {
   startDate: Date | string | null;
 };
 
-function validateStartDate(value: Date | string | null) {
+function validateStartDate(
+  value: Date | string | null,
+  t: TFunction<"notifications">,
+) {
   const startDate = normalizeDateInputValue(value);
   if (!startDate) {
-    return value ? "Start date is invalid" : "Start date is required";
+    return value ? t("onboarding:dateInvalid") : t("onboarding:dateRequired");
   }
 
   const startDay = startOfUtcDay(startDate);
   if (startDay > startOfUtcDay(new Date())) {
-    return "Start date cannot be in the future";
+    return t("onboarding:dateFuture");
   }
 
   return null;
@@ -67,19 +70,20 @@ function SettingsFormFields(args: {
   onRefreshConstraints?: () => Promise<void>;
   settings: SettingsPageData;
 }) {
+  const { t } = useTranslation("bookSettings");
   const userLocale = useUserLocale();
 
   return (
     <Stack gap="md">
       <TextInput
-        label="Account Book Name"
+        label={t("onboarding:name")}
         withAsterisk
         disabled={args.isDisabled}
         {...args.form.getInputProps("name")}
       />
 
       <CurrencySelect
-        label="Reference Currency"
+        label={t("onboarding:currency")}
         withAsterisk
         allowDeselect={false}
         disabled={args.isDisabled}
@@ -92,7 +96,7 @@ function SettingsFormFields(args: {
       <DateInput
         valueFormat={getDateInputValueFormat(userLocale)}
         dateParser={(value) => normalizeDateInputValue(value, userLocale)}
-        label="Start Date"
+        label={t("onboarding:startDate")}
         withAsterisk
         maxDate={startOfUtcDay(new Date())}
         disabled={args.isDisabled}
@@ -110,7 +114,7 @@ function SettingsFormFields(args: {
           loading={args.isSubmitting}
           disabled={args.isDisabled}
         >
-          Save
+          {t("userSettings:save")}
         </Button>
       </Group>
     </Stack>
@@ -146,13 +150,13 @@ export function SettingsPageView(args: {
     validate: {
       name: (value) =>
         value.trim().length === 0
-          ? "Account book name is required"
+          ? t("onboarding:nameRequired")
           : value.trim().length > RESOURCE_LIMITS.name
-            ? "Name cannot exceed 255 characters."
+            ? t("onboarding:nameTooLong", { max: RESOURCE_LIMITS.name })
             : null,
       referenceCurrency: (value) =>
-        value ? null : "Reference currency is required",
-      startDate: validateStartDate,
+        value ? null : t("onboarding:currencyRequired"),
+      startDate: (value) => validateStartDate(value, t),
     },
   });
   const formRef = useRef(form);
@@ -172,7 +176,7 @@ export function SettingsPageView(args: {
   return (
     <NarrowPageShell>
       <VisuallyHidden component="div">
-        <Title order={2}>General Settings</Title>
+        <Title order={2}>{t("bookSettings:heading")}</Title>
       </VisuallyHidden>
 
       <form

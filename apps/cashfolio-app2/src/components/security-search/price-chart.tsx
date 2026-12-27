@@ -1,4 +1,5 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import type { AgChartOptions } from "ag-charts-community";
@@ -26,6 +27,7 @@ export function SecurityPriceChart({
   name: string;
   range: PriceRange;
 }) {
+  const { t } = useTranslation("securities");
   const locale = useUserLocale();
   const theme = useMantineTheme();
   const isDarkMode = useComputedColorScheme() === "dark";
@@ -60,7 +62,7 @@ export function SecurityPriceChart({
           highlight: seriesHighlight.marker,
           xKey: "date",
           yKey: "close",
-          yName: "Closing Price",
+          yName: t("securities:closing"),
           stroke: colors.incomeStrokeColor,
           connectMissingData: false,
           marker: { enabled: omissions.length > 0, size: 3 },
@@ -69,10 +71,10 @@ export function SecurityPriceChart({
               title: date.format(datum.date),
               data: [
                 {
-                  label: "Closing Price",
+                  label: t("securities:closing"),
                   value:
                     datum.close === null
-                      ? "Unavailable"
+                      ? t("securities:unavailable")
                       : `${amount.format(datum.close)}${currency ? ` ${currency}` : ""}`,
                 },
               ],
@@ -94,7 +96,7 @@ export function SecurityPriceChart({
         y: {
           type: "number",
           title: {
-            text: currency ?? "Price (Currency Unknown)",
+            text: currency ?? t("securities:price"),
             enabled: true,
           },
           label: {
@@ -104,10 +106,10 @@ export function SecurityPriceChart({
         },
       },
     };
-  }, [points, omissions, currency, locale, theme, isDarkMode, range]);
+  }, [points, omissions, currency, locale, theme, isDarkMode, range, t]);
 
   return (
-    <div role="img" aria-label={`${name} closing price chart`}>
+    <div role="img" aria-label={t("chart", { name })}>
       <LocalizedChart options={options} className={classes.chart} />
     </div>
   );

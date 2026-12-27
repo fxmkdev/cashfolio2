@@ -54,7 +54,7 @@ export async function members(link: Link) {
   const owner = links.find((l) => l.role === "OWNER");
   if (!owner) throw new Error("This book is unavailable.");
   const profile = identities?.get(owner.user.externalId);
-  const ownerName = profile?.name || profile?.username || "Owner";
+  const ownerName = profile?.name || profile?.username || null;
   if (role === "VIEWER") return { role, ownerName } as const;
   const invitations = await prisma.accountBookInvitation.findMany({
     where: { accountBookId, expiresAt: { gt: new Date() } },
@@ -76,7 +76,7 @@ export async function members(link: Link) {
         );
         return {
           id: l.userId,
-          name: displayName || email || "Unnamed Viewer",
+          name: displayName || email || null,
           email: displayName ? email : null,
         };
       }),

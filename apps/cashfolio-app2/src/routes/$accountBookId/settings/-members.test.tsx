@@ -1,3 +1,5 @@
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -22,13 +24,18 @@ vi.mock("@tanstack/react-router", () => ({
     },
 }));
 import "./members";
-function render(data: Awaited<ReturnType<typeof getMembers>>) {
+function render(
+  data: Awaited<ReturnType<typeof getMembers>>,
+  language: "en" | "de" = "en",
+) {
   route.data = data;
   const Page = route.component!;
   return renderToStaticMarkup(
-    <MantineProvider>
-      <Page />
-    </MantineProvider>,
+    <I18nextProvider i18n={createAppI18n(language)}>
+      <MantineProvider>
+        <Page />
+      </MantineProvider>
+    </I18nextProvider>,
   );
 }
 it("shows the Owner and Leave action without membership controls for Viewers", () => {
@@ -63,4 +70,27 @@ it("lets the Owner manage access and pending links", () => {
   ])
     expect(html).toContain(text);
   expect(html).not.toContain("Leave Account Book");
+});
+
+it("localizes missing names without replacing user names that look like roles", () => {
+  const viewer = render({ role: "VIEWER", ownerName: null }, "de");
+  expect(viewer).toContain("Kontenbuch verlassen");
+  expect(viewer).toContain("Lesezugriff");
+  expect(viewer).not.toContain("Owner");
+  const owner = render(
+    {
+      role: "OWNER",
+      ownerName: null,
+      enabled: true,
+      viewers: [
+        { id: "a", name: "Owner", email: null },
+        { id: "b", name: null, email: null },
+      ],
+      invitations: [],
+    },
+    "de",
+  );
+  expect(owner).toContain("Owner");
+  expect(owner).toContain("Person ohne Namen");
+  expect(owner).toContain("Zugriff entziehen");
 });

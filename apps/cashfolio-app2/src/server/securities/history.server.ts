@@ -1,3 +1,4 @@
+import { SecuritiesError } from "./failures.server";
 import { Temporal } from "../../shared/temporal";
 import type { SecurityHistory } from "../../shared/securities/contracts";
 import { getRedisClient } from "../../redis.server";
@@ -110,7 +111,8 @@ export async function securityHistory(input: {
       through,
     };
   if (!row.mic)
-    throw new Error(
+    throw new SecuritiesError(
+      "missing-mic",
       "Price history cannot be matched safely because this listing has no exchange MIC.",
     );
   const mic = row.mic;

@@ -60,7 +60,7 @@ export function SettingsNavigation({
             to="/$accountBookId/settings/members"
             params={{ accountBookId }}
           >
-            Members
+            {t("bookSettings:members")}
           </LinkTab>
         </Tabs.List>
       </Tabs>

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { AssetClassContext } from "@/classification-context";
 import { openRowActionsMenu } from "@/components/grid/row-actions-menu.story-helpers";
 import {
   assetClassRowId,
@@ -8,6 +10,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { REFERENCE_CURRENCY_TOTAL_FOOTER_ROW_ID } from "../grid/rows";
 import { bulkRows } from "./assignment-fixtures";
 import {
+  assetClassCell,
   findVisibleDialog,
   chooseAccountGrouping,
   selectAssignmentAccount,
@@ -371,4 +374,62 @@ export const AssetClassTrackingMethodRegrouping: Story = {
   },
   name: "Asset Class Tracking Method Regrouping Interaction Test",
   tags: ["regression", "!autodocs"],
+};
+
+function LanguageSwitch() {
+  const { i18n } = useTranslation();
+  return (
+    <>
+      <button onClick={() => void i18n.changeLanguage("de")}>Deutsch</button>
+      <AssetClassContext.Provider
+        value={[
+          {
+            id: "EQUITIES",
+            name: "Equities",
+            parentId: null,
+            sortOrder: 0,
+            usesDefaultName: true,
+          },
+          {
+            id: "mine",
+            name: "My Shares",
+            parentId: "EQUITIES",
+            sortOrder: 0,
+            usesDefaultName: false,
+          },
+        ]}
+      >
+        <AccountsPageStoryHarness
+          initialMode="active"
+          expandGroups
+          rowsOverride={bulkRows.map((row) =>
+            row.nodeType === "account" ? { ...row, assetClassId: "mine" } : row,
+          )}
+        />
+      </AssetClassContext.Provider>
+    </>
+  );
+}
+export const MixedLanguagePath: Story = {
+  globals: { language: "en" },
+  render: () => <LanguageSwitch />,
+  name: "Mixed Language Path Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await showAccountColumn(canvasElement, "assetClass");
+    await waitFor(() =>
+      expect(
+        assetClassCell(canvasElement, "account-checking"),
+      ).toHaveTextContent("Equities / My Shares"),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Deutsch" }));
+    await canvas.findByText("Gruppieren nach");
+    await showAccountColumn(canvasElement, "assetClass");
+    await waitFor(() =>
+      expect(
+        assetClassCell(canvasElement, "account-checking"),
+      ).toHaveTextContent("Aktien / My Shares"),
+    );
+  },
 };

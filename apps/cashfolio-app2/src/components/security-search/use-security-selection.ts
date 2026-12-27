@@ -1,3 +1,8 @@
+import {
+  historyFailure,
+  providerFailure,
+  type ProviderFailure,
+} from "@/shared/securities/failures";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Temporal } from "@/shared/temporal";
 import {
@@ -16,23 +21,19 @@ import type { SecuritiesServices } from "./controller";
 export type SelectionSource = {
   key: string;
   rows: Map<string, SecurityListing>;
-  firstPage: Promise<void>;
+  firstPage: Promise<ProviderFailure | undefined>;
 };
 type SelectionState = {
   key: string;
   sourceKey: string;
   listing: SecurityListing | null;
-  error: string | null;
+  error: "missing" | "failed" | ProviderFailure | null;
   metadata: SecurityMetadata | null;
   metadataPending: boolean;
   history: HistoryState;
   through: string | null;
   quote: Pick<SecurityListing, "currency" | "securityType"> | null;
 };
-const errorMessage = (error: unknown) =>
-  error instanceof Error
-    ? error.message
-    : "The selected security could not be loaded. Try again.";
 export function useSecuritySelection(
   services: SecuritiesServices,
   identity: SecurityIdentity | null,
@@ -67,6 +68,12 @@ export function useSecuritySelection(
       historyRequest.current = request;
       const signal = AbortSignal.any([request.signal, selection.signal]);
       if (listing.hasHistory === false) return;
+      if (!listing.mic) {
+        update(selection, {
+          history: { status: "error", reason: "missing-mic" },
+        });
+        return;
+      }
       update(selection, {
         history: { status: "loading" },
         quote: null,
@@ -94,7 +101,7 @@ export function useSecuritySelection(
       } catch (error) {
         if (!signal.aborted)
           update(selection, {
-            history: { status: "error", message: errorMessage(error) },
+            history: { status: "error", reason: historyFailure(error) },
           });
       }
     },
@@ -121,17 +128,22 @@ export function useSecuritySelection(
           [...source.rows.values()].find((row) => identityKey(row) === key);
         let listing = findRow();
         if (!listing) {
-          await source.firstPage;
+          const failure = await source.firstPage;
           if (request.signal.aborted) return;
+          // A second lookup cannot recover from a provider refusal on the same search.
+          if (failure) {
+            update(request, { error: failure, metadataPending: false });
+            return;
+          }
           listing = findRow();
         }
         listing ??=
           (await services.resolve(identity, request.signal)) ?? undefined;
         if (request.signal.aborted) return;
-        if (!listing || identityKey(listing) !== key)
-          throw new Error(
-            "This listing is unavailable. Search again or select another result.",
-          );
+        if (!listing || identityKey(listing) !== key) {
+          update(request, { error: "missing", metadataPending: false });
+          return;
+        }
         update(request, {
           listing,
           history:
@@ -153,9 +165,9 @@ export function useSecuritySelection(
         void loadHistory(selected, request);
       } catch (error) {
         update(request, {
-          error: errorMessage(error),
+          error: providerFailure(error) ?? "failed",
           metadataPending: false,
-          history: { status: "error", message: errorMessage(error) },
+          history: { status: "error" },
         });
       }
     })();
@@ -219,6 +231,7 @@ export function useSecuritySelection(
     history,
     onRetrySelection: () => setRetry((value) => value + 1),
     onRetryHistory: () => {
+      if (history.status === "error" && history.reason) return;
       if (
         history.status === "unavailable" &&
         Temporal.Instant.compare(

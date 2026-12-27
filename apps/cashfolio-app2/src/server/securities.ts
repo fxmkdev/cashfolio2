@@ -1,3 +1,4 @@
+import { rethrowSecuritiesError } from "./securities/failures.server";
 import { prisma } from "@/prisma.server";
 import { ensureSameOriginRequestFromServerContext } from "@/security/same-origin.server";
 import { restoreSecurity } from "./securities/restore.server";
@@ -21,7 +22,7 @@ export const getSecuritiesExchanges = createServerFn({ method: "GET" }).handler(
   async () => {
     await ensureUser();
     startReadBudget();
-    return exchangeDirectory();
+    return exchangeDirectory().catch(rethrowSecuritiesError);
   },
 );
 export const searchSecurities = createServerFn({ method: "GET" })
@@ -29,20 +30,20 @@ export const searchSecurities = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureUser();
     startReadBudget();
-    return searchListings(data);
+    return searchListings(data).catch(rethrowSecuritiesError);
   });
 export const getSecurityHistory = createServerFn({ method: "GET" })
   .validator(readSelection)
   .handler(async ({ data }) => {
     await ensureUser();
-    return securityHistory(data);
+    return securityHistory(data).catch(rethrowSecuritiesError);
   });
 
 export const getSecurityMetadata = createServerFn({ method: "GET" })
   .validator(readSelection)
   .handler(async ({ data }) => {
     await ensureUser();
-    return securityMetadata(data);
+    return securityMetadata(data).catch(rethrowSecuritiesError);
   });
 
 export const resolveSecuritySelection = createServerFn({ method: "GET" })
@@ -50,7 +51,7 @@ export const resolveSecuritySelection = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureUser();
     startReadBudget();
-    return restoreSecurity(data);
+    return restoreSecurity(data).catch(rethrowSecuritiesError);
   });
 
 export const getSecuritiesPreference = createServerFn({

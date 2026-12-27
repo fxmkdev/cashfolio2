@@ -399,3 +399,40 @@ export const DeleteFailure: Story = {
     await userEvent.click(reopened.getByRole("button", { name: "Cancel" }));
   },
 };
+
+export const GermanConfirmation: Story = {
+  args: { viewerCount: 2, accountBookName: "Household <A> & B" },
+  globals: { language: "de" },
+  name: "German Confirmation Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: "Weitere Aktionen für das Kontenbuch",
+      }),
+    );
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: "Kontenbuch löschen…" }),
+    );
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Kontenbuch löschen" }),
+    );
+    await waitFor(() =>
+      expect(dialog.getByText(/2 Personen den Lesezugriff/)).toBeVisible(),
+    );
+    await expect(
+      dialog.getByText("Household <A> & B", {
+        exact: true,
+        selector: "strong",
+      }),
+    ).toBeVisible();
+    const input = dialog.getByLabelText("Name des Kontenbuchs");
+    const submit = dialog.getByRole("button", { name: "Kontenbuch löschen" });
+    await userEvent.type(input, "Haushalt");
+    await expect(submit).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "Household <A> & B");
+    await expect(submit).toBeEnabled();
+  },
+};

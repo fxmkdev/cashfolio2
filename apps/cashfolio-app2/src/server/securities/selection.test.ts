@@ -53,7 +53,12 @@ test("rejects tampering, malformed signatures, expiry and secret rotation", () =
   vi.spyOn(Temporal.Now, "instant").mockReturnValue(
     Temporal.Instant.from("2026-11-19T12:00:00Z"),
   );
-  expect(() => resolveListing(selectionToken)).toThrow("expired");
+  expect(() => resolveListing(selectionToken)).toThrow(
+    expect.objectContaining({
+      reason: "expired",
+      message: expect.stringContaining("expired"),
+    }),
+  );
   vi.stubEnv("SESSION_SECRET", "rotated-key");
   expect(() => resolveListing(selectionToken)).toThrow("invalid");
 });

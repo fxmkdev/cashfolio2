@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 export type SecurityListing = {
   id: string;
   selectionToken: string;
@@ -45,18 +46,21 @@ export type SecurityHistory = {
   from: string;
   through: string;
 } & SecurityHistoryStatus;
-export function getExchangeLabel({
-  exchange,
-  mic,
-}: Pick<SecurityListing, "exchange" | "mic">): string {
+export function getExchangeLabel(
+  { exchange, mic }: Pick<SecurityListing, "exchange" | "mic">,
+  t: TFunction<string>,
+): string {
   return mic
-    ? `${exchange ?? "Unknown Exchange"} (${mic})`
-    : (exchange ?? "Unknown");
+    ? `${exchange ?? t("securities:unknownExchange")} (${mic})`
+    : (exchange ?? t("securities:unknown"));
 }
-export function getHistoryLabel(available: boolean | null): string {
+export function getHistoryLabel(
+  available: boolean | null,
+  t: TFunction<string>,
+): string {
   return available === null
-    ? "Unknown"
+    ? t("securities:unknown")
     : available
-      ? "Available"
-      : "Unavailable";
+      ? t("securities:available")
+      : t("securities:unavailable");
 }
