@@ -66,7 +66,7 @@ export const Edit: Story = {
   },
 };
 
-export const RenameGroupWithInheritedCashFlow: Story = {
+export const EditWithInheritedCashFlow: Story = {
   args: {
     editingId: "group-cash",
     initialValues: { ...editAccountGroupInitialValues, isCashAccount: true },
@@ -77,6 +77,11 @@ export const RenameGroupWithInheritedCashFlow: Story = {
     ),
     onSubmit: fn(),
   },
+};
+
+export const RenameGroupWithInheritedCashFlow: Story = {
+  ...EditWithInheritedCashFlow,
+  name: "Rename Group With Inherited Cash Flow Interaction Test",
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     const cashFlow = body.getByRole("checkbox", {
