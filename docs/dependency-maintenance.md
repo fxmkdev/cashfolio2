@@ -1,77 +1,83 @@
 # Dependency maintenance
 
-The November 21, 2026 refresh updates eligible stable patches and minors within
-the existing major versions. Node runtime and typings remain on 26, Prisma on 7,
-and the native TypeScript 7 / TypeScript 6 compiler-API aliases are retained.
-Package families such as Mantine, React, Prisma, Storybook, AG Grid, AG Charts,
-and Vitest must be updated together.
+## December 27, 2026 stable refresh
 
-The refreshed manifest versions are:
+The workspace uses Node 26.15.1 and keeps Node typings on 26. The named
+toolchain upgrades and compatible workspace patches meet the 1440-minute minimum
+release age. The only exception still names the exact project releaser pin, now
+`@fxmk/releaser@0.5.8`. It was published on November 22 and also clears the
+cutoff. Build and agent-skill approvals are unchanged.
 
-| Package family                           | Version                   |
-| ---------------------------------------- | ------------------------- |
-| Mantine                                  | 9.7.2                     |
-| React / React DOM / their typings        | 19.3.1 / 19.3.1 / 19.3.0  |
-| TanStack Router / Start                  | 1.170.46 / 1.169.7        |
-| Prisma CLI / client / PostgreSQL adapter | 7.10.1                    |
-| Vite                                     | 8.3.8                     |
-| Storybook                                | 10.6.8                    |
-| Playwright                               | 1.65.1                    |
-| AG Grid / AG Charts                      | 36.3.0 / 14.3.0           |
-| Vitest / coverage / browser              | 5.1.1                     |
-| TypeScript / typescript6 compatibility   | 7.0.2 / 6.0.2             |
-| MSW                                      | 3.0.7                     |
-| Logto / Chromatic / dotenv               | 4.0.2 / 18.15.1 / 18.0.10 |
-| ESLint / typescript-eslint / utils       | 10.15.0 / 8.72.2 / 8.72.2 |
-| Tabler React icons                       | 3.52.0                    |
-| Redis / PostgreSQL driver                | 6.3.1 / 8.23.1            |
-| Node runtime / typings                   | 26.13.1 / 26.6.6          |
-| pnpm / Prettier                          | 12.22.0 / 3.10.1          |
-| Commander / Papa Parse                   | 15.1.0 / 5.7.1            |
-| temporal-polyfill / PostCSS / globals    | 1.0.8 / 8.5.33 / 17.14.0  |
+| Package family                                      | Version                         |
+| --------------------------------------------------- | ------------------------------- |
+| Nitro / Vite                                        | 3.0.26122300 / 8.4.6            |
+| TanStack Start / Router / Router ESLint plugin      | 1.170.3 / 1.172.1 / 1.163.1     |
+| TypeScript / typescript6 compatibility package      | 7.1.2 / 6.0.2                   |
+| ESLint / typescript-eslint / utils                  | 10.15.0 / 8.77.0 / 8.77.0       |
+| Node runtime / typings                              | 26.15.1 / 26.6.12               |
+| pnpm / Prettier / tsx                               | 12.31.0 / 3.10.3 / 4.23.16      |
+| Playwright / Chromium                               | 1.66.1 / 161.0.8219.4           |
+| Storybook / Chromatic                               | 10.6.11 / 18.15.6               |
+| Vitest / coverage / browser                         | 5.1.2                           |
+| MSW / Logto / PostCSS                               | 3.0.13 / 4.0.3 / 8.5.35         |
+| React and React DOM / React types / DOM types       | 19.3.1 / 19.3.4 / 19.3.0        |
+| Day.js / temporal-polyfill / Papa Parse / its types | 1.11.23 / 1.0.9 / 5.7.2 / 5.5.3 |
+| Mantine                                             | 9.7.2                           |
+| Prisma CLI / client / PostgreSQL adapter            | 7.10.1                          |
+| AG Grid / AG Charts                                 | 36.3.0 / 14.3.0                 |
 
-Prisma prereleases remain deferred. Storybook uses addon-vitest 10.6.8 with the
-Playwright browser provider 5.1.1. Vitest, coverage, and browser packages are
-upgraded together to stable 5.1.1 alongside MSW 3.0.7. Nitro is now pinned
-exactly to `3.0.261103-rc`. Its stable H3 2.0.8 and ocache 0.3.2 graph replaces
-the beta's scoped H3 workaround; TanStack's independent `h3-v2` alias remains
-unchanged. The RC resolves the installed Vite 8 builder and retains default
-FastResponse. Standalone authentication, artifact isolation, and MSW WASM checks
-accompany the upgrade. See the app's
-[Nitro compatibility notes](../apps/cashfolio-app2/docs/deployment.md#nitro-version-pin)
-for migration details and CI acceptance requirements.
+### Compatibility decisions
 
-The Storybook runner and its scoped Jest overrides are removed. Every existing
-story remains included; unit coverage stays separate and its baseline is
-unchanged.
+- [TanStack Start 1.170.3](https://github.com/TanStack/router/releases/tag/@tanstack%2Freact-start@1.170.3)
+  requests Router 1.172.1 exactly. Keep the direct Router resolution in sync.
+  See the
+  [Nitro deployment checks](../apps/cashfolio-app2/docs/deployment.md#nitro-version-pin)
+  for standalone authentication, assets and E2E isolation.
+- [TypeScript 7.1.2](https://github.com/microsoft/TypeScript/releases/tag/v7.1.2)
+  satisfies the native compiler peer that held back
+  [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint/releases/tag/v8.77.0).
+  Its parser and utils still need the TypeScript 6 API. Keep the aliases
+  described [below](#typescript-7-migration).
+- [pnpm 12.31.0](https://github.com/pnpm/pnpm/releases/tag/v12.31.0) was
+  published December 25 at 01:15 UTC. Keep the integrity-qualified package
+  manager, engine, Docker pin and platform binaries aligned.
+- [Checkout v7](https://github.com/actions/checkout/releases/tag/v7.0.0)
+  restricts fork checkouts under `pull_request_target` and `workflow_run`. These
+  workflows use neither trigger. Keep full history for versioning and the
+  existing workflow permissions. Browser jobs install Chromium through
+  [Playwright](https://github.com/microsoft/playwright/releases/tag/v1.66.1).
+- The latest Mantine 9.7 patch is still 9.7.5, which failed the Other Allocation
+  keyboard test in November. Keep all seven direct packages and the store at
+  9.7.2 until the original Tab and arrow-key assertions pass.
 
-Security overrides live in `pnpm-workspace.yaml`. Prefer compatible upstream
-updates; use scoped overrides where the parent still locks an affected version.
-Remove an override only after confirming the lockfile resolves patched versions
-and the relevant checks pass. Preserve the release-age policy; existing
-exceptions for the project's releaser package should name its current pin.
+### Security overrides and verification
 
-Prisma 7.10.1 requests patched `deepmerge-ts@8.0.2` directly, so the scoped
-`@prisma/config>deepmerge-ts` override is removed. Both workspace and
-independent Docker migration-tool resolutions retain 8.0.2 without the override.
-Prisma configuration loading, client generation, schema validation, and offline
-migration SQL generation pass with this upstream dependency. See the
-[recursive merge advisory](https://github.com/advisories/GHSA-ggr8-5vv4-36mx).
+Prefer compatible upstream versions. Remove overrides only after checking the
+workspace lockfile and the independent Docker migration-tools resolution.
 
-Prisma CLI, client, and PostgreSQL adapter use 7.10.1. As checked on 2026-11-21,
-this stable Prisma 7 release still requests `effect@3.20.0` through
-`@prisma/config`, so it does not fix
-[GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw). The
-advisory affects Effect versions through 3.22.0 and is patched in 3.22.1. A
-scoped `@prisma/config>effect` override selects 3.22.5, keeping Effect on major
-version 3 without adding an application dependency or a global override. Prisma
-configuration parsing uses Effect's public `Schema`, `Either`, and
-`effect/Function` APIs; configuration loading, client generation, schema
-validation, and offline migration SQL generation must remain covered when
-revisiting this override. Remove it once a compatible Prisma 7 update resolves
-patched Effect without it. Docker's separate migration-tools stage copies the
-workspace override policy, so the same fix applies to its independent install.
-The release-age policy and build-script approvals remain unchanged.
+- Neither graph contains Hono, its Node server, Undici, Rollup or minimatch 9.
+  Their old overrides are gone. The two unused range overrides for
+  brace-expansion and baseline-browser-mapping are also gone. The workspace
+  resolves 5.1.6 and 2.11.46 respectively. TanStack now resolves Seroval 1.9.10
+  without a global pin.
+- Keep the scoped `@prisma/config>effect` override at 3.22.6. Prisma 7.10.1
+  still requests 3.20.0, affected by
+  [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw).
+  Recheck both graphs, configuration loading, generation, validation and offline
+  migration SQL before removing it.
+- PostCSS 8.5.35 retains the patched `postcss-selector-parser` 7.2.1 from the
+  [security updates](#nodejs-and-postcss-security-updates). The workspace and
+  the separate Prisma 7.10.1 and dotenv 18.0.10 migration lockfile both audited
+  cleanly.
+
+Before the rebase, local checks on Node 26.13.1 passed for frozen workspace and
+filtered app installs, all three typechecks, compiler API imports, Prisma
+generation, schema validation, offline SQL generation, app and workflow lint,
+runtime cycles, 431 focused app tests, 16 CLI tests and 7 contracts tests.
+
+On Node 26.15.1, the frozen workspace install, nested PostCSS selector check,
+root typecheck, three workflow tests and workflow lint passed. Use the final CI
+revision for the full application and deployment checks.
 
 ## Node.js and PostCSS security updates
 
@@ -395,13 +401,13 @@ remain CI checks.
 
 ## TypeScript 7 migration
 
-App and CLI typechecks use TypeScript 7.0.2's native `tsc`. Both projects
-install `@typescript/native` as an alias of `typescript@^7.0.2` and `typescript`
-as an alias of `@typescript/typescript6@^6.0.2`, following Microsoft's
-documented side-by-side arrangement. The compatibility package exposes `tsc6`
-and the TypeScript 6 compiler API for ESLint, Storybook react-docgen-typescript,
-and other tooling that imports `typescript`. Do not replace that API alias with
-the native compiler package until those consumers support its API.
+The root workflow scripts, app, CLI and book-cache contracts use native `tsc`
+through `@typescript/native`, an alias of `typescript@^7.1.2`. The app and CLI
+also install `typescript` as an alias of `@typescript/typescript6@^6.0.2`. This
+wrapper resolves TypeScript 6.0.3 in the lockfile. It exposes `tsc6` and the
+TypeScript 6 compiler API for ESLint, Storybook react-docgen-typescript, and
+other tooling that imports `typescript`. Do not replace that API alias with the
+native compiler package until those consumers support its API.
 
 Verify `pnpm --filter cashfolio-app2 exec tsc --version` and
 `pnpm --filter cli exec tsc --version` report 7.x, while importing `typescript`
@@ -411,12 +417,12 @@ lockfile for macOS development and Linux Docker/CI builds.
 
 ## pnpm 12 migration
 
-The workspace pins stable pnpm 12.11.1 in packageManager (with registry SHA-512
-integrity), engines, and the Docker migration-tools stage. Published on October
-9 at 12:22 UTC, it passed the one-day release-age threshold when rechecked on
-October 10 before the final review. pnpm 12.11.2 remains too young. The existing
-one-day policy is now explicit as `minimumReleaseAge: 1440`; retain the narrow
-`@fxmk/releaser@0.5.7` exception and the reviewed `allowBuilds` entries.
+The initial migration pinned pnpm 12.11.1 in packageManager (with registry
+SHA-512 integrity), engines, and the Docker migration-tools stage. Published on
+October 9 at 12:22 UTC, it passed the one-day release-age threshold when
+rechecked on October 10 before the final review. pnpm 12.11.2 was too new then.
+Keep `minimumReleaseAge: 1440`, the narrow exception for the current
+`@fxmk/releaser` pin and the reviewed `allowBuilds` entries.
 
 The stable default installation mode is retained. Review pnpm 12's workspace
 setting validation, engine enforcement, cyclic peer resolution, platform binary

@@ -69,7 +69,7 @@ jobs:
         inputs.canonical_hostname || vars.CANONICAL_HOSTNAME) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:
@@ -265,7 +265,7 @@ jobs:
       url: https://${{ vars.CANONICAL_HOSTNAME }}/
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:
