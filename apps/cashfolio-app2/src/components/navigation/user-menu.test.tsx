@@ -6,16 +6,21 @@ import {
 } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+const useRouteContext = vi.hoisted(() => vi.fn(() => ({})));
+
 vi.mock("react-i18next", async () => {
   const { createAppI18n } = await import("@/i18n");
   const i18n = createAppI18n("en");
-  return { useTranslation: (ns: string) => ({ t: i18n.getFixedT(null, ns) }) };
+  return {
+    useTranslation: (ns: string) => ({ t: i18n.getFixedT(null, ns), i18n }),
+  };
 });
 
 vi.mock("@tanstack/react-router", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
 
   return {
+    useRouteContext,
     createLink: (Component: ComponentType<Record<string, unknown>>) =>
       React.forwardRef<
         HTMLAnchorElement,
@@ -64,7 +69,7 @@ describe("UserMenuItems", () => {
     expect(securityItem).toMatchObject({
       props: {
         children: "Sign-In & Security",
-        href: "https://tenant.logto.app/account/security",
+        href: "https://tenant.logto.app/account/security?ui_locales=en",
         rel: "noopener noreferrer",
         target: "_blank",
       },
@@ -83,6 +88,21 @@ describe("UserMenuItems", () => {
       props: {
         children: "Sign Out",
         type: "submit",
+      },
+    });
+  });
+
+  it("uses the customer language for Account Center even in English Admin", () => {
+    useRouteContext.mockReturnValueOnce({ i18n: { language: "de" } });
+    const menuItems = UserMenuItems({
+      userSecurityUrl: "https://tenant.logto.app/account/security",
+      userSettingsReturnTo: "/admin",
+    });
+    const [, securityItem] = Children.toArray(menuItems.props.children);
+    expect(securityItem).toMatchObject({
+      props: {
+        children: "Sign-In & Security",
+        href: "https://tenant.logto.app/account/security?ui_locales=de+en",
       },
     });
   });

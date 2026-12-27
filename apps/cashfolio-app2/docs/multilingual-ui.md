@@ -12,8 +12,8 @@ Settings. New users start with their browser's preferred supported language.
 Both groups can override the language without changing Regional Format.
 
 **The first release covers customer screens and authentication.** Include
-Logto-hosted sign-in and sign-up. Admin screens stay in English. Visiting them
-must leave the user's language preference intact.
+Logto-hosted sign-in, sign-up and Account Center. Admin screens stay in English.
+Visiting them must leave the user's language preference intact.
 
 **Use react-i18next for the Cashfolio UI.** Cashfolio resolves the display
 language. i18next supplies translations and the English fallback. Logto manages
@@ -176,14 +176,20 @@ is complete.
 Before sign-in, Cashfolio may only know the browser's language. Use the enabled
 language that best matches it, with English as the fallback. After sign-in,
 apply the user's saved preference. For example, an existing user with a German
-browser may see German at sign-in and English in their book.
+browser may see German at sign-in and English in their book and security
+settings. After sign-out, the next sign-in follows the browser again.
 
-- Extend the shared
-  [sign-in and sign-up entry point](../src/auth/logto.server.ts). Check how the
-  installed SDK passes Logto's
+- Pass the browser match from the shared
+  [sign-in and sign-up entry point](../src/auth/logto.server.ts) through Logto's
   [`ui_locales` parameter](https://docs.logto.io/end-user-flows/authentication-parameters/ui-locales).
   Request `de en` for German and `en` for English. Translate Cashfolio's own
   authentication errors, including the prompt to restart an expired sign-in.
+- Keep the display language preference in Cashfolio. Pass the resolved customer
+  language as `ui_locales` on every
+  [Logto Account Center link](https://docs.logto.io/end-user-flows/account-settings/by-account-center-ui#supported-url-parameters).
+  **Sign-In & Security** should follow the same choice from a book and from
+  English-only Admin. Use the same fallback order as sign-in, including during
+  rollback.
 - Check the
   [Logto language settings](https://docs.logto.io/customization/localized-languages)
   for each environment. Document the configuration, custom text and any
@@ -193,7 +199,8 @@ browser may see German at sign-in and English in their book.
   These use a local provider. For the staging check in package 7, document how
   to walk through the actual hosted flow in both languages, including sign-up, a
   failed attempt and recovery. Confirm the app applies the correct language on
-  return for both new and existing users.
+  return for both new and existing users. Check Account Center from both menus
+  with a saved language that differs from the browser.
 
 #### 3b. Customer onboarding
 
