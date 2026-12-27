@@ -87,11 +87,11 @@ Fly machine lifecycle note:
 - Operational impact is mainly preview/staging because production typically
   keeps machines running, and `FLY_MIN_MACHINES_RUNNING` is still honored.
 
-Redis is shared and not deployed as part of dynamic PR preview. Redis deploys
-remain manual from `main` or tags via `.github/workflows/deploy.yml` using the
-existing environment naming pattern (`<environment>-cashfolio-redis`). The
-manual deploy workflow runs app and Redis deployment as separate jobs, so
-app-only deploys do not depend on Redis image build/push.
+Dynamic PR previews share staging Redis. To deploy Redis manually, run
+[`deploy.yml`](../.github/workflows/deploy.yml) from `main` or a tag for
+staging. [Production deployments](production-deployments.md) require a published
+stable release tag. Redis uses the `<environment>-cashfolio-redis` environment.
+App-only deployments skip the Redis build and deployment.
 
 Neon branch lifecycle notes:
 
