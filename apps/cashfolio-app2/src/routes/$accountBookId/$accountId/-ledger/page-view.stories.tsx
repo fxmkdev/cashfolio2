@@ -126,7 +126,10 @@ export const ExpenseCategoryContextView: Story = {
     <LedgerPageStoryHarness
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.EXPENSE}
-      returnLabel="Report"
+      returnTarget={{
+        label: "Report",
+        href: "/storybook-book/report?period=2026-01",
+      }}
     />
   ),
   name: "Expense Category Context Playground",
@@ -163,7 +166,7 @@ export const IncomeCategoryMobile: Story = {
     <LedgerPageStoryHarness
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.INCOME}
-      returnLabel="Checking"
+      returnTarget={{ label: "Checking", href: "/storybook-book/checking" }}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -173,7 +176,7 @@ export const IncomeCategoryMobile: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: "Back to Checking" }),
-    ).toBeVisible();
+    ).toHaveAttribute("href", "/storybook-book/checking");
   },
 };
 
@@ -217,7 +220,7 @@ export const GainLossContextView: Story = {
     <LedgerPageStoryHarness
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.GAIN_LOSS}
-      returnLabel="History"
+      returnTarget={{ label: "History", href: "/storybook-book/history" }}
       accountActionsDisabled
     />
   ),
@@ -237,7 +240,7 @@ export const GainLossContext: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: "Back to History" }),
-    ).toBeVisible();
+    ).toHaveAttribute("href", "/storybook-book/history");
     await userEvent.click(
       canvas.getByRole("button", { name: "Category Actions" }),
     );

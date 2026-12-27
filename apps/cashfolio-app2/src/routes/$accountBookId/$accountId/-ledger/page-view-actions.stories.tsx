@@ -329,12 +329,16 @@ export const GermanLedger: Story = {
   render: () => (
     <LedgerPageStoryHarness
       assetClassId="EQUITIES"
+      returnTarget={{ label: "History", href: "/storybook-book/history" }}
       hasStatementImportCsvFormat={false}
     />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Anlageklasse: Aktien")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Zurück zu Verlauf" }),
+    ).toHaveAttribute("href", "/storybook-book/history");
     await expect(
       canvas.getByRole("button", { name: "Konto wechseln: Checking" }),
     ).toBeVisible();

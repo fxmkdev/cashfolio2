@@ -1,3 +1,4 @@
+import type { LedgerReturnTarget } from "@/shared/navigation/ledger-navigation";
 import {
   AccountType,
   EquityAccountSubtype,
@@ -122,7 +123,7 @@ export type LedgerPageStoryOptions = {
   accountActive?: boolean;
   accountActionsDisabled?: boolean;
   equitySubtype?: EquityAccountSubtype;
-  returnLabel?: string;
+  returnTarget?: LedgerReturnTarget;
   assetClassId?: string | null;
   hasStatementImportCsvFormat?: boolean;
   accountEditDisabledReason?: string;
