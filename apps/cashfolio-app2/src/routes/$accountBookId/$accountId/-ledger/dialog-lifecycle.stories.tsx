@@ -167,7 +167,7 @@ export const SwitchingToSplitForwardsDraft: Story = {
     await expect(args.onDraft).toHaveBeenCalledWith(
       expect.objectContaining({
         description: "Preserved draft",
-        amount: "42.5",
+        amount: "42.50",
         counterAccountId: "account-credit-card",
       }),
     );

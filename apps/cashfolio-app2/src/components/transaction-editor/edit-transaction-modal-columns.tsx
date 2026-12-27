@@ -3,7 +3,7 @@ import {
   sumBookingAmounts,
 } from "@/shared/transactions/booking-amount";
 import type { TFunction } from "i18next";
-import type { CellClassParams, ColDef } from "ag-grid-enterprise";
+import type { CellClassParams, ColDef, IAggFunc } from "ag-grid-enterprise";
 import type { CustomCellRendererProps } from "ag-grid-react";
 import { ActionIcon, Box, Group, ThemeIcon, Tooltip } from "@mantine/core";
 import { IconTrash, IconX } from "@tabler/icons-react";
@@ -332,6 +332,11 @@ function unitColumns({ t, accounts, unitUsage }: ColumnOptions): ColDef[] {
   ];
 }
 
+// AG Grid recreates rows when the aggregation function changes identity,
+// which can discard an active cell edit when the form becomes dirty.
+const bookingTotal: IAggFunc = ({ values }) =>
+  sumBookingAmounts(values.filter(isPositiveBookingAmount)).toFixed();
+
 function amountColumns(
   t: TFunction<"transactions">,
   accounts: AccountOption[],
@@ -343,8 +348,7 @@ function amountColumns(
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
       cellDataType: false,
-      aggFunc: ({ values }) =>
-        sumBookingAmounts(values.filter(isPositiveBookingAmount)).toFixed(),
+      aggFunc: bookingTotal,
       width: 105,
       suppressMovable: true,
       colSpan: ({ context, node }) =>
@@ -367,8 +371,7 @@ function amountColumns(
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
       cellDataType: false,
-      aggFunc: ({ values }) =>
-        sumBookingAmounts(values.filter(isPositiveBookingAmount)).toFixed(),
+      aggFunc: bookingTotal,
       width: 105,
       suppressMovable: true,
       editable: ({ data }) => {

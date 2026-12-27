@@ -43,6 +43,9 @@ type BookingValidationArgs = {
   accounts: AccountOption[];
   thousandSeparator: string | undefined;
   decimalSeparator: string | undefined;
+  thousandsGroupStyle?: ReturnType<
+    typeof getNumberFormatSymbols
+  >["thousandsGroupStyle"];
 };
 
 function validateBookingAccounts(args: BookingValidationArgs): string | null {
@@ -116,6 +119,7 @@ export function validateEditTransactionBookingsRoot(
         difference: numericFormatter(difference.toFixed(), {
           thousandSeparator,
           decimalSeparator,
+          thousandsGroupStyle: args.thousandsGroupStyle,
         }),
       })
     : null;
@@ -144,9 +148,7 @@ export function createEditTransactionValidation(args: {
   locale: string;
 }): FormValidateInput<TransactionFormValues> {
   const { t } = args;
-  const { thousandSeparator, decimalSeparator } = getNumberFormatSymbols(
-    args.locale,
-  );
+  const format = getNumberFormatSymbols(args.locale);
   const validateDate = (value: Date | string | null | undefined) =>
     validateEditTransactionDate({ ...args, value });
   const validateAmount = (value: string | undefined) => {
@@ -166,8 +168,7 @@ export function createEditTransactionValidation(args: {
           locale: args.locale,
           bookings,
           accounts: args.accounts,
-          thousandSeparator,
-          decimalSeparator,
+          ...format,
         }),
       date: validateDate,
       account: (value) =>

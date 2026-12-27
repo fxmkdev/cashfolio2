@@ -18,7 +18,7 @@ export function FormattedNumberInput({
 }: FormattedNumberInputProps) {
   const userLocale = useUserLocale();
   const resolvedLocale = locale ?? userLocale;
-  const { thousandSeparator, decimalSeparator } = useMemo(
+  const format = useMemo(
     () => getNumberFormatSymbols(resolvedLocale),
     [resolvedLocale],
   );
@@ -27,8 +27,7 @@ export function FormattedNumberInput({
     <NumberInput
       {...props}
       valueIsNumericString={true}
-      thousandSeparator={thousandSeparator}
-      decimalSeparator={decimalSeparator}
+      {...format}
       inputMode="decimal"
     />
   );
@@ -48,7 +47,11 @@ export function getNumberFormatSymbols(locale: string) {
     throw new Error(`decimalSeparator not found for locale ${locale}`);
   }
 
-  return { thousandSeparator, decimalSeparator };
+  return {
+    thousandSeparator,
+    decimalSeparator,
+    thousandsGroupStyle: locale === "en-IN" ? "lakh" : "thousand",
+  } as const;
 }
 
 // Mantine NumberInput can coerce text to a floating-point number on blur.
@@ -69,11 +72,7 @@ export function DecimalTextInput({
   const { t } = useTranslation("transactions");
   const resolvedLocale = locale ?? userLocale;
   const format = useMemo(
-    () => ({
-      ...getNumberFormatSymbols(resolvedLocale),
-      thousandsGroupStyle:
-        resolvedLocale === "en-IN" ? ("lakh" as const) : ("thousand" as const),
-    }),
+    () => getNumberFormatSymbols(resolvedLocale),
     [resolvedLocale],
   );
   return (

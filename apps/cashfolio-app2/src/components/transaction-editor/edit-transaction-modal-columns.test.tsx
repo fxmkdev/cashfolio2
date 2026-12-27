@@ -86,6 +86,24 @@ describe("createEditTransactionColumnDefs", () => {
     },
   );
 
+  test("keeps the same debit and credit aggregator when rebuilding columns during an edit", () => {
+    const totals = () =>
+      createEditTransactionColumnDefs({
+        t,
+        accounts,
+        isSubmitting: false,
+        accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
+      })
+        .filter(({ field }) => field === "debit" || field === "credit")
+        .map(({ aggFunc }) => aggFunc);
+    const [debit, credit] = totals();
+    expect(debit).toBeTypeOf("function");
+    expect(credit).toBe(debit);
+    const [nextDebit, nextCredit] = totals();
+    expect(nextDebit).toBe(debit);
+    expect(nextCredit).toBe(credit);
+  });
+
   test("shows full fractional COP precision in debit and credit entry columns", () => {
     const columnDefs = createEditTransactionColumnDefs({
       t,

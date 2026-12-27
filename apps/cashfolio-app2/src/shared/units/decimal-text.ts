@@ -23,7 +23,7 @@ export function normalizeUnsignedDecimalText(
     if (!/^\d+$/.test(integer)) return null;
   } else {
     const width = thousandsGroupStyle === "lakh" ? 2 : 3;
-    if (!/^\d+$/.test(groups[0]) || groups[0].length > width) return null;
+    if (!/^[1-9]\d*$/.test(groups[0]) || groups[0].length > width) return null;
     for (let i = 1; i < groups.length; i++) {
       const size = i === groups.length - 1 ? 3 : width;
       if (groups[i].length !== size || !/^\d+$/.test(groups[i])) return null;

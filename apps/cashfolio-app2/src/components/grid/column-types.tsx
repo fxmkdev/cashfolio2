@@ -335,9 +335,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
     headerClass: "ag-right-aligned-header",
     cellClass: "ag-right-aligned-cell",
     valueFormatter: ({ value, data, colDef, context }) => {
-      const { decimalSeparator, thousandSeparator } = getNumberFormatSymbols(
-        getGridUserLocale(context),
-      );
+      const format = getNumberFormatSymbols(getGridUserLocale(context));
       if (value == null) {
         return "";
       }
@@ -345,10 +343,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
       const config = getFormattedNumericConfig(colDef);
       const mode = config.formattedNumericMode ?? "display";
       if (mode === "entry") {
-        return numericFormatter(value.toString(), {
-          thousandSeparator,
-          decimalSeparator,
-        });
+        return numericFormatter(value.toString(), format);
       }
 
       const decimals =
@@ -358,8 +353,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
         }) ?? getDefaultDisplayDecimals(data);
 
       return numericFormatter(value.toString(), {
-        thousandSeparator,
-        decimalSeparator,
+        ...format,
         decimalScale: config.preservePrecision
           ? Math.max(decimals, value.toString().split(".")[1]?.length ?? 0)
           : decimals,

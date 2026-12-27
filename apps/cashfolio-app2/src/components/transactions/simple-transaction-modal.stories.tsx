@@ -231,6 +231,8 @@ export const GermanDecimalEntry: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const amount = body.getByRole("textbox", { name: "Betrag" });
     await userEvent.click(amount);
+    await userEvent.paste("0.001");
+    await expect(amount).toHaveValue("");
     await userEvent.paste("42.35");
     await expect(amount).toHaveValue("");
     await userEvent.paste("10,550000000000000000000000000001");

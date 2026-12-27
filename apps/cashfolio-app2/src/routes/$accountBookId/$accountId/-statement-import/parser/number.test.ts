@@ -11,7 +11,7 @@ function parse(value: string, thousandsSeparator: "." | " " = ".") {
   });
 }
 
-test.each(["42.35", "1.000,1.23", "12.34.567", "1e-12"])(
+test.each(["42.35", "0.001", "-0.001", "1.000,1.23", "12.34.567", "1e-12"])(
   "reports a CSV number issue before removing invalid grouping in %s",
   (value) => {
     expect(parse(value).errors).toEqual([
