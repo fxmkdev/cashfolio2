@@ -246,7 +246,7 @@ export async function createHistoricalLoader(
               task.series.map(async (s) => {
                 const unavailable = new Set(batch.unavailable?.[s.key] ?? []);
                 const proofs: HistoryCoverage[] = [];
-                // Nullable range closes never prove a gap. Check those days
+                // Unusable range quotes never prove a gap. Check those days
                 // individually, retaining the existing one-hour miss cooldown.
                 let from = task.from;
                 for (const date of [...unavailable].sort()) {

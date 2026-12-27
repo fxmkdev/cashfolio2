@@ -118,22 +118,54 @@ it("validates currency timeframe metadata, base and every rate", async () => {
     await expect(fetchHistory(task)).rejects.toThrow();
   }
 });
-it("retains valid quotes while identifying nullable range closes as unproven dates", async () => {
-  mocks.fetch.mockResolvedValueOnce(
-    Response.json({
-      pagination: { offset: 0, total: 2, count: 2 },
-      data: [
-        { date: "2026-01-02", symbol: "ABC", close: 100 },
-        { date: "2026-01-03", symbol: "ABC", close: null },
-      ],
-    }),
-  );
-  expect(await fetchHistory(stock)).toEqual({
-    complete: true,
-    points: { stock: [{ date: "2026-01-02", value: 100 }] },
-    unavailable: { stock: ["2026-01-03"] },
-  });
-});
+it.each([null, 0, -1])(
+  "retains valid range quotes and marks a close of %s as unavailable",
+  async (close) => {
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({
+        pagination: { offset: 0, total: 2, count: 2 },
+        data: [
+          { date: "2026-01-02", symbol: "ABC", close: 100 },
+          { date: "2026-01-03", symbol: "ABC", close },
+        ],
+      }),
+    );
+    expect(await fetchHistory(stock)).toEqual({
+      complete: true,
+      points: { stock: [{ date: "2026-01-02", value: 100 }] },
+      unavailable: { stock: ["2026-01-03"] },
+    });
+  },
+);
+it.each([0, -1])(
+  "marks a single-day close of %s as unavailable",
+  async (close) => {
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({ data: [{ date: stock.from, symbol: "ABC", close }] }),
+    );
+    expect(
+      await fetchHistory({ ...stock, mode: "day", to: stock.from }),
+    ).toEqual({
+      complete: true,
+      points: { stock: [] },
+      unavailable: { stock: [stock.from] },
+    });
+  },
+);
+it.each(["0", undefined])(
+  "rejects a malformed stock close of %s",
+  async (close) => {
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({
+        pagination: { offset: 0, total: 1, count: 1 },
+        data: [{ date: stock.from, symbol: "ABC", close }],
+      }),
+    );
+    await expect(fetchHistory(stock)).rejects.toThrow(
+      "Stock history currency or price is invalid.",
+    );
+  },
+);
 it("excludes v2 quotes in another currency and leaves their dates unproven", async () => {
   mocks.fetch.mockResolvedValueOnce(
     Response.json({

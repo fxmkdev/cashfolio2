@@ -555,12 +555,11 @@ envelopes, immutable transaction/planning artifacts, and completed membership
 results use separate bounded entries, so resuming does not serialize accumulated
 prices.
 
-Nullable stock closes in otherwise complete range pages are unproven dates.
-Valid quotes and coverage of the other dates remain reusable, while those dates
-switch to grouped single-day probes. A null close from a single-day probe
-follows the existing one-hour miss cooldown/backtracking convention: its marker
-is explicitly `temporary`, never a confirmed gap, and any dependent summary
-expires within the 15-minute work lifetime. Quotes in another currency remain
-unproven and are checked individually; malformed responses remain failures.
-Range incompleteness cannot establish a successful long-lived no-quote cache
-entry.
+Null, zero and negative Marketstack closes leave the affected dates unproven.
+The loader keeps valid quotes and coverage for other dates and rechecks the
+affected dates with grouped single-day probes. If a probe also returns a null or
+non-positive close, the loader records a `temporary` miss for one hour and looks
+back for an earlier price. Any dependent summary expires within the 15-minute
+work lifetime. Quotes in another currency remain unproven and are checked
+individually. Malformed responses still fail. An incomplete range cannot
+establish a long-lived cache entry for a missing quote.
