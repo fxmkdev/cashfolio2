@@ -16,6 +16,7 @@ function getHeadingLabel(pathname: string): string {
   if (section === "transactions") return "Transactions";
   if (section === "report") return "Report";
   if (section === "history") return "History";
+  if (section === "securities") return "Security Search";
   if (section === "settings") return "Settings";
   if (section === "accounts") return "Accounts";
 
@@ -24,8 +25,10 @@ function getHeadingLabel(pathname: string): string {
 
 function AccountBookShellSmokeHarness({
   neutralLedger = false,
+  canAccessAdmin = true,
 }: {
   neutralLedger?: boolean;
+  canAccessAdmin?: boolean;
 }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
@@ -45,7 +48,7 @@ function AccountBookShellSmokeHarness({
       <AccountBookShell
         userSecurityUrl="https://tenant.logto.app/account/security"
         accountBookId={accountBookId}
-        canAccessAdmin
+        canAccessAdmin={canAccessAdmin}
         currentHref={href}
         accountBooks={[
           { id: "storybook-book", name: "Storybook Book" },
@@ -187,6 +190,16 @@ export const RouteSmoke: Story = {
       );
     });
 
+    await expect(canvas.getByText("Tools")).toBeVisible();
+    const securitySearch = canvas.getByRole("link", {
+      name: "Security Search",
+    });
+    await userEvent.click(securitySearch);
+    await expect(
+      await canvas.findByRole("heading", { name: "Security Search" }),
+    ).toBeVisible();
+    await expect(securitySearch).toHaveAttribute("data-active", "true");
+
     await userEvent.click(canvas.getByRole("link", { name: "Accounts" }));
     await waitFor(() => {
       expect(canvas.getByTestId("router-path")).toHaveTextContent(
@@ -311,6 +324,17 @@ export const DesktopRailSmoke: Story = {
     await expect(await body.findByRole("tooltip")).toHaveTextContent("Report");
     await userEvent.unhover(reportRailLink);
 
+    const searchRailLink = canvas.getByRole("link", {
+      name: "Security Search",
+    });
+    await userEvent.hover(searchRailLink);
+    await waitFor(() => {
+      expect(
+        body.getByRole("tooltip", { name: "Security Search" }),
+      ).toBeVisible();
+    });
+    await userEvent.unhover(searchRailLink);
+
     await expect(
       canvas.queryByRole("link", { name: "Valuation Cache" }),
     ).not.toBeInTheDocument();
@@ -385,12 +409,48 @@ export const MobileFooterControlsSmoke: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Storybook Book" }),
     ).toBeVisible();
+    await expect(canvas.getByText("Tools")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Security Search" }),
+    ).toBeVisible();
     await expect(await findUserMenuButton(canvasElement)).toBeVisible();
     await userEvent.click(await findUserMenuButton(canvasElement));
     await expect(await findVisibleMenuItem(body, "Sign Out")).toBeVisible();
   },
   name: "Mobile Footer Controls Smoke Interaction Test",
   tags: ["regression", "!autodocs"],
+};
+
+export const ShortSidebarWithoutAdmin: Story = {
+  name: "Short Sidebar Without Admin Interaction Test",
+  tags: ["regression", "!autodocs"],
+  globals: { viewport: { value: "cashfolioShortDesktop", isRotated: false } },
+  loaders: [resetDesktopRailPreference],
+  parameters: {
+    router: { initialPath: "/storybook-book/securities" },
+    viewport: {
+      options: {
+        cashfolioShortDesktop: {
+          name: "Cashfolio short desktop",
+          styles: { width: "1280px", height: "480px" },
+        },
+      },
+    },
+  },
+  render: () => <AccountBookShellSmokeHarness canAccessAdmin={false} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const search = await canvas.findByRole("link", { name: "Security Search" });
+    await expect(search).toHaveAttribute("data-active", "true");
+    await expect(canvas.queryByRole("link", { name: "Admin" })).toBeNull();
+    const userMenu = await findUserMenuButton(canvasElement);
+    const sidebar = canvas.getByRole("navigation");
+    await expect(sidebar.scrollHeight).toBeGreaterThan(sidebar.clientHeight);
+    userMenu.scrollIntoView({ block: "nearest" });
+    await expect(userMenu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      window.innerHeight,
+    );
+  },
 };
 
 export const NeutralLedgerNavigation: Story = {
@@ -407,6 +467,7 @@ export const NeutralLedgerNavigation: Story = {
       "Report",
       "History",
       "Settings",
+      "Security Search",
     ]) {
       await expect(
         canvas.getByRole("link", {

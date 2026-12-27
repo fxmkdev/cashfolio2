@@ -69,9 +69,9 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
       : null;
 
   return (
-    <section className={classes.page} aria-label="Securities">
+    <section className={classes.page} aria-label="Security Search">
       <TopPageHeader
-        heading={<Title order={1}>Securities</Title>}
+        heading={<Title order={1}>Security Search</Title>}
         description={
           <Text c="dimmed" size="sm">
             Find a security and explore its exchange listing and price history.
@@ -137,7 +137,7 @@ export function SecuritySearchView(props: SecuritySearchViewProps) {
               </Text>
             </Paper>
           ) : search.status === "loading" ? (
-            <Skeleton height={180} aria-label="Loading Securities" />
+            <Skeleton height={180} aria-label="Loading search results" />
           ) : search.status === "error" ? (
             <Alert color="red" title="Search Unavailable" role="alert">
               <Stack gap="sm" align="start">

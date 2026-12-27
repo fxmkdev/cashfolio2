@@ -1,11 +1,11 @@
 # Securities Discovery
 
-The authenticated **Securities** page at `/$accountBookId/securities` searches
-Marketstack on demand. The account-book parent route authorizes book access;
-every Securities RPC independently requires an active authenticated user.
-Reference data is shared across users and books; the exchange view preference
-belongs to the authenticated user. Discovery and **Copy Symbol** do not change
-account creation or valuation.
+Open **Tools / Security Search** to search Marketstack on demand. The parent
+route for `/$accountBookId/securities` authorizes book access and every
+Securities RPC independently requires an active authenticated user. Reference
+data is shared across users and books; the exchange view preference belongs to
+the authenticated user. Discovery and **Copy Symbol** do not change account
+creation or valuation.
 
 ## Ownership and browsing
 

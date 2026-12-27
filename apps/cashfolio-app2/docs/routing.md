@@ -76,14 +76,15 @@ and continuation, merge batches, and finalize scope normalization. Other errors
 stop the load; explicit retry starts from the beginning. There are no retained
 checkpoints, quota waits, backoff timers, or automatic revision restarts.
 
-### Securities
+### Security Search
 
-`/$accountBookId/securities` adds **Securities** after History in account-book
-navigation. The parent route authorizes access; reference data is shared across
-books. The client-only page composes the shared Securities view/controller with
-public server functions. Validated `q` presence commits a search (including an
-empty query), with optional `exchange`, `page`, `selectedSymbol`, `selectedMic`
-and `range`. Drafts remain local; search/selection/page/range/close push route
+**Security Search** appears under **Tools** near the bottom of the sidebar. The
+route stays at `/$accountBookId/securities` so the parent route can authorize
+book access. Search results are independent of the selected book. The
+client-only page composes the shared Securities view/controller with public
+server functions. Validated `q` presence commits a search (including an empty
+query), with optional `exchange`, `page`, `selectedSymbol`, `selectedMic` and
+`range`. Drafts remain local; search/selection/page/range/close push route
 state, and refresh/Back/Forward restore it. Tokens and provider display data are
 never placed in URLs. A bare URL stays idle and defaults the user's persisted
 exchange preference; submitted URLs are authoritative, with omitted exchange
@@ -144,11 +145,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   `GET /api/logto/callback`, `GET /api/logto/sign-up`,
   `POST /api/logto/sign-out`
 - `$accountBookId/route.tsx` - shared account-book shell route using Mantine
-  `AppShell` with left navbar navigation (Accounts, Transactions, Report,
-  History), an Admin section for account-book Settings and an `Admin` entry that
-  navigates to `/admin` in-app for users with the app `ADMIN` role, navbar
-  footer actions (Account Book switcher + User menu), and mobile-only header
-  burger toggle
+  `AppShell` with a mobile-only header toggle.
+  - Groups Accounts, Transactions, Report, History and Settings under the
+    account book switcher.
+  - Places Tools above the footer divider. Below it, users with the `ADMIN` role
+    see an Admin link to `/admin` above the user menu. The sidebar scrolls when
+    its contents exceed the available height.
   - Uses the theme `sm` breakpoint as the shared source of truth for both navbar
     collapse and header visibility.
   - Supports a desktop sidebar rail mode that keeps icon navigation visible,

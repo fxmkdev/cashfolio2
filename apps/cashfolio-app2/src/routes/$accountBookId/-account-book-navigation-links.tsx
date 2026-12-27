@@ -1,4 +1,4 @@
-import { Stack, Text, Tooltip } from "@mantine/core";
+import { Divider, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconAdjustments,
   IconReceipt,
@@ -17,7 +17,7 @@ import { LinkNavLink } from "@/components/navigation/link-nav-link";
 import type { AccountBookSection, AccountsLinkSearch } from "./-route-helpers";
 
 type AccountBookNavigationLink = {
-  section: Exclude<AccountBookSection, "user-settings">;
+  section: Exclude<AccountBookSection, "user-settings"> | "admin";
   label: string;
   icon: (size: number) => ReactNode;
 };
@@ -44,17 +44,25 @@ const navigationLinks: AccountBookNavigationLink[] = [
     icon: (size) => <IconChartBar size={size} />,
   },
   {
+    section: "settings",
+    label: "Settings",
+    icon: (size) => <IconSettings size={size} />,
+  },
+];
+
+const toolNavigationLinks: AccountBookNavigationLink[] = [
+  {
     section: "securities",
-    label: "Securities",
+    label: "Security Search",
     icon: (size) => <IconChartLine size={size} />,
   },
 ];
 
 const adminNavigationLinks: AccountBookNavigationLink[] = [
   {
-    section: "settings",
-    label: "Settings",
-    icon: (size) => <IconSettings size={size} />,
+    section: "admin",
+    label: "Admin",
+    icon: (size) => <IconAdjustments size={size} />,
   },
 ];
 
@@ -90,78 +98,26 @@ export function AccountBookNavigationLinks({
   );
 }
 
-export function AccountBookAdminNavigationLinks({
-  accountBookId,
-  activeSection,
-  accountsLinkSearch,
+export function AccountBookFooterNavigationLinks({
   canAccessAdmin,
-  collapsed,
-  onNavigate,
-  periodLinkSearch,
+  ...props
 }: AccountBookNavigationLinksProps & { canAccessAdmin: boolean }) {
   return (
-    <Stack gap="xs">
+    <>
       <AccountBookNavigationLinkList
-        accountBookId={accountBookId}
-        activeSection={activeSection}
-        accountsLinkSearch={accountsLinkSearch}
-        collapsed={collapsed}
-        links={adminNavigationLinks}
-        onNavigate={onNavigate}
-        periodLinkSearch={periodLinkSearch}
-        sectionLabel="Admin"
+        {...props}
+        links={toolNavigationLinks}
+        sectionLabel="Tools"
       />
+      <Divider />
       {canAccessAdmin ? (
-        <AccountBookAdminRootLink
-          collapsed={collapsed}
-          onNavigate={onNavigate}
+        <AccountBookNavigationLinkList
+          {...props}
+          links={adminNavigationLinks}
         />
       ) : null}
-    </Stack>
+    </>
   );
-}
-
-function AccountBookAdminRootLink({
-  collapsed,
-  onNavigate,
-}: {
-  collapsed: boolean;
-  onNavigate: () => void;
-}) {
-  const renderLink = () => (
-    <LinkNavLink
-      aria-label={collapsed ? "Admin" : undefined}
-      label={collapsed ? "" : "Admin"}
-      leftSection={<IconAdjustments size={collapsed ? 18 : 16} />}
-      onClick={onNavigate}
-      styles={
-        collapsed
-          ? {
-              root: { justifyContent: "center", width: 40 },
-              section: { marginInlineEnd: 0 },
-            }
-          : undefined
-      }
-      to="/admin"
-    />
-  );
-
-  if (collapsed) {
-    return (
-      <>
-        <Stack gap="xs" hiddenFrom="sm">
-          {renderLink()}
-        </Stack>
-        <Stack align="center" gap="xs" visibleFrom="sm">
-          <Tooltip label="Admin" position="right">
-            {renderLink()}
-          </Tooltip>
-        </Stack>
-      </>
-    );
-  }
-
-  return renderLink();
 }
 
 type AccountBookNavigationLinkListProps = AccountBookNavigationLinksProps & {
@@ -355,6 +311,8 @@ const AccountBookNavigationLinkItem = forwardRef<
           params={{ accountBookId }}
         />
       );
+    case "admin":
+      return <LinkNavLink {...sharedProps} to="/admin" />;
     default:
       return assertNever(link.section);
   }

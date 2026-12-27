@@ -22,7 +22,10 @@ vi.mock("@/components/navigation/link-nav-link", () => ({
     ),
 }));
 
-import { AccountBookAdminNavigationLinks } from "./-account-book-navigation-links";
+import {
+  AccountBookFooterNavigationLinks,
+  AccountBookNavigationLinks,
+} from "./-account-book-navigation-links";
 
 const commonProps = {
   accountBookId: "book-1",
@@ -33,12 +36,12 @@ const commonProps = {
   periodLinkSearch: {},
 };
 
-function renderAdminNavigation(canAccessAdmin: boolean) {
+function renderFooterNavigation(canAccessAdmin: boolean) {
   return renderToStaticMarkup(
     createElement(
       MantineProvider,
       null,
-      createElement(AccountBookAdminNavigationLinks, {
+      createElement(AccountBookFooterNavigationLinks, {
         ...commonProps,
         canAccessAdmin,
       }),
@@ -46,18 +49,33 @@ function renderAdminNavigation(canAccessAdmin: boolean) {
   );
 }
 
-describe("AccountBookAdminNavigationLinks", () => {
-  it("shows the root Admin link for users with Admin access", () => {
-    const markup = renderAdminNavigation(true);
+describe("account book navigation", () => {
+  it("places Settings after History and keeps Security Search out of the book links", () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        MantineProvider,
+        null,
+        createElement(AccountBookNavigationLinks, commonProps),
+      ),
+    );
 
-    expect(markup).toContain("Settings");
-    expect(markup).toContain('href="/admin"');
+    expect(markup).toMatch(/History.*href="\/book-1\/settings">Settings/);
+    expect(markup).not.toContain("/securities");
   });
 
-  it("hides only the root Admin link for users without Admin access", () => {
-    const markup = renderAdminNavigation(false);
+  it("shows the root Admin link after Tools for users with Admin access", () => {
+    const markup = renderFooterNavigation(true);
 
-    expect(markup).toContain("Settings");
+    expect(markup).toMatch(/Security Search.*href="\/admin">Admin/);
+    expect(markup.match(/>Admin</g)).toHaveLength(1);
+  });
+
+  it("keeps Tools available without Admin access", () => {
+    const markup = renderFooterNavigation(false);
+
+    expect(markup).toContain("Tools");
+    expect(markup).toContain('href="/book-1/securities">Security Search');
+    expect(markup).not.toContain("Settings");
     expect(markup).not.toContain('href="/admin"');
   });
 });
