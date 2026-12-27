@@ -16,6 +16,8 @@ import {
   type UserDeletionPreview,
 } from "@/shared/users/user-deletion";
 
+import wrappingButton from "../-wrapping-button.module.css";
+
 export type UserDeletePageViewProps = {
   deleted: boolean;
   preview: UserDeletionPreview | null;
@@ -78,24 +80,32 @@ export function UserDeletePageView({
 
         <Divider />
 
-        <form action="/user/delete" method="post">
-          <input
-            type="hidden"
-            name="sharedBookImpact"
-            value={sharedBookImpact(preview.accountBooksToDelete)}
-          />
-          <Group justify="end">
-            <Button
-              color="red"
-              leftSection={<IconTrash size={16} />}
-              type="submit"
-            >
-              {t("confirm")}
-            </Button>
-          </Group>
-        </form>
+        <DeletionForm preview={preview} />
       </Stack>
     </Container>
+  );
+}
+
+function DeletionForm({ preview }: { preview: UserDeletionPreview }) {
+  const { t } = useTranslation("userDeletion");
+  return (
+    <form action="/user/delete" method="post">
+      <input
+        type="hidden"
+        name="sharedBookImpact"
+        value={sharedBookImpact(preview.accountBooksToDelete)}
+      />
+      <Group justify="end">
+        <Button
+          classNames={wrappingButton}
+          color="red"
+          leftSection={<IconTrash size={16} />}
+          type="submit"
+        >
+          {t("confirm")}
+        </Button>
+      </Group>
+    </form>
   );
 }
 

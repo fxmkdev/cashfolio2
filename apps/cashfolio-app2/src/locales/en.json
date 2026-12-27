@@ -1320,7 +1320,7 @@
     "noViewed": "You have no books to leave.",
     "owned": "Account Books to Delete",
     "sharedImpact": "Your shared books will be deleted for everyone. All Viewers will lose access.",
-    "sharingChanged": "Sharing changed. Reload the page and review which books will be deleted.",
+    "sharingChanged": "Sharing changed. Nothing was deleted. Go back to the deletion preview and refresh it to check which books will be deleted.",
     "viewed": "Account Books You’ll Leave",
     "viewers_one": "{{count}} Viewer will lose access",
     "viewers_other": "{{count}} Viewers will lose access",

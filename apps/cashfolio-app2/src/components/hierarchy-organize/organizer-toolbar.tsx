@@ -49,12 +49,10 @@ export function OrganizerToolbar({
   supportsArchived?: boolean;
 }) {
   const { t } = useTranslation("common");
-  const { t: mutation } = useTranslation("mutation");
   const groups = selected.filter(
     (node) => node.nodeType === "accountGroup",
   ).length;
   const accounts = selected.length - groups;
-  const statusAction = bulkStatusAction(organizer.snapshot, selected);
   const status =
     hint ||
     (organizer.pending
@@ -99,44 +97,14 @@ export function OrganizerToolbar({
           >
             {t("moveTo")}
           </Button>
-          {organizer.kind === "accounts" &&
-            organizer.supportsBulkLifecycle &&
-            ([statusAction, "delete"] as const).map((action) => {
-              const available = bulkLifecycleAvailability(
-                organizer.snapshot,
-                selected,
-                action,
-              );
-              const reason = bulkDisabledReason(available.error, mutation);
-              const label =
-                action === "archive"
-                  ? t("archive")
-                  : action === "unarchive"
-                    ? t("unarchive")
-                    : t("delete");
-              return (
-                <Tooltip key={action} label={reason ?? label}>
-                  <span>
-                    <Button
-                      size="sm"
-                      variant="light"
-                      color={
-                        action === "archive"
-                          ? "yellow"
-                          : action === "unarchive"
-                            ? "blue"
-                            : "red"
-                      }
-                      aria-description={reason}
-                      disabled={!available.enabled || blocked || dragging}
-                      onClick={() => onBulkLifecycle(action)}
-                    >
-                      {label}
-                    </Button>
-                  </span>
-                </Tooltip>
-              );
-            })}
+          {organizer.kind === "accounts" && organizer.supportsBulkLifecycle && (
+            <BulkLifecycleActions
+              snapshot={organizer.snapshot}
+              selected={selected}
+              disabled={blocked || dragging}
+              onAction={onBulkLifecycle}
+            />
+          )}
           <Button
             size="sm"
             variant="subtle"
@@ -204,4 +172,51 @@ export function OrganizerToolbar({
       </Group>
     </Group>
   );
+}
+
+function BulkLifecycleActions({
+  snapshot,
+  selected,
+  disabled,
+  onAction,
+}: {
+  snapshot: Organizer["snapshot"];
+  selected: OrganizeNodeRef[];
+  disabled: boolean;
+  onAction: (action: OrganizeLifecycleAction) => void;
+}) {
+  const { t } = useTranslation("mutation");
+  const statusAction = bulkStatusAction(snapshot, selected);
+  const actions = [
+    statusAction === "archive"
+      ? { action: statusAction, label: t("common:archive"), color: "yellow" }
+      : { action: statusAction, label: t("common:unarchive"), color: "blue" },
+    { action: "delete", label: t("common:delete"), color: "red" },
+  ] as const;
+  return actions.map(({ action, label, color }) => {
+    const available = bulkLifecycleAvailability(snapshot, selected, action);
+    const reason = bulkDisabledReason(available.error, t);
+    return (
+      <Tooltip
+        key={action}
+        label={reason ?? label}
+        multiline
+        maw="min(24rem, 90vw)"
+        className={styles.actionTooltip}
+      >
+        <span>
+          <Button
+            size="sm"
+            variant="light"
+            color={color}
+            aria-description={reason}
+            disabled={!available.enabled || disabled}
+            onClick={() => onAction(action)}
+          >
+            {label}
+          </Button>
+        </span>
+      </Tooltip>
+    );
+  });
 }

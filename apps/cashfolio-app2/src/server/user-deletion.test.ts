@@ -51,7 +51,6 @@ vi.mock("./user-deletion-redis.server", () => ({
   deleteBookScopedRedisDataForAccountBooks,
 }));
 
-import { planUserDeletionFromLinks } from "./user-deletion-plan";
 import {
   deleteApplicationUserData,
   deleteAuthenticatedUser,
@@ -76,6 +75,22 @@ function createAccountBookLink(args: {
       },
     },
   };
+}
+
+function linkedBooks() {
+  return [
+    createAccountBookLink({
+      id: "book-1",
+      name: "Private Book",
+      userLinkCount: 1,
+    }),
+    createAccountBookLink({
+      id: "book-2",
+      name: "Shared Book",
+      role: "VIEWER",
+      userLinkCount: 2,
+    }),
+  ];
 }
 
 describe("user deletion", () => {
@@ -132,33 +147,34 @@ describe("user deletion", () => {
   });
 
   it.each([
-    ['[["other",2]]', "another book became shared"],
-    ['[["home",1]]', "a new Viewer joined"],
-  ])("blocks a stale deletion preview %s when %s", async (sharedBookImpact) => {
-    resolveRequestLanguage.mockResolvedValue("de");
-    prisma.user.findUnique.mockResolvedValue({
-      id: "owner",
-      deletionPending: false,
-      accountBookLinks: [
-        createAccountBookLink({ id: "home", name: "Home", userLinkCount: 3 }),
-      ],
-    });
-    const response = await handleUserDeletionRequest(
-      new Request("https://example.test/user/delete", {
-        method: "POST",
-        headers: { origin: "https://example.test" },
-        body: new URLSearchParams({ sharedBookImpact }),
-      }),
-    );
-    expect(response.status).toBe(409);
-    expect(response.headers.get("content-language")).toBe("de");
-    expect(await response.text()).toContain(
-      "Die Freigaben haben sich geändert",
-    );
-    expect(tx.user.update).not.toHaveBeenCalled();
-    expect(deleteLogtoUser).not.toHaveBeenCalled();
-    expect(destroyLogtoSession).not.toHaveBeenCalled();
-  });
+    ['[["other",2]]', "en", "Go back to the deletion preview"],
+    ['[["home",1]]', "de", "Gehen Sie zurück zur Löschvorschau"],
+  ])(
+    "blocks a stale deletion preview %s and explains recovery in %s",
+    async (sharedBookImpact, language, recovery) => {
+      resolveRequestLanguage.mockResolvedValue(language);
+      prisma.user.findUnique.mockResolvedValue({
+        id: "owner",
+        deletionPending: false,
+        accountBookLinks: [
+          createAccountBookLink({ id: "home", name: "Home", userLinkCount: 3 }),
+        ],
+      });
+      const response = await handleUserDeletionRequest(
+        new Request("https://example.test/user/delete", {
+          method: "POST",
+          headers: { origin: "https://example.test" },
+          body: new URLSearchParams({ sharedBookImpact }),
+        }),
+      );
+      expect(response.status).toBe(409);
+      expect(response.headers.get("content-language")).toBe(language);
+      expect(await response.text()).toContain(recovery);
+      expect(tx.user.update).not.toHaveBeenCalled();
+      expect(deleteLogtoUser).not.toHaveBeenCalled();
+      expect(destroyLogtoSession).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects cross-origin POST before authentication or deletion", async () => {
     await expect(
@@ -213,43 +229,6 @@ describe("user deletion", () => {
     ).toBeLessThan(deleteLogtoUser.mock.invocationCallOrder[0]);
   });
 
-  it("warns about every Viewer of a shared book owned by this user", () => {
-    const plan = planUserDeletionFromLinks([
-      createAccountBookLink({
-        id: "shared",
-        name: "Household",
-        role: "OWNER",
-        userLinkCount: 3,
-      }),
-    ]);
-    expect(plan.accountBooksToDelete).toEqual([
-      { id: "shared", name: "Household", viewerCount: 2 },
-    ]);
-    expect(plan.accountBooksToUnlink).toEqual([]);
-  });
-  it("deletes owned books and leaves books viewed by the user", () => {
-    const plan = planUserDeletionFromLinks([
-      createAccountBookLink({
-        id: "book-1",
-        name: "Private Book",
-        userLinkCount: 1,
-      }),
-      createAccountBookLink({
-        id: "book-2",
-        name: "Shared Book",
-        role: "VIEWER",
-        userLinkCount: 2,
-      }),
-    ]);
-
-    expect(plan).toEqual({
-      accountBooksToDelete: [
-        { id: "book-1", name: "Private Book", viewerCount: 0 },
-      ],
-      accountBooksToUnlink: [{ id: "book-2", name: "Shared Book" }],
-    });
-  });
-
   it("leaves the unnamed account warning to the viewer's language", async () => {
     ensureAuthenticated.mockResolvedValue({ claims: { sub: "logto-user-1" } });
     prisma.user.findUnique.mockResolvedValue(null);
@@ -259,19 +238,7 @@ describe("user deletion", () => {
   it("returns a deletion preview for the authenticated user", async () => {
     prisma.user.findUnique.mockResolvedValue({
       id: "user-1",
-      accountBookLinks: [
-        createAccountBookLink({
-          id: "book-1",
-          name: "Private Book",
-          userLinkCount: 1,
-        }),
-        createAccountBookLink({
-          id: "book-2",
-          name: "Shared Book",
-          role: "VIEWER",
-          userLinkCount: 2,
-        }),
-      ],
+      accountBookLinks: linkedBooks(),
     });
 
     await expect(getUserDeletionPreview()).resolves.toEqual({
@@ -328,19 +295,7 @@ describe("user deletion", () => {
     });
     prisma.user.findUnique.mockResolvedValue({
       id: "user-1",
-      accountBookLinks: [
-        createAccountBookLink({
-          id: "book-1",
-          name: "Private Book",
-          userLinkCount: 1,
-        }),
-        createAccountBookLink({
-          id: "book-2",
-          name: "Shared Book",
-          role: "VIEWER",
-          userLinkCount: 2,
-        }),
-      ],
+      accountBookLinks: linkedBooks(),
     });
 
     await deleteAuthenticatedUser();

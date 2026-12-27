@@ -266,9 +266,10 @@ are no further changes. Avoid `--sync-all`, which can clear translations.
 The [invitation](../src/routes/invitation.tsx) and
 [Cashfolio account deletion](../src/routes/user/delete.tsx) routes use the
 customer language. Deletion conflicts return localized plain text with HTTP 409.
-After deletion clears the session, the confirmation follows the browser like
-other anonymous pages. Book names and the submitted sharing details stay
-unchanged.
+When sharing changes, direct users back to the preview to refresh it. Reloading
+the conflict response can resubmit the deletion form. After deletion clears the
+session, the confirmation follows the browser like other anonymous pages. Book
+names and the submitted sharing details stay unchanged.
 [Unexpected route errors](../src/components/navigation/route-error-page.tsx)
 show a localized way back to the app without exposing the exception.
 

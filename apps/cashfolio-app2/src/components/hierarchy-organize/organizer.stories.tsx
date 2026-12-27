@@ -95,6 +95,32 @@ export const GermanActionFeedback: Story = {
   },
 };
 
+export const GermanBulkFeedback: Story = {
+  name: "German Bulk Action Feedback Interaction Test",
+  globals: { language: "de" },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    await select(canvasElement, "investments");
+    const toolbar = within(
+      await within(canvasElement).findByRole("toolbar", {
+        name: "Aktionen zum Organisieren von Konten",
+      }),
+    );
+    const remove = toolbar.getByRole("button", { name: "Löschen" });
+    const reason =
+      "Investments: Die Gruppe kann nicht gelöscht werden, weil sie Konten enthält. (Old Fund)";
+    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAccessibleDescription(reason);
+    await userEvent.hover(remove.parentElement!);
+    const tooltip = await within(canvasElement.ownerDocument.body).findByRole(
+      "tooltip",
+    );
+    await expect(tooltip).toHaveTextContent(reason);
+    await expect(tooltip.scrollWidth).toBeLessThanOrEqual(tooltip.clientWidth);
+    await userEvent.unhover(remove.parentElement!);
+  },
+};
+
 export const BulkSubtreeMove: Story = {
   ...RowActionsKeyboardAccessView,
   name: "Bulk Subtree Move Interaction Test",

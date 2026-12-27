@@ -15,6 +15,8 @@ import { getAuthenticationStatus } from "@/server/authentication";
 import { acceptInvitation } from "@/server/book-sharing";
 import { invalidateCachedUserAccountBooks } from "@/components/account-book-navigation/options";
 
+import wrappingButton from "./-wrapping-button.module.css";
+
 export const Route = createFileRoute("/invitation")({
   loader: () => getAuthenticationStatus(),
   head: ({ match }) =>
@@ -23,9 +25,7 @@ export const Route = createFileRoute("/invitation")({
 });
 
 const pendingKey = "cashfolio:pending-invitation";
-function Invitation() {
-  const { t } = useTranslation("invitation");
-  const signedIn = Route.useLoaderData();
+function useInvitation() {
   const [token, setToken] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,6 +40,7 @@ function Invitation() {
   }, []);
   async function accept(token: string) {
     setBusy(true);
+    setFailed(false);
     try {
       const accountBookId = await acceptInvitation({ data: { token } });
       invalidateCachedUserAccountBooks();
@@ -49,6 +50,18 @@ function Invitation() {
       setBusy(false);
     }
   }
+  function signIn() {
+    if (!token) return;
+    sessionStorage.setItem(pendingKey, token);
+    window.location.assign("/api/logto/sign-in?invitation=1");
+  }
+  return { token, failed, busy, accept, signIn };
+}
+
+function Invitation() {
+  const { t } = useTranslation("invitation");
+  const signedIn = Route.useLoaderData();
+  const { token, failed, busy, accept, signIn } = useInvitation();
   return (
     <Container size="xs" py="xl">
       <Paper withBorder p="lg">
@@ -78,11 +91,8 @@ function Invitation() {
               <Button
                 variant={signedIn ? "default" : "filled"}
                 disabled={!token || busy}
-                onClick={() => {
-                  if (!token) return;
-                  sessionStorage.setItem(pendingKey, token);
-                  window.location.assign("/api/logto/sign-in?invitation=1");
-                }}
+                classNames={wrappingButton}
+                onClick={signIn}
               >
                 {signedIn ? t("switchEmail") : t("signIn")}
               </Button>

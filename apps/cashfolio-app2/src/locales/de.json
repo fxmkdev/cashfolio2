@@ -1320,7 +1320,7 @@
     "noViewed": "Sie verlassen keine Kontenbücher.",
     "owned": "Kontenbücher, die gelöscht werden",
     "sharedImpact": "Ihre freigegebenen Kontenbücher werden für alle gelöscht. Alle Personen mit Lesezugriff verlieren den Zugriff.",
-    "sharingChanged": "Die Freigaben haben sich geändert. Laden Sie die Seite neu und prüfen Sie, welche Kontenbücher gelöscht werden.",
+    "sharingChanged": "Die Freigaben haben sich geändert. Es wurde nichts gelöscht. Gehen Sie zurück zur Löschvorschau. Aktualisieren Sie dort die Seite und prüfen Sie, welche Kontenbücher gelöscht werden.",
     "viewed": "Kontenbücher, die Sie verlassen",
     "viewers_one": "{{count}} Person verliert den Lesezugriff",
     "viewers_other": "{{count}} Personen verlieren den Lesezugriff",

@@ -1,0 +1,12 @@
+button.root {
+  min-height: var(--button-height);
+  height: auto;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.root .label {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
