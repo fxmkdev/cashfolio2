@@ -194,8 +194,23 @@ it("blocks invitation creation and redemption during rollout", async () => {
   mocks.links.findUnique.mockResolvedValue(owner);
   await expect(
     sharing.inviteViewer({ data: { ...book, email } }),
-  ).rejects.toThrow("unavailable");
-  await expect(accept()).rejects.toThrow("unavailable");
+  ).rejects.toEqual({ code: "invitations_unavailable" });
+  await expect(accept()).rejects.toEqual({ code: "invitations_unavailable" });
+  expect(mocks.invites.upsert).not.toHaveBeenCalled();
+});
+it("returns stable codes for invalid invitations and stale Viewer links", async () => {
+  mocks.links.findUnique.mockResolvedValue(owner);
+  await expect(
+    sharing.inviteViewer({ data: { ...book, email: "invalid" } }),
+  ).rejects.toEqual({ code: "invalid_invitation_email" });
+  mocks.links.findFirst.mockResolvedValue(viewer);
+  await expect(
+    sharing.inviteViewer({ data: { ...book, email } }),
+  ).rejects.toEqual({ code: "viewer_already_linked" });
+  mocks.links.deleteMany.mockResolvedValue({ count: 0 });
+  await expect(
+    sharing.revokeViewer({ data: { ...book, id: viewer.userId } }),
+  ).rejects.toEqual({ code: "viewer_not_found" });
   expect(mocks.invites.upsert).not.toHaveBeenCalled();
 });
 it.each([

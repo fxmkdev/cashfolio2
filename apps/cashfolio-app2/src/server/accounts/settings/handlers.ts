@@ -6,6 +6,7 @@ import {
   EquityAccountSubtype,
 } from "../../../.prisma-client/enums";
 import { prisma } from "../../../prisma.server";
+import { MEMBERSHIP_CHANGED_CODE } from "../../../shared/resources/mutation-errors";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import {
   formatUtcDate,
@@ -305,9 +306,7 @@ export const deleteAccountBook = createServerFn({ method: "POST" })
         }
 
         if (accountBook._count.userLinks - 1 !== (data.viewerCount ?? 0))
-          throw new Error(
-            "Membership changed. Refresh the page and review who will lose access.",
-          );
+          throw { code: MEMBERSHIP_CHANGED_CODE };
         await tx.accountBook.delete({
           where: { id: data.accountBookId },
         });

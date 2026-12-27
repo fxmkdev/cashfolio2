@@ -1,5 +1,8 @@
 import type { TFunction } from "i18next";
-import type { MutationError } from "@/shared/resources/mutation-errors";
+import {
+  MEMBERSHIP_CHANGED_CODE,
+  type MutationError,
+} from "@/shared/resources/mutation-errors";
 import { accountConstraint } from "@/components/account-tree/account-constraint";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { formatUtcDateForLocale, parseUtcDayDate } from "@/shared/date";
@@ -12,6 +15,8 @@ export function mutationMessage(
 ) {
   if (error.isUncertainOutcome) return t("uncertain");
   if (error.isBusy) return t("busy");
+  if (error.validationCode === MEMBERSHIP_CHANGED_CODE)
+    return t("membershipChanged");
   switch (error.resourceCode) {
     case "provider_request_limit":
       return t("limit");

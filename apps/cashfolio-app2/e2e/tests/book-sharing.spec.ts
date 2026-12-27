@@ -25,11 +25,27 @@ test("share a book with a verified Viewer and revoke access", async ({
     await page.getByLabel("Email Address").fill(email);
     await page.getByRole("button", { name: "Create Invitation Link" }).click();
     const link = await page.getByLabel("Invitation for " + email).inputValue();
+    // The Viewer joins after the Owner has already opened the delete dialog.
+    await page
+      .getByRole("button", { name: "More Account Book Actions" })
+      .click();
+    await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
+    const deletion = page.getByRole("dialog", { name: "Delete Account Book" });
+    await deletion.getByLabel("Account Book Name").fill("Household");
+    await expect(deletion.getByText(/will remove access/)).toHaveCount(0);
     const viewer = await other.newPage();
     await viewer.goto(link);
     await expect(viewer).toHaveTitle("Account Book Invitation · Cashfolio");
     await viewer.getByRole("button", { name: "Accept Invitation" }).click();
     await expect(viewer).toHaveURL(/\/accounts\?/);
+    await deletion.getByRole("button", { name: "Delete Account Book" }).click();
+    await expect(deletion.getByRole("alert")).toContainText(
+      "The number of Viewers has changed",
+    );
+    await expect(
+      deletion.getByText(/remove access for 1 Viewer\./),
+    ).toBeVisible();
+    await deletion.getByRole("button", { name: "Cancel" }).click();
     await expect(viewer.getByText("Group By", { exact: true })).toBeVisible();
     await expect(
       viewer.getByRole("button", { name: "Add Account" }),

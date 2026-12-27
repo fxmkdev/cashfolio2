@@ -72,7 +72,7 @@ describe("deleteAccountBook", () => {
           viewerCount: 0,
         },
       }),
-    ).rejects.toThrow("Membership changed");
+    ).rejects.toEqual({ code: "account_book_membership_changed" });
     expect(tx.accountBook.delete).not.toHaveBeenCalled();
   });
   it("rejects missing account book delete confirmation", async () => {

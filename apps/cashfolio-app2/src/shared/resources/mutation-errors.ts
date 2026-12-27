@@ -1,6 +1,7 @@
 import { ResourceLimitError, type ResourceErrorCode } from "./resource-error";
 
 export const ACCOUNT_BOOK_BUSY_CODE = "account_book_busy";
+export const MEMBERSHIP_CHANGED_CODE = "account_book_membership_changed";
 // Only older servers send this exact message instead of the rollback code.
 export const ACCOUNT_BOOK_BUSY_MESSAGE =
   "This account book is busy. No changes were saved. Please try again.";
@@ -9,6 +10,7 @@ export type MutationError = {
   isBusy: boolean;
   isUncertainOutcome: boolean;
   resourceCode?: ResourceErrorCode;
+  validationCode?: typeof MEMBERSHIP_CHANGED_CODE;
   /** Untrusted legacy constraint. Never display this string directly. */
   message?: string;
 };
@@ -21,13 +23,15 @@ export function getMutationError(error: unknown): MutationError {
       isUncertainOutcome: error.code === "cancelled",
     };
   }
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === ACCOUNT_BOOK_BUSY_CODE
-  ) {
-    return { isBusy: true, isUncertainOutcome: false };
+  if (typeof error === "object" && error !== null && "code" in error) {
+    if (error.code === ACCOUNT_BOOK_BUSY_CODE)
+      return { isBusy: true, isUncertainOutcome: false };
+    if (error.code === MEMBERSHIP_CHANGED_CODE)
+      return {
+        validationCode: error.code,
+        isBusy: false,
+        isUncertainOutcome: false,
+      };
   }
   if (
     error instanceof TypeError ||

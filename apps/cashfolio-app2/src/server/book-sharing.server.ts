@@ -12,7 +12,7 @@ export function invitationsEnabled() {
 }
 
 function requireInvitations() {
-  if (!invitationsEnabled()) throw new Error("Invitations are unavailable.");
+  if (!invitationsEnabled()) throw { code: "invitations_unavailable" };
 }
 
 export function normalizeEmail(value: unknown) {
@@ -21,7 +21,7 @@ export function normalizeEmail(value: unknown) {
     value.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
   )
-    throw new Error("Enter a valid email address.");
+    throw { code: "invalid_invitation_email" };
   return value.trim().toLowerCase();
 }
 
@@ -103,7 +103,7 @@ export async function invite(book: string, email: string) {
         where: { accountBookId: book, invitedEmail: email },
       })
     )
-      throw new Error("This address already has access.");
+      throw { code: "viewer_already_linked" };
     const expiresAt = new Date(
       Temporal.Now.instant().add({ hours: 168 }).epochMilliseconds,
     );
@@ -130,7 +130,7 @@ export async function removeViewer(book: string, userId: string) {
     const result = await tx.userAccountBookLink.deleteMany({
       where: { accountBookId: book, userId, role: "VIEWER" },
     });
-    if (!result.count) throw new Error("Viewer not found.");
+    if (!result.count) throw { code: "viewer_not_found" };
   });
 }
 

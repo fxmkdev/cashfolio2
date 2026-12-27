@@ -15,6 +15,12 @@ import {
 import { IconCopy, IconCheck, IconLink } from "@tabler/icons-react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  membershipMessage,
+  runMembershipChange,
+  type MembershipFailure,
+} from "./-membership-change";
 import {
   getMembers,
   inviteViewer,
@@ -47,18 +53,18 @@ function useMembershipActions(accountBookId: string) {
   const [link, setLink] = useState<InvitationLink>();
   const [remove, setRemove] = useState<Removal>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<MembershipFailure>();
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
-    setError("");
+    setError(undefined);
     setLink(undefined);
     try {
-      await action();
-      if (remove !== "self") await router.invalidate();
-    } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not update access. Try again.",
+        await runMembershipChange(
+          action,
+          remove === "self" ? undefined : () => router.invalidate(),
+        ),
       );
     } finally {
       setBusy(false);
@@ -107,6 +113,7 @@ function useMembershipActions(accountBookId: string) {
 type Actions = ReturnType<typeof useMembershipActions>;
 
 function Members() {
+  const { t } = useTranslation("mutation");
   const { accountBookId } = Route.useParams();
   const members = Route.useLoaderData();
   const actions = useMembershipActions(accountBookId);
@@ -118,7 +125,7 @@ function Members() {
         <Title order={2}>Members</Title>
         {error && (
           <Alert color="red" role="alert">
-            {error}
+            {membershipMessage(error, t)}
           </Alert>
         )}
         <Group justify="space-between">
