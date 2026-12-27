@@ -69,8 +69,11 @@ export async function members(link: Link) {
       .filter((l) => l.role === "VIEWER")
       .map((l) => {
         const profile = identities?.get(l.user.externalId);
-        const email = profile?.primaryEmail || l.invitedEmail;
-        const displayName = profile?.name || profile?.username;
+        // A Viewer may have switched their primary address since joining.
+        const email = l.invitedEmail;
+        const displayName = [profile?.name, profile?.username].find(
+          (value) => value && !value.includes("@"),
+        );
         return {
           id: l.userId,
           name: displayName || email || "Unnamed Viewer",

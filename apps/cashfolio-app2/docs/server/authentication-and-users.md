@@ -152,19 +152,23 @@ their verified address. Neither action grants ownership.
 
 `src/server/book-sharing.ts` exposes the membership operations. Its server
 implementation limits the Viewer response to their own role and the Owner's
-display name. It omits other identities and pending invitations. Only an Owner
-can create, replace or cancel invitations and revoke Viewers. Creating a link
-does not search for a Cashfolio account or send an email.
+display name. It omits other identities and pending invitations. Owners see only
+the invited address for each Viewer, even after a change of primary email.
+Migrated links without an invited address use a display name or a neutral label.
+Only an Owner can create, replace or cancel invitations and revoke Viewers.
+Creating a link does not search for a Cashfolio account or send an email.
 
 The token is a random 32-byte value. Only its SHA-256 digest is stored. A
 replacement changes both the token and invitation ID. The link expires after 168
 hours. The recipient must actively accept it while signed in. Check the
 authenticated Logto subject, `email_verified === true` and the trimmed,
-lowercased email. A mismatch leaves the invitation usable. Under the existing
-book lock, check both users are active, consume the matching unexpired row once,
-and add the Viewer. Existing membership roles cannot be upgraded through this
-path. Revoking or leaving removes access on the next request. Data already
-displayed can remain visible until navigation or refresh.
+lowercased email. A mismatch leaves the invitation usable. Invitation sign-in
+requests `prompt=login consent` so an active Logto session can switch
+identities. The callback returns to the fixed `/invitation` route. Under the
+existing book lock, check both users are active, consume the matching unexpired
+row once, and add the Viewer. Existing membership roles cannot be upgraded
+through this path. Revoking or leaving removes access on the next request. Data
+already displayed can remain visible until navigation or refresh.
 
 ## Dependency Security Note
 

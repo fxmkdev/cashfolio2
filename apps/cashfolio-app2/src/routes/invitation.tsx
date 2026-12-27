@@ -9,12 +9,14 @@ import {
   Title,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { getAuthenticationStatus } from "@/server/authentication";
 import { acceptInvitation } from "@/server/book-sharing";
 import { invalidateCachedUserAccountBooks } from "@/components/account-book-navigation/options";
 
 export const Route = createFileRoute("/invitation")({
   loader: () => getAuthenticationStatus(),
+  head: () => createDocumentTitleHead("Account Book Invitation"),
   component: Invitation,
 });
 

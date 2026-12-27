@@ -75,6 +75,16 @@ export async function createSession(
   await tx.authSession.deleteMany({
     where: { id: { in: expired.map((s) => s.id) } },
   });
+  if (userId !== null) {
+    // Clear expired invitations even for inactive books. Skip rows being replaced.
+    await tx.$executeRaw`
+      DELETE FROM "AccountBookInvitation" WHERE id IN (
+        SELECT id FROM "AccountBookInvitation"
+        WHERE "expiresAt" <= ${now}
+        ORDER BY "expiresAt", id LIMIT 100 FOR UPDATE SKIP LOCKED
+      )
+    `;
+  }
   const token = newSessionToken();
   const session = await tx.authSession.create({
     data: {

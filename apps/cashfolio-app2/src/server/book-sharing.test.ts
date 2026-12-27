@@ -118,6 +118,35 @@ it("returns only safe invitation fields to the Owner, even when profile lookup f
     }),
   );
 });
+it.each([
+  ["Bob", email, "Bob", email],
+  [null, email, email, null],
+  ["personal@example.test", email, email, null],
+  [null, null, "Unnamed Viewer", null],
+  ["Bob", null, "Bob", null],
+])(
+  "keeps the membership address private after a profile change %#",
+  async (name, invitedEmail, expectedName, expectedEmail) => {
+    mocks.links.findUnique.mockResolvedValue(owner);
+    mocks.links.findMany.mockResolvedValue([
+      { ...owner, user: { externalId: "a" } },
+      { ...viewer, user: { externalId: "b" }, invitedEmail },
+    ]);
+    const primaryEmail = "personal@example.test";
+    mocks.identities.mockResolvedValue(
+      new Map([["b", { name, primaryEmail, username: primaryEmail }]]),
+    );
+    mocks.invites.findMany.mockResolvedValue([]);
+    const result = await sharing.getMembers({ data: book });
+    expect(result).toMatchObject({
+      viewers: [
+        { id: viewer.userId, name: expectedName, email: expectedEmail },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain(primaryEmail);
+  },
+);
+
 it("blocks Viewer membership administration and only lets them leave as themselves", async () => {
   const data = { ...book, id: "alice", email };
   for (const call of [

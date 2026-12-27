@@ -128,6 +128,7 @@ model AccountBookInvitation {
   accountBook   AccountBook @relation(fields: [accountBookId], references: [id], onDelete: Cascade)
 
   @@unique([accountBookId, email])
+  @@index([expiresAt, id])
 }
 
 model UserAccountBookLink {

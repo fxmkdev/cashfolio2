@@ -21,11 +21,13 @@ test("share a book with a verified Viewer and revoke access", async ({
       page.getByRole("button", { name: "Add Account", exact: true }),
     ).toBeVisible();
     await page.goto(root + "/settings/members");
+    await expect(page).toHaveTitle("Members · Cashfolio");
     await page.getByLabel("Email Address").fill(email);
     await page.getByRole("button", { name: "Create Invitation Link" }).click();
     const link = await page.getByLabel("Invitation for " + email).inputValue();
     const viewer = await other.newPage();
     await viewer.goto(link);
+    await expect(viewer).toHaveTitle("Account Book Invitation · Cashfolio");
     await viewer.getByRole("button", { name: "Accept Invitation" }).click();
     await expect(viewer).toHaveURL(/\/accounts\?/);
     await expect(viewer.getByText("Group By", { exact: true })).toBeVisible();

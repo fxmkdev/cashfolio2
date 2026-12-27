@@ -86,11 +86,13 @@ paths are relative to that app directory.
   unique index allows at most one `OWNER`. Deferred constraints check that a
   book still has an Owner at commit after creation or removal of an Owner link.
   Create the book and its Owner together. The link for a recipient records the
-  invited address for display if the identity provider is unavailable.
+  invited address for display. A later change of primary email stays private.
 - `AccountBookInvitation` stores one pending link per book and normalized email
   address. The database holds the token digest and expiry. Acceptance removes
   the row and adds a `VIEWER` in one transaction. Book deletion cascades to
-  invitations and memberships. See the
+  invitations and memberships. On each successful sign-in, an indexed cleanup
+  removes up to 100 expired invitations, oldest first. It skips locked rows and
+  runs even when invitations are disabled. See the
   [migration and rollout steps](deployment.md#account-book-sharing).
 - `AuthSession` — a SHA-256 bearer-token hash, encrypted Logto storage, absolute
   and idle expiry timestamps, and an optional owning user. Anonymous OIDC state

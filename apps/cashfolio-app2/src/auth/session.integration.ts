@@ -28,10 +28,11 @@ import {
 
 const requestContext = vi.hoisted(() => ({
   cookie: undefined as string | undefined,
+  url: "https://app.example.test",
 }));
 const deleteLogtoUser = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-start/server", () => ({
-  getRequest: () => new Request("https://app.example.test"),
+  getRequest: () => new Request(requestContext.url),
   getCookie: (name: string) =>
     name === "__Host-cashfolio-session" ? requestContext.cookie : undefined,
   setCookie: (name: string, value: string) => {
@@ -138,9 +139,12 @@ beforeEach(async () => {
   vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", undefined);
   vi.stubEnv("ENABLED_UI_LANGUAGES", undefined);
   await db.authSession.deleteMany();
+  await db.accountBook.deleteMany();
   await db.user.deleteMany();
   await db.authSubjectRevocation.deleteMany();
   requestContext.cookie = undefined;
+  requestContext.url = "https://app.example.test";
+  vi.stubEnv("ACCOUNT_BOOK_SHARING_ENABLED", "true");
   deleteLogtoUser.mockReset().mockResolvedValue(undefined);
   provider = createTestProvider();
 });
@@ -160,15 +164,32 @@ afterAll(async () => {
 async function login() {
   const response = await logto.handleLogtoSignIn();
   const pendingToken = requestContext.cookie!;
-  const state = new URL(response.headers.get("location")!).searchParams.get(
-    "state",
-  );
-  await logto.handleLogtoSignInCallback(
+  const authorization = new URL(response.headers.get("location")!);
+  const state = authorization.searchParams.get("state");
+  const callback = await logto.handleLogtoSignInCallback(
     new Request(
       `https://app.example.test/api/logto/callback?state=${state}&code=code`,
     ),
   );
-  return { pendingToken, token: requestContext.cookie! };
+  return {
+    pendingToken,
+    token: requestContext.cookie!,
+    prompt: authorization.searchParams.get("prompt"),
+    location: callback.headers.get("location"),
+  };
+}
+
+async function createSharedBook() {
+  return db.accountBook.create({
+    data: {
+      name: "Home",
+      referenceCurrency: "CHF",
+      startDate: new Date("2026-01-01"),
+      userLinks: {
+        create: { role: "OWNER", user: { create: { externalId: "owner" } } },
+      },
+    },
+  });
 }
 
 function gate() {
@@ -225,6 +246,58 @@ describe("session lifecycle against disposable PostgreSQL and the real Logto SDK
       locale: "en-CH",
     });
   });
+  it("accepts the same invitation after switching away from the wrong signed-in identity", async () => {
+    const { invite, accept } = await import("../server/book-sharing.server");
+    const book = await createSharedBook();
+    const token = await invite(book.id, "recipient@example.test");
+    async function redeem() {
+      const { claims } = await logto.getLogtoContext();
+      const user = await db.user.findUniqueOrThrow({
+        where: { externalId: claims!.sub },
+      });
+      return accept(token, user, claims);
+    }
+
+    await login();
+    await expect(redeem()).rejects.toThrow("different email address");
+    expect(await db.accountBookInvitation.count()).toBe(1);
+    requestContext.url =
+      "https://app.example.test/api/logto/sign-in?invitation=1";
+    provider.options.subject = "recipient";
+    await expect(login()).resolves.toMatchObject({
+      prompt: "login consent",
+      location: "/invitation",
+    });
+    await expect(redeem()).resolves.toBe(book.id);
+    expect(await db.accountBookInvitation.count()).toBe(0);
+    const viewers = await db.userAccountBookLink.findMany({
+      where: { accountBookId: book.id, role: "VIEWER" },
+      select: { user: { select: { externalId: true } } },
+    });
+    expect(viewers).toEqual([{ user: { externalId: "recipient" } }]);
+  });
+
+  it("cleans at most 100 expired invitations per sign-in and preserves active replacements", async () => {
+    const { invite } = await import("../server/book-sharing.server");
+    const book = await createSharedBook();
+    await db.accountBookInvitation.createMany({
+      data: Array.from({ length: 102 }, (_, i) => ({
+        accountBookId: book.id,
+        email: `user-${i}@example.test`,
+        tokenHash: `expired-${i}`,
+        expiresAt: new Date(0),
+      })),
+    });
+    const email = "user-0@example.test";
+    await invite(book.id, email);
+    await login();
+    expect(await db.accountBookInvitation.count()).toBe(2);
+    await login();
+    expect(
+      await db.accountBookInvitation.findMany({ select: { email: true } }),
+    ).toEqual([{ email }]);
+  });
+
   it("rotates callback credentials and denies copied cookies after logout", async () => {
     const { token, pendingToken } = await login();
     expect(token).not.toBe(pendingToken);

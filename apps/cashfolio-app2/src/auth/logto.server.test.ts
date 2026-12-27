@@ -146,9 +146,8 @@ async function expectAuthError(
 async function login() {
   const response = await handleLogtoSignIn();
   const pendingToken = mocks.cookie!;
-  const state = new URL(response.headers.get("location")!).searchParams.get(
-    "state",
-  );
+  const authorization = new URL(response.headers.get("location")!);
+  const state = authorization.searchParams.get("state");
   const callback = await handleLogtoSignInCallback(
     new Request(
       `https://app.example.test/api/logto/callback?state=${state}&code=code`,
@@ -158,6 +157,7 @@ async function login() {
     token: mocks.cookie!,
     pendingToken,
     location: callback.headers.get("location"),
+    prompt: authorization.searchParams.getAll("prompt"),
   };
 }
 const signOutRequest = () =>
@@ -207,12 +207,18 @@ describe("server-backed Logto authentication", () => {
     }
     expect(mocks.lock).not.toHaveBeenCalled();
   });
-  it("returns to a fixed invitation path after authentication", async () => {
+  it("requires a fresh login for invitations and preserves the fixed return path", async () => {
     createTestProvider();
+    const initial = await login();
+    expect(initial.prompt).toEqual(["consent"]);
     mocks.request = new Request(
       "https://app.example.test/api/logto/sign-in?invitation=1&returnTo=https://example.org",
     );
-    expect((await login()).location).toBe("/invitation");
+    expect(await login()).toMatchObject({
+      prompt: ["login consent"],
+      location: "/invitation",
+    });
+    expect(mocks.rows.has(initial.token)).toBe(false);
     expect((await getLogtoContext()).claims).toMatchObject({
       email: "external-1@example.test",
       email_verified: true,

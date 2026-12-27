@@ -24,11 +24,13 @@ import {
 } from "@/server/book-sharing";
 import { invalidateCachedUserAccountBooks } from "@/components/account-book-navigation/options";
 import { useUserLocale } from "@/user-locale-context";
+import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { NarrowPageShell } from "@/components/layout/narrow-page-shell";
 
 export const Route = createFileRoute("/$accountBookId/settings/members")({
   loader: ({ params: { accountBookId } }) =>
     getMembers({ data: { accountBookId } }),
+  head: () => createDocumentTitleHead("Members"),
   component: Members,
 });
 

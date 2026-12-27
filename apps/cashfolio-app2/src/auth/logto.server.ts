@@ -1,4 +1,5 @@
 import {
+  Prompt,
   type GetContextParameters,
   type LogtoConfig,
   type LogtoContext,
@@ -226,7 +227,10 @@ export async function fetchLogtoAccountApi(
 
 async function startSignIn(signUp: boolean) {
   // The person signing in may differ from the previous session's user.
-  const language = authenticationLanguage(getRequest());
+  const request = getRequest();
+  const language = authenticationLanguage(request);
+  const invitation =
+    new URL(request.url).searchParams.get("invitation") === "1";
   let navigateToUrl = "/";
   const storage = new LogtoSessionStorage();
   const client = createSessionClient(getLogtoConfig(), storage, (url) => {
@@ -246,14 +250,14 @@ async function startSignIn(signUp: boolean) {
         await client.signIn({
           extraParams: { ui_locales: language === "de" ? "de en" : "en" },
           redirectUri: redirectUri.toString(),
+          // A Logto SSO session can outlive the local session. Let the recipient switch identities.
+          ...(invitation ? { prompt: [Prompt.Login, Prompt.Consent] } : {}),
           ...(signUp ? { interactionMode: "signUp" as const } : {}),
         });
       } catch {
         throw authenticationUnavailable(language);
       }
       await revokeSession(tx, current);
-      const invitation =
-        new URL(getRequest().url).searchParams.get("invitation") === "1";
       const data = invitation
         ? { ...storage.data, returnToInvitation: true }
         : storage.data;
