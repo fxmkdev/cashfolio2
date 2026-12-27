@@ -17,10 +17,31 @@ test.beforeEach(async ({ context, page }, testInfo) => {
   browserErrors = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => {
-    if (/seroval|serialization error/i.test(message.text())) {
+    if (/seroval|serialization error|hydration failed/i.test(message.text())) {
       browserErrors.push(message.text());
     }
   });
+});
+
+test("the server and hydrated 404 use the saved German preference", async ({
+  page,
+}) => {
+  await prisma.user.update({
+    where: { externalId: seeded.userExternalId },
+    data: { language: "de", locale: "en-CH" },
+  });
+  const response = await page.goto("/missing/page/unknown/extra");
+  expect(response?.status()).toBe(404);
+  const html = await response!.text();
+  expect(html).toContain('<html lang="de"');
+  expect(html).toMatch(/<h1\b[^>]*>Seite nicht gefunden<\/h1>/);
+  // The sign-out button appears only after the client confirms the session.
+  await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(
+    page.getByRole("heading", { name: "Seite nicht gefunden" }),
+  ).toBeVisible();
+  expect(browserErrors).toEqual([]);
 });
 
 async function expectNotFoundPage(

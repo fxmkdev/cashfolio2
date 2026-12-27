@@ -1,5 +1,6 @@
 import type { LogtoContext } from "@logto/node";
 import { prisma } from "../prisma.server";
+import { signupLanguage } from "../users/language.server";
 
 const userLookupByExternalId = new Map<
   string,
@@ -29,7 +30,7 @@ async function upsertUserByExternalId(externalId: string) {
   try {
     return await prisma.user.upsert({
       where: { externalId },
-      create: { externalId },
+      create: { externalId, language: signupLanguage() },
       update: {},
     });
   } catch (error) {

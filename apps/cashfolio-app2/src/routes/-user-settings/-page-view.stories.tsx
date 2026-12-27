@@ -21,6 +21,8 @@ const meta = {
       avatarUrl: "",
       initials: "AL",
       locale: "en-CH",
+      language: null,
+      enabledLanguages: ["en", "de"],
     },
     onSubmit: fn(async () => {}),
   },

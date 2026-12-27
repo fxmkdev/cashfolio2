@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../.prisma-client/client";
 import {
   hashAuthSubject,
@@ -16,11 +16,15 @@ const tx = calls as unknown as Prisma.TransactionClient;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", undefined);
   calls.authSubjectRevocation.findUnique.mockResolvedValue(null);
   calls.user.findUniqueOrThrow.mockResolvedValue({
     id: "user-1",
     deletionPending: false,
   });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("subject revocation and callback provisioning", () => {
@@ -51,7 +55,18 @@ describe("subject revocation and callback provisioning", () => {
       deletionPending: false,
     });
     expect(calls.user.createMany).toHaveBeenCalledWith({
-      data: [{ id: expect.any(String), externalId: "subject-1" }],
+      data: [
+        { id: expect.any(String), externalId: "subject-1", language: "en" },
+      ],
+      skipDuplicates: true,
+    });
+  });
+  it("inserts an explicit null after launch even during a German rollback", async () => {
+    vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", "true");
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en");
+    await provisionCallbackUser(tx, "new");
+    expect(calls.user.createMany).toHaveBeenCalledWith({
+      data: [{ id: expect.any(String), externalId: "new", language: null }],
       skipDuplicates: true,
     });
   });

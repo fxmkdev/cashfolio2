@@ -7,6 +7,12 @@
     "detailsAnnouncementLabel": "Transaction details announcement",
     "untitled": "Untitled transaction"
   },
+  "notFound": {
+    "description": "The page you requested could not be found or is no longer available.",
+    "goToApp": "Go to App",
+    "heading": "Page Not Found",
+    "signOut": "Sign Out"
+  },
   "userSettings": {
     "heading": "User Settings"
   }

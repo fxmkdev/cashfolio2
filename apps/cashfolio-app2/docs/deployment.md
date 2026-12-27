@@ -1,5 +1,23 @@
 # Deployment
 
+## Display language
+
+Set these GitHub environment variables independently in `preview-cashfolio-app`,
+`staging-cashfolio-app` and `prod-cashfolio-app`. The shared deploy action puts
+them in the Fly runtime configuration. Redeploy and reload the page after a
+change. For local development, set them before starting the server.
+
+| Variable                         | Default | Behavior                                                                                          |
+| -------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `ENABLED_UI_LANGUAGES`           | `en`    | Use `en,de` to enable German for browser matching and saved choices. English is always available. |
+| `USE_BROWSER_LANGUAGE_ON_SIGNUP` | `false` | Only `true` starts new users in browser mode. Existing users keep their preference.               |
+
+Keep production on the defaults until
+[launch](multilingual-ui.md#rollout-and-rollback). At launch set both `en,de`
+and `true`. To roll back German, change only `ENABLED_UI_LANGUAGES` to `en`.
+Users who join during the rollback will follow their browser when German
+returns. Explicit choices survive both changes.
+
 ## Return feature toggles
 
 Return is controlled independently for the Accounts list and Account detail page

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: mocks.createServerFn,
+  createServerOnlyFn: (handler: () => unknown) => handler,
 }));
 vi.mock("@tanstack/react-start/server", () => ({
   setResponseHeader: mocks.setResponseHeader,

@@ -51,6 +51,25 @@ async function assertAnonymousResponses({ request }: ArtifactServer) {
   }
 }
 
+async function assertPageLanguage(
+  { request }: ArtifactServer,
+  language: "en" | "de",
+  cookie?: string,
+) {
+  const response = await request("/missing/page/unknown/extra", {
+    headers: { "accept-language": "de-CH", ...(cookie && { cookie }) },
+  });
+  assert.equal(response.status, 404);
+  const html = await response.text();
+  assert(html.includes(`<html lang="${language}"`));
+  assert.match(
+    html,
+    language === "de"
+      ? /<h1\b[^>]*>Seite nicht gefunden<\/h1>/
+      : /<h1\b[^>]*>Page Not Found<\/h1>/,
+  );
+}
+
 async function signIn(
   { baseUrl, request }: ArtifactServer,
   providerEndpoint: string,
@@ -148,12 +167,18 @@ test(
       LOGTO_ENDPOINT: provider.endpoint,
       LOGTO_APP_ID: "artifact-app",
       LOGTO_APP_SECRET: "artifact-secret",
+      ENABLED_UI_LANGUAGES: "en,de",
     });
     await assertAnonymousResponses(server);
+    // Before launch, anonymous visitors follow their browser while newly
+    // provisioned users have an explicit English preference.
+    await assertPageLanguage(server, "de");
     for (const action of ["sign-in", "sign-up"] as const) {
       const pending = await signIn(server, provider.endpoint, action);
       const cookie = await completeCallback(server, pending, action);
+      await assertPageLanguage(server, "en", cookie);
       await assertSignOut(server, provider.endpoint, cookie);
+      await assertPageLanguage(server, "de", cookie);
     }
     assert(provider.requests.includes("/token"));
     assert(provider.requests.includes("/jwks"));

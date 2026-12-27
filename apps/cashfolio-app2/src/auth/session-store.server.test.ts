@@ -48,6 +48,7 @@ function storedSession(): StoredSession {
       roles: [],
       deletionPending: false,
       locale: null,
+      language: "en",
       securitiesExchangeMic: null,
       createdAt: new Date(),
       updatedAt: new Date(),

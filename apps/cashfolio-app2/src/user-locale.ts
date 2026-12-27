@@ -132,7 +132,7 @@ export function resolveUserLocaleFromAcceptLanguage(
   return DEFAULT_USER_LOCALE;
 }
 
-function parseAcceptLanguageHeader(acceptLanguage: string | null) {
+export function parseAcceptLanguageHeader(acceptLanguage: string | null) {
   if (!acceptLanguage) {
     return [];
   }
@@ -143,7 +143,7 @@ function parseAcceptLanguageHeader(acceptLanguage: string | null) {
       const [locale, ...parameterParts] = entry.trim().split(";");
       const quality = parameterParts.reduce((resolvedQuality, parameter) => {
         const [name, value] = parameter.trim().split("=");
-        if (name !== "q" || value == null) {
+        if (name.toLowerCase() !== "q" || value == null) {
           return resolvedQuality;
         }
 
