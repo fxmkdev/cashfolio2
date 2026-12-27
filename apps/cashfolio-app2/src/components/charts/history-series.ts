@@ -89,6 +89,10 @@ const defaultPointDateFormatter = new Intl.DateTimeFormat(DEFAULT_USER_LOCALE, {
   timeZone: "UTC",
 });
 
+function balanceStyle(color: string) {
+  return { fill: color, stroke: color };
+}
+
 export function createHistoryAreaSeries(
   args: HistorySeriesOptions,
   context: HistorySeriesContext,
@@ -100,76 +104,43 @@ export function createHistoryAreaSeries(
     flowSeriesLabel,
     periodListeners,
   } = context;
-  const getAreaTooltipHeading = (datum: HistoryChartDatum) =>
-    (args.pointDateFormatter ?? defaultPointDateFormatter).format(
-      datum.periodMetricDate,
-    );
+  const netWorth = selectedMetricKey === "netWorth";
+  const baseColor =
+    selectedMetricKey === "liabilities" ? negativeFillColor : positiveFillColor;
+  const pointColor = (datum: HistoryChartDatum) =>
+    netWorth && datum.netWorth < 0 ? negativeFillColor : baseColor;
+  const dateFormatter = args.pointDateFormatter ?? defaultPointDateFormatter;
   return {
-    type: "area" as const,
+    type: "area",
     xKey: args.monthAxis ? "month" : "periodMetricDate",
     yKey: selectedMetricKey,
     yName: flowSeriesLabel,
     listeners: periodListeners,
-    stroke:
-      selectedMetricKey === "liabilities"
-        ? negativeFillColor
-        : positiveFillColor,
-    fill:
-      selectedMetricKey === "liabilities"
-        ? negativeFillColor
-        : positiveFillColor,
+    ...balanceStyle(baseColor),
     fillOpacity: 0.4,
-    segmentation:
-      selectedMetricKey === "netWorth"
-        ? {
-            key: "y" as const,
-            segments: [
-              {
-                stop: 0,
-                fill: negativeFillColor,
-                stroke: negativeFillColor,
-              },
-              {
-                start: 0,
-                fill: positiveFillColor,
-                stroke: positiveFillColor,
-              },
-            ],
-          }
-        : undefined,
+    segmentation: netWorth
+      ? {
+          key: "y",
+          segments: [
+            { stop: 0, ...balanceStyle(negativeFillColor) },
+            { start: 0, ...balanceStyle(positiveFillColor) },
+          ],
+        }
+      : undefined,
     marker: {
       enabled: args.monthAxis ?? false,
       size: 5,
-      fill:
-        selectedMetricKey === "liabilities"
-          ? negativeFillColor
-          : positiveFillColor,
-      stroke:
-        selectedMetricKey === "liabilities"
-          ? negativeFillColor
-          : positiveFillColor,
-      itemStyler:
-        selectedMetricKey === "netWorth"
-          ? ({ datum }: { datum: unknown }) => {
-              const color =
-                (datum as HistoryChartDatum).netWorth < 0
-                  ? negativeFillColor
-                  : positiveFillColor;
-              return { fill: color, stroke: color };
-            }
-          : undefined,
+      ...balanceStyle(baseColor),
+      itemStyler: netWorth
+        ? ({ datum }) => balanceStyle(pointColor(datum))
+        : undefined,
     },
     tooltip: {
-      renderer: ({ datum }: { datum: unknown }) => {
+      renderer: ({ datum }) => {
         const point = datum as HistoryChartDatum;
-        const color =
-          selectedMetricKey === "liabilities" ||
-          (selectedMetricKey === "netWorth" && point.netWorth < 0)
-            ? negativeFillColor
-            : positiveFillColor;
         return {
-          heading: getAreaTooltipHeading(point),
-          symbol: { line: { stroke: color } },
+          heading: dateFormatter.format(point.periodMetricDate),
+          symbol: { line: { stroke: pointColor(point) } },
           data: [
             {
               label: flowSeriesLabel,

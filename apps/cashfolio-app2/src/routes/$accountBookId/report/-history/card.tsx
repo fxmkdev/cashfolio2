@@ -39,24 +39,21 @@ export type LoadReportHistory = (args: {
   fetch: typeof fetchWithResourceErrors;
 }) => Promise<{ points: PeriodHistoryPoint[] }>;
 
-export function ReportHistoryCard({
-  accountBookId,
-  overview,
-  metric,
-  onChange,
-  loadHistory,
-  colors,
-  currencyFormatter,
-  locale,
-}: Pick<ReportPageViewProps, "accountBookId" | "overview"> & {
+type HistoryProps = Pick<ReportPageViewProps, "accountBookId" | "overview"> & {
   metric: HistoryMetric;
   onChange: (metric: HistoryMetric) => void;
   loadHistory: LoadReportHistory;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
   locale: UserLocale;
-}) {
-  const { selectedYear, hasCashAccounts } = overview;
+};
+
+function useMonthlyHistory({
+  accountBookId,
+  overview,
+  locale,
+  loadHistory,
+}: HistoryProps) {
   const load = useCallback(
     (signal: AbortSignal) =>
       loadHistory({
@@ -71,13 +68,18 @@ export function ReportHistoryCard({
       }),
     [loadHistory, accountBookId, locale, overview],
   );
-  const { data, error, loading, retry } = useGainLossRequest({
+  return useGainLossRequest({
     enabled: true,
-    scopeKey: `${accountBookId}:${selectedYear}:${locale}`,
+    scopeKey: `${accountBookId}:${overview.selectedYear}:${locale}`,
     refreshKey: overview,
     load,
     errorMessage: "Monthly history could not be loaded.",
   });
+}
+
+function HistoryContent(props: HistoryProps) {
+  const { metric, colors, currencyFormatter, locale, overview } = props;
+  const { data, error, loading, retry } = useMonthlyHistory(props);
   const options = useMemo(
     () =>
       data?.points.length
@@ -91,6 +93,42 @@ export function ReportHistoryCard({
         : undefined,
     [data, metric, colors, currencyFormatter, locale],
   );
+
+  if (metric === "cashFlow" && !overview.hasCashAccounts) {
+    return (
+      <Text c="dimmed">
+        No accounts are included in cash flow for this account book.
+      </Text>
+    );
+  }
+  if (loading) {
+    return (
+      <Center h={MONTHLY_CHART_HEIGHT}>
+        <Text role="status" c="dimmed">
+          Loading monthly history…
+        </Text>
+      </Center>
+    );
+  }
+  if (error) {
+    return (
+      <Group>
+        <Text role="alert">{error}</Text>
+        <Button variant="light" onClick={retry}>
+          Retry
+        </Button>
+      </Group>
+    );
+  }
+  return options ? (
+    <AgCharts options={options} />
+  ) : (
+    <Text c="dimmed">No history is available for this year.</Text>
+  );
+}
+
+export function ReportHistoryCard(props: HistoryProps) {
+  const { metric, onChange } = props;
   return (
     <Card
       component="section"
@@ -112,28 +150,7 @@ export function ReportHistoryCard({
             }}
           />
         </Group>
-        {metric === "cashFlow" && !hasCashAccounts ? (
-          <Text c="dimmed">
-            No accounts are included in cash flow for this account book.
-          </Text>
-        ) : loading ? (
-          <Center h={MONTHLY_CHART_HEIGHT}>
-            <Text role="status" c="dimmed">
-              Loading monthly history…
-            </Text>
-          </Center>
-        ) : error ? (
-          <Group>
-            <Text role="alert">{error}</Text>
-            <Button variant="light" onClick={retry}>
-              Retry
-            </Button>
-          </Group>
-        ) : options ? (
-          <AgCharts options={options} />
-        ) : (
-          <Text c="dimmed">No history is available for this year.</Text>
-        )}
+        <HistoryContent {...props} />
       </Stack>
     </Card>
   );

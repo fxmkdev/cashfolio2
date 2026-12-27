@@ -21,7 +21,11 @@ import { PeriodFilterAction } from "@/components/period-filter/period-filter-act
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import type { getPeriodOverview } from "@/server/period";
-import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import type { UserLocale } from "@/user-locale";
+import {
+  getDashboardChartThemeColors,
+  type DashboardChartThemeColors,
+} from "@/components/charts/dashboard-chart-theme";
 import {
   createDisplayNumberFormatter,
   getCurrencyDecimals,
@@ -59,6 +63,64 @@ export type ReportPageViewProps = {
   onGainLossUnitAccountDoubleClick?: (accountId: string) => void;
 };
 
+function ReportSummary({
+  accountBookId,
+  overview,
+  loadHistory,
+  colors,
+  currencyFormatter,
+  userLocale,
+}: Pick<ReportPageViewProps, "accountBookId" | "overview" | "loadHistory"> & {
+  colors: DashboardChartThemeColors;
+  currencyFormatter: Intl.NumberFormat;
+  userLocale: UserLocale;
+}) {
+  const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
+  const showHistory =
+    overview.selectedGranularity === "year" && loadHistory !== undefined;
+  const savingsRateFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(userLocale, {
+        style: "percent",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 1,
+      }),
+    [userLocale],
+  );
+
+  const { statCards, endOfPeriodStatCards } = buildReportPageStats({
+    overview,
+    currencyFormatter,
+    savingsRateFormatter,
+  });
+
+  return (
+    <>
+      <PeriodStatsCardsSection
+        selection={showHistory ? { metric, onChange: setMetric } : undefined}
+        statCards={statCards}
+        endOfPeriodStatCards={endOfPeriodStatCards}
+      />
+      <PeriodSkippedValuationWarning
+        skippedBookingsCount={overview.skippedBookingsCount}
+      />
+
+      {showHistory ? (
+        <ReportHistoryCard
+          accountBookId={accountBookId}
+          overview={overview}
+          loadHistory={loadHistory}
+          metric={metric}
+          onChange={setMetric}
+          colors={colors}
+          currencyFormatter={currencyFormatter}
+          locale={userLocale}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function ReportPageView({
   accountBookId,
   overview,
@@ -71,9 +133,6 @@ export function ReportPageView({
   onBreakdownAccountDoubleClick,
   onGainLossUnitAccountDoubleClick,
 }: ReportPageViewProps) {
-  const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
-  const showHistory =
-    overview.selectedGranularity === "year" && loadHistory !== undefined;
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -116,26 +175,10 @@ export function ReportPageView({
       }),
     [userLocale],
   );
-  const savingsRateFormatter = useMemo(
-    () =>
-      new Intl.NumberFormat(userLocale, {
-        style: "percent",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 1,
-      }),
-    [userLocale],
-  );
-
   const periodFilterActionProps = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange,
   });
-  const { statCards, endOfPeriodStatCards } = buildReportPageStats({
-    overview,
-    currencyFormatter,
-    savingsRateFormatter,
-  });
-
   return (
     <PageShell>
       <TopPageHeader
@@ -169,27 +212,14 @@ export function ReportPageView({
           currencyFormatter={currencyFormatter}
         />
 
-        <PeriodStatsCardsSection
-          selection={showHistory ? { metric, onChange: setMetric } : undefined}
-          statCards={statCards}
-          endOfPeriodStatCards={endOfPeriodStatCards}
+        <ReportSummary
+          accountBookId={accountBookId}
+          overview={overview}
+          loadHistory={loadHistory}
+          colors={colors}
+          currencyFormatter={currencyFormatter}
+          userLocale={userLocale}
         />
-        <PeriodSkippedValuationWarning
-          skippedBookingsCount={overview.skippedBookingsCount}
-        />
-
-        {showHistory ? (
-          <ReportHistoryCard
-            accountBookId={accountBookId}
-            overview={overview}
-            loadHistory={loadHistory}
-            metric={metric}
-            onChange={setMetric}
-            colors={colors}
-            currencyFormatter={currencyFormatter}
-            locale={userLocale}
-          />
-        ) : null}
 
         <ReportAnalysisSection
           {...{
