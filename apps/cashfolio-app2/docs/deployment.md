@@ -12,14 +12,27 @@ change. For local development, set them before starting the server.
 | `ENABLED_UI_LANGUAGES`           | `en`    | Use `en,de,es` for English, German and Latin American Spanish. English is always available. |
 | `USE_BROWSER_LANGUAGE_ON_SIGNUP` | `false` | Only `true` starts new users in browser mode. Existing users keep their preference.         |
 
-Enable each language separately after its
-[release checks](multilingual-ui.md#rollout-and-rollback). For example, add `es`
-to `en,de` to offer Spanish alongside German, or use `en,es` for English and
-Spanish. Leave the existing signup policy in place. To roll back Spanish, remove
-only `es` and redeploy. Explicit Spanish choices fall back to English until
-restored. Automatic selection follows the next supported browser preference.
+### Release and rollback
+
+Enable one language at a time in preview and staging. Complete the
+[language release checks](testing.md#language-release-checks) before enabling it
+in production. For example, add `es` to `en,de` and redeploy. Leave the signup
+policy unchanged. Check that existing users can opt in and that automatic
+selection follows the browser. Monitor errors and user feedback.
+
+If a translation makes a financial action unclear, saves fail or pages render
+inconsistently, remove only the affected language and redeploy. Restore the
+previous Logto settings if needed. Keep saved preferences, book data and the
+database schema intact. An explicit choice of a disabled language falls back to
+English. Automatic selection follows the next supported browser preference.
 [Regional formats](translations.md#spanish-regional-formats) remain available
-regardless of this flag.
+regardless of the enabled languages.
+
+Verify the fallback on a fresh request, after reload and through hosted sign-in.
+Check that default asset class names follow the fallback language and custom
+names stay unchanged. After the fix, re-enable the language on staging and
+verify that saved choices and translated defaults return without editing any
+books. Then restore production access.
 
 ### Hosted authentication language
 
@@ -46,13 +59,12 @@ both. All three use email and password with email recovery. Registration
 requires email verification where enabled. The public settings showed empty
 `customContent` in each environment.
 
-Before launch, check each tenant's
+Before enabling a language, check each tenant's
 [language settings](https://docs.logto.io/customization/localized-languages) for
-English, German and Spanish support, custom phrase overrides and the subject and
-body of verification and password reset emails. These details are unverified in
-the public settings. Record the results alongside the
-[hosted staging checks](testing.md#hosted-authentication-on-staging). Keep
-production registration and language settings unchanged during the pilot.
+support for that language, custom phrase overrides and the subject and body of
+verification and password reset emails. These details are unverified in the
+public settings. Record the results alongside the
+[hosted staging checks](testing.md#hosted-authentication-on-staging).
 
 ## Return feature toggles
 

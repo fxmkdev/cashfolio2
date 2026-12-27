@@ -352,10 +352,42 @@ cookie-free GET checks the German document language, title and heading on the
 deletion confirmation without deleting a user. No real provider credentials or
 E2E runtime capabilities are used.
 
+### Language release checks
+
+Before enabling a language in production, run these checks on the same revision.
+Record the commit, build, CI results, preview and staging links, rollback
+results and any exceptions in the PR. Mark missing evidence as pending.
+
+- Check [catalog validation](translations.md#add-a-message) in CI. Look for
+  hardcoded English that extraction misses, including library controls, page
+  titles and accessible names. Verify English fallback for a missing message.
+- During [onboarding](../e2e/tests/onboarding-language.spec.ts), rename a
+  default asset class and restore its name. Test
+  [transaction entry](../e2e/tests/transaction-language.spec.ts),
+  [statement import](../e2e/tests/statement-import-language.spec.ts) and
+  [reporting](../e2e/tests/report-language.spec.ts). Switch languages and
+  confirm that amounts, custom names and Regional Format stay unchanged. Include
+  German with `en-CH` formatting.
+- Check
+  [invitations, deletion and the return from English Admin](../e2e/tests/customer-language.spec.ts).
+  Confirm that titles and shared controls return to the customer language.
+  Review deletion warnings for one and several viewers in Storybook.
+- Try an expired invitation, a 404 and an unexpected route error. Compare a
+  disabled bulk action's tooltip with its accessible description. Check narrow
+  dialogs, grid filter instructions and keyboard navigation.
+- Have a fluent speaker review the relevant glossary
+  ([German](translations.md#german-glossary) or
+  [Spanish](translations.md#latin-american-spanish-glossary)) and the wording in
+  context. Include all 24 default asset classes, debit and credit labels,
+  transactions, reports, warnings and hosted messages.
+- Complete the [hosted checks](#hosted-authentication-on-staging) and rehearse
+  [disabling and restoring the language](deployment.md#release-and-rollback) on
+  staging. Record the saved preference, default and custom names, and sign-in
+  results at each step.
+
 ### Hosted authentication on staging
 
-For [step 7](multilingual-ui.md#7-close-coverage-gaps-and-release), record the
-revision, [Logto settings](deployment.md#hosted-authentication-language) and
+Record the [Logto settings](deployment.md#hosted-authentication-language) and
 results. Use a staging test inbox and a fresh browser session for each run. With
 `ENABLED_UI_LANGUAGES=en,de,es` and `USE_BROWSER_LANGUAGE_ON_SIGNUP=true`,
 repeat in English, German (`de-CH`) and Spanish (`es-MX`). Verify that `es-ES`
@@ -378,21 +410,15 @@ also requests Spanish with `ui_locales=es en`.
 4. In a fresh session, open `/api/logto/callback` without a pending sign-in.
    Confirm the localized prompt to sign in again and restart from the app.
 
-During the rollback rehearsal, repeat sign-in in a German browser with only
-English enabled. Check English on both sides of the redirect and in Account
+For the German rollback rehearsal, switch from `en,de,es` to `en,es` and
+redeploy. Use a browser that prefers German then English and a user with German
+saved. Check English on both sides of the sign-in redirect and in Account
 Center, then restore German and confirm that the saved choice survived.
 
 For Spanish, switch from `en,de,es` to `en,de` and redeploy. Verify English for
 a saved Spanish preference, German for a browser that prefers Spanish then
 German, and an unchanged saved Argentine format. Restore Spanish and check the
 saved language and a shared book's default and custom names.
-
-Before production activation, have a fluent reviewer check the
-[Spanish glossary](translations.md#latin-american-spanish-glossary), all 24
-default asset classes, debit and credit labels, reports, warnings and hosted
-messages. Check narrow dialogs, grid filter instructions and keyboard
-navigation. Record the tested revision, environment, CI results and any gaps in
-the PR.
 
 ### Database Lifecycle
 
