@@ -79,6 +79,7 @@ model User {
   externalId String @unique
 
   locale String?
+  language String? @default("en")
   securitiesExchangeMic String?
 
   accountBookLinks UserAccountBookLink[]

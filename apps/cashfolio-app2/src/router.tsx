@@ -1,13 +1,25 @@
 import { createRouter } from "@tanstack/react-router";
-import { I18nextProvider } from "react-i18next";
 import { createAppI18n } from "./i18n";
 import { routeTree } from "./routeTree.gen";
+import { resolveDisplayLanguageForRequest } from "./server/authentication";
 
 export function getRouter() {
-  // Keep production in English until language selection is enabled.
   const i18n = createAppI18n("en");
+  let initialization: Promise<void> | undefined;
+  async function initializeLanguage() {
+    const language = await resolveDisplayLanguageForRequest();
+    if (language !== i18n.language) await i18n.changeLanguage(language);
+  }
   return createRouter({
-    context: { i18n },
+    context: {
+      i18n,
+      // Resolve once before child loaders and titles. Client navigation and
+      // speculative preloads keep the language restored during hydration.
+      initializeLanguage: () => {
+        if (import.meta.env.SSR)
+          return (initialization ??= initializeLanguage());
+      },
+    },
     // Only the selected language needs to travel with the SSR response.
     dehydrate: () => ({ language: i18n.language }),
     hydrate: async (state) => {
@@ -15,9 +27,6 @@ export function getRouter() {
         await i18n.changeLanguage(state.language);
       }
     },
-    Wrap: ({ children }) => (
-      <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
-    ),
     routeTree,
     defaultPreload: "intent",
     notFoundMode: "root",

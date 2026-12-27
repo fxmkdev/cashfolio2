@@ -32,6 +32,8 @@ describe("UserSettingsPageView", () => {
                 avatarUrl: "https://example.test/ada.png",
                 initials: "AL",
                 locale: "de-CH",
+                language: null,
+                enabledLanguages: ["en", "de"],
               },
               onSubmit: vi.fn(),
             }),

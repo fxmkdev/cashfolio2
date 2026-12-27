@@ -18,6 +18,7 @@ import {
 import { PrismaClient } from "../.prisma-client/client";
 import { SESSION_COOKIE, hashSessionToken } from "./session-policy.server";
 import { hashAuthSubject } from "./subject-revocation.server";
+import { resolveDisplayLanguage } from "../users/language.server";
 import {
   closeTestProviders,
   createTestProvider,
@@ -73,6 +74,7 @@ let deletion: typeof import("../server/user-deletion.server");
 let created = false;
 let previousSchemaDirectory: string | undefined;
 let backfilledSubjects: string[];
+let migratedLanguage: string | null;
 let provider: ReturnType<typeof createTestProvider>;
 
 beforeAll(async () => {
@@ -104,16 +106,10 @@ beforeAll(async () => {
       maxBuffer: 4 * 1024 * 1024,
     },
   );
-  await db.user.createMany({
-    data: [
-      {
-        id: "migration-pending",
-        externalId: "pending-identity-ü",
-        deletionPending: true,
-      },
-      { id: "migration-active", externalId: "active-identity" },
-    ],
-  });
+  // The pre-migration table lacks columns the current client may default.
+  await db.$executeRaw`INSERT INTO "User" ("id", "externalId", "deletionPending", "updatedAt")
+    VALUES ('migration-pending', 'pending-identity-ü', true, NOW()),
+           ('migration-active', 'active-identity', false, NOW())`;
   await run("pnpm", ["exec", "prisma", "migrate", "deploy"], {
     env: { ...process.env, DATABASE_URL: databaseUrl.href },
     maxBuffer: 4 * 1024 * 1024,
@@ -121,6 +117,11 @@ beforeAll(async () => {
   backfilledSubjects = (await db.authSubjectRevocation.findMany()).map(
     (row) => row.subjectHash,
   );
+  migratedLanguage = (
+    await db.user.findUniqueOrThrow({
+      where: { id: "migration-active" },
+    })
+  ).language;
   vi.stubEnv("DATABASE_URL", databaseUrl.href);
   vi.stubEnv("SESSION_SECRET", "integration-test-session-key");
   vi.stubEnv("LOGTO_ENDPOINT", providerEndpoint);
@@ -133,6 +134,8 @@ beforeAll(async () => {
   deletion = await import("../server/user-deletion.server");
 });
 beforeEach(async () => {
+  vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", undefined);
+  vi.stubEnv("ENABLED_UI_LANGUAGES", undefined);
   await db.authSession.deleteMany();
   await db.user.deleteMany();
   await db.authSubjectRevocation.deleteMany();
@@ -189,6 +192,37 @@ async function expectLockWait() {
 describe("session lifecycle against disposable PostgreSQL and the real Logto SDK", () => {
   it("backfills only deletion-pending subjects with the same UTF-8 hash as the application", () => {
     expect(backfilledSubjects).toEqual([hashAuthSubject("pending-identity-ü")]);
+  });
+  it("keeps English through the migration and switches only new signups to browser matching at launch", async () => {
+    // Simulate the old callback omitting language (Prisma supplies updatedAt).
+    await db.$executeRaw`INSERT INTO "User" ("id", "externalId", "updatedAt")
+      VALUES ('rolling', 'old-app', NOW())`;
+    vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", "false");
+    await login();
+    vi.stubEnv("USE_BROWSER_LANGUAGE_ON_SIGNUP", "true");
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    await login();
+    const before = await db.user.findMany();
+    expect(before).toHaveLength(2);
+    for (const language of [
+      migratedLanguage,
+      ...before.map((user) => user.language),
+    ]) {
+      expect(language).toBe("en");
+      expect(resolveDisplayLanguage(language, "de-CH")).toBe("en");
+    }
+    provider.options.subject = "after-launch";
+    await login();
+    const where = { externalId: "after-launch" };
+    const user = await db.user.findUniqueOrThrow({ where });
+    expect(user.language).toBeNull();
+    expect(resolveDisplayLanguage(user.language, "de-CH")).toBe("de");
+    await db.user.update({ where, data: { language: "de", locale: "en-CH" } });
+    await login();
+    expect(await db.user.findUniqueOrThrow({ where })).toMatchObject({
+      language: "de",
+      locale: "en-CH",
+    });
   });
   it("rotates callback credentials and denies copied cookies after logout", async () => {
     const { token, pendingToken } = await login();

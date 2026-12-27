@@ -7,6 +7,12 @@
     "detailsAnnouncementLabel": "Ankündigung der Transaktionsdetails",
     "untitled": "Unbenannte Transaktion"
   },
+  "notFound": {
+    "description": "Die angeforderte Seite wurde nicht gefunden oder ist nicht mehr verfügbar.",
+    "goToApp": "Zur App",
+    "heading": "Seite nicht gefunden",
+    "signOut": "Abmelden"
+  },
   "userSettings": {
     "heading": "Benutzereinstellungen"
   }

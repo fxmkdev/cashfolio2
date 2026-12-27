@@ -50,6 +50,14 @@ inputs:
   app_environment:
     description: Application deployment environment
     required: true
+  enabled_ui_languages:
+    description: Comma-separated display languages
+    required: false
+    default: "en"
+  use_browser_language_on_signup:
+    description: Follow browser language for new users
+    required: false
+    default: "false"
   accounts_list_return_enabled:
     description: Enable Return in the Accounts list
     required: false
@@ -83,6 +91,9 @@ runs:
         ACCOUNT_DETAIL_RETURN_ENABLED:
           ${{ inputs.account_detail_return_enabled }}
         APP_ENVIRONMENT: ${{ inputs.app_environment }}
+        ENABLED_UI_LANGUAGES: ${{ inputs.enabled_ui_languages }}
+        USE_BROWSER_LANGUAGE_ON_SIGNUP:
+          ${{ inputs.use_browser_language_on_signup }}
         RELEASE_COMMAND: ${{ inputs.release_command }}
         FLY_APP: ${{ inputs.fly_app }}
         FLY_PRIMARY_REGION: ${{ inputs.fly_primary_region }}

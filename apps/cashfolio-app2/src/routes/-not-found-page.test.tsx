@@ -1,5 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { createElement } from "react";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NotFoundPage, NotFoundPageView } from "./-not-found-page";
@@ -10,7 +12,11 @@ vi.mock("@/server/authentication", () => ({ getAuthenticationStatus }));
 describe("NotFoundPage", () => {
   it("renders a standalone 404 page with a link back to the app", () => {
     const markup = renderToStaticMarkup(
-      createElement(MantineProvider, null, createElement(NotFoundPage)),
+      createElement(
+        I18nextProvider,
+        { i18n: createAppI18n("en") },
+        createElement(MantineProvider, null, createElement(NotFoundPage)),
+      ),
     );
 
     expect(markup).toContain("404");
@@ -30,9 +36,13 @@ describe("NotFoundPage", () => {
     (isAuthenticated) => {
       const markup = renderToStaticMarkup(
         createElement(
-          MantineProvider,
-          null,
-          createElement(NotFoundPageView, { isAuthenticated }),
+          I18nextProvider,
+          { i18n: createAppI18n("en") },
+          createElement(
+            MantineProvider,
+            null,
+            createElement(NotFoundPageView, { isAuthenticated }),
+          ),
         ),
       );
 

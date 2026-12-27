@@ -1,6 +1,7 @@
 import { Button, Center, Group, Stack, Text, Title } from "@mantine/core";
 import { IconLogout2 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getAuthenticationStatus } from "@/server/authentication";
 
 export function NotFoundPage() {
@@ -29,6 +30,7 @@ export function NotFoundPageView({
 }: {
   isAuthenticated: boolean;
 }) {
+  const { t } = useTranslation("notFound");
   return (
     <Center mih="100dvh" p="xl">
       <Stack component="main" align="center" gap="md" maw={420}>
@@ -36,14 +38,14 @@ export function NotFoundPageView({
           404
         </Text>
         <Title order={1} ta="center">
-          Page Not Found
+          {t("heading")}
         </Title>
         <Text c="dimmed" ta="center">
-          The page you requested could not be found or is no longer available.
+          {t("description")}
         </Text>
         <Group justify="center" gap="sm">
           <Button component="a" href="/">
-            Go to App
+            {t("goToApp")}
           </Button>
           {isAuthenticated && (
             <form action="/api/logto/sign-out" method="post">
@@ -52,7 +54,7 @@ export function NotFoundPageView({
                 variant="default"
                 leftSection={<IconLogout2 size={16} />}
               >
-                Sign Out
+                {t("signOut")}
               </Button>
             </form>
           )}

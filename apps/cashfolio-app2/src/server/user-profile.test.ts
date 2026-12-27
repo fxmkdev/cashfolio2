@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const createServerFn = vi.hoisted(() =>
   vi.fn(() => {
@@ -194,7 +194,11 @@ describe("normalizeUserSettingsInput", () => {
 });
 
 describe("user profile server functions", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
   beforeEach(() => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", undefined);
     vi.clearAllMocks();
     ensureAuthenticated.mockResolvedValue({
       claims: {
@@ -235,6 +239,7 @@ describe("user profile server functions", () => {
     ensureUser.mockResolvedValueOnce({
       id: "user-1",
       locale: "de-ch",
+      language: "de",
     });
 
     const result = await getAuthenticatedUserSettings();
@@ -246,6 +251,8 @@ describe("user profile server functions", () => {
       avatarUrl: "https://example.test/ada.png",
       initials: "AL",
       locale: "de-CH",
+      language: "de",
+      enabledLanguages: ["en"],
     });
   });
 
@@ -327,6 +334,55 @@ describe("user profile server functions", () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { locale: "fr-FR" },
+      select: { language: true },
+    });
+  });
+
+  it.each(["de", "en", null])(
+    "saves only language %s without overwriting browser formatting or identity",
+    async (language) => {
+      vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+      ensureUser.mockResolvedValueOnce({ id: "user-1", locale: null });
+      await updateAuthenticatedUserSettings({ data: { language } });
+      expect(ensureSameOriginRequestFromServerContext).toHaveBeenCalledOnce();
+      expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: "user-1" },
+        data: { language },
+        select: { language: true },
+      });
+    },
+  );
+
+  it.each(["de", "fr", "de-CH", "", false])(
+    "rejects unavailable or malformed language %s before any write",
+    async (language) => {
+      await expect(
+        updateAuthenticatedUserSettings({
+          data: { language, locale: "en-US", name: "Ada" },
+        }),
+      ).rejects.toThrow("Language");
+      expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts an enabled language together with unrelated profile changes", async () => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    prisma.user.update.mockResolvedValueOnce({ language: "de" });
+    await expect(
+      updateAuthenticatedUserSettings({
+        data: { name: "Ada", locale: "en-CH", language: "de" },
+      }),
+    ).resolves.toMatchObject({
+      language: "de",
+      locale: "en-CH",
+      enabledLanguages: ["en", "de"],
+    });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { locale: "en-CH", language: "de" },
+      select: { language: true },
     });
   });
 

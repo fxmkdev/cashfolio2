@@ -226,6 +226,9 @@ jobs:
           account_detail_return_enabled:
             ${{ vars.ACCOUNT_DETAIL_RETURN_ENABLED || 'false' }}
           app_environment: ${{ inputs.environment }}
+          enabled_ui_languages: ${{ vars.ENABLED_UI_LANGUAGES || 'en' }}
+          use_browser_language_on_signup:
+            ${{ vars.USE_BROWSER_LANGUAGE_ON_SIGNUP || 'false' }}
           fly_app: ${{ inputs.fly_app || vars.FLY_APP }}
           canonical_hostname:
             ${{ inputs.canonical_hostname || vars.CANONICAL_HOSTNAME }}

@@ -1,4 +1,10 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
+
+export const resolveDisplayLanguageForRequest = createServerOnlyFn(async () => {
+  const { resolveRequestLanguage } =
+    await import("@/users/request-language.server");
+  return resolveRequestLanguage();
+});
 
 export const getAuthenticationStatus = createServerFn({
   method: "GET",

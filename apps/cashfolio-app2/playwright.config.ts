@@ -52,6 +52,8 @@ export default defineConfig({
       DATABASE_URL: databaseUrl,
       BASE_URL: baseUrl,
       APP_ENVIRONMENT: "e2e",
+      ENABLED_UI_LANGUAGES: "en,de",
+      USE_BROWSER_LANGUAGE_ON_SIGNUP: "false",
       // Keep existing Return lifecycle coverage enabled in the E2E server.
       ACCOUNTS_LIST_RETURN_ENABLED: "true",
       ACCOUNT_DETAIL_RETURN_ENABLED: "true",

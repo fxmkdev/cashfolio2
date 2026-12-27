@@ -1,10 +1,28 @@
 # Adding and checking translations
 
-The app stays in English during
-[package 1](multilingual-ui.md#1-set-up-react-i18next). Use **Language** in
-Storybook to preview English and German. Try **Screens / User / Settings** or
-**Screens / Transactions / Booking Count**. **Regional Format** controls dates
-and numbers separately.
+The app defaults to English. Use **Language** in Storybook to preview English
+and German. Try **Screens / User / Settings** or **Screens / Transactions /
+Booking Count**. **Regional Format** controls dates and numbers separately.
+
+## Language selection
+
+The [deployment settings](deployment.md#display-language) control which
+languages the server accepts and how new users start. The settings response
+includes the saved `language` and `enabledLanguages`. Send only `{ language }`
+to change the language without writing identity fields or Regional Format.
+Omitting `language` from a profile save preserves it. The selector belongs to
+[package 3b](multilingual-ui.md#3b-customer-onboarding).
+
+The root route resolves the language once before child loaders and titles. With
+multiple languages enabled, it reads the preference from an unexpired session
+without refreshing credentials or requiring sign-in. An unavailable saved choice
+or a failed lookup falls back to English. Anonymous visitors and users with
+`language = NULL` get the first enabled language in browser priority order,
+ignoring zero weights. For example, `fr-CH, de;q=0.8` selects German when
+available while Regional Format can still be Swiss French.
+
+Admin uses an English provider without changing the customer preference. The
+standalone 404 uses the request language, including before sign-in.
 
 ## Add a message
 

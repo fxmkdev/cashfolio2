@@ -132,7 +132,7 @@ export function resolveUserLocaleFromAcceptLanguage(
   return DEFAULT_USER_LOCALE;
 }
 
-function parseAcceptLanguageHeader(acceptLanguage: string | null) {
+export function parseAcceptLanguageHeader(acceptLanguage: string | null) {
   if (!acceptLanguage) {
     return [];
   }

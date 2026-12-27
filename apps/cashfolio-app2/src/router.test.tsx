@@ -1,10 +1,35 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { AsyncLocalStorage } from "node:async_hooks";
+import {
+  createMemoryHistory,
+  createRoute,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { renderToReadableStream } from "react-dom/server";
-import { expect, it, vi } from "vitest";
-import type { DisplayLanguage } from "./i18n";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getRouter } from "./router";
 
-// Mount only the two real routes needed for this request.
+const request = new AsyncLocalStorage<Request>();
+const findUnique = vi.hoisted(() => vi.fn());
+const getCookie = vi.hoisted(() => vi.fn());
+vi.mock("@/prisma.server", () => ({ prisma: { authSession: { findUnique } } }));
+vi.mock("@tanstack/react-start/server", () => ({
+  getRequest: () => request.getStore(),
+  getCookie,
+  setResponseHeader: vi.fn(),
+}));
+vi.mock("@tanstack/react-start", () => ({
+  createServerOnlyFn: (handler: () => unknown) => handler,
+  createServerFn: () => ({ handler: (handler: () => unknown) => handler }),
+}));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 vi.mock("./routeTree.gen", async () => {
   const { Route: root } = await import("./routes/__root");
   const { Route: settings } = await import("./routes/user-settings");
@@ -12,7 +37,12 @@ vi.mock("./routeTree.gen", async () => {
     getParentRoute: () => root,
     path: "/user-settings",
   });
-  return { routeTree: root.addChildren([settings]) };
+  const admin = createRoute({
+    getParentRoute: () => root,
+    path: "/admin",
+    component: () => null,
+  });
+  return { routeTree: root.addChildren([settings, admin]) };
 });
 
 vi.mock("@/server/home", () => ({ getUserAccountBooks: async () => [] }));
@@ -26,14 +56,22 @@ vi.mock("@/server/user-profile", () => ({
   }),
 }));
 
-async function renderSettings(language?: DisplayLanguage) {
+async function loadPage(header: string, path = "/user-settings") {
   const router = getRouter();
   router.update({
     context: router.options.context,
-    history: createMemoryHistory({ initialEntries: ["/user-settings"] }),
+    history: createMemoryHistory({ initialEntries: [path] }),
   });
-  if (language) await router.options.context.i18n.changeLanguage(language);
-  await router.load();
+  await request.run(
+    new Request("https://app.example.test" + path, {
+      headers: { "accept-language": header },
+    }),
+    () => router.load(),
+  );
+  return router;
+}
+
+async function render(router: ReturnType<typeof getRouter>) {
   const stream = await renderToReadableStream(
     <RouterProvider router={router} />,
   );
@@ -43,8 +81,8 @@ async function renderSettings(language?: DisplayLanguage) {
 
 it("isolates the document language, title and heading across concurrent requests", async () => {
   const [english, german] = await Promise.all([
-    renderSettings(),
-    renderSettings("de"),
+    loadPage("en").then(render),
+    loadPage("fr-CH, de;q=0.8").then(render),
   ]);
   expect(english).toContain('<html lang="en"');
   expect(english).toContain("<title>User Settings · Cashfolio</title>");
@@ -55,8 +93,7 @@ it("isolates the document language, title and heading across concurrent requests
 });
 
 it("restores the server language before the browser builds titles and renders", async () => {
-  const server = getRouter();
-  await server.options.context.i18n.changeLanguage("de");
+  const server = await loadPage("de-AT");
   const state = await server.options.dehydrate!();
   expect(state).toEqual({ language: "de" });
 
@@ -66,4 +103,57 @@ it("restores the server language before the browser builds titles and renders", 
   expect(browser.options.context.i18n.t("userSettings:heading")).toBe(
     "Benutzereinstellungen",
   );
+});
+
+it("renders an anonymous 404 without requiring a session", async () => {
+  const router = await loadPage("de-CH", "/missing");
+  const html = await render(router);
+  expect(html).toContain('<html lang="de"');
+  expect(html).toContain("Seite nicht gefunden");
+  expect(html).toContain("Zur App");
+  expect(html).toContain("404");
+  expect(findUnique).not.toHaveBeenCalled();
+});
+
+it("skips session lookups when only English is available", async () => {
+  vi.stubEnv("ENABLED_UI_LANGUAGES", undefined);
+  const html = await render(await loadPage("de", "/missing"));
+  expect(html).toContain('<html lang="en"');
+  expect(getCookie).not.toHaveBeenCalled();
+  expect(findUnique).not.toHaveBeenCalled();
+});
+
+it("keeps the 404 usable if the preference store is unavailable", async () => {
+  getCookie.mockReturnValue("a".repeat(43));
+  findUnique.mockRejectedValue(new Error("unavailable"));
+  const html = await render(await loadPage("de", "/missing"));
+  expect(html).toContain('<html lang="en"');
+  expect(html).toContain("Page Not Found");
+  expect(html).toContain("404");
+});
+
+it.each([
+  [false, false, "en"],
+  [true, false, "de"],
+  [false, true, "de"],
+] as const)(
+  "checks the session before using saved English (expired %s, deleting %s)",
+  async (expired, deletionPending, language) => {
+    getCookie.mockReturnValue("a".repeat(43));
+    findUnique.mockResolvedValue({
+      user: { language: "en", deletionPending },
+      expiresAt: new Date("2100-01-01"),
+      idleExpiresAt: new Date(expired ? "2000-01-01" : "2100-01-01"),
+    });
+    const router = await loadPage("de");
+    await router.options.context.initializeLanguage();
+    expect(findUnique).toHaveBeenCalledOnce();
+    expect(router.options.context.i18n.language).toBe(language);
+  },
+);
+
+it("keeps admin in English without changing the customer language", async () => {
+  const router = await loadPage("de", "/admin");
+  expect(await render(router)).toContain('<html lang="en"');
+  expect(await router.options.dehydrate!()).toEqual({ language: "de" });
 });

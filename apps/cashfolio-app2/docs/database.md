@@ -75,8 +75,12 @@ paths are relative to that app directory.
 
 **Auth / multi-tenancy models:**
 
-- `User` — identified by `externalId`; has the app-owned `locale`,
-  `accountBookLinks`, roles, and timestamps
+- `User` — identified by `externalId`, with independent regional format
+  (`locale`) and display language (`language`), `accountBookLinks`, roles and
+  timestamps. The database default `en` covers existing users and older app
+  instances during deployment. A
+  [signup in browser mode](deployment.md#display-language) explicitly stores
+  `NULL`. Subsequent sign-ins preserve both preferences.
 - `UserAccountBookLink` — composite key `(userId, accountBookId)`; grants a user
   access to an account book
 - `AuthSession` — a SHA-256 bearer-token hash, encrypted Logto storage, absolute

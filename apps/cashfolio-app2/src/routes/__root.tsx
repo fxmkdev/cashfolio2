@@ -3,6 +3,7 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import {
   ColorSchemeScript,
@@ -17,17 +18,31 @@ import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import "../mantine";
 import { theme } from "../theme";
 import type { i18n } from "i18next";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { NotFoundPage } from "./-not-found-page";
 
-export const Route = createRootRouteWithContext<{ i18n: i18n }>()({
+export const Route = createRootRouteWithContext<{
+  i18n: i18n;
+  initializeLanguage: () => Promise<void> | undefined;
+}>()({
+  beforeLoad: ({ context }) => context.initializeLanguage(),
   head: () => createDocumentTitleHead(),
   component: RootComponent,
   notFoundComponent: NotFoundPage,
 });
 
 function RootComponent() {
-  const { i18n } = Route.useRouteContext();
+  const { i18n: customerI18n } = Route.useRouteContext();
+  const admin = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === "/admin"),
+  });
+  const i18n = useMemo(
+    () => (admin ? createAppI18n("en") : customerI18n),
+    [admin, customerI18n],
+  );
   return (
     <html lang={i18n.language} {...mantineHtmlProps}>
       <head>
@@ -62,15 +77,17 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body>
-        <MantineProvider theme={theme} defaultColorScheme="auto">
-          <Notifications />
-          <GlobalLoadingProvider>
-            <NavigationLoadingBar />
-            <AgThemeModeSynchronizer>
-              <Outlet />
-            </AgThemeModeSynchronizer>
-          </GlobalLoadingProvider>
-        </MantineProvider>
+        <I18nextProvider i18n={i18n}>
+          <MantineProvider theme={theme} defaultColorScheme="auto">
+            <Notifications />
+            <GlobalLoadingProvider>
+              <NavigationLoadingBar />
+              <AgThemeModeSynchronizer>
+                <Outlet />
+              </AgThemeModeSynchronizer>
+            </GlobalLoadingProvider>
+          </MantineProvider>
+        </I18nextProvider>
         <Scripts />
       </body>
     </html>

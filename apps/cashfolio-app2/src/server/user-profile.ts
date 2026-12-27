@@ -16,6 +16,8 @@ import {
   type UserLocale,
 } from "@/user-locale";
 import { ensureUser } from "@/users/functions.server";
+import { enabledLanguages } from "@/users/language.server";
+import type { DisplayLanguage } from "@/i18n";
 import { prisma } from "@/prisma.server";
 import { assertRecord } from "./input-validation";
 
@@ -24,6 +26,8 @@ export type AuthenticatedUserSettings = {
   avatarUrl: string;
   initials: string;
   locale: UserLocale;
+  language: string | null;
+  enabledLanguages: DisplayLanguage[];
 };
 
 type LogtoAccountResponse = {
@@ -34,11 +38,14 @@ type LogtoAccountResponse = {
   avatar: string | null;
 };
 
-type NormalizedUserSettingsInput = {
-  name: string | null;
-  avatarUrl: string | null;
-  locale: UserLocale;
-};
+type NormalizedUserSettingsInput =
+  | { language: DisplayLanguage | null }
+  | {
+      name: string | null;
+      avatarUrl: string | null;
+      locale: UserLocale;
+      language?: DisplayLanguage | null;
+    };
 
 const fieldLabels = {
   avatarUrl: "Avatar URL",
@@ -114,6 +121,23 @@ export function normalizeUserSettingsInput(
   value: unknown,
 ): NormalizedUserSettingsInput {
   assertRecord(value);
+  const language = value.language;
+  if (
+    language !== undefined &&
+    language !== null &&
+    language !== "en" &&
+    language !== "de"
+  ) {
+    throw new Error("Language must be a supported option.");
+  }
+  if (
+    language !== undefined &&
+    !("locale" in value) &&
+    !("name" in value) &&
+    !("avatarUrl" in value)
+  ) {
+    return { language };
+  }
 
   const name = readOptionalTextField(value, "name");
   if (name && name.length > 128) {
@@ -137,7 +161,7 @@ export function normalizeUserSettingsInput(
     }
   }
 
-  return { name, avatarUrl, locale: readLocaleField(value) };
+  return { name, avatarUrl, locale: readLocaleField(value), language };
 }
 
 function resolveAuthenticatedUserSettingsLocale(
@@ -279,6 +303,8 @@ export const getAuthenticatedUserSettings = createServerFn({
     avatarUrl: account.avatar ?? "",
     initials: profile.initials,
     locale: resolveAuthenticatedUserSettingsLocale(user.locale),
+    language: user.language,
+    enabledLanguages: enabledLanguages(),
   };
 });
 
@@ -286,9 +312,20 @@ export const updateAuthenticatedUserSettings = createServerFn({
   method: "POST",
 })
   .validator(normalizeUserSettingsInput)
-  .handler(async ({ data }): Promise<AuthenticatedUserSettings> => {
+  .handler(async ({ data }) => {
     ensureSameOriginRequestFromServerContext();
+    const languages = enabledLanguages();
+    if (data.language != null && !languages.includes(data.language)) {
+      throw new Error("Language must be an enabled option.");
+    }
     const user = await ensureUser();
+    if (!("locale" in data)) {
+      return prisma.user.update({
+        where: { id: user.id },
+        data: { language: data.language },
+        select: { language: true },
+      });
+    }
 
     const response = await fetchLogtoAccountApiSafely("/api/my-account", {
       method: "PATCH",
@@ -302,9 +339,13 @@ export const updateAuthenticatedUserSettings = createServerFn({
     });
     await assertLogtoAccountApiOk(response, "Failed to save user settings.");
 
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { locale: data.locale },
+      data: {
+        locale: data.locale,
+        ...(data.language !== undefined && { language: data.language }),
+      },
+      select: { language: true },
     });
 
     const account = readLogtoAccountResponse(await readJsonResponse(response));
@@ -315,5 +356,7 @@ export const updateAuthenticatedUserSettings = createServerFn({
       avatarUrl: account.avatar ?? "",
       initials: profile.initials,
       locale: data.locale,
+      language: updated.language,
+      enabledLanguages: languages,
     };
   });
