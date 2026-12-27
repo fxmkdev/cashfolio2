@@ -5,7 +5,7 @@ export type UserDeletionAccountBook = {
 };
 
 export type UserDeletionPreview = {
-  displayName: string;
+  displayName: string | null;
   accountBooksToDelete: UserDeletionAccountBook[];
   accountBooksToUnlink: UserDeletionAccountBook[];
 };

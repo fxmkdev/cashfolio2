@@ -46,8 +46,19 @@ vi.mock("./routeTree.gen", async () => {
     getParentRoute: () => admin,
     path: "users",
   });
+  const unavailable = createRoute({
+    getParentRoute: () => root,
+    path: "/unavailable",
+    loader: () => {
+      throw new Error("private diagnostics");
+    },
+  });
   return {
-    routeTree: root.addChildren([settings, admin.addChildren([users])]),
+    routeTree: root.addChildren([
+      settings,
+      admin.addChildren([users]),
+      unavailable,
+    ]),
   };
 });
 
@@ -111,6 +122,16 @@ it("restores the server language before the browser builds titles and renders", 
   expect(browser.options.context.i18n.t("userSettings:heading")).toBe(
     "Benutzereinstellungen",
   );
+});
+
+it.each([
+  ["de", "Seite nicht verfügbar", "Zur App"],
+  ["en", "Page Unavailable", "Go to App"],
+])("renders a safe route failure in %s", async (language, heading, action) => {
+  const html = await render(await loadPage(language, "/unavailable"));
+  expect(html).toContain(heading);
+  expect(html).toContain(action);
+  expect(html).not.toContain("private diagnostics");
 });
 
 it("renders an anonymous 404 without requiring a session", async () => {

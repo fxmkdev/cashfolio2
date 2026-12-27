@@ -297,8 +297,8 @@ export function useOrganizer(
           ? api?.unarchiveMany
           : api?.deleteMany;
     if (!before || !operation || needsRefresh || !availability.enabled)
-      throw new Error(
-        availability.reason ?? "Refresh the hierarchy before saving.",
+      throw (
+        availability.error ?? new Error("Refresh the hierarchy before saving.")
       );
     attempted.current = { batch: { action, targets }, version: before.version };
     await operation(targets);

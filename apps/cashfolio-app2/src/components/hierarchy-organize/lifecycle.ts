@@ -1,5 +1,10 @@
 import { organizeDisplayRows } from "@/shared/hierarchy-organize/tree";
-import { planBulkLifecycle } from "@/shared/hierarchy-organize/lifecycle";
+import {
+  BulkLifecycleConflict,
+  planBulkLifecycle,
+} from "@/shared/hierarchy-organize/lifecycle";
+import { accountConstraint } from "@/components/account-tree/account-constraint";
+import type { TFunction } from "i18next";
 import type {
   OrganizeLifecycleAction,
   OrganizeNodeRef,
@@ -43,15 +48,45 @@ export function bulkLifecycleAvailability(
 ) {
   try {
     planBulkLifecycle(snapshot, targets, action);
-    return { enabled: true, reason: undefined };
+    return { enabled: true, error: undefined };
   } catch (error) {
     return {
       enabled: false,
-      reason:
+      error:
         error instanceof Error
-          ? error.message
-          : "Refresh the hierarchy before saving.",
+          ? error
+          : new Error("Refresh the hierarchy before saving."),
     };
+  }
+}
+
+export function bulkDisabledReason(
+  error: Error | undefined,
+  t: TFunction<"mutation">,
+) {
+  if (!error) return undefined;
+  if (!(error instanceof BulkLifecycleConflict))
+    return t("organize:itemMissing");
+  const reason = lifecycleReason(error.reason, t);
+  return error.blocker
+    ? t("organize:blockedBy", {
+        item: error.item,
+        reason,
+        blocker: error.blocker,
+      })
+    : t("organize:blocked", { item: error.item, reason });
+}
+
+function lifecycleReason(reason: string, t: TFunction<"mutation">) {
+  switch (reason) {
+    case "Account is already archived":
+    case "Group is already archived":
+      return t("organize:alreadyArchived");
+    case "Account is already active":
+    case "Group is already active":
+      return t("organize:alreadyActive");
+    default:
+      return accountConstraint(reason, t) ?? t("organize:itemMissing");
   }
 }
 

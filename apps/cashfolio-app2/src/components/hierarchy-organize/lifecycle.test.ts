@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { bulkStatusAction, bulkLifecycleAvailability } from "./lifecycle";
+import {
+  bulkDisabledReason,
+  bulkStatusAction,
+  bulkLifecycleAvailability,
+} from "./lifecycle";
+import { createAppI18n } from "@/i18n";
+import { BulkLifecycleConflict } from "@/shared/hierarchy-organize/lifecycle";
 import { createOrganizerStoryApi } from "./story-fixtures";
 import type { OrganizeNodeRef } from "@/shared/hierarchy-organize/types";
 
@@ -33,10 +39,52 @@ it("shows Unarchive independently of an archived ancestor's eligibility restrict
     "Its parent group is archived";
   snapshot.actionAvailability.nested.unarchivable = true;
   expect(bulkStatusAction(snapshot, selected)).toBe("unarchive");
-  expect(bulkLifecycleAvailability(snapshot, selected, "unarchive")).toEqual({
-    enabled: false,
-    reason: expect.stringContaining("Investments"),
-  });
+  const { enabled, error } = bulkLifecycleAvailability(
+    snapshot,
+    selected,
+    "unarchive",
+  );
+  expect(enabled).toBe(false);
+  const t = createAppI18n("de").getFixedT(null, "mutation");
+  expect(bulkDisabledReason(error, t)).toMatch(
+    /^Brokerage: .*archiviert.*\(Investments\)$/,
+  );
+  expect(bulkDisabledReason(new Error("diagnostic"), t)).toBe(
+    t("organize:itemMissing"),
+  );
+  expect(bulkDisabledReason(undefined, t)).toBeUndefined();
+});
+
+it("preserves user names when translating disabled bulk actions", async () => {
+  const snapshot = await createOrganizerStoryApi().load();
+  const account = snapshot.nodes.find((node) => node.id === "checking")!;
+  account.name = "Mine: (privat)";
+  snapshot.actionAvailability.checking.deletable = false;
+  snapshot.actionAvailability.checking.deleteDisabledReason =
+    "Cannot delete account because it has bookings";
+  const { error } = bulkLifecycleAvailability(snapshot, [account], "delete");
+  const t = createAppI18n("de").getFixedT(null, "mutation");
+  expect(bulkDisabledReason(error, t)).toBe(
+    `Mine: (privat): ${t("hasBookings")}`,
+  );
+});
+
+it.each([
+  [
+    "archive",
+    "Group is already archived",
+    "Dieser Eintrag ist bereits archiviert.",
+  ],
+  [
+    "unarchive",
+    "Account is already active",
+    "Dieser Eintrag ist bereits aktiv.",
+  ],
+] as const)("explains a mixed selection for %s", (action, reason, expected) => {
+  const t = createAppI18n("de").getFixedT(null, "mutation");
+  expect(
+    bulkDisabledReason(new BulkLifecycleConflict("Sparen", reason), t),
+  ).toBe(`Sparen: ${expected}`);
 });
 
 it("does not infer archived status from missing or mismatched rows", async () => {

@@ -371,6 +371,23 @@ warnings, all 24 default asset class names and report terminology in context.
   links, CI results, unresolved exceptions and rollback rehearsal in the PR.
   Keep production activation a separate, deliberate release step.
 
+#### Release evidence
+
+Use the same revision for the final checks. Record the commit, build, preview
+and staging links in the PR. Mark any missing evidence as pending.
+
+| Check                 | Evidence to record                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Customer screens      | [Invitation, deletion and Admin round trip](../e2e/tests/customer-language.spec.ts), including document titles and the shared user menu. Check deletion warnings with one and several viewers in Storybook.                          |
+| Failure handling      | Check the localized 404 and unexpected route error. Try an expired invitation and a disabled bulk action. Compare the tooltip with the accessible description.                                                                       |
+| Language review       | Review the [glossary](translations.md#german-glossary), all 24 defaults, transactions, warnings, reports and hosted messages with a fluent speaker. Check narrow layouts and German with `en-CH` formatting.                         |
+| Hosted authentication | Follow the [staging walkthrough](testing.md#hosted-authentication-on-staging) in both languages. Verify a new signup, an existing user with a different preference, verification and recovery emails, and production tenant support. |
+| Rollback              | Rehearse [disabling and restoring German](#rollout-and-rollback) on staging. Record the saved preference, default and custom class names, and sign-in results at each step.                                                          |
+
+The [deployment flags](deployment.md#display-language) apply on redeploy.
+Changing the signup flag affects only new users. Use a fresh identity for the
+browser language check. An existing English preference should stay English.
+
 ## Rollout and rollback
 
 | Stage      | Who can use the language                               | Evidence to advance                                                                                                |

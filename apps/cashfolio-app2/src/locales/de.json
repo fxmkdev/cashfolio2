@@ -189,6 +189,8 @@
     "accountsActions": "Aktionen zum Organisieren von Konten",
     "accountsHierarchy": "Kontenhierarchie",
     "after": "Danach",
+    "alreadyActive": "Dieser Eintrag ist bereits aktiv.",
+    "alreadyArchived": "Dieser Eintrag ist bereits archiviert.",
     "archive": "Ausgewählte Einträge archivieren",
     "archivedCategoryParent": "Aktive Kategorien und Kategoriegruppen können keiner archivierten Kategoriegruppe zugeordnet werden.",
     "archivedItem": "{{name}} wurde archiviert.",
@@ -197,6 +199,8 @@
     "archivedSelection_one": "{{count}} ausgewählter Eintrag wurde archiviert.",
     "archivedSelection_other": "{{count}} ausgewählte Einträge wurden archiviert.",
     "before": "Davor",
+    "blocked": "{{item}}: {{reason}}",
+    "blockedBy": "{{item}}: {{reason}} ({{blocker}})",
     "cashChanged_one": "Durch das Verschieben übernimmt {{count}} Eintrag die Einstellung „Zahlungskonto“ der Zielgruppe. Untergeordnete Einträge sind mitgezählt.",
     "cashChanged_other": "Durch das Verschieben übernehmen {{count}} Einträge die Einstellung „Zahlungskonto“ der Zielgruppe. Untergeordnete Einträge sind mitgezählt.",
     "cashParent": "Einträge müssen die Einstellung „Zahlungskonto“ der übergeordneten Gruppe übernehmen.",
@@ -1188,6 +1192,16 @@
     "totalBookings": "Ein Import darf höchstens {{max}} Buchungen enthalten. Teilen Sie den Kontoauszug auf und versuchen Sie es erneut. Es wurden keine Änderungen gespeichert.",
     "transactions": "Ein Import darf höchstens {{max}} Transaktionen enthalten. Teilen Sie den Kontoauszug auf und versuchen Sie es erneut."
   },
+  "routeError": {
+    "description": "Bitte versuchen Sie es über die App erneut.",
+    "heading": "Seite nicht verfügbar"
+  },
+  "notFound": {
+    "description": "Die angeforderte Seite wurde nicht gefunden oder ist nicht mehr verfügbar.",
+    "goToApp": "Zur App",
+    "heading": "Seite nicht gefunden",
+    "signOut": "Abmelden"
+  },
   "grid": {
     "ignore": "Zeile überspringen",
     "include": "Zeile einbeziehen",
@@ -1284,10 +1298,32 @@
     "warning": "Sie löschen das Kontenbuch „<bookName/>“ mit allen Konten, Transaktionen, Buchungen und Zugriffsrechten unwiderruflich.",
     "you": "Sie"
   },
-  "notFound": {
-    "description": "Die angeforderte Seite wurde nicht gefunden oder ist nicht mehr verfügbar.",
-    "goToApp": "Zur App",
-    "heading": "Seite nicht gefunden",
-    "signOut": "Abmelden"
+  "invitation": {
+    "accept": "Einladung annehmen",
+    "failed": "Prüfen Sie, ob Sie mit der eingeladenen und bestätigten E-Mail-Adresse angemeldet sind. Falls der Link abgelaufen ist oder bereits verwendet wurde, bitten Sie den Inhaber um einen neuen Link.",
+    "heading": "Einladung zu einem Kontenbuch",
+    "incomplete": "Öffnen Sie den vollständigen Einladungslink des Inhabers.",
+    "instructions": "Wenn Sie die Einladung annehmen, erhalten Sie Lesezugriff auf das Kontenbuch und können Berichte erstellen. Melden Sie sich mit der E-Mail-Adresse an, an die der Inhaber die Einladung geschickt hat.",
+    "signIn": "Anmelden",
+    "switchEmail": "Mit einer anderen E-Mail-Adresse anmelden"
+  },
+  "userDeletion": {
+    "confirm": "Mein Cashfolio-Konto löschen",
+    "deleted": "Cashfolio-Konto gelöscht",
+    "deletedMessage": "Ihr Cashfolio-Konto wurde gelöscht. Sie können sich nicht mehr anmelden.",
+    "finalAdmin": "Mindestens eine Person muss Administratorrechte haben. Vergeben Sie diese Rechte an eine weitere Person, bevor Sie Ihr Cashfolio-Konto löschen.",
+    "heading": "Ihr Cashfolio-Konto löschen",
+    "impact": "Alle Kontenbücher, die Ihnen gehören, werden dauerhaft gelöscht. Kontenbücher, auf die Sie nur Lesezugriff haben, bleiben für andere verfügbar.",
+    "irreversible": "Dieser Schritt lässt sich nicht rückgängig machen",
+    "namedWarning": "Sie löschen Ihr Cashfolio-Konto ({{name}}) dauerhaft und können sich danach nicht mehr anmelden.",
+    "noOwned": "Es werden keine Kontenbücher gelöscht.",
+    "noViewed": "Sie verlassen keine Kontenbücher.",
+    "owned": "Kontenbücher, die gelöscht werden",
+    "sharedImpact": "Ihre freigegebenen Kontenbücher werden für alle gelöscht. Alle Personen mit Lesezugriff verlieren den Zugriff.",
+    "sharingChanged": "Die Freigaben haben sich geändert. Laden Sie die Seite neu und prüfen Sie, welche Kontenbücher gelöscht werden.",
+    "viewed": "Kontenbücher, die Sie verlassen",
+    "viewers_one": "{{count}} Person verliert den Lesezugriff",
+    "viewers_other": "{{count}} Personen verlieren den Lesezugriff",
+    "warning": "Sie löschen Ihr Cashfolio-Konto dauerhaft und können sich danach nicht mehr anmelden."
   }
 }

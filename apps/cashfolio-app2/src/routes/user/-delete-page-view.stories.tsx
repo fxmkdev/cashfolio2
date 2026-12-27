@@ -95,6 +95,40 @@ export const SharedBookOwner: Story = {
   },
 };
 
+export const GermanSharedBooks: Story = {
+  globals: { language: "de" },
+  tags: ["regression", "!autodocs"],
+  args: {
+    preview: {
+      displayName: null,
+      accountBooksToDelete: [
+        { id: "home", name: "Household", viewerCount: 1 },
+        { id: "work", name: "Business", viewerCount: 2 },
+      ],
+      accountBooksToUnlink: [],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/Sie löschen Ihr Cashfolio-Konto dauerhaft/),
+    ).toBeVisible();
+    await expect(canvas.getByText(/für alle gelöscht/)).toBeVisible();
+    await expect(
+      canvas.getByText(/1 Person verliert den Lesezugriff/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText(/2 Personen verlieren den Lesezugriff/),
+    ).toBeVisible();
+    const button = canvas.getByRole("button", {
+      name: "Mein Cashfolio-Konto löschen",
+    });
+    await expect(button.closest("form")).toHaveFormValues({
+      sharedBookImpact: '[["home",1],["work",2]]',
+    });
+  },
+};
+
 export const OnlyPrivateBooks: Story = {
   args: { preview: { ...preview, accountBooksToUnlink: [] } },
   play: async ({ canvasElement }) => {

@@ -2,6 +2,8 @@ import { Prisma } from "../.prisma-client/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ensureAuthenticated = vi.hoisted(() => vi.fn());
+const resolveRequestLanguage = vi.hoisted(() => vi.fn());
+vi.mock("@/users/request-language.server", () => ({ resolveRequestLanguage }));
 const deleteLogtoUser = vi.hoisted(() => vi.fn());
 const destroyLogtoSession = vi.hoisted(() => vi.fn());
 const deleteBookScopedRedisDataForAccountBooks = vi.hoisted(() => vi.fn());
@@ -80,6 +82,7 @@ describe("user deletion", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("BASE_URL", "https://example.test");
+    resolveRequestLanguage.mockResolvedValue("en");
     ensureAuthenticated.mockResolvedValue({
       isAuthenticated: true,
       claims: {
@@ -132,6 +135,7 @@ describe("user deletion", () => {
     ['[["other",2]]', "another book became shared"],
     ['[["home",1]]', "a new Viewer joined"],
   ])("blocks a stale deletion preview %s when %s", async (sharedBookImpact) => {
+    resolveRequestLanguage.mockResolvedValue("de");
     prisma.user.findUnique.mockResolvedValue({
       id: "owner",
       deletionPending: false,
@@ -147,6 +151,10 @@ describe("user deletion", () => {
       }),
     );
     expect(response.status).toBe(409);
+    expect(response.headers.get("content-language")).toBe("de");
+    expect(await response.text()).toContain(
+      "Die Freigaben haben sich geändert",
+    );
     expect(tx.user.update).not.toHaveBeenCalled();
     expect(deleteLogtoUser).not.toHaveBeenCalled();
     expect(destroyLogtoSession).not.toHaveBeenCalled();
@@ -166,25 +174,32 @@ describe("user deletion", () => {
     expect(destroyLogtoSession).not.toHaveBeenCalled();
   });
 
-  it("returns a readable conflict and preserves the final Admin's session", async () => {
-    prisma.user.findUnique.mockResolvedValue({
-      id: "last-admin",
-      roles: ["ADMIN"],
-      deletionPending: false,
-    });
-    tx.user.count.mockResolvedValue(0);
-    const response = await handleUserDeletionRequest(
-      new Request("https://example.test/user/delete", {
-        method: "POST",
-        headers: { origin: "https://example.test" },
-      }),
-    );
-    expect(response.status).toBe(409);
-    expect(await response.text()).toContain("Appoint another Admin");
-    expect(deleteLogtoUser).not.toHaveBeenCalled();
-    expect(destroyLogtoSession).not.toHaveBeenCalled();
-    expect(tx.authSubjectRevocation.createMany).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["en", "Appoint another Admin"],
+    ["de", "Administratorrechte"],
+  ])(
+    "preserves the final Admin's session and explains the conflict in %s",
+    async (language, message) => {
+      resolveRequestLanguage.mockResolvedValue(language);
+      prisma.user.findUnique.mockResolvedValue({
+        id: "last-admin",
+        roles: ["ADMIN"],
+        deletionPending: false,
+      });
+      tx.user.count.mockResolvedValue(0);
+      const response = await handleUserDeletionRequest(
+        new Request("https://example.test/user/delete", {
+          method: "POST",
+          headers: { origin: "https://example.test" },
+        }),
+      );
+      expect(response.status).toBe(409);
+      expect(await response.text()).toContain(message);
+      expect(deleteLogtoUser).not.toHaveBeenCalled();
+      expect(destroyLogtoSession).not.toHaveBeenCalled();
+      expect(tx.authSubjectRevocation.createMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("reserves a hashed subject even when the application User is already absent", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
@@ -233,6 +248,12 @@ describe("user deletion", () => {
       ],
       accountBooksToUnlink: [{ id: "book-2", name: "Shared Book" }],
     });
+  });
+
+  it("leaves the unnamed account warning to the viewer's language", async () => {
+    ensureAuthenticated.mockResolvedValue({ claims: { sub: "logto-user-1" } });
+    prisma.user.findUnique.mockResolvedValue(null);
+    expect((await getUserDeletionPreview()).displayName).toBeNull();
   });
 
   it("returns a deletion preview for the authenticated user", async () => {

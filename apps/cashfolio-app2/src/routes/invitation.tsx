@@ -9,6 +9,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { getAuthenticationStatus } from "@/server/authentication";
 import { acceptInvitation } from "@/server/book-sharing";
@@ -16,15 +17,17 @@ import { invalidateCachedUserAccountBooks } from "@/components/account-book-navi
 
 export const Route = createFileRoute("/invitation")({
   loader: () => getAuthenticationStatus(),
-  head: () => createDocumentTitleHead("Account Book Invitation"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("invitation:heading")),
   component: Invitation,
 });
 
 const pendingKey = "cashfolio:pending-invitation";
 function Invitation() {
+  const { t } = useTranslation("invitation");
   const signedIn = Route.useLoaderData();
   const [token, setToken] = useState<string>();
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     // Keep the secret out of request URLs, referrers, and identity-provider redirects.
@@ -42,9 +45,7 @@ function Invitation() {
       invalidateCachedUserAccountBooks();
       window.location.replace("/" + encodeURIComponent(accountBookId));
     } catch {
-      setError(
-        "Check that you’re signed in with the invited, verified email address. If the link has expired or was already used, ask the Owner for a new one.",
-      );
+      setFailed(true);
       setBusy(false);
     }
   }
@@ -52,21 +53,17 @@ function Invitation() {
     <Container size="xs" py="xl">
       <Paper withBorder p="lg">
         <Stack>
-          <Title order={2}>Account Book Invitation</Title>
+          <Title order={2}>{t("heading")}</Title>
           {token === "" ? (
-            <Alert color="red">
-              Open the complete invitation link from the Owner.
+            <Alert color="red" role="alert">
+              {t("incomplete")}
             </Alert>
           ) : (
             <>
-              <Text>
-                Accept to join as a Viewer. You’ll be able to browse the book
-                and run reports. Sign in with the email address the Owner
-                invited.
-              </Text>
-              {error && (
+              <Text>{t("instructions")}</Text>
+              {failed && (
                 <Alert color="red" role="alert">
-                  {error}
+                  {t("failed")}
                 </Alert>
               )}
               {signedIn && (
@@ -75,7 +72,7 @@ function Invitation() {
                   loading={busy}
                   onClick={() => token && void accept(token)}
                 >
-                  Accept Invitation
+                  {t("accept")}
                 </Button>
               )}
               <Button
@@ -87,7 +84,7 @@ function Invitation() {
                   window.location.assign("/api/logto/sign-in?invitation=1");
                 }}
               >
-                {signedIn ? "Sign In With Another Email" : "Sign In"}
+                {signedIn ? t("switchEmail") : t("signIn")}
               </Button>
             </>
           )}

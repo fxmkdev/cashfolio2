@@ -1,0 +1,10 @@
+.error {
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.error a {
+  color: var(--mantine-color-anchor, LinkText);
+}

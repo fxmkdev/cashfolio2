@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Button, Checkbox, Group, Text, Tooltip } from "@mantine/core";
-import { bulkLifecycleAvailability, bulkStatusAction } from "./lifecycle";
+import {
+  bulkDisabledReason,
+  bulkLifecycleAvailability,
+  bulkStatusAction,
+} from "./lifecycle";
 import type {
   OrganizeNodeRef,
   OrganizeLifecycleAction,
@@ -45,6 +49,7 @@ export function OrganizerToolbar({
   supportsArchived?: boolean;
 }) {
   const { t } = useTranslation("common");
+  const { t: mutation } = useTranslation("mutation");
   const groups = selected.filter(
     (node) => node.nodeType === "accountGroup",
   ).length;
@@ -102,6 +107,7 @@ export function OrganizerToolbar({
                 selected,
                 action,
               );
+              const reason = bulkDisabledReason(available.error, mutation);
               const label =
                 action === "archive"
                   ? t("archive")
@@ -109,7 +115,7 @@ export function OrganizerToolbar({
                     ? t("unarchive")
                     : t("delete");
               return (
-                <Tooltip key={action} label={available.reason ?? label}>
+                <Tooltip key={action} label={reason ?? label}>
                   <span>
                     <Button
                       size="sm"
@@ -121,7 +127,7 @@ export function OrganizerToolbar({
                             ? "blue"
                             : "red"
                       }
-                      aria-description={available.reason}
+                      aria-description={reason}
                       disabled={!available.enabled || blocked || dragging}
                       onClick={() => onBulkLifecycle(action)}
                     >

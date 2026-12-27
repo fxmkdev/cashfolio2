@@ -44,7 +44,7 @@ export async function requireActiveAdmin(
 export async function requireAnotherActiveAdmin(
   tx: Prisma.TransactionClient,
   targetUserId: string,
-  message = FINAL_ADMIN_MESSAGE,
+  conflict = new Error(FINAL_ADMIN_MESSAGE),
 ) {
   const remaining = await tx.user.count({
     where: {
@@ -53,5 +53,5 @@ export async function requireAnotherActiveAdmin(
       deletionPending: false,
     },
   });
-  if (remaining === 0) throw new Error(message);
+  if (remaining === 0) throw conflict;
 }
