@@ -188,6 +188,46 @@ describe("getLedgerData reference currency", () => {
     },
   );
 
+  it("omits carry-over when a rolling link ends before the book's first closed month", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.setSystemTime(new Date("2026-07-20T12:00:00Z"));
+    const startDate = new Date("2026-07-15");
+    mocks.prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+      referenceCurrency: "CHF",
+      startDate,
+    });
+    mocks.prisma.booking.findMany.mockResolvedValue([]);
+    mocks.prisma.booking.aggregate.mockResolvedValue({
+      _sum: { value: 25 },
+      _count: { _all: 1 },
+    });
+
+    const result = await getLedgerData({
+      data: {
+        accountBookId: "book-1",
+        accountId: "account-1",
+        period: "12m-2026-06",
+      },
+    });
+
+    expect(mocks.prisma.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          date: { gte: startDate, lt: new Date("2026-07-01") },
+        }),
+      }),
+    );
+    expect(result.rows).toEqual([]);
+    expect(result.balanceBeforePeriod).toBe(0);
+    expect(result.hasBookingsBeforePeriod).toBe(false);
+    expect(mocks.prisma.booking.aggregate).not.toHaveBeenCalled();
+  });
+
   it("keeps the opening balance out of a shortened rolling ledger", async () => {
     const startDate = new Date("2025-03-15");
     mocks.prisma.accountBook.findUniqueOrThrow.mockResolvedValue({

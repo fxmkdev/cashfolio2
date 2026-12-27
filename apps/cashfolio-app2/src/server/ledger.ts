@@ -165,27 +165,28 @@ export const getLedgerData = createServerFn({ method: "GET" })
       : Promise.resolve<{
           date: Date;
         } | null>(null);
-    const carryOverMetadataPromise = periodRange
-      ? prisma.booking
-          .aggregate({
-            where: {
-              accountId: data.accountId,
-              accountBookId: data.accountBookId,
-              date: { lt: periodRange.from },
-            },
-            _sum: { value: true },
-            _count: { _all: true },
-          })
-          .then((aggregateResult) => ({
-            balanceBeforePeriod: toMoney(
-              aggregateResult._sum.value ?? toMoney(0),
-            ),
-            hasBookingsBeforePeriod: aggregateResult._count._all > 0,
-          }))
-      : Promise.resolve({
-          balanceBeforePeriod: toMoney(0),
-          hasBookingsBeforePeriod: false,
-        });
+    const carryOverMetadataPromise =
+      periodRange && periodRange.from < periodRange.toExclusive
+        ? prisma.booking
+            .aggregate({
+              where: {
+                accountId: data.accountId,
+                accountBookId: data.accountBookId,
+                date: { lt: periodRange.from },
+              },
+              _sum: { value: true },
+              _count: { _all: true },
+            })
+            .then((aggregateResult) => ({
+              balanceBeforePeriod: toMoney(
+                aggregateResult._sum.value ?? toMoney(0),
+              ),
+              hasBookingsBeforePeriod: aggregateResult._count._all > 0,
+            }))
+        : Promise.resolve({
+            balanceBeforePeriod: toMoney(0),
+            hasBookingsBeforePeriod: false,
+          });
 
     const [
       account,
