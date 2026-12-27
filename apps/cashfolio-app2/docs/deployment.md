@@ -115,6 +115,20 @@ cleaning up expired sessions or deleting users.
 `cashfolio-app2` builds a TanStack Start production runtime with Nitro and runs
 the generated Node server from `.output/server/index.mjs`.
 
+## Application version
+
+CI passes the generated `version`, including any prerelease suffix, to Fly as
+the `APP_VERSION` Docker build argument. The final stage sets
+`npm_package_version` after copying the runtime files. This keeps the generated
+version out of the dependency install and application build layers. Changes to
+the copied package manifests, lockfile or workspace policy still invalidate the
+frozen install.
+
+The server reads `npm_package_version` first. If it is empty or unset, as in a
+standalone build without a version argument, the server checks package metadata
+and falls back to `unknown`. The image tag and OCI version label use `v`
+followed by `version_with_sha`.
+
 ## E2E build isolation
 
 Deployment images always run the ordinary `pnpm build` artifact in `.output`.

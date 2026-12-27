@@ -42,15 +42,6 @@ jobs:
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:
           version: ${{ env.FLYCTL_VERSION }}
-      - name: Setup
-        uses: ./.github/actions/setup
-      - name: Set version on cashfolio-app2
-        # pnpm's native version command only bumps packages that already
-        # have a version field. cashfolio-app2 is versionless in git, so use
-        # npm only as a package.json editor for this CI-only image stamp.
-        run: |
-          npm pkg set version=${{ needs.version.outputs.version }}
-        working-directory: apps/cashfolio-app2
       - name: Get cashfolio-app2 image name
         id: image-name
         run: |
@@ -67,10 +58,12 @@ jobs:
             --app ${{ steps.image-name.outputs.image_name }} \
             --config apps/cashfolio-app2/fly.build.toml \
             --build-only \
+            --build-arg "APP_VERSION=$APP_VERSION" \
             --image-label ${{ steps.image-name.outputs.image_tag }} \
             --label org.opencontainers.image.version=${{ steps.image-name.outputs.image_tag }} \
-            --push \
+            --push
         env:
+          APP_VERSION: ${{ needs.version.outputs.version }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
   cashfolio-app2-artifact-auth:
