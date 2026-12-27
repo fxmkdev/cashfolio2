@@ -11,63 +11,68 @@ import {
 } from "../support/grid";
 import { openDialogFromButton } from "../support/ui";
 
-test("Spanish ledger preserves an Argentine amount and day after switching to English", async ({
-  page,
-  context,
-}, testInfo) => {
-  const externalId = await useIsolatedE2EUser(context, testInfo);
-  const { accountBookId, cashAccount, savingsAccount } = await seedDatabase({
-    userExternalId: externalId,
-  });
-  await prisma.user.update({
-    where: { externalId },
-    data: { language: "es", locale: "es-AR" },
-  });
-  const ledger = `/${accountBookId}/${cashAccount.id}`;
-  await page.goto(ledger);
-  const title = "Agregar transacción";
-  const dialog = await openDialogFromButton(page, {
-    buttonName: title,
-    dialogName: title,
-  });
-  const description = "Rent 10.55";
-  await dialog.getByLabel("Fecha").fill("04/03/2026");
-  await dialog.getByLabel("Descripción").fill(description);
-  await dialog.getByLabel("Importe").fill("10,55");
-  const create = dialog.getByRole("button", { name: "Crear", exact: true });
-  await create.click();
-  await expect(
-    dialog.getByText("La cuenta o categoría es obligatoria"),
-  ).toBeVisible();
-  await expect(dialog.getByLabel("Importe")).toHaveValue("10,55");
-  await dialog.getByLabel("Cuenta o categoría").click();
-  await selectAccountTreeLeaf(page, savingsAccount.name);
-  await create.click();
-  await expect(dialog).toBeHidden();
-  await expect(agGridRowByText(page, description)).toBeVisible();
-  const bookings = await getTransactionBookingsByDescription({
-    accountBookId,
-    description,
-  });
-  expect(bookings.map((b) => b.value)).toEqual([10.55, -10.55]);
-  expect(bookings.map((b) => b.date)).toEqual([
-    "2026-03-04T00:00:00.000Z",
-    "2026-03-04T00:00:00.000Z",
-  ]);
-
-  await page.goto("/user-settings");
-  await page.getByRole("combobox", { name: "Idioma" }).click();
-  await page.getByRole("option", { name: "English", exact: true }).click();
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.goto(ledger);
-  const row = await revealRowActions(agGridRowByText(page, description));
-  await row.getByRole("button", { name: "Edit", exact: true }).click();
-  const edit = page.getByRole("dialog", { name: "Edit Transaction" });
-  await expect(edit.getByLabel("Description")).toHaveValue(description);
-  await expect(edit.getByLabel("Amount")).toHaveValue("10,55");
-  await expect(edit.getByLabel("Date")).toHaveValue("04/03/2026");
+const buenosAiresTest = test.extend({
+  timezoneId: "America/Argentina/Buenos_Aires",
 });
+
+buenosAiresTest(
+  "Spanish ledger preserves an Argentine amount and day after switching to English",
+  async ({ page, context }, testInfo) => {
+    const externalId = await useIsolatedE2EUser(context, testInfo);
+    const { accountBookId, cashAccount, savingsAccount } = await seedDatabase({
+      userExternalId: externalId,
+    });
+    await prisma.user.update({
+      where: { externalId },
+      data: { language: "es", locale: "es-AR" },
+    });
+    const ledger = `/${accountBookId}/${cashAccount.id}`;
+    await page.goto(ledger);
+    const title = "Agregar transacción";
+    const dialog = await openDialogFromButton(page, {
+      buttonName: title,
+      dialogName: title,
+    });
+    const description = "Rent 10.55";
+    await dialog.getByLabel("Fecha").fill("04/03/2026");
+    await dialog.getByLabel("Descripción").fill(description);
+    await dialog.getByLabel("Importe").fill("10,55");
+    const create = dialog.getByRole("button", { name: "Crear", exact: true });
+    await create.click();
+    await expect(
+      dialog.getByText("La cuenta o categoría es obligatoria"),
+    ).toBeVisible();
+    await expect(dialog.getByLabel("Importe")).toHaveValue("10,55");
+    await expect(dialog.getByLabel("Fecha")).toHaveValue("04/03/2026");
+    await dialog.getByLabel("Cuenta o categoría").click();
+    await selectAccountTreeLeaf(page, savingsAccount.name);
+    await create.click();
+    await expect(dialog).toBeHidden();
+    await expect(agGridRowByText(page, description)).toBeVisible();
+    const bookings = await getTransactionBookingsByDescription({
+      accountBookId,
+      description,
+    });
+    expect(bookings.map((b) => b.value)).toEqual([10.55, -10.55]);
+    expect(bookings.map((b) => b.date)).toEqual([
+      "2026-03-04T00:00:00.000Z",
+      "2026-03-04T00:00:00.000Z",
+    ]);
+
+    await page.goto("/user-settings");
+    await page.getByRole("combobox", { name: "Idioma" }).click();
+    await page.getByRole("option", { name: "English", exact: true }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.goto(ledger);
+    const row = await revealRowActions(agGridRowByText(page, description));
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    const edit = page.getByRole("dialog", { name: "Edit Transaction" });
+    await expect(edit.getByLabel("Description")).toHaveValue(description);
+    await expect(edit.getByLabel("Amount")).toHaveValue("10,55");
+    await expect(edit.getByLabel("Date")).toHaveValue("04/03/2026");
+  },
+);
 
 test("German ledger preserves a Swiss English decimal through validation, saving and reopening", async ({
   page,

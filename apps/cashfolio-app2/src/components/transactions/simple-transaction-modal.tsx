@@ -12,7 +12,6 @@ import {
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
-import { startOfLocalDay } from "../../shared/date";
 import { useEffect, useRef } from "react";
 import { IconArrowRight } from "@tabler/icons-react";
 import {
@@ -21,11 +20,13 @@ import {
   isOpeningBalancesAccount,
 } from "../../shared/accounts/account-utils";
 import {
+  createDateInputValueFromUtcDay,
   formatDateInputValueAsUtcDayIsoString,
   formatUtcDateForLocale,
   getDateInputValueFormat,
   normalizeDateInputValue,
   normalizeDateInputValueToUtcDay,
+  startOfLocalDay,
   startOfUtcDay,
 } from "../../shared/date";
 import { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
@@ -264,7 +265,11 @@ export function SimpleTransactionModal({
         <Group align="start" wrap="nowrap">
           <DateInput
             valueFormat={getDateInputValueFormat(userLocale)}
-            dateParser={(value) => normalizeDateInputValue(value, userLocale)}
+            dateParser={(value) =>
+              createDateInputValueFromUtcDay(
+                normalizeDateInputValue(value, userLocale),
+              )
+            }
             label={t("date")}
             w={180}
             minDate={accountBookStartDay}
