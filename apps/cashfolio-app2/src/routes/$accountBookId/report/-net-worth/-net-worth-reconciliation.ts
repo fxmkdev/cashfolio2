@@ -47,7 +47,7 @@ export function buildNetWorthReconciliationModel(args: {
 }
 
 export function getPreviousPeriodValue(args: {
-  selectedGranularity: "month" | "year";
+  selectedGranularity: "month" | "year" | "rolling";
   selectedYear: number;
   selectedMonth: number | null;
   minBookingDate: Date;
@@ -63,7 +63,10 @@ export function getPreviousPeriodValue(args: {
   }
 
   const selectedMonth = args.selectedMonth ?? 0;
-  const selectedMonthIndex = args.selectedYear * 12 + selectedMonth;
+  const selectedMonthIndex =
+    args.selectedYear * 12 +
+    selectedMonth -
+    (args.selectedGranularity === "rolling" ? 11 : 0);
   const minMonthIndex =
     args.minBookingDate.getUTCFullYear() * 12 +
     args.minBookingDate.getUTCMonth();

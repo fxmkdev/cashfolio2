@@ -8,17 +8,8 @@ import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
-import {
-  DEFAULT_PERIOD_VALUE,
-  formatMonthPeriodValue,
-} from "@/shared/reporting/period";
-import {
-  buildPeriodSelectorModel,
-  getMonthPickerValue,
-  getPeriodModeChangeValue,
-  getPeriodStepValue,
-  getYearPickerValue,
-} from "@/shared/reporting/period-selector-model";
+import { DEFAULT_PERIOD_VALUE } from "@/shared/reporting/period";
+import { useReportPeriodFilterActionProps } from "../../-selector/-period-filter-action-props";
 import {
   buildRealizedColumns,
   buildRealizedLotMatchColumns,
@@ -145,7 +136,10 @@ function LoadedGainLossReconciliationPageView({
   onOpenRecordedTransaction,
 }: LoadedGainLossReconciliationPageViewProps) {
   const userLocale = useUserLocale();
-  const [pickerOpened, setPickerOpened] = useState(false);
+  const periodFilter = useReportPeriodFilterActionProps({
+    overview: { ...reconciliation, ...reconciliation.periodBounds },
+    onPeriodChange,
+  });
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const currencyFormatter = buildCurrencyFormatter(
     reconciliation.referenceCurrency,
@@ -171,17 +165,6 @@ function LoadedGainLossReconciliationPageView({
       }),
     [quantityDisplayDecimals, userLocale],
   );
-  const periodSelectorModel = buildPeriodSelectorModel({
-    selectedGranularity: reconciliation.selectedGranularity,
-    selectedYear: reconciliation.selectedYear,
-    selectedMonth: reconciliation.selectedMonth,
-    minBookingDate: reconciliation.periodBounds.minBookingDate
-      ? new Date(reconciliation.periodBounds.minBookingDate)
-      : null,
-    maxDate: new Date(reconciliation.periodBounds.maxDate),
-  });
-  const periodMode = periodSelectorModel.periodMode;
-
   const realizedColumns = useMemo(
     () =>
       buildRealizedColumns({
@@ -236,36 +219,6 @@ function LoadedGainLossReconciliationPageView({
     [reconciliation.realizedEvents, selectedEventId],
   );
 
-  const handlePeriodModeChange = (nextMode: string) => {
-    const nextPeriodValue = getPeriodModeChangeValue({
-      nextMode,
-      periodMode,
-      selectedYear: reconciliation.selectedYear,
-      selectedYearMaxMonth:
-        periodSelectorModel.selectedYearMonthBounds.maxMonth,
-    });
-    if (nextPeriodValue) {
-      onPeriodChange(nextPeriodValue);
-    }
-  };
-
-  const handlePeriodStep = (step: -1 | 1) => {
-    setPickerOpened(false);
-    const nextPeriodValue = getPeriodStepValue({
-      periodMode,
-      step,
-      selectedMonthIndex: periodSelectorModel.selectedMonthIndex,
-      minMonthIndex: periodSelectorModel.minMonthIndex,
-      maxMonthIndex: periodSelectorModel.maxMonthIndex,
-      selectedYear: reconciliation.selectedYear,
-      minYear: periodSelectorModel.minYear,
-      maxYear: periodSelectorModel.maxYear,
-    });
-    if (nextPeriodValue) {
-      onPeriodChange(nextPeriodValue);
-    }
-  };
-
   return (
     <PageShell>
       <TopPageHeader
@@ -277,48 +230,7 @@ function LoadedGainLossReconciliationPageView({
             heading={heading}
           />
         }
-        actions={
-          <PeriodFilterAction
-            selectedPeriodLabel={reconciliation.selectedPeriodLabel}
-            periodMode={periodMode}
-            pickerOpened={pickerOpened}
-            onPickerOpenedChange={setPickerOpened}
-            canGoToPreviousPeriod={periodSelectorModel.canGoToPreviousPeriod}
-            canGoToNextPeriod={periodSelectorModel.canGoToNextPeriod}
-            onPeriodModeChange={handlePeriodModeChange}
-            onPeriodStep={handlePeriodStep}
-            selectedMonthValue={`${formatMonthPeriodValue(
-              reconciliation.selectedYear,
-              periodSelectorModel.selectedMonth,
-            )}-01`}
-            selectedYearValue={`${String(reconciliation.selectedYear).padStart(4, "0")}-01-01`}
-            monthPickerDefaultValue={`${formatMonthPeriodValue(
-              reconciliation.selectedYear,
-              periodSelectorModel.selectedMonth,
-            )}-01`}
-            yearPickerDefaultValue={`${String(reconciliation.selectedYear).padStart(4, "0")}-01-01`}
-            minMonthPickerDate={periodSelectorModel.minMonthPickerDate}
-            maxMonthPickerDate={periodSelectorModel.maxMonthPickerDate}
-            minYearPickerDate={periodSelectorModel.minYearPickerDate}
-            maxYearPickerDate={periodSelectorModel.maxYearPickerDate}
-            onMonthPickerChange={(nextValue) => {
-              const nextPeriodValue = getMonthPickerValue(nextValue);
-              if (!nextPeriodValue) {
-                return;
-              }
-              onPeriodChange(nextPeriodValue);
-              setPickerOpened(false);
-            }}
-            onYearPickerChange={(nextValue) => {
-              const nextPeriodValue = getYearPickerValue(nextValue);
-              if (!nextPeriodValue) {
-                return;
-              }
-              onPeriodChange(nextPeriodValue);
-              setPickerOpened(false);
-            }}
-          />
-        }
+        actions={<PeriodFilterAction {...periodFilter} />}
       />
       <Stack gap="lg">
         <ReconciliationStatCards

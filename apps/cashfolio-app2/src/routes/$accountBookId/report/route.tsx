@@ -6,7 +6,7 @@ import { getFundTransactions, getPeriodOverview } from "@/server/period";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import {
   DEFAULT_PERIOD_VALUE,
-  formatMonthPeriodValue,
+  getSelectedExplicitPeriodValue,
 } from "@/shared/reporting/period";
 import {
   buildNetWorthReconciliationModel,
@@ -21,16 +21,6 @@ const ReportPageView = lazy(async () => {
   const module = await import("./-page-view");
   return { default: module.ReportPageView };
 });
-
-function getSelectedExplicitPeriodValue(args: {
-  selectedGranularity: "month" | "year";
-  selectedYear: number;
-  selectedMonth: number | null;
-}): string {
-  return args.selectedGranularity === "month" && args.selectedMonth != null
-    ? formatMonthPeriodValue(args.selectedYear, args.selectedMonth)
-    : String(args.selectedYear).padStart(4, "0");
-}
 
 export const Route = createFileRoute("/$accountBookId/report")({
   validateSearch: parsePeriodSearch,
@@ -79,11 +69,7 @@ export function ReportPageContent() {
   const selectedPeriodValue = getPeriodValue(search);
   const { overview, netWorthReconciliation } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/$accountBookId/report" });
-  const explicitLedgerPeriodValue = getSelectedExplicitPeriodValue({
-    selectedGranularity: overview.selectedGranularity,
-    selectedYear: overview.selectedYear,
-    selectedMonth: overview.selectedMonth,
-  });
+  const explicitLedgerPeriodValue = getSelectedExplicitPeriodValue(overview);
 
   return (
     <Suspense fallback={null}>
@@ -135,9 +121,11 @@ export function ReportPageContent() {
             params: { accountBookId, accountId },
             search: {
               period:
-                selectedPeriodValue === DEFAULT_PERIOD_VALUE
-                  ? undefined
-                  : selectedPeriodValue,
+                overview.selectedGranularity === "rolling"
+                  ? explicitLedgerPeriodValue
+                  : selectedPeriodValue === DEFAULT_PERIOD_VALUE
+                    ? undefined
+                    : selectedPeriodValue,
             },
           })
         }

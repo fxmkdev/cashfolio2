@@ -13,7 +13,14 @@ import {
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
 export function useReportPeriodFilterActionProps(args: {
-  overview: PeriodOverview;
+  overview: Pick<
+    PeriodOverview,
+    | "selectedGranularity"
+    | "selectedYear"
+    | "selectedMonth"
+    | "selectedPeriodLabel"
+    | "maxDate"
+  > & { minBookingDate: string | null };
   onPeriodChange: (nextPeriodValue: string) => void;
 }): PeriodFilterActionProps {
   const { overview, onPeriodChange } = args;
@@ -40,6 +47,10 @@ export function useReportPeriodFilterActionProps(args: {
   const periodMode = periodSelectorModel.periodMode;
 
   return {
+    allowRolling: true,
+    noClosedMonths:
+      periodMode === "rolling" &&
+      periodSelectorModel.minMonthIndex > periodSelectorModel.maxMonthIndex,
     selectedPeriodLabel: overview.selectedPeriodLabel,
     periodMode,
     pickerOpened,
@@ -52,7 +63,9 @@ export function useReportPeriodFilterActionProps(args: {
         periodMode,
         selectedYear: overview.selectedYear,
         selectedYearMaxMonth:
-          periodSelectorModel.selectedYearMonthBounds.maxMonth,
+          periodMode === "rolling"
+            ? periodSelectorModel.selectedMonth
+            : periodSelectorModel.selectedYearMonthBounds.maxMonth,
       });
       if (nextPeriodValue) {
         onPeriodChange(nextPeriodValue);
@@ -91,7 +104,7 @@ export function useReportPeriodFilterActionProps(args: {
     minYearPickerDate: periodSelectorModel.minYearPickerDate,
     maxYearPickerDate: periodSelectorModel.maxYearPickerDate,
     onMonthPickerChange: (nextValue) => {
-      const nextPeriodValue = getMonthPickerValue(nextValue);
+      const nextPeriodValue = getMonthPickerValue(nextValue, periodMode);
       if (!nextPeriodValue) {
         return;
       }

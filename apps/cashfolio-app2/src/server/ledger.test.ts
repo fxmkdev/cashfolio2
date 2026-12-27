@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     account: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
     accountGroup: { findMany: vi.fn() },
     accountBook: { findUniqueOrThrow: vi.fn() },
-    booking: { findMany: vi.fn() },
+    booking: { findMany: vi.fn(), aggregate: vi.fn() },
   },
 }));
 
@@ -174,7 +174,7 @@ describe("getLedgerData reference currency", () => {
       );
       expect(mocks.prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
         where: { id: "book-1" },
-        select: { referenceCurrency: true },
+        select: { referenceCurrency: true, startDate: true },
       });
       expect(data.referenceCurrency).toBe("CHF");
       expect(data.rows).toEqual([
@@ -187,6 +187,37 @@ describe("getLedgerData reference currency", () => {
       expect(mocks.convertBookingValueToReference).not.toHaveBeenCalled();
     },
   );
+
+  it("keeps the opening balance out of a shortened rolling ledger", async () => {
+    const startDate = new Date("2025-03-15");
+    mocks.prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+      referenceCurrency: "CHF",
+      startDate,
+    });
+    mocks.prisma.booking.aggregate.mockResolvedValue({
+      _sum: { value: 25 },
+      _count: { _all: 1 },
+    });
+    await getLedgerData({
+      data: {
+        accountBookId: "book-1",
+        accountId: "account-1",
+        period: "12m-2025-06",
+      },
+    });
+    expect(mocks.prisma.booking.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ date: { lt: startDate } }),
+      }),
+    );
+    expect(mocks.prisma.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          date: { gte: startDate, lt: new Date("2025-07-01") },
+        }),
+      }),
+    );
+  });
 
   it("still converts bookings only when reference values are requested", async () => {
     const data = await getLedgerData({

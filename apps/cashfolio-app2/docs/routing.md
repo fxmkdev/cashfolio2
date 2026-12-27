@@ -206,8 +206,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     settings category tabs.
 - `$accountBookId/transactions/route.tsx` - transactions page showing one master
   row per transaction, with AG Grid Master Detail expansion for the underlying
-  booking rows. The explicit month/year period filter includes a full
-  transaction when any of its bookings intersects the selected period.
+  booking rows. The explicit period filter includes a full transaction when any
+  of its bookings intersects the selected period.
 - `$accountBookId/settings/route.tsx` - account-book settings layout with local
   General, Categories, and Asset Classes navigation and an outlet. A neutral
   **More** menu at the right exposes **Delete Account Book…** on every settings
@@ -236,16 +236,20 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Structure (default) and Asset Class. Grouping and independent drill paths are
   stored per book in session storage; category/cash-flow breakdowns retain their
   existing structure.
-  - Yearly reports, including Year to Date and Last Year, show a History card
-    below the summary. The summary buttons and History Metric selector share one
-    selection, initially Total Return. Monthly bars show flows and area charts
-    show closing balances. The card loads all nine book totals in one
-    independent monthly request bounded by the report dates. Changing the metric
-    reuses that response. The card checks the book revision, reference currency,
-    months and closing dates on every load, including Retry. On a mismatch it
-    offers Reload Report and hides the chart. Monthly reports keep static
-    summaries and skip the request. Scopes, zoom and rolling averages remain on
-    the History page.
+  - **12 Months** opens on the latest 12 calendar months that have ended in UTC.
+    The arrows move the ending month by one month. The picker selects the ending
+    month directly. The range starts no earlier than the book's start date,
+    including a partial first month. A book that starts this month shows “No
+    completed months yet.” The Report still defaults to Last Month.
+  - Yearly reports and **12 Months** show a History card below the summary. The
+    summary buttons and History Metric selector share one selection, initially
+    Total Return. Monthly bars show flows and area charts show closing balances.
+    The card loads all nine book totals in one independent monthly request
+    bounded by the report dates. Changing the metric reuses that response. The
+    card checks the book revision, reference currency, months and closing dates
+    on every load, including Retry. On a mismatch it offers Reload Report and
+    hides the chart. Monthly reports keep static summaries and skip the request.
+    Scopes, zoom and rolling averages remain on the History page.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -450,7 +454,7 @@ harness alone includes the Settings navigation shell as a fixture.
 
 Ledger and Transactions share `use-explicit-period-filter.ts` beside the
 period-filter component in `src/components/period-filter/`. The component also
-serves Report and reconciliation. The hook owns picker state, month/year mode,
+serves Report and reconciliation. The hook owns picker state, period mode,
 explicit selection derivation, URL normalization, stepping, picker callbacks,
 and optional clearing, and returns typed `PeriodFilterAction` props. Each route
 supplies its parser, clamping policy, bounds, availability, and navigation
@@ -474,8 +478,8 @@ controllers.
     management with the selected category tab and archived visibility preserved.
 - `$accountBookId/$accountId/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight a booking row
-  - `period?: string` for explicit month/year period filtering on supported
-    account types (asset, liability, and non-opening-balance equity)
+  - `period?: string` for explicit period filtering on supported account types
+    (asset, liability, and non-opening-balance equity)
     - Valid explicit periods clamp to account-book date bounds, preserving empty
       periods before an asset/liability account's first booking. The picker
       still starts at that first booking: Previous is disabled for earlier
@@ -483,12 +487,18 @@ controllers.
 - `$accountBookId/transactions/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight all visible booking
     rows for a transaction
-  - `period?: string` for explicit month/year period filtering; omitted values
-    default to the current month to keep the initial Transactions payload
-    bounded
+  - `period?: string` for explicit period filtering; omitted values default to
+    the current month to keep the initial Transactions payload bounded
 - `$accountBookId/report/route.tsx` and
   `$accountBookId/report/gains-losses/$accountId/route.tsx` both use
-  `period?: string` with the same normalized period semantics
+  `period?: string` with the same normalized period semantics.
+  - `last-12-months` follows the latest completed month. An explicit
+    `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
+    2025 through June 2026 for a book with enough history.
+  - Report links to reconciliation, ledgers and Transactions pin the ending
+    month. The rolling filter uses the book's start date even for an account
+    whose first booking came later. The last eligible month is the previous UTC
+    month, even if there are future bookings.
 - `$accountBookId/history/route.tsx` uses:
   - The single searchable View tree combines metric and scope selection. Each
     metric root selects its total; descendants select that metric and group,

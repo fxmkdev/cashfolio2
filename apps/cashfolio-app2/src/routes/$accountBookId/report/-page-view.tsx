@@ -77,7 +77,7 @@ function ReportSummary({
 }) {
   const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
   const showHistory =
-    overview.selectedGranularity === "year" && loadHistory !== undefined;
+    overview.selectedGranularity !== "month" && loadHistory !== undefined;
   const savingsRateFormatter = useMemo(
     () =>
       new Intl.NumberFormat(userLocale, {
@@ -206,59 +206,63 @@ export function ReportPageView({
         }
       />
 
-      <Stack gap="lg">
-        <PeriodNetWorthReconciliationWarning
-          reconciliation={netWorthReconciliation}
-          currencyFormatter={currencyFormatter}
-        />
+      {periodFilterActionProps.noClosedMonths ? (
+        <Text c="dimmed">No completed months yet.</Text>
+      ) : (
+        <Stack gap="lg">
+          <PeriodNetWorthReconciliationWarning
+            reconciliation={netWorthReconciliation}
+            currencyFormatter={currencyFormatter}
+          />
 
-        <ReportSummary
-          accountBookId={accountBookId}
-          overview={overview}
-          loadHistory={loadHistory}
-          colors={colors}
-          currencyFormatter={currencyFormatter}
-          userLocale={userLocale}
-        />
+          <ReportSummary
+            accountBookId={accountBookId}
+            overview={overview}
+            loadHistory={loadHistory}
+            colors={colors}
+            currencyFormatter={currencyFormatter}
+            userLocale={userLocale}
+          />
 
-        <ReportAnalysisSection
-          {...{
-            accountBookId,
-            overview,
-            session,
-            currencyFormatter,
-            percentageFormatter,
-            referenceCurrencyDisplayDecimals,
-            userLocale,
-            colors,
-            waterfallPalette,
-            onBreakdownAccountDoubleClick,
-            onGainLossUnitAccountDoubleClick,
-          }}
-        />
+          <ReportAnalysisSection
+            {...{
+              accountBookId,
+              overview,
+              session,
+              currencyFormatter,
+              percentageFormatter,
+              referenceCurrencyDisplayDecimals,
+              userLocale,
+              colors,
+              waterfallPalette,
+              onBreakdownAccountDoubleClick,
+              onGainLossUnitAccountDoubleClick,
+            }}
+          />
 
-        <FlowOfFundsCard
-          key={[
-            accountBookId,
-            overview.periodDateRange.from,
-            overview.periodDateRange.to,
-            overview.flowOfFunds.revision,
-          ].join(":")}
-          accountBookId={accountBookId}
-          period={overview.selectedPeriodValue}
-          funds={overview.flowOfFunds}
-          hasCash={overview.hasCashAccounts}
-          currency={overview.referenceCurrency}
-          grouping={selectedGrouping}
-          colors={colors}
-          violet={theme.colors.violet[isDarkMode ? 4 : 6]}
-          format={currencyFormatter}
-          onLedger={onBreakdownAccountDoubleClick}
-          onValuation={onGainLossUnitAccountDoubleClick}
-          load={loadFundTransactions}
-          onTransaction={onFundTransaction}
-        />
-      </Stack>
+          <FlowOfFundsCard
+            key={[
+              accountBookId,
+              overview.periodDateRange.from,
+              overview.periodDateRange.to,
+              overview.flowOfFunds.revision,
+            ].join(":")}
+            accountBookId={accountBookId}
+            period={overview.selectedPeriodValue}
+            funds={overview.flowOfFunds}
+            hasCash={overview.hasCashAccounts}
+            currency={overview.referenceCurrency}
+            grouping={selectedGrouping}
+            colors={colors}
+            violet={theme.colors.violet[isDarkMode ? 4 : 6]}
+            format={currencyFormatter}
+            onLedger={onBreakdownAccountDoubleClick}
+            onValuation={onGainLossUnitAccountDoubleClick}
+            load={loadFundTransactions}
+            onTransaction={onFundTransaction}
+          />
+        </Stack>
+      )}
 
       {selectedPeriodValue !== overview.selectedPeriodValue ? (
         <Text c="dimmed" mt="sm" size="xs">

@@ -5,7 +5,7 @@ import { getPeriodGainLossReconciliationPageData } from "@/server/period-gain-lo
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import {
   DEFAULT_PERIOD_VALUE,
-  formatMonthPeriodValue,
+  getSelectedExplicitPeriodValue,
 } from "@/shared/reporting/period";
 import {
   getPeriodValue,
@@ -56,13 +56,7 @@ function GainLossReconciliationPage() {
   const reconciliation = pageData.reconciliation;
   const navigate = Route.useNavigate();
   const explicitLedgerPeriodValue = reconciliation
-    ? reconciliation.selectedGranularity === "month" &&
-      reconciliation.selectedMonth != null
-      ? formatMonthPeriodValue(
-          reconciliation.selectedYear,
-          reconciliation.selectedMonth,
-        )
-      : String(reconciliation.selectedYear).padStart(4, "0")
+    ? getSelectedExplicitPeriodValue(reconciliation)
     : undefined;
 
   return (

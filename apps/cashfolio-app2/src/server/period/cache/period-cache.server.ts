@@ -1,6 +1,7 @@
 import { rethrowResourceError } from "../../resource-error";
 import { prisma } from "../../../prisma.server";
 import {
+  parseRollingPeriod,
   PERIOD_PRESET_LAST_MONTH,
   PERIOD_PRESET_MTD,
   PERIOD_PRESET_VALUES,
@@ -27,6 +28,14 @@ function isPresetPeriodValue(value: string): boolean {
 
 function isCurrentExplicitPeriodValue(value: string): boolean {
   const now = startOfUtcDay(new Date());
+  const rolling = parseRollingPeriod(value);
+  if (rolling) {
+    // A future end month is capped at the last closed month until it arrives.
+    return (
+      rolling.year * 12 + rolling.month >=
+      now.getUTCFullYear() * 12 + now.getUTCMonth()
+    );
+  }
   const monthMatch = /^(\d{4})-(\d{2})$/.exec(value);
   if (monthMatch) {
     const year = Number(monthMatch[1]);

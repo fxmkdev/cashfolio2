@@ -13,7 +13,7 @@ export type TransactionsSearch = { transactionId?: string; period?: string };
 
 export type TransactionsExplicitPeriodSelection = {
   value: string;
-  granularity: "month" | "year";
+  granularity: "month" | "year" | "rolling";
   year: number;
   month: number | null;
   label: string;
@@ -34,6 +34,7 @@ export function getDefaultTransactionsPeriodValue(
 export function parseTransactionsExplicitPeriod(
   periodValue: string | undefined,
   locale?: UserLocale,
+  bookStart?: Date | null,
 ): TransactionsExplicitPeriodSelection | null {
   if (!periodValue) {
     return null;
@@ -49,7 +50,11 @@ export function parseTransactionsExplicitPeriod(
     granularity: explicitPeriodSelection.granularity,
     year: explicitPeriodSelection.year,
     month: explicitPeriodSelection.month,
-    label: formatExplicitPeriodSelectionLabel(explicitPeriodSelection, locale),
+    label: formatExplicitPeriodSelectionLabel(
+      explicitPeriodSelection,
+      locale,
+      bookStart,
+    ),
   };
 }
 

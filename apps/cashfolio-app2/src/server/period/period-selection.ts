@@ -8,6 +8,12 @@ import {
   formatMonthPeriodValue,
   formatMonthPeriodLabel,
   normalizePeriodValue,
+  getExplicitPeriodDateRange,
+  formatRollingPeriodLabel,
+  parseRollingPeriod,
+  resolveRollingEnd,
+  PERIOD_PRESET_LAST_12_MONTHS,
+  type ExplicitPeriodSelection,
   parseExplicitMonthPeriod,
   parseExplicitYearPeriod,
   PERIOD_PRESET_LAST_MONTH,
@@ -19,10 +25,11 @@ import {
 import { addUtcDays, startOfUtcDay, startOfUtcMonth } from "../../shared/date";
 import { DEFAULT_USER_LOCALE, type UserLocale } from "../../user-locale";
 
-export type PeriodSpecifier = PeriodPresetValue | "month" | "year";
+export type PeriodSpecifier =
+  PeriodPresetValue | ExplicitPeriodSelection["granularity"];
 
 type NormalizedPeriodBase = {
-  granularity: "month" | "year";
+  granularity: ExplicitPeriodSelection["granularity"];
   periodSpecifier: PeriodSpecifier;
   year: number;
   month: number | null;
@@ -176,8 +183,8 @@ function clampExplicitSelectionToBounds(args: {
   };
 }
 
-function buildPeriodLabel(
-  base: NormalizedPeriodBase,
+export function buildPeriodLabel(
+  base: NormalizedPeriodBase & { from: Date; to: Date },
   locale: UserLocale = DEFAULT_USER_LOCALE,
 ): string {
   if (base.granularity === "month") {
@@ -185,6 +192,9 @@ function buildPeriodLabel(
     return formatMonthPeriodLabel(base.year, month, locale);
   }
 
+  if (base.granularity === "rolling") {
+    return formatRollingPeriodLabel(base.from, base.to, locale);
+  }
   return String(base.year);
 }
 
@@ -202,6 +212,24 @@ export function resolvePeriodSelection(args: {
       : args.firstBookingDate
         ? startOfUtcDay(args.firstBookingDate)
         : null;
+  const requested = parseRollingPeriod(normalizedPeriodValue);
+  if (requested || normalizedPeriodValue === PERIOD_PRESET_LAST_12_MONTHS) {
+    const end = resolveRollingEnd(requested, now, firstBookingDateForClamping);
+    const range = getExplicitPeriodDateRange(end, firstBookingDateForClamping);
+    const to = addUtcDays(range.toExclusive, -1);
+    // Use a period before the book start for the existing empty-data path.
+    const from = range.from > to ? startOfUtcMonth(to) : range.from;
+    return {
+      granularity: "rolling",
+      periodSpecifier: requested ? "rolling" : PERIOD_PRESET_LAST_12_MONTHS,
+      periodValue: requested ? end.value : PERIOD_PRESET_LAST_12_MONTHS,
+      year: end.year,
+      month: end.month,
+      from,
+      to,
+      label: formatRollingPeriodLabel(from, to, args.locale),
+    };
+  }
   const base = clampExplicitSelectionToBounds({
     base: normalizePeriodBase({ periodValue: normalizedPeriodValue, now }),
     now,
@@ -257,7 +285,7 @@ export function resolvePeriodSelection(args: {
     month: base.granularity === "month" ? (base.month ?? 0) : null,
     from,
     to,
-    label: buildPeriodLabel(base, args.locale),
+    label: buildPeriodLabel({ ...base, from, to }, args.locale),
   };
 }
 

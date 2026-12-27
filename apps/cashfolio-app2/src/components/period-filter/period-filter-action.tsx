@@ -5,6 +5,7 @@ import {
   Popover,
   SegmentedControl,
   Stack,
+  Text,
 } from "@mantine/core";
 import { MonthPicker, YearPicker } from "@mantine/dates";
 import {
@@ -20,6 +21,8 @@ import classes from "./period-filter-action.module.css";
 
 export type PeriodFilterActionProps = {
   periodMode: PeriodMode;
+  allowRolling?: boolean;
+  noClosedMonths?: boolean;
   selectedPeriodLabel: string;
   pickerOpened: boolean;
   onPickerOpenedChange: (opened: boolean) => void;
@@ -44,6 +47,8 @@ export type PeriodFilterActionProps = {
 
 export function PeriodFilterAction({
   periodMode,
+  allowRolling = false,
+  noClosedMonths = false,
   selectedPeriodLabel,
   pickerOpened,
   onPickerOpenedChange,
@@ -89,7 +94,7 @@ export function PeriodFilterAction({
           <Button
             variant="default"
             justify="center"
-            w="clamp(8.5rem, 16vw, 12rem)"
+            w={periodMode === "rolling" ? "auto" : "clamp(8.5rem, 16vw, 12rem)"}
             onClick={() => onPickerOpenedChange(!pickerOpened)}
             className={classes.trigger}
             data-testid="period-picker-trigger"
@@ -113,10 +118,23 @@ export function PeriodFilterAction({
               data={[
                 { label: t("month"), value: "month" },
                 { label: t("year"), value: "year" },
+                ...(allowRolling || periodMode === "rolling"
+                  ? [{ label: "12 Months", value: "rolling" }]
+                  : []),
               ]}
             />
-            {periodMode === "month" ? (
+            {periodMode === "rolling" && !noClosedMonths && (
+              <Text size="sm" fw={500}>
+                Ending Month
+              </Text>
+            )}
+            {noClosedMonths ? (
+              <Text size="sm" c="dimmed">
+                No completed months yet.
+              </Text>
+            ) : periodMode !== "year" ? (
               <MonthPicker
+                key={periodMode}
                 data-testid="period-month-picker"
                 value={selectedMonthValue}
                 defaultDate={monthPickerDefaultValue}

@@ -22,6 +22,22 @@ describe("transaction period helpers", () => {
     ).toBe("2026");
   });
 
+  test.each([
+    ["2025-07-01", "12m-2026-06"],
+    ["2026-06-30", "12m-2026-06"],
+    ["2026-07-01", "2026-07"],
+  ])(
+    "keeps a rolling filter only for an included booking on %s",
+    (date, expected) => {
+      expect(
+        getBookingPeriodValue({
+          date: new Date(date),
+          currentPeriodValue: "12m-2026-06",
+        }),
+      ).toBe(expected);
+    },
+  );
+
   test("finds the latest valid booking date", () => {
     expect(
       getLatestBookingDate([

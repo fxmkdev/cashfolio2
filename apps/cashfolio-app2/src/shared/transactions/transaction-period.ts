@@ -1,6 +1,7 @@
 import { toUtcPlainDate } from "../temporal-adapters";
 import {
   formatMonthPeriodValue,
+  getExplicitPeriodDateRange,
   parseExplicitPeriodSelection,
 } from "../reporting/period";
 
@@ -11,6 +12,11 @@ export function getBookingPeriodValue(args: {
   const currentPeriod = args.currentPeriodValue
     ? parseExplicitPeriodSelection(args.currentPeriodValue)
     : null;
+  if (currentPeriod?.granularity === "rolling") {
+    const { from, toExclusive } = getExplicitPeriodDateRange(currentPeriod);
+    if (args.date >= from && args.date < toExclusive)
+      return currentPeriod.value;
+  }
   if (currentPeriod?.granularity === "year") {
     return String(toUtcPlainDate(args.date).year).padStart(4, "0");
   }

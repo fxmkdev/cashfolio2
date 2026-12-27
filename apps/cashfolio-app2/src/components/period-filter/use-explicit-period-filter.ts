@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatMonthPeriodValue } from "@/shared/reporting/period";
+import {
+  formatMonthPeriodValue,
+  parseRollingPeriod,
+  resolveRollingEnd,
+} from "@/shared/reporting/period";
 import {
   buildPeriodSelectorModel,
   getMonthPickerValue,
@@ -28,6 +32,7 @@ type ExplicitPeriodFilterOptions = {
   parsePeriod: (
     value: string | undefined,
     locale: UserLocale,
+    bookStart?: Date | null,
   ) => PeriodSelection | null;
   clampPeriod: (args: {
     selectedPeriod: PeriodSelection;
@@ -37,6 +42,7 @@ type ExplicitPeriodFilterOptions = {
   clampMinDate: Date | null;
   navigationMinDate: Date | null;
   maxDate: Date;
+  currentDate?: Date;
   allowClear: boolean;
   onPeriodChange: (value: string | undefined) => void;
 };
@@ -51,6 +57,7 @@ export function useExplicitPeriodFilter({
   clampMinDate,
   navigationMinDate,
   maxDate,
+  currentDate = maxDate,
   allowClear,
   onPeriodChange,
 }: ExplicitPeriodFilterOptions) {
@@ -62,24 +69,36 @@ export function useExplicitPeriodFilter({
     () => (available ? parsePeriod(period ?? defaultPeriod, locale) : null),
     [available, defaultPeriod, locale, parsePeriod, period],
   );
-  const clampedPeriodValue = useMemo(
-    () =>
-      rawSelectedPeriod
-        ? clampPeriod({
-            selectedPeriod: rawSelectedPeriod,
-            minBookingDate: clampMinDate,
-            maxDate,
-          })
-        : null,
-    [clampMinDate, clampPeriod, maxDate, rawSelectedPeriod],
-  );
+  const clampedPeriodValue = useMemo(() => {
+    if (!rawSelectedPeriod) return null;
+    if (rawSelectedPeriod.granularity === "rolling") {
+      return resolveRollingEnd(
+        parseRollingPeriod(rawSelectedPeriod.value),
+        currentDate,
+        clampMinDate,
+      ).value;
+    }
+    return clampPeriod({
+      selectedPeriod: rawSelectedPeriod,
+      minBookingDate: clampMinDate,
+      maxDate,
+    });
+  }, [clampMinDate, clampPeriod, currentDate, maxDate, rawSelectedPeriod]);
   const selectedPeriod = useMemo(
-    () => (clampedPeriodValue ? parsePeriod(clampedPeriodValue, locale) : null),
-    [clampedPeriodValue, locale, parsePeriod],
+    () =>
+      clampedPeriodValue
+        ? parsePeriod(clampedPeriodValue, locale, clampMinDate)
+        : null,
+    [clampMinDate, clampedPeriodValue, locale, parsePeriod],
   );
 
   useEffect(() => {
-    if (selectedPeriod) setUnfilteredPeriodMode(selectedPeriod.granularity);
+    if (selectedPeriod)
+      setUnfilteredPeriodMode(
+        selectedPeriod.granularity === "rolling"
+          ? "month"
+          : selectedPeriod.granularity,
+      );
   }, [selectedPeriod]);
   const setPeriodFilter = useCallback(
     (value: string | undefined) => onPeriodChange(value),
@@ -111,11 +130,20 @@ export function useExplicitPeriodFilter({
       buildPeriodSelectorModel({
         selectedGranularity: periodMode,
         selectedYear,
-        selectedMonth: periodMode === "month" ? selectedMonth : null,
-        minBookingDate: navigationMinDate,
-        maxDate,
+        selectedMonth: periodMode !== "year" ? selectedMonth : null,
+        minBookingDate:
+          periodMode === "rolling" ? clampMinDate : navigationMinDate,
+        maxDate: periodMode === "rolling" ? currentDate : maxDate,
       }),
-    [maxDate, navigationMinDate, periodMode, selectedMonth, selectedYear],
+    [
+      clampMinDate,
+      currentDate,
+      maxDate,
+      navigationMinDate,
+      periodMode,
+      selectedMonth,
+      selectedYear,
+    ],
   );
   const hasPeriodFilter = available && selectedPeriod != null;
   const monthPickerDefaultValue =
@@ -124,6 +152,8 @@ export function useExplicitPeriodFilter({
 
   const controls: PeriodFilterActionProps = {
     periodMode,
+    noClosedMonths:
+      periodMode === "rolling" && model.minMonthIndex > model.maxMonthIndex,
     selectedPeriodLabel: selectedPeriod?.label ?? t("all"),
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,
@@ -140,7 +170,10 @@ export function useExplicitPeriodFilter({
         nextMode,
         periodMode,
         selectedYear,
-        selectedYearMaxMonth: model.selectedYearMonthBounds.maxMonth,
+        selectedYearMaxMonth:
+          periodMode === "rolling"
+            ? selectedMonth
+            : model.selectedYearMonthBounds.maxMonth,
       });
       if (value) setPeriodFilter(value);
     },
@@ -159,7 +192,7 @@ export function useExplicitPeriodFilter({
     minYearPickerDate: model.minYearPickerDate,
     maxYearPickerDate: model.maxYearPickerDate,
     onMonthPickerChange: (nextValue) => {
-      const value = getMonthPickerValue(nextValue);
+      const value = getMonthPickerValue(nextValue, periodMode);
       if (!value) return;
       setPeriodFilter(value);
       setPickerOpened(false);

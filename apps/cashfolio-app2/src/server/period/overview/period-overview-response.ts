@@ -11,10 +11,7 @@ import {
   moneySum,
 } from "../../../shared/money";
 import { type AccountType } from "../../../.prisma-client/enums";
-import {
-  formatMonthPeriodLabel,
-  formatMonthPeriodValue,
-} from "../../../shared/reporting/period";
+import { formatMonthPeriodValue } from "../../../shared/reporting/period";
 import {
   buildAvailableYears,
   buildBreakdownHierarchyWithMeta,
@@ -31,7 +28,10 @@ import {
   buildGainsLossesBreakdown,
   type PeriodGainsLossesContribution,
 } from "../breakdown/period-gains-losses-breakdown";
-import type { NormalizedPeriodSelection } from "../period-selection";
+import {
+  buildPeriodLabel,
+  type NormalizedPeriodSelection,
+} from "../period-selection";
 import type { UserLocale } from "../../../user-locale";
 import type { ReportingGrouping } from "../../../shared/reporting/reporting-grouping";
 
@@ -236,13 +236,9 @@ export function buildDecimalPeriodOverview(args: {
     selectedPeriodValue: args.selection.periodValue,
     selectedPeriodSpecifier: args.selection.periodSpecifier,
     selectedPeriodLabel:
-      args.selection.granularity === "month" && args.selection.month != null
-        ? formatMonthPeriodLabel(
-            args.selection.year,
-            args.selection.month,
-            args.locale,
-          )
-        : args.selection.label,
+      args.selection.granularity === "rolling" && args.isBeforeAccountBookStart
+        ? "12 Months"
+        : buildPeriodLabel(args.selection, args.locale),
     selectedGranularity: args.selection.granularity,
     selectedYear: args.selection.year,
     selectedMonth: args.selection.month,

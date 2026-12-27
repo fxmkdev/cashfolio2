@@ -98,6 +98,10 @@ export function LedgerPageContent() {
     () => new Date(loaderData.periodBounds.maxDate),
     [loaderData.periodBounds.maxDate],
   );
+  const currentDate = useMemo(
+    () => new Date(loaderData.periodBounds.currentDate),
+    [loaderData.periodBounds.currentDate],
+  );
   const accountBookMinBookingDate = useMemo(
     () =>
       loaderData.periodBounds.minBookingDate
@@ -148,6 +152,7 @@ export function LedgerPageContent() {
       clampMinDate: accountBookMinBookingDate,
       navigationMinDate: minBookingDate,
       maxDate,
+      currentDate,
       allowClear: true,
       onPeriodChange,
     });
