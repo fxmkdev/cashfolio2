@@ -26,6 +26,7 @@
     "dependencyDashboardApproval": false,
     "schedule": [],
     "groupName": null,
+    "minimumGroupSize": 1,
     "prConcurrentLimit": 0,
     "prCreation": "immediate"
   },
@@ -90,8 +91,10 @@
       "groupName": "TanStack"
     },
     {
+      "description": "Wait for the CLI, client, PostgreSQL adapter and migration image argument.",
       "matchPackageNames": ["prisma", "@prisma/**"],
-      "groupName": "Prisma"
+      "groupName": "Prisma",
+      "minimumGroupSize": 4
     },
     {
       "matchPackageNames": [
@@ -142,9 +145,16 @@
       "groupName": "{{{depName}}} images"
     },
     {
-      "matchPackageNames": ["node", "@types/node"],
+      "description": "Wait for the managed runtime (v26.x) and slim image (26.x).",
+      "matchPackageNames": ["node"],
+      "allowedVersions": "/^v?26\\./",
+      "groupName": "Node.js",
+      "minimumGroupSize": 2
+    },
+    {
+      "matchPackageNames": ["@types/node"],
       "allowedVersions": "/^26\\./",
-      "groupName": "Node.js"
+      "groupName": "Node.js types"
     },
     {
       "description": "Update NODE_VERSION via the custom manager because the -slim suffix is outside the ARG.",
