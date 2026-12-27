@@ -241,6 +241,15 @@ Use explicit filter types for categorical columns rather than relying on
 `filter: true`. Keep names, descriptions, and composite report hierarchy/name
 columns as text filters. Preserve deliberately disabled filters.
 
+For Set Filters that read values from rows, keep `filterValueGetter` (or
+`valueGetter` when it supplies the filter values) stable across column updates.
+AG Grid can clear the filter model when the function identity changes. Define
+getters that only need row data at module scope.
+
+Ledger Account(s) and Unit filters belong to the current account. Clear them
+when switching accounts, before scrolling to a linked booking. The counterparty
+on the destination row is the account the user just left.
+
 Asset Class and Account Group use native set-filter trees. Values and paths use
 entity IDs, with names formatted only for display, so duplicate names and names
 matching special labels remain distinct. Branch checkboxes include descendants.

@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { useMemo } from "react";
-import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
+import type {
+  ColDef,
+  ICellRendererParams,
+  ValueGetterFunc,
+} from "ag-grid-enterprise";
 import { Unit } from "@/.prisma-client/enums";
 import {
   DATE_COLUMN,
@@ -28,6 +32,13 @@ export function getLedgerCounterpartyAccountFilterValues(
 ): string[] {
   return getUniqueMultiValueFilterLabels(accounts, (account) => account.name);
 }
+
+const counterpartyFilterValueGetter: ValueGetterFunc<LedgerRow, string[]> = ({
+  data,
+}) => getLedgerCounterpartyAccountFilterValues(data?.counterpartyAccounts);
+
+const unitFilterValueGetter: ValueGetterFunc<LedgerRow, string> = ({ data }) =>
+  getUnitFilterValue(data);
 
 export function getLedgerUnitIdentifierDisplayValue(args: {
   data: LedgerRow | undefined;
@@ -138,8 +149,7 @@ export function useLedgerColumnDefs(args: {
         headerName: t("accountColumn"),
         width: 240,
         ...multiValueSetFilterColumn,
-        filterValueGetter: ({ data }) =>
-          getLedgerCounterpartyAccountFilterValues(data?.counterpartyAccounts),
+        filterValueGetter: counterpartyFilterValueGetter,
         cellRenderer: ({
           value,
           data,
@@ -181,8 +191,7 @@ export function useLedgerColumnDefs(args: {
               headerName: t("unitSymbol"),
               width: 130,
               filter: "agSetColumnFilter",
-              filterValueGetter: ({ data }: { data?: LedgerRow }) =>
-                getUnitFilterValue(data),
+              filterValueGetter: unitFilterValueGetter,
               valueGetter: ({ data }: { data?: LedgerRow }) => {
                 return getLedgerUnitIdentifierDisplayValue({
                   data,
