@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import { Card, Stack, Text, Title } from "@mantine/core";
 import type {
   AgCartesianChartOptions,
@@ -116,6 +117,7 @@ export function ContributionChartCard(args: {
   const waterfallSeries = useMemo<AgWaterfallSeriesOptions<WaterfallDatum>>(
     () => ({
       type: "waterfall",
+      highlight: seriesHighlight.waterfall,
       xKey: "label",
       yKey: "amount",
       yName: "Amount",
@@ -184,6 +186,7 @@ export function ContributionChartCard(args: {
       axes: {
         x: {
           type: "category",
+          label: { truncate: false },
         },
         y: {
           type: "number",

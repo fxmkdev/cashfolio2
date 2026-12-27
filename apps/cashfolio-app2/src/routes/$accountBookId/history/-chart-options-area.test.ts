@@ -44,6 +44,7 @@ describe("createHistoryChartOptions (balance metrics)", () => {
             theme: mockTheme,
             isDarkMode,
           });
+          expect(options.tooltip?.mode).toBe("single");
           const area = options.series?.[0] as unknown as {
             tooltip: { renderer: (args: { datum: unknown }) => unknown };
           };

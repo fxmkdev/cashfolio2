@@ -85,14 +85,18 @@ full width of the card for the selected breakdown.
   interactions by that name, so sibling accounts and groups with identical
   labels must not share it. Keep the custom tooltip's amount field named
   `Amount`.
-- AG Charts 14 callbacks have no source datum for waterfall totals/subtotals.
-  Use `itemType` to identify aggregate bars and the existing contribution model
-  to format Savings and Total Return. Aggregate bars do not drill down.
+- AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
+  `itemType` to identify aggregate bars and the existing contribution model to
+  format Savings and Total Return. Aggregate bars do not drill down.
 - Style both waterfall total types through `item.total`; top-level `total`,
   `subtotal`, and `itemStyler` options are unsupported.
-- The selective registry in `src/ag-chart-modules.ts` includes
-  `CrossLinesModule` for report zero lines and history zero lines/current-period
-  bands. Keep these explicit registrations when adding chart features.
+- The selective registry in `src/ag-chart-modules.ts` uses
+  `StandaloneChartModule` for allocation donuts and Flow of Funds Sankey charts.
+  Keep the individual series modules and `CrossLinesModule` for zero lines and
+  current-period bands.
+- Keep shared tooltips for Cartesian charts with two or three series. For
+  example, hovering over a History period shows its value, rolling average, and
+  cumulative value when enabled. Balance charts show a single value.
 
 - Report route (`src/routes/$accountBookId/report/route.tsx`) supports
   drill-down in:

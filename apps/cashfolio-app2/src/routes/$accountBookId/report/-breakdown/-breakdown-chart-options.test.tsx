@@ -73,6 +73,7 @@ describe("report breakdown bar colors and legends", () => {
         }).chartOptions,
     );
     expectCategoryColorsAndLegend(options);
+    expect(options.tooltip?.mode).toBe("shared");
     expect(getBarSeries(options).map((series) => series.yName)).toEqual([
       "Rent",
       "Utilities",
@@ -192,6 +193,7 @@ describe("report breakdown bar colors and legends", () => {
       );
       const series = getBarSeries(options);
       expect(series).toHaveLength(3);
+      expect(options.tooltip?.mode).toBe("shared");
       expect(options.legend).toMatchObject({ enabled: false });
       for (const item of series) {
         expect(item.showInLegend).toBe(false);
@@ -240,7 +242,15 @@ describe("report breakdown bar colors and legends", () => {
         expect(options.legend?.enabled).not.toBe(false);
         expect(options.data).toEqual(chartData);
         expect(options.series).toHaveLength(1);
-        expect(options.series?.[0]).toMatchObject({ type: "donut" });
+        expect(options.series?.[0]).toMatchObject({
+          type: "donut",
+          highlight: {
+            highlightedItem: { glow: { enabled: false } },
+            unhighlightedItem: { opacity: 0.2 },
+          },
+          calloutLabel: { wrapping: "never", truncate: false },
+          sectorLabel: { wrapping: "never", truncate: false },
+        });
         expect(options.series?.[0]).not.toHaveProperty("fills");
         expect(options.series?.[0]).not.toHaveProperty("strokes");
       }
@@ -269,6 +279,7 @@ test("horizontal bars rank amounts, allow scrolling, and retain full-name toolti
     }),
   );
   const series = getBarSeries(options);
+  expect(options.tooltip?.mode).toBe("single");
   expect(series.every((item) => item.direction === "horizontal")).toBe(true);
   expect(series.map((item) => item.data?.[0]?.amount)).toEqual(
     [...chartData].reverse().map((item) => item.amount),

@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import {
   Alert,
   Card,
@@ -350,6 +351,7 @@ export function ValuationCachePageView({
       series: [
         {
           type: "line",
+          highlight: seriesHighlight.marker,
           xKey: "dateValue",
           yKey: "value",
           yName: selectedUnit?.label ?? "Cached Value",

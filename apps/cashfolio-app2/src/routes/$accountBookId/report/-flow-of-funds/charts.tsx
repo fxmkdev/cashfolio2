@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import type {
   AgCartesianChartOptions,
   AgBarSeriesOptions,
@@ -44,6 +45,7 @@ export function AllocationChart({
   const labels = new Map(data.map((n) => [n.id, getReportNodeLabel(n)]));
   const series = (valuation: boolean): AgBarSeriesOptions<FundNode> => ({
     type: "bar",
+    highlight: seriesHighlight.bar,
     direction: "horizontal",
     xKey: "id",
     yKey: valuation ? "valuation" : "movement",
@@ -88,6 +90,7 @@ export function AllocationChart({
     height: Math.max(390, data.length * 54 + 100),
     background: { visible: false },
     theme: { params: buildCommonChartThemeParams(colors) },
+    tooltip: { mode: valuations ? "shared" : "single" },
     series: valuations ? [series(false), series(true)] : [series(false)],
     axes: {
       y: {
