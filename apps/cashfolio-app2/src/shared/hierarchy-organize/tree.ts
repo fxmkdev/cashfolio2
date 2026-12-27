@@ -19,7 +19,10 @@ export function compareOrganizeNodes(
   );
 }
 
-export function descendants(nodes: OrganizeNode[], id: string) {
+export function descendants(
+  nodes: readonly Pick<OrganizeNode, "id" | "parentId">[],
+  id: string,
+) {
   const result = new Set([id]);
   const children = new Map<string, string[]>();
   for (const node of nodes) {

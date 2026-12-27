@@ -1,7 +1,10 @@
+import { useState } from "react";
+import { Button } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 import { useArgs } from "storybook/preview-api";
 import { StoryValue } from "../testing/story-value";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within, waitFor } from "storybook/test";
 import { AssetClassTreeSelect } from "./asset-class-tree-select";
 
 const meta = {
@@ -139,6 +142,51 @@ export const ClearAndUnclassified: Story = {
     await userEvent.click(input);
     await userEvent.click(body.getByRole("option", { name: "Unclassified" }));
     await expect(args.onChange).toHaveBeenLastCalledWith("");
+  },
+};
+
+export const SelectedLabel: Story = {
+  name: "Selected Label Refresh Interaction Test",
+  globals: { language: "en" },
+  tags: ["regression", "!autodocs"],
+  render: function Render(args) {
+    const { i18n } = useTranslation();
+    const [conflict, setConflict] = useState(false);
+    const equities = {
+      ...meta.args.nodes[2],
+      id: "EQUITIES",
+      usesDefaultName: true,
+    };
+    const nodes = conflict
+      ? [equities, { ...meta.args.nodes[1], name: "Aktien" }]
+      : [equities];
+    return (
+      <>
+        <AssetClassTreeSelect {...args} nodes={nodes} value={equities.id} />
+        <Button
+          onClick={() =>
+            void i18n.changeLanguage(i18n.language === "en" ? "de" : "en")
+          }
+        >
+          English/Deutsch
+        </Button>
+        <Button onClick={() => setConflict(true)}>Add Sibling</Button>
+      </>
+    );
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("button", { name: "English/Deutsch" });
+    const selected = (label: string) =>
+      waitFor(() => expect(canvas.getByRole("textbox")).toHaveValue(label));
+    await selected("Equities");
+    await userEvent.click(toggle);
+    await selected("Aktien");
+    await userEvent.click(canvas.getByRole("button", { name: "Add Sibling" }));
+    await selected("Aktien (Equities)");
+    await userEvent.click(toggle);
+    await selected("Equities");
+    await expect(args.onChange).not.toHaveBeenCalled();
   },
 };
 

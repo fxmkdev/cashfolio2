@@ -89,7 +89,8 @@ failed save keeps the previous language and lets the user retry.
 
 Two collaborators can select the same class by different names. Renaming a
 default changes it for everyone. **Restore Default Name** lets each viewer see
-the translated name again. It keeps the class in its current position.
+the translated name again. The class stays in place unless the user also chooses
+another parent.
 
 | Action in the book                | English viewer        | German viewer         |
 | --------------------------------- | --------------------- | --------------------- |
@@ -219,9 +220,9 @@ failures, field errors and return links.
 - **Verify** in preview that a new user can choose German, correct a rejected
   field, create a book, reload and switch back to English. Check that changing
   language alone preserves number parsing and the chosen regional format. The
-  merged [onboarding test](../e2e/tests/onboarding-language.spec.ts) checks that
-  “Equities” and “Fixed Income” stay unchanged in storage. Package 5a adds
-  checks for the names that users see.
+  [onboarding test](../e2e/tests/onboarding-language.spec.ts) checks both
+  displayed and stored names before and after renaming, restoring and switching
+  languages.
 
 ### 4. Complete shared controls and failure handling
 

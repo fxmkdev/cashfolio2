@@ -1,3 +1,5 @@
+import { useUserLocale } from "@/user-locale-context";
+import { descendants } from "@/shared/hierarchy-organize/tree";
 import { classIssue } from "@/shared/classification/classification-errors";
 import { useTranslation } from "react-i18next";
 import type { DisplayLanguage } from "@/i18n";
@@ -27,12 +29,95 @@ import { AssetClassTreeSelect } from "@/components/controls/asset-class-tree-sel
 import { validateClassificationChange } from "@/shared/classification/classification-rules";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
+
 export type ManagedClass = ClassificationNode & {
   activeCount: number;
   archivedCount: number;
 };
 export type ClassDraft = { id?: string; name: string; parentId: string | null };
-export type ClassSave = ClassChange;
+
+function draftChange(
+  draft: ClassDraft,
+  original: ClassificationNode | undefined,
+  useDefault: boolean,
+  name: string,
+  parentId: string | null,
+): ClassChange {
+  const { id } = draft;
+  if (id && useDefault && !original?.usesDefaultName) {
+    return {
+      id,
+      nameAction: "restore",
+      ...(parentId === draft.parentId ? {} : { parentId }),
+    };
+  }
+  const customName = name.trim();
+  if (
+    id &&
+    (useDefault ||
+      (!original?.usesDefaultName && original?.name === customName))
+  ) {
+    return { id, nameAction: "keep", parentId };
+  }
+  return { id, nameAction: "rename", name: customName, parentId };
+}
+
+function NameFields({
+  defaultName,
+  originallyDefault,
+  useDefault,
+  setUseDefault,
+  name,
+  setName,
+  disabled,
+}: {
+  defaultName?: string;
+  originallyDefault?: boolean;
+  useDefault: boolean;
+  setUseDefault: (value: boolean) => void;
+  name: string;
+  setName: (value: string) => void;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("assetClasses");
+  return (
+    <>
+      {defaultName && (
+        <Radio.Group
+          label={t("naming")}
+          value={useDefault ? "default" : "custom"}
+          onChange={(value) => setUseDefault(value === "default")}
+        >
+          <Stack gap="xs" mt="xs">
+            <Radio
+              value="default"
+              disabled={disabled}
+              label={originallyDefault ? t("defaultName") : t("restore")}
+              description={defaultName}
+            />
+            <Radio
+              value="custom"
+              disabled={disabled}
+              label={t("customName")}
+              description={t("shared")}
+            />
+          </Stack>
+        </Radio.Group>
+      )}
+      {!useDefault && (
+        <TextInput
+          label={t("organize:name")}
+          value={name}
+          onChange={(event) => setName(event.currentTarget.value)}
+          disabled={disabled}
+          required
+          data-autofocus
+        />
+      )}
+    </>
+  );
+}
+
 // Mantine includes the nested chevron button in a parent's accessible name.
 // Keep the option's name identical to its label. TreeSelect owns aria-expanded
 // and the left/right arrow keys, so the extra pointer target is decorative.
@@ -69,11 +154,12 @@ export function ClassDialog(props: {
   deleting?: boolean;
   onClose: () => void;
   onRefresh: () => Promise<void>;
-  onSave: (draft: ClassSave) => Promise<void>;
+  onSave: (draft: ClassChange) => Promise<void>;
   onDelete: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
   const { t } = useTranslation("assetClasses");
+  const locale = useUserLocale();
   const defaults = translatedDefaults(t);
   const current = props.nodes.find((n) => n.id === props.draft.id);
   const [original] = useState(current);
@@ -81,26 +167,47 @@ export function ClassDialog(props: {
   const [useDefault, setUseDefault] = useState(
     !!defaultName && !!original?.usesDefaultName,
   );
-  const [name, setName] = useState(
-      original?.usesDefaultName && defaultName ? defaultName : props.draft.name,
-    ),
-    [parentId, setParentId] = useState<string | null>(props.draft.parentId),
-    [replacement, setReplacement] = useState<string | null>(null);
+  const [editedName, setName] = useState<string>();
+  const name =
+    editedName ??
+    (original?.usesDefaultName && defaultName ? defaultName : props.draft.name);
+  const [parentId, setParentId] = useState(props.draft.parentId);
+  const [replacement, setReplacement] = useState<string | null>(null);
   const internalState = useDialogSubmitState({
     captureErrors: true,
     onRefreshConstraints: props.onRefresh,
   });
   const state = props.submitState ?? internalState;
-  const parentNodes = props.nodes.filter((n) => {
-    let id: string | null = n.id;
-    const seen = new Set<string>();
-    while (id && !seen.has(id)) {
-      if (id === props.draft.id) return false;
-      seen.add(id);
-      id = props.nodes.find((node) => node.id === id)?.parentId ?? null;
-    }
-    return true;
-  });
+  const excluded = props.draft.id
+    ? descendants(props.nodes, props.draft.id)
+    : new Set<string>();
+  const parentNodes = props.nodes.filter((node) => !excluded.has(node.id));
+  const submit = () => {
+    void state.runSubmit(async () => {
+      if (props.deleting) {
+        if (replacement === null) throw classIssue("assetClassReplacement");
+        await props.onDelete(
+          props.draft.id!,
+          replacement === "unclassified" ? null : replacement,
+        );
+      } else {
+        const change = draftChange(
+          props.draft,
+          original,
+          useDefault,
+          name,
+          parentId,
+        );
+        validateClassificationChange(
+          props.nodes,
+          { id: change.id, ...resolveClassChange(current, change) },
+          props.enabledLanguages,
+        );
+        await props.onSave(change);
+      }
+      props.onClose();
+    });
+  };
   const close = () => {
     if (!state.isSubmitting) props.onClose();
   };
@@ -125,47 +232,7 @@ export function ClassDialog(props: {
           event.preventDefault();
           if (state.isSubmitting || state.isRefreshing || state.refreshError)
             return;
-          void state.runSubmit(async () => {
-            if (props.deleting) {
-              if (replacement === null)
-                throw classIssue("assetClassReplacement");
-              await props.onDelete(
-                props.draft.id!,
-                replacement === "unclassified" ? null : replacement,
-              );
-            } else {
-              const id = props.draft.id;
-              const customName = name.trim();
-              let change: ClassChange;
-              if (id && useDefault && !original?.usesDefaultName) {
-                change = {
-                  id,
-                  nameAction: "restore",
-                  ...(parentId === original?.parentId ? {} : { parentId }),
-                };
-              } else if (
-                id &&
-                (useDefault ||
-                  (!original?.usesDefaultName && original?.name === customName))
-              ) {
-                change = { id, nameAction: "keep", parentId };
-              } else {
-                change = {
-                  id,
-                  nameAction: "rename",
-                  name: customName,
-                  parentId,
-                };
-              }
-              validateClassificationChange(
-                props.nodes,
-                { id, ...resolveClassChange(current, change) },
-                props.enabledLanguages,
-              );
-              await props.onSave(change);
-            }
-            props.onClose();
-          });
+          submit();
         }}
       >
         <Stack>
@@ -181,8 +248,10 @@ export function ClassDialog(props: {
               </Text>
               <Text size="sm">
                 {t("reassign", {
-                  active: current?.activeCount ?? 0,
-                  archived: current?.archivedCount ?? 0,
+                  active: (current?.activeCount ?? 0).toLocaleString(locale),
+                  archived: (current?.archivedCount ?? 0).toLocaleString(
+                    locale,
+                  ),
                 })}
               </Text>
               <AssetClassTreeSelect
@@ -201,42 +270,15 @@ export function ClassDialog(props: {
             </>
           ) : (
             <>
-              {defaultName && (
-                <Radio.Group
-                  label={t("naming")}
-                  value={useDefault ? "default" : "custom"}
-                  onChange={(value) => setUseDefault(value === "default")}
-                >
-                  <Stack gap="xs" mt="xs">
-                    <Radio
-                      value="default"
-                      disabled={state.isSubmitting}
-                      label={
-                        original?.usesDefaultName
-                          ? t("defaultName")
-                          : t("restore")
-                      }
-                      description={defaultName}
-                    />
-                    <Radio
-                      value="custom"
-                      disabled={state.isSubmitting}
-                      label={t("customName")}
-                      description={t("shared")}
-                    />
-                  </Stack>
-                </Radio.Group>
-              )}
-              {!useDefault && (
-                <TextInput
-                  label={t("organize:name")}
-                  value={name}
-                  onChange={(event) => setName(event.currentTarget.value)}
-                  disabled={state.isSubmitting}
-                  required
-                  data-autofocus
-                />
-              )}
+              <NameFields
+                defaultName={defaultName}
+                originallyDefault={original?.usesDefaultName}
+                useDefault={useDefault}
+                setUseDefault={setUseDefault}
+                name={name}
+                setName={setName}
+                disabled={state.isSubmitting}
+              />
               <AssetClassTreeSelect
                 label={t("parent")}
                 allNodes={props.nodes}

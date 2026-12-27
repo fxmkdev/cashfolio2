@@ -129,7 +129,7 @@ function MoveDialogContent({
   onMove,
   isCategory,
 }: MoveDialogProps & { items: OrganizeNodeRef[] }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const positionLabelId = useId();
   const [parent, setParent] = useState<string | null>(null);
   const [placement, setPlacement] = useState<OrganizePlacement>("last");
@@ -241,6 +241,7 @@ function MoveDialogContent({
           : t("organize:summary", summary)}
       </Text>
       <GroupTreeSelect
+        key={i18n.language}
         label={t("organize:destination")}
         searchable
         allowDeselect={false}

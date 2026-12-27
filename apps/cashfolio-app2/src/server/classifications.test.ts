@@ -1,75 +1,13 @@
 import { RESOURCE_LIMITS } from "../shared/resources/resource-limits";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({
-  guard: vi.fn(),
-  authorize: vi.fn(),
-  invalidate: vi.fn(),
-  lock: vi.fn(),
-  tx: {
-    classificationNode: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    accountClassification: { deleteMany: vi.fn(), createMany: vi.fn() },
-  },
-}));
-vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => {
-    let validate: (data: unknown) => unknown;
-    const chain = {
-      validator: (fn: typeof validate) => {
-        validate = fn;
-        return chain;
-      },
-      handler:
-        (fn: (args: { data: unknown }) => unknown) =>
-        (args: { data: unknown }) =>
-          fn({ data: validate(args.data) }),
-    };
-    return chain;
-  },
-}));
-vi.mock("../prisma.server", () => ({ prisma: mocks.tx }));
-vi.mock("../account-books/functions.server", () => ({
-  ensureAuthorizedForAccountBookId: mocks.authorize,
-}));
-vi.mock("./mutation-guard.server", () => ({
-  ensureAuthorizedAccountBookMutation: mocks.guard,
-}));
-vi.mock("./account-book-mutation.server", () => ({
-  withAccountBookMutation: mocks.lock,
-}));
-vi.mock("./database-conflict-retry.server", () => ({
-  withDatabaseConflictRetry: (fn: () => unknown) => fn(),
-}));
-vi.mock("./period/cache/period-base-data-cache.server", () => ({
-  invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
-}));
+import { mocks, nodes } from "./classifications.test-support";
 import {
   getAssetClasses,
   getAssetClassNodes,
   saveAssetClass,
   deleteAssetClass,
 } from "./classifications";
-const nodes = [
-  {
-    id: "equities",
-    name: "Equities",
-    usesDefaultName: false,
-    parentId: null,
-    sortOrder: 0,
-  },
-  {
-    id: "cash",
-    name: "Cash",
-    usesDefaultName: false,
-    parentId: null,
-    sortOrder: 1,
-  },
-];
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.lock.mockImplementation(async (_book, fn) => fn(mocks.tx));

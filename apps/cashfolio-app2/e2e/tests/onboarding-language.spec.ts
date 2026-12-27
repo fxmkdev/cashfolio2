@@ -41,30 +41,11 @@ async function expectServerNameError(page: Page) {
   ).toBeVisible();
 }
 
-test("German onboarding persists the language and translates a server field error", async ({
-  context,
-  page,
-}, testInfo) => {
-  const externalId = await useIsolatedE2EUser(context, testInfo);
-  await page.goto("/account-books/new");
-  await page.getByLabel("Account Book Name").fill("Household");
-  await page.getByRole("combobox", { name: "Language" }).click();
-  await page.getByRole("option", { name: "Deutsch" }).click();
-  await expect(page.getByLabel("Name des Kontenbuchs")).toHaveValue(
-    "Household",
-  );
-  await expect(page).toHaveTitle("Kontenbuch erstellen · Cashfolio");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "de");
-  const name = page.getByLabel("Name des Kontenbuchs");
-  await expectServerNameError(page);
-  const create = page.getByRole("button", { name: "Erstellen", exact: true });
-  await name.fill("Household");
-  await create.click();
-  await expect(page).toHaveURL(/\/accounts\?/);
-  const accountBookId = new URL(page.url()).pathname.split("/")[1]!;
-  const accountsUrl = page.url();
-  const classSettings = `/${accountBookId}/settings/classifications`;
+async function checkGermanAssetClasses(
+  page: Page,
+  classSettings: string,
+  accountBookId: string,
+) {
   const defaults = () =>
     prisma.classificationNode.findMany({
       where: {
@@ -111,6 +92,38 @@ test("German onboarding persists the language and translates a server field erro
   await editor.getByRole("button", { name: "Speichern" }).click();
   await expect(editor).toBeHidden();
   expect(await defaults()).toEqual(expected);
+  return { defaults, expected };
+}
+
+test("German onboarding persists the language and translates a server field error", async ({
+  context,
+  page,
+}, testInfo) => {
+  const externalId = await useIsolatedE2EUser(context, testInfo);
+  await page.goto("/account-books/new");
+  await page.getByLabel("Account Book Name").fill("Household");
+  await page.getByRole("combobox", { name: "Language" }).click();
+  await page.getByRole("option", { name: "Deutsch" }).click();
+  await expect(page.getByLabel("Name des Kontenbuchs")).toHaveValue(
+    "Household",
+  );
+  await expect(page).toHaveTitle("Kontenbuch erstellen · Cashfolio");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  const name = page.getByLabel("Name des Kontenbuchs");
+  await expectServerNameError(page);
+  const create = page.getByRole("button", { name: "Erstellen", exact: true });
+  await name.fill("Household");
+  await create.click();
+  await expect(page).toHaveURL(/\/accounts\?/);
+  const accountBookId = new URL(page.url()).pathname.split("/")[1]!;
+  const accountsUrl = page.url();
+  const classSettings = `/${accountBookId}/settings/classifications`;
+  const { defaults, expected } = await checkGermanAssetClasses(
+    page,
+    classSettings,
+    accountBookId,
+  );
   await prisma.user.update({
     where: { externalId },
     data: { locale: "de-DE" },

@@ -1,3 +1,5 @@
+import type { ClassChange } from "@/shared/classification/class-change";
+import { useUserLocale } from "@/user-locale-context";
 import { useTranslation } from "react-i18next";
 import { useCanEditBook } from "@/components/book-role";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
@@ -12,11 +14,11 @@ import {
   ClassDialog,
   type ManagedClass,
   type ClassDraft,
-  type ClassSave,
 } from "./-class-dialog";
 
 function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
   const { t } = useTranslation("assetClasses");
+  const locale = useUserLocale();
   return [
     {
       colId: "accounts",
@@ -26,8 +28,8 @@ function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
       valueGetter: ({ data }) =>
         data?.nodeType === "assetClass"
           ? t("counts", {
-              active: data.activeCount,
-              archived: data.archivedCount,
+              active: data.activeCount.toLocaleString(locale),
+              archived: data.archivedCount.toLocaleString(locale),
             })
           : "",
     },
@@ -37,7 +39,7 @@ export type ClassificationsPageProps = {
   accountBookId?: string;
   organizerApi?: OrganizerApi;
   nodes: ManagedClass[];
-  onSave: (draft: ClassSave) => Promise<void>;
+  onSave: (draft: ClassChange) => Promise<void>;
   onDelete: (id: string, replacementId: string | null) => Promise<void>;
   onRefresh: () => Promise<void>;
 };
