@@ -37,9 +37,9 @@ the slim runtime migration payload.
 
 To verify the deployed version, sign in to the preview, open an account book and
 hover over the Cashfolio title. Compare the tooltip with the `version` field
-from the **Get version** step of the same PR build. It includes the prerelease
-suffix. The leading `v` and commit SHA belong to the image tag and OCI label
-only.
+from the **Get version** step of the same PR build. The tooltip should match
+that field exactly, including any prerelease suffix. The image tag and OCI label
+also include a leading `v` and the commit SHA.
 
 `<BRANCH_TAIL_SLUG>` is derived from the last segment of the PR branch name
 (`head.ref`): lowercased, non-`[a-z0-9-]` characters replaced with `-`,
