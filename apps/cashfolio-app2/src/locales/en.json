@@ -1067,7 +1067,12 @@
     "cashSubgroups": "Groups included in cash flow must contain only account groups",
     "cashSubtree": "Groups included in cash flow must contain only currency accounts",
     "categories": "Income & Expense Categories",
+    "categoryDescendant": "A category group cannot be moved under one of its subgroups.",
+    "categoryGroupLocked": "Category group type cannot be changed.",
+    "categoryIncompatible": "The selected category group is not compatible with this category.",
+    "categorySelf": "A category group cannot be its own parent.",
     "categoryType": "Category Type",
+    "categoryTypeLocked": "Category type cannot be changed.",
     "checking": "e.g. Checking Account",
     "clearClass": "Clear Asset Class",
     "confirmationMismatch": "Account book name confirmation does not match.",
@@ -1132,6 +1137,7 @@
     "referenceRequired": "Reference currency is required.",
     "replaceClasses": "This replaces existing classifications and applies to all historical periods in Report and History.",
     "replaceTracking": "This replaces existing tracking methods and applies to all historical periods in Report and History.",
+    "retry": "Retry",
     "returnApplies": "Return is shown for accounts reporting G/L.",
     "returnError": "Return could not be loaded. Please try again.",
     "returnHeader": "Return ({{basis}})",
@@ -1305,7 +1311,7 @@
     "unnamed": "Unnamed Viewer",
     "viewer": "Viewer",
     "viewerHint": "You can view this book and its reports. If you leave, you’ll need a new invitation to return.",
-    "warning": "This will permanently delete the account book “{{name}}” and all of its accounts, transactions, bookings, and user access.",
+    "warning": "This will permanently delete the account book “<bookName/>” and all of its accounts, transactions, bookings, and user access.",
     "you": "You"
   }
 }

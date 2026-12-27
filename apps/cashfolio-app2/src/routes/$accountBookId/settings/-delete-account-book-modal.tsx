@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconTrash } from "@tabler/icons-react";
@@ -82,7 +82,10 @@ export function DeleteAccountBookModal(args: {
       <form onSubmit={handleSubmit}>
         <Stack gap="md">
           <Text>
-            {t("bookSettings:warning", { name: args.accountBookName })}
+            <Trans
+              i18nKey="bookSettings:warning"
+              components={{ bookName: <strong>{args.accountBookName}</strong> }}
+            />
           </Text>
           {!!args.viewerCount && (
             <Text fw={600} c="red">

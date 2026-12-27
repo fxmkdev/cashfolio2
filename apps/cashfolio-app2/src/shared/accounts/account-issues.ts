@@ -18,6 +18,15 @@ export const accountIssues = {
     "Cannot unarchive category because its parent category group is archived",
   categoryGroupParentArchived:
     "Cannot unarchive category group because its parent category group is archived",
+  categoryArchivedParent:
+    "Active categories and category groups cannot belong to an archived category group.",
+  categoryIncompatible:
+    "The selected category group is not compatible with this category.",
+  categorySelf: "A category group cannot be its own parent.",
+  categoryDescendant:
+    "A category group cannot be moved under one of its subgroups.",
+  categoryTypeLocked: "Category type cannot be changed.",
+  categoryGroupLocked: "Category group type cannot be changed.",
   noAccount: "This account is no longer available.",
   parentArchived:
     "Cannot unarchive account because its parent group is archived",

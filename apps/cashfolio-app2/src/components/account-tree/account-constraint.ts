@@ -1,143 +1,93 @@
-import { accountIssueFor } from "@/shared/accounts/account-issues";
+import {
+  accountIssueFor,
+  type AccountIssue,
+} from "@/shared/accounts/account-issues";
 import type { TFunction } from "i18next";
+
+// Literal keys let the extractor check every translation. The record requires
+// a renderer whenever a new issue is added to the server contract.
+const messages: Record<AccountIssue, (t: TFunction<"mutation">) => string> = {
+  childClasses: (t) => t("mutation:childClasses"),
+  hasAccounts: (t) => t("mutation:hasAccounts"),
+  hasGroups: (t) => t("mutation:hasGroups"),
+  hasActiveAccounts: (t) => t("mutation:hasActiveAccounts"),
+  hasActiveGroups: (t) => t("mutation:hasActiveGroups"),
+  hasCategories: (t) => t("mutation:hasCategories"),
+  hasCategoryGroups: (t) => t("mutation:hasCategoryGroups"),
+  hasActiveCategories: (t) => t("mutation:hasActiveCategories"),
+  hasActiveCategoryGroups: (t) => t("mutation:hasActiveCategoryGroups"),
+  categoryHasBookings: (t) => t("mutation:categoryHasBookings"),
+  categoryParentArchived: (t) => t("mutation:categoryParentArchived"),
+  categoryGroupParentArchived: (t) => t("mutation:categoryGroupParentArchived"),
+  noAccount: (t) => t("mutation:noAccount"),
+  parentArchived: (t) => t("mutation:parentArchived"),
+  groupParentArchived: (t) => t("mutation:groupParentArchived"),
+  hasBookings: (t) => t("mutation:hasBookings"),
+  hasBalance: (t) => t("mutation:hasBalance"),
+  duplicateAccount: (t) => t("mutation:duplicateAccount"),
+  duplicateGroup: (t) => t("mutation:duplicateGroup"),
+  duplicateCategory: (t) => t("mutation:duplicateCategory"),
+  duplicateCategoryGroup: (t) => t("mutation:duplicateCategoryGroup"),
+  noCategory: (t) => t("mutation:noCategory"),
+  nameRequired: (t) => t("accounts:nameRequired"),
+  nameLong: (t) => t("accounts:nameLong"),
+  invalid: (t) => t("accounts:invalid"),
+  unitRequired: (t) => t("accounts:unitRequired"),
+  currencyRequired: (t) => t("accounts:currencyRequired"),
+  currencyLong: (t) => t("accounts:currencyLong"),
+  cryptoRequired: (t) => t("accounts:cryptoRequired"),
+  cryptoLong: (t) => t("accounts:cryptoLong"),
+  symbolRequired: (t) => t("accounts:symbolRequired"),
+  symbolLong: (t) => t("accounts:symbolLong"),
+  tradeRequired: (t) => t("accounts:tradeRequired"),
+  tradeLong: (t) => t("accounts:tradeLong"),
+  self: (t) => t("accounts:self"),
+  descendant: (t) => t("accounts:descendant"),
+  inheritParent: (t) => t("accounts:inheritParent"),
+  inheritSelected: (t) => t("accounts:inheritSelected"),
+  rootCurrency: (t) => t("accounts:rootCurrency"),
+  cashGroup: (t) => t("accounts:cashGroup"),
+  cashCurrency: (t) => t("accounts:cashCurrency"),
+  cashGroups: (t) => t("accounts:cashGroups"),
+  cashSubtree: (t) => t("accounts:cashSubtree"),
+  cashSubgroups: (t) => t("accounts:cashSubgroups"),
+  cashOnly: (t) => t("accounts:cashOnly"),
+  cashGroupOnly: (t) => t("accounts:cashGroupOnly"),
+  trackingCurrency: (t) => t("accounts:trackingCurrency"),
+  incompatible: (t) => t("accounts:incompatible"),
+  archivedParent: (t) => t("accounts:archivedParent"),
+  accountsMissing: (t) => t("accounts:accountsMissing"),
+  currencyAccountsMissing: (t) => t("accounts:currencyAccountsMissing"),
+  unitLocked: (t) => t("accounts:unitLocked"),
+  typeLocked: (t) => t("accounts:typeLocked"),
+  groupLocked: (t) => t("accounts:groupLocked"),
+  openingInvalid: (t) => t("accounts:openingInvalid"),
+  noParent: (t) => t("mutation:noParent"),
+  noClass: (t) => t("mutation:noClass"),
+  confirmationMismatch: (t) => t("accounts:confirmationMismatch"),
+  confirmationRequired: (t) => t("accounts:confirmationRequired"),
+  bookNameRequired: (t) => t("accounts:bookNameRequired"),
+  referenceRequired: (t) => t("accounts:referenceRequired"),
+  referenceInvalid: (t) => t("accounts:referenceInvalid"),
+  startRequired: (t) => t("accounts:startRequired"),
+  startInvalid: (t) => t("accounts:startInvalid"),
+  startFuture: (t) => t("accounts:startFuture"),
+  categoryArchivedParent: (t) => t("organize:archivedCategoryParent"),
+  categoryIncompatible: (t) => t("accounts:categoryIncompatible"),
+  categorySelf: (t) => t("accounts:categorySelf"),
+  categoryDescendant: (t) => t("accounts:categoryDescendant"),
+  categoryTypeLocked: (t) => t("accounts:categoryTypeLocked"),
+  categoryGroupLocked: (t) => t("accounts:categoryGroupLocked"),
+};
+
 export function accountConstraint(
   message: string | undefined,
   t: TFunction<"mutation">,
 ) {
-  if (!message) return;
-  switch (accountIssueFor(message)) {
-    case "childClasses":
-      return t("mutation:childClasses");
-    case "hasAccounts":
-      return t("mutation:hasAccounts");
-    case "hasGroups":
-      return t("mutation:hasGroups");
-    case "hasActiveAccounts":
-      return t("mutation:hasActiveAccounts");
-    case "hasActiveGroups":
-      return t("mutation:hasActiveGroups");
-    case "hasCategories":
-      return t("mutation:hasCategories");
-    case "hasCategoryGroups":
-      return t("mutation:hasCategoryGroups");
-    case "hasActiveCategories":
-      return t("mutation:hasActiveCategories");
-    case "hasActiveCategoryGroups":
-      return t("mutation:hasActiveCategoryGroups");
-    case "categoryHasBookings":
-      return t("mutation:categoryHasBookings");
-    case "categoryParentArchived":
-      return t("mutation:categoryParentArchived");
-    case "categoryGroupParentArchived":
-      return t("mutation:categoryGroupParentArchived");
-    case "noAccount":
-      return t("mutation:noAccount");
-    case "parentArchived":
-      return t("mutation:parentArchived");
-    case "groupParentArchived":
-      return t("mutation:groupParentArchived");
-    case "hasBookings":
-      return t("mutation:hasBookings");
-    case "hasBalance":
-      return t("mutation:hasBalance");
-    case "duplicateAccount":
-      return t("mutation:duplicateAccount");
-    case "duplicateGroup":
-      return t("mutation:duplicateGroup");
-    case "duplicateCategory":
-      return t("mutation:duplicateCategory");
-    case "duplicateCategoryGroup":
-      return t("mutation:duplicateCategoryGroup");
-    case "noCategory":
-      return t("mutation:noCategory");
-    case "nameRequired":
-      return t("accounts:nameRequired");
-    case "nameLong":
-      return t("accounts:nameLong");
-    case "invalid":
-      return t("accounts:invalid");
-    case "unitRequired":
-      return t("accounts:unitRequired");
-    case "currencyRequired":
-      return t("accounts:currencyRequired");
-    case "currencyLong":
-      return t("accounts:currencyLong");
-    case "cryptoRequired":
-      return t("accounts:cryptoRequired");
-    case "cryptoLong":
-      return t("accounts:cryptoLong");
-    case "symbolRequired":
-      return t("accounts:symbolRequired");
-    case "symbolLong":
-      return t("accounts:symbolLong");
-    case "tradeRequired":
-      return t("accounts:tradeRequired");
-    case "tradeLong":
-      return t("accounts:tradeLong");
-    case "self":
-      return t("accounts:self");
-    case "descendant":
-      return t("accounts:descendant");
-    case "inheritParent":
-      return t("accounts:inheritParent");
-    case "inheritSelected":
-      return t("accounts:inheritSelected");
-    case "rootCurrency":
-      return t("accounts:rootCurrency");
-    case "cashGroup":
-      return t("accounts:cashGroup");
-    case "cashCurrency":
-      return t("accounts:cashCurrency");
-    case "cashGroups":
-      return t("accounts:cashGroups");
-    case "cashSubtree":
-      return t("accounts:cashSubtree");
-    case "cashSubgroups":
-      return t("accounts:cashSubgroups");
-    case "cashOnly":
-      return t("accounts:cashOnly");
-    case "cashGroupOnly":
-      return t("accounts:cashGroupOnly");
-    case "trackingCurrency":
-      return t("accounts:trackingCurrency");
-    case "incompatible":
-      return t("accounts:incompatible");
-    case "archivedParent":
-      return t("accounts:archivedParent");
-    case "accountsMissing":
-      return t("accounts:accountsMissing");
-    case "currencyAccountsMissing":
-      return t("accounts:currencyAccountsMissing");
-    case "unitLocked":
-      return t("accounts:unitLocked");
-    case "typeLocked":
-      return t("accounts:typeLocked");
-    case "groupLocked":
-      return t("accounts:groupLocked");
-    case "openingInvalid":
-      return t("accounts:openingInvalid");
-    case "noParent":
-      return t("mutation:noParent");
-    case "noClass":
-      return t("mutation:noClass");
-    case "confirmationMismatch":
-      return t("accounts:confirmationMismatch");
-    case "confirmationRequired":
-      return t("accounts:confirmationRequired");
-    case "bookNameRequired":
-      return t("accounts:bookNameRequired");
-    case "referenceRequired":
-      return t("accounts:referenceRequired");
-    case "referenceInvalid":
-      return t("accounts:referenceInvalid");
-    case "startRequired":
-      return t("accounts:startRequired");
-    case "startInvalid":
-      return t("accounts:startInvalid");
-    case "startFuture":
-      return t("accounts:startFuture");
-  }
+  const issue = message && accountIssueFor(message);
+  return issue ? messages[issue](t) : undefined;
 }
+
 export function accountFieldError(
   message: string | null | undefined,
   t: TFunction<"mutation">,

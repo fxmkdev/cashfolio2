@@ -1,32 +1,41 @@
 import type { TFunction } from "i18next";
-import type { ClassificationNode } from "@/shared/classification/asset-class";
 import { Unit } from "@/.prisma-client/enums";
-import { getAssetClassLabel } from "@/shared/classification/asset-class";
+import { assetClassOptions } from "@/shared/classification/asset-class";
 import { getAccountTrackingMethodLabel } from "@/shared/accounts/account-tracking-method";
 import {
   isReferenceCurrencyTotalFooterRow,
   type AccountsGridRow,
   type TreeRow,
 } from "./rows";
+
+const defaultPaths = new Map(
+  assetClassOptions.map(({ value, label }) => [value, label]),
+);
+
+export function accountClassId(data: TreeRow | AccountsGridRow | undefined) {
+  if (!data || isReferenceCurrencyTotalFooterRow(data)) return undefined;
+  return data.nodeType === "accountGroup"
+    ? data.groupAssetClass
+    : (data.assetClassId ?? null);
+}
+
 export function getAccountListAssetClassValue(
   data: TreeRow | AccountsGridRow | undefined,
-  assetClasses?: readonly ClassificationNode[],
+  paths: ReadonlyMap<string, string> = defaultPaths,
   t?: TFunction<"common">,
 ): string | undefined {
-  if (!data || isReferenceCurrencyTotalFooterRow(data)) {
-    return undefined;
-  }
-  const label = (id: string | null | undefined) =>
-    !id || (assetClasses && !assetClasses.some((node) => node.id === id))
-      ? (t?.("unclassified") ?? "Unclassified")
-      : getAssetClassLabel(id, assetClasses);
-  if (data.nodeType === "accountGroup") {
-    if (data.groupAssetClass === undefined) return undefined;
-    return data.groupAssetClass === "Mixed"
-      ? (t?.("mixed") ?? "Mixed")
-      : label(data.groupAssetClass);
-  }
-  return label(data.assetClassId);
+  const id = accountClassId(data);
+  if (id === undefined) return undefined;
+  if (
+    id === "Mixed" &&
+    data &&
+    "nodeType" in data &&
+    data.nodeType === "accountGroup"
+  )
+    return t?.("mixed") ?? "Mixed";
+  return (
+    (id ? paths.get(id) : undefined) ?? t?.("unclassified") ?? "Unclassified"
+  );
 }
 
 export function getAccountListPathValue(

@@ -1,12 +1,16 @@
 import type { TFunction } from "i18next";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
-import type { ClassificationNode } from "@/shared/classification/asset-class";
+import {
+  classificationOptions,
+  type ClassificationNode,
+} from "@/shared/classification/asset-class";
 import { Text } from "@mantine/core";
 import { type ColDef, type ICellRendererParams } from "ag-grid-enterprise";
 import { type AccountsGridRow } from "./rows";
 import type { AccountSetFilters } from "./use-set-filters";
 import {
   getAccountListPathValue,
+  accountClassId,
   getAccountListAssetClassValue,
   getAccountListTrackingMethodValue,
 } from "./column-values";
@@ -21,6 +25,12 @@ export function buildAccountMetadataColumns({
   assetClasses: readonly ClassificationNode[];
   filters: AccountSetFilters;
 }): ColDef<AccountsGridRow>[] {
+  const paths = new Map(
+    classificationOptions(assetClasses).map(({ value, label }) => [
+      value,
+      label,
+    ]),
+  );
   return [
     grouping === "assetClass"
       ? ({
@@ -41,13 +51,15 @@ export function buildAccountMetadataColumns({
           sortable: false,
           ...filters.assetClass,
           valueGetter: ({ data }) =>
-            getAccountListAssetClassValue(data, assetClasses, t),
+            getAccountListAssetClassValue(data, paths, t),
           tooltipValueGetter: ({ data }) =>
-            getAccountListAssetClassValue(data, assetClasses, t),
+            getAccountListAssetClassValue(data, paths, t),
           cellRenderer: ({
+            data,
             value,
           }: ICellRendererParams<AccountsGridRow, string | undefined>) =>
-            value === t("unclassified") ? (
+            value === t("unclassified") &&
+            !paths.has(accountClassId(data) ?? "") ? (
               <Text component="span" inherit c="dimmed">
                 {value}
               </Text>

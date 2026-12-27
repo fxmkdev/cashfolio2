@@ -1067,7 +1067,12 @@
     "cashSubgroups": "Gruppen im Cashflow dürfen nur Kontogruppen enthalten.",
     "cashSubtree": "Gruppen im Cashflow dürfen nur Währungskonten enthalten.",
     "categories": "Einnahmen- und Ausgabenkategorien",
+    "categoryDescendant": "Eine Kategoriegruppe kann nicht in eine ihrer Untergruppen verschoben werden.",
+    "categoryGroupLocked": "Die Art der Kategoriegruppe kann nicht geändert werden.",
+    "categoryIncompatible": "Die ausgewählte Kategoriegruppe passt nicht zu dieser Kategorie.",
+    "categorySelf": "Eine Kategoriegruppe kann sich nicht selbst übergeordnet sein.",
     "categoryType": "Kategorieart",
+    "categoryTypeLocked": "Die Kategorieart kann nicht geändert werden.",
     "checking": "z. B. Girokonto",
     "clearClass": "Anlageklasse entfernen",
     "confirmationMismatch": "Der eingegebene Name stimmt nicht mit dem Namen des Kontenbuchs überein.",
@@ -1132,6 +1137,7 @@
     "referenceRequired": "Wählen Sie eine Referenzwährung aus.",
     "replaceClasses": "Dies ersetzt die bisherigen Zuordnungen und gilt für alle vergangenen Zeiträume im Bericht und im Verlauf.",
     "replaceTracking": "Dies ersetzt die bisherigen Erfassungsmethoden und gilt für alle vergangenen Zeiträume im Bericht und im Verlauf.",
+    "retry": "Erneut versuchen",
     "returnApplies": "Die Rendite wird für Konten mit Gewinn/Verlust angezeigt.",
     "returnError": "Die Rendite konnte nicht geladen werden. Versuchen Sie es erneut.",
     "returnHeader": "Rendite ({{basis}})",
@@ -1305,7 +1311,7 @@
     "unnamed": "Person ohne Namen",
     "viewer": "Lesezugriff",
     "viewerHint": "Sie können dieses Kontenbuch und seine Berichte ansehen. Wenn Sie das Kontenbuch verlassen, benötigen Sie für den erneuten Zugriff eine neue Einladung.",
-    "warning": "Sie löschen das Kontenbuch „{{name}}“ mit allen Konten, Transaktionen, Buchungen und Zugriffsrechten unwiderruflich.",
+    "warning": "Sie löschen das Kontenbuch „<bookName/>“ mit allen Konten, Transaktionen, Buchungen und Zugriffsrechten unwiderruflich.",
     "you": "Sie"
   }
 }

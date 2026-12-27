@@ -53,6 +53,32 @@ describe("account classification columns", () => {
     return columns;
   }
 
+  it("keeps a custom class named like the German fallback styled as a real assignment", () => {
+    const name = "Nicht klassifiziert";
+    const columns = readColumns(false, "accountStructure", true, "de", [
+      {
+        id: "mine",
+        name,
+        parentId: null,
+        sortOrder: 0,
+        usesDefaultName: false,
+      },
+    ]);
+    const column = columns.find(
+      (candidate) => "colId" in candidate && candidate.colId === "assetClass",
+    );
+    if (!column || !("cellRenderer" in column))
+      throw new Error("Missing asset class renderer");
+    const render = (assetClassId: string | null) =>
+      column.cellRenderer({
+        data: createAccountRow({ assetClassId }),
+        value: name,
+      });
+    expect(render("mine")).toBe(name);
+    expect(render(null).props.c).toBe("dimmed");
+    expect(render("removed").props.c).toBe("dimmed");
+  });
+
   it("qualifies a default before filtering and preserves the custom leaf in cells and tooltips", () => {
     const nodes = [
       {
@@ -314,7 +340,7 @@ describe("account classification columns", () => {
           typeof column.tooltipValueGetter
         >[0]),
       ).toBe(label);
-      const rendered = column.cellRenderer({ value: label });
+      const rendered = column.cellRenderer({ data, value: label });
       if (label === "Unclassified") {
         expect(
           (rendered as ReactElement<{ c: string; children: string }>).props,

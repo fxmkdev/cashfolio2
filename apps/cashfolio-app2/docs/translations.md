@@ -130,11 +130,18 @@ IDs for selections and grouping. For example, switching to German changes
 default name. The **Mixed Language Path** story exercises this switch.
 
 Keep the account book name used for deletion and the account editor’s CSV
-configuration unchanged. Translate the instructions, validation and help around
-them. The [account issue codes](../src/shared/accounts/account-issues.ts)
-connect existing validator results to localized messages. A start date after the
-first non-opening booking carries the UTC accounting day separately so Regional
-Format can control how it appears.
+configuration unchanged. In the deletion warning, place `<bookName/>` where the
+emphasized name belongs. React renders the saved name as text, including any
+angle brackets in it.
+
+The [account issue codes](../src/shared/accounts/account-issues.ts) connect
+validator results to localized messages. When a constraint needs different
+wording for categories, map its code in
+[`categoryIssues`](../src/shared/accounts/account-presentation.ts) and add a
+literal translation key to the
+[message table](../src/components/account-tree/account-constraint.ts). A start
+date after the first non-opening booking carries the UTC accounting day
+separately so Regional Format can control how it appears.
 
 In Members, translate role badges and missing-name labels. Preserve a member’s
 name even when it matches a role such as “Owner”. The server returns `null` for

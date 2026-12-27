@@ -1,3 +1,4 @@
+import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import {
   transactionError,
   transactionReasons,
@@ -16,6 +17,29 @@ import { simpleTransactionError } from "../transactions/transaction-issue-messag
 
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
+  it.each([
+    ["archivedParent", "archivierten Kategoriegruppe"],
+    ["incompatible", "Kategoriegruppe passt nicht"],
+    ["descendant", "Untergruppen"],
+    ["self", "Kategoriegruppe"],
+    ["typeLocked", "Kategorieart"],
+    ["groupLocked", "Art der Kategoriegruppe"],
+    ["duplicateAccount", "Kategorie mit diesem Namen"],
+  ] as const)(
+    "preserves %s when the category editor formats a server error",
+    (issue, expected) => {
+      const failure = getMutationError({ code: "accountConstraint", issue });
+      failure.message = getAccountConstraintMessage(
+        failure.message,
+        "categories",
+      );
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+      expect(getAccountConstraintMessage(failure.message, "categories")).toBe(
+        failure.message,
+      );
+    },
+  );
+
   it("translates recognized account issue codes and rejects unknown values", () => {
     const en = createAppI18n("en").getFixedT(null, "mutation");
     for (const [issue, message] of Object.entries(accountIssues)) {

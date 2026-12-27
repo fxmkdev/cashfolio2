@@ -1,3 +1,8 @@
+import {
+  accountIssueFor,
+  accountIssues,
+  type AccountIssue,
+} from "./account-issues";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import { isSystemManagedEquitySubtype } from "./system-managed-equity-subtypes";
 import type { TabValue } from "./account-tabs";
@@ -82,13 +87,35 @@ export function getAccountManagementDestination(
   };
 }
 
-/** Translate existing constraint messages at the presentation boundary only. */
+const categoryIssues: Partial<Record<AccountIssue, AccountIssue>> = {
+  duplicateAccount: "duplicateCategory",
+  duplicateGroup: "duplicateCategoryGroup",
+  hasAccounts: "hasCategories",
+  hasGroups: "hasCategoryGroups",
+  hasActiveAccounts: "hasActiveCategories",
+  hasActiveGroups: "hasActiveCategoryGroups",
+  parentArchived: "categoryParentArchived",
+  groupParentArchived: "categoryGroupParentArchived",
+  hasBookings: "categoryHasBookings",
+  noAccount: "noCategory",
+  archivedParent: "categoryArchivedParent",
+  incompatible: "categoryIncompatible",
+  self: "categorySelf",
+  descendant: "categoryDescendant",
+  typeLocked: "categoryTypeLocked",
+  groupLocked: "categoryGroupLocked",
+};
+
+/** Preserve recognized constraints across account and category contexts. */
 export function getAccountConstraintMessage(
   message: string | null | undefined,
   context: AccountManagementContext,
 ): string | undefined {
   if (message == null) return undefined;
   if (context === "accounts") return message;
+  const issue = accountIssueFor(message);
+  if (issue) return accountIssues[categoryIssues[issue] ?? issue];
+  // Older handlers can also supply plain text for a disabled action.
   return message
     .replace(/\bAn account(?! book)\b/g, "A category")
     .replace(
