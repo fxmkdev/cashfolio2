@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Alert, Box, Button } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -20,6 +21,7 @@ export function Harness({
   useProvidedApi?: boolean;
   failure?: "busy" | "network" | "load";
 }) {
+  const { t } = useTranslation("mutation");
   const [api] = useState(() =>
     useProvidedApi ? props.api : createOrganizerStoryApi(failure),
   );
@@ -30,8 +32,8 @@ export function Harness({
       <OrganizerActions organizer={organizer} onDone={props.onDone} />
       {organizer.loadError && (
         <Alert role="alert">
-          {organizer.loadError}
-          <Button onClick={() => void organizer.load()}>Refresh Choices</Button>
+          {t("loadHierarchy")}
+          <Button onClick={() => void organizer.load()}>{t("refresh")}</Button>
         </Alert>
       )}
       {organizer.snapshot && (

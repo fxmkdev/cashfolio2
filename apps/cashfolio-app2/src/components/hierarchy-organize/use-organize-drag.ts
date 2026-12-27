@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   BodyScrollEvent,
@@ -117,6 +118,8 @@ export function useOrganizeDrag({
   saveMove: (move: OrganizeMove) => Promise<boolean | undefined>;
   formatErrorMessage?: (message: string) => string;
 }) {
+  const { t, i18n } = useTranslation("common");
+  const language = i18n.language;
   const proposed = useRef<OrganizeMove | undefined>(undefined);
   const session = useRef<{ item?: DragItem; cancelled: boolean }>({
     cancelled: false,
@@ -146,7 +149,7 @@ export function useOrganizeDrag({
   );
   const preview = useCallback(
     (move: OrganizeMove) => {
-      const key = JSON.stringify(move);
+      const key = JSON.stringify([language, move]);
       if (
         previewCache.current?.nodes === nodes &&
         previewCache.current.key === key
@@ -157,11 +160,11 @@ export function useOrganizeDrag({
       }
       const next = planOrganizeMove(nodes, move);
       proposed.current = move;
-      const message = dragMoveSummary(nodes, next, move);
+      const message = dragMoveSummary(nodes, next, move, t);
       previewCache.current = { nodes, key, message };
       showHint(message);
     },
-    [nodes, showHint],
+    [nodes, showHint, language, t],
   );
   const leave = useCallback(() => {
     proposed.current = undefined;
@@ -260,8 +263,8 @@ export function useOrganizeDrag({
     };
   }, [clearHover]);
   const dragText = useCallback(
-    () => hintRef.current || "Move selected items",
-    [],
+    () => hintRef.current || t("organize:moveSelected"),
+    [t],
   );
   return {
     dragging,

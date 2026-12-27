@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type {
   GridApi,
@@ -24,7 +25,6 @@ const gridOptions: GridOptions<OrganizeDisplayRow> = {
   suppressNoRowsOverlay: true,
   defaultColDef: { sortable: false, filter: false, resizable: true },
   autoGroupColumnDef: {
-    headerName: "Name",
     field: "name",
     flex: 1,
     minWidth: 280,
@@ -68,6 +68,11 @@ export function OrganizerGrid({
   management?: HierarchyManagement;
   creation?: HierarchyCreation;
 }) {
+  const { t } = useTranslation("organize");
+  const autoGroupColumnDef = useMemo(
+    () => ({ ...gridOptions.autoGroupColumnDef, headerName: t("name") }),
+    [t],
+  );
   const expansion = useRef(new Map<string, boolean>());
   const organizerRef = useRef(organizer);
   organizerRef.current = organizer;
@@ -119,6 +124,7 @@ export function OrganizerGrid({
   return (
     <DataGrid
       {...gridOptions}
+      autoGroupColumnDef={autoGroupColumnDef}
       containerStyle={{ flex: 1, minHeight: 200 }}
       rowData={rows}
       columnDefs={columnDefs}
@@ -131,7 +137,9 @@ export function OrganizerGrid({
         if (management)
           event.api.setGridAriaProperty(
             "label",
-            organizer.kind === "categories" ? "Categories" : "Asset Classes",
+            organizer.kind === "categories"
+              ? t("categoriesLabel")
+              : t("classesLabel"),
           );
         onGridReady(event);
       }}

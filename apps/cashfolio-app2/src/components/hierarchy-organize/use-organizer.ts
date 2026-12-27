@@ -1,3 +1,4 @@
+import type { OrganizerMessage } from "./organizer-message";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   committedLifecycleView,
@@ -44,7 +45,7 @@ export function useOrganizer(
   const confirmed = useRef<OrganizeSnapshot | undefined>(undefined);
   const [loadError, setLoadError] = useState<string>();
   const [loading, setLoading] = useState(autoLoad);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<OrganizerMessage>();
   const [revealIds, setRevealIds] = useState<string[]>([]);
   const [focusFallbackIds, setFocusFallbackIds] = useState<string[]>([]);
   const committedEdit = useRef<
@@ -139,7 +140,7 @@ export function useOrganizer(
     setSnapshot(undefined);
     setLoading(false);
     setLoadError(undefined);
-    setMessage("");
+    setMessage(undefined);
     setRevealIds([]);
     setFocusFallbackIds([]);
     clearSubmissionError();
@@ -162,7 +163,7 @@ export function useOrganizer(
         attempted.current = { move, version: before.version };
         const next = planOrganizeMove(before.nodes, move);
         if (next === before.nodes) {
-          setMessage("The items are already in that position.");
+          setMessage("unchanged");
           return;
         }
         setSnapshot({ ...before, nodes: next });
@@ -176,11 +177,7 @@ export function useOrganizer(
           setSnapshot(result.snapshot);
           setRevealIds(move.items.map((item) => item.id));
           setFocusFallbackIds([]);
-          setMessage(
-            result.changed
-              ? "Move saved."
-              : "The items are already in that position.",
-          );
+          setMessage(result.changed ? "moved" : "unchanged");
           onSaved();
           await metadata.current?.();
         } catch (error) {
@@ -227,7 +224,7 @@ export function useOrganizer(
     setSnapshot(committed.snapshot);
     setRevealIds(committed.revealIds);
     setFocusFallbackIds(committed.focusFallbackIds);
-    setMessage(committed.message);
+    setMessage({ action, name: node.name });
     onSaved();
     onCommitted?.();
     await refresh();
@@ -249,7 +246,7 @@ export function useOrganizer(
       target,
     };
     onCommitted?.();
-    setMessage("Changes saved.");
+    setMessage("saved");
     onSaved();
     await refresh();
   };
@@ -278,7 +275,7 @@ export function useOrganizer(
     setSnapshot(committed.snapshot);
     setRevealIds(committed.revealIds);
     setFocusFallbackIds(committed.focusFallbackIds);
-    setMessage(committed.message);
+    setMessage({ action, count: targets.length });
     onSaved();
     onCommitted?.();
     await refresh();

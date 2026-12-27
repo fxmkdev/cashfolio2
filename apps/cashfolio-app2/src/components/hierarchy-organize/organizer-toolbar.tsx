@@ -18,6 +18,7 @@ export function OrganizerToolbar({
   blocked,
   dragging,
   hint,
+  message,
   organizer,
   hiddenResults,
   showArchived,
@@ -33,14 +34,10 @@ export function OrganizerToolbar({
   blocked: boolean;
   dragging: boolean;
   hint: string;
+  message: string;
   organizer: Pick<
     Organizer,
-    | "pending"
-    | "message"
-    | "submitState"
-    | "kind"
-    | "snapshot"
-    | "supportsBulkLifecycle"
+    "pending" | "submitState" | "kind" | "snapshot" | "supportsBulkLifecycle"
   >;
   hiddenResults: number;
   showArchived: boolean;
@@ -59,7 +56,7 @@ export function OrganizerToolbar({
       ? organizer.submitState.isWaiting
         ? t("mutation:waiting")
         : t("mutation:saving")
-      : organizer.message);
+      : message);
   const instruction =
     status ||
     (organizer.kind === "assetClasses"

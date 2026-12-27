@@ -160,7 +160,7 @@ describe("bulk Unarchive", () => {
     );
     expect(operation).toHaveBeenCalledExactlyOnceWith(targets);
     const next = render(api);
-    expect(next.message).toBe("2 selected items unarchived.");
+    expect(next.message).toEqual({ action: "unarchive", count: 2 });
     expect(next.snapshot).toEqual(await api.load());
     expect(
       next.snapshot?.nodes
@@ -188,7 +188,7 @@ describe("bulk Unarchive", () => {
     render(api).retry();
     for (let i = 0; i < 24; i++) await Promise.resolve();
     expect(operation).toHaveBeenCalledTimes(2);
-    expect(render(api).message).toBe("2 selected items unarchived.");
+    expect(render(api).message).toEqual({ action: "unarchive", count: 2 });
   });
 
   it("disables retry when refreshed Unarchive eligibility changes", async () => {
