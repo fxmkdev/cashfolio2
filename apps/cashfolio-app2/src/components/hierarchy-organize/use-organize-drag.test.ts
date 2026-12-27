@@ -51,7 +51,14 @@ function setup() {
       overNode,
       y: overNode.rowTop + offset,
     } as unknown as IsRowValidDropPositionParams<OrganizeDisplayRow>);
-  return { drag, hover, brokerage, investments, saveMove };
+  const belowRows = (fromNudge = false) =>
+    drag.validateDrop({
+      draggingEvent: { dragItem, fromNudge },
+      overNode: undefined,
+      target: investments,
+      y: 300,
+    } as unknown as IsRowValidDropPositionParams<OrganizeDisplayRow>);
+  return { drag, hover, belowRows, brokerage, investments, saveMove };
 }
 
 describe("organizer hover expansion", () => {
@@ -90,6 +97,23 @@ describe("organizer hover expansion", () => {
     expect(hover(20, brokerage, "investments")).toBe(false);
     vi.advanceTimersByTime(1000);
     expect(brokerage.setExpanded).not.toHaveBeenCalled();
+  });
+
+  it("restores the fallback group without accepting a drop below the rows", () => {
+    const { drag, hover, belowRows, brokerage, saveMove } = setup();
+    hover();
+    vi.advanceTimersByTime(300);
+    expect(belowRows()).toBe(false);
+    brokerage.expanded = true;
+    expect(belowRows(true)).toBe(false);
+    vi.advanceTimersByTime(900);
+    expect(brokerage.setExpanded).toHaveBeenCalledExactlyOnceWith(
+      false,
+      undefined,
+      true,
+    );
+    drag.finish();
+    expect(saveMove).not.toHaveBeenCalled();
   });
 
   it("ignores further movement and release from a cancelled drag", () => {

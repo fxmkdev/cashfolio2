@@ -57,7 +57,11 @@ function useDragExpansion(nodes: OrganizeNode[], blocked: boolean) {
       if (draggingEvent?.fromNudge && previous?.expanded) {
         previous.setExpanded(false, undefined, true);
       }
-      const next = overNode?.group && !overNode.expanded ? overNode : undefined;
+      // In blank space AG Grid can still open the last hovered group, even
+      // when it reports an ancestor as the drop target. Keep the guard here.
+      // validateDrop rejects the drop and cancels the timer via leave().
+      if (!overNode) return;
+      const next = overNode.group && !overNode.expanded ? overNode : undefined;
       if (previous !== next) clearHover();
       collapsedTarget.current = next;
     },
