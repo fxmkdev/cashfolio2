@@ -49,6 +49,12 @@ full width of the card for the selected breakdown.
   changes. Height depends on the busiest column.
 - Select a transaction leaf to open the payments or receipts behind that side of
   the chart. The Sources & Uses table keeps both directions together.
+- **Group Accounts By** applies to financial accounts in Sources & Uses,
+  including Cash counterparts and Gains/Losses in both scopes. Income and
+  expenses keep their category paths. For example, buying shares can show up
+  under Equities while the fee stays under Expenses. The chart, Explore Flows
+  and the table use the same grouping. Each grouping remembers its own chart
+  focus, drill paths and expanded rows.
 - Allocation uses signed horizontal bars for movements and valuations. Group
   Accounts By switches its hierarchy. Positive movement on a negative balance
   can reflect debt reduction. Offsetting groups with no visible bar have a
@@ -152,9 +158,10 @@ full width of the card for the selected breakdown.
 - Report's **Group Accounts By** selector sits beside the period control and
   uses a compact 13rem width on desktop. Below the `sm` breakpoint, the selector
   fills the available width and the period control moves to the next row. It
-  applies together to Assets, Liabilities, and Gains/Losses charts and tables.
-  It defaults to Account Structure and uses per-book session storage. Income,
-  Expenses, and Cash Flow retain their existing category/account breakdowns.
+  applies together to Assets, Liabilities, Gains/Losses and Flow of Funds charts
+  and tables. It defaults to Account Structure and uses per-book session
+  storage. Income, Expenses, and Cash Flow retain their existing
+  category/account breakdowns.
 - The shared period control keeps the same width for month, year, and All
   Periods labels. Its trigger uses Mantine's `w` prop with
   `clamp(8.5rem, 16vw, 12rem)` so its responsive width takes precedence over

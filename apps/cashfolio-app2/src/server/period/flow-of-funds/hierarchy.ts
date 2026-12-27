@@ -140,6 +140,34 @@ function hierarchy(
   }
   return hierarchy.map((n) => visit(n).node);
 }
+
+function sourceHierarchies(
+  entries: Map<string, Entry>,
+  context: Context,
+): FundSummary["sources"] {
+  const accountStructure = hierarchy(
+    entries,
+    context,
+    "accountStructure",
+    true,
+  );
+  // Cash can include both a balance account and an expense on the same
+  // transaction. An account with no assigned class still has attribution.
+  const categories = new Map<string, Entry>();
+  const accounts = new Map<string, Entry>();
+  for (const [id, entry] of entries) {
+    const target = context.attribution.has(id) ? accounts : categories;
+    target.set(id, entry);
+  }
+  const assetClass = accounts.size
+    ? [
+        ...hierarchy(categories, context, "accountStructure", true),
+        ...hierarchy(accounts, context, "assetClass", true),
+      ]
+    : [...accountStructure];
+  return { accountStructure, assetClass };
+}
+
 export function summarize(
   scope: ScopeState,
   context: Context,
@@ -153,12 +181,7 @@ export function summarize(
   const closing = moneyRound2(canonical?.closing ?? accounts.closing);
   const opening = moneyRound2(accounts.opening);
   const change = movement.plus(valuation);
-  const sourceNodes = hierarchy(
-    scope.sources,
-    context,
-    "accountStructure",
-    true,
-  );
+  const sourceNodes = sourceHierarchies(scope.sources, context);
   const allocation = {
     accountStructure: hierarchy(scope.allocation, context, "accountStructure"),
     assetClass: hierarchy(scope.allocation, context, "assetClass"),
@@ -175,12 +198,14 @@ export function summarize(
     amounts.change = amounts.valuation;
   }
   if (valuationEntries.size) {
-    sourceNodes.push({
-      id: "valuation",
-      label: "Gains/Losses",
-      ...display({ ...empty(), valuation, change: valuation }),
-      children: hierarchy(valuationEntries, context, "accountStructure", true),
-    });
+    for (const grouping of ["accountStructure", "assetClass"] as const) {
+      sourceNodes[grouping].push({
+        id: "valuation",
+        label: "Gains/Losses",
+        ...display({ ...empty(), valuation, change: valuation }),
+        children: hierarchy(valuationEntries, context, grouping, true),
+      });
+    }
   }
   return {
     ...display({ ...sources, opening, closing, movement, valuation, change }),

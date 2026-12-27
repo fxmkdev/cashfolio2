@@ -49,7 +49,7 @@ describe("Cash exchanges with incomplete market data", () => {
           change: 0,
           difference: received - 80,
         });
-        expect(cash.sources).toEqual([]);
+        expect(cash.sources).toEqual({ accountStructure: [], assetClass: [] });
       } finally {
         lookup.mockRestore();
       }

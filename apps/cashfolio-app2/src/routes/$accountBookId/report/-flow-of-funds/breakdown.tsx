@@ -44,9 +44,12 @@ export function Breakdown({
 }: Props) {
   const { scope, table, allocation, valuations, paths } = state;
   const scopeName = scope === "all" ? "All Funds" : "Cash";
-  const nodes = allocation ? data.allocation[grouping] : data.sources;
+  const nodes = (allocation ? data.allocation : data.sources)[grouping];
+  // The existing Sources & Uses expansion key belongs to Account Structure.
+  const sourcesKey =
+    grouping === "accountStructure" ? "sources" : "sources:" + grouping;
   const storageKey =
-    storagePrefix + ":" + scope + ":" + (allocation ? grouping : "sources");
+    storagePrefix + ":" + scope + ":" + (allocation ? grouping : sourcesKey);
   const path = (side: string) => paths[scope + ":" + side] ?? [];
   const setPath = (side: string, value: string[]) =>
     update({ paths: { ...paths, [scope + ":" + side]: value } });
@@ -145,8 +148,8 @@ export function Breakdown({
         </>
       ) : (
         <SourcesView
-          {...{ scopeName, colors, format, violet, open, data }}
-          {...sourceNavigation(state, update, data)}
+          {...{ scopeName, colors, format, violet, open, data, grouping }}
+          {...sourceNavigation(state, update, nodes, grouping)}
         />
       )}
     </Stack>

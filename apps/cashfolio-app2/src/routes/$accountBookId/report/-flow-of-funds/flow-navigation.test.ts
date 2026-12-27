@@ -21,13 +21,16 @@ describe("stored Sankey preferences", () => {
   it("restores the correct scope, focused path and overview expansions across reloads", () => {
     const data = mixedValuations(1200, 900);
     let state = deserialize();
-    const view = () =>
+    const view = (
+      grouping: "accountStructure" | "assetClass" = "accountStructure",
+    ) =>
       sourceNavigation(
         state,
         (patch) => {
           state = deserialize(JSON.stringify({ ...state, ...patch }));
         },
-        data,
+        data.sources[grouping],
+        grouping,
       );
     const overview = { inflows: ["income"], outflows: ["housing"], focus: [] };
     view().onPaths(overview);
@@ -39,12 +42,24 @@ describe("stored Sankey preferences", () => {
     };
     view().onPaths(drill);
     expect(view()).toMatchObject({ inDetail: true, paths: drill });
+    expect(view("assetClass")).toMatchObject({
+      inDetail: false,
+      paths: { inflows: [], outflows: [], focus: [] },
+    });
+    view("assetClass").onDetail(true);
+    const assetDrill = { ...drill, focus: ["inflows", "equities"] };
+    view("assetClass").onPaths(assetDrill);
+    expect(view()).toMatchObject({ inDetail: true, paths: drill });
     state.scope = "cash";
     expect(view()).toMatchObject({
       inDetail: false,
       paths: { inflows: [], outflows: [], focus: [] },
     });
     state.scope = "all";
+    expect(view("assetClass")).toMatchObject({
+      inDetail: true,
+      paths: assetDrill,
+    });
     expect(view()).toMatchObject({ inDetail: true, paths: drill });
     view().onDetail(false);
     expect(view()).toMatchObject({ inDetail: false, paths: overview });
@@ -61,7 +76,7 @@ describe("stored Sankey preferences", () => {
     expect(view().paths).toEqual({ ...overview, inflows: [] });
     view().onMode("net");
     view().onDetail(true);
-    data.sources = [];
+    data.sources.accountStructure = [];
     expect(view().inDetail).toBe(false);
   });
 });

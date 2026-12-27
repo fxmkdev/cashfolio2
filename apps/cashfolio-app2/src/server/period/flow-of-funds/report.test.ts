@@ -54,7 +54,9 @@ describe("Flow of Funds", () => {
         difference: 0,
         allocationDifference: 0,
       });
-      expect(scope.sources.find((n) => n.label === "Tax")).toMatchObject({
+      expect(
+        scope.sources.accountStructure.find((n) => n.label === "Tax"),
+      ).toMatchObject({
         inflows: 20,
         outflows: 200,
         movement: -180,
@@ -161,7 +163,7 @@ describe("Flow of Funds", () => {
       }),
     );
     for (const scope of [all, cash]) {
-      expect(scope.sources).toEqual([]);
+      expect(scope.sources).toEqual({ accountStructure: [], assetClass: [] });
       for (const roots of Object.values(scope.allocation)) {
         expect(roots[0]?.movement).toBe(0);
         expect(roots[0]?.children.length).toBeGreaterThan(0);
@@ -315,7 +317,10 @@ describe("Flow of Funds", () => {
       movement: -100,
       outflows: 100,
     });
-    expect(cash.sources[0]?.label).toBe("Investment");
+    expect(cash.sources.accountStructure[0]?.label).toBe("Investment");
+    expect(cash.sources.assetClass).toMatchObject([
+      { label: "Unclassified", outflows: 100 },
+    ]);
   });
   it("does not count opening balances twice and revalues idle foreign cash", async () => {
     const base = book(
@@ -368,7 +373,9 @@ describe("Flow of Funds", () => {
       ),
     );
     expect(all.movement).toBe(stats.savings);
-    expect(all.sources.find((n) => n.label === "Salary")?.weights).toEqual({
+    expect(
+      all.sources.accountStructure.find((n) => n.label === "Salary")?.weights,
+    ).toEqual({
       inflows: "0.005",
       outflows: "0",
     });

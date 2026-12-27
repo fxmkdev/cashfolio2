@@ -22,6 +22,8 @@ export function clearReportStorySessionStorage(accountBookId: string) {
 
   const storageKeys = [
     `cashfolio:flowOfFunds:${accountBookId}`,
+    `cashfolio:flowOfFunds:${accountBookId}:cash:sources`,
+    `cashfolio:flowOfFunds:${accountBookId}:cash:sources:assetClass`,
     `cashfolio:reportPageState:${accountBookId}`,
     `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:expense`,
     `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:income`,

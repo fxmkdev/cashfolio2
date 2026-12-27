@@ -346,7 +346,7 @@ describe("Cash exchange fees", () => {
       difference: 0,
       sourceDifference: 0,
     });
-    expect(cash.sources).toEqual(
+    expect(cash.sources.accountStructure).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: "Fee", outflows: 1.8 }),
         expect.objectContaining({ label: "Refund", inflows: 1.8 }),

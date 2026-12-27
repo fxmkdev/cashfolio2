@@ -1,4 +1,5 @@
-import type { FundSummary } from "@/shared/reporting/flow-of-funds";
+import type { FundNode } from "@/shared/reporting/flow-of-funds";
+import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import type { useFlowState } from "./use-flow-state";
 import {
   columnLimit,
@@ -45,15 +46,18 @@ export function navigateGroup(
 export function sourceNavigation(
   { scope, paths, valuationMode }: ReturnType<typeof useFlowState>["state"],
   update: ReturnType<typeof useFlowState>["update"],
-  data: FundSummary,
+  sources: FundNode[],
+  grouping: ReportingGrouping,
 ) {
-  const root = scope + ":";
+  // Preserve existing Account Structure paths when adding Asset Class.
+  const root =
+    scope + ":" + (grouping === "accountStructure" ? "" : grouping + ":");
   const detail = root + "valuation:";
   const focus = paths[root + "focus"] ?? [];
   const inDetail =
     valuationMode === "net" &&
     focus[0] === "valuation" &&
-    data.sources.some((n) => n.id === "valuation" && n.children.length);
+    sources.some((n) => n.id === "valuation" && n.children.length);
   const prefix = inDetail ? detail : root;
   const resetDetail = {
     [detail + "inflows"]: [],

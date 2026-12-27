@@ -46,6 +46,48 @@ export function exampleFunds(cash: boolean): FundSummary {
       change: value,
       target: { kind: "source", accountId: label },
     });
+  const categories = [
+    node("income", "Income", {
+      inflows: 8000,
+      movement: 8000,
+      change: 8000,
+      children: [source("Salary", 7500), source("Interest", 500)],
+    }),
+    node("housing", "Housing", {
+      outflows: 1900,
+      movement: -1900,
+      change: -1900,
+      children: [
+        source("Rent", -1500),
+        node("utilities", "Utilities", {
+          outflows: 300,
+          movement: -300,
+          change: -300,
+          children: [
+            source("Electricity", -140),
+            source("Water", -60),
+            source("Heating", -100),
+          ],
+        }),
+        source("Insurance", -100),
+      ],
+    }),
+    source("Food", -1300),
+    source("Transport", -900),
+    source("Other", -1400),
+  ];
+  const investment = source("Investments", -400);
+  const gains = node("valuation", "Gains/Losses", {
+    valuation,
+    change: valuation,
+    children: [
+      node("bank", "Bank", {
+        valuation,
+        change: valuation,
+        target: { kind: "valuation", accountId: "bank" },
+      }),
+    ],
+  });
   return {
     opening,
     closing: opening + change,
@@ -64,48 +106,32 @@ export function exampleFunds(cash: boolean): FundSummary {
       accountStructure: allocation,
       assetClass: [{ ...allocation[0]!, label: "Cash & Cash Equivalents" }],
     },
-    sources: [
-      node("income", "Income", {
-        inflows: 8000,
-        movement: 8000,
-        change: 8000,
-        children: [source("Salary", 7500), source("Interest", 500)],
-      }),
-      node("housing", "Housing", {
-        outflows: 1900,
-        movement: -1900,
-        change: -1900,
-        children: [
-          source("Rent", -1500),
-          node("utilities", "Utilities", {
-            outflows: 300,
-            movement: -300,
-            change: -300,
-            children: [
-              source("Electricity", -140),
-              source("Water", -60),
-              source("Heating", -100),
-            ],
-          }),
-          source("Insurance", -100),
-        ],
-      }),
-      source("Food", -1300),
-      source("Transport", -900),
-      source("Other", -1400),
-      ...(cash ? [source("Investments", -400)] : []),
-      node("valuation", "Gains/Losses", {
-        valuation,
-        change: valuation,
-        children: [
-          node("bank", "Bank", {
-            valuation,
-            change: valuation,
-            target: { kind: "valuation", accountId: "bank" },
-          }),
-        ],
-      }),
-    ],
+    sources: {
+      accountStructure: [...categories, ...(cash ? [investment] : []), gains],
+      assetClass: [
+        ...categories,
+        ...(cash
+          ? [
+              node("equities", "Equities", {
+                movement: -400,
+                outflows: 400,
+                change: -400,
+                children: [investment],
+              }),
+            ]
+          : []),
+        {
+          ...gains,
+          children: [
+            node("cash", "Cash & Cash Equivalents", {
+              valuation,
+              change: valuation,
+              children: gains.children,
+            }),
+          ],
+        },
+      ],
+    },
   };
 }
 
@@ -155,6 +181,16 @@ export function mixedValuations(
       })),
     },
   ];
+  const sources = (children: FundNode[]) => [
+    ...(transactions
+      ? base.sources.accountStructure.filter((n) => n.id !== "valuation")
+      : []),
+    node("valuation", "Gains/Losses", {
+      valuation,
+      change: valuation,
+      children,
+    }),
+  ];
   return {
     ...base,
     movement,
@@ -165,13 +201,24 @@ export function mixedValuations(
     inflows: transactions ? base.inflows : 0,
     outflows: transactions ? base.outflows : 0,
     allocation: { accountStructure: allocation, assetClass: allocation },
-    sources: [
-      ...(transactions ? base.sources.filter((n) => n.id !== "valuation") : []),
-      node("valuation", "Gains/Losses", {
-        valuation,
-        change: valuation,
-        children: [investments],
-      }),
-    ],
+    sources: {
+      accountStructure: sources([investments]),
+      assetClass: sources([
+        node("equities", "Equities", {
+          valuation: gain,
+          change: gain,
+          children: [
+            { ...investments.children[0]!, accountGroupPath: ["Investments"] },
+          ],
+        }),
+        node("fixed", "Fixed Income", {
+          valuation: -loss,
+          change: -loss,
+          children: [
+            { ...investments.children[1]!, accountGroupPath: ["Investments"] },
+          ],
+        }),
+      ]),
+    },
   };
 }

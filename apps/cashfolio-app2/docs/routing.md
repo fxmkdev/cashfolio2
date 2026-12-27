@@ -232,10 +232,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
 - `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
   contribution, allocation, and gains/losses breakdown cards. Group Accounts By
   sits beside the period control and switches Assets, Liabilities, Gain/Loss and
-  Flow of Funds Allocation together between Account Structure (default) and
-  Asset Class. Grouping and independent drill paths are stored per book in
-  session storage; category/cash-flow breakdowns retain their existing
-  structure.
+  financial accounts in both Flow of Funds views together between Account
+  Structure (default) and Asset Class. Grouping and independent drill paths are
+  stored per book in session storage; category/cash-flow breakdowns retain their
+  existing structure.
   - Yearly reports, including Year to Date and Last Year, show a History card
     below the summary. The summary buttons and History Metric selector share one
     selection, initially Total Return. Monthly bars show flows and area charts
