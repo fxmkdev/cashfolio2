@@ -25,7 +25,7 @@ The refreshed manifest versions are:
 | ESLint / typescript-eslint / utils       | 10.15.0 / 8.72.2 / 8.72.2 |
 | Tabler React icons                       | 3.52.0                    |
 | Redis / PostgreSQL driver                | 6.3.1 / 8.23.1            |
-| Node runtime / typings                   | 26.15.1 / 26.6.6          |
+| Node runtime / typings                   | 26.13.1 / 26.6.6          |
 | pnpm / Prettier                          | 12.22.0 / 3.10.1          |
 | Commander / Papa Parse                   | 15.1.0 / 5.7.1            |
 | temporal-polyfill / PostCSS / globals    | 1.0.8 / 8.5.33 / 17.14.0  |
@@ -113,7 +113,7 @@ module imports, broader module bundles, focus-trap overrides, or weakened
 keyboard assertions are introduced. Revisit the newer Mantine versions after
 this modal/grid focus regression is resolved.
 
-Exact declarations and caret ranges retain their existing styles. Node 26.15.1
+Exact declarations and caret ranges retain their existing styles. Node 26.13.1
 is aligned between the managed runtime and Docker; Node engines and CI remain on
 major 26. pnpm's integrity-qualified package-manager declaration, engine,
 platform lock entries, and Docker pin agree on 12.22.0. Docker's migration tools
