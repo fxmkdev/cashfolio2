@@ -1,15 +1,12 @@
+import { CategoryTypeField } from "./category-type-field";
 import { useTranslation } from "react-i18next";
-import { isAccountGroupCompatible } from "@/shared/accounts/account-presentation";
 import {
+  isAccountGroupCompatible,
   isBalanceAccount,
   isCategoryAccount,
 } from "@/shared/accounts/account-presentation";
 import { type EditAccountModalProps } from "./types";
-import {
-  Unit,
-  AccountType,
-  EquityAccountSubtype,
-} from "../../.prisma-client/enums";
+import { Unit, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { isAccountGroupCompatibleWithAccountCashRules } from "./account-cash-form-rules";
 import {
   Modal,
@@ -104,38 +101,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
             </Grid.Col>
             {isCategory && (
               <Grid.Col span={{ base: 12, sm: 6 }}>
-                <Select
-                  label={t("common:type")}
-                  withAsterisk
-                  withAlignedLabels
-                  allowDeselect={false}
-                  disabled
-                  data={[
-                    {
-                      group: t("organize:categoriesLabel"),
-                      items: [
-                        {
-                          value: `${AccountType.EQUITY}-${EquityAccountSubtype.INCOME}`,
-                          label: t("accounts:income"),
-                        },
-                        {
-                          value: `${AccountType.EQUITY}-${EquityAccountSubtype.EXPENSE}`,
-                          label: t("accounts:expense"),
-                        },
-                      ],
-                    },
-                    {
-                      group: t("accounts:system"),
-                      items: [
-                        {
-                          value: `${AccountType.EQUITY}-${EquityAccountSubtype.OPENING_BALANCES}`,
-                          label: t("accounts:openingBalances"),
-                        },
-                      ],
-                    },
-                  ]}
-                  {...form.getInputProps("typeDescriptor")}
-                />
+                <CategoryTypeField {...form.getInputProps("typeDescriptor")} />
               </Grid.Col>
             )}
             <Grid.Col span={{ base: 12, sm: 9 }}>
