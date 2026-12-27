@@ -27,7 +27,8 @@ export const Route = createFileRoute(
   },
   loader: ({ params: { accountBookId } }) =>
     getAssetClasses({ data: { accountBookId } }),
-  head: () => createDocumentTitleHead("Asset Classes"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("organize:classesLabel")),
   component: ClassificationsPage,
 });
 function ClassificationsPage() {

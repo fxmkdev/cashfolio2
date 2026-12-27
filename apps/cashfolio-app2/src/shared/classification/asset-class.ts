@@ -167,7 +167,10 @@ export const assetClassOptions = classificationOptions(
   defaultAssetClassNodes,
 ).map(({ value, label }) => ({ value, label }));
 
-export function classificationOptions(nodes: readonly ClassificationNode[]) {
+export function classificationOptions(
+  nodes: readonly ClassificationNode[],
+  labels?: ReadonlyMap<string, string>,
+) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const path = (node: ClassificationNode): string => {
     const names: string[] = [];
@@ -175,7 +178,7 @@ export function classificationOptions(nodes: readonly ClassificationNode[]) {
     let current: ClassificationNode | undefined = node;
     while (current && !seen.has(current.id)) {
       seen.add(current.id);
-      names.unshift(current.name);
+      names.unshift(labels?.get(current.id) ?? current.name);
       current = current.parentId ? byId.get(current.parentId) : undefined;
     }
     return names.join(" / ");

@@ -1,3 +1,5 @@
+import { classIssue } from "../shared/classification/classification-errors";
+import { enabledLanguages } from "../users/language.server";
 import { readManagedAssetClasses } from "./classification-data.server";
 import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
@@ -67,7 +69,12 @@ async function readSnapshot(
         ];
       }),
     );
-  return { nodes, version, actionAvailability };
+  return {
+    nodes,
+    version,
+    actionAvailability,
+    enabledLanguages: enabledLanguages(),
+  };
 }
 
 export const getAssetClassOrganizeData = createServerFn({ method: "GET" })
@@ -112,10 +119,12 @@ export const moveAssetClassTreeItems = createServerFn({ method: "POST" })
       withAccountBookMutation(data.accountBookId, async (tx) => {
         const before = await readSnapshot(tx, data.accountBookId);
         if (data.version !== before.version)
-          throw new Error(
-            "The asset class hierarchy changed. Refresh and try the move again.",
-          );
-        const next = planAssetClassMove(before.nodes, data);
+          throw classIssue("assetClassStale");
+        const next = planAssetClassMove(
+          before.nodes,
+          data,
+          before.enabledLanguages,
+        );
         if (next === before.nodes) return { snapshot: before, changed: false };
         for (let i = 0; i < next.length; i++) {
           const node = next[i];

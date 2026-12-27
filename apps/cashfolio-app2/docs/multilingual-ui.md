@@ -105,10 +105,11 @@ name is fine under a different parent.
 
 ## Work packages for stacked PRs
 
-Packages 3a and 3b have merged. Package 4 is in progress with its original
-scope. Start the asset class work in 5a after 4. Once 5a is ready, daily
-workflows and reporting can proceed in parallel. For a single stack, follow the
-order below. Record the next handoff in each PR description.
+Packages 1–4 and both parts of 5a cover the foundation, authentication,
+onboarding, shared controls and asset class names. Next, start 5b for daily
+workflows and 6 for reports and History. These can proceed in parallel. For a
+single stack, follow the order below. Record the next handoff in each PR
+description.
 
 ### 1. Set up react-i18next
 
@@ -283,9 +284,11 @@ translation should require no book updates.
   fallback. Reuse these labels in the settings tree, Organize, selectors, search
   and accessible names. Update the
   [German glossary and translation guidance](translations.md#german-glossary).
-- Explain that renaming changes the name for everyone. Offer **Restore Default
-  Name** only for renamed defaults. Saving a parent change must never submit the
-  translated label as a rename.
+- Offer **Default Name** and **Custom Name** for built-in classes. Explain that
+  a custom name applies to everyone, even when it matches the translation. For
+  renamed defaults, offer **Restore Default Name**. Restoring keeps the current
+  position unless the user also changes the parent. Validate and save both
+  changes together. Never submit a translated label for a move alone.
 - **Prevent new conflicts.** Keep the database constraint on stored names. On
   create, rename, move or restore, compare sibling names case-insensitively in
   every enabled language before adding any display qualifiers. Reject a change

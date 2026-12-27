@@ -1,4 +1,8 @@
 import { createId } from "@paralleldrive/cuid2";
+import {
+  resolveClassChange,
+  type ClassChange,
+} from "@/shared/classification/class-change";
 import { validateClassificationChange } from "@/shared/classification/classification-rules";
 import { planAssetClassMove } from "@/shared/hierarchy-organize/move";
 import type {
@@ -43,12 +47,7 @@ export const assetClassStoryNodes: AssetClassOrganizeNode[] = [
 export function createAssetClassStoryApi(
   initialNodes = assetClassStoryNodes,
 ): OrganizerApi & {
-  save: (draft: {
-    id?: string;
-    name: string;
-    nameAction?: "keep" | "rename";
-    parentId: string | null;
-  }) => Promise<void>;
+  save: (draft: ClassChange) => Promise<void>;
 } {
   let nodes = structuredClone(initialNodes);
   let version = 0;
@@ -56,6 +55,7 @@ export function createAssetClassStoryApi(
     structuredClone({
       nodes,
       version: String(version),
+      enabledLanguages: ["en", "de"],
       actionAvailability: Object.fromEntries(
         nodes.map((node) => {
           const hasChildren = nodes.some((child) => child.parentId === node.id);
@@ -75,10 +75,13 @@ export function createAssetClassStoryApi(
     });
   return {
     kind: "assetClasses",
-    save: async ({ nameAction, ...draft }) => {
-      const current = nodes.find((node) => node.id === draft.id);
-      if (current && nameAction === "keep") draft.name = current.name;
-      validateClassificationChange(nodes, draft);
+    save: async (change) => {
+      const current = nodes.find((node) => node.id === change.id);
+      const draft = resolveClassChange(current, change);
+      validateClassificationChange(nodes, { id: change.id, ...draft }, [
+        "en",
+        "de",
+      ]);
       const sortOrder =
         current?.parentId === draft.parentId
           ? current.sortOrder
@@ -91,16 +94,11 @@ export function createAssetClassStoryApi(
       if (current)
         Object.assign(current, draft, {
           sortOrder,
-          usesDefaultName:
-            current.usesDefaultName &&
-            nameAction !== "rename" &&
-            draft.name === current.name,
         });
       else
         nodes.push({
           ...draft,
           id: createId(),
-          usesDefaultName: false,
           sortOrder,
           nodeType: "assetClass",
           activeCount: 0,
@@ -112,7 +110,7 @@ export function createAssetClassStoryApi(
     move: async (move, expected) => {
       if (expected !== String(version))
         throw new Error("The asset class hierarchy changed.");
-      const next = planAssetClassMove(nodes, move);
+      const next = planAssetClassMove(nodes, move, ["en", "de"]);
       const changed = next !== nodes;
       nodes = next;
       if (changed) version++;

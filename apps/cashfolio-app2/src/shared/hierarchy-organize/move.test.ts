@@ -108,6 +108,11 @@ describe("shared hierarchy movement", () => {
         parentId: "b",
         placement: "last",
       }),
-    ).toThrow("already exists");
+    ).toThrow(
+      expect.objectContaining({
+        code: "assetClassNameConflict",
+        language: "en",
+      }),
+    );
   });
 });

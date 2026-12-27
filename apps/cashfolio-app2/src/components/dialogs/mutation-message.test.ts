@@ -23,6 +23,53 @@ describe("localized mutation messages", () => {
     },
   );
   it.each([
+    "assetClassNameRequired",
+    "assetClassNameTooLong",
+    "assetClassMissing",
+    "assetClassParentMissing",
+    "assetClassNoDefault",
+    "assetClassCycle",
+    "assetClassHasChildren",
+    "assetClassReplacement",
+    "assetClassStale",
+  ])("translates %s without server text", (code) => {
+    const failure = getMutationError({ code });
+    const english = mutationMessage(
+      failure,
+      createAppI18n("en").getFixedT(null, "mutation"),
+      "en-US",
+    );
+    const german = mutationMessage(failure, t, "en-US");
+    expect(german).not.toBe(t("failed"));
+    expect(german).not.toBe(english);
+  });
+  it("explains a cross-language conflict in the viewer's language and rejects malformed parameters", () => {
+    const conflict = {
+      code: "assetClassNameConflict",
+      defaultId: "EQUITIES",
+      name: "Aktien",
+      language: "de",
+    };
+    const error = getMutationError(structuredClone(conflict));
+    expect(
+      mutationMessage(
+        error,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "en-US",
+      ),
+    ).toContain("“Equities” appears as “Aktien” in German");
+    expect(mutationMessage(error, t, "en-US")).toContain(
+      "„Aktien“ ist auf dieser Ebene auf Deutsch bereits vergeben",
+    );
+    expect(
+      mutationMessage(
+        getMutationError({ ...conflict, language: "diagnostics" }),
+        t,
+        "en-US",
+      ),
+    ).toBe(t("failed"));
+  });
+  it.each([
     ["provider_request_limit", "Zu viele Anfragen"],
     ["read_deadline", "zu lange gedauert"],
     ["history_revision_changed", "Verlauf hat sich geändert"],

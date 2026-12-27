@@ -63,6 +63,8 @@ test("German onboarding persists the language and translates a server field erro
   await create.click();
   await expect(page).toHaveURL(/\/accounts\?/);
   const accountBookId = new URL(page.url()).pathname.split("/")[1]!;
+  const accountsUrl = page.url();
+  const classSettings = `/${accountBookId}/settings/classifications`;
   const defaults = () =>
     prisma.classificationNode.findMany({
       where: {
@@ -70,16 +72,50 @@ test("German onboarding persists the language and translates a server field erro
         schemeId: "assetClass",
         id: { in: ["EQUITIES", "FIXED_INCOME"] },
       },
-      select: { name: true },
+      select: { name: true, usesDefaultName: true },
       orderBy: { sortOrder: "asc" },
     });
-  const expected = [{ name: "Equities" }, { name: "Fixed Income" }];
+  const expected = [
+    { name: "Equities", usesDefaultName: true },
+    { name: "Fixed Income", usesDefaultName: true },
+  ];
+  expect(await defaults()).toEqual(expected);
+  await page.goto(classSettings);
+  await expect(page).toHaveTitle("Anlageklassen · Cashfolio");
+  await expect(
+    page.getByRole("button", {
+      name: "Verzinsliche Anlagen – Bearbeiten",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Aktien – Bearbeiten", exact: true })
+    .click();
+  const editor = page.getByRole("dialog", { name: "Anlageklasse bearbeiten" });
+  await editor.getByRole("radio", { name: "Eigener Name" }).check();
+  await expect(editor.getByRole("textbox", { name: /^Name/ })).toHaveValue(
+    "Aktien",
+  );
+  await editor.getByRole("button", { name: "Speichern" }).click();
+  await expect(editor).toBeHidden();
+  expect(await defaults()).toEqual([
+    { name: "Aktien", usesDefaultName: false },
+    expected[1],
+  ]);
+  await page
+    .getByRole("button", { name: "Aktien – Bearbeiten", exact: true })
+    .click();
+  await editor
+    .getByRole("radio", { name: "Standardnamen wiederherstellen" })
+    .check();
+  await editor.getByRole("button", { name: "Speichern" }).click();
+  await expect(editor).toBeHidden();
   expect(await defaults()).toEqual(expected);
   await prisma.user.update({
     where: { externalId },
     data: { locale: "de-DE" },
   });
-  await page.reload();
+  await page.goto(accountsUrl);
   await expect(
     page.getByRole("link", { name: "Konten", exact: true }),
   ).toBeVisible();
@@ -103,6 +139,17 @@ test("German onboarding persists the language and translates a server field erro
   ).toEqual({ language: "en", locale: "de-DE" });
   expect(await defaults()).toEqual(expected);
   await page.getByRole("link", { name: "Back to Household" }).click();
+  await expect(
+    page.getByRole("button", { name: "Add Account", exact: true }),
+  ).toBeVisible();
+  await page.goto(classSettings);
+  await expect(
+    page.getByRole("button", { name: "Edit Equities", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Edit Fixed Income", exact: true }),
+  ).toBeVisible();
+  await page.goto(accountsUrl);
   const dialog = await openDialogFromButton(page, {
     buttonName: "Add Account",
     dialogName: "New Account",

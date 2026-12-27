@@ -148,9 +148,9 @@ describe("asset class organization", () => {
     const before = await snapshot();
     expect(before.nodes[0]).toMatchObject({ usesDefaultName: true });
     records[0].usesDefaultName = false;
-    await expect(move({ version: before.version })).rejects.toThrow(
-      "hierarchy changed",
-    );
+    await expect(move({ version: before.version })).rejects.toEqual({
+      code: "assetClassStale",
+    });
     expect(mocks.write).not.toHaveBeenCalled();
   });
   it("serializes subtree moves and writes structural fields only", async () => {
@@ -173,6 +173,41 @@ describe("asset class organization", () => {
     }
     expect(mocks.invalidate).toHaveBeenCalledOnce();
     expect(result.snapshot).toEqual(await snapshot());
+  });
+  it("returns the enabled languages and rejects a translated conflict in a multi-item move", async () => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    try {
+      records[0].id = "EQUITIES";
+      records[0].name = "Equities";
+      records[1].name = "Aktien";
+      records[1].parentId = "last";
+      expect((await snapshot()).enabledLanguages).toEqual(["en", "de"]);
+      await expect(
+        move({
+          items: [
+            { id: "EQUITIES", nodeType: "assetClass" },
+            { id: "child", nodeType: "assetClass" },
+          ],
+          parentId: null,
+        }),
+      ).rejects.toMatchObject({
+        code: "assetClassNameConflict",
+        language: "de",
+      });
+      expect(mocks.write).not.toHaveBeenCalled();
+      records[1].parentId = null;
+      expect(
+        (
+          await move({
+            items: [{ id: "EQUITIES", nodeType: "assetClass" }],
+            parentId: null,
+            placement: "last",
+          })
+        ).changed,
+      ).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it("does not write or invalidate an effective no-op", async () => {
     expect((await move({ parentId: null, placement: "first" })).changed).toBe(
@@ -208,7 +243,10 @@ describe("asset class organization", () => {
       sortOrder: 0,
       assignments: [],
     });
-    await expect(move()).rejects.toThrow("already exists");
+    await expect(move()).rejects.toMatchObject({
+      code: "assetClassNameConflict",
+      language: "en",
+    });
     expect(mocks.write).not.toHaveBeenCalled();
   });
   it("rolls back earlier updates if a later write fails", async () => {

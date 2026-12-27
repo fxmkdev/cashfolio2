@@ -15,18 +15,24 @@ import {
   type ClassSave,
 } from "./-class-dialog";
 
-const COLUMNS: ColDef<OrganizeDisplayRow>[] = [
-  {
-    colId: "accounts",
-    headerName: "Accounts",
-    width: 230,
-    minWidth: 210,
-    valueGetter: ({ data }) =>
-      data?.nodeType === "assetClass"
-        ? `${data.activeCount} active, ${data.archivedCount} archived`
-        : "",
-  },
-];
+function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
+  const { t } = useTranslation("assetClasses");
+  return [
+    {
+      colId: "accounts",
+      headerName: t("accounts"),
+      width: 230,
+      minWidth: 210,
+      valueGetter: ({ data }) =>
+        data?.nodeType === "assetClass"
+          ? t("counts", {
+              active: data.activeCount,
+              archived: data.archivedCount,
+            })
+          : "",
+    },
+  ];
+}
 export type ClassificationsPageProps = {
   accountBookId?: string;
   organizerApi?: OrganizerApi;
@@ -39,7 +45,8 @@ export function ClassificationsPageView(props: ClassificationsPageProps) {
   return <ClassificationsPageContent key={props.accountBookId} {...props} />;
 }
 function ClassificationsPageContent(props: ClassificationsPageProps) {
-  const { t } = useTranslation("mutation");
+  const { t } = useTranslation("assetClasses");
+  const columns = useClassColumns();
   const organizer = useHierarchyManagement({
     accountBookId: props.accountBookId ?? "storybook",
     page: "assetClasses",
@@ -63,20 +70,19 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
               disabled={organizer.blocked || interactionBlocked || !!dialog}
               onClick={() => setDialog({ name: "", parentId: null })}
             >
-              New Asset Class
+              {t("newTitle")}
             </Button>
           </Group>
           <Text size="sm" c="dimmed">
-            Organize asset classes for gain/loss reports. Accounts can be
-            assigned to any level. Changes apply to all historical periods.
+            {t("description")}
           </Text>
         </>
       )}
       {organizer.loadError && (
         <Alert color="red" role="alert">
-          {t("loadHierarchy")}
+          {t("mutation:loadHierarchy")}
           <Button variant="subtle" onClick={() => void organizer.load()}>
-            {t("retry")}
+            {t("mutation:retry")}
           </Button>
         </Alert>
       )}
@@ -86,9 +92,10 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
           organizer={organizer}
           management={{
             editorOpened: !!dialog,
-            columns: COLUMNS,
+            columns,
             onInteractionBlockedChange: setInteractionBlocked,
-            onEdit: (node) => setDialog(node),
+            onEdit: (node) =>
+              setDialog(nodes.find((n) => n.id === node.id) ?? null),
             onAddChild: (node) => setDialog({ name: "", parentId: node.id }),
           }}
           renderLifecycleDialog={(target, close) =>
@@ -119,11 +126,12 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
         />
       )}
       <Text size="sm" c="dimmed">
-        Accounts without an assignment appear as Unclassified.
+        {t("unassigned")}
       </Text>
       {dialog && (
         <ClassDialog
           draft={dialog}
+          enabledLanguages={organizer.snapshot?.enabledLanguages}
           nodes={nodes}
           onClose={() => setDialog(null)}
           onRefresh={organizer.refresh}

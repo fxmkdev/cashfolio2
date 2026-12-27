@@ -103,14 +103,18 @@ export function normalizeOrganizeSelection<N extends OrganizeNode>(
   return result;
 }
 
-export function organizePath(nodes: OrganizeNode[], id: string) {
+export function organizePath(
+  nodes: OrganizeNode[],
+  id: string,
+  labels?: ReadonlyMap<string, string>,
+) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const parts: string[] = [];
   const visited = new Set<string>();
   let node = byId.get(id);
   while (node && !visited.has(node.id)) {
     visited.add(node.id);
-    parts.unshift(node.name);
+    parts.unshift(labels?.get(node.id) ?? node.name);
     node = node.parentId ? byId.get(node.parentId) : undefined;
   }
   return parts.join(" / ");

@@ -47,7 +47,7 @@ describe("classification trees", () => {
         name: "Equities",
         parentId,
       }),
-    ).toThrow("descendants"),
+    ).toThrow(expect.objectContaining({ code: "assetClassCycle" })),
   );
   it("rejects stale nodes and parents", () => {
     expect(() =>
@@ -56,21 +56,26 @@ describe("classification trees", () => {
         name: "New",
         parentId: null,
       }),
-    ).toThrow("no longer available");
+    ).toThrow(expect.objectContaining({ code: "assetClassMissing" }));
     expect(() =>
       validateClassificationChange(nodes, { name: "New", parentId: "deleted" }),
-    ).toThrow("no longer available");
+    ).toThrow(expect.objectContaining({ code: "assetClassParentMissing" }));
   });
   it("rejects empty names and case-insensitive duplicates among siblings", () => {
     expect(() =>
       validateClassificationChange(nodes, { name: "  ", parentId: null }),
-    ).toThrow("Name is required");
+    ).toThrow(expect.objectContaining({ code: "assetClassNameRequired" }));
     expect(() =>
       validateClassificationChange(nodes, {
         name: "  equities ",
         parentId: null,
       }),
-    ).toThrow("already exists");
+    ).toThrow(
+      expect.objectContaining({
+        code: "assetClassNameConflict",
+        language: "en",
+      }),
+    );
     expect(() =>
       validateClassificationChange(nodes, {
         name: "Equities",

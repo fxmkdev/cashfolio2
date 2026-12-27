@@ -1,3 +1,4 @@
+import type { DisplayLanguage } from "@/i18n";
 import { moveError } from "./move-error";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -107,12 +108,16 @@ export function dragMove(
 }
 
 export function useOrganizeDrag({
+  labels,
+  enabledLanguages,
   nodes,
   api,
   blocked,
   saveMove,
   isCategory,
 }: {
+  labels?: ReadonlyMap<string, string>;
+  enabledLanguages?: DisplayLanguage[];
   nodes: OrganizeNode[];
   api?: GridApi<OrganizeDisplayRow>;
   blocked: boolean;
@@ -151,7 +156,7 @@ export function useOrganizeDrag({
   );
   const preview = useCallback(
     (move: OrganizeMove) => {
-      const key = JSON.stringify([language, move]);
+      const key = JSON.stringify([language, enabledLanguages, move]);
       if (
         previewCache.current?.nodes === nodes &&
         previewCache.current.key === key
@@ -160,13 +165,13 @@ export function useOrganizeDrag({
         showHint(previewCache.current.message);
         return;
       }
-      const next = planOrganizeMove(nodes, move);
+      const next = planOrganizeMove(nodes, move, enabledLanguages);
       proposed.current = move;
-      const message = dragMoveSummary(nodes, next, move, t);
+      const message = dragMoveSummary(nodes, next, move, t, labels);
       previewCache.current = { nodes, key, message };
       showHint(message);
     },
-    [nodes, showHint, language, t],
+    [nodes, showHint, language, t, labels, enabledLanguages],
   );
   const leave = useCallback(() => {
     proposed.current = undefined;

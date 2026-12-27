@@ -1,3 +1,8 @@
+import type { ClassificationNode } from "@/shared/classification/asset-class";
+import {
+  assetClassDisplayNames,
+  translatedDefaults,
+} from "@/shared/classification/asset-class-names";
 import type { TFunction } from "i18next";
 import type { OrganizeLifecycleAction } from "@/shared/hierarchy-organize/types";
 
@@ -6,6 +11,11 @@ export type OrganizerMessage =
   | "unchanged"
   | "saved"
   | { action: OrganizeLifecycleAction; name: string }
+  | {
+      action: OrganizeLifecycleAction;
+      id: string;
+      classes: ClassificationNode[];
+    }
   | { action: OrganizeLifecycleAction; count: number };
 
 export function organizerMessage(
@@ -16,6 +26,13 @@ export function organizerMessage(
   if (message === "moved") return t("moved");
   if (message === "unchanged") return t("unchanged");
   if (message === "saved") return t("saved");
+  if ("classes" in message) {
+    const name = assetClassDisplayNames(
+      message.classes,
+      translatedDefaults(t),
+    ).get(message.id);
+    return t("deletedItem", { name });
+  }
   if ("name" in message) {
     const { name } = message;
     switch (message.action) {

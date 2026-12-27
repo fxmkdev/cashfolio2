@@ -1,3 +1,7 @@
+import {
+  assetClassDisplayNames,
+  translatedDefaults,
+} from "@/shared/classification/asset-class-names";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { organizerMessage } from "./organizer-message";
@@ -95,7 +99,27 @@ export function HierarchyOrganizer({
     clearSelection,
     changeArchivedVisibility,
   } = useOrganizeSelection(nodes, api, management?.showArchived);
+  const { t: translateClass } = useTranslation("assetClasses");
+  const labels = useMemo(
+    () =>
+      organizer.kind === "assetClasses"
+        ? assetClassDisplayNames(
+            nodes.filter((node) => node.nodeType === "assetClass"),
+            translatedDefaults(translateClass),
+          )
+        : undefined,
+    [nodes, organizer.kind, translateClass],
+  );
+  const displayRows = useMemo(
+    () =>
+      labels
+        ? rows.map((row) => ({ ...row, name: labels.get(row.id) ?? row.name }))
+        : rows,
+    [labels, rows],
+  );
   const drag = useOrganizeDrag({
+    labels,
+    enabledLanguages: organizer.snapshot?.enabledLanguages,
     nodes,
     api,
     blocked: movementBlocked,
@@ -192,7 +216,7 @@ export function HierarchyOrganizer({
         </Text>
       )}
       <OrganizerGrid
-        rows={rows}
+        rows={displayRows}
         api={api}
         organizer={organizer}
         management={management}
@@ -205,6 +229,8 @@ export function HierarchyOrganizer({
         onLifecycle={setLifecycleDialog}
       />
       <MoveDialog
+        labels={labels}
+        enabledLanguages={organizer.snapshot?.enabledLanguages}
         nodes={nodes}
         showArchived={showArchived}
         items={dialogItems}

@@ -1,4 +1,26 @@
-import { Button, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
+import { classIssue } from "@/shared/classification/classification-errors";
+import { useTranslation } from "react-i18next";
+import type { DisplayLanguage } from "@/i18n";
+import {
+  assetClassDisplayNames,
+  translatedDefaults,
+} from "@/shared/classification/asset-class-names";
+import {
+  resolveClassChange,
+  type ClassChange,
+} from "@/shared/classification/class-change";
+import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
+import type { TreeSelectProps } from "@mantine/core";
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  TextInput,
+  Radio,
+} from "@mantine/core";
 import { useState } from "react";
 import type { ClassificationNode } from "@/shared/classification/asset-class";
 import { AssetClassTreeSelect } from "@/components/controls/asset-class-tree-select";
@@ -10,9 +32,39 @@ export type ManagedClass = ClassificationNode & {
   archivedCount: number;
 };
 export type ClassDraft = { id?: string; name: string; parentId: string | null };
-export type ClassSave = ClassDraft & { nameAction: "keep" | "rename" };
+export type ClassSave = ClassChange;
+// Mantine includes the nested chevron button in a parent's accessible name.
+// Keep the option's name identical to its label. TreeSelect owns aria-expanded
+// and the left/right arrow keys, so the extra pointer target is decorative.
+const renderClassOption: TreeSelectProps["renderNode"] = ({
+  node,
+  hasChildren,
+  expanded,
+  expand,
+}) => {
+  if (!hasChildren) return null;
+  const Chevron = expanded ? IconChevronDown : IconChevronRight;
+  return (
+    <>
+      <ActionIcon
+        component="span"
+        aria-hidden="true"
+        size="xs"
+        variant="subtle"
+        color="gray"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={expand}
+      >
+        <Chevron size={14} />
+      </ActionIcon>
+      {node.label}
+    </>
+  );
+};
+
 export function ClassDialog(props: {
   nodes: ManagedClass[];
+  enabledLanguages?: DisplayLanguage[];
   draft: ClassDraft;
   deleting?: boolean;
   onClose: () => void;
@@ -21,7 +73,17 @@ export function ClassDialog(props: {
   onDelete: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
-  const [name, setName] = useState(props.draft.name),
+  const { t } = useTranslation("assetClasses");
+  const defaults = translatedDefaults(t);
+  const current = props.nodes.find((n) => n.id === props.draft.id);
+  const [original] = useState(current);
+  const defaultName = original && defaults.get(original.id);
+  const [useDefault, setUseDefault] = useState(
+    !!defaultName && !!original?.usesDefaultName,
+  );
+  const [name, setName] = useState(
+      original?.usesDefaultName && defaultName ? defaultName : props.draft.name,
+    ),
     [parentId, setParentId] = useState<string | null>(props.draft.parentId),
     [replacement, setReplacement] = useState<string | null>(null);
   const internalState = useDialogSubmitState({
@@ -29,7 +91,6 @@ export function ClassDialog(props: {
     onRefreshConstraints: props.onRefresh,
   });
   const state = props.submitState ?? internalState;
-  const current = props.nodes.find((n) => n.id === props.draft.id);
   const parentNodes = props.nodes.filter((n) => {
     let id: string | null = n.id;
     const seen = new Set<string>();
@@ -49,16 +110,17 @@ export function ClassDialog(props: {
       onClose={close}
       title={
         props.deleting
-          ? "Delete Asset Class"
+          ? t("deleteTitle")
           : props.draft.id
-            ? "Edit Asset Class"
-            : "New Asset Class"
+            ? t("editTitle")
+            : t("newTitle")
       }
       closeOnEscape={!state.isSubmitting}
       closeOnClickOutside={!state.isSubmitting}
       withCloseButton={!state.isSubmitting}
     >
       <form
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           if (state.isSubmitting || state.isRefreshing || state.refreshError)
@@ -66,21 +128,41 @@ export function ClassDialog(props: {
           void state.runSubmit(async () => {
             if (props.deleting) {
               if (replacement === null)
-                throw new Error("Choose a replacement class or Unclassified.");
+                throw classIssue("assetClassReplacement");
               await props.onDelete(
                 props.draft.id!,
                 replacement === "unclassified" ? null : replacement,
               );
             } else {
-              const draft = { id: props.draft.id, name: name.trim(), parentId };
-              validateClassificationChange(props.nodes, draft);
-              await props.onSave({
-                ...draft,
-                nameAction:
-                  draft.id && draft.name === props.draft.name
-                    ? "keep"
-                    : "rename",
-              });
+              const id = props.draft.id;
+              const customName = name.trim();
+              let change: ClassChange;
+              if (id && useDefault && !original?.usesDefaultName) {
+                change = {
+                  id,
+                  nameAction: "restore",
+                  ...(parentId === original?.parentId ? {} : { parentId }),
+                };
+              } else if (
+                id &&
+                (useDefault ||
+                  (!original?.usesDefaultName && original?.name === customName))
+              ) {
+                change = { id, nameAction: "keep", parentId };
+              } else {
+                change = {
+                  id,
+                  nameAction: "rename",
+                  name: customName,
+                  parentId,
+                };
+              }
+              validateClassificationChange(
+                props.nodes,
+                { id, ...resolveClassChange(current, change) },
+                props.enabledLanguages,
+              );
+              await props.onSave(change);
             }
             props.onClose();
           });
@@ -89,15 +171,25 @@ export function ClassDialog(props: {
         <Stack>
           {props.deleting ? (
             <>
-              <Text>Delete {current?.name ?? props.draft.name}?</Text>
+              <Text>
+                {t("confirmDelete", {
+                  name:
+                    assetClassDisplayNames(props.nodes, defaults).get(
+                      props.draft.id!,
+                    ) ?? props.draft.name,
+                })}
+              </Text>
               <Text size="sm">
-                Reassign {current?.activeCount ?? 0} active and{" "}
-                {current?.archivedCount ?? 0} archived accounts. This applies to
-                all historical reports.
+                {t("reassign", {
+                  active: current?.activeCount ?? 0,
+                  archived: current?.archivedCount ?? 0,
+                })}
               </Text>
               <AssetClassTreeSelect
-                label="Replacement Asset Class"
-                placeholder="Choose a replacement"
+                label={t("replacement")}
+                placeholder={t("chooseReplacement")}
+                allNodes={props.nodes}
+                renderNode={renderClassOption}
                 openOnFocus={false}
                 searchable
                 value={replacement}
@@ -109,21 +201,51 @@ export function ClassDialog(props: {
             </>
           ) : (
             <>
-              <TextInput
-                label="Name"
-                value={name}
-                onChange={(event) => setName(event.currentTarget.value)}
-                disabled={state.isSubmitting}
-                required
-                data-autofocus
-              />
+              {defaultName && (
+                <Radio.Group
+                  label={t("naming")}
+                  value={useDefault ? "default" : "custom"}
+                  onChange={(value) => setUseDefault(value === "default")}
+                >
+                  <Stack gap="xs" mt="xs">
+                    <Radio
+                      value="default"
+                      disabled={state.isSubmitting}
+                      label={
+                        original?.usesDefaultName
+                          ? t("defaultName")
+                          : t("restore")
+                      }
+                      description={defaultName}
+                    />
+                    <Radio
+                      value="custom"
+                      disabled={state.isSubmitting}
+                      label={t("customName")}
+                      description={t("shared")}
+                    />
+                  </Stack>
+                </Radio.Group>
+              )}
+              {!useDefault && (
+                <TextInput
+                  label={t("organize:name")}
+                  value={name}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                  disabled={state.isSubmitting}
+                  required
+                  data-autofocus
+                />
+              )}
               <AssetClassTreeSelect
-                label="Parent Class"
-                placeholder="Top Level"
+                label={t("parent")}
+                allNodes={props.nodes}
+                renderNode={renderClassOption}
+                placeholder={t("common:topLevel")}
                 openOnFocus={false}
                 searchable
                 clearable
-                clearButtonProps={{ "aria-label": "Clear Parent Class" }}
+                clearButtonProps={{ "aria-label": t("clearParent") }}
                 value={parentId}
                 onChange={setParentId}
                 nodes={parentNodes}
@@ -141,7 +263,7 @@ export function ClassDialog(props: {
               onClick={close}
               disabled={state.isSubmitting}
             >
-              Cancel
+              {t("common:cancel")}
             </Button>
             <Button
               color={props.deleting ? "red" : undefined}
@@ -153,7 +275,7 @@ export function ClassDialog(props: {
                 (props.deleting && replacement === null)
               }
             >
-              {props.deleting ? "Delete" : "Save"}
+              {props.deleting ? t("common:delete") : t("save")}
             </Button>
           </Group>
         </Stack>

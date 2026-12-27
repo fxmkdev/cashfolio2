@@ -6,16 +6,17 @@ import {
 
 export function buildAssetClassTreeData(
   nodes: readonly ClassificationNode[],
+  labels?: ReadonlyMap<string, string>,
 ): TreeNodeData[] {
   const roots: TreeNodeData[] = [];
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const treeNodes = new Map<string, TreeNodeData>();
 
-  for (const option of classificationOptions(nodes)) {
+  for (const option of classificationOptions(nodes, labels)) {
     const node = byId.get(option.value)!;
     const treeNode: TreeNodeData = {
       value: node.id,
-      label: node.name,
+      label: labels?.get(node.id) ?? node.name,
       nodeProps: { searchLabel: option.label },
     };
     treeNodes.set(node.id, treeNode);

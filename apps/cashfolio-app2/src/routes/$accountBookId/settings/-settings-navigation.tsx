@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Group, Tabs } from "@mantine/core";
 import type { ReactNode } from "react";
 import { LinkTab } from "@/components/navigation/link-tab";
@@ -15,6 +16,7 @@ export function SettingsNavigation({
   classifications?: boolean;
   actions?: ReactNode;
 }) {
+  const { t } = useTranslation("assetClasses");
   return (
     <Group align="flex-start" gap="xs" mb="md">
       <Tabs
@@ -30,13 +32,13 @@ export function SettingsNavigation({
         flex={1}
         miw={0}
       >
-        <Tabs.List aria-label="Account Book Settings">
+        <Tabs.List aria-label={t("bookSettings")}>
           <LinkTab
             value="general"
             to="/$accountBookId/settings"
             params={{ accountBookId }}
           >
-            General
+            {t("general")}
           </LinkTab>
           <LinkTab
             value="categories"
@@ -44,14 +46,14 @@ export function SettingsNavigation({
             params={{ accountBookId }}
             search={{ tab: "EQUITY-INCOME", showArchived: false }}
           >
-            Categories
+            {t("categories")}
           </LinkTab>
           <LinkTab
             value="classifications"
             to="/$accountBookId/settings/classifications"
             params={{ accountBookId }}
           >
-            Asset Classes
+            {t("organize:classesLabel")}
           </LinkTab>
           <LinkTab
             value="members"

@@ -1,3 +1,9 @@
+import {
+  isClassNameConflict,
+  classIssueCode,
+  type ClassIssueCode,
+  type ClassNameConflict,
+} from "../classification/classification-errors";
 import { ResourceLimitError, type ResourceErrorCode } from "./resource-error";
 
 export const ACCOUNT_BOOK_BUSY_CODE = "account_book_busy";
@@ -11,11 +17,18 @@ export type MutationError = {
   isUncertainOutcome: boolean;
   resourceCode?: ResourceErrorCode;
   validationCode?: typeof MEMBERSHIP_CHANGED_CODE;
+  classIssue?: ClassIssueCode;
+  classConflict?: ClassNameConflict;
   /** Untrusted legacy constraint. Never display this string directly. */
   message?: string;
 };
 
 export function getMutationError(error: unknown): MutationError {
+  const classIssue = classIssueCode(error);
+  if (classIssue)
+    return { classIssue, isBusy: false, isUncertainOutcome: false };
+  if (isClassNameConflict(error))
+    return { isBusy: false, isUncertainOutcome: false, classConflict: error };
   if (error instanceof ResourceLimitError) {
     return {
       resourceCode: error.code,

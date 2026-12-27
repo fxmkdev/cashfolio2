@@ -1,3 +1,7 @@
+import {
+  assetClassDisplayNames,
+  translatedDefaults,
+} from "@/shared/classification/asset-class-names";
 import { useTranslation } from "react-i18next";
 import { TreeSelect, type TreeSelectProps } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
@@ -13,6 +17,8 @@ export type AssetClassTreeSelectProps = Omit<
   "data" | "filter" | "mode" | "onChange" | "value" | "defaultValue"
 > & {
   nodes: readonly ClassificationNode[];
+  /** All siblings, including any nodes excluded from this picker. */
+  allNodes?: readonly ClassificationNode[];
   unclassifiedValue?: string;
   value?: string | null;
   defaultValue?: string | null;
@@ -25,6 +31,7 @@ export const AssetClassTreeSelect = forwardRef<
 >(function AssetClassTreeSelect(
   {
     nodes,
+    allNodes = nodes,
     unclassifiedValue,
     value,
     defaultValue,
@@ -46,13 +53,19 @@ export const AssetClassTreeSelect = forwardRef<
     finalValue: null,
     onChange,
   });
+  const { t: translateClass } = useTranslation("assetClasses");
+  const labels = assetClassDisplayNames(
+    allNodes,
+    translatedDefaults(translateClass),
+  );
   const previousNames = useRef(new Map<string, string>());
-  for (const node of nodes) previousNames.current.set(node.id, node.name);
+  for (const node of nodes)
+    previousNames.current.set(node.id, labels.get(node.id) ?? node.name);
   const unavailable =
     selectedValue !== null &&
     selectedValue !== unclassifiedValue &&
     !nodes.some((node) => node.id === selectedValue);
-  const data = buildAssetClassTreeData(nodes);
+  const data = buildAssetClassTreeData(nodes, labels);
   if (unclassifiedValue !== undefined) {
     data.unshift({ value: unclassifiedValue, label: t("unclassified") });
   }
