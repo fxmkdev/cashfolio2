@@ -1,3 +1,4 @@
+import { BookRoleContext } from "@/components/book-role";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LedgerPageView } from "./page-view";
 import { LedgerPageStoryHarness } from "./page-view.story-harness";
@@ -353,5 +354,31 @@ export const GermanLedger: Story = {
         }),
       ).toBeVisible(),
     );
+  },
+};
+
+export const GermanViewerLedger: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <BookRoleContext.Provider value="VIEWER">
+      <LedgerPageStoryHarness />
+    </BookRoleContext.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Grocery shopping")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Konto wechseln: Checking" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Kontoaktionen" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Transaktion hinzufügen" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvasElement.querySelector('[col-id="actions"]'),
+    ).not.toBeInTheDocument();
   },
 };

@@ -60,6 +60,11 @@ test("share a book with a verified Viewer and revoke access", async ({
     await expect(
       viewer.getByRole("button", { name: "Add Transaction" }),
     ).toHaveCount(0);
+    await expect(
+      viewer.getByRole("grid", { name: "Transactions", exact: true }),
+    ).toHaveAccessibleDescription(
+      "Press Enter on a transaction cell to view details.",
+    );
     await viewer.goto(root + "/report");
     await selectReportGrouping(viewer, "Asset Class");
     await viewer.goto(root + "/settings/members");
