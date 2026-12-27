@@ -27,11 +27,13 @@ export default defineConfig({
   outputDir: "test-results",
   reporter: process.env.CI
     ? [
+        ["./e2e/sharding/reporter.ts"],
         ["line"],
         ["html", { outputFolder: "playwright-report", open: "never" }],
         ["json", { outputFile: "test-results/results.json" }],
       ]
     : [
+        ["./e2e/sharding/reporter.ts"],
         ["list"],
         ["html", { outputFolder: "playwright-report", open: "never" }],
       ],

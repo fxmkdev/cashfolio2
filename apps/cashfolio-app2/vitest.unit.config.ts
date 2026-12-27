@@ -17,8 +17,9 @@ export default defineConfig({
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
       "eslint-rules/**/*.test.ts",
+      "e2e/sharding/*.test.ts",
     ],
-    exclude: ["e2e/**", "dist/**", "src/**/*.browser.test.tsx"],
+    exclude: ["dist/**", "src/**/*.browser.test.tsx"],
     env: {
       DATABASE_URL:
         process.env.DATABASE_URL ??

@@ -49,9 +49,9 @@ intentional coverage-baseline updates.
 - Framework: **Vitest** (`vitest.unit.config.ts`)
 - Test files: `src/**/*.test.ts`
 - Runtime: Node test environment
-- Node unit discovery includes `src/**/*.test.ts`, `src/**/*.test.tsx`, and
-  `eslint-rules/**/*.test.ts`; browser-only tests retain their separate
-  projects.
+- Node unit discovery includes `src/**/*.test.ts`, `src/**/*.test.tsx`,
+  `eslint-rules/**/*.test.ts` and `e2e/sharding/*.test.ts`. Browser-only tests
+  retain their separate projects.
 - Prisma client is generated before unit test runs via `pretest:unit`.
 - Coverage output is published as CI artifacts, and a baseline ratchet prevents
   regressions versus the current baseline.
@@ -395,6 +395,45 @@ pnpm --filter cashfolio-app2 e2e:ci
 Default local DB URL fallback for e2e is:
 
 `postgresql://postgres:postgres@127.0.0.1:5433/postgres?schema=public`
+
+### Rebalancing E2E shards
+
+For `--shard` runs, `e2e/sharding/reporter.ts` uses Playwright's `preprocess`
+hook to replace the default split. Each shard starts with the same discovered
+files. The reporter assigns the longest files first to the shard with the lowest
+estimated total, breaking ties by file path and then shard number. It excludes
+whole files assigned elsewhere without reordering tests. Keep the configured
+reporters when reproducing CI locally. A CLI `--reporter` override bypasses this
+hook.
+
+`e2e/sharding/durations.json` stores median milliseconds per file. New or
+renamed files get the median weight until the next refresh. Removed files cannot
+run because Playwright discovers the suite independently. CI never downloads
+past timings.
+
+Refresh after major suite changes or a persistent gap in Playwright
+`stats.duration` across shards. From the repository root, use the GitHub CLI to
+download recent successful PR reports into a fresh directory:
+
+```bash
+timings=$(mktemp -d)
+gh run list --workflow build.yml --event pull_request --status success \
+  --limit 24 --json databaseId --jq '.[].databaseId' |
+while read -r run; do
+  gh run download "$run" --pattern 'cashfolio-app2-playwright-timings-*' \
+    --dir "$timings/$run" || exit 1
+done
+pnpm --filter cashfolio-app2 exec node e2e/sharding/refresh.ts "$timings"/*/*/results.json
+```
+
+Use complete sets of three reports. The script sums first-attempt test durations
+within each file, including nested groups, then takes the median across runs.
+Review and commit the updated JSON. To check coverage without a database or
+browser, compare `pnpm --filter cashfolio-app2 exec playwright test --list` with
+the same command using `--shard=1/3`, `--shard=2/3` and `--shard=3/3`. Each file
+should appear once across the three lists with the same tests in the same order.
+Compare the next PR's shard durations with the previous runs. Worker scheduling
+and setup time can affect the result.
 
 ## Storybook Interaction Tests
 
