@@ -143,7 +143,7 @@ export function parseAcceptLanguageHeader(acceptLanguage: string | null) {
       const [locale, ...parameterParts] = entry.trim().split(";");
       const quality = parameterParts.reduce((resolvedQuality, parameter) => {
         const [name, value] = parameter.trim().split("=");
-        if (name !== "q" || value == null) {
+        if (name.toLowerCase() !== "q" || value == null) {
           return resolvedQuality;
         }
 

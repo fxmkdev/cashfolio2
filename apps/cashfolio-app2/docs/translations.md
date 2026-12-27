@@ -8,8 +8,9 @@ Booking Count**. **Regional Format** controls dates and numbers separately.
 
 The [deployment settings](deployment.md#display-language) control which
 languages the server accepts and how new users start. The settings response
-includes the saved `language` and `enabledLanguages`. Send only `{ language }`
-to change the language without writing identity fields or Regional Format.
+includes the saved `language` and `enabledLanguages`. Send `{ language }` to
+preserve Regional Format, or `{ language, locale }` to change both preferences.
+Neither request writes to Logto. Profile edits preserve omitted identity fields.
 Omitting `language` from a profile save preserves it. The selector belongs to
 [package 3b](multilingual-ui.md#3b-customer-onboarding).
 

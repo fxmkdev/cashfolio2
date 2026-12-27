@@ -66,7 +66,6 @@ import {
   getAuthenticatedUserProfile,
   getAuthenticatedUserSettings,
   getUserSecurityUrl,
-  normalizeUserSettingsInput,
   updateAuthenticatedUserSettings,
 } from "./user-profile";
 
@@ -79,119 +78,6 @@ function jsonResponse(body: unknown, init?: ResponseInit) {
     },
   });
 }
-
-describe("normalizeUserSettingsInput", () => {
-  it("normalizes empty fields to null", () => {
-    expect(
-      normalizeUserSettingsInput({
-        name: "  ",
-        avatarUrl: "",
-        locale: "en-CH",
-      }),
-    ).toEqual({
-      name: null,
-      avatarUrl: null,
-      locale: "en-CH",
-    });
-  });
-
-  it("trims text fields and accepts http avatar URLs", () => {
-    expect(
-      normalizeUserSettingsInput({
-        name: "  Ada Lovelace  ",
-        avatarUrl: "  http://example.test/ada.png  ",
-        locale: "de-CH",
-      }),
-    ).toEqual({
-      name: "Ada Lovelace",
-      avatarUrl: "http://example.test/ada.png",
-      locale: "de-CH",
-    });
-
-    expect(
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: "https://example.test/ada.png",
-        locale: "fr-fr",
-      }),
-    ).toMatchObject({
-      avatarUrl: "https://example.test/ada.png",
-      locale: "fr-FR",
-    });
-  });
-
-  it("rejects invalid avatar URLs", () => {
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: "example.test/ada.png",
-        locale: "en-CH",
-      }),
-    ).toThrow("Avatar URL must be a valid absolute URL.");
-
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: "ftp://example.test/ada.png",
-        locale: "en-CH",
-      }),
-    ).toThrow("Avatar URL must use HTTP or HTTPS.");
-  });
-
-  it("rejects unsupported locales", () => {
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: "",
-        locale: "pt-BR",
-      }),
-    ).toThrow("Regional format must be a supported option.");
-
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: "",
-        locale: 123,
-      }),
-    ).toThrow("Regional format must be a string.");
-  });
-
-  it("enforces Logto profile field length limits", () => {
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "a".repeat(129),
-        avatarUrl: "",
-        locale: "en-CH",
-      }),
-    ).toThrow("Name cannot be longer than 128 characters.");
-
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: `https://example.test/${"a".repeat(2049)}`,
-        locale: "en-CH",
-      }),
-    ).toThrow("Avatar URL cannot be longer than 2048 characters.");
-  });
-
-  it("uses human-readable labels for non-string text fields", () => {
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: 123,
-        avatarUrl: "",
-        locale: "en-CH",
-      }),
-    ).toThrow("Name must be a string.");
-
-    expect(() =>
-      normalizeUserSettingsInput({
-        name: "Ada",
-        avatarUrl: 123,
-        locale: "en-CH",
-      }),
-    ).toThrow("Avatar URL must be a string.");
-  });
-});
 
 describe("user profile server functions", () => {
   afterEach(() => {
@@ -354,6 +240,19 @@ describe("user profile server functions", () => {
     },
   );
 
+  it("saves language and format together without clearing identity fields", async () => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    await updateAuthenticatedUserSettings({
+      data: { language: "de", locale: "en-ch" },
+    });
+    expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { language: "de", locale: "en-CH" },
+      select: { language: true },
+    });
+  });
+
   it.each(["de", "fr", "de-CH", "", false])(
     "rejects unavailable or malformed language %s before any write",
     async (language) => {
@@ -379,6 +278,10 @@ describe("user profile server functions", () => {
       locale: "en-CH",
       enabledLanguages: ["en", "de"],
     });
+    expect(fetchLogtoAccountApi).toHaveBeenCalledWith(
+      "/api/my-account",
+      expect.objectContaining({ body: JSON.stringify({ name: "Ada" }) }),
+    );
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { locale: "en-CH", language: "de" },

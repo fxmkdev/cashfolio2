@@ -27,6 +27,7 @@ it.each([
   ["fr-CH, de;q=0.8", "de", "fr-CH"],
   ["en-CH;q=0.3, DE-at;q=0.8", "de", "de-AT"],
   ["fr-CH, de;q=0", "en", "fr-CH"],
+  ["de-CH;Q=0, en-CH;q=0.8", "en", "en-CH"],
   ["en-CH, de", "en", "en-CH"],
   [null, "en", "en-US"],
 ])(

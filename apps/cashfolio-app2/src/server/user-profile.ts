@@ -19,7 +19,7 @@ import { ensureUser } from "@/users/functions.server";
 import { enabledLanguages } from "@/users/language.server";
 import type { DisplayLanguage } from "@/i18n";
 import { prisma } from "@/prisma.server";
-import { assertRecord } from "./input-validation";
+import { normalizeUserSettingsInput } from "./user-settings-input";
 
 export type AuthenticatedUserSettings = {
   name: string;
@@ -37,21 +37,6 @@ type LogtoAccountResponse = {
   name: string | null;
   avatar: string | null;
 };
-
-type NormalizedUserSettingsInput =
-  | { language: DisplayLanguage | null }
-  | {
-      name: string | null;
-      avatarUrl: string | null;
-      locale: UserLocale;
-      language?: DisplayLanguage | null;
-    };
-
-const fieldLabels = {
-  avatarUrl: "Avatar URL",
-  locale: "Regional format",
-  name: "Name",
-} as const;
 
 const accountApiAccessMessage =
   "User settings need a fresh sign-in. Please sign out and sign in again.";
@@ -84,84 +69,6 @@ function readLogtoAccountResponse(value: unknown): LogtoAccountResponse {
     name: getNullableString(data.name),
     avatar: getNullableString(data.avatar),
   };
-}
-
-function readOptionalTextField(
-  data: Record<string, unknown>,
-  field: "avatarUrl" | "name",
-): string | null {
-  const value = data[field];
-  if (value == null) {
-    return null;
-  }
-  if (typeof value !== "string") {
-    throw new Error(`${fieldLabels[field]} must be a string.`);
-  }
-
-  const normalized = value.trim();
-  return normalized.length > 0 ? normalized : null;
-}
-
-function readLocaleField(data: Record<string, unknown>): UserLocale {
-  const value = data.locale;
-  if (typeof value !== "string") {
-    throw new Error(`${fieldLabels.locale} must be a string.`);
-  }
-
-  const normalized = value.trim();
-  const locale = resolveSupportedUserLocale(normalized);
-  if (!locale) {
-    throw new Error(`${fieldLabels.locale} must be a supported option.`);
-  }
-
-  return locale;
-}
-
-export function normalizeUserSettingsInput(
-  value: unknown,
-): NormalizedUserSettingsInput {
-  assertRecord(value);
-  const language = value.language;
-  if (
-    language !== undefined &&
-    language !== null &&
-    language !== "en" &&
-    language !== "de"
-  ) {
-    throw new Error("Language must be a supported option.");
-  }
-  if (
-    language !== undefined &&
-    !("locale" in value) &&
-    !("name" in value) &&
-    !("avatarUrl" in value)
-  ) {
-    return { language };
-  }
-
-  const name = readOptionalTextField(value, "name");
-  if (name && name.length > 128) {
-    throw new Error("Name cannot be longer than 128 characters.");
-  }
-
-  const avatarUrl = readOptionalTextField(value, "avatarUrl");
-  if (avatarUrl && avatarUrl.length > 2048) {
-    throw new Error("Avatar URL cannot be longer than 2048 characters.");
-  }
-  if (avatarUrl) {
-    let url: URL;
-    try {
-      url = new URL(avatarUrl);
-    } catch {
-      throw new Error("Avatar URL must be a valid absolute URL.");
-    }
-
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new Error("Avatar URL must use HTTP or HTTPS.");
-    }
-  }
-
-  return { name, avatarUrl, locale: readLocaleField(value), language };
 }
 
 function resolveAuthenticatedUserSettingsLocale(
@@ -319,10 +226,10 @@ export const updateAuthenticatedUserSettings = createServerFn({
       throw new Error("Language must be an enabled option.");
     }
     const user = await ensureUser();
-    if (!("locale" in data)) {
+    if (!("name" in data)) {
       return prisma.user.update({
         where: { id: user.id },
-        data: { language: data.language },
+        data,
         select: { language: true },
       });
     }
