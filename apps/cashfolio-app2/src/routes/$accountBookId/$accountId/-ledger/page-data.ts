@@ -8,6 +8,7 @@ import {
   getUnitIdentifier,
   getSimpleTransactionUnitIdentifier,
 } from "@/shared/accounts/account-utils";
+import { getBookingUnitIssue } from "@/shared/transactions/booking-validation";
 import { isSystemManagedEquitySubtype } from "@/shared/accounts/system-managed-equity-subtypes";
 import {
   createDisplayNumberFormatter,
@@ -203,28 +204,8 @@ function ineligible(disabledReason: string): SimpleTransactionEditState {
 function getBookingUnitIdentifier(
   booking: EditTransactionBooking,
 ): string | null {
-  if (!booking.unit) return null;
-
-  if (booking.unit === Unit.CURRENCY && !booking.currency) return null;
-  if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency) {
-    return null;
-  }
-  if (
-    booking.unit === Unit.SECURITY &&
-    (!booking.symbol || !booking.tradeCurrency)
-  ) {
-    return null;
-  }
-
-  // Security unit identity intentionally follows symbol-level identity.
-  // tradeCurrency is required metadata for valuation/reporting, but it is not
-  // part of the unit-compatibility identity check.
-  return getUnitIdentifier({
-    unit: booking.unit,
-    currency: booking.currency,
-    cryptocurrency: booking.cryptocurrency,
-    symbol: booking.symbol,
-  });
+  if (!booking.unit || getBookingUnitIssue(booking)) return null;
+  return getUnitIdentifier({ ...booking, unit: booking.unit });
 }
 
 export function deriveSimpleTransactionEditState(args: {

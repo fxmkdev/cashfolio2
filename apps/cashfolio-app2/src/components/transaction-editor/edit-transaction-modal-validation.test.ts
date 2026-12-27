@@ -42,6 +42,26 @@ function rootValidation(bookings: BookingValues[], accounts: AccountOption[]) {
 }
 
 describe("validateEditTransactionBookingsRoot", () => {
+  test("ignores missing units for unit comparison but includes their amounts", () => {
+    const incomplete = { key: "draft", credit: 9 };
+    const debit = {
+      key: "cash",
+      unit: Unit.CURRENCY,
+      currency: "CHF",
+      debit: 10,
+    };
+    expect(rootValidation([incomplete], [])).toBeNull();
+    expect(rootValidation([debit, incomplete], [])).toBe(
+      "Transaction is not balanced; debits and credits differ by 1.",
+    );
+    expect(
+      rootValidation(
+        [debit, { ...incomplete, unit: Unit.CURRENCY, currency: "EUR" }],
+        [],
+      ),
+    ).toBeNull();
+  });
+
   test("requires correcting an unavailable selected account without clearing the draft", () => {
     const bookings = [
       {

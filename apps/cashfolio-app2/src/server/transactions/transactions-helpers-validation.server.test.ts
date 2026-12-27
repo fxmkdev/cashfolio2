@@ -10,6 +10,35 @@ describe("transactions helpers", () => {
   beforeEach(resetTransactionHelpers);
   afterEach(cleanupTransactionHelpers);
 
+  test("orders issues by booking and skips the sum when a field is invalid", () => {
+    const fields = {
+      date: "2026-01-03",
+      accountId: "broker",
+      description: "",
+      unit: Unit.SECURITY,
+      symbol: "AAPL",
+    };
+    expect(() =>
+      validateCreateTransaction({
+        accountBookId: "book-1",
+        description: "",
+        bookings: [
+          { ...fields, value: 0 },
+          { ...fields, value: 1 },
+        ],
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: "transactionValidation",
+        issues: [
+          { reason: "securityRequired", booking: 1 },
+          { reason: "nonzero", booking: 1 },
+          { reason: "securityRequired", booking: 2 },
+        ],
+      }),
+    );
+  });
+
   test("requires at least two bookings for transaction creation", () => {
     expect(() =>
       validateCreateTransaction({

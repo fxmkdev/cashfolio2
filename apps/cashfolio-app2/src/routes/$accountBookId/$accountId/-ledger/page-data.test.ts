@@ -108,6 +108,42 @@ describe("createAccountOptions", () => {
 });
 
 describe("deriveSimpleTransactionEditState", () => {
+  test("keeps small amount differences eligible for simple editing", () => {
+    const fields = { date: "2026-01-10", unit: Unit.CURRENCY, currency: "CHF" };
+    const result = deriveSimpleTransactionEditState({
+      currentAccountId: "cash",
+      transaction: {
+        bookings: [
+          { ...fields, account: "cash", debit: 1 },
+          { ...fields, account: "other", credit: 0.9999 },
+        ],
+      },
+    });
+    expect(result).toMatchObject({
+      eligible: true,
+      initialValues: { amount: 1 },
+    });
+  });
+
+  test("requires security pricing metadata but compares only symbols", () => {
+    const fields = { date: "2026-01-10", unit: Unit.SECURITY, symbol: "AAPL" };
+    function edit(tradeCurrency?: string) {
+      return deriveSimpleTransactionEditState({
+        currentAccountId: "first",
+        transaction: {
+          bookings: [
+            { ...fields, account: "first", tradeCurrency: "USD", debit: 1 },
+            { ...fields, account: "other", tradeCurrency, credit: 1 },
+          ],
+        },
+      });
+    }
+    expect(edit("CHF").eligible).toBe(true);
+    expect(edit().disabledReason).toBe(
+      "Simple edit requires complete booking unit data.",
+    );
+  });
+
   test("returns simple initial values for an eligible transaction", () => {
     const result = deriveSimpleTransactionEditState({
       currentAccountId: "cash",

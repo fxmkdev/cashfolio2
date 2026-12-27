@@ -1,8 +1,8 @@
 import type { TFunction } from "i18next";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
-import { Unit } from "../../.prisma-client/enums";
+import type { Unit } from "../../.prisma-client/enums";
+import { hasSingleBookingUnit } from "../../shared/transactions/booking-validation";
 import {
-  getUnitIdentifier,
   isExpenseAccount,
   isIncomeAccount,
   isOpeningBalancesAccount,
@@ -77,15 +77,11 @@ export function validateEditTransactionBookingsRoot(args: {
     }
   }
 
-  const unitIdentifiers = new Set(
-    bookings
-      .filter(
-        (booking): booking is BookingValues & { unit: Unit } =>
-          booking.unit != null,
-      )
-      .map((booking) => getUnitIdentifier(booking)),
+  const bookingsWithUnits = bookings.filter(
+    (booking): booking is BookingValues & { unit: Unit } =>
+      booking.unit != null,
   );
-  if (unitIdentifiers.size !== 1) return null;
+  if (!hasSingleBookingUnit(bookingsWithUnits)) return null;
 
   const difference = moneySubtract(
     moneySum(bookings.map((booking) => booking.debit ?? 0)),

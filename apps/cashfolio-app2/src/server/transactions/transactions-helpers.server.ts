@@ -4,17 +4,16 @@ import {
 } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { prisma } from "../../prisma.server";
-import {
-  AccountType,
-  EquityAccountSubtype,
-  Unit,
-} from "../../.prisma-client/enums";
+import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { isBeforeDate } from "../../shared/date";
 import {
   getAccountUnitIdentifier,
-  getUnitIdentifier,
   isBookingUnitCompatibleWithAccount,
 } from "../../shared/accounts/account-utils";
+import {
+  getBookingUnitIssue,
+  hasBookingImbalance,
+} from "../../shared/transactions/booking-validation";
 import { validateGainLossSimpleTransactionInvariant } from "../../shared/transactions/gain-loss-transaction-invariant";
 import {
   formatUtcDate,
@@ -28,7 +27,6 @@ import {
 } from "../../shared/transactions/booking-unit-fields";
 import {
   moneyIsZero,
-  moneySum,
   toMoney,
   type Money,
   type MoneyInput,
@@ -39,7 +37,7 @@ export function validateCreateTransaction(
   input: CreateTransactionInput,
 ): CreateTransactionInput<Money> {
   const errors: TransactionIssue[] = [];
-  const normalizedValues: Money[] = [];
+  const bookings: CreateTransactionInput<Money>["bookings"] = [];
 
   if (input.bookings.length < 2) {
     errors.push({ reason: "minimum" });
@@ -56,35 +54,18 @@ export function validateCreateTransaction(
       errors.push({ reason: "requiredAccount", booking: i + 1 });
     }
 
-    if (!b.unit) {
-      errors.push({ reason: "requiredUnit", booking: i + 1 });
-    } else if (b.unit === Unit.CURRENCY && !b.currency) {
-      errors.push({ reason: "currencyRequired", booking: i + 1 });
-    } else if (b.unit === Unit.CRYPTOCURRENCY && !b.cryptocurrency) {
-      errors.push({ reason: "cryptoRequired", booking: i + 1 });
-    } else if (b.unit === Unit.SECURITY && (!b.symbol || !b.tradeCurrency)) {
-      errors.push({ reason: "securityRequired", booking: i + 1 });
+    const unitIssue = getBookingUnitIssue(b);
+    if (unitIssue) {
+      errors.push({ reason: unitIssue, booking: i + 1 });
     }
 
     if (typeof b.value !== "number" || !Number.isFinite(b.value)) {
       errors.push({ reason: "invalidAmount", booking: i + 1 });
     } else {
       const value = toMoney(b.value);
-      normalizedValues.push(value);
+      bookings.push({ ...b, value });
       if (moneyIsZero(value)) {
         errors.push({ reason: "nonzero", booking: i + 1 });
-      }
-    }
-  }
-
-  if (errors.length === 0 && input.bookings.length >= 2) {
-    const unitIdentifiers = new Set(
-      input.bookings.map((b) => getUnitIdentifier(b)),
-    );
-    if (unitIdentifiers.size === 1) {
-      const sum = moneySum(normalizedValues);
-      if (!moneyIsZero(sum)) {
-        errors.push({ reason: "zeroSum" });
       }
     }
   }
@@ -92,13 +73,10 @@ export function validateCreateTransaction(
   if (errors.length > 0) {
     throw transactionError(...errors);
   }
-  return {
-    ...input,
-    bookings: input.bookings.map((booking, index) => ({
-      ...booking,
-      value: normalizedValues[index]!,
-    })),
-  };
+  if (hasBookingImbalance(bookings)) {
+    throw transactionError({ reason: "zeroSum" });
+  }
+  return { ...input, bookings };
 }
 
 type AccountBookingInput = BookingUnitFields & {
