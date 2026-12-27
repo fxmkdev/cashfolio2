@@ -25,6 +25,7 @@ export const transactionReasons = [
   "requiredUnit",
   "nonzero",
   "minimum",
+  "missingCurrentAccount",
   "missingAccount",
   "accountMismatch",
   "invalidAmount",

@@ -157,7 +157,7 @@ test("lists transactions with booking details, carries account link context, and
 
   await agGridCellByColId(newerTransactionRow, "date").click();
   const details = page.getByRole("region", {
-    name: `Transaction details: ${scenario.newerDescription}`,
+    name: `Transaction Details: ${scenario.newerDescription}`,
   });
   await expect(details).toBeVisible();
   const newerCashBookingRow = agGridRowByText(
@@ -224,7 +224,7 @@ test("lists transactions with booking details, carries account link context, and
   await expect(agGridRowByText(page, createdDescription)).toBeVisible();
   await expect(
     page.getByRole("region", {
-      name: `Transaction details: ${createdDescription}`,
+      name: `Transaction Details: ${createdDescription}`,
     }),
   ).toBeVisible();
   const bookings = await getTransactionBookingsByDescription({

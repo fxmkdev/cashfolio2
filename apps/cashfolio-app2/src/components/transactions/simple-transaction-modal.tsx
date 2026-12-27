@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { simpleTransactionError } from "./transaction-issue-message";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
 import {
   ActionIcon,
@@ -252,7 +253,12 @@ export function SimpleTransactionModal({
     >
       <Stack gap="md">
         <MutationSubmitFeedback
-          state={submitState}
+          state={{
+            ...submitState,
+            submissionError: simpleTransactionError(
+              submitState.submissionError,
+            ),
+          }}
           onRefreshConstraints={onRefreshConstraints}
         />
         <Group align="start" wrap="nowrap">

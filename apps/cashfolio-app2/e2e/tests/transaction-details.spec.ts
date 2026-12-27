@@ -16,14 +16,14 @@ let seeded: SeededData;
 let scenario: Awaited<ReturnType<typeof seedTransactionsPageScenario>>;
 
 const detailsRegion = (page: Page) =>
-  page.getByRole("region", { name: /^Transaction details:/ });
+  page.getByRole("region", { name: /^Transaction Details:/ });
 
 async function chooseTransactionMenuAction(
   page: Page,
   action: "Copy" | "Delete",
 ) {
   await detailsRegion(page)
-    .getByRole("button", { name: "Transaction actions", exact: true })
+    .getByRole("button", { name: "Transaction Actions", exact: true })
     .click();
   await page
     .getByRole("menu")
@@ -104,7 +104,7 @@ test("inspects rows independently of bulk selection and preserves focus with a f
   await expect(newer).not.toHaveClass(/transaction-inspected/);
   expect((await details.boundingBox())!.height).toBeCloseTo(panelHeight, 0);
   await details
-    .getByRole("button", { name: "Close transaction details" })
+    .getByRole("button", { name: "Close Transaction Details" })
     .click();
   await expect(details).toHaveCount(0);
   expect(await mainGrid!.evaluate((element) => element.isConnected)).toBe(true);
@@ -115,7 +115,7 @@ test("inspects rows independently of bulk selection and preserves focus with a f
   await agGridCellByColId(older, "date").click();
   expect((await details.boundingBox())!.height).toBeCloseTo(panelHeight, 0);
   await details
-    .getByRole("button", { name: "Close transaction details" })
+    .getByRole("button", { name: "Close Transaction Details" })
     .click();
   await expect(agGridCellByColId(older, "date")).toBeFocused();
 });
@@ -132,7 +132,7 @@ test("keeps inspection across mobile transitions and returns focus on Escape", a
   await page.keyboard.press("Enter");
   await page.setViewportSize({ width: 390, height: 844 });
   const drawer = page.getByRole("dialog", {
-    name: "Transaction details",
+    name: "Transaction Details",
     exact: true,
   });
   await expect(drawer).toBeVisible();
@@ -215,7 +215,7 @@ test("aligns a fixed-height panel with the grid edges and wraps long headings", 
       const details = detailsRegion(page);
       const heading = details.getByRole("heading");
       const close = details.getByRole("button", {
-        name: "Close transaction details",
+        name: "Close Transaction Details",
       });
       await expect(heading).toBeFocused();
       const firstBooking = details
@@ -245,11 +245,11 @@ test("aligns a fixed-height panel with the grid edges and wraps long headings", 
         headingLineHeight * (panelBounds.height <= 256 ? 1 : 2) + 1,
       );
       await expect(heading).toHaveAccessibleName(
-        `Transaction details: ${descriptions[index]!.trim()}`,
+        `Transaction Details: ${descriptions[index]!.trim()}`,
       );
       await expect(heading).toHaveAttribute(
         "title",
-        `Transaction details: ${descriptions[index]}`,
+        `Transaction Details: ${descriptions[index]}`,
       );
       const closeBounds = (await close.boundingBox())!;
       const availableHeight = await details.evaluate(
@@ -398,7 +398,7 @@ test("offers panel actions on desktop and mobile, restores dialog focus, and ope
     ).click();
     const details = detailsRegion(page);
     const menuTrigger = details.getByRole("button", {
-      name: "Transaction actions",
+      name: "Transaction Actions",
       exact: true,
     });
     await expect(
@@ -410,7 +410,7 @@ test("offers panel actions on desktop and mobile, restores dialog focus, and ope
       exact: true,
     });
     const closeButton = details.getByRole("button", {
-      name: "Close transaction details",
+      name: "Close Transaction Details",
       exact: true,
     });
     await expect(closeButton).toHaveText("Close");
@@ -523,7 +523,7 @@ test("offers panel actions on desktop and mobile, restores dialog focus, and ope
       );
       await page.keyboard.press("Escape");
       await expect(
-        page.getByRole("dialog", { name: "Transaction details", exact: true }),
+        page.getByRole("dialog", { name: "Transaction Details", exact: true }),
       ).not.toBeVisible();
       await agGridCellByColId(
         agGridRowByText(page, scenario.newerDescription),
@@ -678,7 +678,7 @@ test("fits both grids at 1470px with vertical scrolling and preserves resizing",
   await page.mouse.up();
   const resizedWidth = (await description.boundingBox())!.width;
   await detailsRegion(page)
-    .getByRole("button", { name: "Close transaction details" })
+    .getByRole("button", { name: "Close Transaction Details" })
     .click();
   await agGridCellByColId(
     main.locator(`.ag-row[row-id="${scenario.newerTransactionId}"]`).first(),
@@ -723,7 +723,7 @@ test("opens navigation and mutation targets, refreshes bookings, and closes afte
     .poll(() => new URL(page.url()).searchParams.get("transactionId"))
     .toBeNull();
   await details
-    .getByRole("button", { name: "Close transaction details" })
+    .getByRole("button", { name: "Close Transaction Details" })
     .click();
   const mainRow = agGridRowByText(page, scenario.newerDescription);
   await expect(agGridCellByColId(mainRow, "date")).toBeFocused();
@@ -892,7 +892,7 @@ test("resets booking filters and scrolling between transactions, retains column 
     bookings.getByText(`${scenario.olderDescription} Cash`, { exact: true }),
   ).toBeVisible();
   await detailsRegion(page)
-    .getByRole("button", { name: "Close transaction details" })
+    .getByRole("button", { name: "Close Transaction Details" })
     .click();
   await agGridCellByColId(older, "date").click();
   await expect
@@ -957,7 +957,7 @@ test("allows inspecting opening balances while preserving mutation restrictions"
     detailsRegion(page).getByRole("button", { name: "Edit", exact: true }),
   ).toBeDisabled();
   const menuTrigger = detailsRegion(page).getByRole("button", {
-    name: "Transaction actions",
+    name: "Transaction Actions",
     exact: true,
   });
   await expect(menuTrigger).toBeEnabled();

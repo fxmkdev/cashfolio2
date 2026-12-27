@@ -76,8 +76,9 @@ async function loadSimpleAccounts(
     (account) => account.id === data.counterAccountId,
   );
 
-  if (!currentAccount || !counterAccount)
-    throw transactionError({ reason: "missingAccount" });
+  if (!currentAccount)
+    throw transactionError({ reason: "missingCurrentAccount" });
+  if (!counterAccount) throw transactionError({ reason: "missingAccount" });
   return { currentAccount, counterAccount, accountBook };
 }
 

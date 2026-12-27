@@ -55,6 +55,18 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput(),
       }),
+    ).rejects.toEqual(
+      withTransactionIssue({ reason: "missingCurrentAccount" }),
+    );
+  });
+
+  it("rejects a missing counter account separately from the current account", async () => {
+    prisma.account.findMany.mockResolvedValueOnce([
+      createAssetAccount("asset-1"),
+    ]);
+
+    await expect(
+      createSimpleTransaction({ data: createSimpleInput() }),
     ).rejects.toEqual(withTransactionIssue({ reason: "missingAccount" }));
   });
 

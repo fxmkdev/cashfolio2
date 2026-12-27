@@ -692,6 +692,7 @@
     "manage": "Kategorie verwalten",
     "minimum": "Mindestens zwei Buchungen sind erforderlich.",
     "missing": "Ein ausgewähltes Konto ist nicht mehr verfügbar. Wählen Sie ein anderes Konto aus.",
+    "missingCurrentAccount": "Das aktuelle Konto ist nicht mehr verfügbar. Schließen Sie diesen Dialog und beginnen Sie die Transaktion in einem anderen Konto.",
     "multipleUnits": "Mehrere Einheiten",
     "noAccounts": "Keine Konten gefunden",
     "nonzero": "Der Betrag darf nicht null sein",

@@ -1,8 +1,26 @@
 import type { TFunction } from "i18next";
 import { formatUtcDateForLocale } from "@/shared/date";
+import type { MutationError } from "@/shared/resources/mutation-errors";
 import type { TransactionIssue } from "@/shared/transactions/transaction-errors";
 import { RESOURCE_LIMITS } from "@/shared/resources/resource-limits";
 import type { UserLocale } from "@/user-locale";
+
+// Simple entry generates two bookings from a single Date field. Split entry
+// keeps the original issues so users can identify each affected row.
+export function simpleTransactionError(error: MutationError | null) {
+  if (!error?.transactionIssues) return error;
+  const dates = new Set<string>();
+  const transactionIssues: TransactionIssue[] = [];
+  for (const issue of error.transactionIssues) {
+    if (issue.reason !== "earlyDate") {
+      transactionIssues.push(issue);
+    } else if (!dates.has(issue.date)) {
+      dates.add(issue.date);
+      transactionIssues.push({ reason: "earlyDate", date: issue.date });
+    }
+  }
+  return { ...error, transactionIssues };
+}
 
 export function transactionIssueMessage(
   issue: TransactionIssue,
@@ -67,6 +85,8 @@ function issueText(
       return t("transactions:nonzero");
     case "minimum":
       return t("transactions:minimum");
+    case "missingCurrentAccount":
+      return t("transactions:missingCurrentAccount");
     case "missingAccount":
       return t("common:missingAccount");
     case "accountMismatch":

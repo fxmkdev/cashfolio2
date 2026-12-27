@@ -8,6 +8,7 @@ import { createAppI18n } from "@/i18n";
 import { getMutationError } from "@/shared/resources/mutation-errors";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { mutationMessage } from "./mutation-message";
+import { simpleTransactionError } from "../transactions/transaction-issue-message";
 
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
@@ -379,6 +380,58 @@ describe("transaction error transport", () => {
     expect(message).not.toBe(de("failed"));
     expect(message).not.toBe(mutationMessage(error, en, "en-US"));
   });
+  it("offers a possible recovery for each missing account", () => {
+    const current = getMutationError(
+      transactionError({ reason: "missingCurrentAccount" }),
+    );
+    const counter = getMutationError(
+      transactionError({ reason: "missingAccount" }),
+    );
+    expect(mutationMessage(current, en, "en-US")).toContain(
+      "start the transaction from another ledger",
+    );
+    expect(mutationMessage(counter, en, "en-US")).toContain(
+      "Choose another account or category",
+    );
+    expect(mutationMessage(current, de, "de-DE")).toContain(
+      "in einem anderen Konto",
+    );
+    expect(mutationMessage(counter, de, "de-DE")).toContain(
+      "Wählen Sie ein anderes Konto oder eine andere Kategorie",
+    );
+  });
+
+  it("shows a shared date once in simple entry and preserves split booking numbers", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", booking: 1, date: "2026-02-01" },
+        { reason: "earlyDate", booking: 2, date: "2026-02-01" },
+      ),
+    );
+    const message = "Date cannot be before account book start date (2/1/2026).";
+    expect(mutationMessage(simpleTransactionError(error)!, en, "en-US")).toBe(
+      message,
+    );
+    expect(mutationMessage(error, en, "en-US")).toBe(
+      `Booking 1: ${message} Booking 2: ${message}`,
+    );
+  });
+
+  it("keeps distinct dates and unrelated booking issues in simple entry", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", date: "2026-01-04", booking: 1 },
+        { reason: "accountMismatch", booking: 2 },
+        { reason: "earlyDate", date: "2026-02-01", booking: 2 },
+      ),
+    );
+    expect(simpleTransactionError(error)?.transactionIssues).toEqual([
+      { reason: "earlyDate", date: "2026-01-04" },
+      { reason: "accountMismatch", booking: 2 },
+      { reason: "earlyDate", date: "2026-02-01" },
+    ]);
+  });
+
   it("keeps the accounting day in the regional format and identifies the booking", () => {
     const error = getMutationError(
       transactionError(

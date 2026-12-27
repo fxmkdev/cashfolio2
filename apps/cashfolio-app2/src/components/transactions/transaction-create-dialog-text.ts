@@ -11,5 +11,8 @@ export function getTransactionCreateDialogText(
         title: t("transactions:copyTitle"),
         submitLabel: t("transactions:createCopy"),
       }
-    : { title: t("transactions:addTransaction"), submitLabel: t("transactions:create") };
+    : {
+        title: t("transactions:addTransaction"),
+        submitLabel: t("transactions:create"),
+      };
 }

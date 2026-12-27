@@ -328,7 +328,7 @@ test("period recorded gains/losses rows open the reference-currency account expl
     page.getByRole("link", { name: "Transactions", exact: true }),
   ).toHaveAttribute("data-active", "true");
   const details = page.getByRole("region", {
-    name: "Transaction details: E2E Explicit Gain/Loss Seed",
+    name: "Transaction Details: E2E Explicit Gain/Loss Seed",
   });
   await expect(details).toBeVisible();
   await expect(details).toContainText("2 bookings");
@@ -417,7 +417,7 @@ for (const scenario of [
         period: new URLSearchParams(periodSearch).get("period"),
       });
     const details = page.getByRole("region", {
-      name: "Transaction details: E2E Explicit Gain/Loss Seed",
+      name: "Transaction Details: E2E Explicit Gain/Loss Seed",
     });
     await expect(details).toBeVisible();
     await expect(details).toContainText("2 bookings");

@@ -280,7 +280,8 @@ export function useLedgerPageController(args: {
   });
 
   const unitLabel = getUnitLabel(account);
-  const statementImportDisabledReason = getStatementImportDisabledReason(account);
+  const statementImportDisabledReason =
+    getStatementImportDisabledReason(account);
   const accountBookStartDate = new Date(loaderData.periodBounds.minBookingDate);
 
   const backTab = (

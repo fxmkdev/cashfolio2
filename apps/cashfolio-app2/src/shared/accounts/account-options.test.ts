@@ -50,7 +50,11 @@ it("translates only generated roots and leaves account names and groups intact",
     label: "Expense",
     treePath: ["Konten", "Income", "Accounts"],
   });
-  expect(createAccountOptions([account], () => true, createAppI18n("en").getFixedT(null, "transactions"))[0].treePath?.[0]).toBe(
-    "Accounts",
-  );
+  expect(
+    createAccountOptions(
+      [account],
+      () => true,
+      createAppI18n("en").getFixedT(null, "transactions"),
+    )[0].treePath?.[0],
+  ).toBe("Accounts");
 });
