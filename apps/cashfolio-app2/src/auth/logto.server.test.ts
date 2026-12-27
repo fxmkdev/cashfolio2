@@ -134,7 +134,10 @@ async function expectAuthError(
   status: number,
   message: string,
 ) {
-  const response = await result.catch((error: unknown) => error);
+  const response = await result.then(
+    () => assert.fail("Expected authentication to reject"),
+    (error: unknown) => error,
+  );
   assert(response instanceof Response);
   expect(response.status).toBe(status);
   expect(await response.text()).toBe(message);
@@ -177,6 +180,22 @@ describe("server-backed Logto authentication", () => {
       }
     },
   );
+  it("localizes discovery outages without replacing the current session", async () => {
+    createTestProvider();
+    const { token } = await login();
+    // Use an endpoint outside the SDK's discovery cache.
+    vi.stubEnv("LOGTO_ENDPOINT", "https://unavailable.example.test");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    mocks.request.headers.set("accept-language", "de-CH");
+    mocks.setCookie.mockClear();
+    await expectAuthError(
+      handleLogtoSignUp(),
+      503,
+      "Die Authentifizierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
+    );
+    expect(mocks.rows.has(token)).toBe(true);
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
   it("rejects missing/malformed/legacy cookies without consulting storage", async () => {
     for (const value of [undefined, "legacy.encrypted", "invalid"]) {
       mocks.cookie = value;

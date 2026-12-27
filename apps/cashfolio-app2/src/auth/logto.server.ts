@@ -4,7 +4,7 @@ import {
   type LogtoContext,
 } from "@logto/node";
 import { getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
-import { createAppI18n } from "../i18n";
+import { createAppI18n, type DisplayLanguage } from "../i18n";
 import { ensureSameOriginRequest } from "../security/same-origin.server";
 import { resolveDisplayLanguage } from "../users/language.server";
 import {
@@ -42,8 +42,8 @@ function authenticationLanguage(
   );
 }
 
-function authenticationUnavailable(preference: string | null) {
-  const { t } = createAppI18n(authenticationLanguage(getRequest(), preference));
+function authenticationUnavailable(language: DisplayLanguage) {
+  const { t } = createAppI18n(language);
   return new Response(t("auth:unavailable"), { status: 503 });
 }
 
@@ -170,7 +170,9 @@ async function withAuthenticatedSession<T>(
     },
   );
   if (result.kind === "unavailable")
-    throw authenticationUnavailable(result.language);
+    throw authenticationUnavailable(
+      authenticationLanguage(getRequest(), result.language),
+    );
   if (result.kind === "anonymous") {
     if (result.clear) clearCookie();
     return null;
@@ -179,7 +181,9 @@ async function withAuthenticatedSession<T>(
   try {
     return await operation(result.accessToken, result.context);
   } catch {
-    throw authenticationUnavailable(result.language);
+    throw authenticationUnavailable(
+      authenticationLanguage(getRequest(), result.language),
+    );
   }
 }
 
@@ -234,14 +238,19 @@ async function startSignIn(signUp: boolean) {
       // Preserve deletion-only credentials when an ordinary route sends a
       // user with incomplete deletion back through sign-in.
       if (current?.user?.deletionPending) return null;
-      await client.signIn({
-        extraParams: { ui_locales: language === "de" ? "de en" : "en" },
-        redirectUri: new URL(
-          "/api/logto/callback",
-          requireEnv("BASE_URL"),
-        ).toString(),
-        ...(signUp ? { interactionMode: "signUp" as const } : {}),
-      });
+      const redirectUri = new URL(
+        "/api/logto/callback",
+        requireEnv("BASE_URL"),
+      );
+      try {
+        await client.signIn({
+          extraParams: { ui_locales: language === "de" ? "de en" : "en" },
+          redirectUri: redirectUri.toString(),
+          ...(signUp ? { interactionMode: "signUp" as const } : {}),
+        });
+      } catch {
+        throw authenticationUnavailable(language);
+      }
       await revokeSession(tx, current);
       return createSession(tx, storage.data, null);
     },
