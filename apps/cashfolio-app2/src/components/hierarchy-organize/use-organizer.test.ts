@@ -56,7 +56,9 @@ describe("organizer controller", () => {
     );
     vi.spyOn(api, "load").mockRejectedValueOnce(new Error("Offline"));
     await render(api).saveMove({ ...move, parentId: null });
-    expect(render(api).submitState.refreshError).toBeTruthy();
+    render(api).submitState.clearSubmissionError();
+    expect(render(api).submitState.refreshError).toBe("constraints");
+    expect(render(api).message).toBeUndefined();
     render(api).reset();
     expect(render(api).revealIds).toEqual([]);
     expect(render(api).focusFallbackIds).toEqual([]);

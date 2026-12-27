@@ -16,7 +16,7 @@ export function createPendingStorySubmitState(): ReturnType<
     submissionError: null,
     refreshError: null,
     isRefreshing: false,
-    refreshConstraints: fn(async () => undefined),
+    refreshConstraints: fn(async () => false),
     clearSubmissionError: fn(),
     clearRefreshError: fn(),
     runSubmit: fn(async () => false),

@@ -246,6 +246,7 @@
     "organizeClasses": "Anlageklassen organisieren",
     "position": "Position",
     "refreshAfterSave": "Änderungen gespeichert. Die Hierarchie konnte nicht aktualisiert werden. Bitte aktualisieren Sie sie vor der nächsten Änderung.",
+    "refreshHierarchy": "Die Hierarchie konnte nicht aktualisiert werden. Bitte aktualisieren Sie sie vor der nächsten Änderung.",
     "sameHierarchy": "Wählen Sie Einträge aus derselben Hierarchie aus.",
     "saved": "Änderungen gespeichert.",
     "selected": "{{groups}} und {{items}} ausgewählt",

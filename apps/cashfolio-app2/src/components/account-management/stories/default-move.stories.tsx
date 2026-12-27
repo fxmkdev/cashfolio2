@@ -242,3 +242,65 @@ export const DefaultMoveCancelsPendingLoad: Story = {
   name: "Default Move Cancels Pending Load Interaction Test",
   tags: ["regression", "!autodocs"],
 };
+
+const refreshMoveMetadata = fn(async () => {});
+
+export const DefaultMoveRefreshRecovery: Story = {
+  args: {
+    organizerApi: createOrganizerStoryApi(undefined, organizeAccountNodes()),
+  },
+  render: (args) => (
+    <AccountsPageStoryHarness
+      initialMode="active"
+      organizerApi={args.organizerApi}
+      refreshConstraints={refreshMoveMetadata}
+      expandGroups
+    />
+  ),
+  name: "Default Move Refresh Recovery Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const api = args.organizerApi!;
+    const original = api.move;
+    const move = fn(original);
+    api.move = move;
+    try {
+      const row = (
+        await canvas.findByText("Checking", { exact: true })
+      ).closest<HTMLElement>(".ag-row")!;
+      const menu = await openRowActionsMenu(row);
+      await userEvent.click(menu.getByRole("menuitem", { name: "Move To…" }));
+      const modal = await body.findByRole("dialog", { name: "Move To…" });
+      const dialog = within(modal);
+      await dialog.findByLabelText("Destination");
+      refreshMoveMetadata.mockClear().mockRejectedValue(new Error("Offline"));
+      await userEvent.click(dialog.getByRole("button", { name: "Move" }));
+      const warning = "Changes saved. Could not refresh the hierarchy.";
+      await expect(await dialog.findByRole("alert")).toHaveTextContent(warning);
+      await expect(refreshMoveMetadata).toHaveBeenCalledTimes(2);
+      await expect(
+        dialog.queryByLabelText("Destination"),
+      ).not.toBeInTheDocument();
+      await expect(dialog.getAllByRole("button")).toHaveLength(1);
+      await userEvent.keyboard("{Escape}");
+      const refresh = () =>
+        dialog.getByRole("button", { name: "Refresh Choices" });
+      await userEvent.click(refresh());
+      await waitFor(() => expect(refreshMoveMetadata).toHaveBeenCalledTimes(3));
+      await waitFor(() => expect(refresh()).toBeEnabled());
+      await expect(dialog.getByRole("alert")).toHaveTextContent(warning);
+      await expect(move).toHaveBeenCalledOnce();
+
+      refreshMoveMetadata.mockResolvedValue(undefined);
+      await userEvent.click(refresh());
+      await waitFor(() => expect(modal).not.toBeInTheDocument());
+      await expect(refreshMoveMetadata).toHaveBeenCalledTimes(4);
+      await expect(move).toHaveBeenCalledOnce();
+    } finally {
+      api.move = original;
+      refreshMoveMetadata.mockReset();
+    }
+  },
+};

@@ -15,7 +15,6 @@ function render(
   canRefresh = true,
   language: DisplayLanguage = "en",
 ) {
-  const refresh = vi.fn(async () => {});
   return renderToStaticMarkup(
     <I18nextProvider i18n={createAppI18n(language)}>
       <MantineProvider>
@@ -26,13 +25,13 @@ function render(
             isRefreshing: false,
             submissionError: null,
             refreshError: null,
-            refreshConstraints: refresh,
+            refreshConstraints: vi.fn(async () => true),
             clearSubmissionError: vi.fn(),
             clearRefreshError: vi.fn(),
             runSubmit: vi.fn(async () => true),
             ...overrides,
           }}
-          onRefreshConstraints={canRefresh ? refresh : undefined}
+          onRefreshConstraints={canRefresh ? vi.fn(async () => {}) : undefined}
         />
       </MantineProvider>
     </I18nextProvider>,
@@ -71,7 +70,7 @@ describe("mutation submission feedback", () => {
     const network = render(
       {
         submissionError: getMutationError(new TypeError("Failed to fetch")),
-        refreshError: true,
+        refreshError: "constraints",
       },
       true,
       "de",
@@ -94,7 +93,7 @@ describe("mutation submission feedback", () => {
   );
   it("keeps manual recovery available after clearing the submission error", () => {
     const markup = render({
-      refreshError: true,
+      refreshError: "constraints",
     });
     expect(markup).toContain("Your draft is still here");
     expect(markup).toContain("Refresh Choices");

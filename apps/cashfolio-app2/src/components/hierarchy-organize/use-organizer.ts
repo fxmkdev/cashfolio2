@@ -99,6 +99,9 @@ export function useOrganizer(
   );
   const submitState = useDialogSubmitState({
     captureErrors: true,
+    onSubmittingChange: (submitting) => {
+      if (submitting) setMessage(undefined);
+    },
     onRefreshConstraints: refresh,
     formatErrorMessage,
   });
@@ -111,8 +114,9 @@ export function useOrganizer(
     async (read: () => Promise<void> = refresh) => {
       try {
         await read();
+        return true;
       } catch {
-        if (mounted.current) await refreshConstraints();
+        return mounted.current && refreshConstraints("afterCommit");
       }
     },
     [refresh, refreshConstraints],
@@ -171,7 +175,8 @@ export function useOrganizer(
     async (move: OrganizeMove) => {
       const before = confirmed.current;
       if (!api || !before || pending || needsRefresh) return false;
-      return runSubmit(async () => {
+      let refreshed = true;
+      const saved = await runSubmit(async () => {
         attempted.current = { move, version: before.version };
         const next = planOrganizeMove(before.nodes, move);
         if (next === before.nodes) {
@@ -194,8 +199,11 @@ export function useOrganizer(
         setFocusFallbackIds([]);
         setMessage(result.changed ? "moved" : "unchanged");
         onSaved();
-        if (metadata.current) await refreshAfterCommit(metadata.current);
+        if (metadata.current)
+          refreshed = await refreshAfterCommit(metadata.current);
       });
+      // The row-menu dialog owns its recovery state. Closing it discards that state.
+      return saved && refreshed;
     },
     [api, needsRefresh, onSaved, pending, runSubmit, refreshAfterCommit],
   );

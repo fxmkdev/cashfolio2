@@ -12,9 +12,9 @@ export function OrganizerMutationFeedback({
     <MutationSubmitFeedback
       state={{ ...organizer.submitState, isWaiting: false }}
       refreshErrorMessage={
-        organizer.submitState.submissionError
-          ? undefined
-          : t("refreshAfterSave")
+        organizer.submitState.refreshError === "afterCommit"
+          ? t("refreshAfterSave")
+          : t("refreshHierarchy")
       }
       onRefreshConstraints={organizer.refresh}
       onRetry={organizer.retry}

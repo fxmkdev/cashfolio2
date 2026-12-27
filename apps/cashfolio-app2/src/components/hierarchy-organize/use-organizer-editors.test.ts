@@ -101,7 +101,7 @@ describe("management editor submissions", () => {
     expect(write).toHaveBeenCalledOnce();
     expect(render(api).submitState).toMatchObject({
       submissionError: null,
-      refreshError: true,
+      refreshError: "afterCommit",
     });
     expect(render(api).blocked).toBe(true);
     render(api).retry();
@@ -142,12 +142,17 @@ describe("management editor submissions", () => {
     render(api, saved, true, metadata);
     for (let i = 0; i < 12; i++) await Promise.resolve();
     const organizer = render(api, saved, true, metadata);
+    const move = vi.spyOn(api, "move");
     metadata.mockRejectedValue(new Error("Editor metadata unavailable"));
-    await organizer.saveMove({
+    const canClose = await organizer.saveMove({
       items: [{ id: "swiss", nodeType: "assetClass" }],
       parentId: "cash",
       placement: "last",
     });
+    expect(canClose).toBe(false);
+    expect(render(api, saved, true, metadata).submitState.refreshError).toBe(
+      "afterCommit",
+    );
     expect(
       render(api, saved, true, metadata).snapshot?.nodes.find(
         (node) => node.id === "swiss",
@@ -157,8 +162,14 @@ describe("management editor submissions", () => {
       render(api, saved, true, metadata).submitState.submissionError,
     ).toBeNull();
     expect(render(api, saved, true, metadata).blocked).toBe(true);
+    const { refreshConstraints } = organizer.submitState;
+    expect(await refreshConstraints()).toBe(false);
+    expect(render(api, saved, true, metadata).submitState.refreshError).toBe(
+      "afterCommit",
+    );
     metadata.mockResolvedValue();
-    await render(api, saved, true, metadata).submitState.refreshConstraints();
+    expect(await refreshConstraints()).toBe(true);
+    expect(move).toHaveBeenCalledOnce();
     expect(render(api, saved, true, metadata).blocked).toBe(false);
   });
 });

@@ -56,6 +56,11 @@ type MoveDialogProps = {
 
 export function MoveDialog(props: MoveDialogProps) {
   const { t } = useTranslation("common");
+  const recovery =
+    props.submission?.state.refreshError === "afterCommit"
+      ? props.submission.state
+      : undefined;
+  const dismissible = !props.pending && !recovery;
   // Keep the shell mounted so Mantine captures the trigger on opening and
   // returns focus on closing; reset destination choices with the content.
   return (
@@ -63,13 +68,28 @@ export function MoveDialog(props: MoveDialogProps) {
       opened={!!props.items}
       onClose={props.onClose}
       title={t("moveTo")}
-      closeOnEscape={!props.pending}
-      closeOnClickOutside={!props.pending}
-      withCloseButton={!props.pending}
+      closeOnEscape={dismissible}
+      closeOnClickOutside={dismissible}
+      withCloseButton={dismissible}
       aria-busy={props.initialLoad?.loading || undefined}
     >
       {props.items &&
-        (props.initialLoad ? (
+        (recovery ? (
+          <Stack>
+            <Alert color="yellow" role="alert">
+              {t("organize:refreshAfterSave")}
+            </Alert>
+            <Button
+              loading={recovery.isRefreshing}
+              disabled={props.pending}
+              onClick={async () => {
+                if (await recovery.refreshConstraints()) props.onClose();
+              }}
+            >
+              {t("mutation:refresh")}
+            </Button>
+          </Stack>
+        ) : props.initialLoad ? (
           <Stack>
             {props.initialLoad.error && (
               <Alert color="red" role="alert">

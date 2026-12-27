@@ -246,6 +246,7 @@
     "organizeClasses": "Organize Asset Classes",
     "position": "Position",
     "refreshAfterSave": "Changes saved. Could not refresh the hierarchy. Please refresh before making another change.",
+    "refreshHierarchy": "Could not refresh the hierarchy. Please refresh before making another change.",
     "sameHierarchy": "Choose items from the same hierarchy.",
     "saved": "Changes saved.",
     "selected": "{{groups}} and {{items}} selected",

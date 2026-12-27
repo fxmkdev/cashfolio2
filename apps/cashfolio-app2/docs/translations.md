@@ -103,8 +103,10 @@ and retry intervals intact when handling request limits.
 
 After a confirmed hierarchy change, retry only the metadata read. If the
 recovery read fails, keep the saved state, block further edits and show a
-refresh warning until the hierarchy is current again. The move dialog and drag
-preview share
+refresh warning until the hierarchy is current again. A committed row move keeps
+the dialog open for read-only recovery. Only an explicit `afterCommit` refresh
+failure may announce a saved change. Dismissing a rejected or uncertain write
+must not turn it into a success. The move dialog and drag preview share
 [planner error translations](../src/components/hierarchy-organize/move-error.ts).
 Reuse
 [account constraints](../src/components/account-tree/account-constraint.ts) for

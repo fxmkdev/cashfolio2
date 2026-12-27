@@ -180,7 +180,7 @@ describe("direct unarchive recovery", () => {
     expect(
       render(useHook).submitState.submissionError?.isUncertainOutcome,
     ).toBe(true);
-    expect(render(useHook).submitState.refreshError).toBe(true);
+    expect(render(useHook).submitState.refreshError).toBe("constraints");
     await render(useHook).retry();
     expect(onUnarchive).toHaveBeenCalledOnce();
     scopeKey = "book:b";
@@ -280,7 +280,7 @@ describe("dialog submission lifecycle", () => {
     pending.reject(new Error("offline"));
     await result;
     expect(render(useHook).submissionError?.message).toBe("Date rejected");
-    expect(render(useHook).refreshError).toBe(true);
+    expect(render(useHook).refreshError).toBe("constraints");
     refresh.mockResolvedValueOnce();
     await render(useHook).refreshConstraints();
     expect(render(useHook).refreshError).toBeNull();
