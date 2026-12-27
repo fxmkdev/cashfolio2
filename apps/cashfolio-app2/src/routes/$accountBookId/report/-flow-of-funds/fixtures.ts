@@ -15,6 +15,102 @@ function node(id: string, label: string, values: Partial<FundNode>): FundNode {
     ...values,
   };
 }
+
+function group(id: string, label: string, child: FundNode): FundNode {
+  return {
+    ...child,
+    id,
+    label,
+    accountGroupPath: undefined,
+    target: undefined,
+    children: [child],
+  };
+}
+
+function source(label: string, value: number) {
+  return node(label, label, {
+    inflows: Math.max(value, 0),
+    outflows: Math.max(-value, 0),
+    movement: value,
+    change: value,
+    target: { kind: "source", accountId: label },
+  });
+}
+
+function categories() {
+  return [
+    node("income", "Income", {
+      inflows: 8000,
+      movement: 8000,
+      change: 8000,
+      children: [source("Salary", 7500), source("Interest", 500)],
+    }),
+    node("housing", "Housing", {
+      outflows: 1900,
+      movement: -1900,
+      change: -1900,
+      children: [
+        source("Rent", -1500),
+        node("utilities", "Utilities", {
+          outflows: 300,
+          movement: -300,
+          change: -300,
+          children: [
+            source("Electricity", -140),
+            source("Water", -60),
+            source("Heating", -100),
+          ],
+        }),
+        source("Insurance", -100),
+      ],
+    }),
+    source("Food", -1300),
+    source("Transport", -900),
+    source("Other", -1400),
+  ];
+}
+
+function exampleSources(
+  cash: boolean,
+  valuation: number,
+): FundSummary["sources"] {
+  const transactions = categories();
+  const investment = source("Investments", -400);
+  const equities = group(
+    "equities",
+    "Equities",
+    group("fund", "ETF", {
+      ...investment,
+      accountGroupPath: ["Brokerage"],
+    }),
+  );
+  const bank = node("bank", "Bank", {
+    valuation,
+    change: valuation,
+    target: { kind: "valuation", accountId: "bank" },
+  });
+  const deposits = group(
+    "cash",
+    "Cash & Cash Equivalents",
+    group("currency", "CHF", {
+      ...bank,
+      accountGroupPath: ["Banking"],
+    }),
+  );
+  return {
+    accountStructure: [
+      ...transactions,
+      ...(cash ? [group("brokerage", "Brokerage", investment)] : []),
+      group("valuation", "Gains/Losses", bank),
+    ],
+    assetClass: [
+      ...transactions,
+      ...(cash ? [equities] : []),
+      group("valuation", "Gains/Losses", deposits),
+    ],
+  };
+}
+
 export function exampleFunds(cash: boolean): FundSummary {
   const outflows = cash ? 5900 : 5500;
   const opening = cash ? 11000 : 240800;
@@ -29,23 +125,6 @@ export function exampleFunds(cash: boolean): FundSummary {
     valuation,
     target: { kind: "ledger", accountId: "bank" },
   });
-  const allocation = [
-    node("banking", "Banking", {
-      ...account,
-      id: "banking",
-      label: "Banking",
-      target: undefined,
-      children: [account],
-    }),
-  ];
-  const source = (label: string, value: number) =>
-    node(label, label, {
-      inflows: Math.max(value, 0),
-      outflows: Math.max(-value, 0),
-      movement: value,
-      change: value,
-      target: { kind: "source", accountId: label },
-    });
   return {
     opening,
     closing: opening + change,
@@ -61,51 +140,10 @@ export function exampleFunds(cash: boolean): FundSummary {
     allocationDifference: 0,
     sourceDifference: 0,
     allocation: {
-      accountStructure: allocation,
-      assetClass: [{ ...allocation[0]!, label: "Cash & Cash Equivalents" }],
+      accountStructure: [group("banking", "Banking", account)],
+      assetClass: [group("cash", "Cash & Cash Equivalents", account)],
     },
-    sources: [
-      node("income", "Income", {
-        inflows: 8000,
-        movement: 8000,
-        change: 8000,
-        children: [source("Salary", 7500), source("Interest", 500)],
-      }),
-      node("housing", "Housing", {
-        outflows: 1900,
-        movement: -1900,
-        change: -1900,
-        children: [
-          source("Rent", -1500),
-          node("utilities", "Utilities", {
-            outflows: 300,
-            movement: -300,
-            change: -300,
-            children: [
-              source("Electricity", -140),
-              source("Water", -60),
-              source("Heating", -100),
-            ],
-          }),
-          source("Insurance", -100),
-        ],
-      }),
-      source("Food", -1300),
-      source("Transport", -900),
-      source("Other", -1400),
-      ...(cash ? [source("Investments", -400)] : []),
-      node("valuation", "Gains/Losses", {
-        valuation,
-        change: valuation,
-        children: [
-          node("bank", "Bank", {
-            valuation,
-            change: valuation,
-            target: { kind: "valuation", accountId: "bank" },
-          }),
-        ],
-      }),
-    ],
+    sources: exampleSources(cash, valuation),
   };
 }
 
@@ -155,6 +193,15 @@ export function mixedValuations(
       })),
     },
   ];
+  const flows = transactions ? categories() : [];
+  const sources = (children: FundNode[]) => [
+    ...flows,
+    node("valuation", "Gains/Losses", {
+      valuation,
+      change: valuation,
+      children,
+    }),
+  ];
   return {
     ...base,
     movement,
@@ -165,13 +212,18 @@ export function mixedValuations(
     inflows: transactions ? base.inflows : 0,
     outflows: transactions ? base.outflows : 0,
     allocation: { accountStructure: allocation, assetClass: allocation },
-    sources: [
-      ...(transactions ? base.sources.filter((n) => n.id !== "valuation") : []),
-      node("valuation", "Gains/Losses", {
-        valuation,
-        change: valuation,
-        children: [investments],
-      }),
-    ],
+    sources: {
+      accountStructure: sources([investments]),
+      assetClass: sources([
+        group("equities", "Equities", {
+          ...investments.children[0]!,
+          accountGroupPath: ["Investments"],
+        }),
+        group("fixed", "Fixed Income", {
+          ...investments.children[1]!,
+          accountGroupPath: ["Investments"],
+        }),
+      ]),
+    },
   };
 }

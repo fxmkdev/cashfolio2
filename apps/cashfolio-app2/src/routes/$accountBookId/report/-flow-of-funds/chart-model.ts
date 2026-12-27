@@ -4,6 +4,8 @@ import type {
   FundSummary,
 } from "@/shared/reporting/flow-of-funds";
 import { moneyRound2, moneySum, toMoney, type Money } from "@/shared/money";
+import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
+import { getReportNodeLabel } from "../-breakdown/-account-label";
 
 export function drill(nodes: FundNode[], path: string[]) {
   const ancestors: FundNode[] = [];
@@ -77,7 +79,7 @@ function branches(
               ? positive
                 ? "Gains"
                 : "Losses"
-              : node.label,
+              : getReportNodeLabel(node),
           amount: valuation ? moneyRound2(weight).toNumber() : node[direction],
           expanded: false,
           selected: false,
@@ -142,10 +144,15 @@ function resultBranch(
 
 // Only original root links contribute to the balance. Descendants and
 // the focused view each explain amounts already counted at that level.
-function scopeLinks(summary: FundSummary, mode: ValuationMode | "detail") {
+function scopeLinks(
+  summary: FundSummary,
+  mode: ValuationMode | "detail",
+  grouping: ReportingGrouping,
+) {
   const detail = mode === "detail";
-  const transactions = summary.sources.filter((n) => n.id !== "valuation");
-  const valuation = summary.sources.find((n) => n.id === "valuation");
+  const sources = summary.sources[grouping];
+  const transactions = sources.filter((n) => n.id !== "valuation");
+  const valuation = sources.find((n) => n.id === "valuation");
   const roots = detail
     ? []
     : directions.flatMap((side) => branches(transactions, side, false));
@@ -259,8 +266,9 @@ export function buildRibbons(
   mode: ValuationMode | "detail",
   paths: FlowPaths,
   width = Infinity,
+  grouping: ReportingGrouping = "accountStructure",
 ) {
-  const { roots, ...totals } = scopeLinks(summary, mode);
+  const { roots, ...totals } = scopeLinks(summary, mode, grouping);
   const limit = columnLimit(width);
   const sides = overviewSides(roots, paths, limit);
   const graphData = graph(

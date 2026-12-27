@@ -16,6 +16,7 @@ import type {
   FundDetailQuery,
 } from "@/shared/reporting/flow-of-funds";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
+import { getReportNodeLabel } from "../-breakdown/-account-label";
 import { Reconciliation, ReconciliationNotes } from "./reconciliation";
 import { useFlowState } from "./use-flow-state";
 import { Breakdown } from "./breakdown";
@@ -82,13 +83,14 @@ export function FlowOfFundsCard({
       onLedger(target.accountId);
       return;
     }
+    const label = getReportNodeLabel(node);
     setDetails({
       kind: target.kind === "ledger" ? "valuation" : target.kind,
       accountId: target.accountId,
       direction,
       title: direction
-        ? node.label + (direction === "inflows" ? " · Inflows" : " · Outflows")
-        : node.label,
+        ? label + (direction === "inflows" ? " · Inflows" : " · Outflows")
+        : label,
     });
   };
   return (

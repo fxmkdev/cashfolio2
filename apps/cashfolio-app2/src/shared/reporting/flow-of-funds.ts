@@ -30,7 +30,7 @@ export type FundSummary = FundAmounts & {
   sourceDifference: number;
   partial: boolean;
   estimated: boolean;
-  sources: FundNode[];
+  sources: Record<ReportingGrouping, FundNode[]>;
   allocation: Record<ReportingGrouping, FundNode[]>;
 };
 export type FlowOfFunds = Record<FundScope, FundSummary> & { revision: string };

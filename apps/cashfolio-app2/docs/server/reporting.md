@@ -301,6 +301,12 @@ computations use Decimal and the existing request-local exchange-rate map.
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
   allocations use proportional estimates, labelled in the card and transaction
   details.
+- Sources & Uses returns both reporting hierarchies. The Asset Class view groups
+  balance accounts by class and investment, including accounts under
+  Unclassified. It keeps income and expense categories in their original
+  hierarchy. In both scopes the Gains/Losses branch groups the same valuation
+  contributions as Allocation. Changing grouping preserves the leaf amounts,
+  weights and detail targets.
 - Cash Allocation carries the opposite of the first internal posting in Transfer
   Clearing until settlement, including credit-first transfers. Revalue the
   opening quantities and dated postings at closing rates. Attribute execution

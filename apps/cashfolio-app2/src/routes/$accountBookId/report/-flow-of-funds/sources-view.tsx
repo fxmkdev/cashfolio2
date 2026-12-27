@@ -7,6 +7,7 @@ import type {
   FundSummary,
 } from "@/shared/reporting/flow-of-funds";
 import type { ChartProps } from "./charts";
+import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { buildRibbons, type FlowItem } from "./chart-model";
 import type { sourceNavigation } from "./flow-navigation";
 import { navigateGroup } from "./flow-navigation";
@@ -16,6 +17,7 @@ import { SourcesChart } from "./sources-chart";
 type Props = ChartProps &
   ReturnType<typeof sourceNavigation> & {
     data: FundSummary;
+    grouping: ReportingGrouping;
     scopeName: string;
     open: (
       node: FundNode,
@@ -26,6 +28,7 @@ type Props = ChartProps &
 
 export function SourcesView({
   data,
+  grouping,
   scopeName,
   paths,
   onPaths,
@@ -37,7 +40,13 @@ export function SourcesView({
   ...chart
 }: Props) {
   const { ref, width } = useElementSize();
-  const graph = buildRibbons(data, inDetail ? "detail" : mode, paths, width);
+  const graph = buildRibbons(
+    data,
+    inDetail ? "detail" : mode,
+    paths,
+    width,
+    grouping,
+  );
   const { ancestors } = graph;
   const focus = ancestors.at(-1);
   const items = Array.from(graph.items.values());

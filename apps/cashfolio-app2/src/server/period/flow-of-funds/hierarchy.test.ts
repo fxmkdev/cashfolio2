@@ -1,8 +1,122 @@
 import { describe, it, expect } from "vitest";
+import { EquityAccountSubtype } from "../../../.prisma-client/enums";
 import { defaultAssetClassIds } from "../../../shared/classification/asset-class";
-import { book, date, income, leg, load } from "./report.test-support";
+import { book, date, expense, income, leg, load } from "./report.test-support";
 
 describe("Flow of Funds hierarchies", () => {
+  it("regroups a cash purchase while keeping its fee under expenses", async () => {
+    const shares = leg("Shares", 100);
+    const fee = leg("Fee", 2, date, expense);
+    const base = book(
+      [
+        {
+          id: "purchase",
+          bookings: [
+            leg("Bank", -102),
+            {
+              ...shares,
+              account: {
+                ...shares.account,
+                isCashAccount: false,
+                groupId: "group",
+              },
+            },
+            { ...fee, account: { ...fee.account, groupId: "expenses" } },
+          ],
+        },
+      ],
+      { Bank: [150, 48], Shares: [0, 100] },
+    );
+    base.allAccountGroups.push({
+      id: "expenses",
+      name: "Expenses",
+      parentGroupId: null,
+    });
+    const investment = base.baseAssetLiabilityAccounts[1]!;
+    investment.isCashAccount = false;
+    investment.assetClassId = defaultAssetClassIds.EQUITIES;
+    const {
+      flowOfFunds: { cash, all },
+    } = await load(base);
+    const purchase = {
+      label: "Shares",
+      outflows: 100,
+      target: { kind: "source", accountId: "Shares" },
+    };
+    const expenses = {
+      label: "Expenses",
+      outflows: 2,
+      children: [
+        {
+          label: "Fee",
+          outflows: 2,
+          target: { kind: "source", accountId: "Fee" },
+        },
+      ],
+    };
+    expect(cash.sources.accountStructure).toMatchObject([
+      { label: "Group", children: [purchase] },
+      expenses,
+    ]);
+    expect(cash.sources.assetClass).toMatchObject([
+      expenses,
+      {
+        label: "Equities",
+        outflows: 100,
+        children: [
+          {
+            label: "CHF",
+            children: [{ ...purchase, accountGroupPath: ["Group"] }],
+          },
+        ],
+      },
+    ]);
+    expect(cash.movement).toBe(-102);
+    expect(all.sources.assetClass).toEqual(all.sources.accountStructure);
+    expect(all.movement).toBe(-2);
+  });
+
+  it("keeps offsetting gains and losses drillable under both groupings", async () => {
+    const base = book(
+      ["A", "B"].map((id, i) => {
+        const value = i === 0 ? 25 : -25;
+        return {
+          id,
+          bookings: [
+            leg(id, value),
+            leg("GL", -value, date, EquityAccountSubtype.GAIN_LOSS),
+          ],
+        };
+      }),
+      { A: [100, 125], B: [100, 75] },
+    );
+    base.explicitCounterparts = ["A", "B"].map((id) => ({
+      transactionId: id,
+      accountId: id,
+      accountName: id,
+    }));
+    base.baseAssetLiabilityAccounts[0]!.assetClassId =
+      defaultAssetClassIds.EQUITIES;
+    const {
+      flowOfFunds: { all, cash },
+    } = await load(base);
+    for (const { sources } of [all, cash]) {
+      expect(sources.accountStructure).toMatchObject([
+        { id: "valuation", valuation: 0, children: [{ label: "Group" }] },
+      ]);
+      expect(sources.assetClass).toMatchObject([
+        {
+          id: "valuation",
+          valuation: 0,
+          children: [
+            { label: "Equities", valuation: 25 },
+            { label: "Unclassified", valuation: -25 },
+          ],
+        },
+      ]);
+    }
+  });
+
   it("keeps four sub-cent categories contributing a displayed cent", async () => {
     const ids = ["A", "B", "C", "D"];
     const {
@@ -23,7 +137,10 @@ describe("Flow of Funds hierarchies", () => {
     );
     for (const summary of [all, cash]) {
       expect(summary.inflows).toBe(0.01);
-      expect(summary.sources).toMatchObject(
+      expect(summary.sources.assetClass).toEqual(
+        summary.sources.accountStructure,
+      );
+      expect(summary.sources.accountStructure).toMatchObject(
         ids.map((id) => ({
           label: id,
           inflows: 0,

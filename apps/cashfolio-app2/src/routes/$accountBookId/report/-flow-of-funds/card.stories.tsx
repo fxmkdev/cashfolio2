@@ -1,5 +1,6 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within, waitFor, fn } from "storybook/test";
+import type { FundNode } from "@/shared/reporting/flow-of-funds";
 
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import {
@@ -11,6 +12,17 @@ import { clickFlow, chooseFlow } from "./flow.story-support";
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+async function selectGrouping(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(
+    within(canvasElement).getByRole("combobox", { name: "Group Accounts By" }),
+  );
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole("option", {
+      name,
+    }),
+  );
+}
 
 export const Explore: Story = {
   play: async ({ canvasElement }) => {
@@ -59,6 +71,51 @@ export const Explore: Story = {
     await expect(card.getByText("Closing Balance")).toBeVisible();
   },
 };
+export const CashGrouping: Story = {
+  args: {
+    onFundTransaction: fn(),
+    loadFundTransactions: fn(async () => ({ total: 0, rows: [] })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = within(await canvas.findByTestId("flow-of-funds"));
+    await userEvent.click(card.getByText("Cash"));
+    await selectGrouping(canvasElement, "Asset Class");
+    await chooseFlow(canvasElement, /Expand Equities Uses/);
+    await expect(
+      await card.findByText(/Expanded Equities|Showing Equities/),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Table"));
+    await expect(await card.findByText("Equities")).toBeVisible();
+    const housing = card.getByText("Housing").closest('[role="row"]')!;
+    await userEvent.click(housing.querySelector(".ag-group-expanded")!);
+    await waitFor(() => expect(card.queryByText("Rent")).toBeNull());
+    await selectGrouping(canvasElement, "Account Structure");
+    await expect(await card.findByText("Rent")).toBeVisible();
+    await expect(await card.findByText("Investments")).toBeVisible();
+    await expect(card.queryByText("Equities")).toBeNull();
+    await userEvent.click(card.getByText("Chart"));
+    await expect(
+      card.getByRole("button", { name: "Collapse All" }),
+    ).toBeDisabled();
+    await selectGrouping(canvasElement, "Asset Class");
+    await expect(
+      await card.findByText(/Expanded Equities|Showing Equities/),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Table"));
+    await expect(await card.findByText("Equities")).toBeVisible();
+    await expect(card.queryByText("Rent")).toBeNull();
+    await userEvent.click(card.getByText("Chart"));
+    await chooseFlow(canvasElement, /Expand ETF Uses/);
+    await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses/);
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+        name: "Brokerage / Investments · Outflows",
+      }),
+    ).toBeVisible();
+  },
+};
+
 export const Dark: Story = {
   parameters: { colorScheme: "dark" },
   play: async ({ canvasElement }) => {
@@ -237,7 +294,7 @@ export const NoFlows: Story = {
         ...baseOverview.flowOfFunds,
         all: {
           ...baseOverview.flowOfFunds.all,
-          sources: [],
+          sources: { accountStructure: [], assetClass: [] },
           valuation: 0,
           movement: 0,
           inflows: 0,
@@ -264,6 +321,8 @@ export const NoFlows: Story = {
 
 const loadOutflows = fn(async () => ({ total: 1, rows: [transaction] }));
 const longName = "Food and Household Supplies for the Entire Family";
+const withLongCategoryName = (node: FundNode) =>
+  node.id === "Food" ? { ...node, label: longName } : node;
 const funds = baseOverview.flowOfFunds;
 export const LongCategoryName: Story = {
   decorators: [
@@ -282,14 +341,26 @@ export const LongCategoryName: Story = {
         ...funds,
         all: {
           ...funds.all,
-          sources: funds.all.sources.map((n) =>
-            n.id === "Food" ? { ...n, label: longName } : n,
-          ),
+          sources: {
+            accountStructure:
+              funds.all.sources.accountStructure.map(withLongCategoryName),
+            assetClass: funds.all.sources.assetClass.map(withLongCategoryName),
+          },
         },
       },
     },
   },
   play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByTestId("flow-of-funds"),
+    );
+    await userEvent.click(card.getByText("Table"));
+    await expect(await card.findByText(longName)).toBeVisible();
+    await selectGrouping(canvasElement, "Asset Class");
+    await expect(
+      await card.findByText("Cash & Cash Equivalents"),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Chart"));
     await chooseFlow(canvasElement, /Open Food and Household Supplies/, true);
     const dialog = within(
       await within(canvasElement.ownerDocument.body).findByRole("dialog"),

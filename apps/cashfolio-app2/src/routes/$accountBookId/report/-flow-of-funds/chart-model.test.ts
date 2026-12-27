@@ -115,14 +115,20 @@ describe("Sources & Uses", () => {
       "Gains",
     );
     expect(
-      drill(data.sources, ["income", "deleted"]).ancestors.map((n) => n.id),
+      drill(data.sources.accountStructure, ["income", "deleted"]).ancestors.map(
+        (n) => n.id,
+      ),
     ).toEqual(["income"]);
   });
 
   it("keeps payments and refunds distinct and balances negative and zero changes", () => {
     const data = exampleFunds(false);
-    const refund = { ...data.sources[2]!, inflows: 10, outflows: 25 };
-    data.sources = [refund];
+    const refund = {
+      ...data.sources.accountStructure[2]!,
+      inflows: 10,
+      outflows: 25,
+    };
+    data.sources.accountStructure = [refund];
     const chart = buildRibbons(data, "exclude", empty);
     expect(chart.links[0]?.from).not.toBe(chart.links[1]?.to);
     expect(byName(chart, "Decrease").amount).toBe(15);
@@ -133,7 +139,7 @@ describe("Sources & Uses", () => {
 
   it("keeps both signs of an offsetting valuation group", () => {
     const data = exampleFunds(false);
-    const group = data.sources.at(-1)!;
+    const group = data.sources.accountStructure.at(-1)!;
     group.children.push({
       ...group.children[0]!,
       id: "loss",
@@ -152,8 +158,8 @@ describe("Sources & Uses", () => {
 
   it("retains fractional root contributions when each label rounds to zero", () => {
     const data = exampleFunds(false);
-    data.sources = ["Salary", "Refund"].map((id) => ({
-      ...data.sources[2]!,
+    data.sources.accountStructure = ["Salary", "Refund"].map((id) => ({
+      ...data.sources.accountStructure[2]!,
       id,
       label: id,
       inflows: 0,
@@ -185,7 +191,7 @@ describe("Sources & Uses", () => {
 
   it("allocates visual widths to sub-cent children without altering reported cents", () => {
     const data = exampleFunds(false);
-    const group = data.sources[0]!;
+    const group = data.sources.accountStructure[0]!;
     group.inflows = 0.01;
     group.children = group.children.map((c) => ({
       ...c,
@@ -204,6 +210,41 @@ describe("Sources & Uses", () => {
 });
 
 describe("Gains/Losses display", () => {
+  it("shows classes in Gross and keeps both sides of an offset in Net detail", () => {
+    const data = mixedValuations(100, 100);
+    const gross = buildRibbons(
+      data,
+      "gross",
+      {
+        inflows: ["valuation"],
+        outflows: ["valuation"],
+      },
+      1200,
+      "assetClass",
+    );
+    expect(byName(gross, "Equities").amount).toBe(100);
+    expect(byName(gross, "Fixed Income").amount).toBe(100);
+    expect(gross.displayedChange).toBe(data.change);
+    const detail = buildRibbons(
+      data,
+      "detail",
+      {
+        inflows: ["equities"],
+        outflows: ["fixed"],
+      },
+      1200,
+      "assetClass",
+    );
+    expect(byName(detail, "Investments / Stocks").node?.target).toEqual({
+      kind: "valuation",
+      accountId: "stocks",
+    });
+    expect(byName(detail, "Investments / Bonds").direction).toBe("outflows");
+    expect(detail.displayedChange).toBe(0);
+    checkConservation(gross);
+    checkConservation(detail);
+  });
+
   it.each([
     [1200, 900, "Net Gain", "inflows", "outflows"],
     [900, 1200, "Net Loss", "outflows", "inflows"],
@@ -286,13 +327,13 @@ describe("Gains/Losses display", () => {
     expect(detail.items.has("balance")).toBe(false);
     checkConservation(detail);
     expect(buildRibbons(data, "exclude", empty).offsetting).toBe(false);
-    data.sources = [];
+    data.sources.accountStructure = [];
     expect(buildRibbons(data, "net", empty).offsetting).toBe(false);
   });
 
   it("uses exact weights and discloses differences from incomplete reported amounts", () => {
     const data = mixedValuations(0, 0, false);
-    const group = data.sources[0]!.children[0]!;
+    const group = data.sources.accountStructure[0]!.children[0]!;
     group.children[0]!.weights = { inflows: "0.005", outflows: "0" };
     group.children[1]!.weights = { inflows: "0", outflows: "0.004" };
     data.partial = true;
