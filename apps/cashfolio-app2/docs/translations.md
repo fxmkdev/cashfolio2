@@ -10,10 +10,11 @@ The [deployment settings](deployment.md#display-language) control which
 languages the server accepts and how new users start. The settings response
 includes the saved `language` and `enabledLanguages`. Send `{ language }` to
 preserve Regional Format, or `{ language, locale }` to change both preferences.
-Only edits to name or avatar write to Logto. If the profile cannot load, the
-user can still change local preferences. Omitted values stay unchanged. In
-particular, never send the browser's suggested format for a language-only
-change. A null `User.locale` follows each browser's regional format.
+Only edited profile fields are validated and sent to Logto. If the profile
+cannot load, the user can still change local preferences. Omitted values stay
+unchanged. In particular, never send the browser's suggested format for a
+language-only change. A null `User.locale` follows each browser's regional
+format.
 
 Before the first book, choosing a language saves it immediately. User Settings
 applies changes on **Save**. Both use the display language resolved by the
@@ -54,10 +55,13 @@ Keep book content verbatim, including the default asset classes “Equities” a
 
 ## Validation during onboarding
 
-The server returns `{ code: "accountBookNameTooLong", max: 255 }` for an
-overlong name. The form uses the code to select the field and translated message
-and inserts the supplied limit. Unknown failures show a safe localized message.
-The onboarding browser test covers the round trip through TanStack Start.
+The form checks the trimmed name before sending it. The server checks the same
+limit independently and returns `{ code: "accountBookNameTooLong", max: 255 }`
+for an overlong name. The form uses the code to select the field and translated
+message and inserts the supplied limit. Unknown failures show a safe localized
+message. The onboarding browser test simulates a client with a higher limit by
+extending the name in transit. It checks the actual TanStack Start response and
+the translated field error.
 
 ## Add a message
 

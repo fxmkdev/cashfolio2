@@ -222,7 +222,7 @@ describe("user profile server functions", () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { locale: "fr-FR" },
-      select: { language: true },
+      select: { language: true, locale: true },
     });
   });
 
@@ -237,7 +237,7 @@ describe("user profile server functions", () => {
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: "user-1" },
         data: { language },
-        select: { language: true },
+        select: { language: true, locale: true },
       });
     },
   );
@@ -259,6 +259,7 @@ describe("user profile server functions", () => {
       language: "en",
       enabledLanguages: ["en", "de"],
     });
+    prisma.user.update.mockResolvedValueOnce({ language: null, locale: null });
     expect(
       await updateAuthenticatedUserSettings({ data: { language: null } }),
     ).toMatchObject({ displayLanguage: "de" });
@@ -266,11 +267,24 @@ describe("user profile server functions", () => {
   });
 
   it("can change the regional format without contacting the identity provider or overwriting language", async () => {
-    await updateAuthenticatedUserSettings({ data: { locale: "de-at" } });
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    // The language changed in another tab between the user lookup and the write.
+    ensureUser.mockResolvedValueOnce({
+      id: "user-1",
+      language: "en",
+      locale: null,
+    });
+    prisma.user.update.mockResolvedValueOnce({
+      language: "de",
+      locale: "de-AT",
+    });
+    expect(
+      await updateAuthenticatedUserSettings({ data: { locale: "de-at" } }),
+    ).toMatchObject({ language: "de", displayLanguage: "de" });
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { locale: "de-AT" },
-      select: { language: true },
+      select: { language: true, locale: true },
     });
     expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
   });
@@ -284,7 +298,7 @@ describe("user profile server functions", () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { language: "de", locale: "en-CH" },
-      select: { language: true },
+      select: { language: true, locale: true },
     });
   });
 
@@ -303,7 +317,10 @@ describe("user profile server functions", () => {
 
   it("accepts an enabled language together with unrelated profile changes", async () => {
     vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
-    prisma.user.update.mockResolvedValueOnce({ language: "de" });
+    prisma.user.update.mockResolvedValueOnce({
+      language: "de",
+      locale: "en-CH",
+    });
     await expect(
       updateAuthenticatedUserSettings({
         data: { name: "Ada", locale: "en-CH", language: "de" },
@@ -320,7 +337,7 @@ describe("user profile server functions", () => {
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: "user-1" },
       data: { locale: "en-CH", language: "de" },
-      select: { language: true },
+      select: { language: true, locale: true },
     });
   });
 

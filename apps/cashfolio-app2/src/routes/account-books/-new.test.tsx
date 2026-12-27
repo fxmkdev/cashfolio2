@@ -162,6 +162,7 @@ describe("account-book creation route", () => {
 
   it.each([
     [{ name: " " }, "name", "Account book name is required"],
+    [{ name: "x".repeat(256) }, "name", "Name cannot exceed 255 characters."],
     [
       { referenceCurrency: null },
       "referenceCurrency",
@@ -211,9 +212,9 @@ describe("account-book creation route", () => {
   });
 
   it("stays on the form when the server rejects the name", async () => {
-    createBook.mockResolvedValue({ code: "accountBookNameTooLong", max: 255 });
+    createBook.mockResolvedValue({ code: "accountBookNameTooLong", max: 4 });
     const view = renderPage();
-    view.form.setFieldValue("name", "x".repeat(256));
+    view.form.setFieldValue("name", "Household");
     submit(view);
     await vi.waitFor(() => expect(createBook).toHaveBeenCalledOnce());
     expect(navigate).not.toHaveBeenCalled();

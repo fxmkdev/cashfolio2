@@ -5,9 +5,40 @@ import {
   test,
   useIsolatedE2EUser,
   setE2EAuthCookie,
+  type Page,
 } from "../support/fixtures";
 
 test.use({ locale: "fr-CH" });
+
+async function expectServerNameError(page: Page) {
+  // Simulate an older client with a higher limit. Keep the real server response
+  // and exercise the same transport and form as a normal submission.
+  const submittedName = "LongBookName";
+  await page.getByLabel("Name des Kontenbuchs").fill(submittedName);
+  await page.route(
+    "**/_serverFn/**",
+    async (route) => {
+      const body = route.request().postData();
+      if (!body?.includes(submittedName)) return route.fallback();
+      await route.continue({
+        postData: body.replace(submittedName, "x".repeat(256)),
+      });
+    },
+    { times: 1 },
+  );
+  const rejected = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().includes("/_serverFn/"),
+  );
+  await page.getByRole("button", { name: "Erstellen", exact: true }).click();
+  const payload = await (await rejected).text();
+  expect(payload).toContain("accountBookNameTooLong");
+  expect(payload).toContain("255");
+  await expect(
+    page.getByText("Der Name darf höchstens 255 Zeichen lang sein."),
+  ).toBeVisible();
+}
 
 test("German onboarding persists the language and translates a server field error", async ({
   context,
@@ -25,18 +56,8 @@ test("German onboarding persists the language and translates a server field erro
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   const name = page.getByLabel("Name des Kontenbuchs");
-  await name.fill("x".repeat(256));
+  await expectServerNameError(page);
   const create = page.getByRole("button", { name: "Erstellen", exact: true });
-  const rejected = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      response.url().includes("_serverFn"),
-  );
-  await create.click();
-  expect(await (await rejected).text()).toContain("accountBookNameTooLong");
-  await expect(
-    page.getByText("Der Name darf höchstens 255 Zeichen lang sein."),
-  ).toBeVisible();
   await name.fill("Household");
   await create.click();
   await expect(page).toHaveURL(/\/accounts\?/);

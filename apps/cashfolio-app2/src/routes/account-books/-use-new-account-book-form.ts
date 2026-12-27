@@ -9,7 +9,10 @@ import {
 } from "@/shared/date";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { AccountBookNameError } from "@/shared/accounts/account-book-creation";
+import {
+  checkAccountBookNameLength,
+  type AccountBookNameError,
+} from "@/shared/accounts/account-book-creation";
 
 export type NewAccountBookFormValues = {
   name: string;
@@ -49,15 +52,9 @@ function validateStartDate(value: Date | string | null) {
   return null;
 }
 
-export function useNewAccountBookForm(
-  submit: (
-    values: NewAccountBookSubmission,
-  ) => Promise<void | AccountBookNameError>,
-) {
-  const { isSubmitting, runSubmit } = useDialogSubmitState();
+function useCurrencyOptions() {
   const { t, i18n } = useTranslation("onboarding");
-  const [submitFailed, setSubmitFailed] = useState(false);
-  const currencyOptions = useMemo(() => {
+  return useMemo(() => {
     const names = new Intl.DisplayNames(i18n.language, {
       type: "currency",
       fallback: "none",
@@ -77,6 +74,30 @@ export function useNewAccountBookForm(
       }))
       .sort((left, right) => left.value.localeCompare(right.value));
   }, [i18n.language, t]);
+}
+
+function nameLengthError({ max }: AccountBookNameError) {
+  return createElement(FieldError, {
+    message: (t) => t("nameTooLong", { max }),
+  });
+}
+
+function validateName(value: string) {
+  if (!value.trim())
+    return createElement(FieldError, { message: (t) => t("nameRequired") });
+  const error = checkAccountBookNameLength(value);
+  return error ? nameLengthError(error) : null;
+}
+
+export function useNewAccountBookForm(
+  submit: (
+    values: NewAccountBookSubmission,
+  ) => Promise<void | AccountBookNameError>,
+) {
+  const { isSubmitting, runSubmit } = useDialogSubmitState();
+  const { t } = useTranslation("onboarding");
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const currencyOptions = useCurrencyOptions();
   const form = useForm<NewAccountBookFormValues>({
     mode: "controlled",
     initialValues: {
@@ -85,10 +106,7 @@ export function useNewAccountBookForm(
       startDate: startOfUtcMonth(new Date()),
     },
     validate: {
-      name: (value) =>
-        value.trim().length === 0
-          ? createElement(FieldError, { message: (t) => t("nameRequired") })
-          : null,
+      name: validateName,
       referenceCurrency: (value) =>
         value
           ? null
@@ -113,12 +131,7 @@ export function useNewAccountBookForm(
           startDate: startOfUtcDay(normalizedStartDate).toISOString(),
         });
         if (error?.code === "accountBookNameTooLong")
-          form.setFieldError(
-            "name",
-            createElement(FieldError, {
-              message: (t) => t("nameTooLong", { max: error.max }),
-            }),
-          );
+          form.setFieldError("name", nameLengthError(error));
       } catch {
         setSubmitFailed(true);
       }

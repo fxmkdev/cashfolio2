@@ -12,7 +12,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { useForm } from "@mantine/form";
+import { useForm, type UseFormReturnType } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconCheck } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
@@ -105,13 +105,14 @@ function showSettingsSavedNotification(t: TFunction<"userSettings">) {
   });
 }
 
-export function UserSettingsPageView(args: {
+type UserSettingsPageProps = {
   returnTarget: UserSettingsReturnTarget | null;
   settings: UserSettingsPageData;
   onSubmit: (values: Partial<UserSettingsFormValues>) => Promise<void>;
-}) {
+};
+
+function useUserSettingsForm({ settings, onSubmit }: UserSettingsPageProps) {
   const { t, i18n } = useTranslation("userSettings");
-  const { returnTarget, settings } = args;
   const { isSubmitting, runSubmit } = useDialogSubmitState();
   const [submitError, setSubmitError] = useState(false);
   const form = useForm<UserSettingsFormValues>({
@@ -119,8 +120,11 @@ export function UserSettingsPageView(args: {
     initialValues: initialValues(settings),
     validate: {
       name: (value) =>
-        value.trim().length > 128 ? t("nameTooLong", { max: 128 }) : null,
-      avatarUrl: (value) => validateAvatarUrl(value, t),
+        value !== settings.name && value.trim().length > 128
+          ? t("nameTooLong", { max: 128 })
+          : null,
+      avatarUrl: (value) =>
+        value === settings.avatarUrl ? null : validateAvatarUrl(value, t),
       locale: (value) =>
         isSupportedUserLocale(value) ? null : t("invalidFormat"),
     },
@@ -134,7 +138,24 @@ export function UserSettingsPageView(args: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings]);
 
-  const localeOptions = useMemo(() => {
+  const submit = form.onSubmit(async (values) => {
+    setSubmitError(false);
+    await runSubmit(async () => {
+      try {
+        const changes = changedSettings(settings, values);
+        if (Object.keys(changes).length) await onSubmit(changes);
+        showSettingsSavedNotification(i18n.getFixedT(null, "userSettings"));
+      } catch {
+        setSubmitError(true);
+      }
+    });
+  });
+  return { form, isSubmitting, submitError, submit };
+}
+
+function useLocaleOptions() {
+  const { i18n } = useTranslation();
+  return useMemo(() => {
     if (i18n.language === "en") return USER_LOCALE_OPTIONS;
     const names = new Intl.DisplayNames(i18n.language, {
       type: "language",
@@ -145,8 +166,60 @@ export function UserSettingsPageView(args: {
       label: names.of(option.value) ?? option.label,
     })).sort((a, b) => a.label.localeCompare(b.label, i18n.language));
   }, [i18n.language]);
+}
 
+function ProfileFields({
+  settings,
+  form,
+  isSubmitting,
+}: {
+  settings: UserSettingsPageData;
+  form: UseFormReturnType<UserSettingsFormValues>;
+  isSubmitting: boolean;
+}) {
+  const { t } = useTranslation("userSettings");
+  if (!settings.profileAvailable)
+    return (
+      <Text c="dimmed" size="sm">
+        {t("profileUnavailable")}
+      </Text>
+    );
   const avatarUrl = form.values.avatarUrl.trim();
+  return (
+    <>
+      <Group align="center" gap="md">
+        <Avatar src={avatarUrl || null} alt="" size={64} radius="xl">
+          {settings.initials}
+        </Avatar>
+        <Stack gap={2}>
+          <Text fw={600}>{t("profile")}</Text>
+          <Text size="sm" c="dimmed">
+            {t("description")}
+          </Text>
+        </Stack>
+      </Group>
+
+      <TextInput
+        label={t("name")}
+        disabled={isSubmitting}
+        {...form.getInputProps("name")}
+      />
+
+      <TextInput
+        label={t("avatar")}
+        placeholder="https://example.com/avatar.png"
+        disabled={isSubmitting}
+        {...form.getInputProps("avatarUrl")}
+      />
+    </>
+  );
+}
+
+export function UserSettingsPageView(args: UserSettingsPageProps) {
+  const { t } = useTranslation("userSettings");
+  const { returnTarget, settings } = args;
+  const { form, isSubmitting, submitError, submit } = useUserSettingsForm(args);
+  const localeOptions = useLocaleOptions();
   const selectedLocale = resolveSupportedUserLocale(form.values.locale);
   const selectedLocaleOption = selectedLocale
     ? userLocaleOptionByValue.get(selectedLocale)
@@ -173,55 +246,13 @@ export function UserSettingsPageView(args: {
         }
       />
 
-      <form
-        onSubmit={form.onSubmit(async (values) => {
-          setSubmitError(false);
-          await runSubmit(async () => {
-            try {
-              const changes = changedSettings(settings, values);
-              if (Object.keys(changes).length) await args.onSubmit(changes);
-              showSettingsSavedNotification(
-                i18n.getFixedT(null, "userSettings"),
-              );
-            } catch {
-              setSubmitError(true);
-            }
-          });
-        })}
-      >
+      <form onSubmit={submit}>
         <Stack gap="md">
-          {settings.profileAvailable ? (
-            <>
-              <Group align="center" gap="md">
-                <Avatar src={avatarUrl || null} alt="" size={64} radius="xl">
-                  {settings.initials}
-                </Avatar>
-                <Stack gap={2}>
-                  <Text fw={600}>{t("profile")}</Text>
-                  <Text size="sm" c="dimmed">
-                    {t("description")}
-                  </Text>
-                </Stack>
-              </Group>
-
-              <TextInput
-                label={t("name")}
-                disabled={isSubmitting}
-                {...form.getInputProps("name")}
-              />
-
-              <TextInput
-                label={t("avatar")}
-                placeholder="https://example.com/avatar.png"
-                disabled={isSubmitting}
-                {...form.getInputProps("avatarUrl")}
-              />
-            </>
-          ) : (
-            <Text c="dimmed" size="sm">
-              {t("profileUnavailable")}
-            </Text>
-          )}
+          <ProfileFields
+            settings={settings}
+            form={form}
+            isSubmitting={isSubmitting}
+          />
           <LanguageSelect
             enabledLanguages={settings.enabledLanguages}
             value={form.values.language}

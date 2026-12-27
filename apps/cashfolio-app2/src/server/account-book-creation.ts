@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { AccountBookNameError } from "@/shared/accounts/account-book-creation";
-import { RESOURCE_LIMITS } from "@/shared/resources/resource-limits";
+import {
+  checkAccountBookNameLength,
+  type AccountBookNameError,
+} from "@/shared/accounts/account-book-creation";
 import { assertRecord } from "./input-validation";
 import { prisma } from "../prisma.server";
 import { ensureSameOriginRequestFromServerContext } from "../security/same-origin.server";
@@ -34,14 +36,9 @@ function toCreatedAccountBook(record: AccountBookRecord): CreatedAccountBook {
 export const createAccountBook = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     assertRecord(input);
-    if (
-      typeof input.name === "string" &&
-      input.name.trim().length > RESOURCE_LIMITS.name
-    ) {
-      return {
-        code: "accountBookNameTooLong",
-        max: RESOURCE_LIMITS.name,
-      } satisfies AccountBookNameError;
+    if (typeof input.name === "string") {
+      const error = checkAccountBookNameLength(input.name);
+      if (error) return error;
     }
     return validateCreateAccountBookInput(input);
   })

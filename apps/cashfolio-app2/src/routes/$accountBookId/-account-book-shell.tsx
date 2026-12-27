@@ -56,58 +56,10 @@ export type AccountBookShellProps = {
   children: ReactNode;
 };
 
-export function AccountBookShell({
-  userSecurityUrl,
-  accountBookId,
-  canAccessAdmin,
-  currentHref,
-  pathname,
-  accountBooks,
-  appVersion,
-  userProfile,
-  accountsLinkSearch,
-  activeSection: resolvedActiveSection,
-  periodLinkSearch,
-  children,
-}: AccountBookShellProps) {
-  const { t } = useTranslation("navigation");
-  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
-    useDisclosure(false);
+function useDesktopRailPreference() {
   const [desktopRailCollapsed, setDesktopRailCollapsed] = useState(false);
   const [desktopRailPreferenceHydrated, setDesktopRailPreferenceHydrated] =
     useState(false);
-  const activeSection =
-    resolvedActiveSection === undefined
-      ? getActiveSection({ pathname, accountBookId })
-      : resolvedActiveSection;
-  const accountBookSwitcherMenuProps = {
-    accountBookId,
-    accountBooks,
-    accountsTab: accountsLinkSearch.tab,
-    accountsMode: accountsLinkSearch.mode,
-    createNewReturnTo: currentHref,
-  };
-  const toggleDesktopRail = () =>
-    setDesktopRailCollapsed((isCollapsed) => !isCollapsed);
-  const desktopRailToggle = (
-    <Tooltip
-      label={desktopRailCollapsed ? t("expand") : t("collapse")}
-      position="right"
-    >
-      <ActionIcon
-        aria-label={desktopRailCollapsed ? t("expand") : t("collapse")}
-        onClick={toggleDesktopRail}
-        variant="subtle"
-        visibleFrom="sm"
-      >
-        {desktopRailCollapsed ? (
-          <IconLayoutSidebarLeftExpand size={18} />
-        ) : (
-          <IconLayoutSidebarLeftCollapse size={18} />
-        )}
-      </ActionIcon>
-    </Tooltip>
-  );
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -141,6 +93,59 @@ export function AccountBookShell({
       // Ignore storage persistence failures so navigation remains usable.
     }
   }, [desktopRailCollapsed, desktopRailPreferenceHydrated]);
+
+  const toggleDesktopRail = () =>
+    setDesktopRailCollapsed((isCollapsed) => !isCollapsed);
+  return { desktopRailCollapsed, toggleDesktopRail };
+}
+
+export function AccountBookShell({
+  userSecurityUrl,
+  accountBookId,
+  canAccessAdmin,
+  currentHref,
+  pathname,
+  accountBooks,
+  appVersion,
+  userProfile,
+  accountsLinkSearch,
+  activeSection: resolvedActiveSection,
+  periodLinkSearch,
+  children,
+}: AccountBookShellProps) {
+  const { t } = useTranslation("navigation");
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
+    useDisclosure(false);
+  const { desktopRailCollapsed, toggleDesktopRail } =
+    useDesktopRailPreference();
+  const activeSection =
+    resolvedActiveSection === undefined
+      ? getActiveSection({ pathname, accountBookId })
+      : resolvedActiveSection;
+  const accountBookSwitcherMenuProps = {
+    accountBookId,
+    accountBooks,
+    accountsTab: accountsLinkSearch.tab,
+    accountsMode: accountsLinkSearch.mode,
+    createNewReturnTo: currentHref,
+  };
+  const toggleLabel = desktopRailCollapsed ? t("expand") : t("collapse");
+  const desktopRailToggle = (
+    <Tooltip label={toggleLabel} position="right">
+      <ActionIcon
+        aria-label={toggleLabel}
+        onClick={toggleDesktopRail}
+        variant="subtle"
+        visibleFrom="sm"
+      >
+        {desktopRailCollapsed ? (
+          <IconLayoutSidebarLeftExpand size={18} />
+        ) : (
+          <IconLayoutSidebarLeftCollapse size={18} />
+        )}
+      </ActionIcon>
+    </Tooltip>
+  );
 
   useEffect(() => {
     const pendingAccountBookSwitch =
