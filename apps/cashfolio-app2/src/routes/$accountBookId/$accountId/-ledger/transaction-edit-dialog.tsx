@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import { SimpleTransactionModal } from "@/components/transactions/simple-transaction-modal";
 import { EditTransactionModal } from "@/components/transaction-editor/edit-transaction-modal";
@@ -23,6 +24,7 @@ export function LedgerTransactionEditDialog({
   unitUsage,
   onSubmitUpdateTransaction,
 }: LedgerTransactionEditDialogProps) {
+  const { t } = useTranslation("transactions");
   const entityLabel = getAccountEntityLabel(account);
   return (
     <Modal
@@ -31,7 +33,7 @@ export function LedgerTransactionEditDialog({
         if (isEditSubmitting) return;
         onCloseEditModal();
       }}
-      title="Edit Transaction"
+      title={t("edit")}
       size={editMode === "SIMPLE" ? "xl" : "100%"}
       closeOnEscape={!isEditSubmitting}
       closeOnClickOutside={!isEditSubmitting}
@@ -51,7 +53,7 @@ export function LedgerTransactionEditDialog({
           accounts={editSimpleCounterAccountOptions}
           initialValues={editingSimpleInitialValues}
           accountBookStartDate={accountBookStartDate}
-          submitLabel="Save"
+          submitLabel={t("save")}
           onSwitchToSplit={onSwitchToSplit}
           onClose={() => {
             if (isEditSubmitting) return;

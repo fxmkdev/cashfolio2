@@ -1,13 +1,13 @@
+import type { StatementRejection } from "@/shared/transactions/statement-rejection";
+import { transactionError, transactionIssues, type TransactionIssue } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { getSimpleTransactionUnitIdentifier } from "../../shared/accounts/account-utils";
 import { parseUtcDayDate } from "../../shared/date";
 import { toMoney } from "../../shared/money";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import { validateRebookGainLossSimpleTransactionInvariant } from "./rebook-gain-loss-validation.server";
 import { validateRebookBookingTarget } from "./rebook-booking-validation";
 import {
-  TransactionValidationError,
   accountTypeMeta,
   buildTransactionCreateData,
   getBookingUnitFields,
@@ -52,7 +52,7 @@ export async function updateTransactionOperation(
     },
   });
   if (existingOpeningBookingCount > 0) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
 
   const normalizedInput = validateCreateTransaction(data);
@@ -123,6 +123,23 @@ export async function createTransactionOperation(
   return { data: transaction, invalidatePeriodCache: true };
 }
 
+// An import reports one actionable failure, without a booking index from
+// an individual transaction in the batch.
+function statementIssue(issue: TransactionIssue): StatementRejection {
+  switch(issue.reason) {
+    case "earlyDate": return { reason: issue.reason, date: issue.date };
+    case "minimum":
+    case "incomeDebit":
+    case "expenseCredit":
+    case "gainLossPair":
+    case "opening":
+      return {reason: issue.reason};
+    case "accountMismatch": return {reason: "unitMismatch"};
+    case "zeroSum": return {reason: "sum"};
+    default: return {reason: "invalid"};
+  }
+}
+
 async function validateStatementTransactions(
   data: CreateTransactionsInput,
   tx: Prisma.TransactionClient,
@@ -142,8 +159,8 @@ async function validateStatementTransactions(
       );
     return inputs;
   } catch (error) {
-    if (error instanceof TransactionValidationError)
-      throw { code: "statementRejected", ...error.rejection };
+    const firstIssue = transactionIssues(error)?.[0];
+    if (firstIssue) throw { code: "statementRejected", ...statementIssue(firstIssue) };
     throw error;
   }
 }
@@ -169,26 +186,24 @@ export async function createSimpleTransactionOperation(
   tx: Prisma.TransactionClient,
 ) {
   if (!Number.isFinite(data.amount) || data.amount <= 0) {
-    throw new Error("Amount must be greater than zero.");
+    throw transactionError({ reason: "positive" });
   }
   if (data.direction !== "DEBIT" && data.direction !== "CREDIT") {
-    throw new Error("Direction must be either DEBIT or CREDIT.");
+    throw transactionError({ reason: "invalidDirection" });
   }
 
   if (typeof data.date !== "string" || data.date.trim() === "") {
-    throw new Error("Date is required.");
+    throw transactionError({ reason: "dateRequired" });
   }
 
   const bookingDate = parseUtcDayDate(data.date);
 
   if (!bookingDate) {
-    throw new Error("Date must be a valid UTC day.");
+    throw transactionError({ reason: "invalidDate" });
   }
 
   if (data.accountId === data.counterAccountId) {
-    throw new Error(
-      "Counter account must be different from the current account.",
-    );
+    throw transactionError({ reason: "differentAccount" });
   }
 
   const [accounts, accountBook] = await Promise.all([
@@ -223,43 +238,41 @@ export async function createSimpleTransactionOperation(
   );
 
   if (!currentAccount) {
-    throw new Error("Current account was not found.");
+    throw transactionError({ reason: "missingAccount" });
   }
   if (!counterAccount) {
-    throw new Error("Counter account was not found.");
+    throw transactionError({ reason: "missingAccount" });
   }
 
   if (currentAccount.type !== AccountType.BALANCE) {
-    throw new Error("Simple transactions are only available for accounts.");
+    throw transactionError({ reason: "simpleBalance" });
   }
 
   if (!counterAccount.isActive) {
-    throw new Error("Counter account must be active.");
+    throw transactionError({ reason: "counterActive" });
   }
 
   const currentUnitIdentifier =
     getSimpleTransactionUnitIdentifier(currentAccount);
   if (!currentUnitIdentifier) {
-    throw new Error("Current account unit details are incomplete.");
+    throw transactionError({ reason: "simpleUnit" });
   }
 
   if (
     counterAccount.type !== AccountType.EQUITY &&
     counterAccount.type !== AccountType.BALANCE
   ) {
-    throw new Error("Account type is not supported for simple transactions.");
+    throw transactionError({ reason: "unsupported" });
   }
 
   if (counterAccount.type === AccountType.BALANCE) {
     const counterUnitIdentifier =
       getSimpleTransactionUnitIdentifier(counterAccount);
     if (!counterUnitIdentifier) {
-      throw new Error("Counter account unit details are incomplete.");
+      throw transactionError({ reason: "targetUnit" });
     }
     if (counterUnitIdentifier !== currentUnitIdentifier) {
-      throw new Error(
-        "Asset and liability accounts must use the same unit as the current account.",
-      );
+      throw transactionError({ reason: "accountMismatch" });
     }
   }
 
@@ -268,18 +281,14 @@ export async function createSimpleTransactionOperation(
     counterAccount.equityAccountSubtype === EquityAccountSubtype.INCOME &&
     data.direction !== "DEBIT"
   ) {
-    throw new Error(
-      "Income categories require a debit on the current account.",
-    );
+    throw transactionError({ reason: "incomeDirection" });
   }
   if (
     counterAccount.type === AccountType.EQUITY &&
     counterAccount.equityAccountSubtype === EquityAccountSubtype.EXPENSE &&
     data.direction !== "CREDIT"
   ) {
-    throw new Error(
-      "Expense categories require a credit on the current account.",
-    );
+    throw transactionError({ reason: "expenseDirection" });
   }
 
   const currentBookingUnitFields = getBookingUnitFields(
@@ -385,10 +394,10 @@ export async function rebookBookingOperation(
   ]);
 
   if (!booking) {
-    throw new Error("Booking was not found.");
+    throw transactionError({ reason: "missingBookings" });
   }
   if (!targetAccount) {
-    throw new Error("Target account was not found.");
+    throw transactionError({ reason: "missingTarget" });
   }
   const sourceTransactionOpeningBookingCount = await tx.booking.count({
     where: {
@@ -467,7 +476,7 @@ export async function deleteTransactionOperation(
     },
   });
   if (openingBookingCount > 0) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
   await tx.transaction.delete({
     where: {

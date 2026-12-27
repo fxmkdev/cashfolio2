@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
   IconCopy,
@@ -6,7 +7,6 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { RowActionsMenu } from "@/components/grid/row-actions-menu";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
 import type { LedgerRow } from "./page-types";
 import type { useLedgerColumnDefs } from "./page-columns";
 
@@ -22,20 +22,19 @@ export function LedgerActionsCell({
   onRebookClick,
   onDeleteClick,
 }: LedgerActionsCellProps) {
+  const { t } = useTranslation("transactions");
   if (row.isVirtualCarryOver) return null;
   const disabled = row.isOpeningBalancesTransaction;
-  const disabledReason = disabled
-    ? OPENING_BALANCES_MANAGEMENT_MESSAGE
-    : undefined;
+  const disabledReason = disabled ? t("mutation:opening") : undefined;
   return (
     <Group gap={4} wrap="nowrap" h="100%" align="center">
-      <Tooltip label={disabledReason ?? "Edit"}>
+      <Tooltip label={disabledReason ?? t("common:edit")}>
         <span style={{ display: "inline-flex" }}>
           <ActionIcon
             variant="subtle"
             size="sm"
             disabled={disabled}
-            aria-label="Edit"
+            aria-label={t("common:edit")}
             onClick={() => {
               if (!disabled) onEditClick(row.transactionId);
             }}
@@ -49,7 +48,7 @@ export function LedgerActionsCell({
         actions={[
           {
             id: "copy",
-            label: "Copy",
+            label: t("copy"),
             icon: <IconCopy size={16} />,
             disabled,
             disabledReason,
@@ -57,7 +56,7 @@ export function LedgerActionsCell({
           },
           {
             id: "rebook",
-            label: "Rebook",
+            label: t("rebook"),
             icon: <IconSquareArrowRight size={16} />,
             disabled,
             disabledReason,
@@ -77,7 +76,7 @@ export function LedgerActionsCell({
           },
           {
             id: "delete",
-            label: "Delete",
+            label: t("common:delete"),
             icon: <IconTrash size={16} />,
             color: "red",
             disabled,

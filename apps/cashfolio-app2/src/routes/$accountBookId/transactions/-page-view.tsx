@@ -1,5 +1,6 @@
-import { useTranslation } from "react-i18next";
 import { useBookColumns, useCanEditBook } from "@/components/book-role";
+import { useTransactionRows } from "@/components/transactions/use-transaction-rows";
+import { useTranslation } from "react-i18next";
 import {
   BulkTransactionToolbar,
   BulkTransactionDialogs,
@@ -119,7 +120,7 @@ export type TransactionsPageViewProps = TransactionActions & {
 export function TransactionsPageView({
   onRefreshConstraints,
   bulkActions: editActions,
-  rows,
+  rows: sourceRows,
   columnDefs,
   detailColumnDefs,
   accountBookStartDate,
@@ -159,17 +160,20 @@ export function TransactionsPageView({
   onCopyClick,
   onDeleteClick,
 }: TransactionsPageViewProps) {
-  const { t } = useTranslation("common");
   const canEdit = useCanEditBook();
   const bulkActions = canEdit ? editActions : undefined;
+  const rows = useTransactionRows(sourceRows);
+  const { t } = useTranslation("common");
+  const { t: translateTransaction } = useTranslation("transactions");
   const createDialogText = getTransactionCreateDialogText(
+    translateTransaction,
     !!createTransactionInitialValues,
   );
 
   return (
     <PageShell>
       <TopPageHeader
-        heading={<Title order={2}>Transactions</Title>}
+        heading={<Title order={2}>{t("navigation:transactions")}</Title>}
         actions={
           <Group gap="sm">
             {periodFilterControls}
@@ -178,7 +182,7 @@ export function TransactionsPageView({
                 leftSection={<IconBolt size={16} />}
                 onClick={onAddTransactionClick}
               >
-                Add Transaction
+                {t("transactions:addTransaction")}
               </Button>
             )}
           </Group>
@@ -245,7 +249,7 @@ export function TransactionsPageView({
               if (isEditSubmitting) return;
               onCloseEditModal();
             }}
-            title="Edit Transaction"
+            title={t("transactions:edit")}
             size="100%"
             closeOnEscape={!isEditSubmitting}
             closeOnClickOutside={!isEditSubmitting}

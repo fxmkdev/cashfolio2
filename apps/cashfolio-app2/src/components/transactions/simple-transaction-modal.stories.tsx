@@ -169,7 +169,7 @@ export const DescriptionLimitPreservesDraft: Story = {
     await userEvent.click(body.getByRole("button", { name: "Save" }));
 
     await expect(
-      body.getByText("Description cannot exceed 4’000 characters."),
+      body.getByText("Description cannot exceed 4,000 characters."),
     ).toBeVisible();
     await expect(args.onSubmit).not.toHaveBeenCalled();
     await expect(description).toHaveValue(args.initialValues!.description);
@@ -221,5 +221,29 @@ export const Pending: Story = {
     await userEvent.click(submit);
     await expect(submit).toBeDisabled();
     await expect(submit).toHaveAttribute("data-loading");
+  },
+};
+
+export const GermanDecimalEntry: Story = {
+  globals: { language: "de", locale: "de-DE" },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const amount = body.getByRole("textbox", { name: "Betrag" });
+    await userEvent.type(amount, "10,55");
+    const create = body.getByRole("button", { name: "Erstellen" });
+    await userEvent.click(create);
+    await expect(
+      await body.findByText("Konto oder Kategorie ist erforderlich"),
+    ).toBeVisible();
+    await expect(amount).toHaveValue("10,55");
+    await userEvent.click(body.getByLabelText("Konto oder Kategorie"));
+    await userEvent.click(await body.findByText("Credit Card (CHF)"));
+    await userEvent.click(create);
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 10.55 }),
+      ),
+    );
   },
 };

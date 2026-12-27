@@ -1,6 +1,6 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
-import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "../../shared/transactions/gain-loss-transaction-invariant";
 
 const prisma = vi.hoisted(() => ({
   booking: {
@@ -78,6 +78,6 @@ describe("validateRebookGainLossSimpleTransactionInvariant", () => {
           equityAccountSubtype: EquityAccountSubtype.INCOME,
         },
       }),
-    ).rejects.toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "gainLossPair" }));
   });
 });

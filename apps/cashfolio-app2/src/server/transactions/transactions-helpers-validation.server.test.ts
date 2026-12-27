@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { Unit } from "../../.prisma-client/enums";
 import {
@@ -25,7 +26,7 @@ describe("transactions helpers", () => {
           },
         ],
       }),
-    ).toThrow("At least two bookings are required.");
+    ).toThrow(withTransactionIssue({ reason: "minimum" }));
   });
 
   test("requires balancing sum for bookings in the same unit", () => {
@@ -52,7 +53,7 @@ describe("transactions helpers", () => {
           },
         ],
       }),
-    ).toThrow("The sum of all bookings must be zero.");
+    ).toThrow(withTransactionIssue({ reason: "zeroSum" }));
   });
 
   test("allows mixed-unit simple transfers without enforcing sum-to-zero", () => {

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { useMemo } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -117,6 +118,7 @@ export function useLedgerColumnDefs(args: {
     onDeleteClick,
   } = args;
 
+  const { t } = useTranslation("transactions");
   const ledgerNavigationState = useLedgerNavigationState();
 
   return useMemo<ColDef<LedgerRow>[]>(() => {
@@ -126,13 +128,14 @@ export function useLedgerColumnDefs(args: {
     return [
       {
         field: "date",
-        headerName: "Date",
+        headerName: t("date"),
         width: 130,
         type: DATE_COLUMN,
+        cellDataType: "dateString",
       },
       {
         field: "counterpartyAccounts",
-        headerName: "Account(s)",
+        headerName: t("accountColumn"),
         width: 240,
         ...multiValueSetFilterColumn,
         filterValueGetter: ({ data }) =>
@@ -166,7 +169,7 @@ export function useLedgerColumnDefs(args: {
       },
       {
         field: "description",
-        headerName: "Description",
+        headerName: t("description"),
         minWidth: 260,
         flex: 1,
         filter: "agTextColumnFilter",
@@ -175,7 +178,7 @@ export function useLedgerColumnDefs(args: {
         ? [
             {
               colId: "unitIdentifier",
-              headerName: "Ccy./Symbol",
+              headerName: t("unitSymbol"),
               width: 130,
               filter: "agSetColumnFilter",
               filterValueGetter: ({ data }: { data?: LedgerRow }) =>
@@ -194,7 +197,7 @@ export function useLedgerColumnDefs(args: {
         : [
             {
               field: "debit" as const,
-              headerName: "Debit",
+              headerName: t("debit"),
               width: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
@@ -212,7 +215,7 @@ export function useLedgerColumnDefs(args: {
         : [
             {
               field: "credit" as const,
-              headerName: "Credit",
+              headerName: t("credit"),
               width: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
@@ -230,8 +233,8 @@ export function useLedgerColumnDefs(args: {
             {
               field: "referenceDebit" as const,
               headerName: referenceCurrency
-                ? `Debit (${referenceCurrency})`
-                : "Debit (Ref)",
+                ? t("debitCurrency", { currency: referenceCurrency })
+                : t("debitRef"),
               width: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
@@ -248,8 +251,8 @@ export function useLedgerColumnDefs(args: {
             {
               field: "referenceCredit" as const,
               headerName: referenceCurrency
-                ? `Credit (${referenceCurrency})`
-                : "Credit (Ref)",
+                ? t("creditCurrency", { currency: referenceCurrency })
+                : t("creditRef"),
               width: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
@@ -268,8 +271,8 @@ export function useLedgerColumnDefs(args: {
               field: "balance" as const,
               headerName:
                 isEquity && hasPeriodFilter && referenceCurrency
-                  ? `Balance (${referenceCurrency})`
-                  : "Balance",
+                  ? t("balanceCurrency", { currency: referenceCurrency })
+                  : t("balance"),
               width: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
@@ -310,6 +313,7 @@ export function useLedgerColumnDefs(args: {
       },
     ];
   }, [
+    t,
     ledgerNavigationState,
     accountBookId,
     hasPeriodFilter,

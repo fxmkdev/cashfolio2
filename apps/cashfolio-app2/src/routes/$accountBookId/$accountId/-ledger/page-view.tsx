@@ -1,4 +1,10 @@
 import { useBookColumns, useCanEditBook } from "@/components/book-role";
+import { useTransactionRows } from "@/components/transactions/use-transaction-rows";
+import {
+  ledgerReturnSection,
+  type LedgerReturnTarget,
+} from "@/shared/navigation/ledger-navigation";
+import { useTranslation } from "react-i18next";
 import { Anchor, Group } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { getAccountEntityLabel } from "@/shared/accounts/account-presentation";
@@ -31,13 +37,31 @@ export function LedgerPageView(props: LedgerPageViewProps) {
     account,
     bulkActions: editActions,
     gainLossSection,
-    rows,
+    rows: sourceRows,
     columnDefs,
     onRowDataUpdated,
   } = props;
   const canEdit = useCanEditBook();
   const bulkActions = canEdit ? editActions : undefined;
+  const { t } = useTranslation("transactions");
+  const rows = useTransactionRows(sourceRows);
   const entityLabel = getAccountEntityLabel(account);
+  function returnLabel(target: LedgerReturnTarget) {
+    switch (ledgerReturnSection(target.href)) {
+      case "Accounts":
+        return t("navigation:accounts");
+      case "Transactions":
+        return t("navigation:transactions");
+      case "Report":
+        return t("navigation:report");
+      case "History":
+        return t("navigation:history");
+      case "Categories":
+        return t("assetClasses:categories");
+      default:
+        return target.label;
+    }
+  }
   return (
     <PageShell>
       {returnNavigation && (
@@ -60,7 +84,11 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         >
           <Group component="span" gap="xs" wrap="nowrap">
             <IconArrowLeft size={16} aria-hidden="true" />
-            <span>Back to {returnNavigation.target.label}</span>
+            <span>
+              {t("common:backToBook", {
+                name: returnLabel(returnNavigation.target),
+              })}
+            </span>
           </Group>
         </Anchor>
       )}

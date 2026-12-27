@@ -1,6 +1,6 @@
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { isOpeningBalancesAccount } from "../../shared/accounts/account-utils";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import { validateGainLossSimpleTransactionInvariant } from "../../shared/transactions/gain-loss-transaction-invariant";
 import { validateRebookBookingTarget } from "./rebook-booking-validation";
 import type {
@@ -31,9 +31,7 @@ export async function rebookBookingsOperation(
     },
   });
   if (bookings.length !== data.bookingIds.length) {
-    throw new Error(
-      "One or more selected bookings no longer exist in this account book. Refresh and try again.",
-    );
+    throw transactionError({ reason: "missingBookings" });
   }
   const targetAccount = await tx.account.findUnique({
     where: {
@@ -44,7 +42,7 @@ export async function rebookBookingsOperation(
     },
     select: accountSelect,
   });
-  if (!targetAccount) throw new Error("Target account was not found.");
+  if (!targetAccount) throw transactionError({ reason: "missingTarget" });
   const accountBook = await tx.accountBook.findUniqueOrThrow({
     where: { id: data.accountBookId },
     select: { startDate: true },
@@ -87,7 +85,7 @@ export async function rebookBookingsOperation(
           selectedIds.has(booking.id) ? targetAccount : booking.account,
         ),
     );
-    if (error) throw new Error(error);
+    if (error) throw transactionError({ reason: "gainLossPair" });
   }
   await tx.booking.updateMany({
     where: {
@@ -118,9 +116,7 @@ export async function deleteTransactionsOperation(
     },
   });
   if (transactions.length !== data.transactionIds.length) {
-    throw new Error(
-      "One or more selected transactions no longer exist in this account book. Refresh and try again.",
-    );
+    throw transactionError({ reason: "missingTransactions" });
   }
   if (
     transactions.some((transaction) =>
@@ -129,7 +125,7 @@ export async function deleteTransactionsOperation(
       ),
     )
   ) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
   await tx.transaction.deleteMany({
     where: {

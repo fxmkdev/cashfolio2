@@ -1,8 +1,15 @@
-export function getTransactionCreateDialogText(isCopy: boolean): {
+import type { TFunction } from "i18next";
+export function getTransactionCreateDialogText(
+  t: TFunction<"transactions">,
+  isCopy: boolean,
+): {
   title: string;
   submitLabel: string;
 } {
   return isCopy
-    ? { title: "Copy Transaction", submitLabel: "Create Copy" }
-    : { title: "Add Transaction", submitLabel: "Create" };
+    ? {
+        title: t("transactions:copyTitle"),
+        submitLabel: t("transactions:createCopy"),
+      }
+    : { title: t("transactions:addTransaction"), submitLabel: t("transactions:create") };
 }

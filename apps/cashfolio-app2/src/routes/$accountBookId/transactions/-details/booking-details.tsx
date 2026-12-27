@@ -1,9 +1,11 @@
 import { useCanEditBook } from "@/components/book-role";
+import { useUserLocale } from "@/user-locale-context";
+import { formatUtcDateForLocale } from "@/shared/date";
+import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import { SplitButton } from "@/components/controls/split-button";
 import { Box, Button, Flex, Stack, Text, Title, Tooltip } from "@mantine/core";
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
 import type { ColumnState, GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { useEffect, useRef, type RefObject } from "react";
@@ -48,10 +50,14 @@ export function BookingDetails({
   onDeleteClick,
 }: BookingDetailsProps) {
   const canEdit = useCanEditBook();
+  const { t } = useTranslation("transactions");
   const apiRef = useRef<GridApi<TransactionsBookingRow> | null>(null);
   const previousTransactionId = useRef(transaction.id);
   const actionsRef = useRef<HTMLDivElement>(null);
-  const heading = `Transaction details: ${transaction.description || "Untitled transaction"}`;
+  const locale = useUserLocale();
+  const heading = t("detailsTitle", {
+    description: transaction.description || t("untitled"),
+  });
 
   function openMenuAction(action: () => void) {
     if (transaction.isOpeningBalancesTransaction) return;
@@ -110,7 +116,7 @@ export function BookingDetails({
             {heading}
           </Title>
           <Text size="sm" c="dimmed">
-            {transaction.date}
+            {formatUtcDateForLocale(new Date(transaction.date), locale)}
             {" · "}
             <BookingCount count={transaction.bookings.length} />
           </Text>
@@ -118,14 +124,14 @@ export function BookingDetails({
         {canEdit && (
           <Box className={classes.actions} ref={actionsRef}>
             <Tooltip
-              label={OPENING_BALANCES_MANAGEMENT_MESSAGE}
+              label={t("mutation:opening")}
               disabled={!transaction.isOpeningBalancesTransaction}
             >
               <Box component="span" display="inline-flex">
                 <SplitButton
                   variant="default"
                   leftSection={<IconPencil size={16} />}
-                  menuLabel="Transaction actions"
+                  menuLabel={t("actions")}
                   primaryDisabled={transaction.isOpeningBalancesTransaction}
                   onClick={() => {
                     if (!transaction.isOpeningBalancesTransaction)
@@ -134,10 +140,10 @@ export function BookingDetails({
                   menuItems={[
                     {
                       key: "copy",
-                      label: "Copy",
+                      label: t("copy"),
                       leftSection: <IconCopy size={16} />,
                       disabled: transaction.isOpeningBalancesTransaction,
-                      disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
+                      disabledReason: t("mutation:opening"),
                       onClick: () =>
                         openMenuAction(() =>
                           onCopyClick(transaction.transactionId),
@@ -146,11 +152,11 @@ export function BookingDetails({
                     { type: "divider", key: "danger-actions-divider" },
                     {
                       key: "delete",
-                      label: "Delete",
+                      label: t("common:delete"),
                       color: "red",
                       leftSection: <IconTrash size={16} />,
                       disabled: transaction.isOpeningBalancesTransaction,
-                      disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
+                      disabledReason: t("mutation:opening"),
                       onClick: () =>
                         openMenuAction(() =>
                           onDeleteClick(
@@ -161,7 +167,7 @@ export function BookingDetails({
                     },
                   ]}
                 >
-                  Edit
+                  {t("common:edit")}
                 </SplitButton>
               </Box>
             </Tooltip>
@@ -174,10 +180,10 @@ export function BookingDetails({
           size="sm"
           color="gray"
           c="var(--mantine-color-text)"
-          aria-label="Close transaction details"
+          aria-label={t("closeDetails")}
           onClick={onClose}
         >
-          Close
+          {t("common:close")}
         </Button>
       </Box>
       <DataGrid
@@ -189,7 +195,7 @@ export function BookingDetails({
         ensureDomOrder
         suppressColumnVirtualisation
         onGridReady={({ api }) => {
-          api.setGridAriaProperty("label", "Transaction bookings");
+          api.setGridAriaProperty("label", t("bookings"));
           apiRef.current = api;
           if (columnState.current)
             api.applyColumnState({ state: columnState.current });

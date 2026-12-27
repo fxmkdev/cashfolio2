@@ -1,5 +1,6 @@
 import { transactionLimitMessage } from "./transaction-limit-message";
 import { csvFormatMessage } from "./csv-format-message";
+import { transactionIssueMessage } from "../transactions/transaction-issue-message";
 import type { TFunction } from "i18next";
 import {
   MEMBERSHIP_CHANGED_CODE,
@@ -103,6 +104,10 @@ export function mutationMessage(
   if (error.importLimit)
     return transactionLimitMessage(error.importLimit, t, locale);
   if (error.csvFormatIssue) return csvFormatMessage(error.csvFormatIssue, t);
+  if (error.transactionIssues)
+    return error.transactionIssues
+      .map((issue) => transactionIssueMessage(issue, t, locale))
+      .join(" ");
   if (error.classIssue) return classIssueMessage(error.classIssue, t);
   if (error.classConflict) return classConflictMessage(error.classConflict, t);
   switch (error.resourceCode) {

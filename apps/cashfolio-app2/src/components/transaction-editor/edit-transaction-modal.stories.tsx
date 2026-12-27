@@ -355,3 +355,30 @@ export const GermanImportedDraft: Story = {
     submitLabel: "Entwurf speichern",
   },
 };
+
+export const GermanSplitError: Story = {
+  ...Edit,
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  args: {
+    ...Edit.args,
+    onSubmit: fn(async () => {
+      throw {
+        code: "transactionValidation",
+        issues: [{ booking: 2, reason: "accountMismatch" }],
+      };
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Groceries (Expense)")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Buchung hinzufügen" }),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Speichern" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Buchung 2: Konto und Buchung müssen dieselbe Einheit verwenden.",
+    );
+    await expect(canvas.getByText("Groceries (Expense)")).toBeVisible();
+  },
+};

@@ -1,3 +1,4 @@
+import { formatUtcDate } from "@/shared/date";
 import type { Money } from "../shared/money";
 import { Unit } from "../.prisma-client/enums";
 import { moneyAbs, moneySum, toMoney, toMoneyNumber } from "../shared/money";
@@ -63,13 +64,6 @@ export type TransactionsDerivedRow = {
   isOpeningBalancesTransaction: boolean;
   bookings: TransactionsDerivedBookingRow[];
 };
-
-function formatUtcDateLabel(date: Date): string {
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const year = String(date.getUTCFullYear()).padStart(4, "0");
-  return `${day}.${month}.${year}`;
-}
 
 function getUnitIdentifier(args: {
   booking: TransactionsDerivedBooking;
@@ -183,7 +177,7 @@ function toBookingRow(
     id: booking.id,
     transactionId: booking.transactionId,
     bookingValue: toMoneyNumber(booking.value),
-    date: formatUtcDateLabel(booking.date),
+    date: formatUtcDate(booking.date),
     account: booking.account,
     description: booking.description ?? "",
     unit: booking.unit,
@@ -335,7 +329,7 @@ export function deriveTransactionsRows(args: {
     return {
       id: firstBooking.transactionId,
       transactionId: firstBooking.transactionId,
-      date: formatUtcDateLabel(earliestBookingDate),
+      date: formatUtcDate(earliestBookingDate),
       debitAccounts: uniqueById(
         bookings
           .filter((booking) => toMoney(booking.value).comparedTo(0) > 0)

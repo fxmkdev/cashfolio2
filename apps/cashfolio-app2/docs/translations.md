@@ -98,6 +98,25 @@ tooltips, summaries and calculation views. Keep descriptions verbatim and use a
 translated fallback only for an empty description. For example, a description
 entered as “Capital movement” stays in English for every viewer.
 
+## Ledger and transactions
+
+The ledger and Transactions grids use ISO accounting days. The grid and booking
+details format the same UTC day with Regional Format. Language selects the
+labels, including validation and keyboard instructions. A German viewer with
+English (Switzerland) formatting still enters `10.55`.
+
+Use the virtual row flag for the balance carried forward. Translate an opening
+balance adjustment only on a protected opening transaction with the generated
+description prefix. Preserve the stored account name and any booking text.
+Ordinary descriptions remain unchanged even when they match a system label.
+
+For expected transaction failures, throw `transactionError` with typed issues.
+Supply a one-based booking position for a row error and an ISO day for a start
+date violation. The dialog translates the validated issues and keeps the draft.
+Simple entry shows a shared start-date error once. Split entry identifies each
+affected booking. Statement imports map the first issue to a statement rejection
+without exposing transaction-local booking numbers.
+
 ## Validation during onboarding
 
 The form checks the trimmed name before sending it. The server checks the same

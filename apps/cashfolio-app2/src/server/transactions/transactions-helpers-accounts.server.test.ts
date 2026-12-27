@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
   AccountType,
@@ -8,7 +9,6 @@ import {
   accountTypeMeta,
   cleanupTransactionHelpers,
   createAccountMap,
-  OPENING_BALANCES_MANAGEMENT_MESSAGE,
   prisma,
   resetTransactionHelpers,
   validateAccountTypeBookings,
@@ -43,7 +43,7 @@ describe("transactions helpers", () => {
         ],
         "book-1",
       ),
-    ).rejects.toThrow("Income categories cannot have debit entries.");
+    ).rejects.toEqual(withTransactionIssue({ reason: "incomeDebit" }));
 
     expect(prisma.account.findMany).toHaveBeenCalledWith({
       where: { id: { in: ["income"] }, accountBookId: "book-1" },
@@ -113,7 +113,7 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-03T00:00:00.000Z"),
         },
       ),
-    ).toThrow("Income categories cannot have debit entries.");
+    ).toThrow(withTransactionIssue({ reason: "incomeDebit" }));
 
     expect(() =>
       validateAccountTypeBookingsWithAccounts(
@@ -131,7 +131,7 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-03T00:00:00.000Z"),
         },
       ),
-    ).toThrow("Expense categories cannot have credit entries.");
+    ).toThrow(withTransactionIssue({ reason: "expenseCredit" }));
   });
 
   test("rejects opening-balance bookings through transaction APIs", () => {
@@ -151,6 +151,6 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-04T16:00:00.000Z"),
         },
       ),
-    ).toThrow(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "opening" }));
   });
 });

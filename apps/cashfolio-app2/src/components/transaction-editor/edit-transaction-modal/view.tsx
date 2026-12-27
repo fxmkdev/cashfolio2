@@ -40,7 +40,12 @@ export function EditTransactionModalView({
             label={
               <Group gap={4}>
                 {t("date")}
-                <Tooltip label={t("dateHint")} position="bottom-start">
+                <Tooltip
+                  label={t("dateHint")}
+                  multiline
+                  w={320}
+                  position="bottom-start"
+                >
                   <IconInfoCircle size={16} />
                 </Tooltip>
               </Group>

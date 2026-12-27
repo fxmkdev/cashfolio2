@@ -321,3 +321,37 @@ export const DisabledEditMenuAction: Story = {
     );
   },
 };
+
+export const GermanLedger: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <LedgerPageStoryHarness
+      assetClassId="EQUITIES"
+      hasStatementImportCsvFormat={false}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Anlageklasse: Aktien")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Konto wechseln: Checking" }),
+    ).toBeVisible();
+    await expect(await canvas.findByText("Grocery shopping")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Kontoaktionen" }),
+    );
+    const item = await screen.findByRole("menuitem", {
+      name: "Kontoauszug importieren",
+    });
+    await expect(item).toBeDisabled();
+    await userEvent.hover(item.parentElement!);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("tooltip", {
+          name: "Legen Sie vor dem Import ein CSV-Format für dieses Konto fest.",
+        }),
+      ).toBeVisible(),
+    );
+  },
+};

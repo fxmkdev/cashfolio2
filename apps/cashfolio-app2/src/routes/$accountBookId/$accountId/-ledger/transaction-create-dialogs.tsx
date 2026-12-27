@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import { SimpleTransactionModal } from "@/components/transactions/simple-transaction-modal";
 import { EditTransactionModal } from "@/components/transaction-editor/edit-transaction-modal";
@@ -37,8 +38,10 @@ function SimpleCreateDialog({
   | "onSimpleSubmittingChange"
   | "onSubmitCreateSimpleTransaction"
 >) {
+  const { t } = useTranslation("transactions");
   const entityLabel = getAccountEntityLabel(account);
   const simpleCreateDialogText = getTransactionCreateDialogText(
+    t,
     !!createSimpleInitialValues,
   );
   return (
@@ -116,8 +119,11 @@ function SplitCreateDialog({
   | "onCreateSplitSubmittingChange"
   | "onSubmitCreateTransaction"
 >) {
-  const splitCreateDialogText =
-    getTransactionCreateDialogText(!!createSplitIsCopy);
+  const { t } = useTranslation("transactions");
+  const splitCreateDialogText = getTransactionCreateDialogText(
+    t,
+    !!createSplitIsCopy,
+  );
   return (
     <Modal
       opened={splitModalOpened}

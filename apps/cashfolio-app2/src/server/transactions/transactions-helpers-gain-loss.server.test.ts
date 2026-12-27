@@ -1,9 +1,9 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { Unit } from "../../.prisma-client/enums";
 import {
   cleanupTransactionHelpers,
   createAccountMap,
-  GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE,
   resetTransactionHelpers,
   validateAccountTypeBookingsWithAccounts,
 } from "./transactions-helpers.server.test-support";
@@ -69,7 +69,7 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-04T16:00:00.000Z"),
         },
       ),
-    ).toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "gainLossPair" }));
   });
 
   test("rejects gain/loss paired with non asset/liability account", () => {
@@ -96,7 +96,7 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-04T16:00:00.000Z"),
         },
       ),
-    ).toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "gainLossPair" }));
   });
 
   test("rejects two gain/loss bookings", () => {
@@ -123,6 +123,6 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-04T16:00:00.000Z"),
         },
       ),
-    ).toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "gainLossPair" }));
   });
 });

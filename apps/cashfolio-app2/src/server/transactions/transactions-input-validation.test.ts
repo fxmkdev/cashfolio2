@@ -52,7 +52,9 @@ describe("transaction mutation input contracts", () => {
         ...transaction,
         bookings: Array(101).fill(null),
       }),
-    ).toThrow("100");
+    ).toThrow(
+      expect.objectContaining({ issues: [{ reason: "bookingLimit" }] }),
+    );
     const heavy = { ...transaction, bookings: Array(100).fill(booking) };
     expect(
       validateCreateTransactionsInput({
@@ -79,13 +81,19 @@ describe("transaction mutation input contracts", () => {
         ...transaction,
         description: "x".repeat(4001),
       }),
-    ).toThrow("4'000");
+    ).toThrow(
+      expect.objectContaining({ issues: [{ reason: "descriptionLimit" }] }),
+    );
     expect(() =>
       validateCreateTransactionInput({
         ...transaction,
         bookings: [{ ...booking, currency: "x".repeat(65) }],
       }),
-    ).toThrow("64");
+    ).toThrow(
+      expect.objectContaining({
+        issues: [{ reason: "unitLimit", booking: 1 }],
+      }),
+    );
   });
   it("accepts empty descriptions and strips unknown fields at every level", () => {
     expect(

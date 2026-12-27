@@ -15,8 +15,6 @@ import {
   type SplitButtonMenuItem,
 } from "@/components/controls/split-button";
 import {
-  getAccountConstraintMessage,
-  getAccountEntityLabel,
   getAccountManagementContext,
   isCategoryAccount,
 } from "@/shared/accounts/account-presentation";
@@ -47,17 +45,17 @@ function useSecondaryActions(
   props: LedgerAccountActionsProps,
   isImportPrimary: boolean,
 ): SplitButtonMenuItem[] {
-  const { t } = useTranslation("statement");
-  const context = getAccountManagementContext(props.account);
+  const { t } = useTranslation("transactions");
+  const reason = useAccountActionReason(
+    getAccountManagementContext(props.account),
+  );
+  const { t: statement } = useTranslation("statement");
   const actions: SplitButtonMenuItem[] = [];
   if (isImportPrimary) {
     actions.push({
       key: "edit",
       label: t("common:edit"),
-      disabledReason: getAccountConstraintMessage(
-        props.accountEditDisabledReason,
-        context,
-      ),
+      disabledReason: reason(props.accountEditDisabledReason),
       disabled: !!props.accountEditDisabledReason,
       leftSection: <IconPencil size={16} />,
       onClick: props.onOpenAccountEdit,
@@ -66,7 +64,7 @@ function useSecondaryActions(
   if (props.onManageCategory) {
     actions.push({
       key: "manage-category",
-      label: "Manage Category",
+      label: t("manage"),
       leftSection: <IconSettings size={16} />,
       onClick: props.onManageCategory,
     });
@@ -77,10 +75,10 @@ function useSecondaryActions(
   ) {
     actions.push({
       key: "import-statement",
-      label: t("import"),
+      label: t("statement:import"),
       disabledReason: importDisabledMessage(
         props.statementImportDisabledReason,
-        t,
+        statement,
       ),
       disabled: true,
       leftSection: <IconFileImport size={16} />,
@@ -131,19 +129,16 @@ function useDangerActions(
 }
 
 export function LedgerAccountActions(props: LedgerAccountActionsProps) {
-  const { t } = useTranslation("statement");
-  const entityLabel = getAccountEntityLabel(props.account);
+  const { t } = useTranslation("transactions");
   const context = getAccountManagementContext(props.account);
+  const reason = useAccountActionReason(context);
   const isImportPrimary =
     !isCategoryAccount(props.account) && !props.statementImportDisabledReason;
   const dangerActions = useDangerActions(props);
   const secondaryActions = useSecondaryActions(props, isImportPrimary);
   return (
     <Tooltip
-      label={
-        getAccountConstraintMessage(props.accountEditDisabledReason, context) ??
-        `Edit ${entityLabel}`
-      }
+      label={reason(props.accountEditDisabledReason) ?? t("common:edit")}
       disabled={isImportPrimary || !props.accountEditDisabledReason}
     >
       <span className={classes.action}>
@@ -155,7 +150,11 @@ export function LedgerAccountActions(props: LedgerAccountActionsProps) {
               <IconPencil size={16} />
             )
           }
-          menuLabel={`${entityLabel} Actions`}
+          menuLabel={
+            context === "categories"
+              ? t("categoryActions")
+              : t("accountActions")
+          }
           onClick={
             isImportPrimary ? props.onOpenImportPage : props.onOpenAccountEdit
           }
@@ -170,7 +169,7 @@ export function LedgerAccountActions(props: LedgerAccountActionsProps) {
             ...dangerActions,
           ]}
         >
-          {isImportPrimary ? t("import") : t("common:edit")}
+          {isImportPrimary ? t("statement:import") : t("common:edit")}
         </SplitButton>
       </span>
     </Tooltip>

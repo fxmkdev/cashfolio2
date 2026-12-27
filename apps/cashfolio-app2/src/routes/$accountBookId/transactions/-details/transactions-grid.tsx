@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import type { BulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { Drawer, Flex, VisuallyHidden, useMantineTheme } from "@mantine/core";
@@ -49,6 +50,7 @@ export function TransactionsGrid({
   onCopyClick,
   onDeleteClick,
 }: TransactionsGridProps) {
+  const { t } = useTranslation("transactions");
   const [inspected, setInspected] = useState<{
     id: string;
     scopeKey: string;
@@ -223,8 +225,7 @@ export function TransactionsGrid({
       gap={desktopDetails ? "xs" : 0}
     >
       <VisuallyHidden id={instructionsId}>
-        Press Enter on a transaction cell to view details.
-        {bulkActions && " Press Space to select a transaction."}
+        {bulkActions ? t("instructions") : t("viewerInstructions")}
       </VisuallyHidden>
       <BookingAnnouncement transaction={transaction} />
       <Flex flex={1} direction="column" mih={0} miw={0}>
@@ -242,7 +243,10 @@ export function TransactionsGrid({
             "transaction-inspected": ({ data }) => data?.id === activeId,
           }}
           onGridReady={(event) => {
-            event.api.setGridAriaProperty("label", "Transactions");
+            event.api.setGridAriaProperty(
+              "label",
+              t("navigation:transactions"),
+            );
             event.api.setGridAriaProperty("describedby", instructionsId);
             setApi(event.api);
             bulkActions?.gridProps.onGridReady?.(event);
@@ -298,7 +302,7 @@ export function TransactionsGrid({
         trapFocus={!mutationDialogOpened}
         closeOnEscape={!mutationDialogOpened}
         closeOnClickOutside={!mutationDialogOpened}
-        attributes={{ content: { "aria-label": "Transaction details" } }}
+        attributes={{ content: { "aria-label": t("details") } }}
         classNames={{
           content: classes.drawerContent,
           body: classes.drawerBody,

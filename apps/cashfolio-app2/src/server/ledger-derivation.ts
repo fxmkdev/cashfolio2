@@ -1,3 +1,4 @@
+import { formatUtcDate } from "@/shared/date";
 import type { Money } from "../shared/money";
 import {
   AccountType,
@@ -40,6 +41,7 @@ export type LedgerDerivedRow = {
   date: string;
   counterpartyAccounts: { id: string; name: string }[];
   description: string;
+  hasBookingDescription?: boolean;
   unit: Unit | null;
   currency: string | null;
   cryptocurrency: string | null;
@@ -69,13 +71,6 @@ function shouldNegate(
     type === AccountType.EQUITY &&
     equityAccountSubtype !== EquityAccountSubtype.EXPENSE
   );
-}
-
-function formatUtcDateLabel(date: Date): string {
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const year = String(date.getUTCFullYear()).padStart(4, "0");
-  return `${day}.${month}.${year}`;
 }
 
 function buildLedgerRowsFromBookings(args: {
@@ -123,9 +118,12 @@ function buildLedgerRowsFromBookings(args: {
       id: booking.id,
       transactionId: booking.transactionId,
       bookingValue: toMoneyNumber(rawValue),
-      date: formatUtcDateLabel(booking.date),
+      date: formatUtcDate(booking.date),
       counterpartyAccounts: booking.counterpartyAccounts,
       description: booking.description || booking.transactionDescription || "",
+      ...(booking.isOpeningBalancesTransaction && booking.description
+        ? { hasBookingDescription: true }
+        : {}),
       unit: booking.unit,
       currency: booking.currency,
       cryptocurrency: booking.cryptocurrency,

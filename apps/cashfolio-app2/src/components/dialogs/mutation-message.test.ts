@@ -1,3 +1,7 @@
+import {
+  transactionError,
+  transactionReasons,
+} from "@/shared/transactions/transaction-errors";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
@@ -356,5 +360,46 @@ describe("localized mutation messages", () => {
     expect(mutationMessage(getMutationError(null), t, "en-US")).toBe(
       t("failed"),
     );
+  });
+});
+
+describe("transaction error transport", () => {
+  const de = createAppI18n("de").getFixedT(null, "mutation");
+  const en = createAppI18n("en").getFixedT(null, "mutation");
+  it.each(transactionReasons)("localizes %s", (reason) => {
+    const error = getMutationError(
+      structuredClone(
+        transactionError(
+          reason === "earlyDate" ? { reason, date: "2026-01-04" } : { reason },
+        ),
+      ),
+    );
+    const message = mutationMessage(error, de, "en-US");
+    expect(message).not.toContain("transactions:");
+    expect(message).not.toBe(de("failed"));
+    expect(message).not.toBe(mutationMessage(error, en, "en-US"));
+  });
+  it("keeps the accounting day in the regional format and identifies the booking", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", booking: 2, date: "2026-01-04" },
+        { reason: "nonzero", booking: 3 },
+      ),
+    );
+    expect(mutationMessage(error, de, "en-US")).toBe(
+      "Buchung 2: Das Datum darf nicht vor dem Startdatum des Kontenbuchs (1/4/2026) liegen. Buchung 3: Der Betrag darf nicht null sein",
+    );
+  });
+  it.each([
+    { reason: "earlyDate", date: "2026-02-30" },
+    { reason: "nonzero", booking: 0 },
+    { reason: "diagnostic" },
+    null,
+  ])("rejects malformed details %j", (issue) => {
+    const error = getMutationError({
+      code: "transactionValidation",
+      issues: [issue],
+    });
+    expect(mutationMessage(error, de, "en-US")).toBe(de("failed"));
   });
 });

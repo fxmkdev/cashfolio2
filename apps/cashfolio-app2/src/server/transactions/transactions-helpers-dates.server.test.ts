@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { Unit } from "../../.prisma-client/enums";
 import {
@@ -35,7 +36,14 @@ describe("transactions helpers", () => {
         ],
       }),
     ).toThrow(
-      "Booking 0: currency is required. Booking 1: date must be a valid UTC day. Booking 1: symbol and trade currency are required for security bookings.",
+      expect.objectContaining({
+        code: "transactionValidation",
+        issues: [
+          { booking: 1, reason: "currencyRequired" },
+          { booking: 2, reason: "invalidDate" },
+          { booking: 2, reason: "securityRequired" },
+        ],
+      }),
     );
   });
 
@@ -63,7 +71,7 @@ describe("transactions helpers", () => {
           },
         ],
       }),
-    ).toThrow("Booking 0: date must be a valid UTC day.");
+    ).toThrow(withTransactionIssue({ reason: "invalidDate", booking: 1 }));
   });
 
   test("allows future booking dates", () => {
@@ -110,7 +118,9 @@ describe("transactions helpers", () => {
           accountBookStartDate: new Date("2026-01-04T16:00:00.000Z"),
         },
       ),
-    ).toThrow("Date cannot be before account book start date (2026-01-04).");
+    ).toThrow(
+      withTransactionIssue({ reason: "earlyDate", date: "2026-01-04" }),
+    );
   });
 
   test("accepts non-opening bookings on account-book start date", () => {

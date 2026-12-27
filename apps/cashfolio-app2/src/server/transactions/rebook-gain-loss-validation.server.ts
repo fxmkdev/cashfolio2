@@ -1,3 +1,4 @@
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import {
   type AccountType,
@@ -44,6 +45,6 @@ export async function validateRebookGainLossSimpleTransactionInvariant(
     ),
   );
   if (gainLossInvariantError) {
-    throw new Error(gainLossInvariantError);
+    throw transactionError({ reason: "gainLossPair" });
   }
 }

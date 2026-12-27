@@ -1,10 +1,10 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   AccountType,
   EquityAccountSubtype,
   Unit,
 } from "../../.prisma-client/enums";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import {
   cleanupTransactionMutation,
   createAssetAccount,
@@ -25,7 +25,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput({ amount: 0 }),
       }),
-    ).rejects.toThrow("Amount must be greater than zero.");
+    ).rejects.toEqual(withTransactionIssue({ reason: "positive" }));
   });
 
   it("rejects simple transactions that reuse the same account", async () => {
@@ -33,9 +33,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput({ counterAccountId: "asset-1" }),
       }),
-    ).rejects.toThrow(
-      "Counter account must be different from the current account.",
-    );
+    ).rejects.toEqual(withTransactionIssue({ reason: "differentAccount" }));
   });
 
   it("rejects simple transactions with non-canonical time-bearing dates", async () => {
@@ -43,7 +41,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput({ date: "2026-01-11T23:00:00.000Z" }),
       }),
-    ).rejects.toThrow("Date must be a valid UTC day.");
+    ).rejects.toEqual(withTransactionIssue({ reason: "invalidDate" }));
 
     expect(prisma.transaction.create).not.toHaveBeenCalled();
   });
@@ -57,7 +55,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput(),
       }),
-    ).rejects.toThrow("Current account was not found.");
+    ).rejects.toEqual(withTransactionIssue({ reason: "missingAccount" }));
   });
 
   it("rejects inactive counter account for simple transactions", async () => {
@@ -73,7 +71,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput(),
       }),
-    ).rejects.toThrow("Counter account must be active.");
+    ).rejects.toEqual(withTransactionIssue({ reason: "counterActive" }));
   });
 
   it("rejects unit mismatches between current and counter asset/liability accounts", async () => {
@@ -96,9 +94,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput(),
       }),
-    ).rejects.toThrow(
-      "Asset and liability accounts must use the same unit as the current account.",
-    );
+    ).rejects.toEqual(withTransactionIssue({ reason: "accountMismatch" }));
   });
 
   it("rejects opening-balance accounts as simple-transaction targets", async () => {
@@ -111,7 +107,7 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput(),
       }),
-    ).rejects.toThrow(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "opening" }));
   });
 
   it("rejects simple transactions before account-book start date", async () => {
@@ -123,8 +119,8 @@ describe("transactions mutations", () => {
       createSimpleTransaction({
         data: createSimpleInput({ date: "2026-01-12T00:00:00.000Z" }),
       }),
-    ).rejects.toThrow(
-      "Date cannot be before account book start date (2026-01-20).",
+    ).rejects.toEqual(
+      withTransactionIssue({ reason: "earlyDate", date: "2026-01-20" }),
     );
   });
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
 import {
   ActionIcon,
@@ -27,7 +28,6 @@ import {
   startOfUtcDay,
 } from "../../shared/date";
 import { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import { AccountTreeSelect } from "../account-tree/account-tree-select";
 import { FormattedNumberInput } from "../controls/formatted-number-input";
@@ -120,6 +120,7 @@ export function SimpleTransactionModal({
     direction: SimpleTransactionDirection;
   }) => Promise<void>;
 }) {
+  const { t } = useTranslation("transactions");
   const userLocale = useUserLocale();
   const today = startOfLocalDay(new Date());
   const accountBookStartDay = startOfUtcDay(accountBookStartDate);
@@ -143,30 +144,30 @@ export function SimpleTransactionModal({
     validate: {
       description: (value) =>
         value.length > RESOURCE_LIMITS.description
-          ? "Description cannot exceed 4’000 characters."
+          ? t("descriptionLimit", {
+              max: RESOURCE_LIMITS.description.toLocaleString(userLocale),
+            })
           : null,
       date: (value) => {
         const date = normalizeDateInputValueToUtcDay(value, userLocale);
         if (!date) {
-          return value ? "Date is invalid" : "Date is required";
+          return value ? t("invalidDate") : t("dateRequired");
         }
         if (startOfUtcDay(date) < accountBookStartDay) {
-          return `Date cannot be before account book start date (${accountBookStartDateLabel}).`;
+          return t("mutation:earlyDate", { date: accountBookStartDateLabel });
         }
         return null;
       },
       counterAccountId: (value, values) => {
-        if (!value) return "Account or category is required";
+        if (!value) return t("requiredAccount");
 
         const counterAccount = accounts.find(
           (account) => account.value === value,
         );
         if (!counterAccount)
-          return value
-            ? "The selected account or category is no longer available. Choose another account or category."
-            : "Account or category is required";
+          return value ? t("common:missingAccount") : t("requiredAccount");
         if (isOpeningBalancesAccount(counterAccount)) {
-          return OPENING_BALANCES_MANAGEMENT_MESSAGE;
+          return t("mutation:opening");
         }
 
         const effectiveDirection =
@@ -176,14 +177,14 @@ export function SimpleTransactionModal({
           effectiveDirection === "DEBIT" &&
           isExpenseAccount(counterAccount)
         ) {
-          return "Expense categories cannot be credited";
+          return t("mutation:expenseCredit");
         }
 
         if (
           effectiveDirection === "CREDIT" &&
           isIncomeAccount(counterAccount)
         ) {
-          return "Income categories cannot be debited";
+          return t("mutation:incomeDebit");
         }
 
         return null;
@@ -191,7 +192,7 @@ export function SimpleTransactionModal({
       amount: (value) => {
         const amount = Number(value);
         if (!Number.isFinite(amount) || amount <= 0) {
-          return "Amount must be greater than zero";
+          return t("positive");
         }
         return null;
       },
@@ -207,9 +208,9 @@ export function SimpleTransactionModal({
   const forcedDirection = getForcedDirection(selectedAccount);
   const forcedDirectionReason =
     forcedDirection === "DEBIT"
-      ? "Income categories require current account debit."
+      ? t("incomeDirection")
       : forcedDirection === "CREDIT"
-        ? "Expense categories require current account credit."
+        ? t("expenseDirection")
         : null;
 
   useEffect(() => {
@@ -245,7 +246,7 @@ export function SimpleTransactionModal({
           <DateInput
             valueFormat={getDateInputValueFormat(userLocale)}
             dateParser={(value) => normalizeDateInputValue(value, userLocale)}
-            label="Date"
+            label={t("date")}
             w={180}
             minDate={accountBookStartDay}
             disabled={isSubmitting}
@@ -253,13 +254,13 @@ export function SimpleTransactionModal({
             {...form.getInputProps("date")}
           />
           <TextInput
-            label="Description"
+            label={t("description")}
             flex={1}
             disabled={isSubmitting}
             {...form.getInputProps("description")}
           />
           <FormattedNumberInput
-            label="Amount"
+            label={t("amount")}
             allowNegative={false}
             hideControls
             w={220}
@@ -270,16 +271,18 @@ export function SimpleTransactionModal({
 
         <Group align="end" wrap="wrap">
           <Select
-            label={`Current ${currentAccount.entityLabel ?? "Account"}`}
+            label={
+              currentAccount.entityLabel === "Category"
+                ? t("currentCategory")
+                : t("currentAccount")
+            }
             data={[{ value: currentAccount.id, label: currentAccount.label }]}
             value={currentAccount.id}
             disabled
             style={{ flex: "1 1 16rem" }}
           />
 
-          <Tooltip
-            label={forcedDirectionReason ?? "Swap Debit/Credit Direction"}
-          >
+          <Tooltip label={forcedDirectionReason ?? t("swap")}>
             <span>
               <ActionIcon
                 mt={24}
@@ -292,7 +295,7 @@ export function SimpleTransactionModal({
                     form.values.direction === "DEBIT" ? "CREDIT" : "DEBIT",
                   )
                 }
-                aria-label="Swap Debit/Credit Direction"
+                aria-label={t("swap")}
               >
                 <IconArrowRight
                   size={18}
@@ -308,7 +311,7 @@ export function SimpleTransactionModal({
           </Tooltip>
 
           <AccountTreeSelect
-            label="Account or Category"
+            label={t("rebook:account")}
             accounts={accounts}
             style={{ flex: "1 1 16rem" }}
             disabled={isSubmitting}
@@ -337,14 +340,14 @@ export function SimpleTransactionModal({
                 })
               }
             >
-              Switch to Split Editor
+              {t("split")}
             </Button>
           )}
           <Button variant="subtle" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t("common:cancel")}
           </Button>
           <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
-            {submitLabel ?? (initialValues ? "Save" : "Create")}
+            {submitLabel ?? (initialValues ? t("save") : t("create"))}
           </Button>
         </Group>
       </Stack>

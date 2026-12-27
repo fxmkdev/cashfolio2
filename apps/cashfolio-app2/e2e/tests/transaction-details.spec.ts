@@ -73,7 +73,7 @@ test("inspects rows independently of bulk selection and preserves focus with a f
   await agGridCellByColId(newer, "description").click();
   await expect(agGridCellByColId(newer, "description")).toBeFocused();
   await expect(details).toContainText(scenario.newerDescription);
-  await expect(details).toContainText("12.05.2026 · 2 bookings");
+  await expect(details).toContainText("5/12/2026 · 2 bookings");
   await expect(newer).toHaveClass(/transaction-inspected/);
   await expect(details.getByRole("heading")).not.toBeFocused();
   await expect(
@@ -273,7 +273,7 @@ test("aligns a fixed-height panel with the grid edges and wraps long headings", 
         closeBounds.x - 9,
       );
       const metadata = (await details
-        .getByText("12.05.2026 · 2 bookings", { exact: true })
+        .getByText("5/12/2026 · 2 bookings", { exact: true })
         .boundingBox())!;
       expect(metadata.y - headingBounds.y - headingBounds.height).toBeCloseTo(
         2,
