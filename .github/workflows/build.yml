@@ -342,8 +342,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           pnpm --workspace-root install --frozen-lockfile
+          # The allowlist already selected these files, including docs under build/.
           git diff --no-renames --name-only -z --diff-filter=AM "$BASE_SHA" HEAD -- |
-            xargs -0 -r pnpm exec prettier --check --
+            xargs -0 -r pnpm exec prettier --check --ignore-path /dev/null --
       - name: Run format check
         if: needs.changes.outputs.docs_only != 'true'
         run: |
