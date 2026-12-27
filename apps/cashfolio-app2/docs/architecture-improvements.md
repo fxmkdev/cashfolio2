@@ -37,9 +37,17 @@ ship together. Each package can have its own PR.
 [import review](../src/routes/$accountBookId/$accountId/-statement-import/draft/status.ts)
 and
 [simple editor](../src/routes/$accountBookId/$accountId/-ledger/page-data.ts)
-allow a difference of 0.001. The
-[server](../src/server/transactions/transactions-helpers.server.ts) and split
-editor require an exact zero for bookings in the same unit.
+allow a difference of 0.001. For bookings in the same unit, the
+[server](../src/server/transactions/transactions-helpers.server.ts) compares the
+signed sum with zero. The
+[split editor](../src/components/transaction-editor/edit-transaction-modal-validation.ts)
+compares separate debit and credit totals. Both comparisons are exact, but
+[moneySum](../src/shared/money.ts) can round away a small amount during addition
+because it uses 40 significant digits.
+
+Sum same-unit bookings exactly before comparing the result with zero. The
+balance must be independent of booking order, even when the intermediate total
+needs more precision than any individual booking.
 
 Own the pure checks in `src/shared/transactions/`. Keep checks against current
 accounts and the book start date inside the locked write. Preserve mixed units
@@ -49,12 +57,13 @@ Extend the
 [precision tests](../src/server/transactions/transactions-helpers-precision.server.test.ts)
 with cases that exercise all applicable paths.
 
-| Case                                       | Expected result                                                                                                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Same unit, amounts 0.1, 0.2 and −0.3       | The split editor, import review and server accept the balanced transaction.                                                                                |
-| Same unit, amounts 1 and −0.9999           | Import flags the row before submission. An existing transaction opens in the split editor for explicit correction.                                         |
-| Same symbol, different trade currencies    | Editing only the description preserves each booking's metadata. Use the split editor if simple editing would lose it.                                      |
-| Amount exceeds database precision or scale | Reject it before a write could round it or fail. Check the [booking column](../prisma/migrations/20250901163825_transactions/migration.sql) at its limits. |
+| Case                                                         | Expected result                                                                                                                                            |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same unit, amounts 0.1, 0.2 and −0.3                         | The split editor, import review and server accept the balanced transaction.                                                                                |
+| Same unit, amounts 1 and −0.9999                             | Import flags the row before submission. An existing transaction opens in the split editor for explicit correction.                                         |
+| Same unit, `[1e30, 1e-12, -1e30]` and `[1e30, -1e30, 1e-12]` | Each amount fits `DECIMAL(65,30)`. The split editor, import review and server must reject both orders because each leaves a balance of `1e-12`.            |
+| Same symbol, different trade currencies                      | Editing only the description preserves each booking's metadata. Use the split editor if simple editing would lose it.                                      |
+| Amount exceeds database precision or scale                   | Reject it before a write could round it or fail. Check the [booking column](../prisma/migrations/20250901163825_transactions/migration.sql) at its limits. |
 
 ### 2. Load the ledger from one snapshot
 
