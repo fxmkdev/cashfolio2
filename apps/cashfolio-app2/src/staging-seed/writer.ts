@@ -69,6 +69,7 @@ export async function insertSeedBooks(
   dataset: SeedDataset,
   users: { id: string }[],
 ): Promise<SeedSummary> {
+  if (!users.length) throw new SeedSafetyError("Seed books require an Owner.");
   validateSeedAccounts(dataset);
   const summary: SeedSummary = {
     from: dataset.books[0].startDate.toISOString().slice(0, 10),

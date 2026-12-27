@@ -65,7 +65,7 @@ test("the canonical URL renders the preview and success state", async ({
     page.getByText("E2E Account Book", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Account Books to Leave Shared" }),
+    page.getByRole("heading", { name: "Account Books You’ll Leave" }),
   ).toBeVisible();
   await expect(page.locator('form[action="/user/delete"]')).toHaveAttribute(
     "method",

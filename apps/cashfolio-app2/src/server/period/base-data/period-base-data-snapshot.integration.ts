@@ -333,8 +333,12 @@ describe("period read consistency against disposable PostgreSQL", () => {
       );
     }
     const dataset = generateStagingDataset(new Date("2026-10-10T00:00:00Z"));
+    const owner = await writer.user.findUniqueOrThrow({
+      where: { externalId: "fixture-owner" },
+      select: { id: true },
+    });
     for (let index = 0; index < 8; index++) {
-      await writer.$transaction((tx) => insertSeedBooks(tx, dataset, []), {
+      await writer.$transaction((tx) => insertSeedBooks(tx, dataset, [owner]), {
         timeout: 120_000,
       });
     }
@@ -342,7 +346,7 @@ describe("period read consistency against disposable PostgreSQL", () => {
       await writer.$executeRawUnsafe(`ANALYZE "${table}"`);
     }
     const seeded = await writer.$transaction(
-      (tx) => insertSeedBooks(tx, dataset, []),
+      (tx) => insertSeedBooks(tx, dataset, [owner]),
       { timeout: 120_000 },
     );
     const household = seeded.books.find((book) => book.key === "household")!;
