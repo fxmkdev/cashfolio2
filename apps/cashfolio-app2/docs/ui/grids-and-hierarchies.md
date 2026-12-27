@@ -435,13 +435,21 @@ archived-descendant counts. Preserve the visibility choice after all operations,
 focus a visible affected item or ancestor, and announce hidden results. Offer
 Show Archived when the active-only tree is empty.
 
-Drag handles provide before/after insertion indicators and inside-group drop
-highlighting. Real-row handles remain visible and reserve their layout space
-during dragging, saving, and recovery; blocked handles are dimmed and cannot
-start a drag. Keep grid configuration references stable as drag hints update.
-Rows remain stationary during dragging; hovering over a collapsed branch for 500
-ms expands it. Escape or dropping outside a valid destination cancels. The
-keyboard-accessible **Move To…** dialog uses the shared searchable
+Drag handles show an insertion line before or after a row and an outline for
+inside-group drops. Real-row handles remain visible and reserve their layout
+space during dragging, saving, and recovery. Blocked handles are dimmed and
+cannot start a drag. Keep grid configuration references stable as drag hints
+update.
+
+Rows remain stationary during dragging. A collapsed branch opens only after 800
+ms of continuous hovering in the middle half of its row for a valid inside drop.
+Dropping there works immediately. Moving to either edge, changing targets,
+scrolling vertically, or ending the drag cancels pending expansion. The shared
+organizer controls this delay because AG Grid starts its own timer before
+validating the drop. Escape or dropping outside a valid destination cancels the
+move.
+
+The keyboard-accessible **Move To…** dialog uses the shared searchable
 `GroupTreeSelect` for destinations, with an explicit Top Level option, real
 group IDs, saved sibling order, and full-path search. Use a labeled segmented
 control for First/Last/Before/After placement; disable Before/After when no

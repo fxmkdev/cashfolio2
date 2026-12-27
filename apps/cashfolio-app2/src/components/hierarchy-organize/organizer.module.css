@@ -11,6 +11,17 @@
   pointer-events: none;
 }
 
+.organizerRow {
+  --ag-row-drag-indicator-width: 3px;
+  --ag-row-drag-indicator-color: var(--mantine-primary-color-filled);
+}
+
+.organizerRow:global(.ag-row-highlight-inside) {
+  --ag-selected-row-background-color: var(--mantine-primary-color-light);
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
 .recent {
   animation: reveal 2s ease-out;
 }
