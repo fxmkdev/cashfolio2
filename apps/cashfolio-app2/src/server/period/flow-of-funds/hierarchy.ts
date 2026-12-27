@@ -99,6 +99,8 @@ function hierarchy(
     ...context.attribution.get(e.id),
     ...(e.target?.kind === "clearing" && grouping === "assetClass"
       ? {
+          // The synthetic label already includes the clearing group.
+          groupId: null,
           accountName: "Transfer Clearing / " + e.name,
           investmentGroup: context.attribution.get(e.id)?.investmentGroup ?? {
             key: "CURRENCY:" + e.name,

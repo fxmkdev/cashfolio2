@@ -293,6 +293,16 @@ describe("Flow of Funds", () => {
       valuation: 10,
       difference: 0,
     });
+    const [valuation] = cash.sources.assetClass;
+    const [unclassified] = valuation!.children;
+    const [currency] = unclassified!.children;
+    const [clearing] = currency!.children;
+    expect(clearing).toMatchObject({
+      label: "Transfer Clearing / USD",
+      target: { kind: "clearing", accountId: "cash-transit:USD" },
+      valuation: 10,
+    });
+    expect(clearing?.accountGroupPath ?? []).toEqual([]);
   });
   it("treats a purchase of an investment as a cash use and an internal reallocation for All Funds", async () => {
     const purchase = leg("Investment", 100);

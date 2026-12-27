@@ -54,7 +54,9 @@ full width of the card for the selected breakdown.
   expenses keep their category paths. For example, buying shares can show up
   under Equities while the fee stays under Expenses. The chart, Explore Flows
   and the table use the same grouping. Each grouping remembers its own chart
-  focus, drill paths and expanded rows.
+  focus, drill paths and expanded rows. In Asset Class, transaction dialogs
+  retain the full account path. Synthetic Transfer Clearing entries show the
+  clearing label once, followed by the unit.
 - Allocation uses signed horizontal bars for movements and valuations. Group
   Accounts By switches its hierarchy. Positive movement on a negative balance
   can reflect debt reduction. Offsetting groups with no visible bar have a

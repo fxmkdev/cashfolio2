@@ -60,6 +60,10 @@ export const Explore: Story = {
   },
 };
 export const CashGrouping: Story = {
+  args: {
+    onFundTransaction: fn(),
+    loadFundTransactions: fn(async () => ({ total: 0, rows: [] })),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const card = within(await canvas.findByTestId("flow-of-funds"));
@@ -99,6 +103,14 @@ export const CashGrouping: Story = {
     await userEvent.click(card.getByText("Table"));
     await expect(await card.findByText("Equities")).toBeVisible();
     await expect(card.queryByText("Rent")).toBeNull();
+    await userEvent.click(card.getByText("Chart"));
+    await chooseFlow(canvasElement, /Expand ETF Uses/);
+    await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses/);
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+        name: "Brokerage / Investments · Outflows",
+      }),
+    ).toBeVisible();
   },
 };
 
