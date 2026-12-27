@@ -325,8 +325,36 @@ migrated, loopback PostgreSQL database. Its real HTTP OIDC fixture exercises
 sign-in, sign-up, callback session rotation, sign-out and copied-cookie
 rejection over HTTP, including redirect locations, separate secure cookies and
 `no-store`. It also checks anonymous routing with an ignored synthetic identity
-cookie, invalid callbacks and GET sign-out rejection. No real provider
-credentials or E2E runtime capabilities are used.
+cookie and GET sign-out rejection. With a German browser it checks the English
+default and German opt-in for Logto redirects, missing and invalid callback
+sessions, and cookie cleanup. With German enabled it checks both entry points,
+the saved English preference after sign-in and German again after sign-out. No
+real provider credentials or E2E runtime capabilities are used.
+
+### Hosted authentication on staging
+
+For [step 7](multilingual-ui.md#7-close-coverage-gaps-and-release), record the
+revision, [Logto settings](deployment.md#hosted-authentication-language) and
+results. Use a staging test inbox and a fresh browser session for each run. With
+`ENABLED_UI_LANGUAGES=en,de` and `USE_BROWSER_LANGUAGE_ON_SIGNUP=true`, repeat
+in English and German (for example, `de-CH`).
+
+1. Open `/api/logto/sign-up`. Check the hosted language, verification prompt and
+   email subject and body. Complete registration. The new user should return to
+   Cashfolio in the browser language.
+2. Sign out and open `/api/logto/sign-in`. Enter an incorrect password once.
+   Check the error, follow the password reset flow and verify the email and
+   recovery screens in the same language. Sign in with the new password.
+3. Sign in as an existing user whose saved language differs from the browser.
+   Logto should follow the browser. Cashfolio should restore the saved language
+   and keep Regional Format unchanged. Sign out and confirm the next hosted
+   sign-in follows the browser again.
+4. In a fresh session, open `/api/logto/callback` without a pending sign-in.
+   Confirm the localized prompt to sign in again and restart from the app.
+
+During the rollback rehearsal, repeat sign-in in a German browser with only
+English enabled. Check English on both sides of the redirect, then restore
+German and confirm that the saved choice survived.
 
 ### Database Lifecycle
 

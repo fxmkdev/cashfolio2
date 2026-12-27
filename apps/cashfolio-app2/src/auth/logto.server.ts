@@ -3,8 +3,10 @@ import {
   type LogtoConfig,
   type LogtoContext,
 } from "@logto/node";
-import { getCookie, setCookie } from "@tanstack/react-start/server";
+import { getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
+import { createAppI18n } from "../i18n";
 import { ensureSameOriginRequest } from "../security/same-origin.server";
+import { resolveDisplayLanguage } from "../users/language.server";
 import {
   authenticateSessionClient,
   createSessionClient,
@@ -29,6 +31,21 @@ import {
 import { provisionCallbackUser } from "./subject-revocation.server";
 
 export type SessionAccessOptions = { allowDeletionPending?: boolean };
+
+function authenticationLanguage(
+  request: Request,
+  preference: string | null = null,
+) {
+  return resolveDisplayLanguage(
+    preference,
+    request.headers.get("accept-language"),
+  );
+}
+
+function authenticationUnavailable(preference: string | null) {
+  const { t } = createAppI18n(authenticationLanguage(getRequest(), preference));
+  return new Response(t("auth:unavailable"), { status: 503 });
+}
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -78,9 +95,10 @@ async function withAuthenticatedSession<T>(
   }
   type AuthenticationResult =
     | { kind: "anonymous"; clear: boolean }
-    | { kind: "unavailable" }
+    | { kind: "unavailable"; language: string | null }
     | {
         kind: "authenticated";
+        language: string | null;
         accessToken: string | null;
         context: LogtoContext;
       };
@@ -123,7 +141,7 @@ async function withAuthenticatedSession<T>(
             false,
           );
         // Commit recovery before returning a 503; throwing here rolls it back.
-        return { kind: "unavailable" };
+        return { kind: "unavailable", language: session.user.language };
       }
       const { accessToken, context } = authenticated;
       if (
@@ -143,14 +161,16 @@ async function withAuthenticatedSession<T>(
       ) {
         return { kind: "anonymous", clear: false };
       }
-      return { kind: "authenticated", accessToken, context };
+      return {
+        kind: "authenticated",
+        language: session.user.language,
+        accessToken,
+        context,
+      };
     },
   );
   if (result.kind === "unavailable")
-    throw new Response(
-      "Authentication is temporarily unavailable. Please try again.",
-      { status: 503 },
-    );
+    throw authenticationUnavailable(result.language);
   if (result.kind === "anonymous") {
     if (result.clear) clearCookie();
     return null;
@@ -159,10 +179,7 @@ async function withAuthenticatedSession<T>(
   try {
     return await operation(result.accessToken, result.context);
   } catch {
-    throw new Response(
-      "Authentication is temporarily unavailable. Please try again.",
-      { status: 503 },
-    );
+    throw authenticationUnavailable(result.language);
   }
 }
 
@@ -196,11 +213,16 @@ export async function fetchLogtoAccountApi(
       signal: AbortSignal.timeout(5_000),
     });
   });
-  if (!response) throw new Response("Unauthorized", { status: 401 });
+  if (!response) {
+    const { t } = createAppI18n(authenticationLanguage(getRequest()));
+    throw new Response(t("auth:signInRequired"), { status: 401 });
+  }
   return response;
 }
 
 async function startSignIn(signUp: boolean) {
+  // The person signing in may differ from the previous session's user.
+  const language = authenticationLanguage(getRequest());
   let navigateToUrl = "/";
   const storage = new LogtoSessionStorage();
   const client = createSessionClient(getLogtoConfig(), storage, (url) => {
@@ -213,6 +235,7 @@ async function startSignIn(signUp: boolean) {
       // user with incomplete deletion back through sign-in.
       if (current?.user?.deletionPending) return null;
       await client.signIn({
+        extraParams: { ui_locales: language === "de" ? "de en" : "en" },
         redirectUri: new URL(
           "/api/logto/callback",
           requireEnv("BASE_URL"),
@@ -240,10 +263,10 @@ export const handleLogtoSignUp = () => startSignIn(true);
 
 export async function handleLogtoSignInCallback(request: Request) {
   const token = getCookie(SESSION_COOKIE);
-  if (!hashSessionToken(token))
-    throw new Response("Sign-in session expired. Please sign in again.", {
-      status: 400,
-    });
+  if (!hashSessionToken(token)) {
+    const { t } = createAppI18n(authenticationLanguage(request));
+    throw new Response(t("auth:sessionExpired"), { status: 400 });
+  }
   const result = await withSessionLock(token, async (tx, pending) => {
     if (!pending || pending.userId) return null;
     const storage = new LogtoSessionStorage(await readSessionData(pending));
@@ -276,10 +299,8 @@ export async function handleLogtoSignInCallback(request: Request) {
   });
   if (!result) {
     clearCookie();
-    throw new Response(
-      "Sign-in session expired or invalid. Please sign in again.",
-      { status: 400 },
-    );
+    const { t } = createAppI18n(authenticationLanguage(request));
+    throw new Response(t("auth:sessionInvalid"), { status: 400 });
   }
   writeCookie(result);
   return new Response(null, { status: 302, headers: { Location: "/" } });

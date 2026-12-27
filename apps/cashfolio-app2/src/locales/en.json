@@ -1,4 +1,10 @@
 {
+  "auth": {
+    "sessionExpired": "Sign-in session expired. Please sign in again.",
+    "sessionInvalid": "Sign-in session expired or invalid. Please sign in again.",
+    "signInRequired": "Please sign in to continue.",
+    "unavailable": "Authentication is temporarily unavailable. Please try again."
+  },
   "transactions": {
     "bookingCount_one": "{{count}} booking",
     "bookingCount_other": "{{count}} bookings",

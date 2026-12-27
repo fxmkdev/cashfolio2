@@ -41,14 +41,9 @@ async function assertAnonymousResponses({ request }: ArtifactServer) {
   assert([302, 307].includes(anonymous.status));
   assert.equal(anonymous.headers.get("location"), "/api/logto/sign-in");
   assert.equal(anonymous.headers.get("cache-control"), "no-store");
-  for (const [path, status] of [
-    ["/api/logto/callback?code=invalid", 400],
-    ["/api/logto/sign-out", 405],
-  ] as const) {
-    const response = await request(path);
-    assertNoStore(response, status);
-    if (status === 405) assert.equal(response.headers.get("allow"), "POST");
-  }
+  const signOut = await request("/api/logto/sign-out");
+  assertNoStore(signOut, 405);
+  assert.equal(signOut.headers.get("allow"), "POST");
 }
 
 async function assertPageLanguage(
@@ -74,12 +69,18 @@ async function signIn(
   { baseUrl, request }: ArtifactServer,
   providerEndpoint: string,
   action: "sign-in" | "sign-up",
+  language: "en" | "de",
 ) {
-  const response = await request(`/api/logto/${action}`);
+  const response = await request(`/api/logto/${action}`, {
+    headers: { "accept-language": "de-CH" },
+  });
   assertNoStore(response, 302);
   const authorization = new URL(response.headers.get("location")!);
   assert.equal(authorization.origin, providerEndpoint);
   assert.equal(authorization.pathname, "/authorize");
+  assert.deepEqual(authorization.searchParams.getAll("ui_locales"), [
+    language === "de" ? "de en" : "en",
+  ]);
   assert.equal(
     authorization.searchParams.get("redirect_uri"),
     `${baseUrl}/api/logto/callback`,
@@ -93,6 +94,40 @@ async function signIn(
     pendingCookie: sessionCookie(response),
     state: authorization.searchParams.get("state")!,
   };
+}
+
+async function assertCallbackErrors(
+  server: ArtifactServer,
+  providerEndpoint: string,
+  language: "en" | "de",
+) {
+  const headers = { "accept-language": "de-CH" };
+  const expired = await server.request("/api/logto/callback?code=invalid", {
+    headers,
+  });
+  assertNoStore(expired, 400);
+  assert.equal(
+    await expired.text(),
+    language === "de"
+      ? "Die Anmeldesitzung ist abgelaufen. Bitte melden Sie sich erneut an."
+      : "Sign-in session expired. Please sign in again.",
+  );
+
+  const pending = await signIn(server, providerEndpoint, "sign-in", language);
+  const invalid = await server.request(
+    "/api/logto/callback?state=wrong&code=invalid",
+    {
+      headers: { ...headers, cookie: pending.pendingCookie },
+    },
+  );
+  assertNoStore(invalid, 400);
+  assert.equal(
+    await invalid.text(),
+    language === "de"
+      ? "Die Anmeldesitzung ist abgelaufen oder ungültig. Bitte melden Sie sich erneut an."
+      : "Sign-in session expired or invalid. Please sign in again.",
+  );
+  assertSessionCleared(invalid);
 }
 
 async function completeCallback(
@@ -139,14 +174,18 @@ async function assertSignOut(
     location.searchParams.get("post_logout_redirect_uri"),
     `${baseUrl}/`,
   );
-  const cleared = response.headers
-    .getSetCookie()
-    .find((value) => value.startsWith(`${sessionName}=`));
-  assert(cleared && /Max-Age=0/i.test(cleared));
+  assertSessionCleared(response);
   const replay = await request("/", { headers: { cookie } });
   assert([302, 307].includes(replay.status));
   assert.equal(replay.headers.get("location"), "/api/logto/sign-in");
   assert.equal(replay.headers.get("cache-control"), "no-store");
+}
+
+function assertSessionCleared(response: Response) {
+  const cleared = response.headers
+    .getSetCookie()
+    .find((value) => value.startsWith(`${sessionName}=`));
+  assert(cleared && /Max-Age=0/i.test(cleared));
 }
 
 test(
@@ -161,20 +200,26 @@ test(
     );
     const directory = await copyArtifact(t, ".output");
     const provider = await startOidcFixture(t);
-    const server = await startArtifact(t, directory, {
+    const env = {
       DATABASE_URL: databaseUrl.href,
       SESSION_SECRET: randomBytes(32).toString("hex"),
       LOGTO_ENDPOINT: provider.endpoint,
       LOGTO_APP_ID: "artifact-app",
       LOGTO_APP_SECRET: "artifact-secret",
+    };
+    const englishOnly = await startArtifact(t, directory, env);
+    await assertCallbackErrors(englishOnly, provider.endpoint, "en");
+    const server = await startArtifact(t, directory, {
+      ...env,
       ENABLED_UI_LANGUAGES: "en,de",
     });
     await assertAnonymousResponses(server);
+    await assertCallbackErrors(server, provider.endpoint, "de");
     // Before launch, anonymous visitors follow their browser while newly
     // provisioned users have an explicit English preference.
     await assertPageLanguage(server, "de");
     for (const action of ["sign-in", "sign-up"] as const) {
-      const pending = await signIn(server, provider.endpoint, action);
+      const pending = await signIn(server, provider.endpoint, action, "de");
       const cookie = await completeCallback(server, pending, action);
       await assertPageLanguage(server, "en", cookie);
       await assertSignOut(server, provider.endpoint, cookie);

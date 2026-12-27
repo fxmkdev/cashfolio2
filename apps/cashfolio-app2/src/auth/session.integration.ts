@@ -31,6 +31,7 @@ const requestContext = vi.hoisted(() => ({
 }));
 const deleteLogtoUser = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-start/server", () => ({
+  getRequest: () => new Request("https://app.example.test"),
   getCookie: (name: string) =>
     name === "__Host-cashfolio-session" ? requestContext.cookie : undefined,
   setCookie: (name: string, value: string) => {
