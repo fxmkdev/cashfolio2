@@ -400,8 +400,11 @@ Default local DB URL fallback for e2e is:
 
 For `--shard` runs, `e2e/sharding/reporter.ts` uses Playwright's `preprocess`
 hook to replace the default split. Each shard starts with the same discovered
-files. The reporter assigns the longest files first to the shard with the lowest
-estimated total, breaking ties by file path and then shard number. It excludes
+files. The reporter considers the longest files first, breaking ties by path.
+For each file it estimates when each shard would finish with that file added,
+assuming two workers pick up files in path order. It picks the earliest finish,
+then the fewest files and lowest shard number. The estimate always models CI's
+two workers so local discovery gives the same assignments. The reporter excludes
 whole files assigned elsewhere without reordering tests. Keep the configured
 reporters when reproducing CI locally. A CLI `--reporter` override bypasses this
 hook.

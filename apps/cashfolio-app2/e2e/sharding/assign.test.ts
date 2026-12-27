@@ -25,7 +25,20 @@ it("uses the median for new files and never schedules removed files", () => {
     ["medium", 2],
     ["nested/new", 3],
     ["new", 3],
-    ["fast", 2],
+    ["fast", 3],
+  ]);
+});
+
+it("accounts for both workers even when a shard has more total work", () => {
+  const durations = { a: 10, b: 8, c: 7, d: 3, e: 2 };
+  // Shard 2 has more work (8 + 7 vs 10 + 3), but e can follow c and
+  // finish at 9, before a finishes at 10 on shard 1.
+  expect([...assignShards(Object.keys(durations), durations, 2)]).toEqual([
+    ["a", 1],
+    ["b", 2],
+    ["c", 2],
+    ["d", 1],
+    ["e", 2],
   ]);
 });
 
