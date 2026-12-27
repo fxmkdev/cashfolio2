@@ -40,8 +40,10 @@ function setup() {
   }
   const brokerage = group("nested");
   const investments = group("investments");
+  const dragItem = {};
   const hover = (offset = 20, overNode = brokerage, sourceId = "checking") =>
     drag.validateDrop({
+      draggingEvent: { dragItem },
       source: {
         data: rows.find((row) => row.id === sourceId),
         isSelected: () => false,
@@ -49,7 +51,6 @@ function setup() {
       overNode,
       y: overNode.rowTop + offset,
     } as unknown as IsRowValidDropPositionParams<OrganizeDisplayRow>);
-  drag.start();
   return { drag, hover, brokerage, investments, saveMove };
 }
 
@@ -89,6 +90,17 @@ describe("organizer hover expansion", () => {
     expect(hover(20, brokerage, "investments")).toBe(false);
     vi.advanceTimersByTime(1000);
     expect(brokerage.setExpanded).not.toHaveBeenCalled();
+  });
+
+  it("ignores further movement and release from a cancelled drag", () => {
+    const { drag, hover, brokerage, saveMove } = setup();
+    hover();
+    drag.cancel();
+    expect(hover()).toBe(false);
+    vi.advanceTimersByTime(800);
+    drag.finish();
+    expect(brokerage.setExpanded).not.toHaveBeenCalled();
+    expect(saveMove).not.toHaveBeenCalled();
   });
 
   it.each(["leave", "cancel", "finish"] as const)(

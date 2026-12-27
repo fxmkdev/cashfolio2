@@ -65,6 +65,43 @@ export const DragIntoGroup: Story = {
   },
 };
 
+export const DragAfterEscape: Story = {
+  ...DragIntoGroupView,
+  name: "Drag After Escape Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const source = await row(canvasElement, "checking");
+    const target = await row(canvasElement, "nested");
+    const handle = source.querySelector<HTMLElement>(".ag-row-drag")!;
+    const from = handle.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const user = userEvent.setup();
+    const dragToCenter = () =>
+      user.pointer([
+        {
+          target: handle,
+          coords: { clientX: from.x + 5, clientY: from.y + 5 },
+          keys: "[MouseLeft>]",
+        },
+        {
+          target,
+          coords: { clientX: to.x + 180, clientY: to.y + to.height / 2 },
+        },
+      ]);
+    await dragToCenter();
+    await expect(target).toHaveClass("ag-row-highlight-inside");
+    await user.keyboard("{Escape}");
+    await user.pointer({ target, keys: "[/MouseLeft]" });
+    await expect(target).not.toHaveClass("ag-row-highlight-inside");
+
+    await dragToCenter();
+    await expect(target).toHaveClass("ag-row-highlight-inside");
+    await row(canvasElement, "holding");
+    await user.keyboard("{Escape}");
+    await user.pointer({ target, keys: "[/MouseLeft]" });
+  },
+};
+
 export const DragHoverExpansionView: Story = {
   ...DragIntoGroupView,
   name: "Drag Hover Expansion Playground",
@@ -130,12 +167,14 @@ export const DragHoverExpansion: Story = {
     await user.pointer(point(3));
     await expect(target).toHaveClass("ag-row-highlight-above");
     await user.pointer(center);
+    await expect(target).toHaveClass("ag-row-highlight-inside");
     const viewport =
       canvasElement.querySelector<HTMLElement>(".ag-grid-viewport")!;
     viewport.scrollTop = to.height * 2;
     await waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(0));
     await pause(900);
     await expectClosed();
+    await expect(target).not.toHaveClass("ag-row-highlight-inside");
     viewport.scrollTop = viewport.scrollHeight;
     const last = await row(canvasElement, "last-nested");
     const bottom = last.getBoundingClientRect();

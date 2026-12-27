@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   BodyScrollEvent,
+  DragItem,
   GridApi,
   IRowNode,
   IsRowValidDropPositionParams,
@@ -18,12 +19,73 @@ import type {
 import { dragMoveSummary } from "./move-summary";
 import { canContainChildren } from "@/shared/hierarchy-organize/types";
 
-const EXPAND_DELAY_MS = 800;
+type DropParams = IsRowValidDropPositionParams<OrganizeDisplayRow>;
+type DropPosition = "above" | "inside" | "below";
+
+function dropPosition(
+  row: OrganizeDisplayRow,
+  { overNode, y }: DropParams,
+): DropPosition {
+  const ratio = (y - (overNode?.rowTop ?? 0)) / (overNode?.rowHeight || 38);
+  if (canContainChildren(row) && ratio >= 0.25 && ratio <= 0.75)
+    return "inside";
+  return ratio < 0.5 ? "above" : "below";
+}
+
+function useDragExpansion(nodes: OrganizeNode[], blocked: boolean) {
+  const collapsedTarget = useRef<IRowNode<OrganizeDisplayRow> | undefined>(
+    undefined,
+  );
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const clearHover = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }, []);
+  useEffect(
+    () => () => {
+      clearHover();
+      collapsedTarget.current = undefined;
+    },
+    [blocked, nodes, clearHover],
+  );
+
+  const trackTarget = useCallback(
+    ({ overNode, draggingEvent }: DropParams) => {
+      // Autoscroll can open the previous target before validation, bypassing
+      // rowDragInsertDelay. Restore it before paint if our timer hasn't fired.
+      const previous = collapsedTarget.current;
+      if (draggingEvent?.fromNudge && previous?.expanded) {
+        previous.setExpanded(false, undefined, true);
+      }
+      const next = overNode?.group && !overNode.expanded ? overNode : undefined;
+      if (previous !== next) clearHover();
+      collapsedTarget.current = next;
+    },
+    [clearHover],
+  );
+
+  const scheduleExpansion = useCallback(() => {
+    const target = collapsedTarget.current;
+    if (!target || timer.current !== undefined) return;
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      collapsedTarget.current = undefined;
+      target.setExpanded(true);
+    }, 800);
+  }, []);
+  const onBodyScroll = useCallback(
+    ({ direction }: BodyScrollEvent) => {
+      if (direction === "vertical") clearHover();
+    },
+    [clearHover],
+  );
+  return { trackTarget, scheduleExpansion, clearHover, onBodyScroll };
+}
 
 export function dragMove(
   items: OrganizeNodeRef[],
   target: OrganizeDisplayRow,
-  position: "above" | "inside" | "below",
+  position: DropPosition,
 ): OrganizeMove {
   if (position === "inside") {
     if (!canContainChildren(target))
@@ -52,30 +114,17 @@ export function useOrganizeDrag({
   formatErrorMessage?: (message: string) => string;
 }) {
   const proposed = useRef<OrganizeMove | undefined>(undefined);
-  const cancelled = useRef(false);
+  const session = useRef<{ item?: DragItem; cancelled: boolean }>({
+    cancelled: false,
+  });
   const [dragging, setDragging] = useState(false);
   const [hint, setHint] = useState("");
   const hintRef = useRef("");
   const previewCache = useRef<
     { nodes: OrganizeNode[]; key: string; message: string } | undefined
   >(undefined);
-  const hover = useRef<
-    { id: string; timer: ReturnType<typeof setTimeout> } | undefined
-  >(undefined);
-  const collapsedTarget = useRef<IRowNode<OrganizeDisplayRow> | undefined>(
-    undefined,
-  );
-  const clearHover = useCallback(() => {
-    clearTimeout(hover.current?.timer);
-    hover.current = undefined;
-  }, []);
-  const onBodyScroll = useCallback(
-    ({ direction }: BodyScrollEvent) => {
-      if (direction === "vertical") clearHover();
-    },
-    [clearHover],
-  );
-  useEffect(() => clearHover, [blocked, nodes, clearHover]);
+  const { trackTarget, scheduleExpansion, clearHover, onBodyScroll } =
+    useDragExpansion(nodes, blocked);
   const showHint = useCallback((value: string) => {
     hintRef.current = value;
     setHint(value);
@@ -93,8 +142,6 @@ export function useOrganizeDrag({
   );
   const preview = useCallback(
     (move: OrganizeMove) => {
-      if (blocked || cancelled.current)
-        throw new Error("Movement is unavailable while saving or refreshing.");
       const key = JSON.stringify(move);
       if (
         previewCache.current?.nodes === nodes &&
@@ -110,13 +157,8 @@ export function useOrganizeDrag({
       previewCache.current = { nodes, key, message };
       showHint(message);
     },
-    [blocked, nodes, showHint],
+    [nodes, showHint],
   );
-  const start = useCallback(() => {
-    setDragging(!blocked);
-    cancelled.current = blocked;
-    proposed.current = undefined;
-  }, [blocked]);
   const leave = useCallback(() => {
     proposed.current = undefined;
     clearHover();
@@ -125,58 +167,40 @@ export function useOrganizeDrag({
   }, [api, clearHover, showHint]);
   const cancel = useCallback(() => {
     setDragging(false);
-    cancelled.current = true;
+    session.current.cancelled = true;
     leave();
   }, [leave]);
   const finish = useCallback(() => {
     setDragging(false);
     const move = proposed.current;
     leave();
-    if (move && !cancelled.current && !blocked) void saveMove(move);
+    if (move && !session.current.cancelled && !blocked) void saveMove(move);
   }, [blocked, leave, saveMove]);
   const validateDrop = useCallback(
-    (params: IsRowValidDropPositionParams<OrganizeDisplayRow>) => {
-      if (!blocked && !cancelled.current) setDragging(true);
-      const target = params.overNode;
-      // An autoscroll nudge can synchronously open the previous target
-      // before validation, bypassing rowDragInsertDelay. Restore it before
-      // paint unless our own timer has already authorized expansion.
-      if (
-        params.draggingEvent?.fromNudge &&
-        collapsedTarget.current?.expanded
-      ) {
-        collapsedTarget.current.setExpanded(false, undefined, true);
+    (params: DropParams) => {
+      // AG Grid validates before rowDragEnter. Each drag has a fresh item,
+      // including a second drag of the same row immediately after Escape.
+      const item = params.draggingEvent?.dragItem;
+      if (session.current.item !== item) {
+        session.current = { item, cancelled: false };
       }
-      collapsedTarget.current =
-        target?.group && !target.expanded ? target : undefined;
+      trackTarget(params);
+      if (blocked || session.current.cancelled) {
+        leave();
+        return false;
+      }
+      setDragging(true);
+      const target = params.overNode;
       const row = target?.data;
       if (!row) {
         leave();
         return false;
       }
-      const ratio =
-        (params.y - (target.rowTop ?? 0)) / (target.rowHeight || 38);
-      const position: "above" | "inside" | "below" =
-        canContainChildren(row) && ratio >= 0.25 && ratio <= 0.75
-          ? "inside"
-          : ratio < 0.5
-            ? "above"
-            : "below";
+      const position = dropPosition(row, params);
       try {
         preview(dragMove(itemsFor(params.source), row, position));
-        if (position !== "inside" || !collapsedTarget.current) {
-          clearHover();
-        } else if (hover.current?.id !== row.id) {
-          clearHover();
-          hover.current = {
-            id: row.id,
-            timer: setTimeout(() => {
-              hover.current = undefined;
-              collapsedTarget.current = undefined;
-              target.setExpanded(true);
-            }, EXPAND_DELAY_MS),
-          };
-        }
+        if (position === "inside") scheduleExpansion();
+        else clearHover();
         // AG Grid can turn an inside drop on the current parent into an
         // edge indicator. Show the position that the move planner will use.
         api?.setRowDropPositionIndicator({
@@ -206,7 +230,9 @@ export function useOrganizeDrag({
       itemsFor,
       leave,
       preview,
+      scheduleExpansion,
       showHint,
+      trackTarget,
       formatErrorMessage,
     ],
   );
@@ -236,7 +262,6 @@ export function useOrganizeDrag({
   return {
     dragging,
     hint,
-    start,
     cancel,
     leave,
     finish,

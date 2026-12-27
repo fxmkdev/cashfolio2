@@ -152,7 +152,6 @@ export function OrganizerGrid({
       suppressMoveWhenRowDragging
       rowDragText={drag.dragText}
       isRowValidDropPosition={drag.validateDrop}
-      onRowDragEnter={drag.start}
       onRowDragEnd={drag.finish}
       onRowDragLeave={drag.leave}
       onRowDragCancel={drag.cancel}
