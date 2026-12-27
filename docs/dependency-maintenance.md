@@ -31,13 +31,16 @@ requesting one and never force a pending release past the age check.
   Vite and its override, the TypeScript 7 and 6 aliases, `@fxmk/releaser`, pnpm
   and workspace overrides manually. Keep pnpm's integrity hash, engine, platform
   binaries and Docker argument in sync.
-- Keep Node, its typings and the slim image on 26. Routine runtime PRs wait for
-  both the managed runtime and Docker image. Typings update independently.
-  Routine Prisma PRs wait for four updates covering the CLI, client, PostgreSQL
-  adapter and Docker argument. Security fixes can open individually.
-- Check the actual versions before merging. A group size check only counts
-  updates. If the dashboard shows **Group Size Not Met**, investigate missing
-  releases or changed dependency locations before approving. Audit both the
+- Renovate checks `minimumGroupSize` only when creating a branch. A refresh can
+  drop an update from an open PR. For example, republishing a Node slim image
+  can put it back inside the 24-hour wait. If the dashboard shows **Group Size
+  Not Met**, investigate missing releases or changed dependency locations before
+  approving. Security fixes can open individually.
+- On the final revision of each routine Node runtime PR, confirm that the root
+  `devEngines.runtime` version and Docker's `NODE_VERSION` match. Keep both on
+  Node 26. Typings update independently within 26.
+- On the final revision of each routine Prisma PR, confirm that the CLI, client,
+  PostgreSQL adapter and Docker's `PRISMA_VERSION` all match. Audit both the
   workspace and the separately resolved Prisma/dotenv migration tools before
   relaxing any override.
 
