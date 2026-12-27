@@ -323,7 +323,9 @@ jobs:
       - name: Build Storybook
         run: pnpm --filter cashfolio-app2 build-storybook
       - name: Run Storybook and Temporal tests
-        run: pnpm --filter cashfolio-app2 exec vitest run --project storybook --project 'temporal-*'
+        run: >-
+          pnpm --filter cashfolio-app2 exec vitest run --project storybook
+          --project 'temporal-*' --maxWorkers=2
       - name: Upload Storybook failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7

@@ -414,9 +414,9 @@ state, and storage isolation between stories.
 The root Vitest config lists separate unit and Storybook projects. Unit scripts
 invoke the unit config directly, retaining Node execution and `coverage/` for
 the unchanged ratchet. Storybook coverage writes to `coverage-storybook/`; it
-must never contribute to the unit ratchet. Vitest worker limits are global; the
-root config limits browser tests to one worker, while unit scripts use their
-independent config and retain their existing concurrency.
+must never contribute to the unit ratchet. Browser tests default to one worker
+locally. The CI command sets a shared limit of two workers for Storybook and
+Temporal. Unit scripts keep their own concurrency settings.
 
 Pending-submit interactions should control when a mocked request resolves so
 coverage overhead cannot end the pending state before disabled-action assertions
@@ -473,12 +473,13 @@ After installing Playwright Chromium, run only these projects with:
 pnpm --filter cashfolio-app2 exec vitest run --project 'temporal-*'
 ```
 
-The existing Storybook CI job runs Storybook once alongside the six Temporal
-projects, sharing dependency setup, Chromium installation, and failure
-artifacts:
+The Storybook Tests job builds static Storybook on every PR, including forks
+where Chromatic publishing is skipped. This step also compiles the book cache
+contracts. Vitest then runs Storybook and all six Temporal projects together
+with a shared Chromium installation and failure artifacts:
 
 ```bash
-pnpm --filter cashfolio-app2 exec vitest run --project storybook --project 'temporal-*'
+pnpm --filter cashfolio-app2 exec vitest run --project storybook --project 'temporal-*' --maxWorkers=2
 ```
 
 The project filters exclude the Node unit project. Browser-only
