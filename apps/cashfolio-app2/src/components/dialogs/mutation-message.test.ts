@@ -103,6 +103,34 @@ describe("localized mutation messages", () => {
       "Eröffnungssaldo",
     ],
     ["The selected transaction changed. Refresh and try again.", "Transaktion"],
+    [
+      "Target account must use the same unit as the booking.",
+      "Das Zielkonto muss dieselbe",
+    ],
+    ["Target account must be active.", "Das Zielkonto muss aktiv"],
+    ["Target account was not found.", "Das Zielkonto wurde nicht"],
+    [
+      "Target account must be different from the current account.",
+      "Das Zielkonto muss sich",
+    ],
+    ["Source booking unit details are incomplete.", "Die Angaben zur Einheit"],
+    ["Target account unit details are incomplete.", "Die Angaben zur Einheit"],
+    [
+      "Income categories cannot have debit entries.",
+      "Einnahmenkategorien dürfen keine Sollbuchungen",
+    ],
+    [
+      "Expense categories cannot have credit entries.",
+      "Ausgabenkategorien dürfen keine Habenbuchungen",
+    ],
+    [
+      "One or more selected bookings no longer exist in this account book. Refresh and try again.",
+      "Mindestens eine ausgewählte Buchung",
+    ],
+    [
+      "One or more selected transactions no longer exist in this account book. Refresh and try again.",
+      "Mindestens eine ausgewählte Transaktion",
+    ],
     ["Target account is no longer active.", "Zielkonto"],
   ])(
     "recognizes a legacy constraint without allowing retry: %s",

@@ -20,6 +20,15 @@ const harness = vi.hoisted(() => ({
 }));
 vi.mock("@/server/accounts", () => ({ getAccountReferenceBalances: vi.fn() }));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
+vi.mock("react-i18next", async () => {
+  const { createAppI18n } = await import("@/i18n");
+  const i18n = createAppI18n("en");
+  return {
+    useTranslation: (namespace: string) => ({
+      t: i18n.getFixedT(null, namespace),
+    }),
+  };
+});
 vi.mock("react", () => {
   function memo(callback: () => unknown, deps: unknown[], evaluate: boolean) {
     const index = harness.cursor++;

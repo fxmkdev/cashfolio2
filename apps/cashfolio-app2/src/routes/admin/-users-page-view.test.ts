@@ -1,3 +1,5 @@
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { MantineProvider } from "@mantine/core";
 import { createElement } from "react";
 import type { ReactNode } from "react";
@@ -98,6 +100,24 @@ const users: AdminUserListItem[] = [
   },
 ];
 
+function renderUsers(rows: AdminUserListItem[]) {
+  return renderToStaticMarkup(
+    createElement(
+      I18nextProvider,
+      { i18n: createAppI18n("en") },
+      createElement(
+        MantineProvider,
+        null,
+        createElement(AdminUsersPageView, {
+          users: rows,
+          onSubmitRoles: vi.fn(),
+          onDeleteUser: vi.fn(),
+        }),
+      ),
+    ),
+  );
+}
+
 describe("AdminUsersPageView", () => {
   it("shows pending deletion with a collapsed row-actions menu", () => {
     const pending = {
@@ -105,34 +125,14 @@ describe("AdminUsersPageView", () => {
       roles: [UserRole.ADMIN],
       deletionPending: true,
     };
-    const markup = renderToStaticMarkup(
-      createElement(
-        MantineProvider,
-        null,
-        createElement(AdminUsersPageView, {
-          users: [pending],
-          onSubmitRoles: vi.fn(),
-          onDeleteUser: vi.fn(),
-        }),
-      ),
-    );
+    const markup = renderUsers([pending]);
     expect(markup).toContain("Deletion pending");
     expect(markup).toContain("Admin (inactive)");
     expect(markup).toContain('aria-label="More Actions for logto-missing"');
     expect(markup).not.toContain('role="menuitem"');
   });
   it("renders users, role pills, and row-specific action triggers", () => {
-    const markup = renderToStaticMarkup(
-      createElement(
-        MantineProvider,
-        null,
-        createElement(AdminUsersPageView, {
-          users,
-          onSubmitRoles: vi.fn(),
-          onDeleteUser: vi.fn(),
-        }),
-      ),
-    );
+    const markup = renderUsers(users);
 
     expect(markup).toContain("Users");
     expect(markup).toContain("Name");

@@ -91,6 +91,26 @@ function legacyConstraint(
       return t("opening");
     case "The selected transaction changed. Refresh and try again.":
       return t("changed");
+    case "Target account must use the same unit as the booking.":
+      return t("unitMismatch");
+    case "Target account must be active.":
+      return t("activeTarget");
+    case "Target account was not found.":
+      return t("missingTarget");
+    case "Target account must be different from the current account.":
+      return t("differentTarget");
+    case "Source booking unit details are incomplete.":
+      return t("sourceUnit");
+    case "Target account unit details are incomplete.":
+      return t("targetUnit");
+    case "Income categories cannot have debit entries.":
+      return t("incomeDebit");
+    case "Expense categories cannot have credit entries.":
+      return t("expenseCredit");
+    case "One or more selected bookings no longer exist in this account book. Refresh and try again.":
+      return t("missingBookings");
+    case "One or more selected transactions no longer exist in this account book. Refresh and try again.":
+      return t("missingTransactions");
     case "Target account is no longer active.":
       return t("inactive");
   }
