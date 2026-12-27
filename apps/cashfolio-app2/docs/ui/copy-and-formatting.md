@@ -202,8 +202,9 @@ Precision behavior:
   blur, editor changes and submission. Validate against the database limit of 35
   integer digits and 30 fractional digits. Check pasted amounts against the
   active locale and CSV amounts against the chosen import format before removing
-  grouping separators. Statement review shows any additional digits beyond the
-  usual display precision.
+  grouping separators. CSV formats with a decimal point and comma grouping
+  accept both `1,234,567.89` and `12,34,567.89`. Statement review shows any
+  additional digits beyond the usual display precision.
 
 Currency display digits are pinned in
 `src/shared/units/unit-format-currency-decimals.ts` so browser/runtime CLDR

@@ -10,6 +10,7 @@ describe("getNumberFormatSymbols", () => {
     "uses regional Spanish separators for %s",
     (locale, thousandSeparator, decimalSeparator) => {
       expect(getNumberFormatSymbols(locale)).toEqual({
+        thousandsGroupStyle: "thousand",
         thousandSeparator,
         decimalSeparator,
       });
