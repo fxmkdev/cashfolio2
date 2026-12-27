@@ -108,13 +108,15 @@ function createMixedUnitTransactionFooterCellRendererSelector(
   };
 }
 
-export function createEditTransactionColumnDefs(args: {
+type ColumnOptions = {
   t: TFunction<"transactions">;
   accounts: AccountOption[];
   isSubmitting: boolean;
   accountBookStartDate: Date;
   unitUsage?: AccountBookUnitUsage;
-}): ColDef[] {
+};
+
+export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
   const { t, accounts, isSubmitting, accountBookStartDate } = args;
 
   return [
@@ -197,15 +199,55 @@ export function createEditTransactionColumnDefs(args: {
       type: TEXT_COLUMN,
       width: 150,
     },
+    ...unitColumns(args),
+    ...amountColumns(t, accounts),
+    {
+      editable: false,
+      width: 60,
+      cellClass: "actions-cell",
+      cellRenderer: ({ data, context }: CustomCellRendererProps) => {
+        if (!data) return;
+        const deleteDisabledReason =
+          data.key === context.lockedBookingKey
+            ? t("locked")
+            : context.deleteDisabled
+              ? t("minimum")
+              : null;
+        return (
+          <Tooltip label={deleteDisabledReason ?? t("delete")}>
+            <ActionIcon
+              mt={4}
+              color="red"
+              size="md"
+              variant="subtle"
+              disabled={isSubmitting || !!deleteDisabledReason}
+              onClick={() => {
+                if (context.onDelete) {
+                  context.onDelete(data.key);
+                }
+              }}
+              aria-label={t("delete")}
+            >
+              <IconTrash size={16} />
+            </ActionIcon>
+          </Tooltip>
+        );
+      },
+    },
+  ];
+}
+
+function unitColumns({ t, accounts, unitUsage }: ColumnOptions): ColDef[] {
+  const canEditUnit = (data?: BookingValues) =>
+    !data?.account ||
+    !accounts.find((account) => account.value === data.account)?.unit;
+
+  return [
     {
       field: "unit",
       headerName: t("unit"),
       type: SELECT_COLUMN,
-      editable: ({ data }) => {
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => canEditUnit(data),
       width: 120,
       context: {
         options: [
@@ -219,11 +261,7 @@ export function createEditTransactionColumnDefs(args: {
       colId: "ccy",
       headerName: t("ccy"),
       type: SELECT_COLUMN,
-      editable: ({ data }) => {
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => canEditUnit(data),
       width: 90,
       valueFormatter: ({ value }: { value: unknown }) =>
         (value as string) ?? "",
@@ -244,12 +282,12 @@ export function createEditTransactionColumnDefs(args: {
         options: localizedUnitGroups(
           data?.unit === Unit.CRYPTOCURRENCY
             ? buildCryptocurrencySelectData({
-                unitUsage: args.unitUsage,
+                unitUsage,
                 selectedCryptocurrencies: [data?.cryptocurrency],
                 compactLabels: true,
               })
             : buildCurrencySelectData({
-                unitUsage: args.unitUsage,
+                unitUsage,
                 selectedCurrencies: [data?.currency, data?.tradeCurrency],
                 compactLabels: true,
               }),
@@ -281,14 +319,17 @@ export function createEditTransactionColumnDefs(args: {
       field: "symbol",
       headerName: t("symbol"),
       type: TEXT_COLUMN,
-      editable: ({ data }) => {
-        if (data?.unit !== Unit.SECURITY) return false;
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => data?.unit === Unit.SECURITY && canEditUnit(data),
       width: 90,
     },
+  ];
+}
+
+function amountColumns(
+  t: TFunction<"transactions">,
+  accounts: AccountOption[],
+): ColDef[] {
+  return [
     {
       field: "debit",
       headerName: t("debit"),
@@ -330,39 +371,6 @@ export function createEditTransactionColumnDefs(args: {
         context.form.errors[`bookings.${node?.rowIndex}.credit`]
           ? { borderColor: "var(--mantine-color-error)" }
           : { borderColor: "transparent" },
-    },
-    {
-      editable: false,
-      width: 60,
-      cellClass: "actions-cell",
-      cellRenderer: ({ data, context }: CustomCellRendererProps) => {
-        if (!data) return;
-        const deleteDisabledReason =
-          data.key === context.lockedBookingKey
-            ? t("locked")
-            : context.deleteDisabled
-              ? t("minimum")
-              : null;
-        return (
-          <Tooltip label={deleteDisabledReason ?? t("delete")}>
-            <ActionIcon
-              mt={4}
-              color="red"
-              size="md"
-              variant="subtle"
-              disabled={isSubmitting || !!deleteDisabledReason}
-              onClick={() => {
-                if (context.onDelete) {
-                  context.onDelete(data.key);
-                }
-              }}
-              aria-label={t("delete")}
-            >
-              <IconTrash size={16} />
-            </ActionIcon>
-          </Tooltip>
-        );
-      },
     },
   ];
 }
