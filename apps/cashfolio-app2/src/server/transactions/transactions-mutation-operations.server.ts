@@ -2,22 +2,16 @@ import type { StatementRejection } from "@/shared/transactions/statement-rejecti
 import { transactionError, transactionIssues, type TransactionIssue } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
-import { getSimpleTransactionUnitIdentifier } from "../../shared/accounts/account-utils";
-import { parseUtcDayDate } from "../../shared/date";
 import { toMoney } from "../../shared/money";
 import { validateRebookGainLossSimpleTransactionInvariant } from "./rebook-gain-loss-validation.server";
 import { validateRebookBookingTarget } from "./rebook-booking-validation";
 import {
-  accountTypeMeta,
   buildTransactionCreateData,
-  getBookingUnitFields,
   requireUtcDayDate,
   validateAccountTypeBookings,
-  validateAccountTypeBookingsWithAccounts,
   validateCreateTransaction,
 } from "./transactions-helpers.server";
 import type {
-  CreateSimpleTransactionInput,
   CreateTransactionInput,
   CreateTransactionsInput,
   RebookBookingInput,
@@ -179,168 +173,6 @@ export async function createTransactionsOperation(
   );
 
   return { data: transactions, invalidatePeriodCache: transactions.length > 0 };
-}
-
-export async function createSimpleTransactionOperation(
-  data: CreateSimpleTransactionInput,
-  tx: Prisma.TransactionClient,
-) {
-  if (!Number.isFinite(data.amount) || data.amount <= 0) {
-    throw transactionError({ reason: "positive" });
-  }
-  if (data.direction !== "DEBIT" && data.direction !== "CREDIT") {
-    throw transactionError({ reason: "invalidDirection" });
-  }
-
-  if (typeof data.date !== "string" || data.date.trim() === "") {
-    throw transactionError({ reason: "dateRequired" });
-  }
-
-  const bookingDate = parseUtcDayDate(data.date);
-
-  if (!bookingDate) {
-    throw transactionError({ reason: "invalidDate" });
-  }
-
-  if (data.accountId === data.counterAccountId) {
-    throw transactionError({ reason: "differentAccount" });
-  }
-
-  const [accounts, accountBook] = await Promise.all([
-    tx.account.findMany({
-      where: {
-        accountBookId: data.accountBookId,
-        id: { in: [data.accountId, data.counterAccountId] },
-      },
-      select: {
-        id: true,
-        type: true,
-        equityAccountSubtype: true,
-        unit: true,
-        currency: true,
-        cryptocurrency: true,
-        symbol: true,
-        tradeCurrency: true,
-        isActive: true,
-      },
-    }),
-    tx.accountBook.findUniqueOrThrow({
-      where: { id: data.accountBookId },
-      select: { startDate: true },
-    }),
-  ]);
-
-  const currentAccount = accounts.find(
-    (account) => account.id === data.accountId,
-  );
-  const counterAccount = accounts.find(
-    (account) => account.id === data.counterAccountId,
-  );
-
-  if (!currentAccount) {
-    throw transactionError({ reason: "missingAccount" });
-  }
-  if (!counterAccount) {
-    throw transactionError({ reason: "missingAccount" });
-  }
-
-  if (currentAccount.type !== AccountType.BALANCE) {
-    throw transactionError({ reason: "simpleBalance" });
-  }
-
-  if (!counterAccount.isActive) {
-    throw transactionError({ reason: "counterActive" });
-  }
-
-  const currentUnitIdentifier =
-    getSimpleTransactionUnitIdentifier(currentAccount);
-  if (!currentUnitIdentifier) {
-    throw transactionError({ reason: "simpleUnit" });
-  }
-
-  if (
-    counterAccount.type !== AccountType.EQUITY &&
-    counterAccount.type !== AccountType.BALANCE
-  ) {
-    throw transactionError({ reason: "unsupported" });
-  }
-
-  if (counterAccount.type === AccountType.BALANCE) {
-    const counterUnitIdentifier =
-      getSimpleTransactionUnitIdentifier(counterAccount);
-    if (!counterUnitIdentifier) {
-      throw transactionError({ reason: "targetUnit" });
-    }
-    if (counterUnitIdentifier !== currentUnitIdentifier) {
-      throw transactionError({ reason: "accountMismatch" });
-    }
-  }
-
-  if (
-    counterAccount.type === AccountType.EQUITY &&
-    counterAccount.equityAccountSubtype === EquityAccountSubtype.INCOME &&
-    data.direction !== "DEBIT"
-  ) {
-    throw transactionError({ reason: "incomeDirection" });
-  }
-  if (
-    counterAccount.type === AccountType.EQUITY &&
-    counterAccount.equityAccountSubtype === EquityAccountSubtype.EXPENSE &&
-    data.direction !== "CREDIT"
-  ) {
-    throw transactionError({ reason: "expenseDirection" });
-  }
-
-  const currentBookingUnitFields = getBookingUnitFields(
-    currentAccount,
-    "current account",
-  );
-  const counterBookingUnitFields =
-    counterAccount.type === AccountType.EQUITY
-      ? currentBookingUnitFields
-      : getBookingUnitFields(counterAccount, "counter account");
-
-  const currentValue = data.direction === "DEBIT" ? data.amount : -data.amount;
-  const createInput: CreateTransactionInput = {
-    accountBookId: data.accountBookId,
-    description: data.description,
-    bookings: [
-      {
-        date: bookingDate.toISOString(),
-        accountId: currentAccount.id,
-        description: "",
-        ...currentBookingUnitFields,
-        value: currentValue,
-      },
-      {
-        date: bookingDate.toISOString(),
-        accountId: counterAccount.id,
-        description: "",
-        ...counterBookingUnitFields,
-        value: -currentValue,
-      },
-    ],
-  };
-
-  const normalizedInput = validateCreateTransaction(createInput);
-  const accountMap = new Map(
-    [currentAccount, counterAccount].map((account) => [
-      account.id,
-      accountTypeMeta(account),
-    ]),
-  );
-  validateAccountTypeBookingsWithAccounts(
-    normalizedInput.bookings,
-    accountMap,
-    {
-      accountBookStartDate: accountBook.startDate,
-    },
-  );
-
-  const transaction = await tx.transaction.create({
-    data: buildTransactionCreateData(normalizedInput),
-  });
-  return { data: transaction, invalidatePeriodCache: true };
 }
 
 export async function rebookBookingOperation(
