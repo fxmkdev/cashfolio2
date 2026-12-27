@@ -1,4 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import {
+  checkAccountBookNameLength,
+  type AccountBookNameError,
+} from "@/shared/accounts/account-book-creation";
+import { assertRecord } from "./input-validation";
 import { prisma } from "../prisma.server";
 import { ensureSameOriginRequestFromServerContext } from "../security/same-origin.server";
 import { startOfUtcDay } from "../shared/date";
@@ -29,33 +34,43 @@ function toCreatedAccountBook(record: AccountBookRecord): CreatedAccountBook {
 }
 
 export const createAccountBook = createServerFn({ method: "POST" })
-  .validator(validateCreateAccountBookInput)
-  .handler(async ({ data }): Promise<CreatedAccountBook> => {
-    ensureSameOriginRequestFromServerContext();
+  .validator((input: unknown) => {
+    assertRecord(input);
+    if (typeof input.name === "string") {
+      const error = checkAccountBookNameLength(input.name);
+      if (error) return error;
+    }
+    return validateCreateAccountBookInput(input);
+  })
+  .handler(
+    async ({ data }): Promise<CreatedAccountBook | AccountBookNameError> => {
+      ensureSameOriginRequestFromServerContext();
 
-    const user = await ensureUser();
-    const { name, referenceCurrency, startDate } = data;
+      const user = await ensureUser();
+      if ("code" in data) return data;
+      const { name, referenceCurrency, startDate } = data;
 
-    const created = await prisma.$transaction(async (tx) => {
-      return tx.accountBook.create({
-        data: {
-          name,
-          referenceCurrency,
-          startDate,
-          userLinks: {
-            create: {
-              userId: user.id,
+      const created = await prisma.$transaction(async (tx) => {
+        return tx.accountBook.create({
+          data: {
+            name,
+            referenceCurrency,
+            startDate,
+            userLinks: {
+              create: {
+                userId: user.id,
+              },
             },
           },
-        },
-        select: {
-          id: true,
-          name: true,
-          referenceCurrency: true,
-          startDate: true,
-        },
+          select: {
+            id: true,
+            name: true,
+            referenceCurrency: true,
+            startDate: true,
+          },
+        });
       });
-    });
 
-    return toCreatedAccountBook(created);
-  });
+      return toCreatedAccountBook(created);
+    },
+  );

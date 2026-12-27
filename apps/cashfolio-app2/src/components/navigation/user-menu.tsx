@@ -13,6 +13,7 @@ import {
   IconShieldLock,
   IconUserCog,
 } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { createLink } from "@tanstack/react-router";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import type { AuthenticatedUserProfile } from "@/auth/user-profile";
@@ -40,6 +41,7 @@ export function UserMenuItems({
   userSecurityUrl: string | null;
   userSettingsReturnTo: string;
 }) {
+  const { t } = useTranslation("navigation");
   return (
     <>
       <LinkMenuItem
@@ -48,7 +50,7 @@ export function UserMenuItems({
         search={{ returnTo: userSettingsReturnTo }}
         preload={false}
       >
-        User Settings
+        {t("userSettings:heading")}
       </LinkMenuItem>
       {userSecurityUrl && (
         <Menu.Item
@@ -59,7 +61,7 @@ export function UserMenuItems({
           leftSection={<IconShieldLock size={16} />}
           rightSection={<IconExternalLink size={16} />}
         >
-          Sign-In & Security
+          {t("security")}
         </Menu.Item>
       )}
       <Menu.Divider />
@@ -69,7 +71,7 @@ export function UserMenuItems({
           type="submit"
           leftSection={<IconLogout2 size={16} />}
         >
-          Sign Out
+          {t("common:signOut")}
         </Menu.Item>
       </form>
     </>
@@ -87,13 +89,14 @@ export function UserMenu({
   userProfile: AuthenticatedUserProfile;
   userSettingsReturnTo: string;
 }) {
+  const { t } = useTranslation("common");
   return (
     <Menu position="top-end" width={collapsed ? SIDEBAR_WIDTH : "target"}>
       <Menu.Target>
         {collapsed ? (
           <Tooltip label={userProfile.displayName} position="right">
             <ActionIcon
-              aria-label={`Open user menu, current: ${userProfile.displayName}`}
+              aria-label={t("openUserMenu", { name: userProfile.displayName })}
               size="lg"
               variant="default"
             >

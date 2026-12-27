@@ -10,6 +10,7 @@ import {
   type TextProps,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { notifications } from "@mantine/notifications";
 import {
   IconCheck,
@@ -55,59 +56,10 @@ export type AccountBookShellProps = {
   children: ReactNode;
 };
 
-export function AccountBookShell({
-  userSecurityUrl,
-  accountBookId,
-  canAccessAdmin,
-  currentHref,
-  pathname,
-  accountBooks,
-  appVersion,
-  userProfile,
-  accountsLinkSearch,
-  activeSection: resolvedActiveSection,
-  periodLinkSearch,
-  children,
-}: AccountBookShellProps) {
-  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
-    useDisclosure(false);
+function useDesktopRailPreference() {
   const [desktopRailCollapsed, setDesktopRailCollapsed] = useState(false);
   const [desktopRailPreferenceHydrated, setDesktopRailPreferenceHydrated] =
     useState(false);
-  const activeSection =
-    resolvedActiveSection === undefined
-      ? getActiveSection({ pathname, accountBookId })
-      : resolvedActiveSection;
-  const accountBookSwitcherMenuProps = {
-    accountBookId,
-    accountBooks,
-    accountsTab: accountsLinkSearch.tab,
-    accountsMode: accountsLinkSearch.mode,
-    createNewReturnTo: currentHref,
-  };
-  const toggleDesktopRail = () =>
-    setDesktopRailCollapsed((isCollapsed) => !isCollapsed);
-  const desktopRailToggle = (
-    <Tooltip
-      label={desktopRailCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-      position="right"
-    >
-      <ActionIcon
-        aria-label={
-          desktopRailCollapsed ? "Expand Sidebar" : "Collapse Sidebar"
-        }
-        onClick={toggleDesktopRail}
-        variant="subtle"
-        visibleFrom="sm"
-      >
-        {desktopRailCollapsed ? (
-          <IconLayoutSidebarLeftExpand size={18} />
-        ) : (
-          <IconLayoutSidebarLeftCollapse size={18} />
-        )}
-      </ActionIcon>
-    </Tooltip>
-  );
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -142,6 +94,59 @@ export function AccountBookShell({
     }
   }, [desktopRailCollapsed, desktopRailPreferenceHydrated]);
 
+  const toggleDesktopRail = () =>
+    setDesktopRailCollapsed((isCollapsed) => !isCollapsed);
+  return { desktopRailCollapsed, toggleDesktopRail };
+}
+
+export function AccountBookShell({
+  userSecurityUrl,
+  accountBookId,
+  canAccessAdmin,
+  currentHref,
+  pathname,
+  accountBooks,
+  appVersion,
+  userProfile,
+  accountsLinkSearch,
+  activeSection: resolvedActiveSection,
+  periodLinkSearch,
+  children,
+}: AccountBookShellProps) {
+  const { t } = useTranslation("navigation");
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
+    useDisclosure(false);
+  const { desktopRailCollapsed, toggleDesktopRail } =
+    useDesktopRailPreference();
+  const activeSection =
+    resolvedActiveSection === undefined
+      ? getActiveSection({ pathname, accountBookId })
+      : resolvedActiveSection;
+  const accountBookSwitcherMenuProps = {
+    accountBookId,
+    accountBooks,
+    accountsTab: accountsLinkSearch.tab,
+    accountsMode: accountsLinkSearch.mode,
+    createNewReturnTo: currentHref,
+  };
+  const toggleLabel = desktopRailCollapsed ? t("expand") : t("collapse");
+  const desktopRailToggle = (
+    <Tooltip label={toggleLabel} position="right">
+      <ActionIcon
+        aria-label={toggleLabel}
+        onClick={toggleDesktopRail}
+        variant="subtle"
+        visibleFrom="sm"
+      >
+        {desktopRailCollapsed ? (
+          <IconLayoutSidebarLeftExpand size={18} />
+        ) : (
+          <IconLayoutSidebarLeftCollapse size={18} />
+        )}
+      </ActionIcon>
+    </Tooltip>
+  );
+
   useEffect(() => {
     const pendingAccountBookSwitch =
       consumePendingAccountBookSwitch(accountBookId);
@@ -153,11 +158,11 @@ export function AccountBookShell({
     notifications.show({
       color: "green",
       icon: <IconCheck size={16} />,
-      title: "Account book switched",
-      message: `Now viewing ${pendingAccountBookSwitch.accountBookName}.`,
+      title: t("switched"),
+      message: t("viewing", { name: pendingAccountBookSwitch.accountBookName }),
       withBorder: true,
     });
-  }, [accountBookId]);
+  }, [accountBookId, t]);
 
   return (
     <AppShell
@@ -180,7 +185,7 @@ export function AccountBookShell({
           <Burger
             opened={mobileOpened}
             onClick={toggleMobile}
-            aria-label="Toggle Navigation"
+            aria-label={t("toggle")}
             size="sm"
           />
           <CashfolioTitle appVersion={appVersion} />
@@ -304,10 +309,11 @@ type CashfolioTitleProps = {
 };
 
 function CashfolioTitle({ appVersion, size, px, pt }: CashfolioTitleProps) {
+  const { t } = useTranslation("navigation");
   return (
-    <Tooltip label={`Version ${appVersion}`}>
+    <Tooltip label={t("version", { version: appVersion })}>
       <Text
-        aria-label={`Cashfolio, version ${appVersion}`}
+        aria-label={t("appVersion", { version: appVersion })}
         component="span"
         fw={600}
         px={px}

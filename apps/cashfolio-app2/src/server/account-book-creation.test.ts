@@ -120,6 +120,19 @@ describe("createAccountBook", () => {
     });
   });
 
+  it("returns a safe field code and length limit without creating a book", async () => {
+    expect(
+      await createAccountBook({
+        data: {
+          name: "x".repeat(256),
+          referenceCurrency: "CHF",
+          startDate: "2026-01-03",
+        },
+      }),
+    ).toEqual({ code: "accountBookNameTooLong", max: 255 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it("rejects missing account book name", async () => {
     await expect(
       createAccountBook({

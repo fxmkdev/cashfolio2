@@ -26,7 +26,7 @@ describe("resolveUserSettingsReturnTarget", () => {
         accountBooks,
         returnTo: "/admin",
       }),
-    ).toEqual({ href: "/admin", label: "Back to Admin" });
+    ).toEqual({ href: "/admin", accountBookName: null });
 
     expect(
       resolveUserSettingsReturnTarget({
@@ -35,7 +35,7 @@ describe("resolveUserSettingsReturnTarget", () => {
       }),
     ).toEqual({
       href: "/admin/audit?tab=users#top",
-      label: "Back to Admin",
+      accountBookName: null,
     });
   });
 
@@ -47,7 +47,7 @@ describe("resolveUserSettingsReturnTarget", () => {
       }),
     ).toEqual({
       href: "/book-1/accounts?tab=ASSET&mode=active",
-      label: "Back to Household",
+      accountBookName: "Household",
     });
   });
 

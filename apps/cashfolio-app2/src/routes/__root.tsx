@@ -19,7 +19,7 @@ import "../mantine";
 import { theme } from "../theme";
 import type { i18n } from "i18next";
 import { useEffect, useMemo } from "react";
-import { I18nextProvider } from "react-i18next";
+import { I18nextProvider, useTranslation } from "react-i18next";
 import { createAppI18n } from "@/i18n";
 import { NotFoundPage } from "./-not-found-page";
 
@@ -45,8 +45,9 @@ function RootComponent() {
     () => (admin ? createAppI18n("en") : customerI18n),
     [admin, customerI18n],
   );
+  const { i18n: activeI18n } = useTranslation(undefined, { i18n });
   return (
-    <html lang={i18n.language} {...mantineHtmlProps}>
+    <html lang={activeI18n.language} {...mantineHtmlProps}>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />

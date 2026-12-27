@@ -11,6 +11,7 @@ import {
   IconChevronDown,
   IconPlus,
 } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { createLink } from "@tanstack/react-router";
 import {
   forwardRef,
@@ -75,6 +76,7 @@ export function AccountBookSwitcherMenu({
   createNewReturnTo,
   collapsed = false,
 }: AccountBookSwitcherMenuProps) {
+  const { t } = useTranslation("navigation");
   const currentAccountBookName =
     accountBooks.find((accountBook) => accountBook.id === accountBookId)
       ?.name ?? accountBookId;
@@ -85,7 +87,7 @@ export function AccountBookSwitcherMenu({
         {collapsed ? (
           <Tooltip label={currentAccountBookName} position="right">
             <ActionIcon
-              aria-label={`Switch account book, current: ${currentAccountBookName}`}
+              aria-label={t("switchBook", { name: currentAccountBookName })}
               size="lg"
               variant="default"
             >
@@ -139,7 +141,7 @@ export function AccountBookSwitcherMenu({
           to="/account-books/new"
           search={{ returnTo: createNewReturnTo }}
         >
-          Create New
+          {t("createNew")}
         </LinkMenuItem>
       </Menu.Dropdown>
     </Menu>

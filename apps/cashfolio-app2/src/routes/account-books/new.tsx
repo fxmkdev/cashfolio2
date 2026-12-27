@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { useSaveUserSettings } from "@/hooks/use-save-user-settings";
 import { notifications } from "@mantine/notifications";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { IconCheck } from "@tabler/icons-react";
@@ -17,21 +19,22 @@ export const Route = createFileRoute("/account-books/new")({
   loader: async () => {
     const [
       { getUserAccountBooks },
-      { getAuthenticatedUserLocale, getAuthenticatedUserProfile },
+      { getUserPreferences, getAuthenticatedUserProfile },
     ] = await Promise.all([
       import("@/server/home"),
       import("@/server/user-profile"),
     ]);
 
-    const [accountBooks, userProfile, userLocale] = await Promise.all([
+    const [accountBooks, userProfile, preferences] = await Promise.all([
       getUserAccountBooks(),
       getAuthenticatedUserProfile(),
-      getAuthenticatedUserLocale(),
+      getUserPreferences(),
     ]);
 
-    return { accountBooks, userProfile, userLocale };
+    return { accountBooks, userProfile, preferences };
   },
-  head: () => createDocumentTitleHead("Create Account Book"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("onboarding:heading")),
   component: NewAccountBookPage,
 });
 
@@ -47,23 +50,24 @@ export function parseNewAccountBookSearch(
     : {};
 }
 
-function showAccountBookCreatedNotification() {
+function showAccountBookCreatedNotification(title: string, message: string) {
   notifications.show({
     color: "green",
     icon: <IconCheck size={16} />,
-    title: "Created",
-    message: "Account book created.",
+    title,
+    message,
     withBorder: true,
   });
 }
 
 function NewAccountBookPage() {
-  const { accountBooks, userProfile, userLocale } = Route.useLoaderData();
+  const { accountBooks, userProfile, preferences } = Route.useLoaderData();
   return (
-    <UserLocaleProvider locale={userLocale}>
+    <UserLocaleProvider locale={preferences.locale}>
       <NewAccountBookPageContent
         accountBooks={accountBooks}
         userProfile={userProfile}
+        preferences={preferences}
       />
     </UserLocaleProvider>
   );
@@ -72,10 +76,13 @@ function NewAccountBookPage() {
 function NewAccountBookPageContent({
   accountBooks,
   userProfile,
+  preferences,
 }: Pick<
   ReturnType<typeof Route.useLoaderData>,
-  "accountBooks" | "userProfile"
+  "accountBooks" | "userProfile" | "preferences"
 >) {
+  const { t } = useTranslation("onboarding");
+  const saveSettings = useSaveUserSettings();
   const { returnTo } = Route.useSearch();
   const userLocale = useUserLocale();
   const navigate = useNavigate({ from: "/account-books/new" });
@@ -83,23 +90,34 @@ function NewAccountBookPageContent({
     () => resolveNewAccountBookReturnTarget({ accountBooks, returnTo }),
     [accountBooks, returnTo],
   );
-  const formController = useNewAccountBookForm(async (values) => {
-    const { createAccountBook } = await import("@/server/account-books");
-    const created = await createAccountBook({ data: values });
-
-    invalidateCachedUserAccountBooks();
-    showAccountBookCreatedNotification();
-    await navigate({
-      to: "/$accountBookId/accounts",
-      params: { accountBookId: created.id },
-      search: { tab: "BALANCE", mode: "active" },
-    });
-  });
+  const formController = useNewAccountBookForm(
+    async (values) => {
+      const { createAccountBook } = await import("@/server/account-books");
+      return createAccountBook({ data: values });
+    },
+    async (accountBookId) => {
+      invalidateCachedUserAccountBooks();
+      showAccountBookCreatedNotification(t("createdTitle"), t("created"));
+      await navigate({
+        to: "/$accountBookId/accounts",
+        params: { accountBookId },
+        search: { tab: "BALANCE", mode: "active" },
+      });
+    },
+  );
 
   return (
     <NewAccountBookPageView
       {...formController}
       userLocale={userLocale}
+      languageSettings={
+        accountBooks.length === 0
+          ? {
+              ...preferences,
+              onChange: (language) => saveSettings({ language }),
+            }
+          : undefined
+      }
       actions={
         <NewAccountBookPageActions
           returnTarget={returnTarget}

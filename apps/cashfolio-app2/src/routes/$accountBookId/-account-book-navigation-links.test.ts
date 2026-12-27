@@ -1,7 +1,19 @@
 import { MantineProvider } from "@mantine/core";
 import { createElement } from "react";
+import { createAppI18n, type DisplayLanguage } from "@/i18n";
+import { I18nextProvider } from "react-i18next";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+function renderTranslated(
+  children: ReactNode,
+  language: DisplayLanguage = "en",
+) {
+  return renderToStaticMarkup(
+    createElement(I18nextProvider, { i18n: createAppI18n(language) }, children),
+  );
+}
 
 vi.mock("@/components/navigation/link-nav-link", () => ({
   LinkNavLink: ({
@@ -37,7 +49,7 @@ const commonProps = {
 };
 
 function renderFooterNavigation(canAccessAdmin: boolean) {
-  return renderToStaticMarkup(
+  return renderTranslated(
     createElement(
       MantineProvider,
       null,
@@ -50,8 +62,26 @@ function renderFooterNavigation(canAccessAdmin: boolean) {
 }
 
 describe("account book navigation", () => {
+  it("uses German tool and navigation names without changing destinations", () => {
+    const markup = renderTranslated(
+      createElement(
+        MantineProvider,
+        null,
+        createElement(AccountBookNavigationLinks, commonProps),
+        createElement(AccountBookFooterNavigationLinks, {
+          ...commonProps,
+          canAccessAdmin: false,
+        }),
+      ),
+      "de",
+    );
+    expect(markup).toContain('href="/book-1/accounts">Konten');
+    expect(markup).toContain('aria-label="Werkzeuge"');
+    expect(markup).toContain('href="/book-1/securities">Wertpapiersuche');
+  });
+
   it("places Settings after History and keeps Security Search out of the book links", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderTranslated(
       createElement(
         MantineProvider,
         null,

@@ -53,12 +53,14 @@ vi.mock("./routeTree.gen", async () => {
 
 vi.mock("@/server/home", () => ({ getUserAccountBooks: async () => [] }));
 vi.mock("@/server/user-profile", () => ({
-  getAuthenticatedUserLocale: async () => "en-CH",
   getAuthenticatedUserSettings: async () => ({
     name: "Ada Lovelace",
     avatarUrl: "",
     initials: "AL",
     locale: "en-CH",
+    language: null,
+    enabledLanguages: ["en", "de"],
+    profileAvailable: true,
   }),
 }));
 

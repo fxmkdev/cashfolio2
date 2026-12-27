@@ -1,4 +1,6 @@
 import { createElement, type ComponentType, type FormEvent } from "react";
+import { createAppI18n } from "@/i18n";
+import { I18nextProvider } from "react-i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthenticatedUserProfile } from "@/auth/user-profile";
@@ -9,7 +11,11 @@ import type { NewAccountBookPageViewProps } from "./-new-account-book-page-view"
 type PageData = {
   accountBooks: UserAccountBookOption[];
   userProfile: AuthenticatedUserProfile;
-  userLocale: UserLocale;
+  preferences: {
+    locale: UserLocale;
+    language: string | null;
+    enabledLanguages: string[];
+  };
 };
 type RouteOptions = {
   loader: () => Promise<PageData>;
@@ -28,7 +34,9 @@ const {
   navigate,
   getBooks,
   getProfile,
-  getLocale,
+  getPreferences,
+  saveSettings,
+  refresh,
 } = vi.hoisted(() => ({
   routes: new Map<string, RouteOptions>(),
   captured: { view: null as NewAccountBookPageViewProps | null },
@@ -40,7 +48,9 @@ const {
   navigate: vi.fn(),
   getBooks: vi.fn(),
   getProfile: vi.fn(),
-  getLocale: vi.fn(),
+  getPreferences: vi.fn(),
+  saveSettings: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -53,6 +63,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
     };
   },
   useNavigate: () => navigate,
+  useRouter: () => ({ invalidate: refresh }),
 }));
 vi.mock("@/server/account-books", () => ({ createAccountBook: createBook }));
 vi.mock("@/components/account-book-navigation/options", () => ({
@@ -62,7 +73,8 @@ vi.mock("@mantine/notifications", () => ({ notifications: { show: notify } }));
 vi.mock("@/server/home", () => ({ getUserAccountBooks: getBooks }));
 vi.mock("@/server/user-profile", () => ({
   getAuthenticatedUserProfile: getProfile,
-  getAuthenticatedUserLocale: getLocale,
+  getUserPreferences: getPreferences,
+  updateAuthenticatedUserSettings: saveSettings,
 }));
 vi.mock("./-new-account-book-page-view", () => ({
   NewAccountBookPageView: (props: NewAccountBookPageViewProps) => {
@@ -80,7 +92,13 @@ function route() {
 }
 
 function renderPage() {
-  renderToStaticMarkup(createElement(route().component));
+  renderToStaticMarkup(
+    createElement(
+      I18nextProvider,
+      { i18n: createAppI18n("en") },
+      createElement(route().component),
+    ),
+  );
   if (!captured.view) throw new Error("Missing controlled view");
   return captured.view;
 }
@@ -101,11 +119,15 @@ describe("account-book creation route", () => {
     pageData.value = {
       accountBooks: [{ id: "existing", name: "Existing Book" }],
       userProfile: { displayName: "Ada", avatarUrl: null, initials: "A" },
-      userLocale: "de-CH",
+      preferences: {
+        locale: "de-CH",
+        language: null,
+        enabledLanguages: ["en", "de"],
+      },
     };
     getBooks.mockResolvedValue(pageData.value.accountBooks);
     getProfile.mockResolvedValue(pageData.value.userProfile);
-    getLocale.mockResolvedValue(pageData.value.userLocale);
+    getPreferences.mockResolvedValue(pageData.value.preferences);
     createBook.mockResolvedValue({ id: "created-book" });
   });
 
@@ -115,7 +137,7 @@ describe("account-book creation route", () => {
     expect(await route().loader()).toEqual(pageData.value);
     expect(getBooks).toHaveBeenCalledOnce();
     expect(getProfile).toHaveBeenCalledOnce();
-    expect(getLocale).toHaveBeenCalledOnce();
+    expect(getPreferences).toHaveBeenCalledOnce();
   });
 
   it("preserves returnTo parsing and passes controlled defaults and locale", () => {
@@ -158,16 +180,46 @@ describe("account-book creation route", () => {
     (values, field, message) => {
       const view = renderPage();
       view.form.setValues({ name: "Household", ...values });
-      expect(view.form.validate()).toMatchObject({
-        hasErrors: true,
-        errors: { [field]: message },
-      });
+      const result = view.form.validate();
+      expect(result.hasErrors).toBe(true);
+      expect(
+        renderToStaticMarkup(
+          <I18nextProvider i18n={createAppI18n("en")}>
+            {result.errors[field]}
+          </I18nextProvider>,
+        ),
+      ).toBe(message);
       submit(view);
       expect(createBook).not.toHaveBeenCalled();
       expect(invalidate).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     },
   );
+
+  it("saves the first-book language independently of the draft and regional format", async () => {
+    expect(renderPage().languageSettings).toBeUndefined();
+    pageData.value!.accountBooks = [];
+    const view = renderPage();
+    view.form.setFieldValue("name", "Household");
+    saveSettings.mockResolvedValue({ displayLanguage: "de" });
+    await view.languageSettings!.onChange("de");
+    expect(saveSettings).toHaveBeenCalledExactlyOnceWith({
+      data: { language: "de" },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(createBook).not.toHaveBeenCalled();
+    expect(view.form.getValues().name).toBe("Household");
+  });
+
+  it("stays on the form when the server rejects the name", async () => {
+    createBook.mockResolvedValue({ code: "accountBookNameTooLong", max: 4 });
+    const view = renderPage();
+    view.form.setFieldValue("name", "Household");
+    submit(view);
+    await vi.waitFor(() => expect(createBook).toHaveBeenCalledOnce());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
 
   it("normalizes the payload, invalidates, notifies, then navigates", async () => {
     const view = renderPage();

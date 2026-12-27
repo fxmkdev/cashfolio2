@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ActionIcon, Avatar, Menu, Tooltip } from "@mantine/core";
 import { IconArrowLeft, IconLogout2 } from "@tabler/icons-react";
 import type { AuthenticatedUserProfile } from "@/auth/user-profile";
@@ -50,6 +51,7 @@ export function NewAccountBookPageActions({
   returnTarget: NewAccountBookReturnTarget | null;
   userProfile: AuthenticatedUserProfile;
 }) {
+  const { t } = useTranslation("common");
   if (returnTarget) {
     return (
       <LinkButton
@@ -57,7 +59,7 @@ export function NewAccountBookPageActions({
         to={returnTarget.href}
         variant="default"
       >
-        Back to {returnTarget.accountBookName}
+        {t("backToBook", { name: returnTarget.accountBookName })}
       </LinkButton>
     );
   }
@@ -67,7 +69,7 @@ export function NewAccountBookPageActions({
       <Menu.Target>
         <Tooltip label={userProfile.displayName}>
           <ActionIcon
-            aria-label={`Open user menu, current: ${userProfile.displayName}`}
+            aria-label={t("openUserMenu", { name: userProfile.displayName })}
             size="lg"
             variant="default"
           >
@@ -85,6 +87,7 @@ export function NewAccountBookPageActions({
 }
 
 export function NewAccountBookSignOutMenuItem() {
+  const { t } = useTranslation("common");
   return (
     <form action="/api/logto/sign-out" method="post">
       <Menu.Item
@@ -92,7 +95,7 @@ export function NewAccountBookSignOutMenuItem() {
         type="submit"
         leftSection={<IconLogout2 size={16} />}
       >
-        Sign Out
+        {t("signOut")}
       </Menu.Item>
     </form>
   );

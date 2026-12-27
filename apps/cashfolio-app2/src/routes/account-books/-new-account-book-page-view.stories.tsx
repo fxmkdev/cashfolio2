@@ -10,6 +10,8 @@ import {
   waitFor,
   within,
 } from "storybook/test";
+import { useTranslation } from "react-i18next";
+import type { DisplayLanguage } from "@/i18n";
 import type { UserLocale } from "@/user-locale";
 import {
   NewAccountBookPageActions,
@@ -30,16 +32,24 @@ const userProfile = {
 
 function NewAccountBookStory({
   onSubmit,
+  onLanguageChange,
+  onCreated,
   returnTo,
   userLocale = "en-US",
   routeSmoke = false,
 }: {
   onSubmit: (values: NewAccountBookSubmission) => Promise<void>;
+  onCreated: (id: string) => Promise<void>;
+  onLanguageChange: (language: DisplayLanguage | null) => Promise<void>;
   returnTo?: string;
   userLocale?: UserLocale;
   routeSmoke?: boolean;
 }) {
-  const controller = useNewAccountBookForm(onSubmit);
+  const { i18n } = useTranslation();
+  const controller = useNewAccountBookForm(async (values) => {
+    await onSubmit(values);
+    return { id: "created-book" };
+  }, onCreated);
   const location = useRouterState({ select: (state) => state.location });
   const searchReturnTo = new URLSearchParams(location.searchStr).get(
     "returnTo",
@@ -55,6 +65,18 @@ function NewAccountBookStory({
       <NewAccountBookPageView
         {...controller}
         userLocale={userLocale}
+        languageSettings={
+          returnTarget
+            ? undefined
+            : {
+                enabledLanguages: ["en", "de"],
+                language: i18n.language,
+                onChange: async (language) => {
+                  await onLanguageChange(language);
+                  await i18n.changeLanguage(language ?? "en");
+                },
+              }
+        }
         actions={
           <NewAccountBookPageActions
             returnTarget={returnTarget}
@@ -82,6 +104,10 @@ const meta = {
     router: { initialPath: "/account-books/new" },
   },
   args: {
+    onCreated: fn<(id: string) => Promise<void>>(async () => undefined),
+    onLanguageChange: fn<(language: DisplayLanguage | null) => Promise<void>>(
+      async () => undefined,
+    ),
     onSubmit: fn<(values: NewAccountBookSubmission) => Promise<void>>(
       async () => undefined,
     ),
@@ -126,6 +152,36 @@ export const FirstBook: Story = {
     );
     await expect(signOut.closest("form")).toHaveAttribute("method", "post");
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const LanguageRetry: Story = {
+  globals: { language: "en" },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    args.onLanguageChange.mockRejectedValueOnce(new Error("unavailable"));
+    await userEvent.type(
+      canvas.getByLabelText(/Account Book Name/),
+      "Household",
+    );
+    const chooseGerman = async () => {
+      await userEvent.click(canvas.getByRole("combobox", { name: "Language" }));
+      await userEvent.click(
+        await screen.findByRole("option", { name: "Deutsch" }),
+      );
+    };
+    await chooseGerman();
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Could not save the language.",
+    );
+    await expect(
+      canvas.getByRole("combobox", { name: "Language" }),
+    ).toHaveValue("English");
+    await chooseGerman();
+    await expect(
+      await canvas.findByLabelText(/Name des Kontenbuchs/),
+    ).toHaveValue("Household");
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
   },
 };
 
@@ -230,15 +286,40 @@ export const FailureAndRetry: Story = {
     const create = canvas.getByRole("button", { name: "Create" });
     await userEvent.click(create);
     await expect(
-      await canvas.findByText("Creation is temporarily unavailable."),
+      await canvas.findByText(
+        "Could not create the account book. Please try again.",
+      ),
     ).toBeVisible();
     await expect(name).toHaveValue("Household");
     await expect(create).toBeEnabled();
     await userEvent.click(create);
     await waitFor(() => expect(args.onSubmit).toHaveBeenCalledTimes(2));
     await expect(
-      canvas.queryByText("Creation is temporarily unavailable."),
+      canvas.queryByText(
+        "Could not create the account book. Please try again.",
+      ),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const FailedRedirect: Story = {
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    args.onCreated.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      canvas.getByLabelText(/Account Book Name/),
+      "Household",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Create" }));
+    const open = await canvas.findByRole("link", { name: "Open Account Book" });
+    await expect(open.getAttribute("href")).toContain("/created-book/accounts");
+    await expect(canvas.getByText("Account book created.")).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Create" }),
+    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(args.onSubmit).toHaveBeenCalledTimes(1);
   },
 };
 

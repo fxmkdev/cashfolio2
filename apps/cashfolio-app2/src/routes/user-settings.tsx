@@ -1,4 +1,5 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useSaveUserSettings } from "@/hooks/use-save-user-settings";
+import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy, useMemo } from "react";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { UserLocaleProvider } from "@/user-locale-context";
@@ -15,26 +16,20 @@ const UserSettingsPageView = lazy(async () => {
 export const Route = createFileRoute("/user-settings")({
   validateSearch: parseUserSettingsSearch,
   loader: async () => {
-    const [
-      { getUserAccountBooks },
-      { getAuthenticatedUserLocale },
-      { loadUserSettingsPageData },
-    ] = await Promise.all([
-      import("@/server/home"),
-      import("@/server/user-profile"),
-      import("./-user-settings/-page-loader"),
-    ]);
+    const [{ getUserAccountBooks }, { loadUserSettingsPageData }] =
+      await Promise.all([
+        import("@/server/home"),
+        import("./-user-settings/-page-loader"),
+      ]);
 
-    const [accountBooks, settings, userLocale] = await Promise.all([
+    const [accountBooks, settings] = await Promise.all([
       getUserAccountBooks(),
       loadUserSettingsPageData(),
-      getAuthenticatedUserLocale(),
     ]);
 
     return {
       accountBooks,
       settings,
-      userLocale,
     };
   },
   head: ({ match }) =>
@@ -43,32 +38,21 @@ export const Route = createFileRoute("/user-settings")({
 });
 
 function UserSettingsPage() {
-  const { accountBooks, settings, userLocale } = Route.useLoaderData();
+  const { accountBooks, settings } = Route.useLoaderData();
   const { returnTo } = Route.useSearch();
-  const router = useRouter();
+  const saveSettings = useSaveUserSettings();
   const returnTarget = useMemo(
     () => resolveUserSettingsReturnTarget({ accountBooks, returnTo }),
     [accountBooks, returnTo],
   );
 
   return (
-    <UserLocaleProvider locale={userLocale}>
+    <UserLocaleProvider locale={settings.locale}>
       <Suspense fallback={null}>
         <UserSettingsPageView
           returnTarget={returnTarget}
           settings={settings}
-          onSubmit={async (values) => {
-            const { updateAuthenticatedUserSettings } =
-              await import("@/server/user-profile");
-            await updateAuthenticatedUserSettings({
-              data: {
-                name: values.name,
-                avatarUrl: values.avatarUrl,
-                locale: values.locale,
-              },
-            });
-            await router.invalidate();
-          }}
+          onSubmit={saveSettings}
         />
       </Suspense>
     </UserLocaleProvider>

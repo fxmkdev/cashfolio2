@@ -5,13 +5,43 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { formatUserLocaleSample } from "@/user-locale";
-import { UserSettingsPageView } from "./-page-view";
+import { UserSettingsPageView, changedSettings } from "./-page-view";
 
 function normalizeRenderedSample(value: string) {
   return value.replaceAll("&#x27;", "'").replaceAll("’", "'");
 }
 
 describe("UserSettingsPageView", () => {
+  it("sends only changed settings, preserving browser formats and disabled preferences", () => {
+    const settings = {
+      profileAvailable: true,
+      name: "Ada",
+      avatarUrl: "",
+      initials: "A",
+      locale: "fr-CH" as const,
+      language: "de" as const,
+      enabledLanguages: ["en", "de"] as ("en" | "de")[],
+    };
+    expect(changedSettings(settings, settings, true)).toEqual({
+      locale: "fr-CH",
+    });
+    expect(changedSettings(settings, { ...settings, language: "en" })).toEqual({
+      language: "en",
+    });
+    expect(
+      changedSettings(settings, {
+        ...settings,
+        language: null,
+        locale: "de-AT",
+      }),
+    ).toEqual({ language: null, locale: "de-AT" });
+    expect(
+      changedSettings(
+        { ...settings, enabledLanguages: ["en"] },
+        { ...settings, language: "en", name: "Ada L." },
+      ),
+    ).toEqual({ name: "Ada L." });
+  });
   it.each([
     ["en", "User Settings"],
     ["de", "Benutzereinstellungen"],
@@ -28,6 +58,7 @@ describe("UserSettingsPageView", () => {
             createElement(UserSettingsPageView, {
               returnTarget: null,
               settings: {
+                profileAvailable: true,
                 name: "Ada Lovelace",
                 avatarUrl: "https://example.test/ada.png",
                 initials: "AL",
@@ -45,13 +76,22 @@ describe("UserSettingsPageView", () => {
       expect(markup).not.toContain("Sign-In & Security");
       expect(markup).not.toContain("https://tenant.logto.app/account/security");
       expect(markup).toContain("Name");
-      expect(markup).toContain("Avatar URL");
-      expect(markup).toContain("Regional Format");
-      expect(markup).toContain("choose how dates and numbers");
+      const german = language === "de";
+      expect(markup).toContain(german ? "Avatar-URL" : "Avatar URL");
+      expect(markup).toContain(
+        german ? "Regionales Format" : "Regional Format",
+      );
+      expect(markup).toContain(
+        german ? "Browsersprache verwenden" : "Use Browser Language",
+      );
       expect(markup).not.toContain("Logto");
-      expect(markup).toContain("German (Switzerland)");
+      expect(markup).toContain(
+        german ? "Deutsch (Schweiz)" : "German (Switzerland)",
+      );
       expect(normalizeRenderedSample(markup)).toContain(
-        normalizeRenderedSample(`Example: ${formatUserLocaleSample("de-CH")}`),
+        normalizeRenderedSample(
+          `${german ? "Beispiel" : "Example"}: ${formatUserLocaleSample("de-CH")}`,
+        ),
       );
       expect(markup).not.toContain("Locale is stored");
       expect(markup).toContain('value="Ada Lovelace"');

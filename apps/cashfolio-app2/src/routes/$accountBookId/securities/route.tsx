@@ -8,7 +8,8 @@ const SecuritiesPage = lazy(() =>
 export const Route = createFileRoute("/$accountBookId/securities")({
   validateSearch: readSecuritiesRouteSearch,
   ssr: false,
-  head: () => createDocumentTitleHead("Security Search"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("navigation:securities")),
   component: () => (
     <Suspense fallback={null}>
       <SecuritiesPage />
