@@ -1,3 +1,4 @@
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { useTransactionRows } from "@/components/transactions/use-transaction-rows";
 import { useTranslation } from "react-i18next";
@@ -30,23 +31,6 @@ import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { ReactNode } from "react";
 import type { Unit } from "@/.prisma-client/enums";
 import type { TransactionsBookingRow, TransactionsRow } from "./-page-types";
-
-export type TransactionBookingInput = {
-  date: string;
-  accountId: string;
-  description: string;
-  unit: Unit;
-  currency?: string;
-  cryptocurrency?: string;
-  symbol?: string;
-  tradeCurrency?: string;
-  value: number;
-};
-
-export type TransactionMutationValues = {
-  description: string;
-  bookings: TransactionBookingInput[];
-};
 
 export type RebookingState = {
   bookingId: string;

@@ -7,7 +7,6 @@ export type {
   BookingValues,
   TransactionFormValues,
   EditTransactionModalProps,
-  TransactionSubmitValues,
 } from "./edit-transaction-modal-types";
 
 export function EditTransactionModal(props: EditTransactionModalProps) {

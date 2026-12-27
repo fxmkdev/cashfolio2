@@ -1,3 +1,4 @@
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
@@ -19,11 +20,7 @@ import {
 import { useTransactionsAccountOptions } from "./-account-options";
 import { useTransactionsColumnDefs } from "./-page-columns";
 import { loadTransactionsPageData } from "./-page-loader";
-import type {
-  TransactionsPageViewProps,
-  RebookingState,
-  TransactionMutationValues,
-} from "./-page-view";
+import type { TransactionsPageViewProps, RebookingState } from "./-page-view";
 
 type TransactionsPageLoaderData = Awaited<
   ReturnType<typeof loadTransactionsPageData>

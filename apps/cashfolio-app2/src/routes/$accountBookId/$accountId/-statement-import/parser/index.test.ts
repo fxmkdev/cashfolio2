@@ -42,6 +42,41 @@ function parseWithLegacyFormat(
 }
 
 describe("statement import CSV parser", () => {
+  const max = "9".repeat(35) + "." + "9".repeat(30);
+  function parseAmounts(amount: string, original: string) {
+    return parseWithLegacyFormat({
+      currentAccount,
+      text: [
+        "date,amount,original amount,original currency,exchange rate,description",
+        `2026-02-03,${amount},${original},EUR,,Test`,
+      ].join("\n"),
+    });
+  }
+  test.each([max, "9007199254740993", "0." + "0".repeat(29) + "1"])(
+    "preserves both CSV amounts at full precision for %s",
+    (amount) => {
+      const result = parseAmounts(amount, `-${amount}`);
+      expect(result.errors).toEqual([]);
+      expect(result.drafts[0].transaction.bookings.map((b) => b.value)).toEqual(
+        [amount, `-${amount}`],
+      );
+    },
+  );
+  test.each(["1" + "0".repeat(35), "0." + "0".repeat(30) + "1"])(
+    "rejects excess digits in either CSV amount: %s",
+    (invalid) => {
+      for (const result of [
+        parseAmounts(invalid, "1"),
+        parseAmounts("1", invalid),
+      ]) {
+        expect(result.drafts).toEqual([]);
+        expect(result.errors).toContainEqual(
+          expect.objectContaining({ code: "precision", row: 2 }),
+        );
+      }
+    },
+  );
+
   test("parses strict CSV with quoted descriptions", () => {
     const result = parseWithLegacyFormat({
       currentAccount,
@@ -56,8 +91,8 @@ describe("statement import CSV parser", () => {
     expect(result.drafts[0]).toMatchObject({
       ignored: false,
       date: "2026-02-03T00:00:00.000Z",
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       counterAccountId: "",
       description: "Transfer, incoming",
@@ -68,13 +103,13 @@ describe("statement import CSV parser", () => {
             accountId: "asset-1",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 100.25,
+            value: "100.25",
           },
           {
             accountId: "",
             unit: Unit.CURRENCY,
             currency: "EUR",
-            value: -92.5,
+            value: "-92.5",
           },
         ],
       },
@@ -93,8 +128,8 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts).toHaveLength(1);
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer; incoming",
     });
@@ -112,8 +147,8 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
       date: "2026-02-03T00:00:00.000Z",
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer",
     });
@@ -133,8 +168,8 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
       date: "2026-02-03T00:00:00.000Z",
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer",
     });
@@ -164,8 +199,8 @@ describe("statement import CSV parser", () => {
     expect(result.drafts[0]).toMatchObject({
       sourceRowNumber: 2,
       date: "2026-02-03T00:00:00.000Z",
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer",
     });
@@ -189,7 +224,7 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
       sourceRowNumber: 1,
-      amount: 100.25,
+      amount: "100.25",
       description: "Transfer",
     });
   });
@@ -209,7 +244,7 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
+      amount: "100.25",
       originalAmount: undefined,
       originalCurrency: undefined,
       description: "Transfer",
@@ -219,13 +254,13 @@ describe("statement import CSV parser", () => {
             accountId: "asset-1",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 100.25,
+            value: "100.25",
           },
           {
             accountId: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -100.25,
+            value: "-100.25",
           },
         ],
       },
@@ -253,7 +288,7 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
       date: "2026-02-03T00:00:00.000Z",
-      amount: 1234.5,
+      amount: "1234.5",
       description: "Transfer",
     });
   });
@@ -324,8 +359,8 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 1234.5,
-      originalAmount: 1000.1,
+      amount: "1234.5",
+      originalAmount: "1000.1",
       originalCurrency: "EUR",
     });
   });
@@ -380,11 +415,11 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
+      amount: "100.25",
       description: "Incoming",
     });
     expect(result.drafts[1]).toMatchObject({
-      amount: -45.1,
+      amount: "-45.1",
       description: "Outgoing",
     });
   });
@@ -410,7 +445,7 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 45.1,
+      amount: "45.1",
       description: "Payment",
     });
   });
@@ -435,7 +470,7 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 0.00000001,
+      amount: "0.00000001",
       description: "Tiny income",
     });
   });
@@ -524,8 +559,8 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer",
     });
@@ -544,14 +579,14 @@ describe("statement import CSV parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).not.toHaveProperty("exchangeRate");
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
-      originalAmount: 92.5,
+      amount: "100.25",
+      originalAmount: "92.5",
       originalCurrency: "EUR",
       description: "Transfer",
     });
     expect(result.drafts[1]).toMatchObject({
-      amount: 80,
-      originalAmount: 75,
+      amount: "80",
+      originalAmount: "75",
       originalCurrency: "EUR",
       description: "Payment",
     });
@@ -625,7 +660,7 @@ describe("statement import CSV parser", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.drafts[0]).toMatchObject({
-      amount: 100.25,
+      amount: "100.25",
       originalAmount: undefined,
       originalCurrency: undefined,
       transaction: {
@@ -634,13 +669,13 @@ describe("statement import CSV parser", () => {
             accountId: "asset-1",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 100.25,
+            value: "100.25",
           },
           {
             accountId: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -100.25,
+            value: "-100.25",
           },
         ],
       },
@@ -797,7 +832,7 @@ test("localizes the same invalid amount without translating the statement", () =
     "Zeile 2 (Betrag) erfordert eine Zahl mit einem Punkt als Dezimaltrennzeichen.",
   );
   expect(parse("-42.55").drafts[0]).toMatchObject({
-    amount: -42.55,
+    amount: "-42.55",
     description: "Balance carried forward",
   });
 });

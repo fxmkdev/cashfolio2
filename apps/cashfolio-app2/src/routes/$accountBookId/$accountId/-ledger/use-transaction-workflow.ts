@@ -1,3 +1,4 @@
+import type { AccountOption } from "@/shared/accounts/account-options";
 import { useEffect, useReducer, useRef } from "react";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import {
@@ -72,6 +73,7 @@ export function useTransactionWorkflow(scope: string, accountId: string) {
       intent: "edit" | "copy",
       load: () => Promise<LoadedTransaction>,
       simpleEnabled: boolean,
+      accounts: AccountOption[] = [],
     ) {
       if (!latest.hasScope(scopeToken)) return;
       const id = ++sequence.current;
@@ -86,6 +88,7 @@ export function useTransactionWorkflow(scope: string, accountId: string) {
               intent,
               transaction,
               simpleEnabled,
+              accounts,
             }),
           ),
         () => dispatch({ type: "show", flow: { kind: "idle" } }),

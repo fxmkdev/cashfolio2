@@ -131,7 +131,7 @@ describe("transactions mutations", () => {
                 description: "",
                 unit: Unit.CURRENCY,
                 currency: "CHF",
-                value: 100,
+                value: "100",
               },
               {
                 date: BASE_DATE,
@@ -139,7 +139,7 @@ describe("transactions mutations", () => {
                 description: "",
                 unit: Unit.CURRENCY,
                 currency: "CHF",
-                value: -100,
+                value: "-100",
               },
             ],
           }),

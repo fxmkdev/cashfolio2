@@ -1,3 +1,4 @@
+import { toMoney } from "@/shared/money";
 import { createId } from "@paralleldrive/cuid2";
 import { Unit } from "@/.prisma-client/enums";
 import { getBookingUnitFields } from "@/shared/transactions/booking-unit-fields";
@@ -18,8 +19,9 @@ export function createStatementImportDraft(args: {
     throw new Error("Date must be a valid UTC day.");
   }
 
-  const amount = Number(args.row.amount.trim());
-  const originalAmount = parseOptionalStrictNumber(args.row["original amount"]);
+  const amount = toMoney(args.row.amount.trim());
+  const originalText = args.row["original amount"].trim();
+  const originalAmount = originalText ? toMoney(originalText) : undefined;
   const originalCurrency =
     args.row["original currency"].trim() === ""
       ? undefined
@@ -28,7 +30,7 @@ export function createStatementImportDraft(args: {
     args.currentAccount,
     "current account",
   );
-  const currentValue = amount;
+  const currentValue = amount.toFixed();
   const isoDate = date.toISOString();
   const description = args.row.description;
   const counterUnitFields =
@@ -38,10 +40,11 @@ export function createStatementImportDraft(args: {
           currency: originalCurrency,
         }
       : currentUnitFields;
-  const counterValue =
-    originalAmount != null && originalCurrency
-      ? -Math.sign(amount) * Math.abs(originalAmount)
-      : -amount;
+  const magnitude =
+    originalAmount && originalCurrency ? originalAmount.abs() : amount.abs();
+  const counterValue = (
+    amount.isNegative() ? magnitude : magnitude.negated()
+  ).toFixed();
 
   return {
     id: createId(),
@@ -49,8 +52,8 @@ export function createStatementImportDraft(args: {
     currentAccountId: args.currentAccount.id,
     ignored: false,
     date: isoDate,
-    amount,
-    originalAmount,
+    amount: currentValue,
+    originalAmount: originalAmount?.toFixed(),
     originalCurrency,
     counterAccountId: "",
     description,
@@ -74,9 +77,4 @@ export function createStatementImportDraft(args: {
       ],
     },
   };
-}
-
-function parseOptionalStrictNumber(value: string): number | undefined {
-  const trimmed = value.trim();
-  return trimmed === "" ? undefined : Number(trimmed);
 }

@@ -64,11 +64,11 @@ describe("booking grid ownership", () => {
         {
           key: "cash",
           account: "cash",
-          debit: 10,
+          debit: "10",
           unit: Unit.CURRENCY,
           currency: "CHF",
         },
-        { key: "expense", credit: 10 },
+        { key: "expense", credit: "10" },
       ],
     });
     const grid = model({
@@ -80,9 +80,9 @@ describe("booking grid ownership", () => {
       isSubmitting: false,
     });
     expect(grid.bookingRows[0]).not.toBe(form.values.bookings[0]);
-    grid.bookingRows[0].debit = 99;
-    expect(form.values.bookings[0].debit).toBe(10);
-    expect(form.getInitialValues().bookings[0].debit).toBe(10);
+    grid.bookingRows[0].debit = "99";
+    expect(form.values.bookings[0].debit).toBe("10");
+    expect(form.getInitialValues().bookings[0].debit).toBe("10");
     expect(grid.context.lockedBookingKey).toBe("cash");
     expect(grid.context.deleteDisabled).toBe(true);
   });

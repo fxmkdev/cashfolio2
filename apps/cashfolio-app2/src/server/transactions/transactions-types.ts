@@ -1,34 +1,21 @@
-import type { Unit } from "../../.prisma-client/enums";
+import type {
+  TransactionMutationValues,
+  SimpleTransactionValues,
+} from "@/shared/transactions/transaction-input";
 
-export type CreateTransactionInput<Amount = number> = {
-  accountBookId: string;
-  description: string;
-  bookings: {
-    date: string;
-    accountId: string;
-    description: string;
-    unit: Unit;
-    currency?: string;
-    cryptocurrency?: string;
-    symbol?: string;
-    tradeCurrency?: string;
-    value: Amount;
-  }[];
-};
+export type CreateTransactionInput<Amount = string> =
+  TransactionMutationValues<Amount> & {
+    accountBookId: string;
+  };
 
 export type CreateTransactionsInput = {
   accountBookId: string;
-  transactions: Omit<CreateTransactionInput, "accountBookId">[];
+  transactions: TransactionMutationValues[];
 };
 
-export type CreateSimpleTransactionInput = {
+export type CreateSimpleTransactionInput = SimpleTransactionValues & {
   accountBookId: string;
   accountId: string;
-  date: string;
-  description: string;
-  counterAccountId: string;
-  amount: number;
-  direction: "DEBIT" | "CREDIT";
 };
 
 export type RebookBookingInput = {

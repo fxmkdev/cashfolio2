@@ -113,7 +113,7 @@ describe("createLedgerMutationActions", () => {
           cryptocurrency: undefined,
           symbol: undefined,
           tradeCurrency: undefined,
-          value: -20,
+          value: "-20",
         },
         {
           date: "2026-01-10T00:00:00.000Z",
@@ -124,7 +124,7 @@ describe("createLedgerMutationActions", () => {
           cryptocurrency: undefined,
           symbol: undefined,
           tradeCurrency: undefined,
-          value: 20,
+          value: "20",
         },
       ],
     });
@@ -143,7 +143,7 @@ describe("createLedgerMutationActions", () => {
             cryptocurrency: undefined,
             symbol: undefined,
             tradeCurrency: undefined,
-            value: -20,
+            value: "-20",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -154,7 +154,7 @@ describe("createLedgerMutationActions", () => {
             cryptocurrency: undefined,
             symbol: undefined,
             tradeCurrency: undefined,
-            value: 20,
+            value: "20",
           },
         ],
       },
@@ -206,7 +206,7 @@ describe("createLedgerMutationActions", () => {
           description: "",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          value: 10,
+          value: "10",
         },
         {
           date: "2026-03-05T00:00:00.000Z",
@@ -214,7 +214,7 @@ describe("createLedgerMutationActions", () => {
           description: "",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          value: -10,
+          value: "-10",
         },
       ],
     });
@@ -281,7 +281,7 @@ describe("createLedgerMutationActions", () => {
           cryptocurrency: undefined,
           symbol: undefined,
           tradeCurrency: undefined,
-          value: 10,
+          value: "10",
         },
       ],
     });
@@ -301,7 +301,7 @@ describe("createLedgerMutationActions", () => {
             cryptocurrency: undefined,
             symbol: undefined,
             tradeCurrency: undefined,
-            value: 10,
+            value: "10",
           },
         ],
       },
@@ -348,7 +348,7 @@ describe("createLedgerMutationActions", () => {
       date: "2026-01-10T00:00:00.000Z",
       description: "Snack",
       counterAccountId: "expense-1",
-      amount: 5,
+      amount: "5",
       direction: "CREDIT",
     });
 
@@ -359,7 +359,7 @@ describe("createLedgerMutationActions", () => {
         date: "2026-01-10T00:00:00.000Z",
         description: "Snack",
         counterAccountId: "expense-1",
-        amount: 5,
+        amount: "5",
         direction: "CREDIT",
       },
     });

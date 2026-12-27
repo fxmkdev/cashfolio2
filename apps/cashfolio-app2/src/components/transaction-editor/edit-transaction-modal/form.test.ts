@@ -13,7 +13,7 @@ function fixture() {
         account: "cash",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 10,
+        debit: "10",
       },
       {
         key: "b",
@@ -21,7 +21,7 @@ function fixture() {
         account: "expense",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        credit: 10,
+        credit: "10",
       },
     ],
   });
@@ -113,7 +113,7 @@ describe("transaction form boundaries", () => {
             accountId: "cash",
             description: "uncommitted text",
             date: "2026-03-04T00:00:00.000Z",
-            value: 10,
+            value: "10",
           }),
         ]),
       }),

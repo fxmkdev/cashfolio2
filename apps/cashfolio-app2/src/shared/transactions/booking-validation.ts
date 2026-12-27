@@ -1,21 +1,44 @@
-import { Unit } from "@/.prisma-client/enums";
-import { getUnitIdentifier } from "../accounts/account-utils";
-import { moneyIsZero, moneySum, type MoneyInput } from "../money";
-import type { BookingUnitFields } from "./booking-unit-fields";
+import { AccountType, Unit } from "@/.prisma-client/enums";
+import {
+  getAccountUnitIdentifier,
+  getUnitIdentifier,
+  isBookingUnitCompatibleWithAccount,
+} from "../accounts/account-utils";
+import type { MoneyInput } from "../money";
+import { sumBookingAmounts } from "./booking-amount";
+import type {
+  BookingUnitFields,
+  BookingUnitFieldsSource,
+} from "./booking-unit-fields";
 
 export function getBookingUnitIssue(booking: Partial<BookingUnitFields>) {
   if (!booking.unit) return "requiredUnit";
-  if (booking.unit === Unit.CURRENCY && !booking.currency)
+  if (booking.unit === Unit.CURRENCY && !booking.currency?.trim())
     return "currencyRequired";
-  if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency)
+  if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency?.trim())
     return "cryptoRequired";
   if (
     booking.unit === Unit.SECURITY &&
-    (!booking.symbol || !booking.tradeCurrency)
+    (!booking.symbol?.trim() || !booking.tradeCurrency?.trim())
   ) {
     return "securityRequired";
   }
   return null;
+}
+
+export function hasBookingAccountMismatch(
+  booking: Partial<BookingUnitFields>,
+  account: BookingUnitFieldsSource & { type: AccountType },
+) {
+  return (
+    account.type === AccountType.BALANCE &&
+    (!booking.unit ||
+      !getAccountUnitIdentifier(account) ||
+      !isBookingUnitCompatibleWithAccount(
+        { ...booking, unit: booking.unit },
+        account,
+      ))
+  );
 }
 
 export function hasSingleBookingUnit(bookings: readonly BookingUnitFields[]) {
@@ -26,6 +49,5 @@ export function hasBookingImbalance(
   bookings: readonly (BookingUnitFields & { value: MoneyInput })[],
 ) {
   if (!hasSingleBookingUnit(bookings)) return false;
-  // Preserve signed addition order. Summing debits and credits separately can round differently.
-  return !moneyIsZero(moneySum(bookings.map((booking) => booking.value)));
+  return !sumBookingAmounts(bookings.map((booking) => booking.value)).isZero();
 }

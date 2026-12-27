@@ -4,7 +4,7 @@ import {
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
 import type { LedgerSearch } from "../-ledger/page-types";
-import type { TransactionMutationValues } from "../-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import type { StatementImportDraft, StatementImportDraftStatus } from "./index";
 
 export {

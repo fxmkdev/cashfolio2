@@ -197,7 +197,9 @@ database level.
 
 Monetary server calculations normalize Prisma Decimal values directly into the
 shared `MoneyDecimal` (40-digit precision, half-even rounding), and persist
-calculated booking values as decimal strings. API amounts remain numeric. See
+calculated booking values as decimal strings. Transaction editors and imports
+use decimal strings for the full `DECIMAL(65,30)` range. Booking sums reserve
+extra digits for carries. See
 [Monetary calculation boundaries](server/request-boundaries.md#monetary-calculation-boundaries)
 for validation, report rounding, and cache representation.
 

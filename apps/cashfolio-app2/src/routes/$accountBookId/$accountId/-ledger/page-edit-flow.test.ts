@@ -4,7 +4,11 @@ import {
   EquityAccountSubtype,
   Unit,
 } from "@/.prisma-client/enums";
-import { createSplitInitialValuesFromSimpleDraft } from "./page-edit-flow";
+import {
+  createSplitInitialValuesFromSimpleDraft,
+  createEditTransactionPatchFromSimpleDraft,
+  createUpdateTransactionPayloadFromSimpleValues,
+} from "./page-edit-flow";
 
 describe("createSplitInitialValuesFromSimpleDraft", () => {
   const allAccountOptions = [
@@ -72,14 +76,14 @@ describe("createSplitInitialValuesFromSimpleDraft", () => {
           date: new Date("2026-01-10T00:00:00.000Z"),
           description: "",
           counterAccountId: "account-counter",
-          amount: 0,
+          amount: "",
           direction: "DEBIT",
         },
         allAccountOptions,
         currentAccount,
       });
 
-      const expectedAmount = amount ? 12.5 : undefined;
+      const expectedAmount = amount || undefined;
       const isDebit = direction === "DEBIT";
       expect(result).toEqual({
         description: "Draft transaction",
@@ -118,7 +122,7 @@ describe("createSplitInitialValuesFromSimpleDraft", () => {
         date: new Date("2026-01-10T00:00:00.000Z"),
         description: "",
         counterAccountId: "account-counter",
-        amount: 0,
+        amount: "",
         direction: "DEBIT",
       },
       allAccountOptions,
@@ -132,32 +136,39 @@ describe("createSplitInitialValuesFromSimpleDraft", () => {
     expect(result.bookings?.[1]?.credit).toBeUndefined();
   });
 
-  test("maps a valid simple draft amount to split debit/credit rows", () => {
-    const result = createSplitInitialValuesFromSimpleDraft({
-      draft: {
-        date: new Date("2026-01-11T00:00:00.000Z"),
-        description: "Lunch",
-        counterAccountId: "account-counter",
-        amount: "12.5",
-        direction: "CREDIT",
-      },
-      fallback: {
-        date: new Date("2026-01-10T00:00:00.000Z"),
-        description: "",
-        counterAccountId: "account-counter",
-        amount: 0,
-        direction: "DEBIT",
-      },
-      allAccountOptions,
-      currentAccount,
-    });
+  test.each([
+    "12.5",
+    "9007199254740993",
+    "9".repeat(35) + "." + "9".repeat(30),
+  ])(
+    "keeps the exact simple draft amount %s in split debit/credit rows",
+    (amount) => {
+      const result = createSplitInitialValuesFromSimpleDraft({
+        draft: {
+          date: new Date("2026-01-11T00:00:00.000Z"),
+          description: "Lunch",
+          counterAccountId: "account-counter",
+          amount,
+          direction: "CREDIT",
+        },
+        fallback: {
+          date: new Date("2026-01-10T00:00:00.000Z"),
+          description: "",
+          counterAccountId: "account-counter",
+          amount: "",
+          direction: "DEBIT",
+        },
+        allAccountOptions,
+        currentAccount,
+      });
 
-    expect(result.bookings).toHaveLength(2);
-    expect(result.bookings?.[0]?.debit).toBeUndefined();
-    expect(result.bookings?.[0]?.credit).toBe(12.5);
-    expect(result.bookings?.[1]?.debit).toBe(12.5);
-    expect(result.bookings?.[1]?.credit).toBeUndefined();
-  });
+      expect(result.bookings).toHaveLength(2);
+      expect(result.bookings?.[0]?.debit).toBeUndefined();
+      expect(result.bookings?.[0]?.credit).toBe(amount);
+      expect(result.bookings?.[1]?.debit).toBe(amount);
+      expect(result.bookings?.[1]?.credit).toBeUndefined();
+    },
+  );
 
   test.each(["account-savings", "account-counter"])(
     "keeps the explicit counter selection %s and its booking unit",
@@ -167,14 +178,14 @@ describe("createSplitInitialValuesFromSimpleDraft", () => {
           date: new Date("2026-01-11T00:00:00.000Z"),
           description: "Selected counter account",
           counterAccountId,
-          amount: 10,
+          amount: "10",
           direction: "CREDIT",
         },
         fallback: {
           date: new Date("2026-01-10T00:00:00.000Z"),
           description: "",
           counterAccountId: "",
-          amount: 0,
+          amount: "",
           direction: "DEBIT",
         },
         allAccountOptions,
@@ -185,9 +196,63 @@ describe("createSplitInitialValuesFromSimpleDraft", () => {
         account: counterAccountId,
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 10,
+        debit: "10",
         credit: undefined,
       });
     },
   );
+});
+
+test("preserves both security pricing currencies across a refresh, save and switch to split", () => {
+  const security = { unit: Unit.SECURITY, symbol: "AAPL" };
+  const originalBookings = [
+    { ...security, account: "other", tradeCurrency: "CHF" },
+    { ...security, account: "main", tradeCurrency: "USD" },
+  ];
+  const context = {
+    originalBookings,
+    currentAccount: { ...security, id: "main", tradeCurrency: "EUR" },
+    allAccountOptions: [
+      {
+        ...security,
+        value: "other",
+        label: "Other",
+        type: AccountType.BALANCE,
+        tradeCurrency: "GBP",
+      },
+      {
+        ...security,
+        value: "new",
+        label: "New",
+        type: AccountType.BALANCE,
+        tradeCurrency: "JPY",
+      },
+    ],
+  };
+  const values = {
+    date: "2026-01-10T00:00:00.000Z",
+    description: "Edited description",
+    amount: "1.000000000000000000000000000001",
+    counterAccountId: "other",
+    direction: "DEBIT" as const,
+  };
+  const saved = createUpdateTransactionPayloadFromSimpleValues({
+    ...context,
+    values,
+  });
+  const split = createEditTransactionPatchFromSimpleDraft({
+    ...context,
+    transactionId: "tx",
+    draft: values,
+    fallback: { ...values, date: new Date(values.date) },
+  });
+  for (const { bookings } of [saved, split]) {
+    expect(bookings.map((b) => b.tradeCurrency)).toEqual(["USD", "CHF"]);
+  }
+  expect(split.bookings[0].debit).toBe(values.amount);
+  const changed = createUpdateTransactionPayloadFromSimpleValues({
+    ...context,
+    values: { ...values, counterAccountId: "new" },
+  });
+  expect(changed.bookings[1].tradeCurrency).toBe("JPY");
 });

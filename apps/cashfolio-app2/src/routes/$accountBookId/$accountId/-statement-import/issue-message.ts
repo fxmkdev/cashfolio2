@@ -53,8 +53,8 @@ export function statementIssueMessage(
         row: issue.row,
         field: numberField(issue.field, t),
       });
-    case "finite":
-      return t("csv:finite", {
+    case "precision":
+      return t("csv:precision", {
         row: issue.row,
         field: numberField(issue.field, t),
       });

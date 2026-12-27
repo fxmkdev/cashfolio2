@@ -10,7 +10,7 @@ import { PageBreadcrumbs } from "@/components/navigation/page-breadcrumbs";
 import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
-import type { TransactionMutationValues } from "../-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import type { LedgerAccount } from "../-ledger/page-types";
 import type { StatementImportCsvFormat } from "./index";
 import { StatementImportActions } from "./actions";

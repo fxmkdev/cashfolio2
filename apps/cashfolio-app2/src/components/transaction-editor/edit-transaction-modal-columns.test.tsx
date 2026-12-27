@@ -86,6 +86,24 @@ describe("createEditTransactionColumnDefs", () => {
     },
   );
 
+  test("keeps the same debit and credit aggregator when rebuilding columns during an edit", () => {
+    const totals = () =>
+      createEditTransactionColumnDefs({
+        t,
+        accounts,
+        isSubmitting: false,
+        accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
+      })
+        .filter(({ field }) => field === "debit" || field === "credit")
+        .map(({ aggFunc }) => aggFunc);
+    const [debit, credit] = totals();
+    expect(debit).toBeTypeOf("function");
+    expect(credit).toBe(debit);
+    const [nextDebit, nextCredit] = totals();
+    expect(nextDebit).toBe(debit);
+    expect(nextCredit).toBe(credit);
+  });
+
   test("shows full fractional COP precision in debit and credit entry columns", () => {
     const columnDefs = createEditTransactionColumnDefs({
       t,
@@ -105,12 +123,24 @@ describe("createEditTransactionColumnDefs", () => {
       );
       expect(
         formatter({
-          value: 1234.5678,
+          value: "1234.5678",
           data: { unit: Unit.CURRENCY, currency: "COP" },
           colDef,
           context: { userLocale: "en-CH" },
         } as never),
       ).toBe("1'234.5678");
+      const aggregate = colDef?.aggFunc;
+      if (typeof aggregate !== "function")
+        throw new Error("Missing booking total");
+      expect(
+        aggregate({
+          values: [
+            "9007199254740993",
+            undefined,
+            "0.000000000000000000000000000001",
+          ],
+        } as never),
+      ).toBe("9007199254740993.000000000000000000000000000001");
     }
   });
 
@@ -195,13 +225,13 @@ describe("createEditTransactionColumnDefs", () => {
             key: "row-1",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
           {
             key: "row-2",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 20,
+            credit: "20",
           },
         ],
       }),
@@ -216,13 +246,13 @@ describe("createEditTransactionColumnDefs", () => {
             key: "row-1",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
           {
             key: "row-2",
             unit: Unit.CURRENCY,
             currency: "USD",
-            credit: 20,
+            credit: "20",
           },
         ],
       }),
@@ -231,12 +261,12 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("detects debit-side-only and credit-side-only mixed units as mixed transaction footers", () => {
     const mixedDebitBookings: BookingValues[] = [
-      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: 10 },
-      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", debit: 20 },
+      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: "10" },
+      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", debit: "20" },
     ];
     const mixedCreditBookings: BookingValues[] = [
-      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", credit: 10 },
-      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", credit: 20 },
+      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", credit: "10" },
+      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", credit: "20" },
     ];
 
     expect(hasMixedUnits({ bookings: mixedDebitBookings })).toBe(true);
@@ -251,14 +281,14 @@ describe("createEditTransactionColumnDefs", () => {
             key: "row-1",
             unit: Unit.CURRENCY,
             currency: "USD",
-            debit: 10,
+            debit: "10",
           },
           {
             key: "row-2",
             unit: Unit.SECURITY,
             symbol: "AAPL",
             tradeCurrency: "USD",
-            debit: 1,
+            debit: "1",
           },
         ],
       }),
@@ -278,7 +308,7 @@ describe("createEditTransactionColumnDefs", () => {
             key: "row-2",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
         ],
       }),
@@ -292,13 +322,13 @@ describe("createEditTransactionColumnDefs", () => {
           {
             key: "row-1",
             unit: Unit.CURRENCY,
-            debit: 0,
+            debit: "0",
           },
           {
             key: "row-2",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
         ],
       }),
@@ -319,13 +349,13 @@ describe("createEditTransactionColumnDefs", () => {
         key: "row-1",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 10,
+        debit: "10",
       },
       {
         key: "row-2",
         unit: Unit.CURRENCY,
         currency: "USD",
-        debit: 20,
+        debit: "20",
       },
     ];
     const sameUnitBookings: BookingValues[] = [
@@ -333,13 +363,13 @@ describe("createEditTransactionColumnDefs", () => {
         key: "row-1",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 10,
+        debit: "10",
       },
       {
         key: "row-2",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 20,
+        debit: "20",
       },
     ];
 
@@ -391,12 +421,12 @@ describe("createEditTransactionColumnDefs", () => {
     });
     const debitColumn = columnDefs.find((column) => column.field === "debit");
     const mixedBookings: BookingValues[] = [
-      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: 10 },
-      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", credit: 20 },
+      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: "10" },
+      { key: "row-2", unit: Unit.CURRENCY, currency: "USD", credit: "20" },
     ];
     const sameUnitBookings: BookingValues[] = [
-      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: 10 },
-      { key: "row-2", unit: Unit.CURRENCY, currency: "CHF", credit: 20 },
+      { key: "row-1", unit: Unit.CURRENCY, currency: "CHF", debit: "10" },
+      { key: "row-2", unit: Unit.CURRENCY, currency: "CHF", credit: "20" },
     ];
 
     expect(

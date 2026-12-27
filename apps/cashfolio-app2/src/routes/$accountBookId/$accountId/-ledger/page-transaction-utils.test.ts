@@ -15,7 +15,7 @@ describe("normalizeSimpleDraft", () => {
     date: new Date("2026-01-15T00:00:00.000Z"),
     description: "Fallback description",
     counterAccountId: "fallback-counter",
-    amount: 42,
+    amount: "42",
     direction: "DEBIT" as const,
   };
 
@@ -25,7 +25,7 @@ describe("normalizeSimpleDraft", () => {
         date: "2026-02-10T00:00:00.000Z",
         description: "Draft description",
         counterAccountId: "counter-1",
-        amount: 10,
+        amount: "10",
         direction: "CREDIT",
       },
       fallback,
@@ -40,7 +40,7 @@ describe("normalizeSimpleDraft", () => {
         date: new Date(2026, 4, 18),
         description: "Draft description",
         counterAccountId: "counter-1",
-        amount: 10,
+        amount: "10",
         direction: "CREDIT",
       },
       fallback,
@@ -55,7 +55,7 @@ describe("normalizeSimpleDraft", () => {
         date: "not-a-date",
         description: "Draft description",
         counterAccountId: "counter-1",
-        amount: 10,
+        amount: "10",
         direction: "CREDIT",
       },
       fallback,
@@ -70,7 +70,7 @@ describe("normalizeSimpleDraft", () => {
         date: "not-a-date",
         description: "Draft description",
         counterAccountId: "counter-1",
-        amount: 10,
+        amount: "10",
         direction: "CREDIT",
       },
       fallback: {
@@ -90,7 +90,7 @@ describe("createCopySimpleTransactionInitialValues", () => {
       date,
       description: "Salary",
       counterAccountId: "income-1",
-      amount: 100,
+      amount: "100",
       direction: "DEBIT",
     });
 
@@ -98,7 +98,7 @@ describe("createCopySimpleTransactionInitialValues", () => {
       date,
       description: "Salary",
       counterAccountId: "income-1",
-      amount: 100,
+      amount: "100",
       direction: "DEBIT",
     });
   });
@@ -111,7 +111,7 @@ describe("buildSimpleTransactionValues", () => {
         date: "2026-02-10T00:00:00.000Z",
         description: "Groceries",
         counterAccountId: "expense-1",
-        amount: 25,
+        amount: "25",
         direction: "CREDIT",
       },
       currentAccount: {

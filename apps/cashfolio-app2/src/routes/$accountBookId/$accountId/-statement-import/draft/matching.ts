@@ -63,6 +63,6 @@ export function matchStatementImportDrafts(
   });
 }
 
-function getMatchKey(date: string, amount: string | number): string {
+function getMatchKey(date: string, amount: string): string {
   return `${formatUtcDate(new Date(date))}:${toMoney(amount).toString()}`;
 }

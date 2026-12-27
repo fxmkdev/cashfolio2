@@ -1,9 +1,10 @@
+import { bookingSides } from "@/shared/transactions/booking-amount";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "@/components/transaction-editor/edit-transaction-modal-types";
 import { createBookingUnitDefaults } from "@/components/transaction-editor/edit-transaction-modal-unit-defaults";
 import { getUnitIdentifier } from "@/shared/accounts/account-utils";
 import { toMoney } from "@/shared/money";
-import type { TransactionMutationValues } from "../../-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import type { StatementImportDraft } from "../types";
 
 export function toStatementImportEditInitialValues(
@@ -23,8 +24,7 @@ export function toStatementImportEditInitialValues(
       cryptocurrency: booking.cryptocurrency,
       symbol: booking.symbol,
       tradeCurrency: booking.tradeCurrency,
-      debit: booking.value > 0 ? booking.value : undefined,
-      credit: booking.value < 0 ? -booking.value : undefined,
+      ...bookingSides(booking.value),
     })),
   };
 }
@@ -199,7 +199,6 @@ function toBookingValues(
     cryptocurrency: booking.cryptocurrency,
     symbol: booking.symbol,
     tradeCurrency: booking.tradeCurrency,
-    debit: booking.value > 0 ? booking.value : undefined,
-    credit: booking.value < 0 ? -booking.value : undefined,
+    ...bookingSides(booking.value),
   };
 }

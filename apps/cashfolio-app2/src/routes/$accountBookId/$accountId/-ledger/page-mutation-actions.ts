@@ -1,3 +1,7 @@
+import type {
+  TransactionMutationValues,
+  SimpleTransactionValues,
+} from "@/shared/transactions/transaction-input";
 import type { TransformedFormValues } from "@/components/account-editor/edit-account-modal";
 import {
   archiveAccount,
@@ -17,11 +21,7 @@ import {
   getBookingPeriodValue,
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
-import type {
-  RebookingState,
-  SimpleTransactionValues,
-  TransactionMutationValues,
-} from "./page-view.types";
+import type { RebookingState } from "./page-view.types";
 
 export type LedgerTransactionApi = {
   createSimpleTransaction: typeof createSimpleTransaction;

@@ -33,33 +33,27 @@ ship together. Each package can have its own PR.
 
 ### 1. Share transaction rules across every editor
 
-**High priority · Medium effort.** The editors, import review and server now
-share
-[booking validation helpers](../src/shared/transactions/booking-validation.ts).
-The
-[simple editor](../src/routes/$accountBookId/$accountId/-ledger/page-data.ts)
-still allows a difference of 0.001 when deciding whether a transaction is
-eligible for simple editing. For bookings in the same unit,
-[import review](../src/routes/$accountBookId/$accountId/-statement-import/draft/status.ts)
-and the [server](../src/server/transactions/transactions-helpers.server.ts)
-compare the signed sum with zero. The
-[split editor](../src/components/transaction-editor/edit-transaction-modal-validation.ts)
-compares separate debit and credit totals. Both comparisons are exact, but
-[moneySum](../src/shared/money.ts) can round away a small amount during addition
-because it uses 40 significant digits.
+**Implemented.** The simple and split editors, statement importer and
+transaction server functions carry amounts as plain decimal strings. Shared
+[amount helpers](../src/shared/transactions/booking-amount.ts) enforce the
+[booking column](../prisma/migrations/20250901163825_transactions/migration.sql)
+limits and reserve enough digits to add every booking in any order.
+[Unit checks](../src/shared/transactions/booking-validation.ts) still allow
+mixed units. The split editor and statement review flag incomplete units and
+mismatches with the selected balance account. The server checks current accounts
+and the book start date again inside the locked write.
 
-**Remaining correctness work.** Sum same-unit bookings exactly before comparing
-the result with zero. The balance must be independent of booking order, even
-when the intermediate total needs more precision than any individual booking.
+The [ledger](../src/routes/$accountBookId/$accountId/-ledger/page-data.ts) opens
+the split editor for an imbalance or when rebuilding a security booking from
+account defaults would change its pricing metadata. This applies to both editing
+and copying. Saving a simple edit or switching to split keeps the stored pricing
+currency on each unchanged account, even after account data refreshes.
 
-Own the pure checks in `src/shared/transactions/`. Keep checks against current
-accounts and the book start date inside the locked write. Preserve mixed units
-and the distinction between a security's symbol and its pricing currency.
-
-Update the
+See the
 [precision tests](../src/server/transactions/transactions-helpers-precision.server.test.ts)
-that capture current rounding behavior when implementing the following target
-results across all applicable paths.
+and
+[request contract](server/request-boundaries.md#monetary-calculation-boundaries).
+Keep these acceptance cases covered.
 
 | Case                                                         | Expected result                                                                                                                                            |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,8 +214,8 @@ facades, pure helpers and test support working under the documented rules.
 **Medium priority · Medium effort.** Once package 2 settles the loader contract,
 separate account actions from
 [ledger orchestration](../src/routes/$accountBookId/$accountId/-ledger/page-controller.ts).
-Reuse the transaction workflow for mutually exclusive dialog states and give
-simple edit values one type owner.
+Reuse the transaction workflow for mutually exclusive dialog states and keep
+using the [shared input types](../src/shared/transactions/transaction-input.ts).
 
 **Verify** create, edit, copy, switch to split, rebook, delete and cancel. Check
 focus, pending scroll targets, draft recovery and read-only Viewer access.
@@ -250,8 +244,8 @@ Never replay an import to diagnose an uncertain result.
 
 ## Handoff between threads
 
-Start with package 1. Name the package, base revision and any parent PR in each
-handoff. Record what shipped, the relevant acceptance checks, remaining gaps and
-the next independent package. Follow the
+Package 4 is the next independent correctness change. Name the package, base
+revision and any parent PR in each handoff. Record what shipped, the relevant
+acceptance checks, remaining gaps and the next independent package. Follow the
 [verification policy](../../../CONTRIBUTING.md#verification-policy) and report
 measurements separately from estimates.

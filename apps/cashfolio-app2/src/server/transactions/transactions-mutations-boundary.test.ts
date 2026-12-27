@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   BASE_DATE,
+  createSimpleInput,
+  createTransactionInput,
   createSimpleTransaction,
   createTransaction,
   createTransactions,
@@ -29,6 +31,38 @@ describe("transaction mutation boundary validation", () => {
     expect(ensureAuthorizedForAccountBookId).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.transaction.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects legacy numeric amounts even in the last import row before starting a write", async () => {
+    const valid = createTransactionInput();
+    const legacy = {
+      ...valid,
+      bookings: valid.bookings.map((b, index) =>
+        index === 1 ? { ...b, value: -50 } : b,
+      ),
+    };
+    await expect(
+      createSimpleTransaction({
+        data: { ...createSimpleInput(), amount: 120 },
+      }),
+    ).rejects.toMatchObject({ code: "transactionValidation" });
+    await expect(createTransaction({ data: legacy })).rejects.toMatchObject({
+      code: "transactionValidation",
+    });
+    await expect(
+      updateTransaction({ data: { ...legacy, transactionId: "tx" } }),
+    ).rejects.toMatchObject({ code: "transactionValidation" });
+    await expect(
+      createTransactions({
+        data: {
+          accountBookId: valid.accountBookId,
+          transactions: [valid, legacy],
+        },
+      }),
+    ).rejects.toMatchObject({ code: "statementRejected" });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.transaction.create).not.toHaveBeenCalled();
+    expect(prisma.booking.deleteMany).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -60,7 +94,7 @@ describe("transaction mutation boundary validation", () => {
         counterAccountId: "a-2",
         date: BASE_DATE,
         description: "",
-        amount: 10,
+        amount: "10",
         direction: "OTHER",
       },
     ],

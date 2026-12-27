@@ -108,37 +108,55 @@ describe("createAccountOptions", () => {
 });
 
 describe("deriveSimpleTransactionEditState", () => {
-  test("keeps small amount differences eligible for simple editing", () => {
+  test("requires split editing for small amount differences", () => {
     const fields = { date: "2026-01-10", unit: Unit.CURRENCY, currency: "CHF" };
     const result = deriveSimpleTransactionEditState({
       currentAccountId: "cash",
       transaction: {
         bookings: [
-          { ...fields, account: "cash", debit: 1 },
-          { ...fields, account: "other", credit: 0.9999 },
+          { ...fields, account: "cash", debit: "1" },
+          { ...fields, account: "other", credit: "0.9999" },
         ],
       },
     });
     expect(result).toMatchObject({
-      eligible: true,
-      initialValues: { amount: 1 },
+      eligible: false,
+      initialValues: null,
     });
   });
 
-  test("requires security pricing metadata but compares only symbols", () => {
+  test("only allows simple editing when each pricing currency is preserved", () => {
     const fields = { date: "2026-01-10", unit: Unit.SECURITY, symbol: "AAPL" };
-    function edit(tradeCurrency?: string) {
+    function edit(tradeCurrency?: string, defaultCurrency = "CHF") {
       return deriveSimpleTransactionEditState({
         currentAccountId: "first",
+        accounts: [
+          {
+            ...fields,
+            value: "first",
+            label: "First",
+            type: AccountType.BALANCE,
+            tradeCurrency: "USD",
+          },
+          {
+            ...fields,
+            value: "other",
+            label: "Other",
+            type: AccountType.BALANCE,
+            tradeCurrency: defaultCurrency,
+          },
+        ],
         transaction: {
           bookings: [
-            { ...fields, account: "first", tradeCurrency: "USD", debit: 1 },
-            { ...fields, account: "other", tradeCurrency, credit: 1 },
+            { ...fields, account: "first", tradeCurrency: "USD", debit: "1" },
+            { ...fields, account: "other", tradeCurrency, credit: "1" },
           ],
         },
       });
     }
     expect(edit("CHF").eligible).toBe(true);
+    expect(edit("CHF", "USD").eligible).toBe(false);
+    expect(edit("USD", "CHF").eligible).toBe(false);
     expect(edit().disabledReason).toBe(
       "Simple edit requires complete booking unit data.",
     );
@@ -157,7 +175,7 @@ describe("deriveSimpleTransactionEditState", () => {
             unit: Unit.CURRENCY,
             currency: "CHF",
             debit: undefined,
-            credit: 42,
+            credit: "42",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -165,7 +183,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 42,
+            debit: "42",
             credit: undefined,
           },
         ],
@@ -176,7 +194,7 @@ describe("deriveSimpleTransactionEditState", () => {
     if (!result.eligible) return;
 
     expect(result.initialValues.counterAccountId).toBe("expense");
-    expect(result.initialValues.amount).toBe(42);
+    expect(result.initialValues.amount).toBe("42");
     expect(result.initialValues.direction).toBe("CREDIT");
     expect(result.initialValues.description).toBe("Groceries");
     expect(result.initialValues.date.getFullYear()).toBe(2026);
@@ -195,7 +213,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -203,7 +221,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 7,
+            credit: "7",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -211,7 +229,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 3,
+            credit: "3",
           },
         ],
       },
@@ -233,7 +251,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
           {
             date: "2026-01-11T00:00:00.000Z",
@@ -241,7 +259,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 10,
+            credit: "10",
           },
         ],
       },
@@ -263,7 +281,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "Cash leg",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 10,
+            debit: "10",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -271,7 +289,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 10,
+            credit: "10",
           },
         ],
       },
@@ -293,7 +311,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 10,
+            credit: "10",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -301,7 +319,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            debit: 9,
+            debit: "9",
           },
         ],
       },
@@ -323,7 +341,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 10,
+            credit: "10",
           },
           {
             date: "2026-01-10T00:00:00.000Z",
@@ -331,7 +349,7 @@ describe("deriveSimpleTransactionEditState", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            credit: 10,
+            credit: "10",
           },
         ],
       },

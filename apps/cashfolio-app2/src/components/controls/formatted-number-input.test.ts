@@ -10,6 +10,7 @@ describe("getNumberFormatSymbols", () => {
     "uses regional Spanish separators for %s",
     (locale, thousandSeparator, decimalSeparator) => {
       expect(getNumberFormatSymbols(locale)).toEqual({
+        thousandsGroupStyle: "thousand",
         thousandSeparator,
         decimalSeparator,
       });
@@ -18,6 +19,7 @@ describe("getNumberFormatSymbols", () => {
 
   test("resolves locale-specific decimal and grouping symbols", () => {
     expect(getNumberFormatSymbols("en-US")).toEqual({
+      thousandsGroupStyle: "thousand",
       thousandSeparator: ",",
       decimalSeparator: ".",
     });
@@ -25,6 +27,7 @@ describe("getNumberFormatSymbols", () => {
     expect(["'", "’"]).toContain(deChSymbols.thousandSeparator);
     expect(deChSymbols.decimalSeparator).toBe(".");
     expect(getNumberFormatSymbols("fr-FR")).toEqual({
+      thousandsGroupStyle: "thousand",
       thousandSeparator: " ",
       decimalSeparator: ",",
     });

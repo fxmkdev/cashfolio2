@@ -1,3 +1,4 @@
+import { isPositiveBookingAmount } from "@/shared/transactions/booking-amount";
 import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { getSimpleTransactionUnitIdentifier } from "../../shared/accounts/account-utils";
@@ -17,7 +18,7 @@ import type {
 } from "./transactions-types";
 
 function validateSimpleInput(data: CreateSimpleTransactionInput) {
-  if (!Number.isFinite(data.amount) || data.amount <= 0) {
+  if (!isPositiveBookingAmount(data.amount)) {
     throw transactionError({ reason: "positive" });
   }
   if (data.direction !== "DEBIT" && data.direction !== "CREDIT") {
@@ -150,7 +151,7 @@ function buildSimpleInput(
       ? currentBookingUnitFields
       : getBookingUnitFields(counterAccount, "counter account");
 
-  const currentValue = data.direction === "DEBIT" ? data.amount : -data.amount;
+  const debit = data.direction === "DEBIT";
   return {
     accountBookId: data.accountBookId,
     description: data.description,
@@ -160,14 +161,14 @@ function buildSimpleInput(
         accountId: currentAccount.id,
         description: "",
         ...currentBookingUnitFields,
-        value: currentValue,
+        value: debit ? data.amount : `-${data.amount}`,
       },
       {
         date: bookingDate.toISOString(),
         accountId: counterAccount.id,
         description: "",
         ...counterBookingUnitFields,
-        value: -currentValue,
+        value: debit ? `-${data.amount}` : data.amount,
       },
     ],
   };

@@ -110,9 +110,13 @@ describe("booking grid events", () => {
   it.each(["debit", "credit"] as const)(
     "clears the opposite amount after a %s edit",
     (field) => {
-      const { form } = fixture({ debit: 10, credit: 12 });
-      changeBookingCell({ form, accounts, event: cellEvent(field, 25).event });
-      expect(form.values.bookings[1][field]).toBe(25);
+      const { form } = fixture({ debit: "10", credit: "12" });
+      changeBookingCell({
+        form,
+        accounts,
+        event: cellEvent(field, "25").event,
+      });
+      expect(form.values.bookings[1][field]).toBe("25");
       expect(
         form.values.bookings[1][field === "credit" ? "debit" : "credit"],
       ).toBeUndefined();
@@ -130,8 +134,8 @@ describe("booking grid events", () => {
         symbol: "AAPL",
         tradeCurrency: "USD",
         date,
-        debit: 10,
-        credit: 20,
+        debit: "10",
+        credit: "20",
       });
       const { event, setData } = cellEvent("account", account);
       changeBookingCell({ form, accounts, lockedBookingKey: "locked", event });
@@ -144,7 +148,7 @@ describe("booking grid events", () => {
         date,
       });
       expect(booking[cleared]).toBeUndefined();
-      expect(booking[retained]).toBe(retained === "credit" ? 20 : 10);
+      expect(booking[retained]).toBe(retained === "credit" ? "20" : "10");
       expect(setData).toHaveBeenCalledExactlyOnceWith(booking);
     },
   );

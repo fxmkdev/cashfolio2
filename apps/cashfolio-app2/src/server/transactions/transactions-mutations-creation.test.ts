@@ -132,7 +132,7 @@ describe("transactions mutations", () => {
       ...input.bookings[1],
       accountId: "asset-2",
       currency: "EUR",
-      value: -90,
+      value: "-90",
     };
     await expect(createTransaction({ data: input })).resolves.toEqual({
       id: "tx-created",
@@ -218,7 +218,7 @@ describe("transactions mutations", () => {
                   description: "",
                   unit: Unit.CURRENCY,
                   currency: "CHF",
-                  value: 50,
+                  value: "50",
                 },
               ],
             },
@@ -243,7 +243,7 @@ describe("transactions mutations", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 50,
+              value: "50",
             },
             {
               date: "2026-01-11T23:00:00.000Z",
@@ -251,7 +251,7 @@ describe("transactions mutations", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -50,
+              value: "-50",
             },
           ],
         }),
@@ -290,7 +290,7 @@ describe("transactions mutations", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -100,
+              value: "-100",
             },
             {
               date: BASE_DATE,
@@ -298,7 +298,7 @@ describe("transactions mutations", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 40,
+              value: "40",
             },
             {
               date: BASE_DATE,
@@ -306,7 +306,7 @@ describe("transactions mutations", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 60,
+              value: "60",
             },
           ],
         }),

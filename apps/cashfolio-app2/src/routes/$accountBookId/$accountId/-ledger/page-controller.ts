@@ -1,3 +1,4 @@
+import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useTransactionWorkflow } from "./use-transaction-workflow";
@@ -36,7 +37,6 @@ import { getStatementImportDisabledReason } from "../-statement-import";
 import {
   type LedgerPageViewProps,
   type RebookingState,
-  type SimpleTransactionValues,
 } from "./page-view.types";
 
 type LedgerPageLoaderData = Awaited<ReturnType<typeof loadLedgerPageData>>;
@@ -177,17 +177,20 @@ export function useLedgerPageController(args: {
   function reportLoadFailure() {
     notifications.show({ color: "red", message: t("loadFailure") });
   }
-  const handleEditClick = (transactionId: string) =>
+  const loadTransaction = (intent: "edit" | "copy", transactionId: string) =>
     workflow
       .loadTransaction(
-        "edit",
+        intent,
         () =>
           actions.getTransaction({
             data: { transactionId, accountBookId: args.accountBookId },
           }),
         simpleTransactionDisabledReason === null,
+        [currentAccountOption, ...allAccountOptions],
       )
       .catch(reportLoadFailure);
+  const handleEditClick = (transactionId: string) =>
+    loadTransaction("edit", transactionId);
   const handleUpdateSimpleTransaction = async (
     values: SimpleTransactionValues,
   ) => {
@@ -196,6 +199,7 @@ export function useLedgerPageController(args: {
 
     const payload = createUpdateTransactionPayloadFromSimpleValues({
       values,
+      originalBookings: editingTransactionData?.bookings,
       allAccountOptions,
       currentAccount: currentAccountForSimpleTransaction,
     });
@@ -225,16 +229,7 @@ export function useLedgerPageController(args: {
   }, []);
 
   const handleCopyClick = (transactionId: string) =>
-    workflow
-      .loadTransaction(
-        "copy",
-        () =>
-          actions.getTransaction({
-            data: { transactionId, accountBookId: args.accountBookId },
-          }),
-        simpleTransactionDisabledReason === null,
-      )
-      .catch(reportLoadFailure);
+    loadTransaction("copy", transactionId);
 
   const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
     useLedgerRebookFlow({

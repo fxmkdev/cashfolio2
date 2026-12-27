@@ -1,13 +1,21 @@
 import type { TFunction } from "i18next";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
 import type { Unit } from "../../.prisma-client/enums";
-import { hasSingleBookingUnit } from "../../shared/transactions/booking-validation";
+import {
+  getBookingUnitIssue,
+  hasBookingAccountMismatch,
+  hasSingleBookingUnit,
+} from "../../shared/transactions/booking-validation";
 import {
   isExpenseAccount,
   isIncomeAccount,
   isOpeningBalancesAccount,
 } from "../../shared/accounts/account-utils";
-import { moneyIsZero, moneySubtract, moneySum } from "../../shared/money";
+import {
+  isPositiveBookingAmount,
+  signedBookingAmount,
+  sumBookingAmounts,
+} from "@/shared/transactions/booking-amount";
 import { validateGainLossSimpleTransactionInvariant } from "../../shared/transactions/gain-loss-transaction-invariant";
 import { transactionLimitMessage } from "../dialogs/transaction-limit-message";
 import { numericFormatter } from "react-number-format";
@@ -28,19 +36,25 @@ import {
 } from "@/shared/date";
 import { getNumberFormatSymbols } from "../controls/formatted-number-input";
 
-export function validateEditTransactionBookingsRoot(args: {
+type BookingValidationArgs = {
   t: TFunction<"transactions">;
   locale: string;
   bookings: BookingValues[];
   accounts: AccountOption[];
   thousandSeparator: string | undefined;
   decimalSeparator: string | undefined;
-}): string | null {
-  const { t, bookings, accounts, thousandSeparator, decimalSeparator } = args;
+  thousandsGroupStyle?: ReturnType<
+    typeof getNumberFormatSymbols
+  >["thousandsGroupStyle"];
+};
+
+function validateBookingAccounts(args: BookingValidationArgs): string | null {
+  const { t, bookings, accounts } = args;
+  const bookingAccounts: AccountOption[] = [];
 
   if (bookings.length > RESOURCE_LIMITS.bookingsPerTransaction)
     return transactionLimitMessage("bookingsPerTransaction", t, args.locale);
-  for (const booking of bookings) {
+  for (const [index, booking] of bookings.entries()) {
     if ((booking.description?.length ?? 0) > RESOURCE_LIMITS.description)
       return transactionLimitMessage("description", t, args.locale);
     if (!booking.account) continue;
@@ -49,6 +63,12 @@ export function validateEditTransactionBookingsRoot(args: {
       (candidate) => candidate.value === booking.account,
     );
     if (!account) return t("missing");
+    bookingAccounts.push(account);
+    const issue =
+      getBookingUnitIssue(booking) ??
+      (hasBookingAccountMismatch(booking, account) ? "accountMismatch" : null);
+    if (issue)
+      return t("bookingIssue", { number: index + 1, message: t(issue) });
 
     if (isIncomeAccount(account) && booking.debit !== undefined) {
       return t("mutation:incomeDebit");
@@ -61,15 +81,8 @@ export function validateEditTransactionBookingsRoot(args: {
     }
   }
 
-  const bookingAccounts = bookings
-    .map((booking) => {
-      if (!booking.account) return null;
-      return (
-        accounts.find((account) => account.value === booking.account) ?? null
-      );
-    })
-    .filter((account): account is AccountOption => account !== null);
   if (bookingAccounts.length === bookings.length) {
+    if (bookings.length < 2) return t("minimum");
     const gainLossInvariantError =
       validateGainLossSimpleTransactionInvariant(bookingAccounts);
     if (gainLossInvariantError) {
@@ -77,21 +90,36 @@ export function validateEditTransactionBookingsRoot(args: {
     }
   }
 
+  return null;
+}
+
+export function validateEditTransactionBookingsRoot(
+  args: BookingValidationArgs,
+): string | null {
+  const issue = validateBookingAccounts(args);
+  if (issue) return issue;
+  const { t, bookings, thousandSeparator, decimalSeparator } = args;
+  const incomplete = bookings.some((booking) => !booking.account);
+  const values: string[] = [];
+  for (const booking of bookings) {
+    if (incomplete && booking.debit == null && booking.credit == null) continue;
+    const amount = signedBookingAmount(booking);
+    if (amount == null) return t("invalidAmount");
+    values.push(amount);
+  }
   const bookingsWithUnits = bookings.filter(
     (booking): booking is BookingValues & { unit: Unit } =>
       booking.unit != null,
   );
   if (!hasSingleBookingUnit(bookingsWithUnits)) return null;
 
-  const difference = moneySubtract(
-    moneySum(bookings.map((booking) => booking.debit ?? 0)),
-    moneySum(bookings.map((booking) => booking.credit ?? 0)),
-  );
-  return !moneyIsZero(difference)
+  const difference = sumBookingAmounts(values);
+  return !difference.isZero()
     ? t("imbalance", {
-        difference: numericFormatter(difference.toString(), {
+        difference: numericFormatter(difference.toFixed(), {
           thousandSeparator,
           decimalSeparator,
+          thousandsGroupStyle: args.thousandsGroupStyle,
         }),
       })
     : null;
@@ -120,11 +148,13 @@ export function createEditTransactionValidation(args: {
   locale: string;
 }): FormValidateInput<TransactionFormValues> {
   const { t } = args;
-  const { thousandSeparator, decimalSeparator } = getNumberFormatSymbols(
-    args.locale,
-  );
+  const format = getNumberFormatSymbols(args.locale);
   const validateDate = (value: Date | string | null | undefined) =>
     validateEditTransactionDate({ ...args, value });
+  const validateAmount = (value: string | undefined) => {
+    if (value == null || isPositiveBookingAmount(value)) return null;
+    return value === "0" ? t("nonZero") : t("invalidAmount");
+  };
   return {
     description: (value) =>
       value && value.length > RESOURCE_LIMITS.description
@@ -138,8 +168,7 @@ export function createEditTransactionValidation(args: {
           locale: args.locale,
           bookings,
           accounts: args.accounts,
-          thousandSeparator,
-          decimalSeparator,
+          ...format,
         }),
       date: validateDate,
       account: (value) =>
@@ -149,8 +178,8 @@ export function createEditTransactionValidation(args: {
             ? null
             : t("common:missingAccount"),
       unit: isNotEmpty(t("unitRequired")),
-      debit: (value) => (value === 0 ? t("nonZero") : null),
-      credit: (value) => (value === 0 ? t("nonZero") : null),
+      debit: validateAmount,
+      credit: validateAmount,
     },
   };
 }

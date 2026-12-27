@@ -16,6 +16,7 @@ import {
 import { getUnitDisplayDecimals } from "../../shared/units/unit-format";
 import { AccountTreeSelect } from "../account-tree/account-tree-select";
 import {
+  DecimalTextInput,
   FormattedNumberInput,
   getNumberFormatSymbols,
 } from "../controls/formatted-number-input";
@@ -35,6 +36,7 @@ type SelectColumnGroup = { group: string; items: SelectColumnOption[] };
 
 type FormattedNumericColDefConfig = {
   formattedNumericMode?: FormattedNumericMode;
+  preservePrecision?: boolean;
   getDisplayDecimals?: (params: {
     data: unknown;
     value: number | null | undefined;
@@ -137,6 +139,17 @@ function FormattedNumericCellEditor({
 
   const config = getFormattedNumericConfig(colDef);
   const mode = config.formattedNumericMode ?? "display";
+  if (mode === "entry")
+    return (
+      <DecimalTextInput
+        ref={ref}
+        variant="unstyled"
+        px={12}
+        locale={getGridUserLocale(context)}
+        value={value}
+        onChange={(text) => onValueChange(text || undefined)}
+      />
+    );
   const decimals =
     config.getDisplayDecimals?.({
       data,
@@ -150,7 +163,7 @@ function FormattedNumericCellEditor({
       variant="unstyled"
       px={12}
       locale={getGridUserLocale(context)}
-      decimalScale={mode === "display" ? decimals : undefined}
+      decimalScale={decimals}
       fixedDecimalScale={false}
       value={value}
       onValueChange={({ floatValue }) => onValueChange(floatValue)}
@@ -322,9 +335,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
     headerClass: "ag-right-aligned-header",
     cellClass: "ag-right-aligned-cell",
     valueFormatter: ({ value, data, colDef, context }) => {
-      const { decimalSeparator, thousandSeparator } = getNumberFormatSymbols(
-        getGridUserLocale(context),
-      );
+      const format = getNumberFormatSymbols(getGridUserLocale(context));
       if (value == null) {
         return "";
       }
@@ -332,10 +343,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
       const config = getFormattedNumericConfig(colDef);
       const mode = config.formattedNumericMode ?? "display";
       if (mode === "entry") {
-        return numericFormatter(value.toString(), {
-          thousandSeparator,
-          decimalSeparator,
-        });
+        return numericFormatter(value.toString(), format);
       }
 
       const decimals =
@@ -345,9 +353,10 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
         }) ?? getDefaultDisplayDecimals(data);
 
       return numericFormatter(value.toString(), {
-        thousandSeparator,
-        decimalSeparator,
-        decimalScale: decimals,
+        ...format,
+        decimalScale: config.preservePrecision
+          ? Math.max(decimals, value.toString().split(".")[1]?.length ?? 0)
+          : decimals,
         fixedDecimalScale: true,
       });
     },

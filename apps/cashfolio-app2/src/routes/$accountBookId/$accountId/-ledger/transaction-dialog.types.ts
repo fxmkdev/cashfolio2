@@ -1,7 +1,10 @@
+import type {
+  TransactionMutationValues,
+  SimpleTransactionValues,
+} from "@/shared/transactions/transaction-input";
 import type { Unit } from "@/.prisma-client/enums";
 import type { BookingValues } from "@/components/transaction-editor/edit-transaction-modal";
 import type {
-  SimpleTransactionDirection,
   SimpleTransactionDraftValues,
   SimpleTransactionInitialValues,
 } from "@/components/transactions/simple-transaction-modal";
@@ -10,34 +13,9 @@ import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-u
 import type { SimpleTransactionEditInitialValues } from "./page-data";
 import type { loadLedgerPageData } from "./page-loader";
 type LedgerPageLoaderData = Awaited<ReturnType<typeof loadLedgerPageData>>;
-export type TransactionBookingInput = {
-  date: string;
-  accountId: string;
-  description: string;
-  unit: Unit;
-  currency?: string;
-  cryptocurrency?: string;
-  symbol?: string;
-  tradeCurrency?: string;
-  value: number;
-};
-
-export type TransactionMutationValues = {
-  description: string;
-  bookings: TransactionBookingInput[];
-};
-
 export type SplitModalInitialValues = {
   description?: string;
   bookings?: Omit<BookingValues, "key">[];
-};
-
-export type SimpleTransactionValues = {
-  date: string;
-  description: string;
-  counterAccountId: string;
-  amount: number;
-  direction: SimpleTransactionDirection;
 };
 
 export type EditMode = "SIMPLE" | "SPLIT";

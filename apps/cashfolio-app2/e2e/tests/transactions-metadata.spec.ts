@@ -152,14 +152,35 @@ test("split dialogs default empty equity bookings and preserve existing unit met
   await expect(agGridCellByColId(editedRow, "ccy")).toHaveText("EUR");
 
   await editDialog.getByRole("button", { name: "Save" }).click();
-  await expect(agGridRowByText(page, "E2E Unitless Equity Edit")).toBeVisible();
+  await expect(editDialog).toBeHidden();
+  // Saving replaces the booking IDs. Wait for the new counterparty before
+  // reopening so the row action cannot target the previous booking.
+  await expect(
+    agGridCellByColId(
+      agGridRowByText(page, "E2E Unitless Equity Edit"),
+      "counterpartyAccounts",
+    ),
+  ).toHaveText(seeded.unitlessEquityAccount.name);
+
+  // The equity booking kept EUR, but a simple edit would inherit USD.
+  await openEditTransaction(page, "E2E Unitless Equity Edit");
+  await expect(
+    editDialog.getByRole("button", { name: "Add Booking" }),
+  ).toBeVisible();
+  await editDialog
+    .getByLabel("Description")
+    .fill("E2E Preserved Trade Currencies");
+  await editDialog.getByRole("button", { name: "Save" }).click();
+  await expect(
+    agGridRowByText(page, "E2E Preserved Trade Currencies"),
+  ).toBeVisible();
 
   await expect
     .poll(
       () =>
         getTransactionBookingsByDescription({
           accountBookId: seeded.accountBookId,
-          description: "E2E Unitless Equity Edit",
+          description: "E2E Preserved Trade Currencies",
         }),
       {
         timeout: 10_000,

@@ -33,7 +33,7 @@ describe("statement import draft edits", () => {
       accountId: "income-1",
       unit: Unit.CURRENCY,
       currency: "EUR",
-      value: -92.5,
+      value: "-92.5",
     });
     expect(updated.counterAccountId).toBe("income-1");
     expect(getImportDraftStatus(updated).kind).toBe("ready");
@@ -102,7 +102,7 @@ describe("statement import draft edits", () => {
       accountId: "asset-usd",
       unit: Unit.CURRENCY,
       currency: "USD",
-      value: -92.5,
+      value: "-92.5",
     });
     expect(updated.counterAccountId).toBe("asset-usd");
   });
@@ -129,7 +129,7 @@ describe("statement import draft edits", () => {
       accountId: "expense-1",
       unit: Unit.CURRENCY,
       currency: "EUR",
-      value: 42,
+      value: "42",
     });
     expect(updated.counterAccountId).toBe("expense-1");
   });
@@ -167,12 +167,12 @@ describe("statement import draft edits", () => {
         expect.objectContaining({
           accountId: "asset-1",
           currency: "CHF",
-          value: 100.25,
+          value: "100.25",
         }),
         expect.objectContaining({
           accountId: "asset-usd",
           currency: "USD",
-          value: -92.5,
+          value: "-92.5",
         }),
       ]),
     );
@@ -211,17 +211,17 @@ describe("statement import draft edits", () => {
           {
             ...draft.transaction.bookings[0],
             accountId: "asset-1",
-            value: 100.25,
+            value: "100.25",
           },
           {
             ...draft.transaction.bookings[1],
             accountId: "income-1",
-            value: -60,
+            value: "-60",
           },
           {
             ...draft.transaction.bookings[1],
             accountId: "income-1",
-            value: -40.25,
+            value: "-40.25",
           },
         ],
       },
@@ -265,17 +265,17 @@ describe("statement import draft edits", () => {
           {
             ...draft.transaction.bookings[0],
             accountId: "asset-1",
-            value: 60,
+            value: "60",
           },
           {
             ...draft.transaction.bookings[0],
             accountId: "asset-1",
-            value: 40.25,
+            value: "40.25",
           },
           {
             ...draft.transaction.bookings[1],
             accountId: "income-1",
-            value: -100.25,
+            value: "-100.25",
           },
         ],
       },
