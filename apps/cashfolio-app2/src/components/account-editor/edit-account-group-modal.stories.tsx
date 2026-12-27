@@ -66,6 +66,45 @@ export const Edit: Story = {
   },
 };
 
+export const EditWithInheritedCashFlow: Story = {
+  args: {
+    editingId: "group-cash",
+    initialValues: { ...editAccountGroupInitialValues, isCashAccount: true },
+    accountGroups: accountGroupOptions.map((group) =>
+      group.value === "group-assets"
+        ? { ...group, isCashAccount: true }
+        : group,
+    ),
+    onSubmit: fn(),
+  },
+};
+
+export const RenameGroupWithInheritedCashFlow: Story = {
+  ...EditWithInheritedCashFlow,
+  name: "Rename Group With Inherited Cash Flow Interaction Test",
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const cashFlow = body.getByRole("checkbox", {
+      name: "Include in Cash Flow",
+    });
+    await expect(cashFlow).toBeChecked();
+    await expect(cashFlow).toBeDisabled();
+
+    const name = body.getByRole("textbox", { name: /Name/ });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Wallets");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Wallets",
+        parentGroupId: "group-assets",
+        isCashAccount: true,
+      }),
+    );
+  },
+  tags: ["regression", "!autodocs"],
+};
+
 export const ValidationSmoke: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
