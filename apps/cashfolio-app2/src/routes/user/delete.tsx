@@ -26,7 +26,12 @@ export const Route = createFileRoute("/user/delete")({
       preview: await getUserDeletionPreview(),
     };
   },
-  head: () => createDocumentTitleHead("Delete Your Cashfolio Account"),
+  head: ({ match, loaderData }) =>
+    createDocumentTitleHead(
+      loaderData?.deleted
+        ? match.context.i18n.t("userDeletion:deleted")
+        : match.context.i18n.t("userDeletion:heading"),
+    ),
   server: {
     handlers: {
       POST: async ({ request }) => {

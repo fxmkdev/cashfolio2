@@ -11,8 +11,16 @@ import {
   withAdminMutation,
 } from "./admin-mutation.server";
 
-export const SHARING_CHANGED =
-  "Sharing changed. Reload the page and review which books will be deleted.";
+export class UserDeletionConflict extends Error {
+  constructor(readonly code: "sharingChanged" | "finalAdmin") {
+    super(
+      code === "sharingChanged"
+        ? "Sharing changed. Reload the page and review which books will be deleted."
+        : `${FINAL_ADMIN_MESSAGE} Appoint another Admin before deleting your Cashfolio account.`,
+    );
+  }
+}
+
 export const sharedBooksOwned = {
   where: {
     role: "OWNER",
@@ -64,14 +72,14 @@ export function reserveUserDeletion(args: {
               viewerCount: link.accountBook._count.userLinks - 1,
             })),
           ) !== (args.reviewedImpact ?? "[]");
-      if (changed) throw new Error(SHARING_CHANGED);
+      if (changed) throw new UserDeletionConflict("sharingChanged");
       if (user.roles.includes(UserRole.ADMIN)) {
         await requireAnotherActiveAdmin(
           tx,
           user.id,
           args.currentAdminId
-            ? FINAL_ADMIN_MESSAGE
-            : `${FINAL_ADMIN_MESSAGE} Appoint another Admin before deleting your Cashfolio account.`,
+            ? undefined
+            : new UserDeletionConflict("finalAdmin"),
         );
       }
       await tx.user.update({

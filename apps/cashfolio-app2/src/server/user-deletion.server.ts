@@ -5,12 +5,13 @@ import { deleteLogtoUser } from "@/auth/logto-management.server";
 import {
   withAdminMutation,
   DELETION_PENDING_MESSAGE,
-  FINAL_ADMIN_MESSAGE,
 } from "./admin-mutation.server";
 import {
   reserveUserDeletion,
-  SHARING_CHANGED,
+  UserDeletionConflict,
 } from "./user-deletion-reservation.server";
+import { createAppI18n } from "@/i18n";
+import { resolveRequestLanguage } from "@/users/request-language.server";
 import { destroyLogtoSession } from "@/auth/logto.server";
 import { prisma } from "@/prisma.server";
 import { ensureSameOriginRequest } from "@/security/same-origin.server";
@@ -26,7 +27,7 @@ function getAuthenticatedExternalId(context: LogtoContext): string {
   return context.claims.sub;
 }
 
-function getAuthenticatedDisplayName(context: LogtoContext): string {
+function getAuthenticatedDisplayName(context: LogtoContext): string | null {
   const claims =
     typeof context.claims === "object" && context.claims !== null
       ? (context.claims as Record<string, unknown>)
@@ -35,7 +36,7 @@ function getAuthenticatedDisplayName(context: LogtoContext): string {
   const displayName = claims.name ?? claims.username ?? claims.email;
   return typeof displayName === "string" && displayName.trim().length > 0
     ? displayName.trim()
-    : "your Cashfolio account";
+    : null;
 }
 
 async function getUserAccountBookLinks(externalId: string) {
@@ -154,14 +155,19 @@ export async function handleUserDeletionRequest(
       : null;
     await deleteAuthenticatedUser(reviewedImpact ?? undefined);
   } catch (error) {
-    if (
-      error instanceof Error &&
-      (error.message.startsWith(FINAL_ADMIN_MESSAGE) ||
-        error.message === SHARING_CHANGED)
-    ) {
-      return new Response(error.message, {
+    if (error instanceof UserDeletionConflict) {
+      const language = await resolveRequestLanguage();
+      const { t } = createAppI18n(language);
+      const message =
+        error.code === "finalAdmin"
+          ? t("userDeletion:finalAdmin")
+          : t("userDeletion:sharingChanged");
+      return new Response(message, {
         status: 409,
-        headers: { "content-type": "text/plain; charset=utf-8" },
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "content-language": language,
+        },
       });
     }
     throw error;

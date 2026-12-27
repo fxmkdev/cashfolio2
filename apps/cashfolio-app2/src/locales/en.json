@@ -189,6 +189,8 @@
     "accountsActions": "Organize Account Actions",
     "accountsHierarchy": "Accounts Hierarchy",
     "after": "After",
+    "alreadyActive": "This item is already active.",
+    "alreadyArchived": "This item is already archived.",
     "archive": "Archive Selected Items",
     "archivedCategoryParent": "Active categories and category groups cannot belong to an archived category group.",
     "archivedItem": "{{name}} archived.",
@@ -197,6 +199,8 @@
     "archivedSelection_one": "{{count}} selected item archived.",
     "archivedSelection_other": "{{count}} selected items archived.",
     "before": "Before",
+    "blocked": "{{item}}: {{reason}}",
+    "blockedBy": "{{item}}: {{reason}} ({{blocker}})",
     "cashChanged_one": "This move changes the Cash Account setting for {{count}} item, including descendants, to match the destination group.",
     "cashChanged_other": "This move changes the Cash Account setting for {{count}} items, including descendants, to match the destination group.",
     "cashParent": "Items must use their parent group's Cash Account setting.",
@@ -1188,6 +1192,16 @@
     "totalBookings": "An import cannot exceed {{max}} bookings. Split the statement and try again. No changes were saved.",
     "transactions": "An import cannot exceed {{max}} transactions. Split the statement and try again."
   },
+  "routeError": {
+    "description": "Please try again from the app.",
+    "heading": "Page Unavailable"
+  },
+  "notFound": {
+    "description": "The page you requested could not be found or is no longer available.",
+    "goToApp": "Go to App",
+    "heading": "Page Not Found",
+    "signOut": "Sign Out"
+  },
   "grid": {
     "ignore": "Ignore Row",
     "include": "Include Row",
@@ -1284,10 +1298,32 @@
     "warning": "This will permanently delete the account book “<bookName/>” and all of its accounts, transactions, bookings, and user access.",
     "you": "You"
   },
-  "notFound": {
-    "description": "The page you requested could not be found or is no longer available.",
-    "goToApp": "Go to App",
-    "heading": "Page Not Found",
-    "signOut": "Sign Out"
+  "invitation": {
+    "accept": "Accept Invitation",
+    "failed": "Check that you’re signed in with the invited, verified email address. If the link has expired or was already used, ask the Owner for a new one.",
+    "heading": "Account Book Invitation",
+    "incomplete": "Open the complete invitation link from the Owner.",
+    "instructions": "Accept to join as a Viewer. You’ll be able to browse the book and run reports. Sign in with the email address the Owner invited.",
+    "signIn": "Sign In",
+    "switchEmail": "Sign In With Another Email"
+  },
+  "userDeletion": {
+    "confirm": "Delete My Cashfolio Account",
+    "deleted": "Cashfolio account deleted",
+    "deletedMessage": "Your Cashfolio account and sign-in access have been deleted.",
+    "finalAdmin": "At least one Admin user is required. Appoint another Admin before deleting your Cashfolio account.",
+    "heading": "Delete Your Cashfolio Account",
+    "impact": "All account books you own will be permanently deleted. Books you only view will remain available to other users.",
+    "irreversible": "This cannot be undone",
+    "namedWarning": "This permanently deletes your Cashfolio account ({{name}}) and sign-in access.",
+    "noOwned": "No account books will be deleted.",
+    "noViewed": "You have no books to leave.",
+    "owned": "Account Books to Delete",
+    "sharedImpact": "Your shared books will be deleted for everyone. All Viewers will lose access.",
+    "sharingChanged": "Sharing changed. Nothing was deleted. Go back to the deletion preview and refresh it to check which books will be deleted.",
+    "viewed": "Account Books You’ll Leave",
+    "viewers_one": "{{count}} Viewer will lose access",
+    "viewers_other": "{{count}} Viewers will lose access",
+    "warning": "This permanently deletes your Cashfolio account and sign-in access."
   }
 }

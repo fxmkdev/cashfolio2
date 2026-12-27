@@ -44,6 +44,17 @@ async function assertAnonymousResponses({ request }: ArtifactServer) {
   const signOut = await request("/api/logto/sign-out");
   assertNoStore(signOut, 405);
   assert.equal(signOut.headers.get("allow"), "POST");
+
+  // Deletion clears the session before redirecting to this confirmation.
+  const confirmation = await request("/user/delete?deleted=1", {
+    headers: { "accept-language": "de-CH" },
+    redirect: "follow", // The router normalizes the search parameter.
+  });
+  assert.equal(confirmation.status, 200);
+  const html = await confirmation.text();
+  assert(html.includes('<html lang="de"'));
+  assert(html.includes("<title>Cashfolio-Konto gelöscht · Cashfolio</title>"));
+  assert.match(html, /<h1\b[^>]*>Cashfolio-Konto gelöscht<\/h1>/);
 }
 
 async function assertPageLanguage(

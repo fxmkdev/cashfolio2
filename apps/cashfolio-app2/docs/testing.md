@@ -347,8 +347,10 @@ rejection over HTTP, including redirect locations, separate secure cookies and
 cookie and GET sign-out rejection. With a German browser it checks the English
 default and German opt-in for Logto redirects, missing and invalid callback
 sessions, and cookie cleanup. With German enabled it checks both entry points,
-the saved English preference after sign-in and German again after sign-out. No
-real provider credentials or E2E runtime capabilities are used.
+the saved English preference after sign-in and German again after sign-out. A
+cookie-free GET checks the German document language, title and heading on the
+deletion confirmation without deleting a user. No real provider credentials or
+E2E runtime capabilities are used.
 
 ### Hosted authentication on staging
 

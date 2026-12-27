@@ -10,10 +10,13 @@ import {
   Title,
 } from "@mantine/core";
 import { IconAlertTriangle, IconCheck, IconTrash } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import {
   sharedBookImpact,
   type UserDeletionPreview,
 } from "@/shared/users/user-deletion";
+
+import wrappingButton from "../-wrapping-button.module.css";
 
 export type UserDeletePageViewProps = {
   deleted: boolean;
@@ -24,6 +27,7 @@ export function UserDeletePageView({
   deleted,
   preview,
 }: UserDeletePageViewProps) {
+  const { t } = useTranslation("userDeletion");
   if (deleted) {
     return <UserDeletedPage />;
   }
@@ -35,68 +39,73 @@ export function UserDeletePageView({
   return (
     <Container size="sm" py="xl">
       <Stack gap="lg">
-        <Title order={1}>Delete Your Cashfolio Account</Title>
+        <Title order={1}>{t("heading")}</Title>
         <Text c="dimmed">
-          This permanently deletes your Cashfolio account ({preview.displayName}
-          ) and sign-in access.
+          {preview.displayName
+            ? t("namedWarning", { name: preview.displayName })
+            : t("warning")}
         </Text>
 
         <Alert
           color="red"
           icon={<IconAlertTriangle size={18} />}
-          title="This cannot be undone"
+          title={t("irreversible")}
           variant="light"
         >
-          All account books you own will be permanently deleted. Books you only
-          view will remain available to other users.
+          {t("impact")}
           {preview.accountBooksToDelete.some((book) => book.viewerCount) && (
-            <Text fw={700}>
-              Your shared books will be deleted for everyone. All Viewers will
-              lose access.
-            </Text>
+            <Text fw={700}>{t("sharedImpact")}</Text>
           )}
         </Alert>
 
         <Stack gap="xs">
           <Title order={2} size="h3">
-            Account Books to Delete
+            {t("owned")}
           </Title>
           <AccountBookList
             accountBooks={preview.accountBooksToDelete}
-            emptyText="No account books will be deleted."
+            emptyText={t("noOwned")}
           />
         </Stack>
 
         <Stack gap="xs">
           <Title order={2} size="h3">
-            Account Books You’ll Leave
+            {t("viewed")}
           </Title>
           <AccountBookList
             accountBooks={preview.accountBooksToUnlink}
-            emptyText="You have no books to leave."
+            emptyText={t("noViewed")}
           />
         </Stack>
 
         <Divider />
 
-        <form action="/user/delete" method="post">
-          <input
-            type="hidden"
-            name="sharedBookImpact"
-            value={sharedBookImpact(preview.accountBooksToDelete)}
-          />
-          <Group justify="end">
-            <Button
-              color="red"
-              leftSection={<IconTrash size={16} />}
-              type="submit"
-            >
-              Delete My Cashfolio Account
-            </Button>
-          </Group>
-        </form>
+        <DeletionForm preview={preview} />
       </Stack>
     </Container>
+  );
+}
+
+function DeletionForm({ preview }: { preview: UserDeletionPreview }) {
+  const { t } = useTranslation("userDeletion");
+  return (
+    <form action="/user/delete" method="post">
+      <input
+        type="hidden"
+        name="sharedBookImpact"
+        value={sharedBookImpact(preview.accountBooksToDelete)}
+      />
+      <Group justify="end">
+        <Button
+          classNames={wrappingButton}
+          color="red"
+          leftSection={<IconTrash size={16} />}
+          type="submit"
+        >
+          {t("confirm")}
+        </Button>
+      </Group>
+    </form>
   );
 }
 
@@ -107,6 +116,7 @@ function AccountBookList({
   accountBooks: { id: string; name: string; viewerCount?: number }[];
   emptyText: string;
 }) {
+  const { t } = useTranslation("userDeletion");
   if (accountBooks.length === 0) {
     return (
       <Text c="dimmed" size="sm">
@@ -123,9 +133,7 @@ function AccountBookList({
           {!!accountBook.viewerCount && (
             <Text span c="red">
               {" "}
-              · {accountBook.viewerCount}{" "}
-              {accountBook.viewerCount === 1 ? "Viewer" : "Viewers"} will lose
-              access
+              · {t("viewers", { count: accountBook.viewerCount })}
             </Text>
           )}
         </List.Item>
@@ -135,16 +143,15 @@ function AccountBookList({
 }
 
 function UserDeletedPage() {
+  const { t } = useTranslation("userDeletion");
   return (
     <Container size="sm" py="xl">
       <Stack gap="lg">
         <Group gap="sm">
           <IconCheck size={28} />
-          <Title order={1}>Cashfolio account deleted</Title>
+          <Title order={1}>{t("deleted")}</Title>
         </Group>
-        <Text c="dimmed">
-          Your Cashfolio account and sign-in access have been deleted.
-        </Text>
+        <Text c="dimmed">{t("deletedMessage")}</Text>
       </Stack>
     </Container>
   );

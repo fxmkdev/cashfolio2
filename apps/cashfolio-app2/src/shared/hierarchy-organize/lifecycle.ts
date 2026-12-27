@@ -46,14 +46,26 @@ function hierarchyDepths(nodes: Map<string, AccountNode>) {
   return depths;
 }
 
+export class BulkLifecycleConflict extends Error {
+  constructor(
+    readonly item: string,
+    readonly reason: string,
+    readonly blocker?: string,
+  ) {
+    super(`${item}: ${reason}${blocker ? ` (${blocker})` : ""}`);
+  }
+}
+
 function assertAvailable(
   node: AccountNode,
   availability: ActionAvailability,
   blocker?: AccountNode,
 ) {
   if (!availability.enabled)
-    throw new Error(
-      `${node.name}: ${availability.disabledReason}${blocker ? ` (${blocker.name})` : ""}`,
+    throw new BulkLifecycleConflict(
+      node.name,
+      availability.disabledReason,
+      blocker?.name,
     );
 }
 

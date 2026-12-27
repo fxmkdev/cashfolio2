@@ -2,6 +2,7 @@ import { createRouter } from "@tanstack/react-router";
 import { createAppI18n } from "./i18n";
 import { routeTree } from "./routeTree.gen";
 import { resolveDisplayLanguageForRequest } from "./server/authentication";
+import { RouteErrorPage } from "./components/navigation/route-error-page";
 
 export function getRouter() {
   const i18n = createAppI18n("en");
@@ -28,6 +29,7 @@ export function getRouter() {
       }
     },
     routeTree,
+    defaultErrorComponent: RouteErrorPage,
     defaultPreload: "intent",
     notFoundMode: "root",
   });
