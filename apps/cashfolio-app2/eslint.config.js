@@ -96,6 +96,7 @@ export default tseslint.config(
             "app-version",
             "asset-class-organize",
             "authentication",
+            "book-sharing",
             "classifications",
             "home",
             "ledger",

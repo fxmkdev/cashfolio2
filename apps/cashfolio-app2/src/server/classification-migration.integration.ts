@@ -18,7 +18,7 @@ import {
 
 const run = promisify(execFile);
 const hierarchyMigration = "20261101120000_hierarchical_default_asset_classes";
-const defaultNameMigration = "20261227150000_asset_class_default_names";
+const sharingMigration = "20261227150000_account_book_sharing";
 const adminUrl = new URL(
   process.env.MUTATION_TEST_ADMIN_DATABASE_URL ??
     "postgresql://postgres:postgres@127.0.0.1:5433/postgres",
@@ -81,10 +81,13 @@ beforeAll(async () => {
   await deployBefore(hierarchyMigration);
   await customizeFlatBook(db);
   beforeHierarchy = await existingClassifications(db);
-  await deployBefore(defaultNameMigration);
+  // Sharing sorts before the default-name migration. Seed all legacy books first.
+  await deployBefore(sharingMigration);
   afterHierarchy = await existingClassifications(db);
   await seedExistingHierarchy(db);
   beforeNames = await existingClassifications(db);
+  await db.$executeRaw`INSERT INTO "User" ("id","externalId","updatedAt") VALUES ('owner','owner',NOW())`;
+  await db.$executeRaw`INSERT INTO "UserAccountBookLink" ("userId","accountBookId") SELECT 'owner',id FROM "AccountBook"`;
   await run("pnpm", ["exec", "prisma", "migrate", "deploy"], options);
 });
 afterAll(async () => {
@@ -166,6 +169,17 @@ it("keeps defaults on old-server moves and treats old-server renames as custom u
   expect((await write("My Shares")).usesDefaultName).toBe(false);
   expect((await write("Equities", true)).usesDefaultName).toBe(true);
 });
+it("preserves the owner of each legacy book when sharing is introduced", async () => {
+  expect(
+    await db.userAccountBookLink.count({
+      where: {
+        role: "OWNER",
+        userId: "owner",
+        accountBookId: { in: ["book", "customized", "hierarchy"] },
+      },
+    }),
+  ).toBe(3);
+});
 it("backfills stable class IDs and preserves active and archived assignments", async () => {
   expect(
     await db.classificationScheme.findMany({
@@ -202,6 +216,7 @@ it("initializes every new book, enforces uniqueness, book isolation and balance 
     data: {
       id: "second",
       name: "New Book",
+      userLinks: { create: { userId: "owner" } },
       referenceCurrency: "CHF",
       startDate: new Date("2026-01-01"),
     },

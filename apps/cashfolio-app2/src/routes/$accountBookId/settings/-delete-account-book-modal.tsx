@@ -26,6 +26,7 @@ export function isDeleteAccountBookConfirmationMatch(args: {
 
 export function DeleteAccountBookModal(args: {
   opened: boolean;
+  viewerCount?: number;
   accountBookName: string;
   onClose: () => void;
   onConfirm: (values: { confirmationName: string }) => Promise<void>;
@@ -86,6 +87,13 @@ export function DeleteAccountBookModal(args: {
             </Text>{" "}
             and all of its accounts, transactions, bookings, and user access.
           </Text>
+          {!!args.viewerCount && (
+            <Text fw={600} c="red">
+              Deleting this shared book will remove access for{" "}
+              {args.viewerCount} {args.viewerCount === 1 ? "Viewer" : "Viewers"}
+              .
+            </Text>
+          )}
           <Text size="sm" c="dimmed">
             Type the account book name to confirm.
           </Text>

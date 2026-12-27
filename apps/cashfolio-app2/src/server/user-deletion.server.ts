@@ -7,7 +7,10 @@ import {
   DELETION_PENDING_MESSAGE,
   FINAL_ADMIN_MESSAGE,
 } from "./admin-mutation.server";
-import { reserveUserDeletion } from "./user-deletion-reservation.server";
+import {
+  reserveUserDeletion,
+  SHARING_CHANGED,
+} from "./user-deletion-reservation.server";
 import { destroyLogtoSession } from "@/auth/logto.server";
 import { prisma } from "@/prisma.server";
 import { ensureSameOriginRequest } from "@/security/same-origin.server";
@@ -42,6 +45,7 @@ async function getUserAccountBookLinks(externalId: string) {
       id: true,
       accountBookLinks: {
         select: {
+          role: true,
           accountBook: {
             select: {
               id: true,
@@ -86,48 +90,37 @@ export async function deleteApplicationUserData(args: {
       where: { externalId: args.externalId },
       select: {
         deletionPending: true,
-        accountBookLinks: { select: { accountBookId: true } },
+        accountBookLinks: {
+          where: { role: "OWNER" },
+          select: { accountBookId: true, role: true },
+        },
       },
     });
     if (!user) return [];
     if (!user.deletionPending) throw new Error(DELETION_PENDING_MESSAGE);
 
     const candidateIds = user.accountBookLinks
+      .filter((link) => link.role === "OWNER")
       .map((link) => link.accountBookId)
       .sort();
     if (candidateIds.length > 0) {
-      // Prevent new links while deciding which books have become orphaned.
+      // Lock owned books in stable order before cascading membership deletion.
       await tx.$queryRaw(Prisma.sql`
         SELECT id FROM "AccountBook"
         WHERE id IN (${Prisma.join(candidateIds)}) ORDER BY id FOR UPDATE
       `);
     }
-    await tx.user.deleteMany({
-      where: { externalId: args.externalId },
-    });
-
-    if (candidateIds.length === 0) return [];
-    const orphanedBooks = await tx.accountBook.findMany({
-      where: {
-        id: { in: candidateIds },
-        userLinks: { none: {} },
-      },
-      select: { id: true },
-      orderBy: { id: "asc" },
-    });
-    const deletedBookIds = orphanedBooks.map((book) => book.id);
-    if (deletedBookIds.length > 0) {
-      await tx.accountBook.deleteMany({
-        where: { id: { in: deletedBookIds }, userLinks: { none: {} } },
-      });
-    }
-    return deletedBookIds;
+    if (candidateIds.length)
+      await tx.accountBook.deleteMany({ where: { id: { in: candidateIds } } });
+    await tx.user.deleteMany({ where: { externalId: args.externalId } });
+    return candidateIds;
   });
 }
 
 export async function deleteUserData(args: {
   externalId: string;
   currentAdminId?: string;
+  sharedBookCount?: number;
 }): Promise<void> {
   await reserveUserDeletion(args);
   // Never retry external effects as part of a rolled-back database transaction.
@@ -138,10 +131,13 @@ export async function deleteUserData(args: {
   await deleteBookScopedRedisDataForAccountBooks(deletedBookIds);
 }
 
-export async function deleteAuthenticatedUser(): Promise<void> {
+export async function deleteAuthenticatedUser(
+  sharedBookCount?: number,
+): Promise<void> {
   const context = await ensureAuthenticated({ allowDeletionPending: true });
   await deleteUserData({
     externalId: getAuthenticatedExternalId(context),
+    sharedBookCount,
   });
 }
 
@@ -150,11 +146,17 @@ export async function handleUserDeletionRequest(
 ): Promise<Response> {
   ensureSameOriginRequest(request);
   try {
-    await deleteAuthenticatedUser();
+    const count = request.headers
+      .get("content-type")
+      ?.startsWith("application/x-www-form-urlencoded")
+      ? new URLSearchParams(await request.text()).get("sharedBookCount")
+      : null;
+    await deleteAuthenticatedUser(Number(count));
   } catch (error) {
     if (
       error instanceof Error &&
-      error.message.startsWith(FINAL_ADMIN_MESSAGE)
+      (error.message.startsWith(FINAL_ADMIN_MESSAGE) ||
+        error.message === SHARING_CHANGED)
     ) {
       return new Response(error.message, {
         status: 409,

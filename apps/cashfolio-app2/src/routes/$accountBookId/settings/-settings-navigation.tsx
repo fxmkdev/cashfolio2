@@ -5,11 +5,13 @@ import { LinkTab } from "@/components/navigation/link-tab";
 export function SettingsNavigation({
   accountBookId,
   categories,
+  members = false,
   classifications = false,
   actions,
 }: {
   accountBookId: string;
   categories: boolean;
+  members?: boolean;
   classifications?: boolean;
   actions?: ReactNode;
 }) {
@@ -17,11 +19,13 @@ export function SettingsNavigation({
     <Group align="flex-start" gap="xs" mb="md">
       <Tabs
         value={
-          classifications
-            ? "classifications"
-            : categories
-              ? "categories"
-              : "general"
+          members
+            ? "members"
+            : classifications
+              ? "classifications"
+              : categories
+                ? "categories"
+                : "general"
         }
         flex={1}
         miw={0}
@@ -48,6 +52,13 @@ export function SettingsNavigation({
             params={{ accountBookId }}
           >
             Asset Classes
+          </LinkTab>
+          <LinkTab
+            value="members"
+            to="/$accountBookId/settings/members"
+            params={{ accountBookId }}
+          >
+            Members
           </LinkTab>
         </Tabs.List>
       </Tabs>

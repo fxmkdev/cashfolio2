@@ -39,7 +39,10 @@ describe("updateAccountBookSettings", () => {
     });
 
     expect(ensureSameOriginRequestFromServerContext).toHaveBeenCalledTimes(1);
-    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book-1");
+    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith(
+      "book-1",
+      "OWNER",
+    );
     expect(tx.booking.findFirst).not.toHaveBeenCalled();
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
     expect(invalidatePeriodBaseDataCacheForAccountBook).not.toHaveBeenCalled();

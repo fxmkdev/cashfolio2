@@ -50,7 +50,7 @@ vi.mock("../auth/logto.server", () => ({ destroyLogtoSession: auth.session }));
 vi.mock("../auth/logto-management.server", () => ({
   deleteLogtoUser: auth.deleteLogto,
   getLogtoUser: auth.getLogto,
-  getLogtoUsers: vi.fn(),
+  getLogtoUsers: async () => new Map(),
 }));
 vi.mock("../security/same-origin.server", () => ({
   ensureSameOriginRequest: vi.fn(),
@@ -100,9 +100,9 @@ function remove(actor: string, target: string) {
     data: { userId: target, confirmation: `${target}@example.test` },
   });
 }
-function selfDelete(target: string) {
+function selfDelete(target: string, sharedBookCount = 0) {
   auth.authenticated.mockResolvedValueOnce({ claims: { sub: target } });
-  return deletion.deleteAuthenticatedUser();
+  return deletion.deleteAuthenticatedUser(sharedBookCount);
 }
 async function activeAdminIds() {
   return (
@@ -120,7 +120,12 @@ async function createBook(id: string, memberIds: string[]) {
       name: id,
       referenceCurrency: "CHF",
       startDate: new Date("2026-01-01"),
-      userLinks: { create: memberIds.map((userId) => ({ userId })) },
+      userLinks: {
+        create: memberIds.map((userId, index) => ({
+          userId,
+          role: index === 0 ? ("OWNER" as const) : ("VIEWER" as const),
+        })),
+      },
       groups: {
         create: { id: `${id}-group`, name: "Assets", type: "BALANCE" },
       },
@@ -190,7 +195,19 @@ async function withLogtoBarrier(
     gate.reached.resolve();
     await gate.resume.promise;
   });
-  const deletions = targets.map(selfDelete);
+  const counts = await Promise.all(
+    targets.map((externalId) =>
+      db.accountBook.count({
+        where: {
+          AND: [
+            { userLinks: { some: { user: { externalId }, role: "OWNER" } } },
+            { userLinks: { some: { role: "VIEWER" } } },
+          ],
+        },
+      }),
+    ),
+  );
+  const deletions = targets.map((target, i) => selfDelete(target, counts[i]));
   const settled = Promise.allSettled(deletions);
   try {
     await Promise.race([
@@ -272,8 +289,8 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
   });
   beforeEach(async () => {
     vi.resetAllMocks();
-    await db.user.deleteMany();
     await db.accountBook.deleteMany();
+    await db.user.deleteMany();
     await db.user.createMany({
       data: ["a", "b"].map((id) => ({
         id,
@@ -309,6 +326,144 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
     await admin.$disconnect();
   });
 
+  it("enforces exactly one Owner at commit", async () => {
+    await expect(createBook("orphan", [])).rejects.toThrow();
+    await createBook("owned", ["a"]);
+    await expect(
+      db.userAccountBookLink.create({
+        data: { accountBookId: "owned", userId: "b", role: "OWNER" },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      db.userAccountBookLink.deleteMany({ where: { accountBookId: "owned" } }),
+    ).rejects.toThrow();
+    expect(
+      await db.userAccountBookLink.count({ where: { accountBookId: "owned" } }),
+    ).toBe(1);
+  });
+  it("rechecks sharing before reservation, then deletes owned books and leaves viewed books", async () => {
+    await createBook("mine", ["b", "a"]);
+    await createBook("theirs", ["a", "b"]);
+    await expect(selfDelete("b")).rejects.toThrow("Sharing changed");
+    expect(auth.deleteLogto).not.toHaveBeenCalled();
+    await selfDelete("b", 1);
+    expect(await db.accountBook.findMany({ select: { id: true } })).toEqual([
+      { id: "theirs" },
+    ]);
+    expect(await db.userAccountBookLink.count()).toBe(1);
+  });
+  it("rejects financial and settings writes by a Viewer even if they own another book", async () => {
+    const { deleteTransaction } =
+      await import("./transactions/transactions-mutations");
+    const { updateAccountBookSettings } =
+      await import("./accounts/settings/handlers");
+    await createBook("shared", ["a", "b"]);
+    await createBook("mine", ["b"]);
+    auth.user.mockResolvedValue({ id: "b", externalId: "b" });
+    const transactionId = "shared-transaction";
+    await expect(
+      deleteTransaction({ data: { accountBookId: "shared", transactionId } }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      deleteTransaction({ data: { accountBookId: "mine", transactionId } }),
+    ).rejects.toMatchObject({ code: "P2025" });
+    await expect(
+      updateAccountBookSettings({
+        data: {
+          accountBookId: "shared",
+          name: "Other",
+          referenceCurrency: "USD",
+          startDate: "2026-01-01",
+        },
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(
+      (await db.accountBook.findUniqueOrThrow({ where: { id: "shared" } }))
+        .name,
+    ).toBe("shared");
+    expect(await financialRowCounts("shared")).toEqual([1, 2, 1, 1]);
+  });
+  it("invalidates replaced, cancelled and expired links and requires a new invitation after leaving", async () => {
+    vi.stubEnv("ACCOUNT_BOOK_SHARING_ENABLED", "true");
+    const sharing = await import("./book-sharing");
+    await createBook("home", ["a"]);
+    const book = { accountBookId: "home" };
+    const email = "b@example.test";
+    auth.user.mockResolvedValue({ id: "b", externalId: "b" });
+    auth.authenticated.mockResolvedValue({
+      claims: { sub: "b", email, email_verified: true },
+    });
+    const asOwner = () =>
+      auth.user.mockResolvedValueOnce({ id: "a", externalId: "a" });
+    const invite = () => {
+      asOwner();
+      return sharing.inviteViewer({ data: { ...book, email } });
+    };
+    const redeem = (token: string) =>
+      sharing.acceptInvitation({ data: { token } });
+    const original = await invite();
+    const replacement = await invite();
+    await expect(redeem(original)).rejects.toThrow("unavailable");
+    const pending = await db.accountBookInvitation.findFirstOrThrow({
+      where: book,
+    });
+    asOwner();
+    await sharing.cancelInvitation({ data: { ...book, id: pending.id } });
+    await expect(redeem(replacement)).rejects.toThrow("unavailable");
+    const expired = await invite();
+    await db.accountBookInvitation.updateMany({
+      where: book,
+      data: { expiresAt: new Date(0) },
+    });
+    await expect(redeem(expired)).rejects.toThrow("unavailable");
+    expect(await db.userAccountBookLink.count()).toBe(1);
+    const current = await invite();
+    await expect(redeem(current)).resolves.toBe("home");
+    await sharing.leaveBook({ data: book });
+    await expect(redeem(current)).rejects.toThrow("unavailable");
+    expect(await db.userAccountBookLink.count()).toBe(1);
+    expect(await financialRowCounts("home")).toEqual([1, 2, 1, 1]);
+  });
+  it("serializes invitation use and blocks direct Viewer writes and access after revocation", async () => {
+    vi.stubEnv("ACCOUNT_BOOK_SHARING_ENABLED", "true");
+    const sharing = await import("./book-sharing");
+    const { deleteAccountBook } = await import("./accounts/settings/handlers");
+    await createBook("household", ["a"]);
+    const book = { accountBookId: "household" };
+    const email = "b@example.test";
+    auth.user.mockResolvedValue({ id: "a", externalId: "a" });
+    const token = await sharing.inviteViewer({ data: { ...book, email } });
+    auth.user.mockResolvedValue({ id: "b", externalId: "b" });
+    auth.authenticated.mockResolvedValue({
+      claims: { sub: "b", email, email_verified: true },
+    });
+    const accept = () => sharing.acceptInvitation({ data: { token } });
+    const results = await Promise.allSettled([accept(), accept()]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await sharing.getMembers({ data: book })).toEqual({
+      role: "VIEWER",
+      ownerName: "Owner",
+    });
+    await expect(
+      sharing.inviteViewer({ data: { ...book, email: "x@example.test" } }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      sharing.revokeViewer({ data: { ...book, id: "a" } }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      deleteAccountBook({
+        data: { ...book, confirmationName: "household", viewerCount: 1 },
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(await financialRowCounts("household")).toEqual([1, 2, 1, 1]);
+    auth.user.mockResolvedValueOnce({ id: "a", externalId: "a" });
+    await sharing.revokeViewer({ data: { ...book, id: "b" } });
+    await expect(sharing.getMembers({ data: book })).rejects.toMatchObject({
+      isNotFound: true,
+    });
+    await expect(accept()).rejects.toThrow();
+    expect(await db.userAccountBookLink.count()).toBe(1);
+  });
   it("rejects a waiting actor after the other Admin demotes them", async () => {
     const outcomes = await race(
       () => demote("a", "b"),
@@ -459,7 +614,7 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
     async (first) => {
       await db.user.updateMany({ data: { roles: [] } });
       await createBook("shared", ["a", "b"]);
-      await createBook("unrelated-orphan", []);
+
       await withLogtoBarrier(["a", "b"], async (release, deletions) => {
         expect(await db.user.count({ where: { deletionPending: true } })).toBe(
           2,
@@ -467,13 +622,12 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
         expect(deleteBookScopedRedisDataForAccountBooks).not.toHaveBeenCalled();
         release(first);
         await deletions[first];
-        expect(
-          await db.accountBook.findUnique({ where: { id: "shared" } }),
-        ).not.toBeNull();
-        expect(await financialRowCounts("shared")).toEqual([1, 2, 1, 1]);
+        expect(await financialRowCounts("shared")).toEqual(
+          first === 0 ? [0, 0, 0, 0] : [1, 2, 1, 1],
+        );
         expect(
           deleteBookScopedRedisDataForAccountBooks,
-        ).toHaveBeenCalledExactlyOnceWith([]);
+        ).toHaveBeenCalledExactlyOnceWith(first === 0 ? ["shared"] : []);
         release(1 - first);
         await deletions[1 - first];
       });
@@ -483,19 +637,15 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
       ).toBeNull();
       expect(await financialRowCounts("shared")).toEqual([0, 0, 0, 0]);
       expect(
-        await db.accountBook.findUnique({ where: { id: "unrelated-orphan" } }),
-      ).not.toBeNull();
-      expect(deleteBookScopedRedisDataForAccountBooks.mock.calls).toEqual([
-        [[]],
-        [["shared"]],
-      ]);
+        deleteBookScopedRedisDataForAccountBooks.mock.calls.flat(2),
+      ).toEqual(["shared"]);
     },
   );
 
   it("preserves a shared book and its caches when a third member remains", async () => {
     await db.user.updateMany({ data: { roles: [] } });
     await db.user.create({ data: { id: "c", externalId: "c" } });
-    await createBook("shared", ["a", "b", "c"]);
+    await createBook("shared", ["c", "a", "b"]);
     await withLogtoBarrier(["a", "b"], async (release, deletions) => {
       release(0);
       release(1);
@@ -521,19 +671,17 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
     await withLogtoBarrier(["b"], async (release, deletions) => {
       await createBook("late-private", ["b"]);
       await db.userAccountBookLink.create({
-        data: { userId: "a", accountBookId: "now-shared" },
+        data: { userId: "a", accountBookId: "now-shared", role: "VIEWER" },
       });
       release(0);
       await deletions[0];
     });
-    expect(await db.accountBook.findMany({ select: { id: true } })).toEqual([
-      { id: "now-shared" },
-    ]);
+    expect(await db.accountBook.findMany({ select: { id: true } })).toEqual([]);
     expect(await financialRowCounts("late-private")).toEqual([0, 0, 0, 0]);
-    expect(await financialRowCounts("now-shared")).toEqual([1, 2, 1, 1]);
+    expect(await financialRowCounts("now-shared")).toEqual([0, 0, 0, 0]);
     expect(
       deleteBookScopedRedisDataForAccountBooks,
-    ).toHaveBeenCalledExactlyOnceWith(["late-private"]);
+    ).toHaveBeenCalledExactlyOnceWith(["late-private", "now-shared"]);
   });
   it("preserves deletion of non-Admins and Logto-only users", async () => {
     await db.user.update({ where: { id: "b" }, data: { roles: [] } });

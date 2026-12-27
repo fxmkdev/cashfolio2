@@ -158,11 +158,13 @@ Destructive UI must identify the target and explain its consequences. User
 self-deletion uses "Delete Your Cashfolio Account" as the page title and "Delete
 My Cashfolio Account" as the action. The outcome heading "Cashfolio account
 deleted" stays in sentence case because it reports status. Explain loss of
-sign-in access, deletion of books only that person can access, and preservation
-of shared books for other users; show the affected-book preview.
-Financial-account deletion shows the financial account's name alongside "Delete
-Account". Keep provider storage details out of ordinary profile and deletion
-copy; technical admin tools and architecture docs may name Logto.
+sign-in access, deletion of all owned books and removal of Viewer access. Show
+the affected-book preview. Prominently warn that all Viewers lose access to
+deleted books. Keep the existing confirmation without adding a separate
+checkbox. Financial-account deletion shows the financial account's name
+alongside "Delete Account". Keep provider storage details out of ordinary
+profile and deletion copy; technical admin tools and architecture docs may name
+Logto.
 
 ## Label Typography
 

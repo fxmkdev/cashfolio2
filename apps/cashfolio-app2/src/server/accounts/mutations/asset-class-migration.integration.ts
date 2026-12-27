@@ -103,6 +103,8 @@ beforeAll(async () => {
       }
     }
   }
+  await db.$executeRaw`INSERT INTO "User" ("id","externalId","updatedAt") VALUES ('owner','owner',NOW())`;
+  await db.$executeRaw`INSERT INTO "UserAccountBookLink" ("userId","accountBookId") VALUES ('owner','book')`;
   await run("pnpm", ["exec", "prisma", "migrate", "deploy"], options);
 });
 

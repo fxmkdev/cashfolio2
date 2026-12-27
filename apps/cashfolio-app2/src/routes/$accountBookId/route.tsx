@@ -1,3 +1,5 @@
+import { BookRoleContext } from "@/components/book-role";
+import { getBookRole } from "@/server/book-sharing";
 import { ReturnFeatureFlagsProvider } from "@/components/account-returns/return-feature-flags-context";
 import { AssetClassProvider } from "@/classification-context";
 import { getAssetClassNodes } from "@/server/classifications";
@@ -53,8 +55,12 @@ export const Route = createFileRoute("/$accountBookId")({
       getCurrentUserCanAccessAdmin(),
     ]);
 
-    const assetClasses = await getAssetClassNodes({ data: { accountBookId } });
+    const [assetClasses, role] = await Promise.all([
+      getAssetClassNodes({ data: { accountBookId } }),
+      getBookRole({ data: { accountBookId } }),
+    ]);
     return {
+      role,
       assetClasses,
       accountBooks,
       appVersion,
@@ -70,6 +76,7 @@ export const Route = createFileRoute("/$accountBookId")({
 
 function AccountBookLayout() {
   const {
+    role,
     assetClasses,
     accountBooks,
     appVersion,
@@ -95,32 +102,38 @@ function AccountBookLayout() {
   });
 
   return (
-    <AssetClassProvider
-      nodes={assetClasses}
-      loadNodes={() => getAssetClassNodes({ data: { accountBookId } })}
-    >
-      <UserLocaleProvider locale={userLocale}>
-        <AccountBookShell
-          accountBookId={accountBookId}
-          canAccessAdmin={canAccessAdmin}
-          currentHref={href}
-          pathname={pathname}
-          activeSection={getActiveSection({ pathname, accountBookId, matches })}
-          accountBooks={accountBooks}
-          appVersion={appVersion}
-          userProfile={userProfile}
-          userSecurityUrl={userSecurityUrl}
-          accountsLinkSearch={getAccountsLinkSearch({
-            locationSearch,
-            matches,
-          })}
-          periodLinkSearch={getPeriodLinkSearch(locationSearch)}
-        >
-          <ReturnFeatureFlagsProvider flags={returnFeatureFlags}>
-            <Outlet />
-          </ReturnFeatureFlagsProvider>
-        </AccountBookShell>
-      </UserLocaleProvider>
-    </AssetClassProvider>
+    <BookRoleContext.Provider value={role} key={accountBookId}>
+      <AssetClassProvider
+        nodes={assetClasses}
+        loadNodes={() => getAssetClassNodes({ data: { accountBookId } })}
+      >
+        <UserLocaleProvider locale={userLocale}>
+          <AccountBookShell
+            accountBookId={accountBookId}
+            canAccessAdmin={canAccessAdmin}
+            currentHref={href}
+            pathname={pathname}
+            activeSection={getActiveSection({
+              pathname,
+              accountBookId,
+              matches,
+            })}
+            accountBooks={accountBooks}
+            appVersion={appVersion}
+            userProfile={userProfile}
+            userSecurityUrl={userSecurityUrl}
+            accountsLinkSearch={getAccountsLinkSearch({
+              locationSearch,
+              matches,
+            })}
+            periodLinkSearch={getPeriodLinkSearch(locationSearch)}
+          >
+            <ReturnFeatureFlagsProvider flags={returnFeatureFlags}>
+              <Outlet />
+            </ReturnFeatureFlagsProvider>
+          </AccountBookShell>
+        </UserLocaleProvider>
+      </AssetClassProvider>
+    </BookRoleContext.Provider>
   );
 }

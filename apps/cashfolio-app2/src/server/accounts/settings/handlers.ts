@@ -7,7 +7,6 @@ import {
 } from "../../../.prisma-client/enums";
 import { prisma } from "../../../prisma.server";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
-import { ensureSameOriginRequestFromServerContext } from "../../../security/same-origin.server";
 import {
   formatUtcDate,
   getOpeningBalancesBookingDate,
@@ -27,6 +26,7 @@ type AccountBookSettings = {
   name: string;
   referenceCurrency: string;
   startDate: string;
+  viewerCount?: number;
 };
 
 type AccountBookSettingsRecord = {
@@ -194,7 +194,7 @@ async function migrateOpeningTransactionsToDate(
 export const getAccountBookSettings = createServerFn({ method: "GET" })
   .validator(validateAccountBookSettingsInput)
   .handler(async ({ data }): Promise<AccountBookSettings> => {
-    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    const link = await ensureAuthorizedForAccountBookId(data.accountBookId);
 
     const accountBook = await prisma.accountBook.findUniqueOrThrow({
       where: { id: data.accountBookId },
@@ -203,10 +203,18 @@ export const getAccountBookSettings = createServerFn({ method: "GET" })
         name: true,
         referenceCurrency: true,
         startDate: true,
+        ...(link.role === "OWNER"
+          ? { _count: { select: { userLinks: true } } }
+          : {}),
       },
     });
 
-    return toAccountBookSettingsResponse(accountBook);
+    return {
+      ...toAccountBookSettingsResponse(accountBook),
+      ...(link.role === "OWNER"
+        ? { viewerCount: accountBook._count.userLinks - 1 }
+        : {}),
+    };
   });
 
 export const updateAccountBookSettings = createServerFn({ method: "POST" })
@@ -282,21 +290,24 @@ export const updateAccountBookSettings = createServerFn({ method: "POST" })
 export const deleteAccountBook = createServerFn({ method: "POST" })
   .validator(validateDeleteAccountBookInput)
   .handler(async ({ data }): Promise<void> => {
-    ensureSameOriginRequestFromServerContext();
-    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    await ensureAuthorizedAccountBookMutation(data.accountBookId);
 
     const { confirmationName } = data;
     await withDatabaseConflictRetry(() =>
       withAccountBookMutation(data.accountBookId, async (tx) => {
         const accountBook = await tx.accountBook.findUniqueOrThrow({
           where: { id: data.accountBookId },
-          select: { name: true },
+          select: { name: true, _count: { select: { userLinks: true } } },
         });
 
         if (confirmationName !== accountBook.name) {
           throw new Error("Account book name confirmation does not match.");
         }
 
+        if (accountBook._count.userLinks - 1 !== (data.viewerCount ?? 0))
+          throw new Error(
+            "Membership changed. Refresh the page and review who will lose access.",
+          );
         await tx.accountBook.delete({
           where: { id: data.accountBookId },
         });

@@ -311,6 +311,7 @@
     "tools": "Tools",
     "transactions": "Transactions",
     "version": "Version {{version}}",
+    "viewerBook": "{{name}} · Viewer",
     "viewing": "Now viewing {{name}}."
   },
   "grid": {

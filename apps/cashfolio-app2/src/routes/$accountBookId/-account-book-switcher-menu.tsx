@@ -1,3 +1,4 @@
+import { useCanEditBook } from "@/components/book-role";
 import {
   ActionIcon,
   Button,
@@ -77,10 +78,14 @@ export function AccountBookSwitcherMenu({
   collapsed = false,
 }: AccountBookSwitcherMenuProps) {
   const { t } = useTranslation("navigation");
-  const currentAccountBookName =
+  const canEdit = useCanEditBook();
+  const bookName =
     accountBooks.find((accountBook) => accountBook.id === accountBookId)
       ?.name ?? accountBookId;
 
+  const currentAccountBookName = canEdit
+    ? bookName
+    : t("viewerBook", { name: bookName });
   return (
     <Menu position="bottom-start" width={collapsed ? SIDEBAR_WIDTH : "target"}>
       <Menu.Target>

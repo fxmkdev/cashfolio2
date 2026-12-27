@@ -5,5 +5,5 @@ export async function ensureAuthorizedAccountBookMutation(
   accountBookId: string,
 ) {
   ensureSameOriginRequestFromServerContext();
-  await ensureAuthorizedForAccountBookId(accountBookId);
+  return ensureAuthorizedForAccountBookId(accountBookId, "OWNER");
 }

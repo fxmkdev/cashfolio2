@@ -35,6 +35,9 @@ export function validateDeleteAccountBookInput(data: unknown) {
       "accountBookId",
       "Account book id is required.",
     ),
+    ...(typeof data.viewerCount === "number"
+      ? { viewerCount: data.viewerCount }
+      : {}),
     confirmationName: requireStringField(
       data,
       "confirmationName",

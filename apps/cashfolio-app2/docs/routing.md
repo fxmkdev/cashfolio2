@@ -133,6 +133,14 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   preferences. Local preferences remain editable if the profile is unavailable.
   It accepts a safe `returnTo` search parameter so the page can link back to
   either the Admin UI or the originating account-book UI.
+- `$accountBookId/settings/members.tsx` shows membership actions for the active
+  book. The book layout loads the current role independently of cached switcher
+  options. Joining, leaving, or seeing a missing book clears those options.
+- `invitation.tsx` accepts a token from the URL fragment. Opening the link
+  cannot consume it. For sign-in, the browser saves the token in tab-local
+  session storage and the pending server session records a fixed return to
+  `/invitation`. The callback accepts no arbitrary destination. Explicit
+  acceptance opens the shared book even on the user's first sign-in.
 - `user/delete.tsx` - canonical self-service user deletion route at
   `/user/delete`. The UI calls the identity a "Cashfolio account" and previews
   affected books. Configure Logto Account Center with `/user/delete`; POST

@@ -17,6 +17,16 @@ describe("getAccountBookSettings", () => {
     restoreAccountBookSettingsMocks();
   });
 
+  it("excludes membership counts from Viewer settings", async () => {
+    ensureAuthorizedForAccountBookId.mockResolvedValueOnce({ role: "VIEWER" });
+    const result = await getAccountBookSettings({
+      data: { accountBookId: "book-1" },
+    });
+    expect(result).not.toHaveProperty("viewerCount");
+    expect(
+      prisma.accountBook.findUniqueOrThrow.mock.calls[0][0].select,
+    ).not.toHaveProperty("_count");
+  });
   it("loads account-book settings", async () => {
     const result = await getAccountBookSettings({
       data: { accountBookId: "book-1" },
@@ -26,6 +36,7 @@ describe("getAccountBookSettings", () => {
     expect(prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
       where: { id: "book-1" },
       select: {
+        _count: { select: { userLinks: true } },
         id: true,
         name: true,
         referenceCurrency: true,
@@ -33,6 +44,7 @@ describe("getAccountBookSettings", () => {
       },
     });
     expect(result).toEqual({
+      viewerCount: 0,
       id: "book-1",
       name: "My Book",
       referenceCurrency: "CHF",

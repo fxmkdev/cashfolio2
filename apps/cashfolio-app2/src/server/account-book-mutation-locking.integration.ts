@@ -89,6 +89,16 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       data: {
         id: otherBookId,
         name: "Other",
+        userLinks: {
+          create: {
+            user: {
+              connectOrCreate: {
+                where: { externalId: "fixture-owner" },
+                create: { externalId: "fixture-owner" },
+              },
+            },
+          },
+        },
         referenceCurrency: "CHF",
         startDate: new Date("2026-01-01T00:00:00Z"),
       },

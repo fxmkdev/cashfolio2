@@ -85,16 +85,10 @@ async function createSeedAccountBook(args?: {
     data: {
       id: createId(),
       name: "E2E Account Book",
+      userLinks: { create: { userId: user.id, role: "OWNER" } },
       referenceCurrency: "CHF",
       startDate:
         args?.accountBookStartDate ?? new Date("2017-01-08T00:00:00.000Z"),
-    },
-  });
-
-  await prisma.userAccountBookLink.create({
-    data: {
-      userId: user.id,
-      accountBookId: accountBook.id,
     },
   });
 

@@ -221,6 +221,8 @@ jobs:
             format('registry.fly.io/{0}:v{1}',
             vars.FLY_CASHFOLIO_APP_STAGING_APP, inputs.version_with_sha) }}
           high_availability: ${{ inputs.high_availability }}
+          account_book_sharing_enabled:
+            ${{ vars.ACCOUNT_BOOK_SHARING_ENABLED || 'false' }}
           accounts_list_return_enabled:
             ${{ vars.ACCOUNTS_LIST_RETURN_ENABLED || 'false' }}
           account_detail_return_enabled:

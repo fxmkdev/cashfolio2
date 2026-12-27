@@ -252,7 +252,12 @@ async function startSignIn(signUp: boolean) {
         throw authenticationUnavailable(language);
       }
       await revokeSession(tx, current);
-      return createSession(tx, storage.data, null);
+      const invitation =
+        new URL(getRequest().url).searchParams.get("invitation") === "1";
+      const data = invitation
+        ? { ...storage.data, returnToInvitation: true }
+        : storage.data;
+      return createSession(tx, data, null);
     },
   );
   if (!session)
@@ -278,7 +283,13 @@ export async function handleLogtoSignInCallback(request: Request) {
   }
   const result = await withSessionLock(token, async (tx, pending) => {
     if (!pending || pending.userId) return null;
-    const storage = new LogtoSessionStorage(await readSessionData(pending));
+    const pendingData = await readSessionData(pending);
+    const invitation =
+      "returnToInvitation" in pendingData &&
+      pendingData.returnToInvitation === true;
+    if ("returnToInvitation" in pendingData)
+      delete pendingData.returnToInvitation;
+    const storage = new LogtoSessionStorage(pendingData);
     const client = createSessionClient(getLogtoConfig(), storage);
     const url = new URL(request.url);
     const callbackUri = new URL(
@@ -304,7 +315,7 @@ export async function handleLogtoSignInCallback(request: Request) {
     const user = await provisionCallbackUser(tx, context.claims.sub);
     await revokeSession(tx, pending);
     if (!user) return null;
-    return createSession(tx, storage.data, user.id);
+    return { ...(await createSession(tx, storage.data, user.id)), invitation };
   });
   if (!result) {
     clearCookie();
@@ -312,7 +323,10 @@ export async function handleLogtoSignInCallback(request: Request) {
     throw new Response(t("auth:sessionInvalid"), { status: 400 });
   }
   writeCookie(result);
-  return new Response(null, { status: 302, headers: { Location: "/" } });
+  return new Response(null, {
+    status: 302,
+    headers: { Location: result.invitation ? "/invitation" : "/" },
+  });
 }
 
 export async function handleLogtoSignOut(request: Request) {

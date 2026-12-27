@@ -1,3 +1,4 @@
+import { useCanEditBook } from "@/components/book-role";
 import { ReturnBasisSelect } from "@/components/account-returns/return-basis-select";
 import { reportingGroupingOptions } from "@/shared/reporting/reporting-grouping";
 import { getAccountManagementPath } from "@/shared/accounts/account-presentation";
@@ -310,7 +311,9 @@ export function AccountsPageHeader(props: HeaderProps) {
   const layout = {
     ...options,
     managementTabs: <ManagementTabs {...options} />,
-    managementActions: <ManagementActions {...options} />,
+    managementActions: useCanEditBook() ? (
+      <ManagementActions {...options} />
+    ) : null,
   };
   return options.managementContext === "categories" ? (
     <CategoriesHeader {...layout} />

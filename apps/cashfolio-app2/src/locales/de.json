@@ -311,6 +311,7 @@
     "tools": "Werkzeuge",
     "transactions": "Transaktionen",
     "version": "Version {{version}}",
+    "viewerBook": "{{name}} · Lesezugriff",
     "viewing": "Sie sehen jetzt das Kontenbuch „{{name}}“."
   },
   "grid": {

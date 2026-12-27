@@ -105,11 +105,11 @@ page, preserving its retry capability when an ordinary route triggers sign-in.
   Configure integrations with this canonical URL. POST redirects to
   `/user/delete?deleted=1` after success and enforces authentication,
   same-origin checks, and final-Admin protection. The `POST` flow uses
-  `src/server/user-deletion.ts` to delete the app-owned `User`, remove account
-  books that would otherwise become inaccessible, clear book-scoped Redis period
-  caches, and call Logto Management API `DELETE /api/users/{userId}` through
-  `src/auth/logto-management.server.ts`. It requires
-  `LOGTO_MANAGEMENT_API_ENDPOINT`, `LOGTO_MANAGEMENT_API_RESOURCE`,
+  `src/server/user-deletion.ts` to delete the app-owned `User`, remove books
+  owned by that user and detach their Viewer memberships, clear book-scoped
+  Redis period caches, and call Logto Management API
+  `DELETE /api/users/{userId}` through `src/auth/logto-management.server.ts`. It
+  requires `LOGTO_MANAGEMENT_API_ENDPOINT`, `LOGTO_MANAGEMENT_API_RESOURCE`,
   `LOGTO_MANAGEMENT_API_APP_ID`, and `LOGTO_MANAGEMENT_API_APP_SECRET`. The same
   Management API helper also reads `GET /api/users/{userId}` and uses batched
   `GET /api/users` exact-id searches for Admin user-table identity enrichment.
@@ -135,6 +135,36 @@ page, preserving its retry capability when an ordinary route triggers sign-in.
 - Same-origin request guard for mutation handlers lives in
   `src/security/same-origin.server.ts` and is applied to account and transaction
   `POST` server functions to reduce CSRF risk
+
+## Account book sharing
+
+The server checks the signed-in user's link for each book operation. Both roles
+can browse, filter, and run reports. Read-only history validation also allows
+Viewers even though it uses POST. A global Admin role does not grant access to a
+book. Check nested resource IDs against the authorized book.
+
+Use `ensureAuthorizedAccountBookMutation` for writes to financial data, book
+settings, and membership administration. It checks the request origin and
+requires the Owner role. A Viewer receives HTTP 403 for those operations. The
+two narrower membership actions have their own same-origin checks. A Viewer can
+remove only their own Viewer link. A recipient can accept a valid invitation for
+their verified address. Neither action grants ownership.
+
+`src/server/book-sharing.ts` exposes the membership operations. Its server
+implementation limits the Viewer response to their own role and the Owner's
+display name. It omits other identities and pending invitations. Only an Owner
+can create, replace or cancel invitations and revoke Viewers. Creating a link
+does not search for a Cashfolio account or send an email.
+
+The token is a random 32-byte value. Only its SHA-256 digest is stored. A
+replacement changes both the token and invitation ID. The link expires after 168
+hours. The recipient must actively accept it while signed in. Check the
+authenticated Logto subject, `email_verified === true` and the trimmed,
+lowercased email. A mismatch leaves the invitation usable. Under the existing
+book lock, check both users are active, consume the matching unexpired row once,
+and add the Viewer. Existing membership roles cannot be upgraded through this
+path. Revoking or leaving removes access on the next request. Data already
+displayed can remain visible until navigation or refresh.
 
 ## Dependency Security Note
 
@@ -169,13 +199,16 @@ leaves the reservation intact: it is never automatically cleared after an
 ambiguous failure. This prevents a user being counted as a remaining Admin after
 their identity may already have been removed.
 
-Deletion previews are advisory. Final application cleanup locks the target user
-row before reading their current membership links, requires the reservation, and
-locks the linked book rows in sorted ID order. It then deletes the user and
-their links and deletes only those candidate books with no remaining members.
-This also covers books linked after reservation and concurrent deletion of the
-last members of a shared book. Row locks prevent membership inserts from racing
-these decisions. Unrelated historical orphan books are never scanned or deleted.
+The preview lists owned books separately from books the user will leave. Warn
+about shared books and show the number of Viewers who will lose access. Admins
+see the shared book count without book names. Recheck that count under the user
+lock before reserving deletion. If the count changed, require a fresh review.
+Pending deletion blocks acceptance of new invitations.
+
+Final cleanup locks the target user, verifies the reservation, and locks owned
+books in sorted ID order. Delete every owned book, including shared ones, then
+delete the user. This removes their remaining Viewer links while preserving
+other people's books. Keep the existing retry and cleanup rules.
 
 Admin user-list responses include `deletionPending`. Pending rows display their
 status, disable role editing, and offer **Retry Deletion**. Admins can retry

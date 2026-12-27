@@ -114,7 +114,25 @@ model AuthSubjectRevocation {
   revokedAt   DateTime @default(now())
 }
 
+enum AccountBookRole {
+  OWNER
+  VIEWER
+}
+
+model AccountBookInvitation {
+  id            String      @id @default(cuid())
+  accountBookId String
+  email         String
+  tokenHash     String      @unique
+  expiresAt     DateTime
+  accountBook   AccountBook @relation(fields: [accountBookId], references: [id], onDelete: Cascade)
+
+  @@unique([accountBookId, email])
+}
+
 model UserAccountBookLink {
+  role          AccountBookRole @default(OWNER)
+  invitedEmail  String?
   userId        String
   accountBookId String
 
@@ -122,6 +140,7 @@ model UserAccountBookLink {
   accountBook AccountBook @relation(fields: [accountBookId], references: [id], onDelete: Cascade)
 
   @@id([userId, accountBookId])
+  @@index([accountBookId])
 }
 
 model AccountBook {
@@ -139,7 +158,8 @@ model AccountBook {
   bookings              Booking[]
   classificationSchemes ClassificationScheme[]
 
-  userLinks UserAccountBookLink[]
+  userLinks   UserAccountBookLink[]
+  invitations AccountBookInvitation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

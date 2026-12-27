@@ -94,6 +94,7 @@ export const {
 
 export function resetAccountBookSettingsMocks() {
   vi.clearAllMocks();
+  ensureAuthorizedForAccountBookId.mockResolvedValue({ role: "OWNER" });
   tx.$queryRaw.mockResolvedValue([{ id: "book-1" }]);
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-10T12:00:00.000Z"));
@@ -101,6 +102,7 @@ export function resetAccountBookSettingsMocks() {
   prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
     id: "book-1",
     name: "My Book",
+    _count: { userLinks: 1 },
     referenceCurrency: "chf",
     startDate: new Date("2026-01-03T12:30:00.000Z"),
   });
@@ -113,6 +115,7 @@ export function resetAccountBookSettingsMocks() {
   tx.accountBook.findUniqueOrThrow.mockResolvedValue({
     id: "book-1",
     name: "My Book",
+    _count: { userLinks: 1 },
     referenceCurrency: "CHF",
     startDate: new Date("2026-01-03T00:00:00.000Z"),
   });

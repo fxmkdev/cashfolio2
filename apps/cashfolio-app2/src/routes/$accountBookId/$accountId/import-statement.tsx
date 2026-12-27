@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { getBookRole } from "@/server/book-sharing";
 import { assertTransactionLimits } from "@/shared/resources/resource-limits";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
@@ -34,6 +35,12 @@ export const Route = createFileRoute(
     params: { accountBookId, accountId },
     deps: { period },
   }) => {
+    if ((await getBookRole({ data: { accountBookId } })) !== "OWNER")
+      throw redirect({
+        to: "/$accountBookId/$accountId",
+        params: { accountBookId, accountId },
+        search: { period },
+      });
     const data = await loadLedgerPageData({ accountBookId, accountId, period });
     if (getStatementImportDisabledReason(data.account)) {
       throw redirect({

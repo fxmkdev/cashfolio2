@@ -1,3 +1,4 @@
+import { sharedBooksOwned } from "./user-deletion-reservation.server";
 import { createServerFn } from "@tanstack/react-start";
 import { UserRole } from "../.prisma-client/enums";
 import { prisma } from "../prisma.server";
@@ -36,6 +37,7 @@ export type AdminUserListItem = {
   roles: UserRole[];
   deletionPending: boolean;
   accountBookCount: number;
+  sharedBookCount?: number;
   isCurrentUser: boolean;
   createdAt: string;
   updatedAt: string;
@@ -53,6 +55,7 @@ type AdminUserRecord = {
   roles: UserRole[];
   createdAt: Date;
   updatedAt: Date;
+  accountBookLinks?: { accountBookId: string }[];
   _count: {
     accountBookLinks: number;
   };
@@ -78,6 +81,7 @@ async function toAdminUserListItem(
     roles: user.roles,
     deletionPending: user.deletionPending,
     accountBookCount: user._count.accountBookLinks,
+    sharedBookCount: user.accountBookLinks?.length ?? 0,
     isCurrentUser,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
@@ -112,6 +116,8 @@ export function validateDeleteAdminUserInput(
 
   return {
     userId: requireStringField(data, "userId", "User id is required."),
+    sharedBookCount:
+      typeof data.sharedBookCount === "number" ? data.sharedBookCount : 0,
     confirmation: requireStringField(
       data,
       "confirmation",
@@ -133,6 +139,7 @@ export const getAdminUsers = createServerFn({ method: "GET" }).handler(
         deletionPending: true,
         createdAt: true,
         updatedAt: true,
+        accountBookLinks: sharedBooksOwned,
         _count: {
           select: {
             accountBookLinks: true,
@@ -200,6 +207,7 @@ export const updateAdminUserRoles = createServerFn({ method: "POST" })
           deletionPending: true,
           createdAt: true,
           updatedAt: true,
+          accountBookLinks: sharedBooksOwned,
           _count: { select: { accountBookLinks: true } },
         },
       });

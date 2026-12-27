@@ -149,12 +149,16 @@ async function login() {
   const state = new URL(response.headers.get("location")!).searchParams.get(
     "state",
   );
-  await handleLogtoSignInCallback(
+  const callback = await handleLogtoSignInCallback(
     new Request(
       `https://app.example.test/api/logto/callback?state=${state}&code=code`,
     ),
   );
-  return { token: mocks.cookie!, pendingToken };
+  return {
+    token: mocks.cookie!,
+    pendingToken,
+    location: callback.headers.get("location"),
+  };
 }
 const signOutRequest = () =>
   new Request("https://app.example.test/api/logto/sign-out", {
@@ -202,6 +206,17 @@ describe("server-backed Logto authentication", () => {
       expect((await getLogtoContext()).isAuthenticated).toBe(false);
     }
     expect(mocks.lock).not.toHaveBeenCalled();
+  });
+  it("returns to a fixed invitation path after authentication", async () => {
+    createTestProvider();
+    mocks.request = new Request(
+      "https://app.example.test/api/logto/sign-in?invitation=1&returnTo=https://example.org",
+    );
+    expect((await login()).location).toBe("/invitation");
+    expect((await getLogtoContext()).claims).toMatchObject({
+      email: "external-1@example.test",
+      email_verified: true,
+    });
   });
   it("rotates verified callback credentials and rejects pending cookie replay", async () => {
     createTestProvider();

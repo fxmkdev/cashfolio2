@@ -90,6 +90,7 @@ describe("createAccountBook", () => {
         userLinks: {
           create: {
             userId: "user-1",
+            role: "OWNER",
           },
         },
       },

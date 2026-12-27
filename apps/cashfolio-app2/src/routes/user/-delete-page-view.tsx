@@ -44,8 +44,14 @@ export function UserDeletePageView({
           title="This cannot be undone"
           variant="light"
         >
-          Account books only you can access will also be deleted. Shared account
-          books will remain available to other users.
+          All account books you own will be permanently deleted. Books you only
+          view will remain available to other users.
+          {preview.accountBooksToDelete.some((book) => book.viewerCount) && (
+            <Text fw={700}>
+              Your shared books will be deleted for everyone. All Viewers will
+              lose access.
+            </Text>
+          )}
         </Alert>
 
         <Stack gap="xs">
@@ -60,17 +66,25 @@ export function UserDeletePageView({
 
         <Stack gap="xs">
           <Title order={2} size="h3">
-            Account Books to Leave Shared
+            Account Books You’ll Leave
           </Title>
           <AccountBookList
             accountBooks={preview.accountBooksToUnlink}
-            emptyText="No shared account books will be kept."
+            emptyText="You have no books to leave."
           />
         </Stack>
 
         <Divider />
 
         <form action="/user/delete" method="post">
+          <input
+            type="hidden"
+            name="sharedBookCount"
+            value={
+              preview.accountBooksToDelete.filter((book) => book.viewerCount)
+                .length
+            }
+          />
           <Group justify="end">
             <Button
               color="red"
@@ -90,7 +104,7 @@ function AccountBookList({
   accountBooks,
   emptyText,
 }: {
-  accountBooks: { id: string; name: string }[];
+  accountBooks: { id: string; name: string; viewerCount?: number }[];
   emptyText: string;
 }) {
   if (accountBooks.length === 0) {
@@ -104,7 +118,17 @@ function AccountBookList({
   return (
     <List spacing="xs">
       {accountBooks.map((accountBook) => (
-        <List.Item key={accountBook.id}>{accountBook.name}</List.Item>
+        <List.Item key={accountBook.id}>
+          {accountBook.name}
+          {!!accountBook.viewerCount && (
+            <Text span c="red">
+              {" "}
+              · {accountBook.viewerCount}{" "}
+              {accountBook.viewerCount === 1 ? "Viewer" : "Viewers"} will lose
+              access
+            </Text>
+          )}
+        </List.Item>
       ))}
     </List>
   );

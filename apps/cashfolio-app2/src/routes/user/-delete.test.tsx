@@ -110,10 +110,22 @@ describe("user deletion route", () => {
     expect(markup).toContain("Private Book");
     expect(markup).toContain("Shared Book");
     expect(markup).toContain("sign-in access");
-    expect(markup).toContain("books will remain available to other users");
+    expect(markup).toContain(
+      "Books you only view will remain available to other users",
+    );
     expect(markup).not.toContain("Logto");
   });
 
+  it("warns about shared books with no extra checkbox", () => {
+    pageData.value.preview = {
+      ...preview,
+      accountBooksToDelete: [{ id: "b", name: "Household", viewerCount: 2 }],
+    };
+    const markup = renderPage();
+    expect(markup).toContain("All Viewers will lose access");
+    expect(markup).toContain("2 Viewers will lose access");
+    expect(markup).not.toContain('type="checkbox"');
+  });
   it("renders nothing when there is no preview", () => {
     pageData.value = { deleted: false, preview: null };
     expect(renderPage()).not.toContain("Delete Your Cashfolio Account");

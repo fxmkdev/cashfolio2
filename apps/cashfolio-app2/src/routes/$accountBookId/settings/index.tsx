@@ -1,3 +1,7 @@
+import { formatUtcDateForLocale } from "@/shared/date";
+import { useUserLocale } from "@/user-locale-context";
+import { Stack, Text, Title } from "@mantine/core";
+import { useCanEditBook } from "@/components/book-role";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { loadSettingsPageData } from "./-page-loader";
@@ -29,6 +33,17 @@ function SettingsPage() {
     );
   const router = useRouter();
 
+  const locale = useUserLocale();
+  if (!useCanEditBook())
+    return (
+      <Stack gap="xs">
+        <Title order={2}>{settings.name}</Title>
+        <Text>Reference Currency: {settings.referenceCurrency}</Text>
+        <Text>
+          Start Date: {formatUtcDateForLocale(settings.startDate, locale)}
+        </Text>
+      </Stack>
+    );
   return (
     <Suspense fallback={null}>
       <SettingsPageView

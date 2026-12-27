@@ -58,6 +58,10 @@ inputs:
     description: Follow browser language for new users
     required: false
     default: "false"
+  account_book_sharing_enabled:
+    description: Allow creation and acceptance of Viewer invitations
+    required: false
+    default: "false"
   accounts_list_return_enabled:
     description: Enable Return in the Accounts list
     required: false
@@ -87,6 +91,7 @@ runs:
         echo "Generated configuration file:"
         cat apps/cashfolio-app2/fly.generated.toml
       env:
+        ACCOUNT_BOOK_SHARING_ENABLED: ${{ inputs.account_book_sharing_enabled }}
         ACCOUNTS_LIST_RETURN_ENABLED: ${{ inputs.accounts_list_return_enabled }}
         ACCOUNT_DETAIL_RETURN_ENABLED:
           ${{ inputs.account_detail_return_enabled }}

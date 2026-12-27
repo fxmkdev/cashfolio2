@@ -61,8 +61,10 @@ function createAccountBookLink(args: {
   id: string;
   name: string;
   userLinkCount: number;
+  role?: "OWNER" | "VIEWER";
 }) {
   return {
+    role: args.role ?? ("OWNER" as const),
     accountBookId: args.id,
     accountBook: {
       id: args.id,
@@ -172,7 +174,21 @@ describe("user deletion", () => {
     ).toBeLessThan(deleteLogtoUser.mock.invocationCallOrder[0]);
   });
 
-  it("plans last-linked account books for deletion and shared books for unlinking", () => {
+  it("warns about every Viewer of a shared book owned by this user", () => {
+    const plan = planUserDeletionFromLinks([
+      createAccountBookLink({
+        id: "shared",
+        name: "Household",
+        role: "OWNER",
+        userLinkCount: 3,
+      }),
+    ]);
+    expect(plan.accountBooksToDelete).toEqual([
+      { id: "shared", name: "Household", viewerCount: 2 },
+    ]);
+    expect(plan.accountBooksToUnlink).toEqual([]);
+  });
+  it("deletes owned books and leaves books viewed by the user", () => {
     const plan = planUserDeletionFromLinks([
       createAccountBookLink({
         id: "book-1",
@@ -182,12 +198,15 @@ describe("user deletion", () => {
       createAccountBookLink({
         id: "book-2",
         name: "Shared Book",
+        role: "VIEWER",
         userLinkCount: 2,
       }),
     ]);
 
     expect(plan).toEqual({
-      accountBooksToDelete: [{ id: "book-1", name: "Private Book" }],
+      accountBooksToDelete: [
+        { id: "book-1", name: "Private Book", viewerCount: 0 },
+      ],
       accountBooksToUnlink: [{ id: "book-2", name: "Shared Book" }],
     });
   });
@@ -204,6 +223,7 @@ describe("user deletion", () => {
         createAccountBookLink({
           id: "book-2",
           name: "Shared Book",
+          role: "VIEWER",
           userLinkCount: 2,
         }),
       ],
@@ -211,16 +231,18 @@ describe("user deletion", () => {
 
     await expect(getUserDeletionPreview()).resolves.toEqual({
       displayName: "user@example.test",
-      accountBooksToDelete: [{ id: "book-1", name: "Private Book" }],
+      accountBooksToDelete: [
+        { id: "book-1", name: "Private Book", viewerCount: 0 },
+      ],
       accountBooksToUnlink: [{ id: "book-2", name: "Shared Book" }],
     });
   });
 
-  it("deletes the user and only account books that have no remaining links", async () => {
+  it("deletes only books owned by this user, including shared books", async () => {
     prisma.user.findUnique.mockResolvedValue({
       accountBookLinks: [
-        { accountBookId: "book-2" },
-        { accountBookId: "book-1" },
+        { accountBookId: "book-2", role: "VIEWER" },
+        { accountBookId: "book-1", role: "OWNER" },
       ],
     });
     await expect(
@@ -234,18 +256,15 @@ describe("user deletion", () => {
     expect(tx.$queryRaw.mock.invocationCallOrder[2]).toBeLessThan(
       tx.user.deleteMany.mock.invocationCallOrder[0],
     );
-    expect(tx.accountBook.findMany).toHaveBeenCalledWith({
-      where: { id: { in: ["book-1", "book-2"] }, userLinks: { none: {} } },
-      select: { id: true },
-      orderBy: { id: "asc" },
-    });
+    expect(tx.accountBook.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.user.deleteMany.mock.invocationCallOrder[0],
+    );
     expect(tx.user.deleteMany).toHaveBeenCalledWith({
       where: { externalId: "logto-user-1" },
     });
     expect(tx.accountBook.deleteMany).toHaveBeenCalledWith({
       where: {
         id: { in: ["book-1"] },
-        userLinks: { none: {} },
       },
     });
   });
@@ -273,6 +292,7 @@ describe("user deletion", () => {
         createAccountBookLink({
           id: "book-2",
           name: "Shared Book",
+          role: "VIEWER",
           userLinkCount: 2,
         }),
       ],
@@ -289,7 +309,6 @@ describe("user deletion", () => {
     expect(tx.accountBook.deleteMany).toHaveBeenCalledWith({
       where: {
         id: { in: ["book-1"] },
-        userLinks: { none: {} },
       },
     });
     expect(deleteLogtoUser).toHaveBeenCalledWith("logto-user-1");
@@ -323,7 +342,7 @@ describe("user deletion", () => {
 
   it("preserves books that still have members", async () => {
     prisma.user.findUnique.mockResolvedValue({
-      accountBookLinks: [{ accountBookId: "shared" }],
+      accountBookLinks: [{ accountBookId: "shared", role: "VIEWER" }],
     });
     tx.accountBook.findMany.mockResolvedValue([]);
     await expect(
@@ -335,7 +354,7 @@ describe("user deletion", () => {
   it("does not clean Redis when database cleanup rolls back", async () => {
     prisma.user.findUnique.mockResolvedValue({
       id: "user-1",
-      accountBookLinks: [{ accountBookId: "book-1" }],
+      accountBookLinks: [{ accountBookId: "book-1", role: "OWNER" }],
     });
     prisma.$transaction
       .mockImplementationOnce(async (callback) => callback(tx))
@@ -365,7 +384,8 @@ describe("user deletion", () => {
     );
     await deleteAuthenticatedUser();
     expect(prisma.$transaction).toHaveBeenCalledTimes(3);
-    expect(tx.user.deleteMany).toHaveBeenCalledTimes(2);
+    expect(tx.accountBook.deleteMany).toHaveBeenCalledTimes(2);
+    expect(tx.user.deleteMany).toHaveBeenCalledOnce();
     expect(ensureAuthenticated).toHaveBeenCalledOnce();
     expect(deleteBookScopedRedisDataForAccountBooks).toHaveBeenCalledOnce();
     expect(deleteLogtoUser).toHaveBeenCalledExactlyOnceWith("logto-user-1");

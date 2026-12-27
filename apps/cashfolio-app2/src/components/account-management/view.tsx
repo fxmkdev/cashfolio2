@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { Alert, Box, Button, Text } from "@mantine/core";
 import { HierarchyOrganizer } from "@/components/hierarchy-organize/organizer";
 import { OrganizerActions } from "@/components/hierarchy-organize/organizer-actions";
@@ -20,6 +21,15 @@ import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import { useOrganizeNavigationGuard } from "@/components/hierarchy-organize/use-organize-navigation-guard";
 
 export function AccountsPageView(props: AccountsPageViewProps) {
+  const canEdit = useCanEditBook();
+  const columnDefs = useBookColumns(props.columnDefs);
+  if (!canEdit)
+    props = {
+      ...props,
+      bulkAccountActions: undefined,
+      organize: false,
+      columnDefs,
+    };
   if (props.managementContext === "categories")
     return (
       <CategoriesPageView
@@ -126,7 +136,7 @@ function AccountsNormalContent({
       {bulkAccountActions && (
         <BulkAccountToolbar actions={bulkAccountActions} />
       )}
-      <AccountsBulkAssignmentDialogs {...props} />
+      {useCanEditBook() && <AccountsBulkAssignmentDialogs {...props} />}
       <AccountsPageGrid
         {...props}
         onGridReady={(event) => {
@@ -141,7 +151,9 @@ function AccountsPageContent(props: AccountsPageViewProps) {
   const { bulkAccountActions, managementContext = "accounts" } = props;
   const isCategories = managementContext === "categories";
   const grouping = props.grouping ?? "accountStructure";
-  const canOrganize = grouping === "accountStructure" && !!props.organizerApi;
+  const canEdit = useCanEditBook();
+  const canOrganize =
+    canEdit && grouping === "accountStructure" && !!props.organizerApi;
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
     formatErrorMessage: (message) =>
@@ -216,11 +228,15 @@ function AccountsPageContent(props: AccountsPageViewProps) {
         session={session}
         canOrganize={canOrganize}
       />
-      <AccountOrganizeDialogs
-        props={{ ...props, editorSubmitState: normalSubmitState }}
-        organizer={isOrganizing ? organizer : undefined}
-      />
-      <AccountRowMoveDialog props={props} />
+      {canEdit && (
+        <>
+          <AccountOrganizeDialogs
+            props={{ ...props, editorSubmitState: normalSubmitState }}
+            organizer={isOrganizing ? organizer : undefined}
+          />
+          <AccountRowMoveDialog props={props} />
+        </>
+      )}
     </PageShell>
   );
 }

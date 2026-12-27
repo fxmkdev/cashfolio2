@@ -114,8 +114,10 @@ function createAccountBookLink(args: {
   id: string;
   name: string;
   userLinkCount: number;
+  role?: "OWNER" | "VIEWER";
 }) {
   return {
+    role: args.role ?? ("OWNER" as const),
     accountBookId: args.id,
     accountBook: {
       id: args.id,
@@ -193,7 +195,12 @@ describe("admin users server functions", () => {
           deletionPending: false,
         };
       const user = await prisma.user.findUnique(args);
-      if (user) return { ...user, deletionPending: pendingIds.has(user.id) };
+      if (user)
+        return {
+          ...user,
+          ...(args.include?.accountBookLinks ? { accountBookLinks: [] } : {}),
+          deletionPending: pendingIds.has(user.id),
+        };
       return args.where.id
         ? createUser({
             id: args.where.id,
@@ -242,6 +249,7 @@ describe("admin users server functions", () => {
         identityStatus: "available",
         roles: [UserRole.ADMIN],
         accountBookCount: 3,
+        sharedBookCount: 0,
         isCurrentUser: true,
         deletionPending: false,
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -257,6 +265,7 @@ describe("admin users server functions", () => {
         identityStatus: "available",
         roles: [],
         accountBookCount: 0,
+        sharedBookCount: 0,
         isCurrentUser: false,
         deletionPending: false,
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -274,6 +283,13 @@ describe("admin users server functions", () => {
         deletionPending: true,
         createdAt: true,
         updatedAt: true,
+        accountBookLinks: {
+          where: {
+            role: "OWNER",
+            accountBook: { userLinks: { some: { role: "VIEWER" } } },
+          },
+          select: { accountBookId: true },
+        },
         _count: {
           select: {
             accountBookLinks: true,
@@ -494,6 +510,7 @@ describe("admin users server functions", () => {
         createAccountBookLink({
           id: "shared-book",
           name: "Shared Book",
+          role: "VIEWER",
           userLinkCount: 2,
         }),
       ],
@@ -525,7 +542,6 @@ describe("admin users server functions", () => {
     expect(tx.accountBook.deleteMany).toHaveBeenCalledWith({
       where: {
         id: { in: ["private-book"] },
-        userLinks: { none: {} },
       },
     });
     expect(deleteLogtoUser).toHaveBeenCalledWith("logto-target");

@@ -81,8 +81,17 @@ paths are relative to that app directory.
   instances during deployment. A
   [signup in browser mode](deployment.md#display-language) explicitly stores
   `NULL`. Subsequent sign-ins preserve both preferences.
-- `UserAccountBookLink` — composite key `(userId, accountBookId)`; grants a user
-  access to an account book
+- `UserAccountBookLink` associates a user and a book by the composite key
+  `(userId, accountBookId)`. Its role applies only to this book. A partial
+  unique index allows at most one `OWNER`. Deferred constraints check that a
+  book still has an Owner at commit after creation or removal of an Owner link.
+  Create the book and its Owner together. The link for a recipient records the
+  invited address for display if the identity provider is unavailable.
+- `AccountBookInvitation` stores one pending link per book and normalized email
+  address. The database holds the token digest and expiry. Acceptance removes
+  the row and adds a `VIEWER` in one transaction. Book deletion cascades to
+  invitations and memberships. See the
+  [migration and rollout steps](deployment.md#account-book-sharing).
 - `AuthSession` — a SHA-256 bearer-token hash, encrypted Logto storage, absolute
   and idle expiry timestamps, and an optional owning user. Anonymous OIDC state
   expires after ten minutes. Authenticated sessions expire after fourteen days
@@ -153,6 +162,7 @@ paths are relative to that app directory.
   account.
 - `EquityAccountSubtype`: `INCOME`, `EXPENSE`, `GAIN_LOSS`, `OPENING_BALANCES`
 - `Unit`: `CURRENCY`, `CRYPTOCURRENCY`, `SECURITY`
+- `AccountBookRole` supports `OWNER` and `VIEWER`.
 - `UserRole`: `ADMIN`
 
 The `20261024120000_unify_balance_account_types` migration replaces both legacy

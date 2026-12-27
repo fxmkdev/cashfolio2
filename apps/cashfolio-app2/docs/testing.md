@@ -89,6 +89,21 @@ pnpm --filter cashfolio-app2 coverage:ratchet:accept
 pnpm --filter cashfolio-app2 coverage:ratchet
 ```
 
+## Account book sharing
+
+- Unit tests exercise per-book checks, verified email matching, invitation
+  consumption, role-specific member responses, deletion warnings and sign-in
+  return. Test a global Admin who owns one book and views another.
+- The admin mutation integration suite covers the Owner constraint, concurrent
+  acceptance, direct financial writes, mismatched transaction and book IDs,
+  revocation and deletion races. Classification migration fixtures verify
+  ownership backfill. The staging seed suite checks tester roles.
+- `e2e/tests/book-sharing.spec.ts` uses separate browser contexts to share and
+  revoke a book. On staging, repeat with a real sign-in and open the link under
+  a different verified address first. The intended recipient must still be able
+  to accept it. Check filters, reports and transaction details, then revoke
+  access and reload the shared book.
+
 ## Concurrent Mutation and Snapshot Integration Tests
 
 Integration discovery uses the shared patterns in

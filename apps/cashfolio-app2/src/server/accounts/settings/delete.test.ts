@@ -29,10 +29,13 @@ describe("deleteAccountBook", () => {
     });
 
     expect(ensureSameOriginRequestFromServerContext).toHaveBeenCalledTimes(1);
-    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book-1");
+    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith(
+      "book-1",
+      "OWNER",
+    );
     expect(tx.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
       where: { id: "book-1" },
-      select: { name: true },
+      select: { name: true, _count: { select: { userLinks: true } } },
     });
     expect(tx.accountBook.delete).toHaveBeenCalledWith({
       where: { id: "book-1" },
@@ -49,13 +52,29 @@ describe("deleteAccountBook", () => {
 
     expect(tx.accountBook.findUniqueOrThrow).toHaveBeenCalledWith({
       where: { id: "book-1" },
-      select: { name: true },
+      select: { name: true, _count: { select: { userLinks: true } } },
     });
     expect(tx.accountBook.delete).toHaveBeenCalledWith({
       where: { id: "book-1" },
     });
   });
 
+  it("refuses to delete a newly shared book with a stale warning", async () => {
+    tx.accountBook.findUniqueOrThrow.mockResolvedValueOnce({
+      name: "My Book",
+      _count: { userLinks: 2 },
+    });
+    await expect(
+      deleteAccountBook({
+        data: {
+          accountBookId: "book-1",
+          confirmationName: "My Book",
+          viewerCount: 0,
+        },
+      }),
+    ).rejects.toThrow("Membership changed");
+    expect(tx.accountBook.delete).not.toHaveBeenCalled();
+  });
   it("rejects missing account book delete confirmation", async () => {
     await expect(
       deleteAccountBook({
