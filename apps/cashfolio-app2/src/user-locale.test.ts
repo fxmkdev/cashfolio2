@@ -28,6 +28,18 @@ describe("user locale helpers", () => {
     expect(resolveUserLocaleFromAcceptLanguage("de;q=0.8")).toBe("de-DE");
   });
 
+  it("matches Spanish regions before applying the language fallback", () => {
+    for (const { value, sample } of USER_LOCALE_OPTIONS) {
+      if (!value.startsWith("es-")) continue;
+      expect(
+        resolveUserLocaleFromAcceptLanguage(`${value.toLowerCase()},es;q=0.8`),
+      ).toBe(value);
+      expect(sample).toContain("2026");
+    }
+    expect(resolveUserLocaleFromAcceptLanguage("es")).toBe("es-ES");
+    expect(resolveUserLocaleFromAcceptLanguage("es-US")).toBe("es-ES");
+  });
+
   it("falls back to en-US when no supported locale is requested", () => {
     expect(resolveUserLocaleFromAcceptLanguage("pt-BR,ko-KR;q=0.9")).toBe(
       DEFAULT_USER_LOCALE,
@@ -36,10 +48,10 @@ describe("user locale helpers", () => {
   });
 
   it("exposes flat label-sorted options and formatting samples for all supported locales", () => {
-    expect(USER_LOCALE_OPTIONS).toHaveLength(20);
+    expect(USER_LOCALE_OPTIONS).toHaveLength(40);
     expect(
       new Set(USER_LOCALE_OPTIONS.map((option) => option.value)).size,
-    ).toBe(20);
+    ).toBe(40);
     expect(USER_LOCALE_OPTIONS.map((option) => option.label)).toEqual([
       "Dutch (Netherlands)",
       "English (Australia)",
@@ -60,7 +72,27 @@ describe("user locale helpers", () => {
       "Italian (Italy)",
       "Italian (Switzerland)",
       "Japanese (Japan)",
+      "Spanish (Argentina)",
+      "Spanish (Bolivia)",
+      "Spanish (Chile)",
+      "Spanish (Colombia)",
+      "Spanish (Costa Rica)",
+      "Spanish (Cuba)",
+      "Spanish (Dominican Republic)",
+      "Spanish (Ecuador)",
+      "Spanish (El Salvador)",
+      "Spanish (Guatemala)",
+      "Spanish (Honduras)",
+      "Spanish (Latin America)",
+      "Spanish (Mexico)",
+      "Spanish (Nicaragua)",
+      "Spanish (Panama)",
+      "Spanish (Paraguay)",
+      "Spanish (Peru)",
+      "Spanish (Puerto Rico)",
       "Spanish (Spain)",
+      "Spanish (Uruguay)",
+      "Spanish (Venezuela)",
     ]);
     expect(Object.keys(USER_LOCALE_OPTIONS[0] ?? {}).toSorted()).toEqual([
       "label",

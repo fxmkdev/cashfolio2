@@ -2,6 +2,20 @@ import { describe, expect, test } from "vitest";
 import { getNumberFormatSymbols } from "./formatted-number-input";
 
 describe("getNumberFormatSymbols", () => {
+  test.each([
+    ["es-MX", ",", "."],
+    ["es-AR", ".", ","],
+    ["es-CR", "\u00a0", ","],
+  ])(
+    "uses regional Spanish separators for %s",
+    (locale, thousandSeparator, decimalSeparator) => {
+      expect(getNumberFormatSymbols(locale)).toEqual({
+        thousandSeparator,
+        decimalSeparator,
+      });
+    },
+  );
+
   test("resolves locale-specific decimal and grouping symbols", () => {
     expect(getNumberFormatSymbols("en-US")).toEqual({
       thousandSeparator: ",",
