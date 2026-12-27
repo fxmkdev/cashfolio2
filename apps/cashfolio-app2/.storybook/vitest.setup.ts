@@ -1,6 +1,6 @@
 import { afterEach, beforeEach } from "vitest";
 
-// Storybook 10.6 applies preview annotations automatically, including router loaders.
+// The Storybook addon applies preview annotations automatically, including router loaders.
 beforeEach(() => {
   try {
     window.localStorage.clear();

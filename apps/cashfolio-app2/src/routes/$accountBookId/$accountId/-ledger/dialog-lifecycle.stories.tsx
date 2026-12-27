@@ -1,7 +1,15 @@
 import { useTransactionWorkflow } from "./use-transaction-workflow";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Text } from "@mantine/core";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import {
+  expect,
+  fn,
+  type Mock,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import { LedgerTransactionCreateDialogs } from "./transaction-create-dialogs";
 import { LedgerTransactionEditDialog } from "./transaction-edit-dialog";
@@ -14,7 +22,7 @@ import {
   useLedgerStoryEditDialog,
 } from "./page-view.story-dialogs";
 
-type CompletionMock = ReturnType<typeof fn<(complete: () => void) => void>>;
+type CompletionMock = Mock<(complete: () => void) => void>;
 type LifecycleProps = {
   pending?: boolean;
   onClose?: () => void;

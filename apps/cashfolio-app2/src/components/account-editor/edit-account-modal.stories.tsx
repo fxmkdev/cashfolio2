@@ -31,7 +31,7 @@ const meta = {
     typeDescriptor: "BALANCE",
     existingNodes,
     onClose: fn(),
-    onSubmit: fn(async () => undefined),
+    onSubmit: fn(async (): Promise<void> => undefined),
     onExitTransitionEnd: fn(),
   },
 } satisfies Meta<typeof EditAccountModal>;

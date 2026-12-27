@@ -1,5 +1,23 @@
 # Dependency maintenance
 
+## Storybook 11 and Chromatic 19
+
+The
+[Storybook 11 migration](https://storybook.js.org/docs/releases/migration-guide)
+aligns the CLI, React Vite framework, Docs and Vitest addons at
+[11.1.0](https://github.com/storybookjs/storybook/releases/tag/v11.1.0).
+Storybook no longer depends directly on `ws`, so the workspace no longer needs
+the scoped override. The separate Docker migration tools do not depend on
+Storybook. Commit the CLI-generated `.storybook/storybook.lock` alongside the
+pnpm lockfile.
+
+The
+[Chromatic CLI](https://github.com/chromaui/chromatic-cli/releases/tag/v19.0.3)
+and GitHub Action both use 19.0.3. We explicitly disable
+[TurboSnap](https://github.com/chromaui/chromatic-cli/releases/tag/v19.0.0) to
+preserve
+[full visual captures](../apps/cashfolio-app2/docs/README.md#storybook-and-chromatic).
+
 ## December 27, 2026 stable refresh
 
 The workspace uses Node 26.15.1 and keeps Node typings on 26. The named

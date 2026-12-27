@@ -26,9 +26,30 @@ const config: StorybookConfig = {
     name: "@storybook/react-vite",
     options: {},
   },
-  typescript: {
-    reactDocgen: "react-docgen-typescript",
-  },
+  storySorts: [
+    (a, b) => {
+      const roots = ["Start Here", "Components", "Screens"];
+      const priority = ["Docs", "Overview", "Default", "Create", "Edit"];
+      const left = [...a.title.split("/"), a.name];
+      const right = [...b.title.split("/"), b.name];
+      for (
+        let index = 0;
+        index < Math.max(left.length, right.length);
+        index++
+      ) {
+        const x = left[index] ?? "";
+        const y = right[index] ?? "";
+        if (x === y) continue;
+        const order = index === 0 ? roots : priority;
+        const xRank = order.includes(x) ? order.indexOf(x) : order.length;
+        const yRank = order.includes(y) ? order.indexOf(y) : order.length;
+        return (
+          xRank - yRank || x.localeCompare(y, undefined, { numeric: true })
+        );
+      }
+      return 0;
+    },
+  ],
   async viteFinal(viteConfig) {
     const filteredPlugins = (viteConfig.plugins ?? []).filter((plugin) => {
       if (!plugin || typeof plugin !== "object" || !("name" in plugin)) {

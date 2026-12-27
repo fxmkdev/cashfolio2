@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [
     storybookTest({
       configDir: fileURLToPath(new URL("./.storybook", import.meta.url)),
-      storybookScript: "pnpm storybook --no-open",
+      storybookScript: "pnpm storybook:dev",
     }),
   ],
   test: {
