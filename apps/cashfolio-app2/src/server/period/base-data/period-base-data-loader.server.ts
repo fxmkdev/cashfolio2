@@ -100,6 +100,11 @@ async function loadBook(db: PeriodReadClient, args: PeriodRange) {
         where: { id: "assetClass" },
         select: {
           nodes: {
+            orderBy: [
+              { parentId: { sort: "asc", nulls: "first" } },
+              { sortOrder: "asc" },
+              { id: "asc" },
+            ],
             select: { id: true, name: true, parentId: true, sortOrder: true },
           },
         },

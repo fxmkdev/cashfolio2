@@ -131,6 +131,11 @@ describe("period database snapshot boundary", () => {
             where: { id: "assetClass" },
             select: {
               nodes: {
+                orderBy: [
+                  { parentId: { sort: "asc", nulls: "first" } },
+                  { sortOrder: "asc" },
+                  { id: "asc" },
+                ],
                 select: {
                   id: true,
                   name: true,
