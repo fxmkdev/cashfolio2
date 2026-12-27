@@ -60,12 +60,15 @@ function setFilter(page: Page, column: string) {
       .locator(".ag-set-filter-item")
       .filter({ has: page.getByText(label, { exact: true }) });
   const selectAll = item("(Select All)");
-  async function reopen() {
+  async function close() {
     await page.getByRole("columnheader", { name: "Date", exact: true }).click();
     await expect(selectAll).toBeHidden();
+  }
+  async function reopen() {
+    await close();
     await button.click();
   }
-  return { button, item, selectAll, reopen };
+  return { button, item, selectAll, close, reopen };
 }
 
 async function switchToYear(page: Page) {
@@ -78,6 +81,37 @@ async function switchToYear(page: Page) {
   await expect(picker).toHaveText("2026");
   await page.keyboard.press("Escape");
 }
+
+test("a filtered ledger opens the linked booking in the counterparty ledger", async ({
+  page,
+}) => {
+  const { accountBookId, unitlessExpenseAccount, cashAccount, cryptoAccount } =
+    seeded;
+  await page.goto(
+    `/${accountBookId}/${unitlessExpenseAccount.id}?period=2026-05`,
+  );
+  const filter = setFilter(page, "counterpartyAccounts");
+  await filter.button.click();
+  await filter.item(cryptoAccount.name).click();
+  await expect(
+    agGridRowByText(page, `Filter ${cryptoAccount.name}`),
+  ).toHaveCount(0);
+  await filter.close();
+
+  const booking = agGridRowByText(page, `Filter ${cashAccount.name}`);
+  await booking
+    .getByRole("link", { name: cashAccount.name, exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    `/${accountBookId}/${cashAccount.id}?period=2026-05`,
+  );
+  await expect(
+    booking.getByRole("link", {
+      name: unitlessExpenseAccount.name,
+      exact: true,
+    }),
+  ).toBeVisible();
+});
 
 for (const [view, column, excluded] of [
   ["Ledger", "counterpartyAccounts", "cryptoAccount"],

@@ -5,6 +5,7 @@ import {
   type LedgerReturnTarget,
 } from "@/shared/navigation/ledger-navigation";
 import { useTranslation } from "react-i18next";
+import { useRef } from "react";
 import { Anchor, Group } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { getAccountEntityLabel } from "@/shared/accounts/account-presentation";
@@ -45,6 +46,7 @@ export function LedgerPageView(props: LedgerPageViewProps) {
   const bulkActions = canEdit ? editActions : undefined;
   const { t } = useTranslation("transactions");
   const rows = useTransactionRows(sourceRows);
+  const gridAccountId = useRef(account.id);
   const entityLabel = getAccountEntityLabel(account);
   function returnLabel(target: LedgerReturnTarget) {
     switch (ledgerReturnSection(target.href)) {
@@ -108,6 +110,13 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
         getRowId={({ data }) => data.id}
         onRowDataUpdated={(event) => {
+          // A counterparty link reverses the accounts. Clear the old ledger's
+          // Set Filters before reconciling selection or scrolling to the booking.
+          if (gridAccountId.current !== account.id) {
+            gridAccountId.current = account.id;
+            event.api.destroyFilter("counterpartyAccounts");
+            event.api.destroyFilter("unitIdentifier");
+          }
           bulkActions?.gridProps.onRowDataUpdated?.(event);
           onRowDataUpdated?.(event);
         }}
