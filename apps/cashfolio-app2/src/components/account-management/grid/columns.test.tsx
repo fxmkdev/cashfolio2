@@ -1,8 +1,11 @@
-import {I18nextProvider} from "react-i18next";
-import {createAppI18n} from "@/i18n";
-import {AssetClassContext} from "@/classification-context";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
+import { AssetClassContext } from "@/classification-context";
 import { buildAccountFilterContext } from "./filter-context";
-import { defaultAssetClassIds,defaultAssetClassNodes } from "@/shared/classification/asset-class";
+import {
+  defaultAssetClassIds,
+  defaultAssetClassNodes,
+} from "@/shared/classification/asset-class";
 import { describe, expect, it, vi } from "vitest";
 import { type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,7 +22,8 @@ describe("account classification columns", () => {
     isEquityTab: boolean,
     grouping: ReportingGrouping = "accountStructure",
     showReturn = true,
- language: "en"|"de"="en",nodes=defaultAssetClassNodes,
+    language: "en" | "de" = "en",
+    nodes = defaultAssetClassNodes,
   ) {
     let columns: ReturnType<typeof useAccountTreeColumnDefs> = [];
     function ReadColumns() {
@@ -39,24 +43,68 @@ describe("account classification columns", () => {
       });
       return null;
     }
-    renderToStaticMarkup(<I18nextProvider i18n={createAppI18n(language)}><AssetClassContext.Provider value={nodes}><ReadColumns /></AssetClassContext.Provider></I18nextProvider>);
+    renderToStaticMarkup(
+      <I18nextProvider i18n={createAppI18n(language)}>
+        <AssetClassContext.Provider value={nodes}>
+          <ReadColumns />
+        </AssetClassContext.Provider>
+      </I18nextProvider>,
+    );
     return columns;
   }
 
-  it("qualifies a default before filtering and preserves the custom leaf in cells and tooltips",()=>{
-const nodes=[
-{id:"EQUITIES",name:"Equities",parentId:null,sortOrder:0,usesDefaultName:true},
-{id:"other",name:"Aktien",parentId:null,sortOrder:1,usesDefaultName:false},
-{id:"mine",name:"My Shares",parentId:"EQUITIES",sortOrder:0,usesDefaultName:false}
-];
-const data=createAccountRow({assetClassId:"mine"});
-for(const [language,path] of [["en","Equities / My Shares"],["de","Aktien (Equities) / My Shares"]] as const){
-const col=readColumns(false,"accountStructure",true,language,nodes)[5];
-if(!("valueGetter" in col)||typeof col.valueGetter!=="function"||typeof col.tooltipValueGetter!=="function")throw new Error("Missing class column");
-expect(col.valueGetter({data} as Parameters<typeof col.valueGetter>[0])).toBe(path);
-expect(col.tooltipValueGetter({data} as Parameters<typeof col.tooltipValueGetter>[0])).toBe(path);
-}
-expect(nodes[0].name).toBe("Equities");
+  it("qualifies a default before filtering and preserves the custom leaf in cells and tooltips", () => {
+    const nodes = [
+      {
+        id: "EQUITIES",
+        name: "Equities",
+        parentId: null,
+        sortOrder: 0,
+        usesDefaultName: true,
+      },
+      {
+        id: "other",
+        name: "Aktien",
+        parentId: null,
+        sortOrder: 1,
+        usesDefaultName: false,
+      },
+      {
+        id: "mine",
+        name: "My Shares",
+        parentId: "EQUITIES",
+        sortOrder: 0,
+        usesDefaultName: false,
+      },
+    ];
+    const data = createAccountRow({ assetClassId: "mine" });
+    for (const [language, path] of [
+      ["en", "Equities / My Shares"],
+      ["de", "Aktien (Equities) / My Shares"],
+    ] as const) {
+      const col = readColumns(
+        false,
+        "accountStructure",
+        true,
+        language,
+        nodes,
+      )[5];
+      if (
+        !("valueGetter" in col) ||
+        typeof col.valueGetter !== "function" ||
+        typeof col.tooltipValueGetter !== "function"
+      )
+        throw new Error("Missing class column");
+      expect(
+        col.valueGetter({ data } as Parameters<typeof col.valueGetter>[0]),
+      ).toBe(path);
+      expect(
+        col.tooltipValueGetter({ data } as Parameters<
+          typeof col.tooltipValueGetter
+        >[0]),
+      ).toBe(path);
+    }
+    expect(nodes[0].name).toBe("Equities");
   });
 
   it("follows the G/L columns with label filtering, tooltips, and resizing", () => {

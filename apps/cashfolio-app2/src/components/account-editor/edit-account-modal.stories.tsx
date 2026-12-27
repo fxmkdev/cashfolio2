@@ -459,19 +459,32 @@ export const GermanStatementImportError: Story = {
   },
 };
 
-export const GermanRename:Story={
-...Edit,globals:{language:"de"}, name:"German Rename Interaction Test",tags:["regression","!autodocs"],
-play:async({canvasElement,args})=>{
-const body=within(canvasElement.ownerDocument.body);
-const dialog=await body.findByRole("dialog",{name:"Konto bearbeiten"});
-await expect(getFieldControl(dialog,"Währung")).toHaveValue("CHF – Schweizer Franken");
-const field=getFieldControl(dialog,"Name");
-await userEvent.clear(field);
-const save=within(dialog).getByRole("button",{name:"Speichern"});
-await userEvent.click(save);
-await expect(await within(dialog).findByText("Geben Sie einen Namen ein.")).toBeVisible();
-await userEvent.type(field,"My Checking");
-await userEvent.click(save);
-await waitFor(()=>expect(args.onSubmit).toHaveBeenCalledWith(expect.objectContaining({name:"My Checking"})));
-}
+export const GermanRename: Story = {
+  ...Edit,
+  globals: { language: "de" },
+  name: "German Rename Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", {
+      name: "Konto bearbeiten",
+    });
+    await expect(getFieldControl(dialog, "Währung")).toHaveValue(
+      "CHF – Schweizer Franken",
+    );
+    const field = getFieldControl(dialog, "Name");
+    await userEvent.clear(field);
+    const save = within(dialog).getByRole("button", { name: "Speichern" });
+    await userEvent.click(save);
+    await expect(
+      await within(dialog).findByText("Geben Sie einen Namen ein."),
+    ).toBeVisible();
+    await userEvent.type(field, "My Checking");
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "My Checking" }),
+      ),
+    );
+  },
 };

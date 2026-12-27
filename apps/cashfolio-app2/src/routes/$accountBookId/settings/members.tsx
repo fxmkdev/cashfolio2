@@ -36,7 +36,8 @@ import { NarrowPageShell } from "@/components/layout/narrow-page-shell";
 export const Route = createFileRoute("/$accountBookId/settings/members")({
   loader: ({ params: { accountBookId } }) =>
     getMembers({ data: { accountBookId } }),
-  head: () => createDocumentTitleHead("Members"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("bookSettings:members")),
   component: Members,
 });
 
@@ -122,7 +123,7 @@ function Members() {
     <NarrowPageShell size="sm" style={{ overflowY: "auto" }}>
       <RemovalDialog {...actions} />
       <Stack gap="lg">
-        <Title order={2}>Members</Title>
+        <Title order={2}>{t("bookSettings:members")}</Title>
         {error && (
           <Alert color="red" role="alert">
             {membershipMessage(error, t)}
@@ -130,27 +131,26 @@ function Members() {
         )}
         <Group justify="space-between">
           <Text fw={500}>
-            {members.role === "OWNER" ? "You" : members.ownerName}
+            {members.role === "OWNER"
+              ? t("bookSettings:you")
+              : (members.ownerName ?? t("bookSettings:owner"))}
           </Text>
-          <Badge>Owner</Badge>
+          <Badge>{t("bookSettings:owner")}</Badge>
         </Group>
         {members.role === "VIEWER" ? (
           <>
             <Group justify="space-between">
-              <Text fw={500}>You</Text>
-              <Badge color="gray">Viewer</Badge>
+              <Text fw={500}>{t("bookSettings:you")}</Text>
+              <Badge color="gray">{t("bookSettings:viewer")}</Badge>
             </Group>
-            <Text size="sm">
-              You can view this book and its reports. If you leave, you’ll need
-              a new invitation to return.
-            </Text>
+            <Text size="sm">{t("bookSettings:viewerHint")}</Text>
             <Button
               color="red"
               variant="outline"
               loading={busy}
               onClick={() => setRemove("self")}
             >
-              Leave Account Book
+              {t("bookSettings:leave")}
             </Button>
           </>
         ) : (
@@ -166,24 +166,30 @@ function RemovalDialog({
   setRemove,
   confirmRemoval,
 }: Pick<Actions, "remove" | "setRemove" | "confirmRemoval">) {
+  const { t } = useTranslation("bookSettings");
   return (
     <Modal
+      closeButtonProps={{ "aria-label": t("common:close") }}
       opened={!!remove}
       onClose={() => setRemove(undefined)}
-      title={remove === "self" ? "Leave Account Book" : "Revoke Access"}
+      title={
+        remove === "self" ? t("bookSettings:leave") : t("bookSettings:revoke")
+      }
     >
       <Stack>
         <Text>
           {remove === "self"
-            ? "You’ll lose access to this book. You’ll need a new invitation to return."
-            : `${remove?.name} will lose access to this account book and its reports.`}
+            ? t("bookSettings:leaveWarning")
+            : t("revokeWarning", { name: remove?.name })}
         </Text>
         <Group justify="end">
           <Button variant="default" onClick={() => setRemove(undefined)}>
-            Cancel
+            {t("common:cancel")}
           </Button>
           <Button color="red" onClick={confirmRemoval}>
-            {remove === "self" ? "Leave Account Book" : "Revoke Access"}
+            {remove === "self"
+              ? t("bookSettings:leave")
+              : t("bookSettings:revoke")}
           </Button>
         </Group>
       </Stack>
@@ -198,6 +204,7 @@ function OwnerControls({
   members: OwnerMembers;
   actions: Actions;
 }) {
+  const { t } = useTranslation("bookSettings");
   const { busy, setRemove, link } = actions;
   return (
     <>
@@ -205,8 +212,8 @@ function OwnerControls({
         <Group key={viewer.id} justify="space-between">
           <Stack gap={0}>
             <Group gap="xs">
-              <Text fw={500}>{viewer.name}</Text>
-              <Badge color="gray">Viewer</Badge>
+              <Text fw={500}>{viewer.name ?? t("unnamed")}</Text>
+              <Badge color="gray">{t("bookSettings:viewer")}</Badge>
             </Group>
             <Text size="sm" c="dimmed">
               {viewer.email}
@@ -219,11 +226,11 @@ function OwnerControls({
             onClick={() =>
               setRemove({
                 id: viewer.id,
-                name: viewer.email ?? viewer.name,
+                name: viewer.email ?? viewer.name ?? t("unnamed"),
               })
             }
           >
-            Revoke Access
+            {t("bookSettings:revoke")}
           </Button>
         </Group>
       ))}
@@ -231,7 +238,7 @@ function OwnerControls({
       {members.enabled ? (
         <InvitationForm {...actions} />
       ) : (
-        <Text c="dimmed">Invitations are currently unavailable.</Text>
+        <Text c="dimmed">{t("mutation:invitationsUnavailable")}</Text>
       )}
       {link && <CopyInvitation link={link} />}
       {members.invitations.length > 0 && (
@@ -247,6 +254,7 @@ function InvitationForm({
   create,
   busy,
 }: Pick<Actions, "email" | "setEmail" | "create" | "busy">) {
+  const { t } = useTranslation("bookSettings");
   return (
     <form
       onSubmit={(event) => {
@@ -255,18 +263,16 @@ function InvitationForm({
       }}
     >
       <Stack gap="sm">
-        <Title order={3}>Invite a Viewer</Title>
+        <Title order={3}>{t("bookSettings:invite")}</Title>
         <Text size="sm" c="dimmed">
-          Share the link yourself. Only the verified address below can accept
-          it, once, within seven days. Creating another link for the same
-          address replaces the previous one.
+          {t("bookSettings:instructions")}
         </Text>
         <TextInput
           required
           type="email"
           disabled={busy}
           maxLength={254}
-          label="Email Address"
+          label={t("bookSettings:email")}
           value={email}
           onChange={(event) => setEmail(event.currentTarget.value)}
         />
@@ -275,7 +281,7 @@ function InvitationForm({
           leftSection={<IconLink size={16} />}
           loading={busy}
         >
-          Create Invitation Link
+          {t("bookSettings:createLink")}
         </Button>
       </Stack>
     </form>
@@ -283,11 +289,12 @@ function InvitationForm({
 }
 
 function CopyInvitation({ link }: { link: InvitationLink }) {
+  const { t } = useTranslation("bookSettings");
   return (
     <Paper withBorder p="md">
       <Stack gap="xs">
         <TextInput
-          label={"Invitation for " + link.email}
+          label={t("invitation", { email: link.email })}
           value={link.url}
           readOnly
           onFocus={(e) => e.currentTarget.select()}
@@ -301,13 +308,12 @@ function CopyInvitation({ link }: { link: InvitationLink }) {
               }
               onClick={copy}
             >
-              {copied ? "Copied" : "Copy Invitation Link"}
+              {copied ? t("accounts:copied") : t("bookSettings:copyLink")}
             </Button>
           )}
         </CopyButton>
         <Text size="xs" c="dimmed">
-          Copy this link now. Once you leave, you’ll need to create a
-          replacement.
+          {t("bookSettings:copyHint")}
         </Text>
       </Stack>
     </Paper>
@@ -321,20 +327,22 @@ function PendingInvitations({
   members: OwnerMembers;
   actions: Actions;
 }) {
+  const { t } = useTranslation("bookSettings");
   const locale = useUserLocale();
   const { busy, create, cancel } = actions;
   return (
     <>
-      <Title order={3}>Pending Invitations</Title>
+      <Title order={3}>{t("bookSettings:pending")}</Title>
       {members.invitations.map((i) => (
         <Group key={i.id} justify="space-between">
           <Stack gap={0}>
             <Text>{i.email}</Text>
             <Text size="sm" c="dimmed">
-              Expires{" "}
-              {new Date(i.expiresAt).toLocaleString(locale, {
-                timeZone: "UTC",
-                timeZoneName: "short",
+              {t("expires", {
+                date: new Date(i.expiresAt).toLocaleString(locale, {
+                  timeZone: "UTC",
+                  timeZoneName: "short",
+                }),
               })}
             </Text>
           </Stack>
@@ -346,7 +354,7 @@ function PendingInvitations({
                 disabled={busy}
                 onClick={() => create(i.email)}
               >
-                Replace Link
+                {t("bookSettings:replace")}
               </Button>
             )}
             <Button
@@ -356,7 +364,7 @@ function PendingInvitations({
               disabled={busy}
               onClick={() => cancel(i.id)}
             >
-              Cancel Invitation
+              {t("bookSettings:cancelInvite")}
             </Button>
           </Group>
         </Group>

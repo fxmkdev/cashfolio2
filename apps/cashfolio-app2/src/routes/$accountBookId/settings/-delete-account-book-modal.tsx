@@ -86,9 +86,7 @@ export function DeleteAccountBookModal(args: {
           </Text>
           {!!args.viewerCount && (
             <Text fw={600} c="red">
-              Deleting this shared book will remove access for{" "}
-              {args.viewerCount} {args.viewerCount === 1 ? "Viewer" : "Viewers"}
-              .
+              {t("bookSettings:removeAccess", { count: args.viewerCount })}
             </Text>
           )}
           <Text size="sm" c="dimmed">

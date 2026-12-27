@@ -1,4 +1,4 @@
-import {useCurrencyLabel} from "@/components/controls/use-currency-label";
+import { useCurrencyLabel } from "@/components/controls/use-currency-label";
 import { useForm } from "@mantine/form";
 import { createElement, useMemo, useState } from "react";
 import { currencies } from "@/currencies";
@@ -53,12 +53,13 @@ function validateStartDate(value: Date | string | null) {
   return null;
 }
 
-function useCurrencyOptions(){
-const label=useCurrencyLabel();
-return useMemo(()=>{return Object.entries(currencies)
+function useCurrencyOptions() {
+  const label = useCurrencyLabel();
+  return useMemo(() => {
+    return Object.entries(currencies)
       .map(([code, name]) => ({
         value: code,
-        label: label(code,name),
+        label: label(code, name),
       }))
       .sort((left, right) => left.value.localeCompare(right.value));
   }, [label]);

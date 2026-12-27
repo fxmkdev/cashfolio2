@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { formatUtcDateForLocale } from "@/shared/date";
 import { useUserLocale } from "@/user-locale-context";
 import { Stack, Text, Title } from "@mantine/core";
@@ -33,14 +34,19 @@ function SettingsPage() {
     );
   const router = useRouter();
 
+  const { t } = useTranslation("bookSettings");
   const locale = useUserLocale();
   if (!useCanEditBook())
     return (
       <Stack gap="xs">
         <Title order={2}>{settings.name}</Title>
-        <Text>Reference Currency: {settings.referenceCurrency}</Text>
         <Text>
-          Start Date: {formatUtcDateForLocale(settings.startDate, locale)}
+          {t("currencyValue", { currency: settings.referenceCurrency })}
+        </Text>
+        <Text>
+          {t("startValue", {
+            date: formatUtcDateForLocale(settings.startDate, locale),
+          })}
         </Text>
       </Stack>
     );

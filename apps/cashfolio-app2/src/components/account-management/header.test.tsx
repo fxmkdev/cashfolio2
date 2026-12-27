@@ -16,9 +16,13 @@ function AccountColumns() {
   );
 }
 
-function render(role: AccountBookRole, categories = false) {
+function render(
+  role: AccountBookRole,
+  categories = false,
+  language: "en" | "de" = "en",
+) {
   return renderToStaticMarkup(
-    <I18nextProvider i18n={createAppI18n("en")}>
+    <I18nextProvider i18n={createAppI18n(language)}>
       <MantineProvider>
         <BookRoleContext.Provider value={role}>
           <AccountsPageHeader
@@ -53,4 +57,11 @@ it("keeps Show Archived available to Viewers in Categories", () => {
   expect(viewer).toContain("Show Archived");
   expect(viewer).not.toContain("Add Income Category");
   expect(render("OWNER", true)).toContain("Add Income Category");
+});
+
+it("retains read-only access when the language changes", () => {
+  const viewer = render("VIEWER", false, "de");
+  expect(viewer).toContain("Gruppieren nach");
+  expect(viewer).not.toContain("Konto hinzufügen");
+  expect(render("OWNER", false, "de")).toContain("Konto hinzufügen");
 });

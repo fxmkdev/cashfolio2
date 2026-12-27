@@ -391,18 +391,39 @@ export const UnknownAvailability: Story = {
   },
 };
 
-export const GermanSearch:Story={
-...searchAndFilterView,globals:{language:"de"},name:"German Search Interaction Test",tags:["regression","!autodocs"],
-play:async({canvasElement})=>{
-const canvas=within(canvasElement);
-await userEvent.type(canvas.getByRole("textbox",{name:"Wertpapier"}),"Alpine{Enter}");
-await waitFor(()=>expect(canvas.getByLabelText("Anzahl der Ergebnisse")).toHaveTextContent("8 Notierungen"));
-const listing=()=>canvasElement.querySelector<HTMLElement>('[row-id="ALP:XNAS"] [col-id="name"]');
-await waitFor(()=>expect(listing()).toBeVisible());
-await userEvent.click(listing()!);
-const details=within(await canvas.findByRole("region",{name:"Wertpapierdetails"}));
-await expect(details.getByLabelText("Land")).toHaveTextContent("United States");
-await expect(details.getByLabelText("Wertpapierart")).toHaveTextContent("Stock");
-await expect(details.getByRole("button",{name:"Symbol kopieren"})).toBeVisible();
-}
+export const GermanSearch: Story = {
+  ...searchAndFilterView,
+  globals: { language: "de" },
+  name: "German Search Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Wertpapier" }),
+      "Alpine{Enter}",
+    );
+    await waitFor(() =>
+      expect(canvas.getByLabelText("Anzahl der Ergebnisse")).toHaveTextContent(
+        "8 Notierungen",
+      ),
+    );
+    const listing = () =>
+      canvasElement.querySelector<HTMLElement>(
+        '[row-id="ALP:XNAS"] [col-id="name"]',
+      );
+    await waitFor(() => expect(listing()).toBeVisible());
+    await userEvent.click(listing()!);
+    const details = within(
+      await canvas.findByRole("region", { name: "Wertpapierdetails" }),
+    );
+    await expect(details.getByLabelText("Land")).toHaveTextContent(
+      "United States",
+    );
+    await expect(details.getByLabelText("Wertpapierart")).toHaveTextContent(
+      "Stock",
+    );
+    await expect(
+      details.getByRole("button", { name: "Symbol kopieren" }),
+    ).toBeVisible();
+  },
 };

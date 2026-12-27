@@ -1,9 +1,9 @@
-import {useMemo} from "react";
-import {useTranslation} from "react-i18next";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
-export function useCurrencyLabel(){
- const {t,i18n}=useTranslation("onboarding");
- return useMemo(()=>{
+export function useCurrencyLabel() {
+  const { t, i18n } = useTranslation("onboarding");
+  return useMemo(() => {
     const names = new Intl.DisplayNames(i18n.language, {
       type: "currency",
       fallback: "none",
@@ -16,6 +16,7 @@ export function useCurrencyLabel(){
       if (code === "JEP") return t("jerseyPound");
       return names.of(code) ?? name;
     };
-return (code:string,name:string|undefined)=>name?`${code} – ${currencyName(code,name)}`:code;
- },[i18n.language,t]);
+    return (code: string, name: string | undefined) =>
+      name ? `${code} – ${currencyName(code, name)}` : code;
+  }, [i18n.language, t]);
 }

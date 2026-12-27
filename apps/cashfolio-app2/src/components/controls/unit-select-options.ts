@@ -103,7 +103,8 @@ function buildGroupedUnitSelectData({
   return groups;
 }
 
-export function buildCurrencySelectData(args?: {formatLabel?:LabelFormatter;
+export function buildCurrencySelectData(args?: {
+  formatLabel?: LabelFormatter;
   unitUsage?: AccountBookUnitUsage;
   usedCurrencies?: readonly (string | null | undefined)[];
   selectedCurrencies?: readonly (string | null | undefined)[];
@@ -114,7 +115,9 @@ export function buildCurrencySelectData(args?: {formatLabel?:LabelFormatter;
     usedValues: args?.usedCurrencies ?? args?.unitUsage?.currencies,
     selectedValues: args?.selectedCurrencies,
     formatLabel:
-      args?.compactLabels === false ? (args.formatLabel??formatFullLabel) : formatCodeLabel,
+      args?.compactLabels === false
+        ? (args.formatLabel ?? formatFullLabel)
+        : formatCodeLabel,
   });
 }
 
