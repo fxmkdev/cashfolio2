@@ -10,6 +10,7 @@ Architecture and implementation patterns for `apps/cashfolio-app2`.
 - [Account list valuation and reference balances](valuation-reference-balances.md)
 - [Valuation caching](valuation-caching.md)
 - [Database and Prisma](database.md)
+- [Prisma 8 migration assessment](prisma-8-assessment.md)
 - [Deployment](deployment.md)
 - [UI patterns](ui-patterns.md)
 - [Adding and checking translations](translations.md)
