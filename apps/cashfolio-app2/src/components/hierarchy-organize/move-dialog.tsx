@@ -164,13 +164,6 @@ function MoveDialogContent({
     () => moveDestinationGroups(nodes, items, showArchived, t, labels),
     [nodes, items, showArchived, t, labels],
   );
-  // Mantine refreshes search text on ID changes only. A stale move can
-  // reload a different label for the same destination while the dialog stays open.
-  const destinationValue = parent ?? TOP_LEVEL_DESTINATION;
-  const destinationLabel = destinations.find(
-    (option) => option.value === destinationValue,
-  )?.treeLabel;
-  const [destinationQuery, setDestinationQuery] = useState<string>();
   const anchors = nodes
     .filter(
       (node) =>
@@ -252,11 +245,7 @@ function MoveDialogContent({
         searchable
         allowDeselect={false}
         groups={destinations}
-        value={destinationValue}
-        searchValue={destinationQuery ?? destinationLabel ?? ""}
-        onSearchChange={(text) =>
-          setDestinationQuery(text === destinationLabel ? undefined : text)
-        }
+        value={parent ?? TOP_LEVEL_DESTINATION}
         disabled={blocked}
         onChange={(value) => {
           setParent(value === TOP_LEVEL_DESTINATION ? null : value);

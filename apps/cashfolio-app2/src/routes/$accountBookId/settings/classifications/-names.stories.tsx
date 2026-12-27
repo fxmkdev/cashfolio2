@@ -4,7 +4,10 @@ import { createAssetClassStoryApi } from "@/components/hierarchy-organize/asset-
 import { select } from "@/components/hierarchy-organize/story-harness";
 import { classIssue } from "@/shared/classification/classification-errors";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { ClassificationsPageView } from "./-page-view";
+import {
+  ClassificationsPageView,
+  type ClassificationsPageProps,
+} from "./-page-view";
 import {
   managementMeta,
   gridRow,
@@ -136,6 +139,67 @@ export const TranslatedNameConflict: Story = {
 };
 
 const submittedParent = fn<(id: string | null) => void>();
+function staleMoveRender(change: "rename" | "delete") {
+  return function Render(args: ClassificationsPageProps) {
+    const [api] = useState(() => {
+      const api = createAssetClassStoryApi(
+        args.nodes.map((node) => ({
+          ...node,
+          nodeType: "assetClass" as const,
+        })),
+      );
+      const move = api.move;
+      api.move = async (request, version) => {
+        submittedParent(request.parentId);
+        if (version === "0") {
+          if (change === "delete") {
+            await api.delete(
+              { id: defaultEquities.id, nodeType: "assetClass" },
+              null,
+            );
+          } else {
+            await api.save({
+              id: "swiss",
+              nameAction: "rename",
+              name: "Aktien (Equities)",
+              parentId: null,
+            });
+          }
+          throw classIssue("assetClassStale");
+        }
+        return move(request, version);
+      };
+      return api;
+    });
+    return <ClassificationsPageView {...args} organizerApi={api} />;
+  };
+}
+
+async function submitStaleMove(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  submittedParent.mockClear();
+  await select(canvasElement, "cash");
+  await userEvent.click(
+    within(canvas.getByRole("toolbar")).getByRole("button", {
+      name: "Verschieben nach…",
+    }),
+  );
+  const dialog = within(
+    await body.findByRole("dialog", { name: "Verschieben nach…" }),
+  );
+  const destination = () => dialog.getByLabelText("Ziel");
+  const moveButton = () => dialog.getByRole("button", { name: "Verschieben" });
+  await userEvent.click(destination());
+  await userEvent.click(
+    await body.findByRole("option", { name: "Aktien (Equities)" }),
+  );
+  await expect(destination()).toHaveValue("Aktien (Equities)");
+  await userEvent.click(moveButton());
+  await dialog.findByText(/Die Hierarchie der Anlageklassen hat sich geändert/);
+  return { body, destination, moveButton };
+}
+
 export const GermanMoveDestinationRefresh: Story = {
   name: "German Move Destination Refresh Interaction Test",
   globals: { language: "de" },
@@ -147,64 +211,32 @@ export const GermanMoveDestinationRefresh: Story = {
       { ...meta.args.nodes[2], sortOrder: 2 },
     ],
   },
-  render: function Render(args) {
-    const [api] = useState(() => {
-      const api = createAssetClassStoryApi(
-        args.nodes.map((node) => ({
-          ...node,
-          nodeType: "assetClass" as const,
-        })),
-      );
-      const move = api.move;
-      api.move = async (change, version) => {
-        submittedParent(change.parentId);
-        if (version === "0") {
-          // A collaborator renames the custom sibling before the first move.
-          await api.save({
-            id: "swiss",
-            nameAction: "rename",
-            name: "Aktien (Equities)",
-            parentId: null,
-          });
-          throw classIssue("assetClassStale");
-        }
-        return move(change, version);
-      };
-      return api;
-    });
-    return <ClassificationsPageView {...args} organizerApi={api} />;
-  },
+  render: staleMoveRender("rename"),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    submittedParent.mockClear();
-    await select(canvasElement, "cash");
-    await userEvent.click(
-      within(canvas.getByRole("toolbar")).getByRole("button", {
-        name: "Verschieben nach…",
-      }),
-    );
-    const dialog = within(
-      await body.findByRole("dialog", { name: "Verschieben nach…" }),
-    );
-    const destination = () => dialog.getByLabelText("Ziel");
-    const submit = () =>
-      userEvent.click(dialog.getByRole("button", { name: "Verschieben" }));
-    await userEvent.click(destination());
-    await userEvent.click(
-      await body.findByRole("option", { name: "Aktien (Equities)" }),
-    );
-    await expect(destination()).toHaveValue("Aktien (Equities)");
-    await submit();
-    await dialog.findByText(
-      /Die Hierarchie der Anlageklassen hat sich geändert/,
-    );
+    const { body, destination, moveButton } =
+      await submitStaleMove(canvasElement);
     await waitFor(() => expect(destination()).toHaveValue("Aktien"));
-    await submit();
+    await userEvent.click(moveButton());
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(submittedParent.mock.calls).toEqual([
       ["EQUITIES"],
       ["EQUITIES"],
     ]);
+  },
+};
+
+export const GermanMoveDestinationDeleted: Story = {
+  ...GermanMoveDestinationRefresh,
+  name: "German Move Destination Deleted Interaction Test",
+  render: staleMoveRender("delete"),
+  play: async ({ canvasElement }) => {
+    const { destination, moveButton } = await submitStaleMove(canvasElement);
+    await waitFor(() =>
+      expect(destination()).toHaveValue(
+        "Aktien (Equities) (nicht mehr verfügbar)",
+      ),
+    );
+    await expect(moveButton()).toBeDisabled();
+    await expect(submittedParent.mock.calls).toEqual([["EQUITIES"]]);
   },
 };
