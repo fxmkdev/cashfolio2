@@ -1,5 +1,7 @@
 import { MantineProvider } from "@mantine/core";
-import { createElement, type ComponentType } from "react";
+import type { ComponentType } from "react";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n, type DisplayLanguage } from "@/i18n";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserDeletionPreview } from "@/shared/users/user-deletion";
@@ -82,6 +84,7 @@ describe("user deletion route", () => {
     const markup = renderPage();
     expect(markup).toContain("Cashfolio account deleted");
     expect(markup).toContain("sign-in access have been deleted");
+    expect(renderPage("de")).toContain("Cashfolio-Konto gelöscht");
     expect(markup).not.toContain("Logto");
   });
 
@@ -127,6 +130,11 @@ describe("user deletion route", () => {
     expect(markup).toContain('name="sharedBookImpact"');
     expect(markup).toContain('value="[[&quot;b&quot;,2]]"');
     expect(markup).not.toContain('type="checkbox"');
+    const german = renderPage("de");
+    expect(german).toContain("Mein Cashfolio-Konto löschen");
+    expect(german).toContain("Household");
+    expect(german).toContain("2 Personen verlieren den Lesezugriff");
+    expect(german).toContain('value="[[&quot;b&quot;,2]]"');
   });
   it("renders nothing when there is no preview", () => {
     pageData.value = { deleted: false, preview: null };
@@ -135,12 +143,13 @@ describe("user deletion route", () => {
   });
 });
 
-function renderPage() {
+function renderPage(language: DisplayLanguage = "en") {
+  const Page = route("/user/delete").component!;
   return renderToStaticMarkup(
-    createElement(
-      MantineProvider,
-      null,
-      createElement(route("/user/delete").component!),
-    ),
+    <I18nextProvider i18n={createAppI18n(language)}>
+      <MantineProvider>
+        <Page />
+      </MantineProvider>
+    </I18nextProvider>,
   );
 }
