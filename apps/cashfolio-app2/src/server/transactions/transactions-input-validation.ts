@@ -1,3 +1,4 @@
+import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
 import { transactionError } from "@/shared/transactions/transaction-errors";
 import {
   RESOURCE_LIMITS,
@@ -140,10 +141,15 @@ export function validateCreateTransactionsInput(
         "An import cannot exceed 5’000 bookings. Split the statement and try again. No changes were saved.",
       );
   }
-  return {
-    accountBookId: requireStringField(data, "accountBookId"),
-    transactions: Array.from(transactions, readTransaction),
-  };
+  const accountBookId = requireStringField(data, "accountBookId");
+  try {
+    return {
+      accountBookId,
+      transactions: Array.from(transactions, readTransaction),
+    };
+  } catch (error) {
+    rethrowStatementError(error);
+  }
 }
 
 export function validateUpdateTransactionInput(

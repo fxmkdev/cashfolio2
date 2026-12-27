@@ -65,20 +65,8 @@ function statementRejectionMessage(
   locale: UserLocale,
 ) {
   switch (rejection.reason) {
-    case "minimum":
-      return t("transactions:minimum");
     case "sum":
       return t("statement:sum");
-    case "unitMismatch":
-      return t("unitMismatch");
-    case "incomeDebit":
-      return t("incomeDebit");
-    case "expenseCredit":
-      return t("expenseCredit");
-    case "gainLossPair":
-      return t("gainLossPair");
-    case "opening":
-      return t("opening");
     case "earlyDate": {
       const date = parseUtcDayDate(rejection.date);
       return date
@@ -87,6 +75,8 @@ function statementRejectionMessage(
     }
     case "invalid":
       return t("failed");
+    default:
+      return transactionIssueMessage({ reason: rejection.reason }, t, locale);
   }
 }
 

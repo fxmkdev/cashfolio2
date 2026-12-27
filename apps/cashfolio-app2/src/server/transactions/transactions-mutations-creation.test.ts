@@ -45,6 +45,38 @@ describe("transactions mutations", () => {
     );
   });
 
+  it("reports the symbol limit with a booking number only for individual edits", async () => {
+    const { accountBookId, ...valid } = createTransactionInput();
+    const invalid = {
+      ...valid,
+      bookings: [
+        valid.bookings[0],
+        {
+          ...valid.bookings[1],
+          unit: Unit.SECURITY,
+          currency: undefined,
+          symbol: "X".repeat(65),
+          tradeCurrency: "CHF",
+        },
+      ],
+    };
+
+    await expect(
+      createTransactions({
+        data: { accountBookId, transactions: [valid, invalid] },
+      }),
+    ).rejects.toStrictEqual({ code: "statementRejected", reason: "unitLimit" });
+    await expect(
+      updateTransaction({
+        data: { ...invalid, accountBookId, transactionId: "tx-regular" },
+      }),
+    ).rejects.toEqual(
+      withTransactionIssue({ reason: "unitLimit", booking: 2 }),
+    );
+    expect(prisma.transaction.create).not.toHaveBeenCalled();
+    expect(prisma.transaction.update).not.toHaveBeenCalled();
+  });
+
   it.each(["create", "update", "import"] as const)(
     "rejects incompatible account units before any %s writes",
     async (operation) => {

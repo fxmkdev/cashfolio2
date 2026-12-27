@@ -28,6 +28,11 @@ describe("localized mutation messages", () => {
     },
   );
   it.each([
+    "descriptionLimit",
+    "invalidDate",
+    "currencyRequired",
+    "cryptoRequired",
+    "securityRequired",
     "minimum",
     "sum",
     "unitMismatch",
@@ -50,6 +55,19 @@ describe("localized mutation messages", () => {
         createAppI18n("en").getFixedT(null, "mutation"),
         "en-CH",
       ),
+    );
+  });
+  it("keeps the unit code limit in the statement alert without a booking number", () => {
+    const error = getMutationError({
+      code: "statementRejected",
+      reason: "unitLimit",
+    });
+    expect(mutationMessage(error, t, "en-CH")).toBe(
+      "Ein Einheitenkürzel darf höchstens 64 Zeichen enthalten.",
+    );
+    const english = createAppI18n("en").getFixedT(null, "mutation");
+    expect(mutationMessage(error, english, "en-US")).toBe(
+      "A unit code cannot exceed 64 characters.",
     );
   });
   it.each([

@@ -1,9 +1,5 @@
-import type { StatementRejection } from "@/shared/transactions/statement-rejection";
-import {
-  transactionError,
-  transactionIssues,
-  type TransactionIssue,
-} from "@/shared/transactions/transaction-errors";
+import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { toMoney } from "../../shared/money";
@@ -121,27 +117,6 @@ export async function createTransactionOperation(
   return { data: transaction, invalidatePeriodCache: true };
 }
 
-// An import reports one actionable failure, without a booking index from
-// an individual transaction in the batch.
-function statementIssue(issue: TransactionIssue): StatementRejection {
-  switch (issue.reason) {
-    case "earlyDate":
-      return { reason: issue.reason, date: issue.date };
-    case "minimum":
-    case "incomeDebit":
-    case "expenseCredit":
-    case "gainLossPair":
-    case "opening":
-      return { reason: issue.reason };
-    case "accountMismatch":
-      return { reason: "unitMismatch" };
-    case "zeroSum":
-      return { reason: "sum" };
-    default:
-      return { reason: "invalid" };
-  }
-}
-
 async function validateStatementTransactions(
   data: CreateTransactionsInput,
   tx: Prisma.TransactionClient,
@@ -161,12 +136,10 @@ async function validateStatementTransactions(
       );
     return inputs;
   } catch (error) {
-    const firstIssue = transactionIssues(error)?.[0];
-    if (firstIssue)
-      throw { code: "statementRejected", ...statementIssue(firstIssue) };
-    throw error;
+    rethrowStatementError(error);
   }
 }
+
 export async function createTransactionsOperation(
   data: CreateTransactionsInput,
   tx: Prisma.TransactionClient,
