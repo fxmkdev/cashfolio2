@@ -1,3 +1,4 @@
+import {displayClasses} from "./use-display-classes";
 import { createAppI18n } from "@/i18n";
 import { describe, expect, it } from "vitest";
 import {
@@ -191,4 +192,25 @@ describe("account filter context", () => {
       key("cash"),
     ]);
   });
+});
+
+it("keeps class filter keys and group IDs stable when a translated path changes",()=>{
+const nodes=[
+{id:"EQUITIES",name:"Equities",parentId:null,sortOrder:0,usesDefaultName:true},
+{id:"mine",name:"My Shares",parentId:"EQUITIES",sortOrder:0,usesDefaultName:false},
+{id:"hidden",name:"Aktien",parentId:null,sortOrder:1,usesDefaultName:false}];
+const rows=[account("my-account",{assetClassId:"mine"})];
+function project(language:"en"|"de"){
+ const t=createAppI18n(language).getFixedT(null,"common");
+ const classes=displayClasses(nodes,t);
+ const tree=buildAssetClassTree(rows,classes,t);
+ return {tree,filter:buildAccountFilterContext(rows,tree,classes,t).assetClass};
+}
+const en=project("en"),de=project("de");
+expect(de.tree.map(row=>row.id)).toEqual(en.tree.map(row=>row.id));
+expect(de.tree.map(row=>row.name)).toEqual(["Aktien (Equities)","My Shares","CHF","my-account"]);
+expect(de.filter.valuesByAccountId).toEqual(en.filter.valuesByAccountId);
+expect(de.filter.options.paths).toEqual(en.filter.options.paths);
+expect(de.filter.options.labels.get(key("EQUITIES"))).toBe("Aktien (Equities)");
+expect(de.filter.options.labels.get(key("mine"))).toBe("My Shares");
 });

@@ -243,9 +243,7 @@ describe("createAccountGroup", () => {
           isCashAccount: true,
         },
       }),
-    ).rejects.toThrow(
-      "Groups included in cash flow must contain only currency accounts",
-    );
+    ).rejects.toEqual({ code: "accountConstraint", issue: "cashSubtree" });
 
     expect(tx.accountGroup.update).not.toHaveBeenCalled();
     expect(tx.accountGroup.updateMany).not.toHaveBeenCalled();

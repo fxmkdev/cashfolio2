@@ -2,6 +2,7 @@ import {
   transactionError,
   transactionReasons,
 } from "@/shared/transactions/transaction-errors";
+import { accountIssues,accountIssueFor } from "@/shared/accounts/account-issues";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
@@ -12,6 +13,21 @@ import { simpleTransactionError } from "../transactions/transaction-issue-messag
 
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
+it("translates recognized account issue codes and rejects unknown values",()=>{
+const en=createAppI18n("en").getFixedT(null,"mutation");
+for (const [issue,message] of Object.entries(accountIssues)){
+expect(accountIssueFor(message)).toBe(issue);
+const error=getMutationError({code:"accountConstraint",issue});
+const translated=mutationMessage(error,t,"en-US");
+expect(translated).not.toBe(t("failed"));
+expect(translated).not.toBe(mutationMessage(error,en,"en-US"));
+}
+for(const issue of ["constructor","unknown",null]){
+expect(mutationMessage(getMutationError({code:"accountConstraint",issue}),t,"en-US")).toBe(t("failed"));
+}
+expect(mutationMessage(getMutationError({code:"bookStartAfterBooking",date:"2026-03-29"}),t,"de-DE")).toContain("29.3.2026");
+expect(mutationMessage(getMutationError({code:"bookStartAfterBooking",date:"bad"}),t,"de-DE")).toBe(t("failed"));
+});
   it.each([
     ["en", "The number of Viewers has changed", "before confirming again"],
     ["de", "Personen mit Lesezugriff", "vor der erneuten Bestätigung"],

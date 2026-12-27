@@ -22,17 +22,13 @@ type SelectionState = {
   key: string;
   sourceKey: string;
   listing: SecurityListing | null;
-  error: string | null;
+  error: "missing" | "failed" | null;
   metadata: SecurityMetadata | null;
   metadataPending: boolean;
   history: HistoryState;
   through: string | null;
   quote: Pick<SecurityListing, "currency" | "securityType"> | null;
 };
-const errorMessage = (error: unknown) =>
-  error instanceof Error
-    ? error.message
-    : "The selected security could not be loaded. Try again.";
 export function useSecuritySelection(
   services: SecuritiesServices,
   identity: SecurityIdentity | null,
@@ -91,10 +87,10 @@ export function useSecuritySelection(
             securityType: response.listing.securityType,
           },
         });
-      } catch (error) {
+      } catch {
         if (!signal.aborted)
           update(selection, {
-            history: { status: "error", message: errorMessage(error) },
+            history: { status: "error" },
           });
       }
     },
@@ -128,10 +124,10 @@ export function useSecuritySelection(
         listing ??=
           (await services.resolve(identity, request.signal)) ?? undefined;
         if (request.signal.aborted) return;
-        if (!listing || identityKey(listing) !== key)
-          throw new Error(
-            "This listing is unavailable. Search again or select another result.",
-          );
+        if (!listing || identityKey(listing) !== key) {
+          update(request, { error: "missing", metadataPending: false });
+          return;
+        }
         update(request, {
           listing,
           history:
@@ -151,11 +147,11 @@ export function useSecuritySelection(
           })
           .finally(() => update(request, { metadataPending: false }));
         void loadHistory(selected, request);
-      } catch (error) {
+      } catch {
         update(request, {
-          error: errorMessage(error),
+          error: "failed",
           metadataPending: false,
-          history: { status: "error", message: errorMessage(error) },
+          history: { status: "error" },
         });
       }
     })();

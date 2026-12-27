@@ -98,6 +98,12 @@ export function mutationMessage(
     return error.transactionIssues
       .map((issue) => transactionIssueMessage(issue, t, locale))
       .join(" ");
+  if (error.latestStart) {
+    const date = parseUtcDayDate(error.latestStart);
+    return date
+      ? t("lateStartDate", { date: formatUtcDateForLocale(date, locale) })
+      : t("failed");
+  }
   if (error.classIssue) return classIssueMessage(error.classIssue, t);
   if (error.classConflict) return classConflictMessage(error.classConflict, t);
   switch (error.resourceCode) {

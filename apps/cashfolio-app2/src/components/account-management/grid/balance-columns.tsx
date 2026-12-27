@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { GridCellLoading } from "@/components/grid/grid-cell-loading";
 import { type ColDef, type ICellRendererParams } from "ag-grid-enterprise";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
@@ -16,6 +17,7 @@ import {
 } from "./column-values";
 
 type BalanceColumnOptions = {
+  t: TFunction<"common">;
   unitFilter: AccountSetFilters["unitIdentifier"];
   referenceCurrency: string;
   isReferenceBalancesLoadingRef: RefObject<boolean>;
@@ -24,12 +26,13 @@ type BalanceColumnOptions = {
   >;
 };
 function buildUnitColumn({
+  t,
   referenceCurrency,
   unitFilter,
 }: BalanceColumnOptions): ColDef<AccountsGridRow> {
   return {
     colId: "unitIdentifier",
-    headerName: "Ccy./Symbol",
+    headerName: t("accounts:unitHeader"),
     ...unitFilter,
     initialWidth: 180,
     resizable: true,
@@ -39,10 +42,11 @@ function buildUnitColumn({
 }
 function buildBalanceColumn(
   referenceCurrency: string,
+  t: TFunction<"common">,
 ): ColDef<AccountsGridRow> {
   return {
     field: "balance",
-    headerName: "Balance",
+    headerName: t("accounts:balance"),
     width: 130,
     type: FORMATTED_NUMERIC_COLUMN,
     filter: "agNumberColumnFilter",
@@ -67,7 +71,7 @@ function renderReferenceBalance(
         options.balanceInReferenceCurrencyByGroupIdRef.current,
     })
   ) {
-    return <GridCellLoading label="Loading reference balance" />;
+    return <GridCellLoading label={options.t("accounts:loadingBalance")} />;
   }
   if (value == null) return null;
   return formatValue?.(value) ?? value.toString();
@@ -78,7 +82,9 @@ function buildReferenceBalanceColumn(
   const decimals = getCurrencyDecimals(options.referenceCurrency);
   return {
     field: "balanceInReferenceCurrency",
-    headerName: `Balance (${options.referenceCurrency})`,
+    headerName: options.t("accounts:referenceBalance", {
+      currency: options.referenceCurrency,
+    }),
     width: 170,
     type: FORMATTED_NUMERIC_COLUMN,
     context: { formattedNumeric: { getDisplayDecimals: () => decimals } },
@@ -99,7 +105,7 @@ export function buildAccountBalanceColumns(
 ): ColDef<AccountsGridRow>[] {
   return [
     buildUnitColumn(options),
-    buildBalanceColumn(options.referenceCurrency),
+    buildBalanceColumn(options.referenceCurrency, options.t),
     buildReferenceBalanceColumn(options),
   ];
 }

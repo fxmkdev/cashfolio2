@@ -36,7 +36,7 @@ export const REFERENCE_CURRENCY_TOTAL_FOOTER_ROW_ID =
 export type ReferenceCurrencyTotalFooterRow = {
   id: typeof REFERENCE_CURRENCY_TOTAL_FOOTER_ROW_ID;
   rowType: "referenceCurrencyTotalFooter";
-  name: "Total";
+  name: string;
   balanceInReferenceCurrency: number | null;
 };
 export type AccountsGridRow =

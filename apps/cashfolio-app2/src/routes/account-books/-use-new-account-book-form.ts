@@ -1,3 +1,4 @@
+import {useCurrencyLabel} from "@/components/controls/use-currency-label";
 import { useForm } from "@mantine/form";
 import { createElement, useMemo, useState } from "react";
 import { currencies } from "@/currencies";
@@ -52,28 +53,15 @@ function validateStartDate(value: Date | string | null) {
   return null;
 }
 
-function useCurrencyOptions() {
-  const { t, i18n } = useTranslation("onboarding");
-  return useMemo(() => {
-    const names = new Intl.DisplayNames(i18n.language, {
-      type: "currency",
-      fallback: "none",
-    });
-    const currencyName = (code: string, name: string) => {
-      if (i18n.language === "en") return name;
-      // Some local currencies have no localized name in Intl.DisplayNames.
-      if (code === "GGP") return t("guernseyPound");
-      if (code === "IMP") return t("manxPound");
-      if (code === "JEP") return t("jerseyPound");
-      return names.of(code) ?? name;
-    };
-    return Object.entries(currencies)
+function useCurrencyOptions(){
+const label=useCurrencyLabel();
+return useMemo(()=>{return Object.entries(currencies)
       .map(([code, name]) => ({
         value: code,
-        label: `${code} – ${currencyName(code, name)}`,
+        label: label(code,name),
       }))
       .sort((left, right) => left.value.localeCompare(right.value));
-  }, [i18n.language, t]);
+  }, [label]);
 }
 
 function nameLengthError({ max }: AccountBookNameError) {

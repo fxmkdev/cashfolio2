@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import { useMemo } from "react";
 import { postSortAccountRows } from "./archived-rows";
@@ -25,9 +26,12 @@ type GridEvents = Pick<
   AgGridReactProps<AccountsGridRow>,
   "onGridReady" | "onRowDoubleClicked" | "onRowDataUpdated"
 >;
-function accountNameColumn(isCategories: boolean): ColDef<AccountsGridRow> {
+function accountNameColumn(
+  isCategories: boolean,
+  headerName: string,
+): ColDef<AccountsGridRow> {
   return {
-    headerName: "Name",
+    headerName,
     field: "name",
     pinned: isCategories ? null : "left",
     flex: isCategories ? 1 : 0,
@@ -83,9 +87,14 @@ function accountGridEvents({
   };
 }
 export function AccountsPageGrid(props: PageGridProps) {
+  const { t } = useTranslation("common");
   const nameColumn = useMemo(
-    () => accountNameColumn(props.managementContext === "categories"),
-    [props.managementContext],
+    () =>
+      accountNameColumn(
+        props.managementContext === "categories",
+        t("organize:name"),
+      ),
+    [props.managementContext, t],
   );
   return (
     <AccountGainLossDetails

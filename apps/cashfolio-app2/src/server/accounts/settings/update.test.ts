@@ -142,9 +142,7 @@ describe("updateAccountBookSettings", () => {
           startDate: "2026-01-04",
         },
       }),
-    ).rejects.toThrow(
-      "Start date cannot be after first non-opening booking date (2026-01-03).",
-    );
+    ).rejects.toEqual({ code: "bookStartAfterBooking", date: "2026-01-03" });
 
     expect(tx.accountBook.update).not.toHaveBeenCalled();
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
@@ -189,7 +187,7 @@ describe("updateAccountBookSettings", () => {
           startDate: "2026-01-03",
         },
       }),
-    ).rejects.toThrow("Reference currency is invalid.");
+    ).rejects.toEqual({ code: "accountConstraint", issue: "referenceInvalid" });
 
     expect(tx.accountBook.update).not.toHaveBeenCalled();
   });
@@ -204,7 +202,7 @@ describe("updateAccountBookSettings", () => {
           startDate: "2026-01-03",
         },
       }),
-    ).rejects.toThrow("Reference currency is invalid.");
+    ).rejects.toEqual({ code: "accountConstraint", issue: "referenceInvalid" });
 
     expect(tx.accountBook.update).not.toHaveBeenCalled();
   });
@@ -219,7 +217,7 @@ describe("updateAccountBookSettings", () => {
           startDate: "",
         },
       }),
-    ).rejects.toThrow("Start date is required.");
+    ).rejects.toEqual({ code: "accountConstraint", issue: "startRequired" });
 
     expect(tx.accountBook.update).not.toHaveBeenCalled();
   });
@@ -234,7 +232,7 @@ describe("updateAccountBookSettings", () => {
           startDate: "2026-01-11",
         },
       }),
-    ).rejects.toThrow("Start date cannot be in the future.");
+    ).rejects.toEqual({ code: "accountConstraint", issue: "startFuture" });
   });
 
   it("queries first non-opening booking by excluding opening transactions", async () => {

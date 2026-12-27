@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Badge,
@@ -27,6 +28,7 @@ export function SecurityHistoryPanel({
   onRangeChange: (range: PriceRange) => void;
   onRetryHistory: () => void;
 }) {
+  const { t } = useTranslation("securities");
   const locale = useUserLocale();
   const latest = history.status === "ready" ? history.points.at(-1) : undefined;
   const represented =
@@ -36,54 +38,71 @@ export function SecurityHistoryPanel({
   return (
     <>
       {listing.hasHistory === false ? (
-        <Alert title="Historical Prices Unavailable">
-          Historical prices are unavailable for this listing. You can still copy
-          its symbol.
+        <Alert title={t("securities:noHistory")}>
+          {t("securities:noHistoryInfo")}
         </Alert>
       ) : (
         <Stack gap="sm">
           <Group justify="space-between">
             <Group gap="sm">
-              <Title order={3}>Price History</Title>
+              <Title order={3}>{t("securities:history")}</Title>
               {history.status === "loading" ? (
                 <Skeleton
                   height={20}
                   width={56}
-                  aria-label="Loading Price Currency"
+                  aria-label={t("securities:loadingCurrency")}
                 />
               ) : (
                 <Badge variant="light" color="gray">
-                  {listing.currency ?? "Currency Unknown"}
+                  {listing.currency ?? t("securities:currencyUnknown")}
                 </Badge>
               )}
             </Group>
             <SegmentedControl
-              aria-label="Price Range"
+              aria-label={t("securities:range")}
               value={range}
-              data={["1M", "6M", "1Y", "5Y"]}
+              data={[
+                "1M",
+                "6M",
+                { value: "1Y", label: t("year") },
+                { value: "5Y", label: t("years") },
+              ]}
               onChange={(value) => onRangeChange(value as PriceRange)}
             />
           </Group>
           <Text size="sm" c="dimmed">
-            Unadjusted closing prices
+            {t("securities:unadjusted")}
           </Text>
           {history.status === "loading" ? (
-            <Skeleton height={200} aria-label="Loading Price History" />
+            <Skeleton
+              height={200}
+              aria-label={t("securities:loadingHistory")}
+            />
           ) : history.status === "error" ? (
-            <Alert color="red" title="Price History Unavailable" role="alert">
+            <Alert
+              color="red"
+              title={t("securities:historyUnavailable")}
+              role="alert"
+            >
               <Stack gap="sm" align="start">
-                <Text size="sm">{history.message}</Text>
+                <Text size="sm">{t("historyError")}</Text>
                 <HistoryRetry onRetry={onRetryHistory} />
               </Stack>
             </Alert>
           ) : history.status === "unavailable" ? (
             <Alert
-              title="Price History Unavailable"
+              title={t("securities:historyUnavailable")}
               color={history.reason === "no-data" ? "blue" : "yellow"}
               role="alert"
             >
               <Stack gap="sm">
-                <Text size="sm">{history.message}</Text>
+                <Text size="sm">
+                  {history.reason === "no-data"
+                    ? t("noData")
+                    : history.reason === "no-usable-prices"
+                      ? t("unusable")
+                      : t("invalid")}
+                </Text>
                 <HistoryRetry
                   retryAt={history.retryAt}
                   onRetry={onRetryHistory}
@@ -93,31 +112,28 @@ export function SecurityHistoryPanel({
           ) : history.points.length === 0 ? (
             <Text role="status">
               {history.omissions.length
-                ? "No usable closing prices are available for this range."
-                : "No prices are available for this range."}
+                ? t("securities:noClosing")
+                : t("securities:noPrices")}
             </Text>
           ) : (
             <>
               {history.omissions.length > 0 && (
                 <Alert
-                  title="Partial Price History"
+                  title={t("securities:partial")}
                   color="yellow"
                   role="status"
                 >
-                  {new Intl.NumberFormat(locale).format(
-                    history.omissions.length,
-                  )}{" "}
-                  closing price{" "}
-                  {history.omissions.length === 1
-                    ? "observation is"
-                    : "observations are"}{" "}
-                  unavailable for this range. Gaps mark the missing
-                  observations.
+                  {t("omitted", {
+                    count: history.omissions.length,
+                    number: new Intl.NumberFormat(locale).format(
+                      history.omissions.length,
+                    ),
+                  })}
                 </Alert>
               )}
               {latest && (
-                <Text size="sm" aria-label="Latest Closing Price">
-                  Latest close:{" "}
+                <Text size="sm" aria-label={t("securities:latestLabel")}>
+                  {t("latest")}{" "}
                   {new Intl.NumberFormat(locale, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
@@ -136,7 +152,7 @@ export function SecurityHistoryPanel({
                 omissions={history.omissions}
                 range={range}
               />
-              <Text size="xs" c="dimmed" aria-label="Chart Period">
+              <Text size="xs" c="dimmed" aria-label={t("securities:period")}>
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: "medium",
                   timeZone: "UTC",

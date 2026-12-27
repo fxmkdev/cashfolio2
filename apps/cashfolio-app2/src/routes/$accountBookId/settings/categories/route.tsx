@@ -7,7 +7,6 @@ import {
 } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
-import { getAccountsPageTitle } from "@/components/account-management/labels";
 import {
   parseCategoriesSearch,
   getCategoriesRedirect,
@@ -34,17 +33,14 @@ export const Route = createFileRoute("/$accountBookId/settings/categories")({
     }
   },
   loader: async ({ params: { accountBookId }, deps: { tab } }) => {
-    const pageData = await loadAccountsPageData({
+    return loadAccountsPageData({
       accountBookId,
       showArchived: true,
       tab,
     });
-    return {
-      ...pageData,
-      documentTitle: getAccountsPageTitle(undefined, "categories"),
-    };
   },
-  head: ({ loaderData }) => createDocumentTitleHead(loaderData?.documentTitle),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("accounts:categories")),
   component: CategoriesPage,
 });
 

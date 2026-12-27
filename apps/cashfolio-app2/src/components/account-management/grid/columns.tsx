@@ -1,7 +1,7 @@
 import { useReportLabels } from "@/hooks/use-report-labels";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { useAssetClasses } from "@/classification-context";
+import { useDisplayClasses } from "./use-display-classes";
 import { buildAccountGainLossColumns } from "../gain-loss/columns";
 import { buildAccountReturnColumn } from "../returns/columns";
 import { useUserLocale } from "@/user-locale-context";
@@ -155,10 +155,9 @@ function useAccountColumnOptions(params: AccountTreeColumnParams) {
 export function useAccountTreeColumnDefs(
   params: AccountTreeColumnParams,
 ): ColumnDefs {
-  const { t } = useTranslation("reports");
-
+  const { t } = useTranslation("common");
   const { returnGroup } = useReportLabels();
-  const assetClasses = useAssetClasses();
+  const assetClasses = useDisplayClasses();
   const locale = useUserLocale();
   const filters = useAccountSetFilters(params.filterContext);
   const refs = useReferenceBalanceColumnRefs(params);
@@ -166,20 +165,22 @@ export function useAccountTreeColumnDefs(
   const balanceColumns = useMemo(
     () =>
       buildAccountBalanceColumns({
+        t,
         referenceCurrency: options.referenceCurrency,
         ...refs,
         unitFilter: filters.unitIdentifier,
       }),
-    [options.referenceCurrency, refs, filters],
+    [options.referenceCurrency, refs, filters, t],
   );
   const metadataColumns = useMemo(
     () =>
       buildAccountMetadataColumns({
+        t,
         grouping: options.grouping,
         assetClasses,
         filters,
       }),
-    [options.grouping, assetClasses, filters],
+    [options.grouping, assetClasses, filters, t],
   );
   return useMemo(
     () =>

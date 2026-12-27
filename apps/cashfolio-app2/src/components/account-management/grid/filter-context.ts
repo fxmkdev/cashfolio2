@@ -94,9 +94,7 @@ export function buildAccountFilterContext(
 
 function trackingLabel(value: string, t?: TFunction<"common">) {
   if (value === SET_FILTER_SPECIAL.mixed) return t?.("mixed") ?? "Mixed";
-  if (!t)
-    return getAccountTrackingMethodLabel(value as TreeRow["trackingMethod"]);
-  return value === "INDIVIDUAL_UNITS" ? t("individualUnits") : t("totalValue");
+  return getAccountTrackingMethodLabel(value as TreeRow["trackingMethod"], t);
 }
 
 function populateFilterOptions(

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -41,6 +42,7 @@ export function SecurityDetails({
   onCopySymbol: (symbol: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("securities");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -48,14 +50,19 @@ export function SecurityDetails({
   const [copyState, setCopyState] = useState<
     "idle" | "copying" | "copied" | "error"
   >("idle");
-  const fields: [string, string | null, boolean?][] = [
-    ["Symbol", listing.symbol],
+  const fields: [string, string | null, boolean?, string?][] = [
+    [t("securities:symbol"), listing.symbol],
     ["ISIN", isin, metadataPending],
-    ["Exchange", getExchangeLabel(listing)],
-    ["Country", listing.country],
-    ["Security Type", listing.securityType, history.status === "loading"],
-    ["Quote Currency", listing.currency, history.status === "loading"],
-    ["Historical Prices", getHistoryLabel(listing.hasHistory)],
+    [t("securities:exchange"), getExchangeLabel(listing, t)],
+    [t("securities:country"), listing.country],
+    [t("securities:type"), listing.securityType, history.status === "loading"],
+    [t("securities:currency"), listing.currency, history.status === "loading"],
+    [
+      t("securities:historical"),
+      getHistoryLabel(listing.hasHistory, t),
+      false,
+      t("historyHint"),
+    ],
   ];
 
   async function copySymbol() {
@@ -71,7 +78,7 @@ export function SecurityDetails({
   return (
     <Paper
       component="section"
-      aria-label="Security Details"
+      aria-label={t("securities:details")}
       withBorder
       p="md"
       className={classes.detailsPane}
@@ -83,7 +90,7 @@ export function SecurityDetails({
           onClick={onClose}
           className={classes.backButton}
         >
-          Back to Results
+          {t("securities:back")}
         </Button>
         <Group justify="space-between" align="start">
           <Stack gap={4} className={classes.detailsHeading}>
@@ -91,13 +98,13 @@ export function SecurityDetails({
               {listing.name}
             </Title>
             <Text c="dimmed" size="sm">
-              {listing.symbol} · {getExchangeLabel(listing)}
+              {listing.symbol} · {getExchangeLabel(listing, t)}
             </Text>
           </Stack>
-          <Tooltip label="Close Details">
+          <Tooltip label={t("securities:close")}>
             <ActionIcon
               variant="subtle"
-              aria-label="Close Details"
+              aria-label={t("securities:close")}
               onClick={onClose}
               className={classes.closeButton}
             >
@@ -112,26 +119,25 @@ export function SecurityDetails({
             onClick={copySymbol}
             loading={copyState === "copying"}
           >
-            Copy Symbol
+            {t("securities:copy")}
           </Button>
         </Group>
         {copyState === "copied" && (
           <Text role="status" size="sm" c="teal">
-            Symbol copied.
+            {t("securities:copied")}
           </Text>
         )}
         {copyState === "error" && (
           <Alert color="red" role="alert">
-            Could not copy the symbol. Select and copy {listing.symbol}{" "}
-            manually, or try Copy Symbol again.
+            {t("copyError", { symbol: listing.symbol })}
           </Alert>
         )}
         <dl className={classes.summary}>
-          {fields.map(([label, value, pending]) => (
+          {fields.map(([label, value, pending, hint]) => (
             <div key={label}>
               <Text component="dt" size="sm" c="dimmed">
-                {label === "Historical Prices" ? (
-                  <Tooltip label="Indicates whether historical data is listed for this security; individual prices may be missing.">
+                {hint ? (
+                  <Tooltip label={hint}>
                     <span tabIndex={0}>{label}</span>
                   </Tooltip>
                 ) : (
@@ -149,10 +155,10 @@ export function SecurityDetails({
                   <Skeleton
                     height={16}
                     width={100}
-                    aria-label={`Loading ${label}`}
+                    aria-label={t("loadingField", { label })}
                   />
                 ) : (
-                  (value ?? "Unknown")
+                  (value ?? t("securities:unknown"))
                 )}
               </Text>
             </div>

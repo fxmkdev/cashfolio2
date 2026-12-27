@@ -378,7 +378,7 @@ describe("updateAccount opening balance management", () => {
           ...change,
         },
       }),
-    ).rejects.toThrow("Account unit cannot be changed");
+    ).rejects.toEqual({ code: "accountConstraint", issue: "unitLocked" });
 
     expect(validateAccountInput).not.toHaveBeenCalled();
     expect(tx.account.update).not.toHaveBeenCalled();

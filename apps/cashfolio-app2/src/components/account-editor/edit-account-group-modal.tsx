@@ -1,3 +1,5 @@
+import { accountFieldError } from "@/components/account-tree/account-constraint";
+import { useTranslation } from "react-i18next";
 import { isAccountGroupCompatible } from "@/shared/accounts/account-presentation";
 import {
   isCategoryAccount,
@@ -114,6 +116,7 @@ export function EditAccountGroupModal({
   editingId?: string;
   typeDescriptor: FormValues["typeDescriptor"];
 }) {
+  const { t } = useTranslation("mutation");
   const isEdit = !!initialValues;
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const internalSubmitState = useDialogSubmitState({
@@ -164,38 +167,46 @@ export function EditAccountGroupModal({
               n.id !== editingId,
           )
           .map((n) => n.name);
-        return (
+        return accountFieldError(
           getAccountConstraintMessage(
             validateAccountGroupName(value, siblingNames),
             typeDescriptor?.startsWith("EQUITY-") ? "categories" : "accounts",
-          ) ?? null
+          ),
+          t,
         );
       },
-      typeDescriptor: isNotEmpty("Type is required"),
+      typeDescriptor: isNotEmpty(t("accounts:typeRequired")),
       parentGroupId: (value, values) =>
         (value && !accountGroups.some((group) => group.value === value)
-          ? "The selected group is no longer available. Choose another group or clear the selection."
+          ? t("common:missingGroup")
           : null) ??
-        validateAccountGroupParentGroupId(value, {
-          editingId,
-          descendantGroupIds,
-        }) ??
-        getAccountGroupCashParentCompatibilityError({
-          type: transformAccountGroupValues(values).type,
-          parentGroupId: value,
-          groupId: editingId,
-          accountGroups,
-          existingNodes,
-        }),
+        accountFieldError(
+          validateAccountGroupParentGroupId(value, {
+            editingId,
+            descendantGroupIds,
+          }),
+          t,
+        ) ??
+        accountFieldError(
+          getAccountGroupCashParentCompatibilityError({
+            type: transformAccountGroupValues(values).type,
+            parentGroupId: value,
+            groupId: editingId,
+            accountGroups,
+            existingNodes,
+          }),
+          t,
+        ),
       isCashAccount: (value, values) => {
         // Nested groups inherit this setting and are validated through parentGroupId.
         if (!value || values.parentGroupId) return null;
-        return (
+        return accountFieldError(
           getCashAccountGroupDisabledReason({
             type: transformAccountGroupValues(values).type,
             groupId: editingId,
             existingNodes,
-          }) ?? null
+          }),
+          t,
         );
       },
     },
@@ -252,12 +263,16 @@ export function EditAccountGroupModal({
     type,
     parentGroupId,
   });
-  const cashAccountDisabledReason = getCashAccountGroupDisabledReason({
-    type,
-    parentGroupId,
-    groupId: editingId,
-    existingNodes,
-  });
+  const cashAccountDisabledReason =
+    accountFieldError(
+      getCashAccountGroupDisabledReason({
+        type,
+        parentGroupId,
+        groupId: editingId,
+        existingNodes,
+      }),
+      t,
+    ) ?? undefined;
   const cashAccountValue = resolveAccountGroupCashAccountFormValue({
     type,
     parentGroupId,
@@ -278,7 +293,16 @@ export function EditAccountGroupModal({
       closeOnEscape={!isSubmitting}
       closeOnClickOutside={!isSubmitting}
       withCloseButton={!isSubmitting}
-      title={`${isEdit ? "Edit" : "New"} ${isCategory ? "Category Group" : "Group"}`}
+      title={
+        isCategory
+          ? isEdit
+            ? t("accounts:editCategoryGroup")
+            : t("accounts:newCategoryGroup")
+          : isEdit
+            ? t("accounts:editGroup")
+            : t("accounts:newGroup")
+      }
+      closeButtonProps={{ "aria-label": t("common:close") }}
       size="lg"
     >
       <form
@@ -299,41 +323,43 @@ export function EditAccountGroupModal({
           <Grid>
             <Grid.Col span={isCategory ? 6 : 12}>
               <TextInput
-                label="Name"
+                label={t("organize:name")}
                 name="name"
                 withAsterisk
-                placeholder={isCategory ? "e.g. Housing" : "e.g. Bank Accounts"}
+                placeholder={
+                  isCategory ? t("accounts:housing") : t("accounts:bank")
+                }
                 {...form.getInputProps("name")}
               />
             </Grid.Col>
             {isCategory && (
               <Grid.Col span={6}>
                 <Select
-                  label="Type"
+                  label={t("common:type")}
                   withAsterisk
                   withAlignedLabels
                   allowDeselect={false}
                   disabled
                   data={[
                     {
-                      group: "Categories",
+                      group: t("organize:categoriesLabel"),
                       items: [
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.INCOME}`,
-                          label: "Income",
+                          label: t("accounts:income"),
                         },
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.EXPENSE}`,
-                          label: "Expense",
+                          label: t("accounts:expense"),
                         },
                       ],
                     },
                     {
-                      group: "System Accounts",
+                      group: t("accounts:system"),
                       items: [
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.OPENING_BALANCES}`,
-                          label: "Opening Balances",
+                          label: t("accounts:openingBalances"),
                         },
                       ],
                     },
@@ -344,7 +370,11 @@ export function EditAccountGroupModal({
             )}
             <Grid.Col span={9}>
               <GroupTreeSelect
-                label={isCategory ? "Parent Category Group" : "Parent Group"}
+                label={
+                  isCategory
+                    ? t("accounts:parentCategory")
+                    : t("accounts:parentGroup")
+                }
                 searchable
                 clearable
                 groups={accountGroups.filter(
@@ -361,7 +391,7 @@ export function EditAccountGroupModal({
             </Grid.Col>
             <Grid.Col span={3}>
               <NumberInput
-                label="Sort Order"
+                label={t("accounts:sort")}
                 allowDecimal={false}
                 {...form.getInputProps("sortOrder")}
               />
@@ -374,7 +404,7 @@ export function EditAccountGroupModal({
                 >
                   <span style={{ display: "inline-flex" }}>
                     <Checkbox
-                      label="Include in Cash Flow"
+                      label={t("accounts:cashFlow")}
                       checked={cashAccountValue}
                       disabled={
                         !!cashAccountDisabledReason || !cashAccountEditable
@@ -401,7 +431,7 @@ export function EditAccountGroupModal({
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {t("common:cancel")}
             </Button>
             <Button
               variant="filled"
@@ -409,7 +439,7 @@ export function EditAccountGroupModal({
               loading={isSubmitting}
               disabled={isSubmitting}
             >
-              {isEdit ? "Save" : "Create"}
+              {isEdit ? t("userSettings:save") : t("onboarding:create")}
             </Button>
           </Group>
         </Stack>

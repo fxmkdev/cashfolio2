@@ -331,6 +331,11 @@ import action and the shared split transaction editor. Reuse the same editor
 translations in 5c. Step 5b covers the rest of the account editor. See
 [statement import translations](translations.md#statement-import).
 
+The [5b translation guide](translations.md#accounts-and-securities) covers
+mixed account paths and Marketstack values. Step 5b includes security price
+history and the account grid action that opens Return Calculation. Translate
+the drawer and detailed diagnostics with returns in step 6.
+
 ### 6. Translate reports and History
 
 **Depends on 5a.** Cover overview, breakdowns, History, returns, gain/loss

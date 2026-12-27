@@ -83,7 +83,10 @@ describe("deleteAccountBook", () => {
           confirmationName: "",
         },
       }),
-    ).rejects.toThrow("Account book name confirmation is required.");
+    ).rejects.toEqual({
+      code: "accountConstraint",
+      issue: "confirmationRequired",
+    });
 
     expect(tx.accountBook.delete).not.toHaveBeenCalled();
   });
@@ -96,7 +99,10 @@ describe("deleteAccountBook", () => {
           confirmationName: "my book",
         },
       }),
-    ).rejects.toThrow("Account book name confirmation does not match.");
+    ).rejects.toEqual({
+      code: "accountConstraint",
+      issue: "confirmationMismatch",
+    });
 
     expect(tx.accountBook.delete).not.toHaveBeenCalled();
   });

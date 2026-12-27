@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AccountType } from "@/.prisma-client/enums";
 import { Group, Text, Tooltip } from "@mantine/core";
 import { IconArchive } from "@tabler/icons-react";
@@ -7,12 +8,6 @@ import type {
 } from "ag-grid-enterprise";
 import { isVirtualArchivedGroup } from "./archived-rows";
 import type { AccountsGridRow } from "./rows";
-
-export const ARCHIVED_GROUP_DESCRIPTION =
-  "Archived items grouped automatically. Included in totals.";
-
-export const ARCHIVED_CATEGORY_GROUP_DESCRIPTION =
-  "Archived categories grouped automatically. Their transaction history is preserved.";
 
 export function suppressAccountNameKeyboardEvent({
   event,
@@ -47,6 +42,7 @@ export function AccountNameCell({
   value,
   valueFormatted,
 }: ICellRendererParams<AccountsGridRow, string>) {
+  const { t } = useTranslation("accounts");
   if (!isVirtualArchivedGroup(data))
     return valueFormatted ?? value ?? data?.name ?? null;
 
@@ -54,8 +50,8 @@ export function AccountNameCell({
     <Tooltip
       label={
         data && "type" in data && data.type === AccountType.EQUITY
-          ? ARCHIVED_CATEGORY_GROUP_DESCRIPTION
-          : ARCHIVED_GROUP_DESCRIPTION
+          ? t("archivedCategories")
+          : t("archivedGroups")
       }
       events={{ hover: true, focus: true, touch: true }}
     >
@@ -70,7 +66,7 @@ export function AccountNameCell({
       >
         <IconArchive size={16} aria-hidden="true" />
         <Text component="span" inherit>
-          Archived
+          {t("common:archived")}
         </Text>
       </Group>
     </Tooltip>

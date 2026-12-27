@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAssetClasses } from "../../classification-context";
 import {
   ActionIcon,
@@ -18,6 +19,7 @@ import {
 export function AssetClassField(
   props: Omit<AssetClassTreeSelectProps, "nodes">,
 ) {
+  const { t } = useTranslation("accounts");
   const nodes = useAssetClasses();
   const inputId = useId();
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -26,7 +28,7 @@ export function AssetClassField(
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <Input.Label htmlFor={inputId}>Asset Class</Input.Label>
+        <Input.Label htmlFor={inputId}>{t("accounts:assetClass")}</Input.Label>
         <Popover
           opened={helpOpened}
           onChange={setHelpOpened}
@@ -42,7 +44,7 @@ export function AssetClassField(
           <Popover.Target>
             <ActionIcon
               ref={helpButtonRef}
-              aria-label="Show Asset Class Help"
+              aria-label={t("accounts:assetHelp")}
               size="sm"
               variant="subtle"
               data-mantine-stop-propagation={helpOpened || undefined}
@@ -60,25 +62,21 @@ export function AssetClassField(
           </Popover.Target>
           <Tooltip
             target={helpButtonRef}
-            label="Show Asset Class Help"
+            label={t("accounts:assetHelp")}
             disabled={helpOpened}
           />
           <Popover.Dropdown data-mantine-stop-propagation>
-            <Text size="sm">
-              Classifies what this account represents. Asset-class reports apply
-              this selection to all historical periods. Changing it does not
-              change total amounts or valuation.
-            </Text>
+            <Text size="sm">{t("accounts:assetHint")}</Text>
           </Popover.Dropdown>
         </Popover>
       </Group>
       <AssetClassTreeSelect
         id={inputId}
-        placeholder="Unclassified"
+        placeholder={t("common:unclassified")}
         openOnFocus={false}
         searchable
         clearable
-        clearButtonProps={{ "aria-label": "Clear Asset Class" }}
+        clearButtonProps={{ "aria-label": t("accounts:clearClass") }}
         nodes={nodes}
         unclassifiedValue=""
         {...props}

@@ -399,3 +399,20 @@ export const DeleteFailure: Story = {
     await userEvent.click(reopened.getByRole("button", { name: "Cancel" }));
   },
 };
+
+export const GermanConfirmation:Story={
+globals:{language:"de"},name:"German Confirmation Interaction Test",tags:["regression","!autodocs"],
+play:async({canvasElement})=>{
+const body=within(canvasElement.ownerDocument.body);
+await userEvent.click(within(canvasElement).getByRole("button",{name:"Weitere Aktionen für das Kontenbuch"}));
+await userEvent.click(await body.findByRole("menuitem",{name:"Kontenbuch löschen…"}));
+const dialog=within(await body.findByRole("dialog",{name:"Kontenbuch löschen"}));
+const input=dialog.getByLabelText("Name des Kontenbuchs");
+const submit=dialog.getByRole("button",{name:"Kontenbuch löschen"});
+await userEvent.type(input,"Haushalt");
+await expect(submit).toBeDisabled();
+await userEvent.clear(input);
+await userEvent.type(input,"Household");
+await expect(submit).toBeEnabled();
+}
+};

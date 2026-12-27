@@ -54,7 +54,7 @@ export const ResultsRequestError: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Temporary securities query failure",
+      "Securities could not be loaded. Try again.",
     );
     const results = canvas.getByRole("region", { name: "Security Results" });
     await expect(results).toHaveAttribute("aria-busy", "false");

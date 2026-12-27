@@ -1,55 +1,147 @@
+import { accountIssueFor } from "@/shared/accounts/account-issues";
 import type { TFunction } from "i18next";
-
-// Shared by save feedback and disabled action descriptions during the migration
-// from English constraints to error codes.
 export function accountConstraint(
   message: string | undefined,
   t: TFunction<"mutation">,
 ) {
-  switch (message) {
-    case "Move or delete child classes first":
-      return t("childClasses");
-    case "Cannot delete group because it contains accounts":
-      return t("hasAccounts");
-    case "Cannot delete group because it contains sub-groups":
-      return t("hasGroups");
-    case "Cannot archive group because it contains active accounts":
-      return t("hasActiveAccounts");
-    case "Cannot archive group because it contains active sub-groups":
-      return t("hasActiveGroups");
-    case "Cannot delete category group because it contains categories":
-      return t("hasCategories");
-    case "Cannot delete category group because it contains sub-category groups":
-      return t("hasCategoryGroups");
-    case "Cannot archive category group because it contains active categories":
-      return t("hasActiveCategories");
-    case "Cannot archive category group because it contains active sub-category groups":
-      return t("hasActiveCategoryGroups");
-    case "Cannot delete category because it has bookings":
-      return t("categoryHasBookings");
-    case "Cannot unarchive category because its parent category group is archived":
-      return t("categoryParentArchived");
-    case "Cannot unarchive category group because its parent category group is archived":
-      return t("categoryGroupParentArchived");
-    case "This account is no longer available.":
-      return t("noAccount");
-    case "Cannot unarchive account because its parent group is archived":
-      return t("parentArchived");
-    case "Cannot unarchive group because its parent group is archived":
-      return t("groupParentArchived");
-    case "Cannot delete account because it has bookings":
-      return t("hasBookings");
-    case "Cannot archive account because its current or scheduled balance is not 0":
-      return t("hasBalance");
-    case "An account with this name already exists in this group":
-      return t("duplicateAccount");
-    case "A group with this name already exists":
-      return t("duplicateGroup");
-    case "A category with this name already exists in this category group":
-      return t("duplicateCategory");
-    case "A category group with this name already exists":
-      return t("duplicateCategoryGroup");
-    case "This category is no longer available.":
-      return t("noCategory");
+  if (!message) return;
+  switch (accountIssueFor(message)) {
+    case "childClasses":
+      return t("mutation:childClasses");
+    case "hasAccounts":
+      return t("mutation:hasAccounts");
+    case "hasGroups":
+      return t("mutation:hasGroups");
+    case "hasActiveAccounts":
+      return t("mutation:hasActiveAccounts");
+    case "hasActiveGroups":
+      return t("mutation:hasActiveGroups");
+    case "hasCategories":
+      return t("mutation:hasCategories");
+    case "hasCategoryGroups":
+      return t("mutation:hasCategoryGroups");
+    case "hasActiveCategories":
+      return t("mutation:hasActiveCategories");
+    case "hasActiveCategoryGroups":
+      return t("mutation:hasActiveCategoryGroups");
+    case "categoryHasBookings":
+      return t("mutation:categoryHasBookings");
+    case "categoryParentArchived":
+      return t("mutation:categoryParentArchived");
+    case "categoryGroupParentArchived":
+      return t("mutation:categoryGroupParentArchived");
+    case "noAccount":
+      return t("mutation:noAccount");
+    case "parentArchived":
+      return t("mutation:parentArchived");
+    case "groupParentArchived":
+      return t("mutation:groupParentArchived");
+    case "hasBookings":
+      return t("mutation:hasBookings");
+    case "hasBalance":
+      return t("mutation:hasBalance");
+    case "duplicateAccount":
+      return t("mutation:duplicateAccount");
+    case "duplicateGroup":
+      return t("mutation:duplicateGroup");
+    case "duplicateCategory":
+      return t("mutation:duplicateCategory");
+    case "duplicateCategoryGroup":
+      return t("mutation:duplicateCategoryGroup");
+    case "noCategory":
+      return t("mutation:noCategory");
+    case "nameRequired":
+      return t("accounts:nameRequired");
+    case "nameLong":
+      return t("accounts:nameLong");
+    case "invalid":
+      return t("accounts:invalid");
+    case "unitRequired":
+      return t("accounts:unitRequired");
+    case "currencyRequired":
+      return t("accounts:currencyRequired");
+    case "currencyLong":
+      return t("accounts:currencyLong");
+    case "cryptoRequired":
+      return t("accounts:cryptoRequired");
+    case "cryptoLong":
+      return t("accounts:cryptoLong");
+    case "symbolRequired":
+      return t("accounts:symbolRequired");
+    case "symbolLong":
+      return t("accounts:symbolLong");
+    case "tradeRequired":
+      return t("accounts:tradeRequired");
+    case "tradeLong":
+      return t("accounts:tradeLong");
+    case "self":
+      return t("accounts:self");
+    case "descendant":
+      return t("accounts:descendant");
+    case "inheritParent":
+      return t("accounts:inheritParent");
+    case "inheritSelected":
+      return t("accounts:inheritSelected");
+    case "rootCurrency":
+      return t("accounts:rootCurrency");
+    case "cashGroup":
+      return t("accounts:cashGroup");
+    case "cashCurrency":
+      return t("accounts:cashCurrency");
+    case "cashGroups":
+      return t("accounts:cashGroups");
+    case "cashSubtree":
+      return t("accounts:cashSubtree");
+    case "cashSubgroups":
+      return t("accounts:cashSubgroups");
+    case "cashOnly":
+      return t("accounts:cashOnly");
+    case "cashGroupOnly":
+      return t("accounts:cashGroupOnly");
+    case "trackingCurrency":
+      return t("accounts:trackingCurrency");
+    case "incompatible":
+      return t("accounts:incompatible");
+    case "archivedParent":
+      return t("accounts:archivedParent");
+    case "accountsMissing":
+      return t("accounts:accountsMissing");
+    case "currencyAccountsMissing":
+      return t("accounts:currencyAccountsMissing");
+    case "unitLocked":
+      return t("accounts:unitLocked");
+    case "typeLocked":
+      return t("accounts:typeLocked");
+    case "groupLocked":
+      return t("accounts:groupLocked");
+    case "openingInvalid":
+      return t("accounts:openingInvalid");
+    case "noParent":
+      return t("mutation:noParent");
+    case "noClass":
+      return t("mutation:noClass");
+    case "confirmationMismatch":
+      return t("accounts:confirmationMismatch");
+    case "confirmationRequired":
+      return t("accounts:confirmationRequired");
+    case "bookNameRequired":
+      return t("accounts:bookNameRequired");
+    case "referenceRequired":
+      return t("accounts:referenceRequired");
+    case "referenceInvalid":
+      return t("accounts:referenceInvalid");
+    case "startRequired":
+      return t("accounts:startRequired");
+    case "startInvalid":
+      return t("accounts:startInvalid");
+    case "startFuture":
+      return t("accounts:startFuture");
   }
+}
+export function accountFieldError(
+  message: string | null | undefined,
+  t: TFunction<"mutation">,
+) {
+  if (!message) return null;
+  return accountConstraint(message, t) ?? t("accounts:invalid");
 }

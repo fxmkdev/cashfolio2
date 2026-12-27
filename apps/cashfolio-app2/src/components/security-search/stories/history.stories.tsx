@@ -69,7 +69,7 @@ export const SelectedHistoryRetry: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await selectListing(canvasElement, "ALP:XSWX");
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Temporary price lookup failure",
+      "Price history could not be loaded. Try again.",
     );
     await userEvent.click(
       canvas.getByRole("button", { name: "Retry Price History" }),

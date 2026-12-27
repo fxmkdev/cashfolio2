@@ -1,7 +1,7 @@
+import { reportingGroupingOptions } from "@/shared/reporting/reporting-grouping";
 import { useCanEditBook } from "@/components/book-role";
 import { useTranslation } from "react-i18next";
 import { ReturnBasisSelect } from "@/components/account-returns/return-basis-select";
-import { reportingGroupingOptions } from "@/shared/reporting/reporting-grouping";
 import { getAccountManagementPath } from "@/shared/accounts/account-presentation";
 import {
   Badge,
@@ -18,7 +18,6 @@ import { IconArrowsMove, IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import { LinkTab } from "@/components/navigation/link-tab";
 import { TopPageHeader } from "@/components/layout/top-page-header";
-import { getAccountsPageTitle } from "./labels";
 import type { AccountsPageViewProps } from "./view-types";
 import type { ReactNode } from "react";
 import classes from "./header.module.css";
@@ -99,27 +98,32 @@ function ManagementTabs({
   HeaderOptions,
   "managementContext" | "accountBookId" | "tab" | "showArchived" | "tabs"
 >) {
+  const { t } = useTranslation("accounts");
   const isCategories = managementContext === "categories";
   const managementPath = getAccountManagementPath(managementContext);
   return (
     <Tabs value={tab} variant={isCategories ? "pills" : "default"}>
       <Tabs.List
-        aria-label={isCategories ? "Category Type" : undefined}
+        aria-label={isCategories ? t("accounts:categoryType") : undefined}
         mb={isCategories ? undefined : "md"}
       >
-        {tabs.map((t) => (
+        {tabs.map((item) => (
           <LinkTab
-            key={t.value}
-            value={t.value}
+            key={item.value}
+            value={item.value}
             to={managementPath}
             params={{ accountBookId }}
             search={
               isCategories
-                ? { tab: t.value, showArchived }
-                : { tab: t.value, mode: "active" }
+                ? { tab: item.value, showArchived }
+                : { tab: item.value, mode: "active" }
             }
           >
-            {t.label}
+            {item.value === "BALANCE"
+              ? t("navigation:accounts")
+              : item.value === "EQUITY-INCOME"
+                ? t("income")
+                : t("expenses")}
           </LinkTab>
         ))}
       </Tabs.List>
@@ -127,6 +131,7 @@ function ManagementTabs({
   );
 }
 function ManagementActions(props: ManagementActionProps) {
+  const { t } = useTranslation("accounts");
   const isCategories = props.managementContext === "categories";
   return (
     <Group gap={isCategories ? "sm" : "md"}>
@@ -141,9 +146,9 @@ function ManagementActions(props: ManagementActionProps) {
       >
         {isCategories
           ? props.tab === "EQUITY-INCOME"
-            ? "Add Income Category"
-            : "Add Expense Category"
-          : "Add Account"}
+            ? t("common:income")
+            : t("common:expense")
+          : t("common:addAccount")}
       </Button>
     </Group>
   );
@@ -158,6 +163,7 @@ function ModeAction({
   ManagementActionProps,
   "organizing" | "organizerActions" | "onOrganize" | "organizePending"
 >) {
+  const { t } = useTranslation("accounts");
   return (
     <div className={classes.modeAction}>
       {/* Keep Organize's intrinsic width while Done occupies the same slot. */}
@@ -170,7 +176,7 @@ function ModeAction({
         onClick={onOrganize}
         disabled={organizing || organizePending}
       >
-        Organize
+        {t("accounts:organize")}
       </Button>
       {organizing && organizerActions}
     </div>
@@ -208,30 +214,28 @@ function GroupCreationAction(
       onClick={props.onOpenCreateGroup}
       disabled={props.managementPending}
     >
-      Add Group
+      {t("common:addGroup")}
     </Button>
   );
 }
 function CategoriesHeader({
-  managementContext,
   managementTabs,
   managementActions,
   managementPending,
   showArchived,
   onShowArchivedChange,
 }: CategoriesHeaderProps) {
+  const { t } = useTranslation("accounts");
   return (
     <>
       <VisuallyHidden component="div">
-        <Title order={2}>
-          {getAccountsPageTitle(undefined, managementContext)}
-        </Title>
+        <Title order={2}>{t("categories")}</Title>
       </VisuallyHidden>
       <Group justify="space-between" align="center" gap="md" mb="md">
         <Group gap="md">
           {managementTabs}
           <Checkbox
-            label="Show Archived"
+            label={t("common:showArchived")}
             disabled={managementPending}
             checked={showArchived}
             onChange={(event) =>
@@ -253,13 +257,14 @@ function AccountsHeader({
   onGroupingChange,
   managementActions,
 }: AccountsHeaderProps) {
+  const { t } = useTranslation("accounts");
   return (
     <TopPageHeader
-      heading={<Title order={2}>{getAccountsPageTitle()}</Title>}
+      heading={<Title order={2}>{t("navigation:accounts")}</Title>}
       headingAccessory={
         organizing ? (
           <Badge variant="light" size="lg">
-            Organizing
+            {t("accounts:organizing")}
           </Badge>
         ) : (
           <Group gap="md">

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { isAccountGroupCompatible } from "@/shared/accounts/account-presentation";
 import {
-  getAccountEntityLabel,
   isBalanceAccount,
   isCategoryAccount,
 } from "@/shared/accounts/account-presentation";
@@ -36,7 +35,6 @@ import { AssetClassField } from "./asset-class-field";
 import { TrackingMethodField } from "./tracking-method-field";
 
 export function EditAccountModal(props: EditAccountModalProps) {
-  const { t } = useTranslation("csvFormat");
   const {
     opened,
     onExitTransitionEnd,
@@ -64,7 +62,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
     handleClose,
     handleSubmit,
   } = useEditAccountModalController(props);
-  const entity = getAccountEntityLabel({ type, equityAccountSubtype });
+  const { t } = useTranslation("accounts");
   const isCategory = isCategoryAccount({ type, equityAccountSubtype });
   return (
     <Modal
@@ -74,7 +72,16 @@ export function EditAccountModal(props: EditAccountModalProps) {
       closeOnEscape={!isSubmitting}
       closeOnClickOutside={!isSubmitting}
       withCloseButton={!isSubmitting}
-      title={`${isEdit ? "Edit" : "New"} ${entity}`}
+      title={
+        isCategory
+          ? isEdit
+            ? t("editCategory")
+            : t("newCategory")
+          : isEdit
+            ? t("editAccount")
+            : t("newAccount")
+      }
+      closeButtonProps={{ "aria-label": t("common:close") }}
       size="lg"
     >
       <form onSubmit={handleSubmit}>
@@ -82,15 +89,15 @@ export function EditAccountModal(props: EditAccountModalProps) {
           <Grid>
             <Grid.Col span={{ base: 12, sm: isCategory ? 6 : 12 }}>
               <TextInput
-                label="Name"
+                label={t("organize:name")}
                 name="name"
                 withAsterisk
                 placeholder={
                   isCategory
                     ? equityAccountSubtype === EquityAccountSubtype.INCOME
-                      ? "e.g. Salary"
-                      : "e.g. Groceries"
-                    : "e.g. Checking Account"
+                      ? t("accounts:salary")
+                      : t("accounts:groceries")
+                    : t("accounts:checking")
                 }
                 {...form.getInputProps("name")}
               />
@@ -98,31 +105,31 @@ export function EditAccountModal(props: EditAccountModalProps) {
             {isCategory && (
               <Grid.Col span={{ base: 12, sm: 6 }}>
                 <Select
-                  label="Type"
+                  label={t("common:type")}
                   withAsterisk
                   withAlignedLabels
                   allowDeselect={false}
                   disabled
                   data={[
                     {
-                      group: "Categories",
+                      group: t("organize:categoriesLabel"),
                       items: [
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.INCOME}`,
-                          label: "Income",
+                          label: t("accounts:income"),
                         },
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.EXPENSE}`,
-                          label: "Expense",
+                          label: t("accounts:expense"),
                         },
                       ],
                     },
                     {
-                      group: "System Accounts",
+                      group: t("accounts:system"),
                       items: [
                         {
                           value: `${AccountType.EQUITY}-${EquityAccountSubtype.OPENING_BALANCES}`,
-                          label: "Opening Balances",
+                          label: t("accounts:openingBalances"),
                         },
                       ],
                     },
@@ -133,7 +140,9 @@ export function EditAccountModal(props: EditAccountModalProps) {
             )}
             <Grid.Col span={{ base: 12, sm: 9 }}>
               <GroupTreeSelect
-                label={isCategory ? "Category Group" : "Group"}
+                label={
+                  isCategory ? t("common:categoryGroup") : t("common:group")
+                }
                 searchable
                 clearable
                 groups={accountGroups.filter(
@@ -153,7 +162,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 3 }}>
               <NumberInput
-                label="Sort Order"
+                label={t("accounts:sort")}
                 allowDecimal={false}
                 {...form.getInputProps("sortOrder")}
               />
@@ -164,14 +173,17 @@ export function EditAccountModal(props: EditAccountModalProps) {
                   span={{ base: 12, sm: unit === Unit.SECURITY ? 3 : 4 }}
                 >
                   <Select
-                    label="Unit"
+                    label={t("accounts:unit")}
                     withAsterisk
                     withAlignedLabels
                     allowDeselect={false}
                     data={[
-                      { value: Unit.CURRENCY, label: "Currency" },
-                      { value: Unit.CRYPTOCURRENCY, label: "Cryptocurrency" },
-                      { value: Unit.SECURITY, label: "Security" },
+                      { value: Unit.CURRENCY, label: t("accounts:currency") },
+                      {
+                        value: Unit.CRYPTOCURRENCY,
+                        label: t("accounts:crypto"),
+                      },
+                      { value: Unit.SECURITY, label: t("securities:security") },
                     ]}
                     disabled={unitIdentityDisabled}
                     {...form.getInputProps("unit")}
@@ -180,7 +192,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
                 {unit === Unit.CURRENCY ? (
                   <Grid.Col span={{ base: 12, sm: 8 }} key={Unit.CURRENCY}>
                     <CurrencySelect
-                      label="Currency"
+                      label={t("accounts:currency")}
                       withAsterisk
                       withAlignedLabels
                       unitUsage={unitUsage}
@@ -196,7 +208,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
                     key={Unit.CRYPTOCURRENCY}
                   >
                     <CryptocurrencySelect
-                      label="Cryptocurrency"
+                      label={t("accounts:crypto")}
                       withAsterisk
                       withAlignedLabels
                       unitUsage={unitUsage}
@@ -210,7 +222,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
                   <Fragment key={Unit.SECURITY}>
                     <Grid.Col span={{ base: 12, sm: 3 }}>
                       <TextInput
-                        label="Symbol"
+                        label={t("securities:symbol")}
                         withAsterisk
                         disabled={unitIdentityDisabled}
                         {...form.getInputProps("symbol")}
@@ -218,7 +230,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
                     </Grid.Col>
                     <Grid.Col span={{ base: 12, sm: 6 }}>
                       <CurrencySelect
-                        label="Trade Currency"
+                        label={t("accounts:trade")}
                         withAsterisk
                         withAlignedLabels
                         unitUsage={unitUsage}
@@ -246,7 +258,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
                     >
                       <span style={{ display: "inline-flex" }}>
                         <Checkbox
-                          label="Include in Cash Flow"
+                          label={t("accounts:cashFlow")}
                           checked={cashAccountValue}
                           disabled={!cashAccountEditable}
                           onChange={(event) =>
@@ -262,8 +274,8 @@ export function EditAccountModal(props: EditAccountModalProps) {
                 ) : null}
                 <Grid.Col span={{ base: 12, sm: 6 }}>
                   <FormattedNumberInput
-                    label="Opening Balance"
-                    description="Positive for balances you own; negative for amounts you owe."
+                    label={t("accounts:opening")}
+                    description={t("accounts:openingHint")}
                     inputWrapperOrder={[
                       "label",
                       "input",
@@ -293,7 +305,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
               }
             >
               <Accordion.Item value="statement-import">
-                <Accordion.Control>{t("settings")}</Accordion.Control>
+                <Accordion.Control>{t("csvFormat:settings")}</Accordion.Control>
                 <Accordion.Panel>
                   <StatementImportCsvFormatField
                     key={form.key("statementImportCsvFormat")}
@@ -314,7 +326,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {t("common:cancel")}
             </Button>
             <Button
               variant="filled"
@@ -322,7 +334,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
               loading={isSubmitting}
               disabled={isSubmitting}
             >
-              {isEdit ? "Save" : "Create"}
+              {isEdit ? t("userSettings:save") : t("onboarding:create")}
             </Button>
           </Group>
         </Stack>

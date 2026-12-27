@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Menu } from "@mantine/core";
 import { IconDots, IconTrash } from "@tabler/icons-react";
 import { useRef, useState } from "react";
@@ -10,6 +11,7 @@ export function SettingsActions(args: {
   onDelete: (values: { confirmationName: string }) => Promise<void>;
   onRefreshConstraints?: () => Promise<void>;
 }) {
+  const { t } = useTranslation("bookSettings");
   const isHydrated = useHydrated();
   const [menuOpened, setMenuOpened] = useState(false);
   const [deleteModalOpened, setDeleteModalOpened] = useState(false);
@@ -42,11 +44,11 @@ export function SettingsActions(args: {
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label="More Account Book Actions"
+            aria-label={t("bookSettings:moreActions")}
             rightSection={<IconDots size={16} aria-hidden="true" />}
             disabled={!isHydrated || isSubmitting}
           >
-            More
+            {t("bookSettings:more")}
           </Button>
         </Menu.Target>
         <Menu.Dropdown ref={dropdownRef}>
@@ -58,7 +60,7 @@ export function SettingsActions(args: {
               setDeleteModalOpened(true);
             }}
           >
-            Delete Account Book…
+            {t("bookSettings:deleteAction")}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>

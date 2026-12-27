@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ClassificationNode } from "@/shared/classification/asset-class";
 import { Unit } from "@/.prisma-client/enums";
 import { getAssetClassLabel } from "@/shared/classification/asset-class";
@@ -10,17 +11,22 @@ import {
 export function getAccountListAssetClassValue(
   data: TreeRow | AccountsGridRow | undefined,
   assetClasses?: readonly ClassificationNode[],
+  t?: TFunction<"common">,
 ): string | undefined {
   if (!data || isReferenceCurrencyTotalFooterRow(data)) {
     return undefined;
   }
+  const label = (id: string | null | undefined) =>
+    !id || (assetClasses && !assetClasses.some((node) => node.id === id))
+      ? (t?.("unclassified") ?? "Unclassified")
+      : getAssetClassLabel(id, assetClasses);
   if (data.nodeType === "accountGroup") {
     if (data.groupAssetClass === undefined) return undefined;
     return data.groupAssetClass === "Mixed"
-      ? "Mixed"
-      : getAssetClassLabel(data.groupAssetClass, assetClasses);
+      ? (t?.("mixed") ?? "Mixed")
+      : label(data.groupAssetClass);
   }
-  return getAssetClassLabel(data.assetClassId, assetClasses);
+  return label(data.assetClassId);
 }
 
 export function getAccountListPathValue(
@@ -39,15 +45,16 @@ export function getAccountListPathValue(
 
 export function getAccountListTrackingMethodValue(
   data: TreeRow | AccountsGridRow | undefined,
+  t?: TFunction<"common">,
 ): string | undefined {
   if (!data || isReferenceCurrencyTotalFooterRow(data)) return undefined;
   if (data.nodeType === "accountGroup") {
     if (data.groupTrackingMethod === undefined) return undefined;
     return data.groupTrackingMethod === "Mixed"
-      ? "Mixed"
-      : getAccountTrackingMethodLabel(data.groupTrackingMethod);
+      ? (t?.("mixed") ?? "Mixed")
+      : getAccountTrackingMethodLabel(data.groupTrackingMethod, t);
   }
-  return getAccountTrackingMethodLabel(data.trackingMethod);
+  return getAccountTrackingMethodLabel(data.trackingMethod, t);
 }
 
 export function getAccountListUnitIdentifierDisplayValue(args: {

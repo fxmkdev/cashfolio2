@@ -64,7 +64,7 @@ export function SecurityResultsGrid({
   useGlobalLoading(pending > 0);
   const [initialPage] = useState(page);
   const latestRequest = useRef(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"missing" | "failed" | null>(null);
   const requests = useRef(new Set<AbortController>());
   useEffect(() => {
     const pending = requests.current;
@@ -75,30 +75,31 @@ export function SecurityResultsGrid({
   }, [source]);
   const columns = useMemo<ColDef<SecurityListing>[]>(() => {
     return [
-      { field: "name", headerName: "Name", minWidth: 240, flex: 2 },
-      { field: "symbol", headerName: "Symbol", width: 120 },
+      { field: "name", headerName: t("organize:name"), minWidth: 240, flex: 2 },
+      { field: "symbol", headerName: t("securities:symbol"), width: 120 },
       {
         field: "exchange",
-        headerName: "Exchange",
+        headerName: t("securities:exchange"),
         minWidth: 250,
         flex: 1,
-        valueGetter: ({ data }) => (data ? getExchangeLabel(data) : "Unknown"),
+        valueGetter: ({ data }) =>
+          data ? getExchangeLabel(data, t) : t("securities:unknown"),
       },
       {
         field: "country",
-        headerName: "Country",
+        headerName: t("securities:country"),
         width: 150,
-        valueGetter: ({ data }) => data?.country ?? "Unknown",
+        valueGetter: ({ data }) => data?.country ?? t("securities:unknown"),
       },
       {
         field: "hasHistory",
-        headerName: "Historical Prices",
+        headerName: t("securities:historical"),
         width: 170,
         cellDataType: false,
-        valueGetter: ({ data }) => getHistoryLabel(data?.hasHistory ?? null),
+        valueGetter: ({ data }) => getHistoryLabel(data?.hasHistory ?? null, t),
       },
     ];
-  }, []);
+  }, [t]);
   const datasource = useMemo<IServerSideDatasource<SecurityListing>>(
     () => ({
       async getRows(params) {
@@ -118,9 +119,7 @@ export function SecurityResultsGrid({
           ) {
             if (requestId === latestRequest.current) {
               setTotalCount(result.totalCount);
-              setError(
-                "This results page is no longer available. Return to the first page or submit a new search.",
-              );
+              setError("missing");
             }
             // Reporting a reduced row count as success would make AG Grid fetch
             // a clamped page automatically. Recovery must remain an explicit action.
@@ -135,14 +134,9 @@ export function SecurityResultsGrid({
             rowData: result.rows,
             rowCount: result.totalCount,
           });
-        } catch (cause) {
+        } catch {
           if (controller.signal.aborted) return;
-          if (requestId === latestRequest.current)
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : "Securities could not be loaded. Try again.",
-            );
+          if (requestId === latestRequest.current) setError("failed");
           params.fail();
         } finally {
           requests.current.delete(controller);
@@ -194,13 +188,17 @@ export function SecurityResultsGrid({
     <div className={classes.resultsGridArea}>
       {error && (
         <Alert color="red" role="alert">
-          <Text size="sm">{error}</Text>
+          <Text size="sm">
+            {error === "missing"
+              ? t("securities:missingPage")
+              : t("securities:resultsError")}
+          </Text>
           <Button variant="light" onClick={() => api?.retryServerSideLoads()}>
-            Retry Results
+            {t("securities:retryResults")}
           </Button>
           {page > 1 && (
             <Button variant="light" onClick={() => onPageChange(1)}>
-              First Page
+              {t("securities:first")}
             </Button>
           )}
         </Alert>
@@ -209,23 +207,21 @@ export function SecurityResultsGrid({
         <Text
           size="sm"
           role="status"
-          aria-label="Result Count"
+          aria-label={t("securities:count")}
           aria-busy={totalCount === null && !error}
         >
-          {totalCount === null ? (
-            !error && (
-              <Skeleton
-                height={16}
-                width={90}
-                aria-label="Loading Result Count"
-              />
-            )
-          ) : (
-            <>
-              {number.format(totalCount)}{" "}
-              {totalCount === 1 ? "listing" : "listings"}
-            </>
-          )}
+          {totalCount === null
+            ? !error && (
+                <Skeleton
+                  height={16}
+                  width={90}
+                  aria-label={t("securities:loadingCount")}
+                />
+              )
+            : t("securities:listings", {
+                count: totalCount,
+                number: number.format(totalCount),
+              })}
         </Text>
       </Group>
       <div
@@ -233,7 +229,7 @@ export function SecurityResultsGrid({
         ref={container}
         tabIndex={-1}
         role="region"
-        aria-label="Security Results"
+        aria-label={t("securities:results")}
         aria-busy={pending > 0}
       >
         <DataGrid
@@ -279,15 +275,24 @@ export function SecurityResultsGrid({
       </div>
       <Group justify="space-between" gap="xs">
         <Text size="sm" c="dimmed">
-          Select a listing to view details and prices.
+          {t("securities:select")}
         </Text>
         {totalCount !== null && totalCount > 0 && (
           <Pagination
-            aria-label="Results Pages"
+            aria-label={t("securities:pages")}
             getControlProps={(control) => ({
-              "aria-label": `${control[0].toUpperCase()}${control.slice(1)} Page`,
+              "aria-label": {
+                first: t("securities:first"),
+                last: t("securities:last"),
+                previous: t("securities:previous"),
+                next: t("securities:next"),
+              }[control],
             })}
-            getItemProps={(item) => ({ "aria-label": `Page ${item}` })}
+            getItemProps={(item) => ({
+              "aria-label": t("securities:page", {
+                number: number.format(item),
+              }),
+            })}
             total={Math.ceil(totalCount / RESULTS_PAGE_SIZE)}
             value={page}
             onChange={onPageChange}
@@ -307,7 +312,6 @@ const defaultColumn: ColDef<SecurityListing> = {
   floatingFilter: false,
   suppressHeaderFilterButton: true,
   suppressHeaderMenuButton: true,
-  valueFormatter: ({ value }) => value ?? "Unknown",
 };
 
 function SecurityLoadingCell({

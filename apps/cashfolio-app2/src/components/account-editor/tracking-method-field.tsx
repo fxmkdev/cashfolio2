@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   ActionIcon,
   Group,
@@ -11,9 +12,13 @@ import {
 } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
-import { accountTrackingMethodOptions } from "../../shared/accounts/account-tracking-method";
+import {
+  accountTrackingMethodOptions,
+  getAccountTrackingMethodLabel,
+} from "../../shared/accounts/account-tracking-method";
 
 export function TrackingMethodField(props: SelectProps) {
+  const { t } = useTranslation("common");
   const inputId = useId();
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const [helpOpened, setHelpOpened] = useState(false);
@@ -21,7 +26,7 @@ export function TrackingMethodField(props: SelectProps) {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <Input.Label htmlFor={inputId}>Tracking Method</Input.Label>
+        <Input.Label htmlFor={inputId}>{t("accounts:tracking")}</Input.Label>
         <Popover
           opened={helpOpened}
           onChange={setHelpOpened}
@@ -37,7 +42,7 @@ export function TrackingMethodField(props: SelectProps) {
           <Popover.Target>
             <ActionIcon
               ref={helpButtonRef}
-              aria-label="Show Tracking Method Help"
+              aria-label={t("accounts:trackingHelp")}
               size="sm"
               variant="subtle"
               data-mantine-stop-propagation={helpOpened || undefined}
@@ -55,23 +60,21 @@ export function TrackingMethodField(props: SelectProps) {
           </Popover.Target>
           <Tooltip
             target={helpButtonRef}
-            label="Show Tracking Method Help"
+            label={t("accounts:trackingHelp")}
             disabled={helpOpened}
           />
           <Popover.Dropdown data-mantine-stop-propagation>
-            <Text size="sm">
-              Track individual units, or an account’s total monetary value with
-              valuation changes recorded as Gain/Loss transactions. Total Value
-              accounts appear together under Total Value Accounts within their
-              assigned asset class.
-            </Text>
+            <Text size="sm">{t("accounts:trackingHint")}</Text>
           </Popover.Dropdown>
         </Popover>
       </Group>
       <Select
         id={inputId}
         allowDeselect={false}
-        data={accountTrackingMethodOptions}
+        data={accountTrackingMethodOptions.map(({ value }) => ({
+          value,
+          label: getAccountTrackingMethodLabel(value, t),
+        }))}
         {...props}
       />
     </Stack>

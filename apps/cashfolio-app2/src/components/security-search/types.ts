@@ -23,7 +23,7 @@ export type SecuritiesDataSource = {
 export type SearchState =
   | { status: "idle" }
   | { status: "loading"; criteria: SecuritySearchCriteria }
-  | { status: "error"; criteria: SecuritySearchCriteria; message: string }
+  | { status: "error"; criteria: SecuritySearchCriteria }
   | {
       status: "ready";
       criteria: SecuritySearchCriteria;
@@ -32,7 +32,7 @@ export type SearchState =
 
 export type HistoryState =
   | { status: "loading" }
-  | { status: "error"; message: string }
+  | { status: "error" }
   | ({
       points: PricePoint[];
       omissions: PriceOmission[];

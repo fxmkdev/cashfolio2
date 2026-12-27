@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   classificationOptions,
   type ClassificationNode,
@@ -140,6 +141,7 @@ function classHeadings(
 export function buildAssetClassTree(
   rows: TreeRow[],
   classes: readonly ClassificationNode[],
+  t?: TFunction<"common">,
 ): TreeRow[] {
   const groups = new Map(
     rows
@@ -173,6 +175,12 @@ export function buildAssetClassTree(
       id,
       parentId,
       ...investment,
+      label:
+        investment.key === "managed-portfolios" && t
+          ? t("accounts:totalAccounts")
+          : investment.key === "unknown" && t
+            ? t("accounts:unknownUnit")
+            : investment.label,
       accounts: [],
     };
     unit.accounts.push({
@@ -184,7 +192,12 @@ export function buildAssetClassTree(
   const result = classHeadings(orderedClasses, occupied);
   if ([...units.values()].some((unit) => unit.parentId === UNCLASSIFIED_ROW_ID))
     result.push(
-      heading(UNCLASSIFIED_ROW_ID, "Unclassified", undefined, "unclassified"),
+      heading(
+        UNCLASSIFIED_ROW_ID,
+        t?.("unclassified") ?? "Unclassified",
+        undefined,
+        "unclassified",
+      ),
     );
   appendUnitGroups(result, units);
   return result;

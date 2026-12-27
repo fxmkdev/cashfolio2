@@ -43,7 +43,6 @@ export function SecuritySearchHarness({
       return {
         status: "error",
         criteria,
-        message: "The security search could not be loaded. Try again.",
       };
     return { status: "loading", criteria };
   });
@@ -63,7 +62,6 @@ export function SecuritySearchHarness({
       : historyStatus === "error"
         ? {
             status: "error",
-            message: "Price history could not be loaded. Try again.",
           }
         : {
             status: "ready",

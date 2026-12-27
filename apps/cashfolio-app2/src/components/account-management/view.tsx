@@ -89,8 +89,7 @@ function AccountsGridFeedback({
       />
       {!isCategories && (
         <Text size="sm" c="dimmed" mb="sm">
-          Totals include active and archived accounts, including collapsed
-          groups.
+          {t("accounts:totals")}
         </Text>
       )}
       {gainLoss?.error ? (
