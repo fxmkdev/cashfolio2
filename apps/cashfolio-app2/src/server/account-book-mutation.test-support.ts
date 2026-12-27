@@ -14,6 +14,7 @@ import { PrismaClient } from "../.prisma-client/client";
 
 import { AccountType, Unit } from "../.prisma-client/enums";
 
+import type { AccountIssue } from "../shared/accounts/account-issues";
 import type { AccountInput } from "./accounts/accounts-types";
 
 // Exercise the public mutation handlers and real DB transactions, with request
@@ -183,15 +184,21 @@ async function race(
 
 function expectRejected(
   outcomes: PromiseSettledResult<unknown>[],
-  expected: string | TransactionIssue,
+  expected:
+    | string
+    | TransactionIssue
+    | { code: "accountConstraint"; issue: AccountIssue }
+    | { code: "bookStartAfterBooking"; date: string },
 ) {
   expect(outcomes[0].status).toBe("fulfilled");
   expect(outcomes[1].status).toBe("rejected");
   if (outcomes[1].status === "rejected") {
     if (typeof expected === "string") {
       expect(outcomes[1].reason.message).toContain(expected);
-    } else {
+    } else if ("reason" in expected) {
       expect(outcomes[1].reason).toEqual(withTransactionIssue(expected));
+    } else {
+      expect(outcomes[1].reason).toEqual(expected);
     }
   }
 }

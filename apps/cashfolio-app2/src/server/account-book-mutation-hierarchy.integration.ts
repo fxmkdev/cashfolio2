@@ -135,7 +135,10 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       () => mutations.updateAccountGroup(groupUpdate("A", "B")),
       () => mutations.updateAccountGroup(groupUpdate("B", "A")),
     );
-    expectRejected(outcomes, "sub-groups");
+    expectRejected(outcomes, {
+      code: "accountConstraint",
+      issue: "descendant",
+    });
     const groups = await db.accountGroup.findMany({ orderBy: { id: "asc" } });
     expect(groups.map((group) => [group.id, group.parentGroupId])).toEqual([
       ["A", "B"],

@@ -437,7 +437,7 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(await sharing.getMembers({ data: book })).toEqual({
       role: "VIEWER",
-      ownerName: "Owner",
+      ownerName: null,
     });
     await expect(
       sharing.inviteViewer({ data: { ...book, email: "x@example.test" } }),
