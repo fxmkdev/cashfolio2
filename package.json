@@ -12,12 +12,16 @@
   },
   "devDependencies": {
     "@fxmk/releaser": "0.5.7",
+    "@types/node": "^26.6.6",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "github-actionlint": "1.7.12",
     "prettier": "3.10.1"
   },
   "scripts": {
     "cashfolio": "pnpm --filter cli start",
-    "lint:workflows": "node scripts/actionlint.mjs"
+    "lint:workflows": "node scripts/actionlint.mjs",
+    "typecheck": "tsc --project scripts/tsconfig.json",
+    "test:workflows": "node --test scripts/*.test.mts"
   },
   "packageManager": "pnpm@12.22.0+sha512.894940a3d9a57dfa6fd373990fb4e41e09c2f2d76d982ed1d75275d39267f988fb4e2d40900cbe9921c68d97c67aa1a1096d276633db248f7b34927ac9ddb7a4"
 }

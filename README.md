@@ -22,6 +22,26 @@ manifest pins the exact pnpm version.
     - [Database and Prisma](apps/cashfolio-app2/docs/database.md)
     - [UI patterns](apps/cashfolio-app2/docs/ui-patterns.md)
 
+## Documentation-only pull requests
+
+The Build workflow takes a fast path when every changed file is a regular,
+non-executable Markdown file in this list:
+
+- `AGENTS.md`, `CONTRIBUTING.md`, or `README.md` at the repository root
+- `*.md` anywhere under `docs/` or `apps/cashfolio-app2/docs/`
+
+CI checks the whole PR from its merge base and the resulting merge against the
+base branch. Both paths of a rename must qualify, even if the base branch moved
+a file while the PR was open.
+
+Images, Storybook `.mdx` files, symlinks, other paths, and mixed changes run
+full CI. An empty diff or a detection error also runs full CI.
+
+Eligible PRs still generate a version and run Prettier on added and modified
+Markdown. GitHub reports the other required jobs as skipped. CI skips builds,
+application checks, publishing, and preview deployment. Pushes to `main`,
+releases, and manual runs keep their usual behavior.
+
 ## Common Commands
 
 ```bash
