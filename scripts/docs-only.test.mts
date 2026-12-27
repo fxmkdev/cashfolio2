@@ -10,10 +10,20 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { isDocsOnly } from "./docs-only.mts";
 
-test("classify the complete PR diff from its merge base", (t) => {
+function git(...args: string[]) {
+  return execFileSync("git", args).toString().trim();
+}
+
+function commit() {
+  git("add", ".");
+  git("commit", "-qm", "test");
+  return git("rev-parse", "HEAD");
+}
+
+function initRepo(t: TestContext) {
   const original = process.cwd();
   const dir = mkdtempSync(join(tmpdir(), "docs-only-"));
   t.after(() => {
@@ -21,29 +31,21 @@ test("classify the complete PR diff from its merge base", (t) => {
     rmSync(dir, { recursive: true, force: true });
   });
   process.chdir(dir);
-  const git = (...args: string[]) =>
-    execFileSync("git", args).toString().trim();
-  const commit = () => {
-    git("add", ".");
-    git(
-      "-c",
-      "user.name=Test",
-      "-c",
-      "user.email=test@example.org",
-      "commit",
-      "-qm",
-      "test",
-    );
-    return git("rev-parse", "HEAD");
-  };
   git("init", "-q");
-  writeFileSync("app.ts", "code");
-  const base = commit();
-  assert.equal(isDocsOnly(base, base), false);
-  assert.throws(() => isDocsOnly(base, "missing"));
-
+  git("config", "user.name", "Test");
+  git("config", "user.email", "test@example.org");
+  git("config", "commit.gpgsign", "false");
   mkdirSync("docs");
   mkdirSync("apps/cashfolio-app2/docs/ui", { recursive: true });
+  writeFileSync("app.ts", "code");
+  writeFileSync("docs/guide.md", "guide\n");
+  return commit();
+}
+
+test("allow only regular Markdown at explicit paths across the whole PR", (t) => {
+  const base = initRepo(t);
+  assert.equal(isDocsOnly(base, base), false);
+  assert.throws(() => isDocsOnly(base, "missing"));
   for (const file of [
     "AGENTS.md",
     "README.md",
@@ -63,7 +65,10 @@ test("classify the complete PR diff from its merge base", (t) => {
   const mixed = commit();
   assert.equal(isDocsOnly(base, mixed), false);
   assert.equal(isDocsOnly(renamed, mixed), false);
+});
 
+test("reject unknown paths, non-Markdown files and symlinks", (t) => {
+  initRepo(t);
   for (const file of [
     "other.md",
     "docs/image.png",
@@ -74,7 +79,18 @@ test("classify the complete PR diff from its merge base", (t) => {
     const changed = commit();
     assert.equal(isDocsOnly(`${changed}^`, changed), false, file);
   }
-  symlinkSync("README.md", "docs/link.md");
+  symlinkSync("../app.ts", "docs/link.md");
   const link = commit();
   assert.equal(isDocsOnly(`${link}^`, link), false);
+});
+
+test("reject an edit that lands outside the allowlist after merging", (t) => {
+  const original = initRepo(t);
+  writeFileSync("docs/guide.md", "updated guide\n");
+  const head = commit();
+  git("switch", "-q", "--detach", original);
+  renameSync("docs/guide.md", "apps/cashfolio-app2/docs/story.mdx");
+  const base = commit();
+  git("merge", "-q", "--no-edit", head);
+  assert.equal(isDocsOnly(base, head), false);
 });
