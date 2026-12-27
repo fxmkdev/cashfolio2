@@ -1,5 +1,97 @@
 # Dependency maintenance
 
+## Renovate workflow
+
+[Renovate](../renovate.json) opens PRs for the pnpm workspace, Dockerfiles, both
+Compose files, GitHub Actions workflows and composite actions. Review and merge
+each PR manually. Keep its title in Conventional Commits format and check CI on
+the final revision.
+
+| Update                                | When to expect a PR                                                                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routine patches and minors            | Mondays UTC, grouped by family or by application and development dependencies. Up to three routine PRs can be open at once.                                            |
+| Routine majors                        | Review the migration first and approve the update in the Dependency Dashboard issue when a routine slot is available.                                                  |
+| Dependabot alert with a supported fix | The first Renovate run after the fixed release is 24 hours old. Even a major fix skips dashboard approval, weekly scheduling, routine grouping and the three-PR limit. |
+
+The
+[alert defaults](https://docs.renovatebot.com/configuration-options/#vulnerabilityalerts)
+clear the normal release age, so the config sets it again for security fixes.
+Missing release timestamps block updates. Keep pnpm's 1440-minute policy, its
+exact releaser exception and build approvals intact. Manual dashboard requests
+can override scheduling and concurrency limits. Count open routine PRs before
+requesting one and never force a pending release past the age check.
+
+### Review compatibility before merging
+
+- Check the lockfile even for grouped PRs. Match Router to the version Start
+  requires. Keep each AG locale package aligned with its own family and leave
+  Grid's nested Charts dependencies separate. Check Storybook and Vitest peers.
+- Hold Mantine at 9.7.2, including the store. Remove the group's disable rule
+  only after the original Other Allocation keyboard checks pass. Review Nitro,
+  Vite and its override, the TypeScript 7 and 6 aliases, `@fxmk/releaser`, pnpm
+  and workspace overrides manually. Keep pnpm's integrity hash, engine, platform
+  binaries and Docker argument in sync.
+- Renovate checks `minimumGroupSize` only when creating a branch. A refresh can
+  drop an update from an open PR. For example, republishing a Node slim image
+  can put it back inside the 24-hour wait. If the dashboard shows **Group Size
+  Not Met**, investigate missing releases or changed dependency locations before
+  approving. Security fixes can open individually.
+- On the final revision of each routine Node runtime PR, confirm that the root
+  `devEngines.runtime` version and Docker's `NODE_VERSION` match. Keep both on
+  Node 26. Typings update independently within 26.
+- On the final revision of each routine Prisma PR, confirm that the CLI, client,
+  PostgreSQL adapter and Docker's `PRISMA_VERSION` all match. Audit both the
+  workspace and the separately resolved Prisma/dotenv migration tools before
+  relaxing any override.
+
+### Security monitoring and fallback
+
+Keep Dependabot alerts and the existing Tuesday 20:00 Cashfolio
+**Vulnerabilities Check** active during setup and outages. The Codex schedule is
+managed separately from this repository. Each run reviews all unresolved alerts,
+dashboard warnings, failed Renovate checks and compatibility issues. Inspect
+current CI logs and artifacts before reproducing failures locally.
+
+Check upstream advisories for Node, container images and OS packages,
+PostgreSQL, Redis, deployment tools and Actions. Include floating image tags,
+the Neon commit pin, Fly's branch reference and shared flyctl inputs. These can
+need attention even when there is no version PR. Record any rebuild or
+redeployment needed.
+
+Check the dashboard, branches and open PRs for the advisory, affected paths and
+fixed version before starting work and again before submitting a PR. Link
+existing work and report blockers. Codex opens a fix only when Renovate cannot
+handle it, including before activation. Waiting for eligibility or approval is
+not a coverage gap. Report inaccessible checks and conflicts with deliberate
+pins instead of weakening the policy.
+
+### Activate and verify
+
+1. Once the config is on `main`, have a GitHub administrator install or
+   configure the [Mend Renovate app](https://github.com/apps/renovate) for
+   `fxmkdev/cashfolio2`. Review its
+   [permissions](https://docs.renovatebot.com/security-and-permissions/),
+   especially read access to Dependabot alerts and write access to contents,
+   workflows, issues and pull requests.
+2. Confirm Issues, the dependency graph and Dependabot alerts are enabled. Leave
+   Dependabot's automatic security PRs off to avoid competing PRs.
+3. Check the Dependency Dashboard and first run logs for permission errors,
+   skipped files or lockfile failures. Confirm CI runs on the first update PR.
+   If Renovate stops working, keep the Tuesday check active and investigate
+   missing access or failed runs.
+
+For config changes, use Node 26 and a reviewed Renovate CLI release. Run from
+the repository root with the config tracked by Git.
+
+```sh
+pnpm --package=renovate@45.54.6 dlx renovate-config-validator --strict --no-global renovate.json
+LOG_LEVEL=debug pnpm dlx renovate@45.54.6 --platform=local --dry-run=extract
+```
+
+Check that all four manifests use the root lockfile, both Compose files appear,
+and Docker arguments for Node, Prisma, dotenv and Corepack are extracted. The
+local scan cannot verify live GitHub alerts or app permissions.
+
 ## Storybook 11 and Chromatic 19
 
 The
