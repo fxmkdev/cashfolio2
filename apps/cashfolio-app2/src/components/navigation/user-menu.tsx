@@ -14,10 +14,11 @@ import {
   IconUserCog,
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
-import { createLink } from "@tanstack/react-router";
+import { createLink, useRouteContext } from "@tanstack/react-router";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import type { AuthenticatedUserProfile } from "@/auth/user-profile";
 import { SIDEBAR_WIDTH } from "@/components/layout/sidebar-dimensions";
+import { localizeLogtoAccountUrl } from "@/shared/navigation/logto-locales";
 
 const MenuItemLinkBase = forwardRef<
   HTMLAnchorElement,
@@ -41,7 +42,9 @@ export function UserMenuItems({
   userSecurityUrl: string | null;
   userSettingsReturnTo: string;
 }) {
-  const { t } = useTranslation("navigation");
+  const { t, i18n } = useTranslation("navigation");
+  // Admin renders in English, but Account Center follows the customer language.
+  const { i18n: customerI18n = i18n } = useRouteContext({ from: "__root__" });
   return (
     <>
       <LinkMenuItem
@@ -55,7 +58,7 @@ export function UserMenuItems({
       {userSecurityUrl && (
         <Menu.Item
           component="a"
-          href={userSecurityUrl}
+          href={localizeLogtoAccountUrl(userSecurityUrl, customerI18n.language)}
           target="_blank"
           rel="noopener noreferrer"
           leftSection={<IconShieldLock size={16} />}

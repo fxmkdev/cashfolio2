@@ -7,6 +7,7 @@ import {
 import { getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { createAppI18n, type DisplayLanguage } from "../i18n";
 import { ensureSameOriginRequest } from "../security/same-origin.server";
+import { logtoUiLocales } from "../shared/navigation/logto-locales";
 import { resolveDisplayLanguage } from "../users/language.server";
 import {
   authenticateSessionClient,
@@ -248,7 +249,7 @@ async function startSignIn(signUp: boolean) {
       );
       try {
         await client.signIn({
-          extraParams: { ui_locales: language === "de" ? "de en" : "en" },
+          extraParams: { ui_locales: logtoUiLocales(language) },
           redirectUri: redirectUri.toString(),
           // A Logto SSO session can outlive the local session. Let the recipient switch identities.
           ...(invitation ? { prompt: [Prompt.Login, Prompt.Consent] } : {}),

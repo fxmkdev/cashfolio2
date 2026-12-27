@@ -147,7 +147,7 @@ export const RouteSmoke: Story = {
     );
     await expect(accountSecurityLink).toHaveAttribute(
       "href",
-      "https://tenant.logto.app/account/security",
+      "https://tenant.logto.app/account/security?ui_locales=en",
     );
     await expect(accountSecurityLink).toHaveAttribute("target", "_blank");
     await expect(await findVisibleMenuItem(body, "Sign Out")).toBeVisible();

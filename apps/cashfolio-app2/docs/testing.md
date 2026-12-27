@@ -367,15 +367,19 @@ in English and German (for example, `de-CH`).
    Check the error, follow the password reset flow and verify the email and
    recovery screens in the same language. Sign in with the new password.
 3. Sign in as an existing user whose saved language differs from the browser.
-   Logto should follow the browser. Cashfolio should restore the saved language
-   and keep Regional Format unchanged. Sign out and confirm the next hosted
-   sign-in follows the browser again.
+   Hosted sign-in should follow the browser. Cashfolio should restore the saved
+   language and keep Regional Format unchanged. Open **Sign-In & Security** from
+   a book and from Admin using a test user with admin access. Both links should
+   open Logto Account Center in the saved language. Change the language in User
+   Settings and reopen the link without reloading Cashfolio. Confirm the new
+   language, then sign out and check that the next hosted sign-in follows the
+   browser again.
 4. In a fresh session, open `/api/logto/callback` without a pending sign-in.
    Confirm the localized prompt to sign in again and restart from the app.
 
 During the rollback rehearsal, repeat sign-in in a German browser with only
-English enabled. Check English on both sides of the redirect, then restore
-German and confirm that the saved choice survived.
+English enabled. Check English on both sides of the redirect and in Account
+Center, then restore German and confirm that the saved choice survived.
 
 ### Database Lifecycle
 
