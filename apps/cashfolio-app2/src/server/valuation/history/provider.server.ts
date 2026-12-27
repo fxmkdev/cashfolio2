@@ -228,8 +228,7 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
             if (typeof value !== "number") {
               if (
                 typeof item.close === "number" &&
-                Number.isFinite(item.close) &&
-                item.close > 0
+                Number.isFinite(item.close)
               ) {
                 (unavailable[target.key] ??= []).push(date);
                 continue;
