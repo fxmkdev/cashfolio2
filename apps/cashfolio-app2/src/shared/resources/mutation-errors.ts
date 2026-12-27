@@ -3,7 +3,10 @@ import {
   type StatementRejection,
 } from "../transactions/statement-rejection";
 import type { TransactionLimit } from "./resource-limits";
-import type { CsvFormatIssue } from "../statement-import-csv-format";
+import {
+  isCsvFormatIssue,
+  type CsvFormatIssue,
+} from "../statement-import-csv-format/types";
 import {
   isClassNameConflict,
   classIssueCode,
@@ -39,13 +42,10 @@ export function getMutationError(error: unknown): MutationError {
     "code" in error &&
     error.code === "statementImportFormat" &&
     "issue" in error &&
-    typeof error.issue === "object" &&
-    error.issue &&
-    "code" in error.issue &&
-    typeof error.issue.code === "string"
+    isCsvFormatIssue(error.issue)
   )
     return {
-      csvFormatIssue: error.issue as CsvFormatIssue,
+      csvFormatIssue: error.issue,
       isBusy: false,
       isUncertainOutcome: false,
     };

@@ -10,7 +10,7 @@ import {
   readStatementImportCsvFormat,
 } from "../statement-import-csv-format";
 
-// Per-field validators return an error message string or null if valid.
+// Per-field validators return a message or structured issue, or null if valid.
 
 export function validateAccountName(
   name?: string,

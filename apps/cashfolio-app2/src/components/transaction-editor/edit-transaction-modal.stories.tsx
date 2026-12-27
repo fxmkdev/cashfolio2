@@ -53,8 +53,9 @@ export const Edit: Story = {
 const editCategoryUnitAndCurrency: Story["play"] = async ({
   canvasElement,
   args,
+  globals,
 }) => {
-  const german = args.submitLabel === "Entwurf speichern";
+  const german = globals.language === "de";
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
   await canvas.findByText("Groceries (Expense)");

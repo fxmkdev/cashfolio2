@@ -74,28 +74,28 @@ export type ReadFormatResult = {
   errors: CsvFormatIssue[];
 };
 
+const formatIssueCodes = [
+  "formatObject",
+  "headerFlag",
+  "delimiters",
+  "json",
+  "columns",
+  "dateFormat",
+  "numberFormat",
+  "decimal",
+  "thousands",
+  "mappings",
+  "amountMapping",
+  "amountMode",
+  "descriptionMapping",
+  "mappingRequired",
+  "index",
+  "sides",
+  "separators",
+  "accountsOnly",
+] as const;
 export type CsvFormatIssue =
-  | {
-      code:
-        | "formatObject"
-        | "headerFlag"
-        | "delimiters"
-        | "json"
-        | "columns"
-        | "dateFormat"
-        | "numberFormat"
-        | "decimal"
-        | "thousands"
-        | "mappings"
-        | "amountMapping"
-        | "amountMode"
-        | "descriptionMapping"
-        | "mappingRequired"
-        | "index"
-        | "sides"
-        | "separators"
-        | "accountsOnly";
-    }
+  | { code: (typeof formatIssueCodes)[number] }
   | { code: "reference"; path: string }
   | { code: "headerDisabled"; header: string };
 
@@ -106,4 +106,16 @@ export type CsvShapeIssue =
 
 export function csvFormatFailure(issue: CsvFormatIssue) {
   return { code: "statementImportFormat", issue } as const;
+}
+
+export function isCsvFormatIssue(issue: unknown): issue is CsvFormatIssue {
+  if (typeof issue !== "object" || !issue || !("code" in issue)) return false;
+  switch (issue.code) {
+    case "reference":
+      return "path" in issue && typeof issue.path === "string";
+    case "headerDisabled":
+      return "header" in issue && typeof issue.header === "string";
+    default:
+      return formatIssueCodes.some((code) => code === issue.code);
+  }
 }

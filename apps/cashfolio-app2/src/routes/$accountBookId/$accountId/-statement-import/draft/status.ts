@@ -39,10 +39,6 @@ export function getStatementImportDraftStatus(args: {
 
   const bookings = args.draft.transaction.bookings;
   const accountBookStartDay = startOfUtcDay(args.accountBookStartDate);
-  const accountBookStartDateLabel = formatUtcDateForLocale(
-    accountBookStartDay,
-    args.locale,
-  );
 
   if (
     !bookings.some(
@@ -81,7 +77,10 @@ export function getStatementImportDraftStatus(args: {
     const bookingDay = startOfUtcDay(bookingDate);
     if (isBeforeDate(bookingDay, accountBookStartDay)) {
       return error(
-        t("tooEarly", { index: index + 1, date: accountBookStartDateLabel }),
+        t("tooEarly", {
+          index: index + 1,
+          date: formatUtcDateForLocale(accountBookStartDay, args.locale),
+        }),
         t,
       );
     }

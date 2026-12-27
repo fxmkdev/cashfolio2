@@ -257,3 +257,37 @@ describe("split transaction date validation", () => {
     ).toBe("Date cannot be before account book start date (4.1.2026).");
   });
 });
+
+test("explains a booking imbalance in German using the selected regional format", () => {
+  const args = {
+    t: createAppI18n("de").getFixedT("de", "transactions"),
+    locale: "en-CH",
+    accounts: [
+      account("a", AccountType.BALANCE, null),
+      account("b", AccountType.BALANCE, null),
+    ],
+    bookings: [
+      {
+        key: "1",
+        account: "a",
+        unit: Unit.CURRENCY,
+        currency: "CHF",
+        debit: 52.75,
+      },
+      {
+        key: "2",
+        account: "b",
+        unit: Unit.CURRENCY,
+        currency: "CHF",
+        credit: 10.25,
+      },
+    ],
+    thousandSeparator: "’",
+    decimalSeparator: ".",
+  };
+  expect(validateEditTransactionBookingsRoot(args)).toBe(
+    "Die Transaktion ist nicht ausgeglichen. Soll und Haben weichen um 42.5 voneinander ab.",
+  );
+  args.bookings[1].credit = 52.75;
+  expect(validateEditTransactionBookingsRoot(args)).toBeNull();
+});
