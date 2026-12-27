@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
+  revision: vi.fn(),
   write: vi.fn(),
   insert: vi.fn(),
   transaction: vi.fn(),
@@ -83,6 +84,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   records = structuredClone(initial);
   mocks.read.mockImplementation(async () => structuredClone(records));
+  mocks.revision.mockResolvedValue({ periodCacheRevision: "original" });
   mocks.write.mockImplementation(async ({ where, data }) =>
     Object.assign(
       records.find((node) => node.id === where.id_schemeId_accountBookId.id)!,
@@ -90,6 +92,7 @@ beforeEach(() => {
     ),
   );
   const tx = {
+    accountBook: { findUniqueOrThrow: mocks.revision },
     classificationNode: {
       findMany: mocks.read,
       update: mocks.write,
@@ -200,6 +203,7 @@ describe("asset class organization", () => {
   it("authorizes a coherent scoped snapshot with counts and fresh deletion eligibility", async () => {
     const before = await snapshot();
     expect(mocks.authorizeRead).toHaveBeenCalledWith(accountBookId);
+    expect(before.deleteRevision).toBe("original");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: "RepeatableRead",
     });
@@ -217,7 +221,11 @@ describe("asset class organization", () => {
     expect(before.actionAvailability.first.deletable).toBe(false);
     expect(before.actionAvailability.child.deletable).toBe(true);
     records[0].assignments.push({ account: { isActive: false } });
-    expect((await snapshot()).version).toBe(before.version);
+    mocks.revision.mockResolvedValue({ periodCacheRevision: "changed" });
+    expect(await snapshot()).toMatchObject({
+      version: before.version,
+      deleteRevision: "changed",
+    });
     records.reverse();
     expect((await snapshot()).version).toBe(before.version);
   });

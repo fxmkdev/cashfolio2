@@ -977,6 +977,7 @@
       "REAL_ESTATE_FUNDS": "Real Estate Funds",
       "STRUCTURED_PRODUCTS": "Structured Products"
     },
+    "deleteStale": "This book changed. Review the current assignments and choose a replacement again before deleting.",
     "deleteTitle": "Delete Asset Class",
     "description": "Organize asset classes for gain/loss reports. Accounts can be assigned to any level. Changes apply to all historical periods.",
     "editTitle": "Edit Asset Class",

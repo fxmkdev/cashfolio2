@@ -54,11 +54,10 @@ function ClassificationsPage() {
             }),
           },
         }),
-      delete: (target, replacementId) => {
-        if (replacementId === undefined)
-          throw classIssue("assetClassReplacement");
+      delete: (target, confirmation) => {
+        if (!confirmation) throw classIssue("assetClassReplacement");
         return deleteAssetClass({
-          data: { accountBookId, id: target.id, replacementId },
+          data: { accountBookId, id: target.id, ...confirmation },
         });
       },
     }),
@@ -78,9 +77,6 @@ function ClassificationsPage() {
       onRefresh={refresh}
       onSave={async (value) => {
         await saveAssetClass({ data: { ...value, accountBookId } });
-      }}
-      onDelete={async (id, replacementId) => {
-        await deleteAssetClass({ data: { accountBookId, id, replacementId } });
       }}
     />
   );

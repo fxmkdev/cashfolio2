@@ -17,6 +17,11 @@ import type {
   OrganizeLifecycleAction,
 } from "@/shared/hierarchy-organize/types";
 
+type ClassDeleteConfirmation = {
+  replacementId: string | null;
+  deleteRevision: string;
+};
+
 export type OrganizerApi = {
   kind?: "accounts" | "categories" | "assetClasses";
   load: () => Promise<OrganizeSnapshot>;
@@ -25,7 +30,7 @@ export type OrganizerApi = {
   unarchive?: (target: OrganizeNodeRef) => Promise<unknown>;
   delete: (
     target: OrganizeNodeRef,
-    replacementId?: string | null,
+    confirmation?: ClassDeleteConfirmation,
   ) => Promise<unknown>;
   archiveMany?: (targets: OrganizeNodeRef[]) => Promise<unknown>;
   unarchiveMany?: (targets: OrganizeNodeRef[]) => Promise<unknown>;
@@ -60,7 +65,7 @@ export function useOrganizer(
         lifecycle?: {
           action: OrganizeLifecycleAction;
           target: OrganizeNodeRef;
-          replacementId?: string | null;
+          confirmation?: ClassDeleteConfirmation;
         };
         batch?: { action: OrganizeLifecycleAction; targets: OrganizeNodeRef[] };
         version: string;
@@ -217,7 +222,7 @@ export function useOrganizer(
     action: OrganizeLifecycleAction,
     target: OrganizeNodeRef,
     onCommitted?: () => void,
-    replacementId?: string | null,
+    confirmation?: ClassDeleteConfirmation,
   ) => {
     const before = confirmed.current;
     const node = before?.nodes.find(
@@ -232,13 +237,13 @@ export function useOrganizer(
       );
     }
     attempted.current = {
-      lifecycle: { action, target, replacementId },
+      lifecycle: { action, target, confirmation },
       version: before.version,
     };
     const operation = api[action];
     if (!operation)
       throw new Error("This action is unavailable for this hierarchy.");
-    await operation(target, replacementId);
+    await operation(target, confirmation);
     // A confirmed commit is never retried, even if its subsequent refresh fails.
     attempted.current = undefined;
     if (!mounted.current) return;
@@ -318,6 +323,9 @@ export function useOrganizer(
     return (
       !!attempt &&
       attempt.version === confirmed.current?.version &&
+      (!attempt.lifecycle?.confirmation ||
+        attempt.lifecycle.confirmation.deleteRevision ===
+          confirmed.current.deleteRevision) &&
       (!attempt.lifecycle ||
         organizeLifecycleAvailability(
           confirmed.current,
@@ -336,9 +344,9 @@ export function useOrganizer(
     if (!submitState.submissionError?.isBusy || !isRetryValid()) return;
     if (attempted.current?.move) void saveMove(attempted.current.move);
     else if (attempted.current?.lifecycle) {
-      const { action, target, replacementId } = attempted.current.lifecycle;
+      const { action, target, confirmation } = attempted.current.lifecycle;
       void runSubmit(() =>
-        performLifecycle(action, target, undefined, replacementId),
+        performLifecycle(action, target, undefined, confirmation),
       );
     } else if (attempted.current?.batch) {
       const { action, targets } = attempted.current.batch;

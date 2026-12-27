@@ -1,7 +1,10 @@
 import { classIssue } from "../shared/classification/classification-errors";
 import { planDefaultAdditions } from "../shared/classification/asset-class-defaults";
 import { enabledLanguages } from "../users/language.server";
-import { readManagedAssetClasses } from "./classification-data.server";
+import {
+  readClassDeleteRevision,
+  readManagedAssetClasses,
+} from "./classification-data.server";
 import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import type { Prisma } from "../.prisma-client/client";
@@ -73,6 +76,7 @@ async function readSnapshot(
   return {
     nodes,
     version,
+    deleteRevision: await readClassDeleteRevision(tx, accountBookId),
     actionAvailability,
     enabledLanguages: enabledLanguages(),
   };

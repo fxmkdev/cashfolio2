@@ -977,6 +977,7 @@
       "REAL_ESTATE_FUNDS": "Immobilienfonds",
       "STRUCTURED_PRODUCTS": "Strukturierte Produkte"
     },
+    "deleteStale": "Dieses Kontenbuch hat sich geändert. Prüfen Sie die aktuellen Zuordnungen und wählen Sie vor dem Löschen erneut einen Ersatz aus.",
     "deleteTitle": "Anlageklasse löschen",
     "description": "Ordnen Sie die Anlageklassen für Gewinn- und Verlustberichte. Sie können Konten auf jeder Ebene zuordnen. Änderungen gelten auch für alle früheren Zeiträume.",
     "editTitle": "Anlageklasse bearbeiten",

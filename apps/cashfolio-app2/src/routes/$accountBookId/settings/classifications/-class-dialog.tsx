@@ -151,11 +151,10 @@ export function ClassDialog(props: {
   nodes: ManagedClass[];
   enabledLanguages?: DisplayLanguage[];
   draft: ClassDraft;
-  deleting?: boolean;
   onClose: () => void;
   onRefresh: () => Promise<void>;
   onSave: (draft: ClassChange) => Promise<void>;
-  onDelete: (id: string, replacementId: string | null) => Promise<void>;
+  onDelete?: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
   const { t } = useTranslation("assetClasses");
@@ -184,7 +183,7 @@ export function ClassDialog(props: {
   const parentNodes = props.nodes.filter((node) => !excluded.has(node.id));
   const submit = () => {
     void state.runSubmit(async () => {
-      if (props.deleting) {
+      if (props.onDelete) {
         if (replacement === null) throw classIssue("assetClassReplacement");
         await props.onDelete(
           props.draft.id!,
@@ -216,7 +215,7 @@ export function ClassDialog(props: {
       opened
       onClose={close}
       title={
-        props.deleting
+        props.onDelete
           ? t("deleteTitle")
           : props.draft.id
             ? t("editTitle")
@@ -236,7 +235,7 @@ export function ClassDialog(props: {
         }}
       >
         <Stack>
-          {props.deleting ? (
+          {props.onDelete ? (
             <>
               <Text>
                 {t("confirmDelete", {
@@ -308,16 +307,16 @@ export function ClassDialog(props: {
               {t("common:cancel")}
             </Button>
             <Button
-              color={props.deleting ? "red" : undefined}
+              color={props.onDelete ? "red" : undefined}
               type="submit"
               loading={state.isSubmitting}
               disabled={
                 state.isRefreshing ||
                 !!state.refreshError ||
-                (props.deleting && replacement === null)
+                (!!props.onDelete && (replacement === null || !current))
               }
             >
-              {props.deleting ? t("common:delete") : t("save")}
+              {props.onDelete ? t("common:delete") : t("save")}
             </Button>
           </Group>
         </Stack>

@@ -309,7 +309,9 @@ archiving nonzero-balance categories. Expansion survives visibility changes.
 Asset Classes retains direct assignment counts and explanatory copy. Every class
 can contain children. It has no Type/Status columns, archive actions, or Show
 Archived control. Delete retains replacement class/Unclassified selection and
-child restrictions. Structural moves preserve assignments.
+child restrictions. When the book revision changes, refresh the assignment
+counts and clear the replacement choice before allowing another confirmation.
+Structural moves preserve assignments.
 
 The **Source** column identifies built-in classes by stable ID. **Default**
 means the class uses its translated name and original parent. **Customized**

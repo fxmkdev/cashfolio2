@@ -241,6 +241,7 @@ describe("localized mutation messages", () => {
     "assetClassHasChildren",
     "assetClassReplacement",
     "assetClassStale",
+    "assetClassDeleteStale",
   ])("translates %s without server text", (code) => {
     const failure = getMutationError({ code });
     const english = mutationMessage(

@@ -59,6 +59,7 @@ export function createAssetClassStoryApi(
     structuredClone({
       nodes,
       version: String(version),
+      deleteRevision: String(version),
       enabledLanguages: displayLanguages,
       actionAvailability: Object.fromEntries(
         nodes.map((node) => {
@@ -133,11 +134,14 @@ export function createAssetClassStoryApi(
       if (changed) version++;
       return { snapshot: snapshot(), changed };
     },
-    delete: async (target, replacementId) => {
+    delete: async (target, confirmation) => {
+      if (confirmation?.deleteRevision !== String(version))
+        throw classIssue("assetClassDeleteStale");
+      const { replacementId } = confirmation;
       const node = nodes.find((node) => node.id === target.id);
       if (!node || nodes.some((child) => child.parentId === target.id))
         throw new Error("Move or delete child classes first");
-      if (replacementId === undefined || replacementId === target.id)
+      if (replacementId === target.id)
         throw new Error("Choose a replacement class or Unclassified.");
       if (
         replacementId !== null &&

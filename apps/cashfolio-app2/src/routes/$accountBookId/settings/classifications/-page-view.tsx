@@ -77,7 +77,6 @@ export type ClassificationsPageProps = {
   nodes: ManagedClass[];
   onSave: (draft: ClassChange) => Promise<void>;
   onAddDefaults: (ids: string[], version: string) => Promise<void>;
-  onDelete: (id: string, replacementId: string | null) => Promise<void>;
   onRefresh: () => Promise<void>;
 };
 export function ClassificationsPageView(props: ClassificationsPageProps) {
@@ -97,6 +96,7 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
   const [reviewing, setReviewing] = useState(false);
   const [interactionBlocked, setInteractionBlocked] = useState(false);
   const snapshot = organizer.snapshot;
+  const deleteRevision = snapshot?.deleteRevision;
   const blocked =
     organizer.blocked || interactionBlocked || !!dialog || reviewing;
   const nodes = useMemo(
@@ -155,10 +155,11 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
           }}
           renderLifecycleDialog={(target, close) =>
             target?.action === "delete" &&
-            target.node.nodeType === "assetClass" ? (
+            target.node.nodeType === "assetClass" &&
+            deleteRevision ? (
               <ClassDialog
                 draft={target.node}
-                deleting
+                key={deleteRevision}
                 nodes={nodes}
                 onClose={close}
                 onRefresh={organizer.refresh}
@@ -172,7 +173,7 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
                     "delete",
                     { id, nodeType: "assetClass" },
                     close,
-                    replacementId,
+                    { replacementId, deleteRevision },
                   )
                 }
               />
@@ -207,7 +208,6 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
           nodes={nodes}
           onClose={() => setDialog(null)}
           onRefresh={organizer.refresh}
-          onDelete={props.onDelete}
           submitState={{
             ...organizer.submitState,
             isSubmitting: organizer.pending,

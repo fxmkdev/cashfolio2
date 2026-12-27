@@ -1013,6 +1013,7 @@
       "REAL_ESTATE_FUNDS": "Fondos inmobiliarios",
       "STRUCTURED_PRODUCTS": "Productos estructurados"
     },
+    "deleteStale": "Este libro de cuentas cambió. Revisa las asignaciones actuales y vuelve a elegir un reemplazo antes de eliminar la clase.",
     "deleteTitle": "Eliminar clase de activo",
     "description": "Organiza las clases de activos para los informes de ganancias/pérdidas. Puedes asignar cuentas a cualquier nivel. Los cambios se aplican a todos los períodos anteriores.",
     "editTitle": "Editar clase de activo",
