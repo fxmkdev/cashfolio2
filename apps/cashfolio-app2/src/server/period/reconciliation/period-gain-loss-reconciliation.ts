@@ -38,7 +38,7 @@ type ValidatedPeriodGainLossReconciliationInput = {
 
 type PeriodGainLossReconciliationPageData = {
   reportPeriodValue: string;
-  reportPeriodLabel: string;
+  reportPeriodLabel: string | null;
   reconciliation: PeriodGainLossReconciliation | null;
 };
 
@@ -77,17 +77,17 @@ async function loadPeriodGainLossReconciliationPageData(
   const accountBookStartDate = selection.minPeriodDate;
   const now = new Date();
   const reportPeriodValue = selection.periodValue;
-  const reportPeriodLabel = buildPeriodLabel(selection, data.locale);
   if (
     selection.granularity === "rolling" &&
     selection.isBeforeAccountBookStart
   ) {
     return {
-      reportPeriodLabel: "12 Months",
+      reportPeriodLabel: null,
       reportPeriodValue,
       reconciliation: null,
     };
   }
+  const reportPeriodLabel = buildPeriodLabel(selection, data.locale);
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const sourceDetails = await loadAccountGainLossSources(
     baseData,

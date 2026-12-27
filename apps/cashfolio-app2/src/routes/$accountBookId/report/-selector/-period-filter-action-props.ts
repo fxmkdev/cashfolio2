@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { getReportPeriodLabel } from "./-period-label";
 import type { PeriodFilterActionProps } from "@/components/period-filter/period-filter-action";
 import type { getPeriodOverview } from "@/server/period";
 import { formatMonthPeriodValue } from "@/shared/reporting/period";
@@ -24,6 +26,7 @@ export function useReportPeriodFilterActionProps(args: {
   onPeriodChange: (nextPeriodValue: string) => void;
 }): PeriodFilterActionProps {
   const { overview, onPeriodChange } = args;
+  const { t } = useTranslation();
   const [pickerOpened, setPickerOpened] = useState(false);
   const periodSelectorModel = useMemo(
     () =>
@@ -54,10 +57,8 @@ export function useReportPeriodFilterActionProps(args: {
 
   return {
     allowRolling: true,
-    noClosedMonths:
-      periodMode === "rolling" &&
-      periodSelectorModel.minMonthIndex > periodSelectorModel.maxMonthIndex,
-    selectedPeriodLabel: overview.selectedPeriodLabel,
+    noClosedMonths: overview.selectedPeriodLabel === null,
+    selectedPeriodLabel: getReportPeriodLabel(overview.selectedPeriodLabel, t),
     periodMode,
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,

@@ -1,6 +1,7 @@
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
+import { useTranslation } from "react-i18next";
 import { getPeriodGainLossReconciliationPageData } from "@/server/period-gain-loss-reconciliation";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import {
@@ -12,6 +13,7 @@ import {
   parsePeriodSearch,
 } from "@/shared/reporting/report-period-search";
 import { getGainLossReconciliationPageTitle } from "./-page-title";
+import { getReportPeriodLabel } from "../../-selector/-period-label";
 
 const GainLossReconciliationPageView = lazy(async () => {
   const module = await import("./-page-view");
@@ -49,6 +51,7 @@ export const Route = createFileRoute(
 });
 
 function GainLossReconciliationPage() {
+  const { t } = useTranslation();
   const ledgerNavigationState = useLedgerNavigationState();
   const { accountBookId, accountId } = Route.useParams();
   const selectedPeriodValue = getPeriodValue(Route.useSearch());
@@ -63,7 +66,7 @@ function GainLossReconciliationPage() {
     <Suspense fallback={null}>
       <GainLossReconciliationPageView
         accountBookId={accountBookId}
-        reportPeriodLabel={pageData.reportPeriodLabel}
+        reportPeriodLabel={getReportPeriodLabel(pageData.reportPeriodLabel, t)}
         reportPeriodValue={pageData.reportPeriodValue}
         selectedPeriodValue={selectedPeriodValue}
         reconciliation={reconciliation}

@@ -244,7 +244,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     arrows inside the picker browse one year at a time without changing the
     report. The range starts no earlier than the book's start date, including a
     partial first month. A book that starts this month shows “No completed
-    months yet.” The Report still defaults to Last Month.
+    months yet.” In that state, the Report heading, browser title, picker and
+    gain/loss breadcrumb use the display language for **12 Months**. Actual date
+    ranges follow Regional Format. The Report still defaults to Last Month.
   - Yearly reports and **12 Months** show a History card below the summary. The
     summary buttons and History Metric selector share one selection, initially
     Total Return. Monthly bars show flows and area charts show closing balances.

@@ -237,7 +237,7 @@ export function buildDecimalPeriodOverview(args: {
     selectedPeriodSpecifier: args.selection.periodSpecifier,
     selectedPeriodLabel:
       args.selection.granularity === "rolling" && args.isBeforeAccountBookStart
-        ? "12 Months"
+        ? null
         : buildPeriodLabel(args.selection, args.locale),
     selectedGranularity: args.selection.granularity,
     selectedYear: args.selection.year,

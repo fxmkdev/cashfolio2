@@ -185,11 +185,7 @@ export function ReportPageView({
     <PageShell>
       <TopPageHeader
         heading={
-          <Title order={2}>
-            {periodFilterActionProps.noClosedMonths
-              ? t("rolling")
-              : overview.selectedPeriodLabel}
-          </Title>
+          <Title order={2}>{periodFilterActionProps.selectedPeriodLabel}</Title>
         }
         actions={
           <Flex

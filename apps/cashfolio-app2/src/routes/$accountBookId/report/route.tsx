@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import { getFundTransactions, getPeriodOverview } from "@/server/period";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
+import { getReportPeriodLabel } from "./-selector/-period-label";
 import {
   DEFAULT_PERIOD_VALUE,
   getSelectedExplicitPeriodValue,
@@ -53,8 +54,14 @@ export const Route = createFileRoute("/$accountBookId/report")({
 
     return { overview, netWorthReconciliation };
   },
-  head: ({ loaderData }) =>
-    createDocumentTitleHead(loaderData?.overview.selectedPeriodLabel),
+  head: ({ loaderData, match }) =>
+    createDocumentTitleHead(
+      loaderData &&
+        getReportPeriodLabel(
+          loaderData.overview.selectedPeriodLabel,
+          match.context.i18n.t,
+        ),
+    ),
   component: ReportLayout,
 });
 

@@ -232,12 +232,15 @@ export const NoCompletedMonths: Story = {
     overview: {
       ...deriveOverviewFromSelectedPeriodValue("last-12-months"),
       minBookingDate: "2026-03-15T00:00:00.000Z",
-      selectedPeriodLabel: "12 Months",
+      selectedPeriodLabel: null,
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("No completed months yet.")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "12 Months" }),
+    ).toBeVisible();
     await expect(canvas.queryByTestId("period-analysis-section")).toBeNull();
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(screen.queryByTestId("period-month-picker")).toBeNull();
@@ -248,6 +251,20 @@ export const NoCompletedMonths: Story = {
     await expect(
       canvas.getByRole("button", { name: "Next Period" }),
     ).toBeDisabled();
+  },
+};
+
+export const NoCompletedMonthsGerman: Story = {
+  ...NoCompletedMonths,
+  globals: { language: "de" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: "12 Monate" }),
+    ).toBeVisible();
+    await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
+      "12 Monate",
+    );
   },
 };
 
