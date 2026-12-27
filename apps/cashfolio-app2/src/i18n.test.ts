@@ -2,31 +2,47 @@ import { describe, expect, it } from "vitest";
 import { createAppI18n } from "./i18n";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
+import es from "./locales/es.json";
 
 type Messages = string | { [key: string]: Messages };
 
-function messageParameters(messages: Messages, path: string): unknown {
+function messageParameters(
+  messages: Messages,
+  path: string,
+  includeMany = false,
+): unknown {
   if (typeof messages === "string") {
     expect(messages.trim(), `${path} must not be blank`).not.toBe("");
     const names = messages.matchAll(/\{\{\s*-?\s*([^,}\s]+)/g);
     return new Set(Array.from(names, ([, name]) => name));
   }
   return Object.fromEntries(
-    Object.entries(messages).map(([key, value]) => [
-      key,
-      messageParameters(value, `${path}.${key}`),
-    ]),
+    Object.entries(messages).flatMap(([key, value]) => {
+      const parameters = messageParameters(
+        value,
+        `${path}.${key}`,
+        includeMany,
+      );
+      const entries = [[key, parameters]];
+      if (includeMany && key.endsWith("_other")) {
+        entries.push([key.replace(/_other$/, "_many"), parameters]);
+      }
+      return entries;
+    }),
   );
 }
 
 it("requires nonblank messages and matching parameters in each plural form", () => {
-  // The CLI compares plural families as a group. English and German use
-  // the same two forms, so we can also compare them individually.
   expect(messageParameters(de, "de")).toEqual(messageParameters(en, "en"));
+  // Spanish also uses "many" for whole millions, with the plural parameters.
+  expect(messageParameters(es, "es")).toEqual(
+    messageParameters(en, "en", true),
+  );
 });
 
 describe("display language", () => {
   it.each([
+    ["es", "1 apunte", "2 apuntes", "Detalles de Rent & bills, 2 apuntes"],
     ["en", "1 booking", "2 bookings", "Details for Rent & bills, 2 bookings"],
     ["de", "1 Buchung", "2 Buchungen", "Details zu Rent & bills, 2 Buchungen"],
   ] as const)(
@@ -43,6 +59,15 @@ describe("display language", () => {
       ).toBe(announcement);
     },
   );
+
+  it("selects the Spanish many form for a million and other for zero", () => {
+    const i18n = createAppI18n("es");
+    i18n.addResource("es", "transactions", "bookingCount_many", "millones");
+    expect(i18n.t("transactions:bookingCount", { count: 1_000_000 })).toBe(
+      "millones",
+    );
+    expect(i18n.t("transactions:bookingCount", { count: 0 })).toBe("0 apuntes");
+  });
 
   it("tries the German other form before falling back to English", () => {
     const i18n = createAppI18n("de");

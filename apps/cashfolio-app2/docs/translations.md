@@ -38,6 +38,29 @@ available while Regional Format can still be Swiss French.
 Admin uses an English provider without changing the customer preference. The
 standalone 404 uses the request language, including before sign-in.
 
+## Latin American Spanish glossary
+
+Use one Spanish catalog across the region. Address the reader as **tú**, use
+sentence case for labels and titles, and prefer familiar terms across countries.
+Use infinitives for actions and direct instructions for errors. Leave currency
+codes, confirmation values, and field names in CSV configuration unchanged.
+
+| English               | Spanish              | Usage                                                                |
+| --------------------- | -------------------- | -------------------------------------------------------------------- |
+| Account book          | Libro de cuentas     | A collection of financial accounts.                                  |
+| Account               | Cuenta               | Use _cuenta de Cashfolio_ for a sign-in identity.                    |
+| Transaction / Booking | Transacción / Apunte | Each transaction contains individual entries.                        |
+| Debit / Credit        | Debe / Haber         | Accounting sides, independent of the sign of a balance.              |
+| Reference currency    | Moneda de referencia | Keep this separate from the trading currency.                        |
+| Security              | Valor bursátil       | Use _seguridad_ for sign-in security.                                |
+| Asset class           | Clase de activo      | Use _Renta variable_ for Equities and _Renta fija_ for Fixed Income. |
+| Gain/Loss             | Ganancia/pérdida     | Use _G/P_ when space is limited.                                     |
+| Return                | Rendimiento          | Distinguish returns from gains and losses.                           |
+| Statement             | Estado de cuenta     | Use the file's own number and date formats for imports.              |
+
+Spanish cardinal plurals include `_one`, `_many` (whole millions), and `_other`.
+Keep the same named parameters in corresponding forms.
+
 ## German glossary
 
 Use one German catalog for Germany, Austria and Switzerland. Use formal **Sie**
