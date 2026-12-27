@@ -25,6 +25,8 @@ the text on its hosted screens.
   existing links and return destinations working.
 - Translate complete customer workflows, including validation, status messages,
   keyboard instructions, accessible names, page titles and third-party controls.
+- Show default asset class names in each viewer's language in new and existing
+  books. A custom name is shared by everyone who uses the book.
 - Give contributors a way to extract, review and test translations with each
   feature. Keep English available throughout the migration.
 - Release one additional language at a time. Verify the experience from sign-in
@@ -70,13 +72,12 @@ failed save keeps the previous language and lets the user retry.
 - **Translate at display time.** Use stable IDs for built-in concepts such as
   “Unclassified” and “Opening Balance”. Keep calculations and shared caches
   independent of the viewer. Format dates and amounts using Regional Format.
+- **Translate editable defaults until someone renames them.** The creator's
+  language does not set the language of the book. Moving or reordering a class,
+  adding children and assigning accounts leave its name preference intact.
 - **Preserve book content.** Keep account names, descriptions, imported text and
-  classifications verbatim. Leave existing books unchanged.
-- **Always initialize asset class names in English.** Keep the current
-  [default asset classes](../prisma/migrations/20261101120000_hierarchical_default_asset_classes/migration.sql)
-  for every new book, regardless of the creator's language. Translate the
-  surrounding controls. All collaborators see the same editable names, including
-  any changes made in the book.
+  user-created or renamed classifications verbatim. Each custom name has one
+  value across all languages.
 - **Preserve machine-readable values.** Keep URLs, enums, currency codes,
   symbols, CSV contracts and confirmation values stable. Translate the
   surrounding instructions.
@@ -84,13 +85,30 @@ failed save keeps the previous language and lets the user retry.
   expected failures. Translate at the UI boundary. An unknown failure gets a
   safe message in the active language. Keep technical diagnostics out of the UI.
 
+### How asset class names work in a shared book
+
+Two collaborators can select the same class by different names. Renaming a
+default changes it for everyone. **Restore Default Name** lets each viewer see
+the translated name again. It keeps the class in its current position.
+
+| Action in the book                | English viewer        | German viewer         |
+| --------------------------------- | --------------------- | --------------------- |
+| Start with the default            | Equities              | Aktien                |
+| Add a custom child                | Equities / My Shares  | Aktien / My Shares    |
+| Rename the parent to “Portfolio”  | Portfolio / My Shares | Portfolio / My Shares |
+| Restore the parent's default name | Equities / My Shares  | Aktien / My Shares    |
+
+Sibling names must stay distinct in every enabled language. With German enabled,
+someone using English cannot add “Aktien” alongside the default “Equities”. The
+message explains that “Equities” already appears as “Aktien” in German. The same
+name is fine under a different parent.
+
 ## Work packages for stacked PRs
 
-Start with this documentation PR. Each numbered package is a proposed handoff to
-one thread. Follow the order below for a single stack. The dependencies show
-which packages can also proceed independently once their parents exist. Split a
-large package by complete workflow and record the next boundary in the PR
-description.
+Packages 3a and 3b have merged. Package 4 is in progress with its original
+scope. Start the asset class work in 5a after 4. Once 5a is ready, daily
+workflows and reporting can proceed in parallel. For a single stack, follow the
+order below. Record the next handoff in each PR description.
 
 ### 1. Set up react-i18next
 
@@ -199,9 +217,10 @@ failures, field errors and return links.
   the UI stays in English while dates and numbers follow `de-AT`.
 - **Verify** in preview that a new user can choose German, correct a rejected
   field, create a book, reload and switch back to English. Check that changing
-  language alone preserves number parsing and the chosen regional format.
-  Confirm that the book created in German starts with “Equities” and “Fixed
-  Income” and that both names stay the same after switching languages.
+  language alone preserves number parsing and the chosen regional format. The
+  merged [onboarding test](../e2e/tests/onboarding-language.spec.ts) checks that
+  “Equities” and “Fixed Income” stay unchanged in storage. Package 5a adds
+  checks for the names that users see.
 
 ### 4. Complete shared controls and failure handling
 
@@ -218,41 +237,119 @@ Give feature owners examples for dynamic labels and expected errors.
   both a busy book where nothing was saved and a lost response where the user
   must check before resubmitting. Neither outcome may depend on translated text.
 
-### 5. Migrate daily workflows
+### 5. Translate asset classes and daily workflows
 
-**Depends on 4.** Take the following slices in order if they share a stack. Each
-can have its own thread and PR. Own the associated server errors, help text,
-destructive confirmations, stories and tests in the same slice.
+#### 5a. Translate default asset class names
 
-| Slice | Scope                                                   | Acceptance check in both languages                                                                                      |
-| ----- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 5a    | Book settings, accounts, classifications and securities | Rename an account, search for a security and verify that renaming “Equities” to “My Shares” survives a language switch. |
-| 5b    | Ledger, transactions, editor and bulk actions           | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.                        |
-| 5c    | Statement import and review                             | Diagnose an invalid row, then import a valid file without changing its format or descriptions.                          |
+**Depends on 4.** Split this work into two PRs. Keep the database changes
+compatible with the current app, then deliver the editor and translated names
+together.
+
+**First PR — distinguish default and custom names.** Keep the stored English
+names for defaults and record explicitly whether each node uses its default
+name. Use the
+[stable asset class IDs](../src/shared/classification/asset-class.ts) to
+identify which nodes can be restored.
+
+- Update
+  [book initialization](../prisma/migrations/20261101120000_hierarchical_default_asset_classes/migration.sql)
+  through a new migration. For existing books, mark a name as default only when
+  both its built-in ID and its original English name match exactly. This
+  one-time rule includes names changed back to their original spelling. Preserve
+  all other names, IDs, assignments, hierarchy and order. Leave
+  [older books with eight roots](database.md) intact and never recreate deleted
+  nodes.
+- Distinguish keeping, renaming and restoring a name in
+  [classification writes](../src/server/classifications.ts). A rename sets a
+  shared custom name even if it matches a catalog entry. Only an explicit
+  restore clears that choice. Carry the distinction through reads, Organize
+  snapshots and shared caches. Reject stale
+  [period cache entries](../src/server/period/cache/period-base-data-cache-validation.ts)
+  that lack the new field. Update [the database notes](database.md).
+- **Verify** new, legacy and customized books. A user-created “Equities” under a
+  different parent must stay custom. During deployment, check that books created
+  by the old app get defaults and that its renames remain custom. Moving a node
+  must preserve its name choice. Renaming or restoring it must refresh cached
+  data.
+
+**Second PR — show and edit the names.** Map all 24 default IDs to literal
+i18next keys in the [translation catalogs](translations.md#add-a-message). Check
+coverage for every supported language in CI. Adding a language or improving a
+translation should require no book updates.
+
+- Translate the full asset class settings workflow, including validation,
+  confirmations, server errors and stories. Resolve each path segment using the
+  custom name when set, otherwise the viewer's translation with English
+  fallback. Reuse these labels in the settings tree, Organize, selectors, search
+  and accessible names. Update the
+  [German glossary and translation guidance](translations.md#german-glossary).
+- Explain that renaming changes the name for everyone. Offer **Restore Default
+  Name** only for renamed defaults. Saving a parent change must never submit the
+  translated label as a rename.
+- **Prevent new conflicts.** Keep the database constraint on stored names. On
+  create, rename, move or restore, compare sibling names case-insensitively in
+  every enabled language before adding any display qualifiers. Reject a change
+  that introduces a duplicate in any one language. Use the same rule in the
+  preview and on the server. Explain the conflicting name and language in the
+  user's display language.
+- **Handle existing conflicts.** A migration, a new translation or enabling a
+  language can reveal a conflict. Preserve custom names and qualify the default
+  only in the affected language, for example “Aktien (Equities)” beside a custom
+  “Aktien”. Ensure the result is unique even if that qualifier is taken. Use the
+  same rule in every view. Allow unrelated edits and reordering.
+- **Verify** that both preview and server reject the “Aktien” example above for
+  an English user when German is enabled. With German disabled, allow it.
+  Re-enable German and check that both classes are distinguishable without
+  changing stored names. Cover rename, move and restore as well as creation.
+- **Verify** the shared book example above. Extend the onboarding test to see
+  German defaults after creation, then English defaults after switching
+  languages. Retain the storage checks. Test a missing translation, a reorder
+  and a parent change without a rename.
+
+#### 5b–5d. Migrate daily workflows
+
+**Depends on 5a.** Each slice owns its server errors, help text, destructive
+confirmations, stories and tests. Reuse the same asset class labels and paths
+wherever a class appears.
+
+| Slice | Scope                                            | Acceptance check in both languages                                                                                      |
+| ----- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 5b    | Remaining book settings, accounts and securities | Rename an account, search for a security and switch languages with a mixed default and custom path in the account grid. |
+| 5c    | Ledger, transactions, editor and bulk actions    | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.                        |
+| 5d    | Statement import and review                      | Diagnose an invalid row, then import a valid file without changing its format or descriptions.                          |
 
 ### 6. Translate reports and History
 
-**Depends on 4.** Cover overview, breakdowns, History, returns, gain/loss
-explanations, charts and tooltips. Coordinate shared terminology with 5a. Audit
-server-generated labels and cached diagnostic messages in
+**Depends on 5a.** Cover overview, breakdowns, History, returns, gain/loss
+explanations, charts and tooltips. Reuse the same asset class labels as 5a.
+Audit server-generated labels and cached diagnostic messages in
 [returns](../src/server/accounts/returns/return-cache.server.ts) and
 [gain/loss](../src/server/accounts/gain-loss/cache-data.ts). Version or safely
 reject incompatible cache entries if their shape changes.
 
+- Pass IDs and name metadata through shared caches. Resolve
+  [History paths](../src/server/period/history/period-history-point-context.server.ts)
+  and
+  [gain/loss explanations](../src/server/period/breakdown/period-gain-loss-attribution.ts)
+  for the viewer. Keep History links and grouping independent of display text.
 - **Verify** with two viewers of the same book. Warm the cache in English, then
-  load in German. System labels should change while balances, totals, group IDs
-  and user names stay identical. Repeat with a cold cache and inspect long
-  labels on narrow screens.
+  load in German. System labels and default path segments should change while
+  balances, totals, group IDs and custom names stay identical. Rename and
+  restore a default, then reopen an existing History link for a past period.
+  Check both viewers with a cold cache and inspect long labels on narrow
+  screens.
 
 ### 7. Close coverage gaps and release
 
-**Depends on 5a–5c and 6.** Audit remaining customer routes, error pages and
+**Depends on 5a–5d and 6.** Audit remaining customer routes, error pages and
 library defaults. Have a fluent reviewer check authentication, transactions,
-warnings and report terminology in context.
+warnings, all 24 default asset class names and report terminology in context.
 
-- Run the hosted authentication checks from 3a on staging before launch. Confirm
-  that switching from a German customer screen to an English admin screen and
-  back restores German, including shared controls and page titles.
+- Run the
+  [hosted authentication checks](testing.md#hosted-authentication-on-staging)
+  from 3a on staging before launch. Confirm that switching from a German
+  customer screen to an English admin screen and back restores German, including
+  shared controls and page titles.
 - **Verify** the release criteria below. Record the tested revision, preview
   links, CI results, unresolved exceptions and rollback rehearsal in the PR.
   Keep production activation a separate, deliberate release step.
@@ -268,16 +365,19 @@ warnings and report terminology in context.
 
 Before release, require complete translations for the agreed scope and a review
 for hardcoded English that extraction cannot detect. Keep existing English tests
-deterministic. Add focused second-language E2E coverage for onboarding,
-transaction entry and reporting. Check German with `en-CH` formatting, long
-labels, screen reader names and missing catalog recovery.
+deterministic. Add focused second-language E2E coverage for onboarding, asset
+class rename and restore, transaction entry and reporting. Check German with
+`en-CH` formatting, long labels, screen reader names and missing catalog
+recovery.
 
 If a translation obscures a financial action, saving fails, or pages render
 inconsistently, remove that language from the enabled list and redeploy if
 needed. Verify English on a fresh request, after reload and through a new hosted
 sign-in. Restore the previous Logto settings if needed. Preserve saved
-preferences, book data and the additive schema. Fix and retest on staging before
-restoring access.
+preferences, book data and the additive schema. Confirm that defaults fall back
+to English and custom names stay intact. After the fix, re-enable the language
+on staging and verify that defaults translate again without rewriting any book
+before restoring production access.
 
 For later changes, review new messages and glossary changes alongside each
 feature. Block missing translations for released languages in CI. Repeat the
