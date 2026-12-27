@@ -9,11 +9,13 @@ export function MutationSubmitFeedback({
   onRefreshConstraints,
   onRetry,
   retryDisabled = false,
+  refreshErrorMessage,
 }: {
   state: ReturnType<typeof useDialogSubmitState>;
   onRefreshConstraints?: () => Promise<void>;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  refreshErrorMessage?: string;
 }) {
   const { t } = useTranslation("mutation");
   const locale = useUserLocale();
@@ -31,7 +33,7 @@ export function MutationSubmitFeedback({
       )}
       {state.refreshError && (
         <Alert color="yellow" role="alert">
-          {t("refreshError")}
+          {refreshErrorMessage ?? t("refreshError")}
         </Alert>
       )}
       {(state.submissionError || state.refreshError) && (

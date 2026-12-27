@@ -1,3 +1,4 @@
+import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
 import { getMutationError } from "@/shared/resources/mutation-errors";
@@ -23,6 +24,36 @@ describe("localized mutation messages", () => {
     },
   );
 
+  it("shows the latest book start date in the regional format independently of language", () => {
+    const error = getMutationError(
+      new Error(
+        "Start date cannot be after first non-opening booking date (2026-03-29).",
+      ),
+    );
+    expect(mutationMessage(error, t, "en-US")).toBe(
+      "Das Startdatum darf nicht nach der ersten Buchung liegen, die keine Eröffnungsbuchung ist (3/29/2026).",
+    );
+    expect(
+      mutationMessage(
+        error,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "de-DE",
+      ),
+    ).toBe(
+      "Start date cannot be after the first non-opening booking date (29.3.2026).",
+    );
+  });
+  it.each(["2026-02-30", "2026-03-29). private diagnostics (2026-04-01"])(
+    "rejects an invalid start date parameter %s",
+    (date) => {
+      const error = getMutationError(
+        new Error(
+          `Start date cannot be after first non-opening booking date (${date}).`,
+        ),
+      );
+      expect(mutationMessage(error, t, "en-US")).toBe(t("failed"));
+    },
+  );
   it("formats only the safe date parameter in the regional format", () => {
     const error = getMutationError(
       new Error(
@@ -77,6 +108,11 @@ describe("localized mutation messages", () => {
       "Die Kategoriegruppe",
     ],
     ["This account is no longer available.", "Dieses Konto"],
+    [
+      GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE,
+      "genau eine Buchung in einer Gewinn-/Verlustkategorie und eine Kontobuchung",
+    ],
+    ["Move or delete child classes first", "untergeordneten Anlageklassen"],
     ["Cannot delete account because it has bookings", "Buchungen"],
     [
       "Cannot archive account because its current or scheduled balance is not 0",

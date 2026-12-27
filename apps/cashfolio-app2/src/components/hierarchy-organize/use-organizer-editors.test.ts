@@ -53,7 +53,7 @@ describe("asset class lifecycle recovery", () => {
 });
 
 describe("management editor submissions", () => {
-  it("preserves category wording in shared editor and movement errors", async () => {
+  it("preserves category wording in shared editor errors", async () => {
     const api = { ...createOrganizerStoryApi(), kind: "categories" as const };
     const organizer = await ready(api);
     const message = "An account with this name already exists in this group";
@@ -64,13 +64,6 @@ describe("management editor submissions", () => {
     );
     expect(render(api).submitState.submissionError?.message).toBe(
       "A category with this name already exists in this category group",
-    );
-    expect(
-      organizer.formatErrorMessage(
-        "Active accounts and groups cannot belong to an archived group.",
-      ),
-    ).toBe(
-      "Active categories and category groups cannot belong to an archived category group.",
     );
   });
   it("refreshes and reveals an edited item without resetting the hierarchy", async () => {
@@ -106,6 +99,10 @@ describe("management editor submissions", () => {
     );
     expect(close).toHaveBeenCalledOnce();
     expect(write).toHaveBeenCalledOnce();
+    expect(render(api).submitState).toMatchObject({
+      submissionError: null,
+      refreshError: true,
+    });
     expect(render(api).blocked).toBe(true);
     render(api).retry();
     expect(write).toHaveBeenCalledOnce();
@@ -118,6 +115,26 @@ describe("management editor submissions", () => {
     expect(render(api).revealIds).toContain(created?.id);
     expect(render(api).blocked).toBe(false);
     expect(write).toHaveBeenCalledOnce();
+  });
+  it("clears a transient read failure without replaying a confirmed save", async () => {
+    const api = createAssetClassStoryApi();
+    const organizer = await ready(api);
+    const load = vi
+      .spyOn(api, "load")
+      .mockRejectedValueOnce(new Error("Read unavailable"));
+    const write = vi.fn(() =>
+      api.save({ name: "New Class", parentId: "equities" }),
+    );
+    expect(
+      await organizer.submitState.runSubmit(() => organizer.performEdit(write)),
+    ).toBe(true);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenCalledOnce();
+    expect(render(api).submitState).toMatchObject({
+      submissionError: null,
+      refreshError: null,
+    });
+    expect(render(api).blocked).toBe(false);
   });
   it("blocks editing until editor constraints recover after a committed move", async () => {
     const api = createAssetClassStoryApi();
@@ -136,6 +153,9 @@ describe("management editor submissions", () => {
         (node) => node.id === "swiss",
       )?.parentId,
     ).toBe("cash");
+    expect(
+      render(api, saved, true, metadata).submitState.submissionError,
+    ).toBeNull();
     expect(render(api, saved, true, metadata).blocked).toBe(true);
     metadata.mockResolvedValue();
     await render(api, saved, true, metadata).submitState.refreshConstraints();

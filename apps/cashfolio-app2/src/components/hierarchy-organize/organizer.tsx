@@ -99,7 +99,7 @@ export function HierarchyOrganizer({
     api,
     blocked: movementBlocked,
     saveMove: organizer.saveMove,
-    formatErrorMessage: organizer.formatErrorMessage,
+    isCategory: organizer.kind === "categories",
   });
   const onInteractionBlockedChange =
     management?.onInteractionBlockedChange ??
@@ -214,7 +214,7 @@ export function HierarchyOrganizer({
         }}
         onClose={() => setDialogItems(undefined)}
         onMove={organizer.saveMove}
-        formatErrorMessage={organizer.formatErrorMessage}
+        isCategory={organizer.kind === "categories"}
       />
       <OrganizerBulkLifecycleDialog
         dialog={bulkDialog}

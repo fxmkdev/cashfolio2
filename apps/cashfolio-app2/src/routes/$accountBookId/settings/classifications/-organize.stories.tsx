@@ -316,6 +316,15 @@ export const CommittedCreationRefreshRecovery: Story = {
         expect(body.queryByRole("dialog")).not.toBeInTheDocument(),
       );
       await canvas.findByRole("button", { name: "Refresh Choices" });
+      await expect(canvas.getByRole("alert")).toHaveTextContent(
+        "Changes saved. Could not refresh the hierarchy.",
+      );
+      await expect(
+        canvas.queryByText("The change could not be saved."),
+      ).not.toBeInTheDocument();
+      await expect(
+        canvas.queryByRole("button", { name: "Try Again" }),
+      ).not.toBeInTheDocument();
       await expect(
         canvas.getByRole("button", { name: "New Asset Class" }),
       ).toBeDisabled();
@@ -332,6 +341,7 @@ export const CommittedCreationRefreshRecovery: Story = {
       await waitFor(() =>
         expect(canvas.getByText("New Class", { exact: true })).toBeVisible(),
       );
+      await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
       await expect(api.save).toHaveBeenCalledTimes(1);
     } finally {
       api.load = load;

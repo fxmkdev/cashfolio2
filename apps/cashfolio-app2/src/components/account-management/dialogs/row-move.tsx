@@ -54,7 +54,7 @@ export function AccountRowMoveDialog({
         if (!organizer.pending) props.onCloseMove?.();
       }}
       onMove={organizer.saveMove}
-      formatErrorMessage={organizer.formatErrorMessage}
+      isCategory={organizer.kind === "categories"}
     />
   );
 }

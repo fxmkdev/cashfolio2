@@ -101,6 +101,15 @@ rejects with `{ code: "account_book_busy" }` after rollback. The dialog offers
 saved data first. Refreshing choices preserves the draft. Keep resource codes
 and retry intervals intact when handling request limits.
 
+After a confirmed hierarchy change, retry only the metadata read. If the
+recovery read fails, keep the saved state, block further edits and show a
+refresh warning until the hierarchy is current again. The move dialog and drag
+preview share
+[planner error translations](../src/components/hierarchy-organize/move-error.ts).
+Reuse
+[account constraints](../src/components/account-tree/account-constraint.ts) for
+disabled action descriptions, tooltips and save feedback.
+
 For new validation errors, follow the onboarding example above. Return a code
 and safe parameters, then translate them at render time. The
 [dialog message adapter](../src/components/dialogs/mutation-message.ts) maps

@@ -223,7 +223,8 @@ describe("organizer controller", () => {
       await organizer.submitState.runSubmit(() =>
         organizer.performLifecycle("archive", move.items[0], committed),
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(render(api).submitState.submissionError).toBeNull();
     expect(committed).toHaveBeenCalledTimes(1);
     expect(saved).toHaveBeenCalledTimes(1);
     expect(render(api).blocked).toBe(true);

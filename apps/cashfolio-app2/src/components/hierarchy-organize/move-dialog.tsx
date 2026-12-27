@@ -1,3 +1,4 @@
+import { moveError } from "./move-error";
 import { useTranslation } from "react-i18next";
 import { moveSummary } from "./move-summary";
 import {
@@ -50,7 +51,7 @@ type MoveDialogProps = {
   };
   onClose: () => void;
   onMove: (move: OrganizeMove) => Promise<boolean | undefined>;
-  formatErrorMessage?: (message: string) => string;
+  isCategory?: boolean;
 };
 
 export function MoveDialog(props: MoveDialogProps) {
@@ -100,7 +101,7 @@ function MoveDialogContent({
   submission,
   onClose,
   onMove,
-  formatErrorMessage,
+  isCategory,
 }: MoveDialogProps & { items: OrganizeNodeRef[] }) {
   const { t } = useTranslation("common");
   const positionLabelId = useId();
@@ -160,9 +161,10 @@ function MoveDialogContent({
           ? t("organize:archivedName", { name: node.name })
           : node.name,
     }));
+  const { t: translateError } = useTranslation("mutation");
   const preview = useMemo(() => {
+    if (missing) return { effect: "", error: t("organize:missing") };
     try {
-      if (missing) throw new Error(t("organize:missing"));
       const next = planOrganizeMove(nodes, {
         items,
         parentId: parent,
@@ -171,13 +173,9 @@ function MoveDialogContent({
       });
       return { effect: moveSummary(nodes, next, t), error: undefined };
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : t("organize:chooseDestination");
       return {
         effect: "",
-        error: formatErrorMessage?.(message) ?? message,
+        error: moveError(error, translateError, isCategory),
       };
     }
   }, [
@@ -187,7 +185,8 @@ function MoveDialogContent({
     placement,
     anchorId,
     missing,
-    formatErrorMessage,
+    isCategory,
+    translateError,
     t,
   ]);
   const submitMove = async () => {

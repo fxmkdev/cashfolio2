@@ -50,6 +50,51 @@ export const RowActionsKeyboardAccess: Story = {
   },
 };
 
+export const GermanActionFeedback: Story = {
+  ...RowActionsKeyboardAccessView,
+  name: "German Action Feedback Interaction Test",
+  globals: { language: "de" },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const remove = await canvas.findByRole("button", {
+      name: "Investments löschen",
+    });
+    const reason =
+      "Die Gruppe kann nicht gelöscht werden, weil sie Konten enthält.";
+    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAccessibleDescription(reason);
+    await expect(
+      canvas.getByRole("button", { name: "Investments archivieren" }),
+    ).toHaveAccessibleDescription(
+      "Die Gruppe kann nicht archiviert werden, weil sie aktive Konten enthält.",
+    );
+    await userEvent.hover(remove.parentElement!);
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(reason);
+    await userEvent.unhover(remove.parentElement!);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Checking verschieben" }),
+    );
+    const dialog = within(await body.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("radio", { name: "Davor" }));
+    await waitFor(() =>
+      expect(
+        dialog.getByText(
+          "Wählen Sie einen verfügbaren Eintrag auf derselben Ebene aus.",
+        ),
+      ).toBeVisible(),
+    );
+    const move = dialog.getByRole("button", { name: "Verschieben" });
+    await expect(move).toBeDisabled();
+    await userEvent.click(dialog.getByLabelText("Eintrag auf derselben Ebene"));
+    await userEvent.click(
+      await body.findByRole("option", { name: "Investments" }),
+    );
+    await expect(move).toBeEnabled();
+  },
+};
+
 export const BulkSubtreeMove: Story = {
   ...RowActionsKeyboardAccessView,
   name: "Bulk Subtree Move Interaction Test",

@@ -1,3 +1,4 @@
+import { useAccountActionReason } from "./use-account-action-reason";
 import { useTranslation } from "react-i18next";
 import { RowActionsMenu } from "@/components/grid/row-actions-menu";
 import {
@@ -33,6 +34,7 @@ export function ArchivedAccountTreeActionsCell({
   unarchivePending?: boolean;
 }) {
   const { t } = useTranslation("common");
+  const reason = useAccountActionReason();
   return (
     <RowActionsMenu
       rowLabel={rowLabel}
@@ -60,7 +62,7 @@ export function ArchivedAccountTreeActionsCell({
           onClick: onDelete,
           color: "red",
           disabled: !deletable,
-          disabledReason: deleteLabel,
+          disabledReason: reason(deleteLabel),
           separatorBefore: true,
         },
         {
@@ -70,7 +72,9 @@ export function ArchivedAccountTreeActionsCell({
           onClick: onUnarchive,
           color: "blue",
           disabled: !unarchivable || unarchivePending,
-          disabledReason: unarchivePending ? t("unarchiving") : unarchiveLabel,
+          disabledReason: unarchivePending
+            ? t("unarchiving")
+            : reason(unarchiveLabel),
         },
       ]}
     />
@@ -105,6 +109,7 @@ export function ActiveAccountTreeActionsCell({
   onDelete: () => void;
 }) {
   const { t } = useTranslation("common");
+  const reason = useAccountActionReason();
   return (
     <RowActionsMenu
       rowLabel={rowLabel}
@@ -153,7 +158,7 @@ export function ActiveAccountTreeActionsCell({
           onClick: onArchive,
           color: "yellow",
           disabled: !archivable,
-          disabledReason: archiveLabel,
+          disabledReason: reason(archiveLabel),
           separatorBefore: true,
         },
         {
@@ -163,7 +168,7 @@ export function ActiveAccountTreeActionsCell({
           onClick: onDelete,
           color: "red",
           disabled: !deletable,
-          disabledReason: deleteLabel,
+          disabledReason: reason(deleteLabel),
         },
       ]}
     />

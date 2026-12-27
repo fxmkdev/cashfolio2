@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
+import { useAccountActionReason } from "@/components/account-tree/use-account-action-reason";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
   IconArchive,
@@ -42,18 +42,17 @@ export function OrganizerRowActions({
   addChildLabel?: string;
 }) {
   const { t } = useTranslation("common");
-  const reason = (message?: string) =>
-    getAccountConstraintMessage(
-      message,
-      isCategory ? "categories" : "accounts",
-    );
+  const reason = useAccountActionReason(isCategory ? "categories" : "accounts");
+  const deleteReason = reason(availability?.deleteDisabledReason);
   const statusAction = node.isActive ? t("archive") : t("unarchive");
   const statusEnabled = node.isActive
     ? availability?.archivable
     : availability?.unarchivable;
-  const statusReason = node.isActive
-    ? availability?.archiveDisabledReason
-    : availability?.unarchiveDisabledReason;
+  const statusReason = reason(
+    node.isActive
+      ? availability?.archiveDisabledReason
+      : availability?.unarchiveDisabledReason,
+  );
   return (
     <Group gap={4} wrap="nowrap" h="100%" align="center">
       <Tooltip label={t("moveTo")}>
@@ -106,7 +105,7 @@ export function OrganizerRowActions({
           </Tooltip>
         ))}
       {node.nodeType !== "assetClass" && (
-        <Tooltip label={reason(statusReason) ?? statusAction}>
+        <Tooltip label={statusReason ?? statusAction}>
           <span style={{ display: "inline-flex" }}>
             <ActionIcon
               variant="subtle"
@@ -117,7 +116,7 @@ export function OrganizerRowActions({
                   ? t("archiveName", { name: node.name })
                   : t("unarchiveName", { name: node.name })
               }
-              aria-description={reason(statusReason)}
+              aria-description={statusReason}
               disabled={blocked || !statusEnabled}
               onClick={node.isActive ? onArchive : onUnarchive}
             >
@@ -130,16 +129,14 @@ export function OrganizerRowActions({
           </span>
         </Tooltip>
       )}
-      <Tooltip
-        label={reason(availability?.deleteDisabledReason) ?? t("delete")}
-      >
+      <Tooltip label={deleteReason ?? t("delete")}>
         <span style={{ display: "inline-flex" }}>
           <ActionIcon
             variant="subtle"
             size="sm"
             color="red"
             aria-label={t("deleteName", { name: node.name })}
-            aria-description={reason(availability?.deleteDisabledReason)}
+            aria-description={deleteReason}
             disabled={blocked || !availability?.deletable}
             onClick={onDelete}
           >

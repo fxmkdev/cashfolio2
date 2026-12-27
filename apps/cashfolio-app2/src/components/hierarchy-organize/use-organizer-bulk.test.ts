@@ -105,6 +105,7 @@ describe("Account List bulk lifecycle", () => {
       organizer.performBulkLifecycle("archive", targets, close),
     );
     expect(close).toHaveBeenCalledOnce();
+    expect(render(api).submitState.submissionError).toBeNull();
     expect(render(api).blocked).toBe(true);
     expect(render(api).retryDisabled).toBe(true);
     render(api).retry();

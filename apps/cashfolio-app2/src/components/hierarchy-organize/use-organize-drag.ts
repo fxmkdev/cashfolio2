@@ -1,3 +1,4 @@
+import { moveError } from "./move-error";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -110,16 +111,17 @@ export function useOrganizeDrag({
   api,
   blocked,
   saveMove,
-  formatErrorMessage,
+  isCategory,
 }: {
   nodes: OrganizeNode[];
   api?: GridApi<OrganizeDisplayRow>;
   blocked: boolean;
   saveMove: (move: OrganizeMove) => Promise<boolean | undefined>;
-  formatErrorMessage?: (message: string) => string;
+  isCategory?: boolean;
 }) {
   const { t, i18n } = useTranslation("common");
   const language = i18n.language;
+  const { t: translateError } = useTranslation("mutation");
   const proposed = useRef<OrganizeMove | undefined>(undefined);
   const session = useRef<{ item?: DragItem; cancelled: boolean }>({
     cancelled: false,
@@ -224,9 +226,7 @@ export function useOrganizeDrag({
         };
       } catch (error) {
         leave();
-        const message =
-          error instanceof Error ? error.message : "Invalid destination.";
-        showHint(formatErrorMessage?.(message) ?? message);
+        showHint(moveError(error, translateError, isCategory));
         return false;
       }
     },
@@ -240,7 +240,8 @@ export function useOrganizeDrag({
       scheduleExpansion,
       showHint,
       trackTarget,
-      formatErrorMessage,
+      translateError,
+      isCategory,
     ],
   );
   const cancelRef = useRef(cancel);

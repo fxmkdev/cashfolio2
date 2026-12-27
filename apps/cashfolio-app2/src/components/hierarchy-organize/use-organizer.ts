@@ -104,7 +104,19 @@ export function useOrganizer(
   });
   const pending = submitState.isSubmitting || submitState.isRefreshing;
   const needsRefresh = !!submitState.refreshError;
-  const { runSubmit } = submitState;
+  const { runSubmit, refreshConstraints } = submitState;
+  // Once the write is confirmed, recovery may only repeat the read. Keep a
+  // failed recovery in refreshError so it cannot offer a second submission.
+  const refreshAfterCommit = useCallback(
+    async (read: () => Promise<void> = refresh) => {
+      try {
+        await read();
+      } catch {
+        if (mounted.current) await refreshConstraints();
+      }
+    },
+    [refresh, refreshConstraints],
+  );
   const { clearSubmissionError, clearRefreshError } = submitState;
   const load = useCallback(async () => {
     if (!api || loadInFlight.current !== undefined) return false;
@@ -167,26 +179,25 @@ export function useOrganizer(
           return;
         }
         setSnapshot({ ...before, nodes: next });
-        let committed = false;
+        let result: OrganizeMoveResult;
         try {
-          const result = await api.move(move, before.version);
-          committed = true;
-          attempted.current = undefined;
-          if (!mounted.current) return;
-          confirmed.current = result.snapshot;
-          setSnapshot(result.snapshot);
-          setRevealIds(move.items.map((item) => item.id));
-          setFocusFallbackIds([]);
-          setMessage(result.changed ? "moved" : "unchanged");
-          onSaved();
-          await metadata.current?.();
+          result = await api.move(move, before.version);
         } catch (error) {
-          if (mounted.current && !committed) setSnapshot(before);
+          if (mounted.current) setSnapshot(before);
           throw error;
         }
+        attempted.current = undefined;
+        if (!mounted.current) return;
+        confirmed.current = result.snapshot;
+        setSnapshot(result.snapshot);
+        setRevealIds(move.items.map((item) => item.id));
+        setFocusFallbackIds([]);
+        setMessage(result.changed ? "moved" : "unchanged");
+        onSaved();
+        if (metadata.current) await refreshAfterCommit(metadata.current);
       });
     },
-    [api, needsRefresh, onSaved, pending, runSubmit],
+    [api, needsRefresh, onSaved, pending, runSubmit, refreshAfterCommit],
   );
   // Shared confirmation dialogs and direct unarchive wrap this in runSubmit,
   // so movement, lifecycle actions, recovery, and navigation share one lock.
@@ -227,7 +238,7 @@ export function useOrganizer(
     setMessage({ action, name: node.name });
     onSaved();
     onCommitted?.();
-    await refresh();
+    await refreshAfterCommit();
   };
   // Editor dialogs own runSubmit. Clear retry intent immediately after commit;
   // a failed metadata read must never replay a successful create or edit.
@@ -248,7 +259,7 @@ export function useOrganizer(
     onCommitted?.();
     setMessage("saved");
     onSaved();
-    await refresh();
+    await refreshAfterCommit();
   };
   const performBulkLifecycle = async (
     action: OrganizeLifecycleAction,
@@ -278,7 +289,7 @@ export function useOrganizer(
     setMessage({ action, count: targets.length });
     onSaved();
     onCommitted?.();
-    await refresh();
+    await refreshAfterCommit();
   };
   const isRetryValid = () => {
     const attempt = attempted.current;
@@ -334,7 +345,6 @@ export function useOrganizer(
     submitState,
     retry,
     retryDisabled: !isRetryValid(),
-    formatErrorMessage,
   };
 }
 
