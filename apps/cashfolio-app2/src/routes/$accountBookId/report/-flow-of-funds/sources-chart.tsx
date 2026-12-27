@@ -1,4 +1,6 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { AgStandaloneChartOptions } from "ag-charts-community";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text } from "@mantine/core";
@@ -27,6 +29,7 @@ function nodeLabels(
   focused: boolean,
   width: number,
   format: Intl.NumberFormat,
+  t: TFunction<string>,
 ) {
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
@@ -39,7 +42,8 @@ function nodeLabels(
     let label = text + suffix;
     let occurrence = 1;
     while (labels.has(label) || label === scope) {
-      const side = item.direction === "inflows" ? "In" : "Out";
+      const side =
+        item.direction === "inflows" ? t("reports:in") : t("reports:out");
       label =
         text +
         " (" +
@@ -64,6 +68,8 @@ export function SourcesChart({
   format,
   violet,
 }: Props) {
+  const { t } = useTranslation("reports");
+
   const { links, items, ancestors } = graph;
   const selected = Array.from(items.values()).some((item) => item.expanded);
   const color = (item?: FlowItem) => {
@@ -80,6 +86,7 @@ export function SourcesChart({
     graph.detail || !!ancestors.length,
     width,
     format,
+    t,
   );
   const name = (id: string) => items.get(id)?.label ?? scope;
   const options: AgStandaloneChartOptions<Ribbon> = {
@@ -93,13 +100,11 @@ export function SourcesChart({
         const { from, to } = variables;
         const link = links.find((l) => l.from === from && l.to === to);
         if (link)
-          return (
-            name(from) +
-            " to " +
-            name(to) +
-            ", " +
-            format.format(link.item.amount)
-          );
+          return t("reports:flowLink", {
+            from: name(from),
+            to: name(to),
+            amount: format.format(link.item.amount),
+          });
       },
     },
     series: [
@@ -109,7 +114,7 @@ export function SourcesChart({
         fromKey: "from",
         toKey: "to",
         sizeKey: "size",
-        sizeName: "Amount",
+        sizeName: t("reports:amount"),
         label: {
           formatter: ({ value }) => {
             return names.get(String(value)) ?? scope;
@@ -155,15 +160,25 @@ export function SourcesChart({
             return {
               heading: item?.label ?? scope,
               data: [
-                { label: "Amount", value: format.format(item?.amount ?? size) },
+                {
+                  label: t("reports:amount"),
+                  value: format.format(item?.amount ?? size),
+                },
                 ...(item?.opensValuation
-                  ? [{ label: "Details", value: "View Gains/Losses" }]
+                  ? [
+                      {
+                        label: t("reports:details"),
+                        value: t("reports:viewGains"),
+                      },
+                    ]
                   : []),
                 ...(item?.node?.children.length
                   ? [
                       {
-                        label: "Group",
-                        value: item.expanded ? "Collapse" : "Expand",
+                        label: t("reports:group"),
+                        value: item.expanded
+                          ? t("reports:collapse")
+                          : t("reports:expand"),
                       },
                     ]
                   : []),
@@ -186,9 +201,7 @@ export function SourcesChart({
     </div>
   ) : (
     <Text c="dimmed">
-      {graph.offsetting
-        ? "Gains and losses offset each other. There are no transaction flows."
-        : "No flows for this period."}
+      {graph.offsetting ? t("reports:offset") : t("reports:noFlows")}
     </Text>
   );
 }

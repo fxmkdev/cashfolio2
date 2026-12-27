@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { expect, test } from "vitest";
 import {
   getAllocationOtherAction,
@@ -59,5 +60,5 @@ test.each([
     expected: null,
   },
 ] as const)("$id exposes only a supported action", ({ expected, ...datum }) => {
-  expect(getAllocationOtherAction(datum)).toBe(expected);
+  expect(getAllocationOtherAction(datum, englishReportT)).toBe(expected);
 });

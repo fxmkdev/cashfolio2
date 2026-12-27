@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type {
   FundDirection,
   FundNode,
@@ -35,9 +36,14 @@ export type FlowItem = {
 export type Ribbon = { from: string; to: string; size: number; item: FlowItem };
 export type FlowPaths = Record<FundDirection, string[]> & { focus?: string[] };
 export const directions = ["inflows", "outflows"] as const;
-export function sideName(side: FundDirection, detail: boolean) {
-  if (detail) return side === "inflows" ? "Gains" : "Losses";
-  return side === "inflows" ? "Sources" : "Uses";
+export function sideName(
+  side: FundDirection,
+  detail: boolean,
+  t: TFunction<string>,
+) {
+  if (detail)
+    return side === "inflows" ? t("reports:gains") : t("reports:losses");
+  return side === "inflows" ? t("reports:sources") : t("reports:uses");
 }
 
 type Branch = {
@@ -52,10 +58,11 @@ function branches(
   direction: FundDirection,
   valuation: boolean,
   parent: string[] = [],
+  t: TFunction<string>,
 ): Branch[] {
   return nodes.flatMap((node) => {
     const path = [...parent, node.id];
-    const children = branches(node.children, direction, valuation, path);
+    const children = branches(node.children, direction, valuation, path, t);
     const positive = direction === "inflows";
     const leaf = valuation
       ? Math.max(0, positive ? node.valuation : -node.valuation)
@@ -77,8 +84,8 @@ function branches(
           label:
             node.id === "valuation"
               ? positive
-                ? "Gains"
-                : "Losses"
+                ? t("reports:gains")
+                : t("reports:losses")
               : getReportNodeLabel(node),
           amount: valuation ? moneyRound2(weight).toNumber() : node[direction],
           expanded: false,
@@ -113,6 +120,7 @@ function netWeight(roots: Branch[]) {
 function resultBranch(
   net: Money,
   kind: "overview" | "detail" | "change",
+  t: TFunction<string>,
 ): Branch {
   const positive = net.gt(0);
   const opensValuation = kind === "overview";
@@ -120,11 +128,11 @@ function resultBranch(
   const label =
     kind === "change"
       ? positive
-        ? "Increase"
-        : "Decrease"
+        ? t("reports:increase")
+        : t("reports:decrease")
       : positive
-        ? "Net Gain"
-        : "Net Loss";
+        ? t("reports:netGain")
+        : t("reports:netLoss");
   return {
     children: [],
     weight: net.abs(),
@@ -148,6 +156,7 @@ function scopeLinks(
   summary: FundSummary,
   mode: ValuationMode | "detail",
   grouping: ReportingGrouping,
+  t: TFunction<string>,
 ) {
   const detail = mode === "detail";
   const sources = summary.sources[grouping];
@@ -155,13 +164,21 @@ function scopeLinks(
   const valuation = sources.find((n) => n.id === "valuation");
   const roots = detail
     ? []
-    : directions.flatMap((side) => branches(transactions, side, false));
+    : directions.flatMap((side) =>
+        branches(transactions, side, false, undefined, t),
+      );
   // The valuation hub replaces the wrapper in detail. Build paths relative
   // to the visible roots so clicking a group and restoring it use the same IDs.
   function valuationSide(direction: FundDirection) {
     const groups =
       valuation && mode !== "exclude"
-        ? branches(detail ? valuation.children : [valuation], direction, true)
+        ? branches(
+            detail ? valuation.children : [valuation],
+            direction,
+            true,
+            undefined,
+            t,
+          )
         : [];
     return { groups, weight: moneySum(groups.map((group) => group.weight)) };
   }
@@ -169,13 +186,13 @@ function scopeLinks(
   const losses = valuationSide("outflows");
   const net = gains.weight.minus(losses.weight);
   if (mode === "net") {
-    if (!net.isZero()) roots.push(resultBranch(net, "overview"));
+    if (!net.isZero()) roots.push(resultBranch(net, "overview", t));
   } else {
     roots.push(...gains.groups, ...losses.groups);
   }
   const change = detail ? net : netWeight(roots);
   if (!change.isZero())
-    roots.push(resultBranch(change, detail ? "detail" : "change"));
+    roots.push(resultBranch(change, detail ? "detail" : "change", t));
   return {
     roots,
     detail,
@@ -265,10 +282,11 @@ export function buildRibbons(
   summary: FundSummary,
   mode: ValuationMode | "detail",
   paths: FlowPaths,
+  t: TFunction<string>,
   width = Infinity,
   grouping: ReportingGrouping = "accountStructure",
 ) {
-  const { roots, ...totals } = scopeLinks(summary, mode, grouping);
+  const { roots, ...totals } = scopeLinks(summary, mode, grouping, t);
   const limit = columnLimit(width);
   const sides = overviewSides(roots, paths, limit);
   const graphData = graph(

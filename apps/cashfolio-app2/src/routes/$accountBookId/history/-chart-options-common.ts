@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { dashboardThemeParams } from "@/components/charts/dashboard-chart-theme";
 import {
   isAreaHistoryMetric,
@@ -13,7 +14,10 @@ import {
 } from "./-range-controls";
 import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
 
-export function createHistorySeriesContext(args: HistoryChartOptionsArgs) {
+export function createHistorySeriesContext(
+  args: HistoryChartOptionsArgs,
+  t: TFunction<string>,
+) {
   const positiveFillColor = args.isDarkMode
     ? args.theme.colors.green[5]
     : args.theme.colors.green[6];
@@ -33,13 +37,19 @@ export function createHistorySeriesContext(args: HistoryChartOptionsArgs) {
   const rollingAverageMarkerFillColor = args.isDarkMode
     ? (args.theme.colors.cyan?.[3] ?? args.theme.colors.blue[2])
     : (args.theme.colors.cyan?.[6] ?? args.theme.colors.blue[7]);
-  const selectedMetricLabel = getHistoryMetricLabel(args.selectedMetric);
+  const selectedMetricLabel = getHistoryMetricLabel(args.selectedMetric, t);
   const flowSeriesLabel = args.selectedMetricSeriesLabel ?? selectedMetricLabel;
   const selectedMetricKey = args.selectedMetric;
-  const cumulativeMetricLabel = `Cumulative ${flowSeriesLabel}`;
-  const rollingAverageMetricLabel = `${
-    args.periodMode === "year" ? "5Y" : "12M"
-  } Rolling Avg ${flowSeriesLabel}`;
+  const cumulativeMetricLabel = t("reports:cumulativeSeries", {
+    metric: flowSeriesLabel,
+  });
+  const rollingAverageMetricLabel = t("reports:rollingAverage", {
+    window:
+      args.periodMode === "year"
+        ? t("chart:fiveYears")
+        : t("reports:twelveMonths"),
+    metric: flowSeriesLabel,
+  });
   const periodListeners = args.onPeriodDoubleClick
     ? {
         seriesNodeDoubleClick: ({ datum }: { datum: unknown }) => {

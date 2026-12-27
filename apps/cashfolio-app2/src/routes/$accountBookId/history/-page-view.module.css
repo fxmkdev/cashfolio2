@@ -38,7 +38,7 @@
 }
 
 .metricControls {
-  width: 260px;
+  width: min(100%, 20rem);
 }
 
 @media (max-width: 48em) {

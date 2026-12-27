@@ -1,3 +1,4 @@
+import { ReturnCalculationError } from "./return-calculation-error.server";
 import { toMoney, type Money } from "../../../shared/money";
 import { Temporal } from "../../../shared/temporal";
 import {
@@ -48,7 +49,7 @@ export async function calculateAccountReturns(args: {
   if (!args.applicable) return result;
   if (asOfDate < startDate) {
     result.diagnostics.push({
-      message: "The as-of date is before book start.",
+      code: "beforeStart",
     });
     return result;
   }
@@ -57,9 +58,7 @@ export async function calculateAccountReturns(args: {
     ...new Set([...ids].flatMap((id) => prepared.failures.get(id) ?? [])),
   ];
   if (failures.length) {
-    result.diagnostics = failures.map((message) => ({
-      message,
-    }));
+    result.diagnostics = failures.map((code) => ({ code }));
     return result;
   }
   const changes = prepared.changes.filter((change) =>
@@ -171,18 +170,14 @@ export async function calculateAccountReturns(args: {
   if (negative) {
     result.diagnostics = [
       {
-        message:
-          "Returns are unavailable when invested value becomes negative.",
+        code: "negative",
       },
     ];
     return result;
   }
   if (!effectiveStart || !result.effectiveEndDate) {
     result.diagnostics.push({
-      message:
-        opening === null || closing === null
-          ? "Opening or terminal valuation is unavailable."
-          : "No invested capital is available in this range.",
+      code: opening === null || closing === null ? "missingValue" : "noCapital",
     });
     return result;
   }
@@ -192,7 +187,7 @@ export async function calculateAccountReturns(args: {
   );
   if (opening === null || closing === null) {
     result.diagnostics.push({
-      message: "Opening or terminal valuation is unavailable.",
+      code: "missingValue",
     });
     return result;
   }
@@ -218,10 +213,8 @@ export async function calculateAccountReturns(args: {
   } catch (error) {
     if (error instanceof ResourceLimitError) throw error;
     result.diagnostics.push({
-      message:
-        error instanceof Error
-          ? error.message
-          : "Money-weighted return is unavailable.",
+      code:
+        error instanceof ReturnCalculationError ? error.code : "returnMissing",
     });
   }
   return result;

@@ -1,3 +1,5 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { useTranslation } from "react-i18next";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { loadCompleteReturnWork } from "@/shared/accounts/load-return-work";
 import { Alert, Button, Drawer, Loader } from "@mantine/core";
@@ -19,6 +21,9 @@ export function AccountReturnDrawer(
     onOpenTransaction?: (id: string, date: string) => void;
   },
 ) {
+  const { t } = useTranslation("reports");
+
+  const labels = useReportLabels();
   const { accountBookId, grouping, accountState, target, period } = args;
   const load = useCallback(
     (signal: AbortSignal) => {
@@ -49,7 +54,7 @@ export function AccountReturnDrawer(
     scopeKey: `${accountBookId}:${grouping}:${accountState}:${JSON.stringify(target)}:${period ?? "today"}`,
     refreshKey: args.refreshKey,
     load,
-    errorMessage: "Return could not be loaded. Please try again.",
+    errorMessage: t("reports:returnFailed"),
   });
   return (
     <Drawer
@@ -57,20 +62,28 @@ export function AccountReturnDrawer(
       onClose={args.onClose}
       position="right"
       size="90%"
-      title="Return Calculation"
+      title={t("reports:returnCalculation")}
     >
       {request.loading ? (
-        <Loader aria-label="Loading return calculation" />
+        <Loader aria-label={t("reports:loadingCalculation")} />
       ) : null}
       {request.error ? (
-        <Alert color="red" title="Return Unavailable">
+        <Alert color="red" title={t("reports:returnUnavailable")}>
           {request.error}
-          <Button onClick={request.retry}>Retry</Button>
+          <Button onClick={request.retry}>{t("reports:retry")}</Button>
         </Alert>
       ) : null}
       {request.data ? (
         <ReturnCalculation
-          data={request.data}
+          data={{
+            ...request.data,
+            name:
+              target?.kind === "total"
+                ? t("reports:total")
+                : target?.kind === "group"
+                  ? labels.returnGroup(target.id, request.data.name)
+                  : request.data.name,
+          }}
           onOpenTransaction={
             args.onOpenTransaction
               ? (id, date) => {

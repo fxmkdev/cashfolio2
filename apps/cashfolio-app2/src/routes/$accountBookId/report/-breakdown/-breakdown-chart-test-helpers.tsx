@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderReport } from "../-render-test-helpers";
 import { expect, vi } from "vitest";
 import { mockColors } from "../../history/-chart-test-helpers";
 import { baseOverview } from "../-page-view.story-fixtures";
@@ -13,7 +13,7 @@ export function renderChartOptions(
     options = useOptions();
     return null;
   }
-  renderToStaticMarkup(createElement(Harness));
+  renderReport(createElement(Harness));
   if (!options) throw new Error("Expected chart options");
   return options;
 }

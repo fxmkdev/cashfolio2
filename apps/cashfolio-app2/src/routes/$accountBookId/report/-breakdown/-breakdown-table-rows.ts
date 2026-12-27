@@ -15,7 +15,7 @@ export type BreakdownTableRow = {
 export type BreakdownTotalFooterRow = {
   id: typeof BREAKDOWN_TOTAL_FOOTER_ROW_ID;
   rowType: "breakdownTotalFooter";
-  name: "Total";
+  name: string;
   value: number;
 };
 

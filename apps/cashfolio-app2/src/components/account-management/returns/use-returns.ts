@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { mergeAccountReturnProgress } from "@/shared/accounts/account-return-progress";
 import { loadCompleteReturnWork } from "@/shared/accounts/load-return-work";
@@ -18,6 +19,8 @@ export function useAccountReturns(args: {
   enabled: boolean;
   refreshKey: unknown;
 }) {
+  const { t } = useTranslation("reports");
+
   const { accountBookId, grouping } = args;
   const scopeKey = `${accountBookId}:${grouping}`;
   const [partial, setPartial] = useState<{
@@ -66,7 +69,7 @@ export function useAccountReturns(args: {
     ...args,
     load,
     scopeKey,
-    errorMessage: "Return could not be loaded. Please try again.",
+    errorMessage: t("reports:returnFailed"),
   });
   const [selection, setSelection] = useState<{
     scopeKey: string;

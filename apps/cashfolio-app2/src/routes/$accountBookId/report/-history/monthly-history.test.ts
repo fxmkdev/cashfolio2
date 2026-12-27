@@ -1,7 +1,8 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { DEFAULT_THEME } from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import { HISTORY_METRIC_OPTIONS } from "@/shared/reporting/history-metric";
+import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import {
   matchesReportHistory,
   monthlyHistoryOptions,
@@ -81,7 +82,7 @@ describe("matchesReportHistory", () => {
 });
 
 describe("monthlyHistoryOptions", () => {
-  it.each(HISTORY_METRIC_OPTIONS)(
+  it.each(historyMetricOptions(englishReportT))(
     "shows one series for $label",
     ({ value: metric, label }) => {
       const point = {
@@ -98,19 +99,22 @@ describe("monthlyHistoryOptions", () => {
         liabilities: 200,
         netWorth: 1100,
       };
-      const options = monthlyHistoryOptions({
-        metric,
-        points: [point],
-        locale: "en-US",
-        currencyFormatter: new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "USD",
-        }),
-        colors: getDashboardChartThemeColors({
-          theme: DEFAULT_THEME,
-          isDarkMode: false,
-        }),
-      });
+      const options = monthlyHistoryOptions(
+        {
+          metric,
+          points: [point],
+          locale: "en-US",
+          currencyFormatter: new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: "USD",
+          }),
+          colors: getDashboardChartThemeColors({
+            theme: DEFAULT_THEME,
+            isDarkMode: false,
+          }),
+        },
+        englishReportT,
+      );
       const balance = ["assets", "liabilities", "netWorth"].includes(metric);
       expect(options.data).toMatchObject([{ ...point, month: "May" }]);
       expect(options.series).toMatchObject([

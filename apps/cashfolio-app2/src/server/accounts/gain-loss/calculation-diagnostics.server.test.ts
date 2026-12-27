@@ -29,7 +29,7 @@ describe("accumulated account G/L", () => {
     expect(
       result.results
         .get("b")!
-        .diagnostics.some((item) => item.message.includes("transferred")),
+        .diagnostics.some((item) => item.code === "transferred"),
     ).toBe(true);
   });
 
@@ -194,8 +194,8 @@ describe("accumulated account G/L", () => {
       ],
     });
     expect(result.results.get("a")!.summary.totalGainLoss).toBeNull();
-    expect(result.results.get("a")!.diagnostics[0]!.message).toContain(
-      "partially posted",
+    expect(result.results.get("a")!.diagnostics[0]!.code).toBe(
+      "partialHolding",
     );
     expect(result.results.get("b")!.summary.totalGainLoss).toBeNull();
   });

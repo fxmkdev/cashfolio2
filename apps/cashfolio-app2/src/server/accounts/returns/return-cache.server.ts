@@ -1,3 +1,4 @@
+import { isPerformanceCode } from "../../../shared/reporting/performance-diagnostic";
 import { getRedisClient } from "../../../redis.server";
 import { getAccountReturnCacheEntryKey } from "../../../shared/accounts/book-cache-keys";
 import type {
@@ -57,7 +58,7 @@ export function isAccountReturnResult(
       (item: unknown) =>
         record(item) &&
         !("metric" in item) &&
-        typeof item.message === "string" &&
+        isPerformanceCode(item.code) &&
         (item.date === undefined || date(item.date)),
     )
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Button,
   Card,
@@ -13,7 +14,7 @@ import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import {
-  HISTORY_METRIC_OPTIONS,
+  historyMetricOptions,
   isHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
@@ -55,6 +56,8 @@ function useMonthlyHistory({
   locale,
   loadHistory,
 }: HistoryProps) {
+  const { t } = useTranslation("reports");
+
   const load = useCallback(
     async (signal: AbortSignal) => {
       const batch = await loadHistory({
@@ -76,49 +79,50 @@ function useMonthlyHistory({
     scopeKey: `${accountBookId}:${overview.selectedYear}:${locale}`,
     refreshKey: overview,
     load,
-    errorMessage: "Monthly history could not be loaded.",
+    errorMessage: t("reports:monthlyFailed"),
   });
 }
 
 function HistoryContent(props: HistoryProps) {
+  const { t } = useTranslation("reports");
+
   const { metric, colors, currencyFormatter, locale, overview } = props;
   const { data, error, loading, retry } = useMonthlyHistory(props);
   const options = useMemo(
     () =>
       data?.length
-        ? monthlyHistoryOptions({
-            points: data,
-            metric,
-            colors,
-            currencyFormatter,
-            locale,
-          })
+        ? monthlyHistoryOptions(
+            {
+              points: data,
+              metric,
+              colors,
+              currencyFormatter,
+              locale,
+            },
+            t,
+          )
         : undefined,
-    [data, metric, colors, currencyFormatter, locale],
+    [t, data, metric, colors, currencyFormatter, locale],
   );
 
   if (data === null) {
     return (
       <Group>
-        <Text role="alert">Monthly history no longer matches this report.</Text>
+        <Text role="alert">{t("reports:monthlyStale")}</Text>
         <Button variant="light" onClick={() => window.location.reload()}>
-          Reload Report
+          {t("reports:reload")}
         </Button>
       </Group>
     );
   }
   if (metric === "cashFlow" && !overview.hasCashAccounts) {
-    return (
-      <Text c="dimmed">
-        No accounts are included in cash flow for this account book.
-      </Text>
-    );
+    return <Text c="dimmed">{t("reports:noCashAccounts")}</Text>;
   }
   if (loading) {
     return (
       <Center h={MONTHLY_CHART_HEIGHT}>
         <Text role="status" c="dimmed">
-          Loading monthly history…
+          {t("reports:loadingMonthly")}
         </Text>
       </Center>
     );
@@ -128,7 +132,7 @@ function HistoryContent(props: HistoryProps) {
       <Group>
         <Text role="alert">{error}</Text>
         <Button variant="light" onClick={retry}>
-          Retry
+          {t("reports:retry")}
         </Button>
       </Group>
     );
@@ -136,26 +140,28 @@ function HistoryContent(props: HistoryProps) {
   return options ? (
     <LocalizedChart options={options} />
   ) : (
-    <Text c="dimmed">No history is available for this year.</Text>
+    <Text c="dimmed">{t("reports:emptyYear")}</Text>
   );
 }
 
 export function ReportHistoryCard(props: HistoryProps) {
+  const { t } = useTranslation("reports");
+
   const { metric, onChange } = props;
   return (
     <Card
       component="section"
-      aria-label="Monthly History"
+      aria-label={t("reports:monthlyHistory")}
       withBorder
       radius="md"
       p="md"
     >
       <Stack gap="sm">
         <Group justify="space-between">
-          <Title order={4}>History</Title>
+          <Title order={4}>{t("reports:history")}</Title>
           <Select
-            aria-label="History Metric"
-            data={HISTORY_METRIC_OPTIONS}
+            aria-label={t("reports:metric")}
+            data={historyMetricOptions(t)}
             value={metric}
             allowDeselect={false}
             onChange={(value) => {

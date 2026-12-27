@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
   IconArrowUp,
@@ -26,6 +27,8 @@ export function FlowMenu({
   format: Intl.NumberFormat;
   detail: boolean;
 }) {
+  const { t } = useTranslation("reports");
+
   return (
     <Menu position="bottom-end" shadow="md" width="auto" withinPortal>
       <Menu.Target>
@@ -34,7 +37,7 @@ export function FlowMenu({
           variant="subtle"
           rightSection={<IconChevronDown size={14} />}
         >
-          Explore Flows
+          {t("reports:explore")}
         </Button>
       </Menu.Target>
       <Menu.Dropdown
@@ -49,22 +52,22 @@ export function FlowMenu({
           if (!group.length) return null;
           return (
             <div key={side}>
-              <Menu.Label>{sideName(side, detail)}</Menu.Label>
+              <Menu.Label>{sideName(side, detail, t)}</Menu.Label>
               {group.map((item) => {
                 const toggle = !!item.node?.children.length;
                 const Icon = item.expanded ? IconMinus : IconPlus;
                 const action = toggle
                   ? item.expanded
-                    ? "Collapse"
-                    : "Expand"
-                  : "Open";
+                    ? t("reports:collapse")
+                    : t("reports:expand")
+                  : t("reports:open");
                 return (
                   <Menu.Item
                     key={item.id}
                     aria-label={[
                       action,
                       item.label,
-                      sideName(side, detail),
+                      sideName(side, detail, t),
                       format.format(item.amount),
                     ].join(" ")}
                     onClick={() => activate(item)}
@@ -100,6 +103,8 @@ export function FlowBreadcrumbs({
   graph: FlowGraph;
   scopeName: string;
 }) {
+  const { t } = useTranslation("reports");
+
   const { ancestors } = graph;
   const focus = ancestors.at(-1);
   if (!focus && !graph.detail) return null;
@@ -113,7 +118,7 @@ export function FlowBreadcrumbs({
         leftSection={<IconArrowUp size={14} />}
         onClick={() => (focus ? onPaths(back(paths, graph)) : scope())}
       >
-        Up
+        {t("reports:up")}
       </Button>
       <Breadcrumbs separator="/" styles={{ root: { flexWrap: "wrap" } }}>
         <Anchor component="button" size="sm" onClick={scope}>
@@ -126,16 +131,16 @@ export function FlowBreadcrumbs({
               size="sm"
               onClick={() => onPaths({ ...paths, focus: [] })}
             >
-              Gains/Losses
+              {t("reports:gainsLosses")}
             </Anchor>
           ) : (
             <Text size="sm" fw={600}>
-              Gains/Losses
+              {t("reports:gainsLosses")}
             </Text>
           ))}
         {focus && (
           <Text size="sm" c="dimmed">
-            {sideName(focus.direction, graph.detail)}
+            {sideName(focus.direction, graph.detail, t)}
           </Text>
         )}
         {ancestors.map((n) =>

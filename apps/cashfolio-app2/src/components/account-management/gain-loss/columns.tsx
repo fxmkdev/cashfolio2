@@ -1,3 +1,5 @@
+import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
+import type { TFunction } from "i18next";
 import { GridCellLoading } from "@/components/grid/grid-cell-loading";
 import type { ColGroupDef, ICellRendererParams } from "ag-grid-enterprise";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
@@ -21,11 +23,7 @@ type ResultFor = (
   row: AccountsGridRow | undefined,
 ) => GainLossResult | undefined;
 type GainLossField = { field: keyof AccountGainLossSummary; label: string };
-const fields: GainLossField[] = [
-  { field: "totalGainLoss", label: "Total" },
-  { field: "realizedGainLoss", label: "Realised" },
-  { field: "unrealizedGainLoss", label: "Unrealised" },
-];
+
 const gainLossHeaderKeyboard: NonNullable<
   ColGroupDef<AccountsGridRow>["suppressHeaderKeyboardEvent"]
 > = ({ event }) => {
@@ -52,23 +50,31 @@ const gainLossHeaderKeyboard: NonNullable<
 function gainLossTooltip(
   result: GainLossResult | undefined,
   field: keyof AccountGainLossSummary,
+  t: TFunction<string>,
 ) {
   return !result
-    ? "Gain/loss is unavailable."
+    ? t("reports:unavailable")
     : !result.applicable
-      ? "Holding G/L does not apply."
+      ? t("reports:notApplicable")
       : result.summary[field] == null
-        ? [...new Set(result.diagnostics.map((item) => item.message))].join(" ")
-        : "Calculated holding G/L plus recorded adjustments since account-book start. Realised includes recorded adjustments.";
+        ? [
+            ...new Set(
+              result.diagnostics.map((item) =>
+                performanceMessage(item.code, t),
+              ),
+            ),
+          ].join(" ")
+        : t("reports:holdingTooltip");
 }
 function renderGainLoss(
   loading: boolean,
   result: GainLossResult | undefined,
   field: keyof AccountGainLossSummary,
   valueFormatted: string | null | undefined,
+  t: TFunction<string>,
 ) {
   return loading ? (
-    <GridCellLoading label="Loading gain/loss" />
+    <GridCellLoading label={t("reports:loadingGainLoss")} />
   ) : result?.summary[field] == null ? (
     "—"
   ) : (
@@ -79,6 +85,7 @@ function buildGainLossChild(
   args: GainLossColumnOptions,
   resultFor: ResultFor,
   { field, label }: GainLossField,
+  t: TFunction<string>,
 ): ColDef<AccountsGridRow> {
   return {
     colId: field,
@@ -100,17 +107,24 @@ function buildGainLossChild(
             ? "var(--mantine-color-green-6)"
             : "var(--mantine-color-red-6)",
     }),
-    tooltipValueGetter: ({ data }) => gainLossTooltip(resultFor(data), field),
+    tooltipValueGetter: ({ data }) =>
+      gainLossTooltip(resultFor(data), field, t),
     cellRenderer: ({
       data,
       valueFormatted,
     }: ICellRendererParams<AccountsGridRow>) =>
-      renderGainLoss(args.loading, resultFor(data), field, valueFormatted),
+      renderGainLoss(args.loading, resultFor(data), field, valueFormatted, t),
   };
 }
 export function buildAccountGainLossColumns(
   args: GainLossColumnOptions,
+  t: TFunction<string>,
 ): ColGroupDef<AccountsGridRow> {
+  const fields: GainLossField[] = [
+    { field: "totalGainLoss", label: t("reports:total") },
+    { field: "realizedGainLoss", label: t("reports:realised") },
+    { field: "unrealizedGainLoss", label: t("reports:unrealised") },
+  ];
   const byId = new Map(args.data?.rows.map((row) => [row.id, row]));
   const resultFor: ResultFor = (data) =>
     data
@@ -120,12 +134,14 @@ export function buildAccountGainLossColumns(
       : undefined;
   return {
     groupId: "holding-gain-loss",
-    headerName: `G/L Since Start (${args.referenceCurrency})`,
+    headerName: t("reports:sinceStart", { currency: args.referenceCurrency }),
     headerGroupComponentParams: {
       innerHeaderGroupComponent: AccountGainLossHeader,
     },
     suppressHeaderKeyboardEvent: gainLossHeaderKeyboard,
     marryChildren: true,
-    children: fields.map((field) => buildGainLossChild(args, resultFor, field)),
+    children: fields.map((field) =>
+      buildGainLossChild(args, resultFor, field, t),
+    ),
   };
 }

@@ -1,3 +1,4 @@
+import { isPerformanceCode } from "../../../shared/reporting/performance-diagnostic";
 import Decimal from "decimal.js";
 import { moneyIsFinite, type Money } from "../../../shared/money";
 import type { AccountGainLossResult } from "../../../shared/accounts/account-gain-loss";
@@ -56,7 +57,7 @@ function isResult(value: unknown): value is AccountGainLossResult<Money> {
     Array.isArray(value.diagnostics) &&
     value.diagnostics.every(
       (item: unknown) =>
-        isRecord(item) && isDate(item.date) && typeof item.message === "string",
+        isRecord(item) && isDate(item.date) && isPerformanceCode(item.code),
     )
   );
 }

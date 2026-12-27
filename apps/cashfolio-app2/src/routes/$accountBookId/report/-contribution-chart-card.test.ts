@@ -1,15 +1,19 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, it } from "vitest";
 import { buildContributionWaterfallModel } from "./-contribution-chart-card";
 
 describe("buildContributionWaterfallModel", () => {
   it("uses a Gain label for non-negative gains/losses", () => {
-    const model = buildContributionWaterfallModel({
-      stats: {
-        income: 100,
-        expenses: 40,
-        gainsLosses: 10,
+    const model = buildContributionWaterfallModel(
+      {
+        stats: {
+          income: 100,
+          expenses: 40,
+          gainsLosses: 10,
+        },
       },
-    });
+      englishReportT,
+    );
 
     expect(model.data).toEqual([
       { label: "Income", amount: 100 },
@@ -19,13 +23,16 @@ describe("buildContributionWaterfallModel", () => {
   });
 
   it("uses a Loss label for negative gains/losses", () => {
-    const model = buildContributionWaterfallModel({
-      stats: {
-        income: 200,
-        expenses: 140,
-        gainsLosses: -20,
+    const model = buildContributionWaterfallModel(
+      {
+        stats: {
+          income: 200,
+          expenses: 140,
+          gainsLosses: -20,
+        },
       },
-    });
+      englishReportT,
+    );
 
     expect(model.amountByLabel).toMatchObject({
       Income: 200,
@@ -37,13 +44,16 @@ describe("buildContributionWaterfallModel", () => {
   });
 
   it("defines savings subtotal and final total at the configured positions", () => {
-    const model = buildContributionWaterfallModel({
-      stats: {
-        income: 1,
-        expenses: 1,
-        gainsLosses: 0,
+    const model = buildContributionWaterfallModel(
+      {
+        stats: {
+          income: 1,
+          expenses: 1,
+          gainsLosses: 0,
+        },
       },
-    });
+      englishReportT,
+    );
 
     expect(model.totals).toEqual([
       {

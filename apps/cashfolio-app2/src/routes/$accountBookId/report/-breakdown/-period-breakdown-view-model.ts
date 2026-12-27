@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { getPeriodOverview } from "@/server/period";
@@ -47,6 +48,8 @@ export function usePeriodBreakdownViewModel(args: {
   colors: DashboardChartThemeColors;
   onBreakdownAccountDoubleClick: (accountId: string) => void;
 }): PeriodBreakdownViewModel {
+  const { t } = useTranslation("reports");
+
   const {
     accountBookId,
     overview,
@@ -78,17 +81,17 @@ export function usePeriodBreakdownViewModel(args: {
   const effectiveSelectedChartType = selectedChartType;
   const breakdownTitle =
     selectedBreakdown === "expense"
-      ? "Expenses Breakdown"
+      ? t("reports:expensesBreakdown")
       : selectedBreakdown === "income"
-        ? "Income Breakdown"
-        : "Cash Flow Breakdown";
+        ? t("reports:incomeBreakdown")
+        : t("reports:cashBreakdown");
   const breakdownTableExpandedGroupsStorageKey = `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:${selectedBreakdown}`;
   const breakdownRootLabel =
     selectedBreakdown === "expense"
-      ? "All Expenses"
+      ? t("reports:allExpenses")
       : selectedBreakdown === "income"
-        ? "All Income"
-        : "All Cash Flow";
+        ? t("reports:allIncome")
+        : t("reports:allCash");
   const drillState = useMemo(
     () =>
       getBreakdownDrillState({
@@ -109,22 +112,22 @@ export function usePeriodBreakdownViewModel(args: {
 
     if (isTopLevel) {
       if (selectedBreakdown === "expense") {
-        return "Top-level groups for expenses in the selected period";
+        return t("reports:expenseGroups");
       }
       if (selectedBreakdown === "income") {
-        return "Top-level groups for income in the selected period";
+        return t("reports:incomeGroups");
       }
-      return "Top-level account groups included in cash flow in the selected period";
+      return t("reports:cashGroups");
     }
 
     if (selectedBreakdown === "expense") {
-      return "Drilled expense groups in the selected period";
+      return t("reports:subExpenses");
     }
     if (selectedBreakdown === "income") {
-      return "Drilled income groups in the selected period";
+      return t("reports:subIncome");
     }
-    return "Drilled account groups included in cash flow in the selected period";
-  }, [drillState.clampedPath.length, selectedBreakdown]);
+    return t("reports:subCash");
+  }, [t, drillState.clampedPath.length, selectedBreakdown]);
 
   const currentBreakdownLevelTotalAmount = useMemo(
     () =>
@@ -256,10 +259,10 @@ export function usePeriodBreakdownViewModel(args: {
 
   const emptyBreakdownMessage =
     selectedBreakdown === "expense"
-      ? "No expenses were found for this period."
+      ? t("reports:noExpenses")
       : selectedBreakdown === "income"
-        ? "No income was found for this period."
-        : "No cash flow was found for this period.";
+        ? t("reports:noIncome")
+        : t("reports:noCash");
 
   return {
     activeBreakdown,

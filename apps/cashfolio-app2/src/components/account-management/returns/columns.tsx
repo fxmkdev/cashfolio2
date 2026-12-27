@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { Button } from "@mantine/core";
 import { GridCellLoading } from "@/components/grid/grid-cell-loading";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -7,7 +8,7 @@ import type {
   AccountReturnTarget,
 } from "@/shared/accounts/account-returns";
 import {
-  accountReturnBasisLabels,
+  accountReturnBasisLabel,
   getAccountReturnDisplay,
 } from "@/shared/accounts/account-return-display";
 import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
@@ -16,14 +17,18 @@ import {
   type AccountsGridRow,
 } from "../grid/rows";
 
-export function buildAccountReturnColumn(args: {
-  basis?: AccountReturnBasis;
-  data?: AccountReturnSummaries;
-  loading?: boolean;
-  completedIds?: Set<string>;
-  locale: string;
-  onOpen?: (target: AccountReturnTarget) => void;
-}): ColDef<AccountsGridRow> {
+export function buildAccountReturnColumn(
+  args: {
+    returnGroup?: (id: string, name: string) => string;
+    basis?: AccountReturnBasis;
+    data?: AccountReturnSummaries;
+    loading?: boolean;
+    completedIds?: Set<string>;
+    locale: string;
+    onOpen?: (target: AccountReturnTarget) => void;
+  },
+  t: TFunction<string>,
+): ColDef<AccountsGridRow> {
   const basis = args.basis ?? "annualized";
   const byId = new Map(args.data?.rows.map((row) => [row.id, row]));
   const resultFor = (row: AccountsGridRow | undefined) =>
@@ -39,17 +44,19 @@ export function buildAccountReturnColumn(args: {
   });
   return {
     colId: "account-return",
-    headerName: `Return (${accountReturnBasisLabels[basis]})`,
+    headerName: t("reports:returnColumn", {
+      basis: accountReturnBasisLabel(basis, t),
+    }),
     initialWidth: 180,
     type: "numericColumn",
     cellRendererParams: rowActionsColumnProps.cellRendererParams,
     suppressKeyboardEvent: rowActionsColumnProps.suppressKeyboardEvent,
     valueGetter: ({ data }) =>
-      getAccountReturnDisplay(resultFor(data), basis).value,
+      getAccountReturnDisplay(resultFor(data), basis, t).value,
     valueFormatter: ({ value }) =>
       value == null ? "—" : formatter.format(value),
     tooltip: ({ data }) =>
-      getAccountReturnDisplay(resultFor(data), basis).explanation,
+      getAccountReturnDisplay(resultFor(data), basis, t).explanation,
     cellRenderer: ({
       data,
       valueFormatted,
@@ -59,10 +66,10 @@ export function buildAccountReturnColumn(args: {
           ? "__return_total__"
           : data?.id;
       if (args.loading && (!id || !args.completedIds?.has(id)))
-        return <GridCellLoading label="Loading return" />;
+        return <GridCellLoading label={t("reports:loadingReturn")} />;
       const result = resultFor(data);
       if (!data || !result?.applicable) return "—";
-      const { value, explanation } = getAccountReturnDisplay(result, basis);
+      const { value, explanation } = getAccountReturnDisplay(result, basis, t);
       return (
         <Button
           variant="transparent"
@@ -70,7 +77,15 @@ export function buildAccountReturnColumn(args: {
           color={
             value == null || value === 0 ? "gray" : value > 0 ? "green" : "red"
           }
-          aria-label={`View Return Calculation for ${data.name} (${accountReturnBasisLabels[basis]}): ${value == null ? explanation : formatter.format(value)}`}
+          aria-label={t("reports:viewReturnFor", {
+            name: isReferenceCurrencyTotalFooterRow(data)
+              ? t("reports:total")
+              : data.nodeType === "account"
+                ? data.name
+                : (args.returnGroup?.(data.id, data.name) ?? data.name),
+            basis: accountReturnBasisLabel(basis, t),
+            value: value == null ? explanation : formatter.format(value),
+          })}
           onClick={(event) => {
             event.stopPropagation();
             args.onOpen?.(

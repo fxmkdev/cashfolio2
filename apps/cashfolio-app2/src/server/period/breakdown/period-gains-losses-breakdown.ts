@@ -134,8 +134,7 @@ function buildAccountProjections(
     const attribution = accountAttributionById?.get(accountId) ?? {
       assetClassId: null,
       kind: "unattributed" as const,
-      explanation:
-        "No single originating asset/liability account can be established; the amount remains Unclassified.",
+      explanation: { kind: "unclassified" as const },
     };
     return {
       contributions: values,

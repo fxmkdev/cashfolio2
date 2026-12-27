@@ -130,7 +130,7 @@ final-summary cache but share the historical basis cache below. Calculation
 drawers bypass both caches.
 
 - Key:
-  `account:gain-loss:v5:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{revision}:{asOfDate}:{latestFetchableDate}`.
+  `account:gain-loss:v6:{PERIOD_BASE_CACHE_ENV}:{accountBookId}:{revision}:{asOfDate}:{latestFetchableDate}`.
   Dates are UTC `YYYY-MM-DD`; both days are captured before loading. The latest
   fetchable day uses the shared valuation publication-window rules.
 - TTL is 24 hours; maximum encoded size is 512 KiB. The shared Decimal codec
@@ -174,9 +174,9 @@ range and attribution without conversions or FIFO replay. Its input query is
 limited to transactions involving the target account; counterpart resolution
 still checks all financial legs so ambiguous legacy entries remain excluded.
 Tracking Method does not restrict eligibility. Historical basis cache v4 stores
-exact recorded totals/eligibility; summary cache v5 includes the combined
-results. Missing recorded conversions withhold Realised and Total and prevent
-basis persistence.
+exact recorded totals/eligibility; summary cache v6 stores diagnostic codes and
+includes the combined results. Missing recorded conversions withhold Realised
+and Total and prevent basis persistence.
 
 ### Accumulated G/L historical basis cache
 

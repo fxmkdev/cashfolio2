@@ -104,8 +104,8 @@ it("preserves diagnostic ordering when recorded adjustment conversions are unava
     convert: async () => null,
   });
   expect(prepared.failures.get("a")).toEqual([
-    "A capital movement could not be valued.",
-    "A recorded G/L adjustment could not be valued.",
+    "movementValue",
+    "adjustmentValue",
   ]);
   expect(prepared.movements).toEqual([]);
   expect(prepared.bridges).toHaveLength(1);

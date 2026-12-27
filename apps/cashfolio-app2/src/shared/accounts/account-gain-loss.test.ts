@@ -24,7 +24,9 @@ describe("G/L aggregation", () => {
           unrealizedGainLoss: null,
           totalGainLoss: null,
         },
-        diagnostics: [{ date: "2026-01-01", message: "Missing close" }],
+        diagnostics: [
+          { date: "2026-01-01", code: "closingValueMissing" as const },
+        ],
       },
       { applicable: false, summary: EMPTY_GAIN_LOSS_SUMMARY, diagnostics: [] },
     ]);

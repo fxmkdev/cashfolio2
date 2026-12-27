@@ -21,7 +21,7 @@ function createData() {
             totalGainLoss: null,
           },
           diagnostics: [
-            { date: "2026-05-11T00:00:00.000Z", message: "Unavailable" },
+            { date: "2026-05-11T00:00:00.000Z", code: "unavailable" },
           ],
         },
       },
@@ -89,7 +89,9 @@ describe("account G/L cache payload validation", () => {
     },
     ...[
       null,
-      { date: "invalid", message: "x" },
+      { date: "invalid", code: "unavailable" },
+      { date: "2026-01-01", message: "Unavailable" },
+      { date: "2026-01-01", code: "bogus" },
       { date: "2026-01-01", message: null },
     ].map((diagnostic) => ({
       accounts: [

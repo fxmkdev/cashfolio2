@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ColDef } from "ag-grid-enterprise";
 import { useMemo } from "react";
 import { getReportRowLabel, ReportNameCell } from "./-account-label";
@@ -32,6 +33,8 @@ export function BreakdownTable({
   onAccountDoubleClick,
   expandedGroupsStorageKey,
 }: BreakdownTableProps) {
+  const { t } = useTranslation("reports");
+
   const rowData = useMemo(
     () => flattenBreakdownHierarchyRows(hierarchy),
     [hierarchy],
@@ -41,11 +44,11 @@ export function BreakdownTable({
       {
         id: BREAKDOWN_TOTAL_FOOTER_ROW_ID,
         rowType: "breakdownTotalFooter",
-        name: "Total",
+        name: t("reports:total"),
         value: totalAmount ?? sumTopLevelBreakdownHierarchyAmount(hierarchy),
       },
     ],
-    [hierarchy, totalAmount],
+    [t, hierarchy, totalAmount],
   );
   const { isGroupOpenByDefault, onRowGroupOpened } = useExpandedGroups(
     expandedGroupsStorageKey ?? "",
@@ -79,7 +82,7 @@ export function BreakdownTable({
         suppressHeaderMenuButton: true,
       }}
       autoGroupColumnDef={{
-        headerName: "Name",
+        headerName: t("reports:name"),
         field: "name",
         flex: 1,
         filter: "agTextColumnFilter",

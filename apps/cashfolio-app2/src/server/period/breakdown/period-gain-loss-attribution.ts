@@ -1,7 +1,7 @@
 import type { GainLossContributionAccumulator } from "./period-gains-losses-contributions";
 
 import type { PeriodBaseData } from "../base-data/period-base-data-types";
-import { getAssetClassLabel } from "../../../shared/classification/asset-class";
+import type { AttributionExplanation } from "../../../shared/reporting/gain-loss-reconciliation";
 import {
   getGainLossInvestmentGroup,
   type GainLossInvestmentGroup,
@@ -10,7 +10,7 @@ import {
 export type GainLossAccountAttribution = {
   assetClassId: string | null;
   kind: "account" | "transferClearing" | "unattributed";
-  explanation: string | null;
+  explanation: AttributionExplanation | null;
   instrumentLabel?: string;
   investmentGroup?: GainLossInvestmentGroup;
 };
@@ -58,8 +58,12 @@ export function buildGainLossAccountAttribution(
       assetClassId: account?.assetClassId ?? null,
       kind,
       explanation: account
-        ? `Grouped under ${getAssetClassLabel(account.assetClassId, baseData.assetClasses)} based on the originating account: ${account.name}.`
-        : "No single originating asset/liability account can be established; the amount remains Unclassified.",
+        ? {
+            kind: "origin",
+            assetClassId: account.assetClassId ?? null,
+            accountName: account.name,
+          }
+        : { kind: "unclassified" },
     };
   };
   // Flow of Funds pools opening and closing clearing for each unit. A

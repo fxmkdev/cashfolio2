@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { GainLossSourceDetails } from "./-source-details";
 import { Alert, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
@@ -14,7 +15,7 @@ import {
   buildRealizedColumns,
   buildRealizedLotMatchColumns,
   buildOpenLotColumns,
-  DIAGNOSTICS_COLUMNS,
+  diagnosticColumns,
 } from "./-page-view-columns";
 import { buildCurrencyFormatter } from "./-page-view-formatters";
 import type { RealizedEventRow } from "./-page-view-types";
@@ -88,7 +89,9 @@ export function GainLossReconciliationPageView({
   onOpenEventTransaction,
   onOpenRecordedTransaction,
 }: GainLossReconciliationPageViewProps) {
-  const heading = getGainLossReconciliationPageTitle(reconciliation);
+  const { t } = useTranslation("reports");
+
+  const heading = getGainLossReconciliationPageTitle(reconciliation, t);
   if (!reconciliation) {
     return (
       <PageShell>
@@ -102,8 +105,12 @@ export function GainLossReconciliationPageView({
             />
           }
         />
-        <Alert color="yellow" variant="light" title="No Reconciliation Data">
-          No gain/loss reconciliation is available for this account and period.
+        <Alert
+          color="yellow"
+          variant="light"
+          title={t("reports:noReconciliationData")}
+        >
+          {t("reports:noReconciliation")}
         </Alert>
       </PageShell>
     );
@@ -135,6 +142,8 @@ function LoadedGainLossReconciliationPageView({
   onOpenEventTransaction,
   onOpenRecordedTransaction,
 }: LoadedGainLossReconciliationPageViewProps) {
+  const { t } = useTranslation("reports");
+
   const userLocale = useUserLocale();
   const periodFilter = useReportPeriodFilterActionProps({
     overview: { ...reconciliation, ...reconciliation.periodBounds },
@@ -167,14 +176,18 @@ function LoadedGainLossReconciliationPageView({
   );
   const realizedColumns = useMemo(
     () =>
-      buildRealizedColumns({
-        isVirtualTarget: reconciliation.target.isVirtual,
-        quantityDisplayDecimals,
-        referenceCurrencyDisplayDecimals,
-        unitPriceDisplayDecimals,
-        onOpenEventTransaction,
-      }),
+      buildRealizedColumns(
+        {
+          isVirtualTarget: reconciliation.target.isVirtual,
+          quantityDisplayDecimals,
+          referenceCurrencyDisplayDecimals,
+          unitPriceDisplayDecimals,
+          onOpenEventTransaction,
+        },
+        t,
+      ),
     [
+      t,
       onOpenEventTransaction,
       quantityDisplayDecimals,
       reconciliation.target.isVirtual,
@@ -184,12 +197,16 @@ function LoadedGainLossReconciliationPageView({
   );
   const realizedLotMatchColumns = useMemo(
     () =>
-      buildRealizedLotMatchColumns({
-        quantityDisplayDecimals,
-        referenceCurrencyDisplayDecimals,
-        unitPriceDisplayDecimals,
-      }),
+      buildRealizedLotMatchColumns(
+        {
+          quantityDisplayDecimals,
+          referenceCurrencyDisplayDecimals,
+          unitPriceDisplayDecimals,
+        },
+        t,
+      ),
     [
+      t,
       quantityDisplayDecimals,
       referenceCurrencyDisplayDecimals,
       unitPriceDisplayDecimals,
@@ -197,12 +214,16 @@ function LoadedGainLossReconciliationPageView({
   );
   const openLotColumns = useMemo(
     () =>
-      buildOpenLotColumns({
-        quantityDisplayDecimals,
-        referenceCurrencyDisplayDecimals,
-        unitPriceDisplayDecimals,
-      }),
+      buildOpenLotColumns(
+        {
+          quantityDisplayDecimals,
+          referenceCurrencyDisplayDecimals,
+          unitPriceDisplayDecimals,
+        },
+        t,
+      ),
     [
+      t,
       quantityDisplayDecimals,
       referenceCurrencyDisplayDecimals,
       unitPriceDisplayDecimals,
@@ -248,13 +269,15 @@ function LoadedGainLossReconciliationPageView({
         <Card withBorder radius="md" p="md">
           <Stack gap="sm">
             <Group justify="space-between" align="center">
-              <Title order={4}>Realised Events</Title>
+              <Title order={4}>{t("reports:events")}</Title>
               <Text size="sm" c="dimmed">
-                {reconciliation.realizedEvents.length} event(s)
+                {t("reports:eventCount", {
+                  count: reconciliation.realizedEvents.length,
+                })}
               </Text>
             </Group>
             <Text size="xs" c="dimmed">
-              Double-click an event row to explain the realised delta.
+              {t("reports:explainEvent")}
             </Text>
             <div style={{ height: 360 }}>
               <DataGrid
@@ -278,9 +301,11 @@ function LoadedGainLossReconciliationPageView({
         <Card withBorder radius="md" p="md">
           <Stack gap="sm">
             <Group justify="space-between" align="center">
-              <Title order={4}>Unrealised Open Lots</Title>
+              <Title order={4}>{t("reports:openLots")}</Title>
               <Text size="sm" c="dimmed">
-                {reconciliation.unrealizedOpenLots.length} lot(s)
+                {t("reports:lotCount", {
+                  count: reconciliation.unrealizedOpenLots.length,
+                })}
               </Text>
             </Group>
             <div style={{ height: 320 }}>
@@ -303,16 +328,16 @@ function LoadedGainLossReconciliationPageView({
                 variant="light"
                 color="yellow"
                 icon={<IconAlertTriangle size={16} />}
-                title="Partial Data"
+                title={t("reports:partialData")}
               >
-                {reconciliation.diagnostics.skippedCount} valuation-related
-                item(s) were skipped because conversion or rate data was
-                unavailable.
+                {t("reports:skippedRates", {
+                  count: reconciliation.diagnostics.skippedCount,
+                })}
               </Alert>
               <div style={{ height: 260 }}>
                 <DataGrid
                   rowData={reconciliation.diagnostics.items}
-                  columnDefs={DIAGNOSTICS_COLUMNS}
+                  columnDefs={diagnosticColumns(t)}
                   defaultColDef={{
                     sortable: false,
                     suppressHeaderMenuButton: true,
@@ -338,7 +363,7 @@ function LoadedGainLossReconciliationPageView({
 
       {selectedPeriodValue !== reconciliation.selectedPeriodValue ? (
         <Text c="dimmed" mt="sm" size="xs">
-          Showing nearest supported period for the requested value.
+          {t("reports:nearest")}
         </Text>
       ) : null}
     </PageShell>

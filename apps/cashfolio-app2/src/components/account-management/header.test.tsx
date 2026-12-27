@@ -1,3 +1,5 @@
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -16,20 +18,22 @@ function AccountColumns() {
 
 function render(role: AccountBookRole, categories = false) {
   return renderToStaticMarkup(
-    <MantineProvider>
-      <BookRoleContext.Provider value={role}>
-        <AccountsPageHeader
-          accountBookId="home"
-          tab={categories ? "EQUITY-INCOME" : "BALANCE"}
-          managementContext={categories ? "categories" : "accounts"}
-          tabs={[]}
-          onOpenCreateGroup={() => {}}
-          onOpenCreateAccount={() => {}}
-          onOrganize={() => {}}
-        />
-        <AccountColumns />
-      </BookRoleContext.Provider>
-    </MantineProvider>,
+    <I18nextProvider i18n={createAppI18n("en")}>
+      <MantineProvider>
+        <BookRoleContext.Provider value={role}>
+          <AccountsPageHeader
+            accountBookId="home"
+            tab={categories ? "EQUITY-INCOME" : "BALANCE"}
+            managementContext={categories ? "categories" : "accounts"}
+            tabs={[]}
+            onOpenCreateGroup={() => {}}
+            onOpenCreateAccount={() => {}}
+            onOrganize={() => {}}
+          />
+          <AccountColumns />
+        </BookRoleContext.Provider>
+      </MantineProvider>
+    </I18nextProvider>,
   );
 }
 

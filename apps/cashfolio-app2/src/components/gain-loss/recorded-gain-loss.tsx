@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Stack, Text, Title } from "@mantine/core";
 import type { ColDef } from "ag-grid-enterprise";
 import { useMemo } from "react";
@@ -19,6 +20,8 @@ export function RecordedGainLoss({
   referenceCurrency: string;
   onOpenTransaction: (transactionId: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   const columns = useMemo<ColDef<AccountGainLossSourceRow>[]>(() => {
     const formatter = createDisplayNumberFormatter({
@@ -30,26 +33,28 @@ export function RecordedGainLoss({
     return [
       {
         field: "date",
-        headerName: "Date",
+        headerName: t("reports:date"),
         width: 140,
         valueFormatter: ({ value }) =>
           formatUtcDateForLocale(new Date(value), locale),
       },
       {
         field: "description",
-        headerName: "Description",
+        headerName: t("reports:description"),
         flex: 1,
         minWidth: 160,
       },
       {
         field: "amount",
-        headerName: `Amount (${referenceCurrency})`,
+        headerName: t("reports:amountCurrency", {
+          currency: referenceCurrency,
+        }),
         width: 180,
         valueFormatter: ({ value }) => formatter.format(value),
       },
       {
         colId: "transaction",
-        headerName: "Transaction",
+        headerName: t("reports:transaction"),
         width: 170,
         cellRenderer: ({ data }: { data?: AccountGainLossSourceRow }) =>
           data ? (
@@ -58,19 +63,18 @@ export function RecordedGainLoss({
               size="xs"
               onClick={() => onOpenTransaction(data.transactionId)}
             >
-              Open Transaction
+              {t("reports:openTransaction")}
             </Button>
           ) : null,
       },
     ];
-  }, [locale, referenceCurrency, onOpenTransaction]);
+  }, [t, locale, referenceCurrency, onOpenTransaction]);
   if (!rows.length) return null;
   return (
     <Stack gap="sm">
-      <Title order={5}>Recorded Adjustments</Title>
+      <Title order={5}>{t("reports:adjustments")}</Title>
       <Text size="xs" c="dimmed">
-        Recorded adjustments are included in Realised G/L for reporting.
-        Recording an adjustment does not establish economic realisation.
+        {t("reports:adjustmentsHelp")}
       </Text>
       <DataGrid
         containerStyle={{ height: 240 }}

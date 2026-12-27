@@ -126,8 +126,7 @@ export const MissingClosingRate: Story = {
       diagnostics: [
         {
           date: data.asOfDate,
-          message:
-            "Closing valuation is unavailable. Realised G/L remains available.",
+          code: "closingValueMissing",
         },
       ],
     },
@@ -145,7 +144,7 @@ export const MissingBasis: Story = {
       diagnostics: [
         {
           date: data.startDate,
-          message: "A transferred holding has an incomplete cost basis.",
+          code: "transferred",
         },
       ],
     },

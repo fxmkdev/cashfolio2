@@ -16,7 +16,7 @@ export type GainsLossesTableRow = {
 export type GainsLossesTotalFooterRow = {
   id: typeof GAINS_LOSSES_TOTAL_FOOTER_ROW_ID;
   rowType: "gainsLossesTotalFooter";
-  name: "Total";
+  name: string;
   realizedGainLoss: number;
   unrealizedGainLoss: number;
   totalGainLoss: number;

@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, it, expect } from "vitest";
 import {
   buildRibbons,
@@ -34,8 +35,8 @@ describe("Sources & Uses", () => {
       for (const mode of ["exclude", "net", "gross"] as const) {
         const include = mode !== "exclude";
         const data = exampleFunds(cash);
-        const overview = buildRibbons(data, mode, empty);
-        const chart = buildRibbons(data, mode, both);
+        const overview = buildRibbons(data, mode, empty, englishReportT);
+        const chart = buildRibbons(data, mode, both, englishReportT);
         const endpoints = ({ links }: FlowGraph) =>
           links
             .filter((l) => l.from === "funds" || l.to === "funds")
@@ -62,7 +63,7 @@ describe("Sources & Uses", () => {
 
   it("preserves both overview paths through deep focus, resize and Up", () => {
     const data = exampleFunds(false);
-    const overview = buildRibbons(data, "gross", both);
+    const overview = buildRibbons(data, "gross", both, englishReportT);
     const paths = navigateGroup(
       both,
       overview,
@@ -70,14 +71,14 @@ describe("Sources & Uses", () => {
       1200,
     );
     expect(paths).toEqual(focused);
-    const wide = buildRibbons(data, "gross", paths);
+    const wide = buildRibbons(data, "gross", paths, englishReportT);
     expect(byName(wide, "Housing")).toBeDefined();
     expect(byName(wide, "Rent")).toBeDefined();
     expect(byName(wide, "Income")).toBeUndefined();
     expect(byName(wide, "Increase")).toBeUndefined();
     checkConservation(wide);
     expect(back(paths, wide)).toEqual({ ...both, focus: [] });
-    const narrow = buildRibbons(data, "gross", paths, 340);
+    const narrow = buildRibbons(data, "gross", paths, englishReportT, 340);
     expect(byName(narrow, "Housing")).toBeUndefined();
     expect(byName(narrow, "Electricity")).toBeDefined();
     expect(back(paths, narrow).focus).toEqual(["outflows", "housing"]);
@@ -85,17 +86,17 @@ describe("Sources & Uses", () => {
 
   it("opens focus when a new column cannot fit and collapses one side independently", () => {
     const data = exampleFunds(false);
-    const chart = buildRibbons(data, "gross", both);
+    const chart = buildRibbons(data, "gross", both, englishReportT);
     expect(navigateGroup(both, chart, byName(chart, "Income"), 1100)).toEqual({
       ...both,
       inflows: [],
       focus: [],
     });
     const single: FlowPaths = { ...empty, outflows: ["housing"] };
-    const medium = buildRibbons(data, "gross", single, 820);
+    const medium = buildRibbons(data, "gross", single, englishReportT, 820);
     const focus = navigateGroup(single, medium, byName(medium, "Income"), 820);
     expect(focus).toEqual({ ...single, focus: ["inflows", "income"] });
-    const small = buildRibbons(data, "gross", empty, 400);
+    const small = buildRibbons(data, "gross", empty, englishReportT, 400);
     expect(
       navigateGroup(empty, small, byName(small, "Income"), 400).focus,
     ).toEqual(["inflows", "income"]);
@@ -108,12 +109,12 @@ describe("Sources & Uses", () => {
       outflows: ["missing"],
       focus: ["inflows", "valuation"],
     };
-    const chart = buildRibbons(data, "exclude", paths);
+    const chart = buildRibbons(data, "exclude", paths, englishReportT);
     expect(chart.ancestors).toEqual([]);
     expect(chart.links.some((l) => l.item.expanded)).toBe(false);
-    expect(buildRibbons(data, "gross", paths).ancestors[0]?.label).toBe(
-      "Gains",
-    );
+    expect(
+      buildRibbons(data, "gross", paths, englishReportT).ancestors[0]?.label,
+    ).toBe("Gains");
     expect(
       drill(data.sources.accountStructure, ["income", "deleted"]).ancestors.map(
         (n) => n.id,
@@ -129,12 +130,14 @@ describe("Sources & Uses", () => {
       outflows: 25,
     };
     data.sources.accountStructure = [refund];
-    const chart = buildRibbons(data, "exclude", empty);
+    const chart = buildRibbons(data, "exclude", empty, englishReportT);
     expect(chart.links[0]?.from).not.toBe(chart.links[1]?.to);
     expect(byName(chart, "Decrease").amount).toBe(15);
     checkConservation(chart);
     refund.outflows = 10;
-    expect(buildRibbons(data, "exclude", empty).links).toHaveLength(2);
+    expect(
+      buildRibbons(data, "exclude", empty, englishReportT).links,
+    ).toHaveLength(2);
   });
 
   it("keeps both signs of an offsetting valuation group", () => {
@@ -146,10 +149,15 @@ describe("Sources & Uses", () => {
       valuation: -1700,
     });
     group.valuation = 0;
-    const chart = buildRibbons(data, "gross", {
-      inflows: ["valuation"],
-      outflows: ["valuation"],
-    });
+    const chart = buildRibbons(
+      data,
+      "gross",
+      {
+        inflows: ["valuation"],
+        outflows: ["valuation"],
+      },
+      englishReportT,
+    );
     expect(byName(chart, "Gains").amount).toBe(1700);
     expect(byName(chart, "Losses").amount).toBe(1700);
     expect(chart.displayedChange).toBe(data.movement);
@@ -166,7 +174,7 @@ describe("Sources & Uses", () => {
       outflows: 0,
       weights: { inflows: "0.005", outflows: "0" },
     }));
-    const chart = buildRibbons(data, "exclude", empty);
+    const chart = buildRibbons(data, "exclude", empty, englishReportT);
     expect(chart.displayedChange).toBe(0.01);
     expect(chart.rounded).toBe(true);
     expect(byName(chart, "Increase").amount).toBe(0.01);
@@ -176,10 +184,10 @@ describe("Sources & Uses", () => {
 
   it("returns to the focused parent when the other side occupies the only extra column", () => {
     const data = exampleFunds(false);
-    const graph = buildRibbons(data, "gross", focused, 820);
+    const graph = buildRibbons(data, "gross", focused, englishReportT, 820);
     const parent = back(focused, graph);
     expect(parent.focus).toEqual(["outflows", "housing"]);
-    const resized = buildRibbons(data, "gross", parent, 1100);
+    const resized = buildRibbons(data, "gross", parent, englishReportT, 1100);
     expect(
       navigateGroup(parent, resized, byName(resized, "Housing"), 1100),
     ).toEqual({
@@ -198,7 +206,7 @@ describe("Sources & Uses", () => {
       inflows: 0,
       weights: { inflows: "0.005", outflows: "0" },
     }));
-    const chart = buildRibbons(data, "exclude", both);
+    const chart = buildRibbons(data, "exclude", both, englishReportT);
     expect(chart.rounded).toBe(true);
     expect(byName(chart, "Salary").amount).toBe(0);
     expect(chart.links.find((l) => l.item.label === "Salary")?.size).toBe(
@@ -219,6 +227,7 @@ describe("Gains/Losses display", () => {
         inflows: ["valuation"],
         outflows: ["valuation"],
       },
+      englishReportT,
       1200,
       "assetClass",
     );
@@ -232,6 +241,7 @@ describe("Gains/Losses display", () => {
         inflows: ["equities"],
         outflows: ["fixed"],
       },
+      englishReportT,
       1200,
       "assetClass",
     );
@@ -252,9 +262,9 @@ describe("Gains/Losses display", () => {
     "nets %i gains and %i losses once and explains the result in reverse",
     (gain, loss, label, side, residualSide) => {
       const data = mixedValuations(gain, loss);
-      const net = buildRibbons(data, "net", both);
-      const gross = buildRibbons(data, "gross", empty);
-      const excluded = buildRibbons(data, "exclude", empty);
+      const net = buildRibbons(data, "net", both, englishReportT);
+      const gross = buildRibbons(data, "gross", empty, englishReportT);
+      const excluded = buildRibbons(data, "exclude", empty, englishReportT);
       expect(net.links.filter((l) => l.item.valuation)).toHaveLength(1);
       expect(byName(net, label)).toMatchObject({
         direction: side,
@@ -269,14 +279,14 @@ describe("Gains/Losses display", () => {
         expect(chart.displayedChange).toBe(data.change);
         expect(chart.expectedChange).toBe(data.change);
       }
-      const initial = buildRibbons(data, "detail", empty);
+      const initial = buildRibbons(data, "detail", empty, englishReportT);
       const paths = navigateGroup(
         empty,
         initial,
         byName(initial, "Investments"),
         1200,
       );
-      const expanded = buildRibbons(data, "detail", paths);
+      const expanded = buildRibbons(data, "detail", paths, englishReportT);
       const losses = expanded.links.find(
         (l) => l.item.direction === "outflows" && l.item.node,
       )!.item;
@@ -284,11 +294,13 @@ describe("Gains/Losses display", () => {
         data,
         "detail",
         navigateGroup(paths, expanded, losses, 1200),
+        englishReportT,
       );
       const narrow = buildRibbons(
         data,
         "detail",
         navigateGroup(empty, initial, losses, 390),
+        englishReportT,
         390,
       );
       expect(narrow.ancestors.map((n) => n.label)).toEqual(["Investments"]);
@@ -318,17 +330,21 @@ describe("Gains/Losses display", () => {
 
   it("offers detail only for actual offsets, even with no transaction flows", () => {
     const data = mixedValuations(100, 100, false);
-    expect(buildRibbons(data, "net", empty)).toMatchObject({
+    expect(buildRibbons(data, "net", empty, englishReportT)).toMatchObject({
       offsetting: true,
       links: [],
     });
-    const detail = buildRibbons(data, "detail", empty);
+    const detail = buildRibbons(data, "detail", empty, englishReportT);
     expect(detail.links).toHaveLength(2);
     expect(detail.items.has("balance")).toBe(false);
     checkConservation(detail);
-    expect(buildRibbons(data, "exclude", empty).offsetting).toBe(false);
+    expect(
+      buildRibbons(data, "exclude", empty, englishReportT).offsetting,
+    ).toBe(false);
     data.sources.accountStructure = [];
-    expect(buildRibbons(data, "net", empty).offsetting).toBe(false);
+    expect(buildRibbons(data, "net", empty, englishReportT).offsetting).toBe(
+      false,
+    );
   });
 
   it("uses exact weights and discloses differences from incomplete reported amounts", () => {
@@ -339,11 +355,11 @@ describe("Gains/Losses display", () => {
     data.partial = true;
     data.valuation = 1;
     data.change = 1;
-    const net = buildRibbons(data, "net", empty);
+    const net = buildRibbons(data, "net", empty, englishReportT);
     expect(net.offsetting).toBe(false);
     expect(net.links.map((l) => l.size)).toEqual([0.001, 0.001]);
     for (const mode of ["net", "gross", "detail"] as const) {
-      const chart = buildRibbons(data, mode, empty);
+      const chart = buildRibbons(data, mode, empty, englishReportT);
       expect(chart.rounded).toBe(true);
       expect(chart.expectedChange).toBe(1);
       expect(chart.displayedChange).toBe(0);

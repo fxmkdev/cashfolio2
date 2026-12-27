@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import {
-  HISTORY_METRIC_OPTIONS,
+  historyMetricOptions,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import { TreeSelect } from "@mantine/core";
@@ -30,6 +31,8 @@ export function HistoryViewSelect({
   scopeOptions,
   onViewChange,
 }: HistoryViewSelectProps) {
+  const { t } = useTranslation("reports");
+
   const [opened, setOpened] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
@@ -40,13 +43,13 @@ export function HistoryViewSelect({
       : "total",
   });
   const treeData = useMemo(
-    () => buildHistoryViewTreeData(scopeOptions),
-    [scopeOptions],
+    () => buildHistoryViewTreeData(scopeOptions, t),
+    [t, scopeOptions],
   );
 
   return (
     <TreeSelect
-      label="View"
+      label={t("reports:view")}
       disabled={disabled}
       data={treeData}
       value={selectedValue}
@@ -85,7 +88,7 @@ export function HistoryViewSelect({
             setSearchValue(
               option?.treeLabel ??
                 (selection.scope === "total"
-                  ? HISTORY_METRIC_OPTIONS.find(
+                  ? historyMetricOptions(t).find(
                       (option) => option.value === selection.metric,
                     )!.label
                   : (option?.label ?? "")),
@@ -94,7 +97,7 @@ export function HistoryViewSelect({
           }
         },
       }}
-      nothingFoundMessage="Nothing found"
+      nothingFoundMessage={t("reports:nothingFound")}
       filter={(query, node) =>
         getHistoryScopeTreeSearchLabel(node)
           .toLowerCase()

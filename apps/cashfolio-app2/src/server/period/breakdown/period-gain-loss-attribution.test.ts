@@ -239,7 +239,7 @@ describe("asset-class gain/loss attribution", () => {
       pooled.get("virtual:transfer-clearing:account:currency:USD"),
     ).toMatchObject({
       assetClassId: null,
-      explanation: expect.stringContaining("Unclassified"),
+      explanation: { kind: "unclassified" },
     });
     const hierarchy = buildGainsLossesBreakdown({
       referenceCurrency: "CHF",

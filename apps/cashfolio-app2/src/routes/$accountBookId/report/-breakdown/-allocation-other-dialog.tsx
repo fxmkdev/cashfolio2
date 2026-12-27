@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useMemo } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -22,11 +23,13 @@ export function AllocationOtherDialog({
   subtotal: PeriodBreakdownChartDatum;
   onRowOpen: (datum: PeriodBreakdownChartDatum) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const columnDefs = useMemo<ColDef<PeriodBreakdownChartDatum>[]>(
     () => [
       {
         field: "label",
-        headerName: "Name",
+        headerName: t("reports:name"),
         flex: 1,
         minWidth: 160,
         wrapText: true,
@@ -35,21 +38,21 @@ export function AllocationOtherDialog({
       },
       {
         field: "amount",
-        headerName: "Amount",
+        headerName: t("reports:amount"),
         width: 160,
         type: FORMATTED_NUMERIC_COLUMN,
         valueFormatter: ({ data }) => data?.amountLabel ?? "",
       },
       {
         field: "percentage",
-        headerName: "Share",
+        headerName: t("reports:share"),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         valueFormatter: ({ data }) => data?.percentageLabel ?? "",
       },
       {
         colId: "actions",
-        headerName: "Actions",
+        headerName: t("reports:actions"),
         width: 130,
         suppressKeyboardEvent: ({ event }) => isAllocationActionKey(event),
         cellRenderer: ({
@@ -57,7 +60,7 @@ export function AllocationOtherDialog({
           node,
         }: ICellRendererParams<PeriodBreakdownChartDatum>) => {
           if (!data || node.rowPinned) return null;
-          const label = getAllocationOtherAction(data);
+          const label = getAllocationOtherAction(data, t);
           if (!label) return null;
           return (
             <Button
@@ -77,20 +80,22 @@ export function AllocationOtherDialog({
         },
       },
     ],
-    [onRowOpen],
+    [t, onRowOpen],
   );
   const subtotalRows = useMemo(
-    () => [{ ...subtotal, label: "Subtotal" }],
-    [subtotal],
+    () => [{ ...subtotal, label: t("reports:subtotal") }],
+    [t, subtotal],
   );
   return (
-    <Modal opened={opened} onClose={onClose} title="Other Allocation" size="xl">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={t("reports:otherAllocation")}
+      size="xl"
+    >
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          Shares are percentages of the allocation total at the current chart
-          level, including categories outside Other. Double-click a group to
-          drill down or an eligible account to open its ledger. Use Tab or arrow
-          keys to reach Actions, then press Enter or Space.
+          {t("reports:otherHelp")}
         </Text>
         <DataGrid
           containerStyle={{ height: 360 }}
@@ -114,18 +119,18 @@ export function AllocationOtherDialog({
               !key.isComposing &&
               event.data &&
               !event.node.rowPinned &&
-              getAllocationOtherAction(event.data)
+              getAllocationOtherAction(event.data, t)
             ) {
               onRowOpen(event.data);
             }
           }}
           onRowDoubleClicked={({ data, node }) => {
-            if (data && !node.rowPinned && getAllocationOtherAction(data))
+            if (data && !node.rowPinned && getAllocationOtherAction(data, t))
               onRowOpen(data);
           }}
         />
         <Button variant="default" onClick={onClose}>
-          Close
+          {t("reports:close")}
         </Button>
       </Stack>
     </Modal>

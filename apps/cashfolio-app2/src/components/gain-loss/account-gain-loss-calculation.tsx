@@ -1,3 +1,5 @@
+import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
+import { useTranslation } from "react-i18next";
 import { Alert, Stack, Text, Title } from "@mantine/core";
 import { useMemo, useState } from "react";
 import type { AccountGainLossDetails } from "@/shared/accounts/account-gain-loss";
@@ -24,6 +26,8 @@ export function AccountGainLossCalculation({
   data: AccountGainLossDetails;
   onOpenTransaction: (transactionId: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const currencyFormatter = createDisplayNumberFormatter({
@@ -47,19 +51,22 @@ export function AccountGainLossCalculation({
   );
   const realizedColumns = useMemo(
     () =>
-      buildRealizedColumns({
-        ...decimals,
-        isVirtualTarget: false,
-        onOpenEventTransaction: onOpenTransaction,
-      }),
-    [decimals, onOpenTransaction],
+      buildRealizedColumns(
+        {
+          ...decimals,
+          isVirtualTarget: false,
+          onOpenEventTransaction: onOpenTransaction,
+        },
+        t,
+      ),
+    [t, decimals, onOpenTransaction],
   );
   const openColumns = useMemo(
     () =>
-      buildOpenLotColumns<number | null>(decimals).map((column) => ({
+      buildOpenLotColumns<number | null>(decimals, t).map((column) => ({
         ...column,
         ...(column.field === "periodEndRate"
-          ? { headerName: "As-Of Rate" }
+          ? { headerName: t("reports:asOfRate") }
           : {}),
         ...([
           "periodEndRate",
@@ -77,10 +84,13 @@ export function AccountGainLossCalculation({
             }
           : {}),
       })),
-    [decimals],
+    [t, decimals],
   );
-  const matchedColumns = buildRealizedLotMatchColumns(decimals);
-  const label = `Since ${formatUtcDateForLocale(new Date(data.startDate), locale)} · As of ${formatUtcDateForLocale(new Date(data.asOfDate), locale)}`;
+  const matchedColumns = buildRealizedLotMatchColumns(decimals, t);
+  const label = t("reports:dates", {
+    start: formatUtcDateForLocale(new Date(data.startDate), locale),
+    end: formatUtcDateForLocale(new Date(data.asOfDate), locale),
+  });
   const selectedEvent =
     data.realizedEvents.find((event) => event.id === selectedEventId) ?? null;
   return (
@@ -94,11 +104,11 @@ export function AccountGainLossCalculation({
         referenceCurrency={data.referenceCurrency}
       />
       {data.diagnostics.length ? (
-        <Alert title="Incomplete Gain/Loss" color="yellow">
+        <Alert title={t("reports:incomplete")} color="yellow">
           {data.diagnostics.map((item, index) => (
             <Text key={index} size="sm">
               {formatUtcDateForLocale(new Date(item.date), locale)}:{" "}
-              {item.message}
+              {performanceMessage(item.code, t)}
             </Text>
           ))}
         </Alert>
@@ -108,9 +118,9 @@ export function AccountGainLossCalculation({
         referenceCurrency={data.referenceCurrency}
         onOpenTransaction={onOpenTransaction}
       />
-      <Title order={5}>Realised Events</Title>
+      <Title order={5}>{t("reports:events")}</Title>
       <Text size="xs" c="dimmed">
-        Select an event to inspect its FIFO lot matches and execution pricing.
+        {t("reports:selectEvent")}
       </Text>
       <DataGrid
         containerStyle={{ height: 320 }}
@@ -120,7 +130,7 @@ export function AccountGainLossCalculation({
           setSelectedEventId(event?.id ?? null)
         }
       />
-      <Title order={5}>Unrealised Open Lots</Title>
+      <Title order={5}>{t("reports:openLots")}</Title>
       <DataGrid
         containerStyle={{ height: 320 }}
         rowData={data.unrealizedOpenLots}

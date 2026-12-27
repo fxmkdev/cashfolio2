@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   ActionIcon,
   Group,
@@ -38,29 +39,19 @@ function GainLossDetailsContent({
   startDate,
   asOfDate,
 }: DetailsContentProps) {
+  const { t } = useTranslation("reports");
+
   return (
     <Stack gap="xs">
       <Text size="sm">
-        {data ? (
-          <>
-            Since {startDate} · As of {asOfDate}
-          </>
-        ) : loading ? (
-          "Loading calculation dates…"
-        ) : (
-          "Dates unavailable"
-        )}
+        {data
+          ? t("reports:dates", { start: startDate, end: asOfDate })
+          : loading
+            ? t("reports:loadingDates")
+            : t("reports:datesUnavailable")}
       </Text>
-      <Text size="sm">
-        Calculated holding G/L plus recorded adjustments since account-book
-        start. Realised includes recorded adjustments and does not establish
-        economic realisation.
-      </Text>
-      <Text size="sm">
-        Totals include active and archived accounts in this tab, including
-        collapsed groups. Incomplete columns show —; totals require complete
-        data for every eligible account.
-      </Text>
+      <Text size="sm">{t("reports:calculationHelp")}</Text>
+      <Text size="sm">{t("reports:totalsHelp")}</Text>
     </Stack>
   );
 }
@@ -77,9 +68,11 @@ function GainLossDetailsDropdown({
   onClose,
   ...content
 }: DetailsDropdownProps) {
+  const { t } = useTranslation("reports");
+
   return (
     <Popover.Dropdown
-      aria-label="Gain/Loss Details"
+      aria-label={t("reports:gainLossDetails")}
       aria-labelledby={undefined}
       maw="calc(100vw - 24px)"
       onKeyDownCapture={(event) => {
@@ -145,6 +138,8 @@ export function AccountGainLossDetails({
 export function AccountGainLossHeader({
   displayName,
 }: CustomInnerHeaderGroupProps<AccountsGridRow>) {
+  const { t } = useTranslation("reports");
+
   const details = useContext(GainLossDetailsTargetContext);
   return (
     <Group gap={4} wrap="nowrap" miw={0}>
@@ -152,9 +147,9 @@ export function AccountGainLossHeader({
         {displayName}
       </Text>
       <Popover.Target ref={details?.targetRef}>
-        <Tooltip label="Show Gain/Loss Details">
+        <Tooltip label={t("reports:showGainLoss")}>
           <ActionIcon
-            aria-label="Show Gain/Loss Details"
+            aria-label={t("reports:showGainLoss")}
             size="sm"
             variant="subtle"
             onClick={details?.toggle}

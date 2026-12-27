@@ -206,7 +206,7 @@ describe("account return calculations", () => {
       mwr: null,
       diagnostics: [
         expect.objectContaining({
-          message: expect.stringContaining("negative"),
+          code: "negative",
         }),
       ],
     });
@@ -247,7 +247,7 @@ describe("account return calculations", () => {
       value: -10,
     });
     expect(result.mwr).toBeNull();
-    expect(result.diagnostics[0]?.message).toContain("negative");
+    expect(result.diagnostics[0]?.code).toBe("negative");
   });
   it("omits detail records without changing results or valuation requests", async () => {
     const rate = vi.fn(async () => toMoney(1));

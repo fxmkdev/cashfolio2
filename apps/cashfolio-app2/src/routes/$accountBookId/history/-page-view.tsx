@@ -1,3 +1,5 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { useTranslation } from "react-i18next";
 import {
   getHistoryMetricLabel,
   type HistoryMetric,
@@ -53,12 +55,30 @@ export function HistoryPageView({
   isViewPending,
   isHistoryComplete = true,
   isBackfilling = false,
-  history,
+  history: source,
   loadError,
   onAccountPeriodDoubleClick,
   onModeChange,
   onViewChange,
 }: HistoryPageViewProps) {
+  const { t } = useTranslation("reports");
+
+  const labels = useReportLabels();
+  const history = useMemo(
+    () => ({
+      ...source,
+      openingBalancePoint: source.openingBalancePoint
+        ? { ...source.openingBalancePoint, label: t("reports:openingBalance") }
+        : null,
+      scopeOptions: {
+        ...source.scopeOptions,
+        gainsLosses: labels.history(source.scopeOptions.gainsLosses),
+        cashFlow: labels.history(source.scopeOptions.cashFlow),
+        netWorth: labels.history(source.scopeOptions.netWorth),
+      },
+    }),
+    [source, t, labels],
+  );
   const activeReferenceCurrency = history.referenceCurrency;
   const selectedMetricSeriesLabel = useMemo(() => {
     if (!isHistoryScopedMetric(selectedMetric)) {
@@ -74,12 +94,17 @@ export function HistoryPageView({
       (option) => option.value === selectedScope,
     );
     if (selectedMetric === "gainsLosses" && option) {
-      return `By ${option.grouping === "accountStructure" ? "Account Structure" : "Asset Class"} / ${option.label}`;
+      return [
+        option.grouping === "accountStructure"
+          ? t("reports:structureGroup")
+          : t("reports:classGroup"),
+        option.label,
+      ].join(" / ");
     }
     return selectedMetric === "netWorth"
       ? (option?.treeLabel ?? option?.label)
       : option?.label;
-  }, [selectedMetric, history.scopeOptions, history.scopeSelection]);
+  }, [t, selectedMetric, history.scopeOptions, history.scopeSelection]);
   const shouldShowCashFlowEmptyState =
     selectedMetric === "cashFlow" && history.hasCashAccounts === false;
   const drillTarget = useMemo(
@@ -108,15 +133,15 @@ export function HistoryPageView({
   return (
     <PageShell className={classes.page}>
       <TopPageHeader
-        heading={<Title order={2}>History</Title>}
+        heading={<Title order={2}>{t("reports:history")}</Title>}
         actions={
           <SegmentedControl
             disabled={isViewPending}
             value={selectedMode}
-            aria-label="History Period Mode"
+            aria-label={t("reports:historyPeriod")}
             data={[
-              { label: "Monthly", value: "month" },
-              { label: "Yearly", value: "year" },
+              { label: t("reports:monthly"), value: "month" },
+              { label: t("reports:yearly"), value: "year" },
             ]}
             onChange={(nextMode) => {
               if (isHistoryPeriodMode(nextMode)) {
@@ -132,13 +157,15 @@ export function HistoryPageView({
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Stack gap={4}>
             <Text fw={600}>
-              {(selectedMetric === "netWorth"
-                ? selectedMetricSeriesLabel
-                : undefined) ?? getHistoryMetricLabel(selectedMetric)}{" "}
-              by Period
+              {t("reports:byPeriod", {
+                metric:
+                  (selectedMetric === "netWorth"
+                    ? selectedMetricSeriesLabel
+                    : undefined) ?? getHistoryMetricLabel(selectedMetric, t),
+              })}
             </Text>
             <Text c="dimmed" size="sm">
-              Amounts shown in {activeReferenceCurrency}
+              {t("reports:amounts", { currency: activeReferenceCurrency })}
             </Text>
           </Stack>
           <div className={classes.metricControls}>
@@ -154,7 +181,7 @@ export function HistoryPageView({
 
         {isBackfilling && (
           <Text c="dimmed" size="sm" role="status">
-            Loading earlier history…
+            {t("reports:earlierHistory")}
           </Text>
         )}
 
@@ -163,20 +190,20 @@ export function HistoryPageView({
           chartData.length > 0 && (
             <Text c="dimmed" size="sm" mt="sm">
               {drillTarget.kind === "reconciliation"
-                ? "Double-click a period to open gain/loss reconciliation."
-                : "Double-click a period to open ledger."}
+                ? t("reports:openReconciliation")
+                : t("reports:openPeriod")}
             </Text>
           )}
 
         {shouldShowCashFlowEmptyState ? (
           <div className={classes.emptyState}>
             <Text c="dimmed" ta="center">
-              No accounts are included in cash flow for this account book.
+              {t("reports:noCashAccounts")}
             </Text>
           </div>
         ) : chartData.length === 0 ? (
           <Text c="dimmed" mt="md">
-            No periods available yet.
+            {t("reports:noPeriods")}
           </Text>
         ) : (
           <div className={classes.chartContainer}>

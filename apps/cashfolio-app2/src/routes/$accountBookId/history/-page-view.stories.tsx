@@ -183,6 +183,23 @@ export const ManagedPortfolioHistory: Story = {
   },
 };
 
+export const GermanManagedPortfolio: Story = {
+  ...ManagedPortfolioHistory,
+  globals: { language: "de", locale: "en-CH" },
+  name: "German History Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("textbox", { name: "Ansicht" })).toHaveValue(
+      "Konten mit Gesamtwert",
+    );
+    await expect(
+      canvas.getByText("Gewinn/Verlust nach Zeitraum"),
+    ).toBeVisible();
+    await expect(canvas.getByText("Beträge in CHF")).toBeVisible();
+  },
+};
+
 function EmptyViewTransition(props: HistoryPageViewProps) {
   const [metric, setMetric] = useState<HistoryMetric>("income");
   return (

@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import type { ColDef, ValueGetterParams } from "ag-grid-enterprise";
 import { expect, it } from "vitest";
 import { buildAccountReturnColumn } from "./columns";
@@ -42,11 +43,14 @@ function readValue(column: ColDef<AccountsGridRow>, row: AccountsGridRow) {
 it.each(["annualized", "cumulative"] as const)(
   "uses %s values for accounts, groups, archived accounts and the footer",
   (basis: AccountReturnBasis) => {
-    const group = buildAccountReturnColumn({
-      data: summary,
-      basis,
-      locale: "en-US",
-    });
+    const group = buildAccountReturnColumn(
+      {
+        data: summary,
+        basis,
+        locale: "en-US",
+      },
+      englishReportT,
+    );
     expect(group.headerName).toBe(
       `Return (${basis === "annualized" ? "Annualized" : "Cumulative"})`,
     );
@@ -62,15 +66,21 @@ it.each(["annualized", "cumulative"] as const)(
 );
 
 it("defaults to annualized and supplies the selected raw numbers for sorting", () => {
-  const annualized = buildAccountReturnColumn({
-    data: summary,
-    locale: "en-US",
-  });
-  const cumulative = buildAccountReturnColumn({
-    data: summary,
-    basis: "cumulative",
-    locale: "en-US",
-  });
+  const annualized = buildAccountReturnColumn(
+    {
+      data: summary,
+      locale: "en-US",
+    },
+    englishReportT,
+  );
+  const cumulative = buildAccountReturnColumn(
+    {
+      data: summary,
+      basis: "cumulative",
+      locale: "en-US",
+    },
+    englishReportT,
+  );
   const rows = [createAccountRow(), createAccountRow({ id: "other" })];
   expect(rows.map((row) => readValue(annualized, row))).toEqual([0.15, 0.05]);
   expect(rows.map((row) => readValue(cumulative, row))).toEqual([0.3, 0.5]);

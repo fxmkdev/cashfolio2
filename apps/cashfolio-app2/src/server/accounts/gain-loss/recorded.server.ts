@@ -91,8 +91,7 @@ export async function calculateRecordedAccountGainLoss(args: {
       entry.amount = null;
       entry.diagnostics.push({
         date: booking.date.toISOString(),
-        message:
-          "A recorded G/L adjustment could not be converted. Realised and Total G/L are unavailable.",
+        code: "adjustmentConversion",
       });
       continue;
     }

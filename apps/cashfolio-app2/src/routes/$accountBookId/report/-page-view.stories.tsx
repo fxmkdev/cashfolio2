@@ -42,6 +42,25 @@ function PeriodRouteSmokeHarness() {
   );
 }
 
+export const GermanReport: Story = {
+  name: "German Report Interaction Test",
+  tags: ["regression", "!autodocs"],
+  globals: { language: "de", locale: "en-CH" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("heading", {
+        name: "Beitrag zum Gesamtergebnis",
+      }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByTestId("period-stat-card-netWorth"),
+    ).toHaveTextContent("Nettovermögen");
+    await expect(
+      canvas.getByRole("radiogroup", { name: "Art der Aufschlüsselung" }),
+    ).toBeVisible();
+  },
+};
 export const HappyPath: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

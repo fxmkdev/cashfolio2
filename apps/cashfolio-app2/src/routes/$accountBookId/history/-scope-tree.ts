@@ -1,5 +1,6 @@
+import type { TFunction } from "i18next";
 import {
-  HISTORY_METRIC_OPTIONS,
+  historyMetricOptions,
   isHistoryMetric,
 } from "@/shared/reporting/history-metric";
 import type { TreeNodeData } from "@mantine/core";
@@ -17,8 +18,9 @@ import { type HistoryViewSelection } from "./-page-types";
 type HistoryScopeOptions = Record<HistoryScopedMetric, HistoryScopeOption[]>;
 
 export function isHistoryGroupingBranch(value: string): boolean {
-  return reportingGroupingOptions.some(
-    ({ value: grouping }) => value === `gainsLosses:grouping:${grouping}`,
+  return (
+    value === "gainsLosses:grouping:accountStructure" ||
+    value === "gainsLosses:grouping:assetClass"
   );
 }
 
@@ -52,8 +54,9 @@ export function getHistoryViewTreeSelection(
 
 export function buildHistoryViewTreeData(
   scopeOptions: HistoryScopeOptions,
+  t: TFunction<string>,
 ): TreeNodeData[] {
-  return HISTORY_METRIC_OPTIONS.map(({ value: metric, label }) => {
+  return historyMetricOptions(t).map(({ value: metric, label }) => {
     function namespaceNode(
       node: TreeNodeData,
       branchLabel?: string,
@@ -82,18 +85,28 @@ export function buildHistoryViewTreeData(
 
     const groupedChildren =
       metric === "gainsLosses" && children.length > 0
-        ? reportingGroupingOptions.map(
+        ? reportingGroupingOptions(t).map(
             ({ value: grouping, label: groupingLabel }) => ({
               value: `gainsLosses:grouping:${grouping}`,
-              label: `By ${groupingLabel}`,
-              nodeProps: { searchLabel: `${label} / By ${groupingLabel}` },
+              label: t("reports:byGroup", { grouping: groupingLabel }),
+              nodeProps: {
+                searchLabel: t("reports:metricGrouping", {
+                  metric: label,
+                  grouping: groupingLabel,
+                }),
+              },
               children: buildHistoryScopeTreeData(
                 scopeOptions.gainsLosses.filter(
                   (option) =>
                     option.value !== "total" &&
                     (option.grouping ?? "assetClass") === grouping,
                 ),
-              ).map((node) => namespaceNode(node, `By ${groupingLabel}`)),
+              ).map((node) =>
+                namespaceNode(
+                  node,
+                  t("reports:byGroup", { grouping: groupingLabel }),
+                ),
+              ),
             }),
           )
         : children;

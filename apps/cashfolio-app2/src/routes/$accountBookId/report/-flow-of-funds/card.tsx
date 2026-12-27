@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Card,
@@ -52,6 +53,8 @@ export function FlowOfFundsCard({
   load,
   onTransaction,
 }: Props) {
+  const { t } = useTranslation("reports");
+
   const flowState = useFlowState(accountBookId);
   const {
     state: { scope },
@@ -89,7 +92,10 @@ export function FlowOfFundsCard({
       accountId: target.accountId,
       direction,
       title: direction
-        ? label + (direction === "inflows" ? " · Inflows" : " · Outflows")
+        ? label +
+          (direction === "inflows"
+            ? t("reports:inflowSuffix")
+            : t("reports:outflowSuffix"))
         : label,
     });
   };
@@ -98,25 +104,23 @@ export function FlowOfFundsCard({
       <Stack gap="md">
         <Group justify="space-between">
           <div>
-            <Title order={3}>Flow of Funds</Title>
+            <Title order={3}>{t("reports:funds")}</Title>
             <Text c="dimmed" size="sm">
-              Amounts shown in {currency}
+              {t("reports:amounts", { currency: currency })}
             </Text>
           </div>
           <SegmentedControl
-            aria-label="Fund Scope"
+            aria-label={t("reports:fundScope")}
             value={scope}
             onChange={(v) => update({ scope: v === "cash" ? "cash" : "all" })}
             data={[
-              { label: "All Funds", value: "all" },
-              { label: "Cash", value: "cash" },
+              { label: t("reports:allFunds"), value: "all" },
+              { label: t("reports:cashFunds"), value: "cash" },
             ]}
           />
         </Group>
         {scope === "cash" && !hasCash ? (
-          <Text c="dimmed">
-            No accounts are included in cash flow for this account book.
-          </Text>
+          <Text c="dimmed">{t("reports:noCashAccounts")}</Text>
         ) : (
           <>
             <Reconciliation data={data} format={format} />

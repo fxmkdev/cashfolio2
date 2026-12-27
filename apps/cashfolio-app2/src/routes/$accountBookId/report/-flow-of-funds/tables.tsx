@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button, Modal, Stack, Text, Pagination, Loader } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -23,9 +25,10 @@ import {
 function action<T>(
   open: (row: T) => void,
   canOpen: (row: T) => boolean,
+  t: TFunction<string>,
 ): ColDef<T> {
   return {
-    headerName: "Actions",
+    headerName: t("reports:actions"),
     width: 100,
     pinned: "right",
     sortable: false,
@@ -41,7 +44,7 @@ function action<T>(
             open(data);
           }}
         >
-          Open
+          {t("reports:open")}
         </Button>
       ) : null,
     suppressKeyboardEvent: ({ data, event }) => {
@@ -93,6 +96,8 @@ export function FundTable({
   format: Intl.NumberFormat;
   onOpen: (node: FundNode, valuation: boolean) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const expansion = useExpandedGroups(storageKey);
   const column = (
     field: keyof FundAmounts,
@@ -114,23 +119,24 @@ export function FundTable({
   });
   const columns: ColDef<Row>[] = allocation
     ? [
-        column("opening", "Opening Balance"),
-        column("movement", "Transaction Movement"),
-        column("valuation", "Gains/Losses"),
-        column("change", "Total Change"),
-        column("closing", "Closing Balance"),
+        column("opening", t("reports:openingBalance")),
+        column("movement", t("reports:movement")),
+        column("valuation", t("reports:gainsLosses")),
+        column("change", t("reports:change")),
+        column("closing", t("reports:closingBalance")),
       ]
     : [
-        column("inflows", "Inflows"),
-        column("outflows", "Outflows"),
-        column("movement", "Net Flow"),
-        column("valuation", "Gains/Losses"),
-        column("change", "Total Change"),
+        column("inflows", t("reports:inflows")),
+        column("outflows", t("reports:outflows")),
+        column("movement", t("reports:netFlow")),
+        column("valuation", t("reports:gainsLosses")),
+        column("change", t("reports:change")),
       ];
   columns.push(
     action<Row>(
       (r) => onOpen(r, r.valuationRow),
       (r) => !!r.target,
+      t,
     ),
   );
   return (
@@ -143,7 +149,9 @@ export function FundTable({
       getRowId={({ data }) => data.id}
       {...expansion}
       autoGroupColumnDef={{
-        headerName: allocation ? "Account" : "Counterpart",
+        headerName: allocation
+          ? t("reports:account")
+          : t("reports:counterpart"),
         field: "name",
         minWidth: 205,
         flex: 1,
@@ -156,7 +164,9 @@ export function FundTable({
         wrapText: true,
         autoHeight: true,
       }}
-      pinnedBottomRowData={[{ ...summary, id: "total", name: "Total" }]}
+      pinnedBottomRowData={[
+        { ...summary, id: "total", name: t("reports:total") },
+      ]}
       onRowDoubleClicked={({ data, event }) => {
         if (data?.target)
           onOpen(
@@ -190,6 +200,8 @@ export function FundTransactions({
   onOpen: (id: string, date: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<FundDetailPage | null>(null);
   const [error, setError] = useState(false);
@@ -234,7 +246,7 @@ export function FundTransactions({
   const columns: ColDef<Detail>[] = [
     {
       field: "date",
-      headerName: "Date",
+      headerName: t("reports:date"),
       type: DATE_COLUMN,
       valueFormatter: ({ value }) =>
         formatUtcDateForLocale(
@@ -245,29 +257,27 @@ export function FundTransactions({
     },
     {
       field: "description",
-      headerName: "Transaction",
+      headerName: t("reports:transaction"),
       flex: 1,
       minWidth: 160,
       valueFormatter: ({ data }) =>
-        data?.description + (data?.estimated ? " (estimated)" : ""),
+        (data?.description || t("reports:transaction")) +
+        (data?.estimated ? t("reports:estimated") : ""),
     },
     {
       field: "amount",
-      headerName: "Amount",
+      headerName: t("reports:amount"),
       type: "numericColumn",
       width: 158,
       valueFormatter: ({ value }) => format.format(value),
     },
-    action<Detail>(open, () => true),
+    action<Detail>(open, () => true, t),
   ];
   return (
     <Modal opened onClose={onClose} title={title} size="xl">
       {kind === "valuation" && (
         <Stack gap="xs" mb="sm">
-          <Text size="sm">
-            The list shows recorded cash adjustments. Exchange rates can also
-            change the balance without a booking.
-          </Text>
+          <Text size="sm">{t("reports:cashListHelp")}</Text>
           {onValuation && (
             <Button
               variant="light"
@@ -275,15 +285,13 @@ export function FundTransactions({
               style={{ alignSelf: "flex-start" }}
               onClick={() => onValuation(accountId)}
             >
-              View Account Gains/Losses
+              {t("reports:viewAccountGains")}
             </Button>
           )}
         </Stack>
       )}
       {error ? (
-        <Text c="red">
-          Unable to load transactions. Refresh the report and try again.
-        </Text>
+        <Text c="red">{t("reports:transactionsFailed")}</Text>
       ) : !result ? (
         <Loader />
       ) : result.total ? (
@@ -309,7 +317,7 @@ export function FundTransactions({
           )}
         </Stack>
       ) : (
-        <Text c="dimmed">No matching transactions for this period.</Text>
+        <Text c="dimmed">{t("reports:noTransactions")}</Text>
       )}
     </Modal>
   );

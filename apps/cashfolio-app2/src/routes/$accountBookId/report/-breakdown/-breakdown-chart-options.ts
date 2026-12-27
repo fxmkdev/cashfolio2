@@ -1,4 +1,6 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type {
   AgBarSeriesOptions,
   AgCartesianChartOptions,
@@ -29,13 +31,14 @@ export function buildBreakdownTooltipData(
     amountLabel: string;
     percentageLabel: string;
   },
-  shareLabel = "Share",
+  shareLabel: string | undefined = undefined,
+  t: TFunction<string>,
 ) {
   return {
     heading: args.label,
     data: [
-      { label: "Amount", value: args.amountLabel },
-      { label: shareLabel, value: args.percentageLabel },
+      { label: t("reports:amount"), value: args.amountLabel },
+      { label: shareLabel ?? t("reports:share"), value: args.percentageLabel },
     ],
   };
 }
@@ -58,6 +61,8 @@ export function usePeriodBreakdownChartOptions(args: {
   colors: DashboardChartThemeColors;
   onNodeDoubleClick: (datum: PeriodBreakdownNodeDatum, event: Event) => void;
 }): AgCartesianChartOptions {
+  const { t } = useTranslation("reports");
+
   const { chartData, colorBySign = false, colors, onNodeDoubleClick } = args;
   const userLocale = useUserLocale();
   const amountCompactFormatter = useMemo(
@@ -117,7 +122,8 @@ export function usePeriodBreakdownChartOptions(args: {
             renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>
               buildBreakdownTooltipData(
                 datum,
-                colorBySign ? "Share of Absolute Movement" : "Share",
+                colorBySign ? t("reports:absoluteShare") : t("reports:share"),
+                t,
               ),
           },
           listeners: {
@@ -153,6 +159,7 @@ export function usePeriodBreakdownChartOptions(args: {
       },
     };
   }, [
+    t,
     amountCompactFormatter,
     chartData,
     colorBySign,

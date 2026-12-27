@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Flex, SegmentedControl, Text } from "@mantine/core";
 import type { ReactNode, MouseEventHandler } from "react";
 import type {
@@ -83,6 +84,8 @@ export function PeriodAllocationBreakdownCard({
   onCloseOtherDetails,
   onOtherRowOpen,
 }: PeriodAllocationBreakdownCardProps) {
+  const { t } = useTranslation("reports");
+
   const isTableView = selectedChartType === "table";
   const hasTableBreakdown = breakdownHierarchy.length > 0;
 
@@ -103,7 +106,7 @@ export function PeriodAllocationBreakdownCard({
             key={tableExpandedGroupsStorageKey}
             totalAmount={totalAmount}
             hierarchy={breakdownHierarchy}
-            valueHeaderName="Balance"
+            valueHeaderName={t("reports:balance")}
             displayDecimals={displayDecimals}
             onAccountDoubleClick={onBreakdownAccountDoubleClick}
             expandedGroupsStorageKey={tableExpandedGroupsStorageKey}
@@ -115,18 +118,18 @@ export function PeriodAllocationBreakdownCard({
       onDrillPathChange={onDrillPathChange}
       onChartContainerDoubleClick={onChartContainerDoubleClick}
       showDrillControls={!isTableView}
-      drillHint="Double-click a group to drill down, or an allocation account to open ledger."
+      drillHint={t("reports:allocationHelp")}
       headerControls={
         <Flex gap="md" wrap="wrap" justify="flex-end">
           <ChartTypeSegmentedControl
-            ariaLabel="Allocation Chart Type"
+            ariaLabel={t("reports:allocationChart")}
             value={selectedChartType}
             options={ALLOCATION_CHART_TYPE_OPTIONS}
             onChange={onSelectedChartTypeChange}
           />
           <SegmentedControl
             size="sm"
-            aria-label="Allocation Type"
+            aria-label={t("reports:allocationType")}
             value={selectedBreakdown}
             onChange={(value) => {
               if (isAllocationBreakdownType(value)) {
@@ -134,8 +137,8 @@ export function PeriodAllocationBreakdownCard({
               }
             }}
             data={[
-              { label: "Assets", value: "asset" },
-              { label: "Liabilities", value: "liability" },
+              { label: t("reports:assets"), value: "asset" },
+              { label: t("reports:liabilities"), value: "liability" },
             ]}
           />
         </Flex>
@@ -149,7 +152,7 @@ export function PeriodAllocationBreakdownCard({
               mt="sm"
               onClick={onOpenOtherDetails}
             >
-              View Other Categories
+              {t("reports:viewOther")}
             </Button>
           ) : null}
           {otherSubtotal && onCloseOtherDetails && onOtherRowOpen ? (
@@ -163,8 +166,8 @@ export function PeriodAllocationBreakdownCard({
           ) : null}
           <Text size="sm" c="dimmed" mt="md">
             {selectedBreakdown === "asset"
-              ? "Assets include positive account balances at period end, regardless of account type."
-              : "Liabilities show amounts owed from negative account balances at period end, regardless of account type."}
+              ? t("reports:assetsHelp")
+              : t("reports:liabilitiesHelp")}
           </Text>
           {footer}
         </>

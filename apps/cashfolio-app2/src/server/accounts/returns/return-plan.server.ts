@@ -16,7 +16,7 @@ import {
   type ReturnRateInput,
 } from "./return-engine.server";
 
-export const RETURN_PLAN_VERSION = "plan-v5";
+export const RETURN_PLAN_VERSION = "plan-v6";
 
 export type ReturnScopePlan = {
   key: string;

@@ -46,7 +46,7 @@ export function getAccountGainLossCacheEntryKey(
     latestFetchableDate: string;
   },
 ): string {
-  return `${ACCOUNT_GAIN_LOSS_CACHE_FAMILY}:v5:${args.cacheEnv}:${args.accountBookId}:${args.generation}:${args.asOfDate}:${args.latestFetchableDate}`;
+  return `${ACCOUNT_GAIN_LOSS_CACHE_FAMILY}:v6:${args.cacheEnv}:${args.accountBookId}:${args.generation}:${args.asOfDate}:${args.latestFetchableDate}`;
 }
 
 export function getAccountGainLossBasisCacheEntryKey(
@@ -62,11 +62,11 @@ export function getAccountReturnCacheEntryKey(
     scopeKey: string;
   },
 ): string {
-  return `${ACCOUNT_RETURN_CACHE_FAMILY}:v6:${args.cacheEnv}:${args.accountBookId}:${args.generation}:${args.asOfDate}:${args.latestFetchableDate}:${args.scopeKey}`;
+  return `${ACCOUNT_RETURN_CACHE_FAMILY}:v7:${args.cacheEnv}:${args.accountBookId}:${args.generation}:${args.asOfDate}:${args.latestFetchableDate}:${args.scopeKey}`;
 }
 
 export function getAccountReturnWorkKey(
   args: BookCacheScope & { userId: string; id: string },
 ): string {
-  return `${ACCOUNT_RETURN_WORK_FAMILY}:v7:${args.cacheEnv}:${args.accountBookId}:${args.userId}:${args.id}`;
+  return `${ACCOUNT_RETURN_WORK_FAMILY}:v8:${args.cacheEnv}:${args.accountBookId}:${args.userId}:${args.id}`;
 }

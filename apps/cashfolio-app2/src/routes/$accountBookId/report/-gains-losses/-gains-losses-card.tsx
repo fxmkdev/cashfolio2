@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { MouseEventHandler } from "react";
 import { IconChartBar, IconTable } from "@tabler/icons-react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
@@ -37,12 +38,10 @@ type GainsLossesCardProps = {
 const GAINS_LOSSES_CHART_TYPE_OPTIONS = [
   {
     value: "waterfall",
-    label: "Waterfall",
     icon: <IconChartBar size={16} />,
   },
   {
     value: "table",
-    label: "Table",
     icon: <IconTable size={16} />,
   },
 ] as const satisfies readonly ChartTypeOption<GainsLossesChartType>[];
@@ -65,12 +64,14 @@ export function GainsLossesCard({
   onChartContainerDoubleClick,
   onUnitAccountDoubleClick,
 }: GainsLossesCardProps) {
+  const { t } = useTranslation("reports");
+
   const isTableView = selectedChartType === "table";
   const hasTableBreakdown = hierarchy.length > 0;
 
   return (
     <DrilldownCardShell
-      title="Gains/Losses Breakdown"
+      title={t("reports:gainsBreakdown")}
       subtitle={subtitle}
       breadcrumbs={breadcrumbs}
       clampedPath={clampedPath}
@@ -97,10 +98,10 @@ export function GainsLossesCard({
       onDrillPathChange={onDrillPathChange}
       onChartContainerDoubleClick={onChartContainerDoubleClick}
       showDrillControls={!isTableView}
-      drillHint="Double-click a bar to drill down."
+      drillHint={t("reports:barHelp")}
       headerControls={
         <ChartTypeSegmentedControl
-          ariaLabel="Gains/Losses Chart Type"
+          ariaLabel={t("reports:gainChart")}
           value={selectedChartType}
           options={GAINS_LOSSES_CHART_TYPE_OPTIONS}
           onChange={onSelectedChartTypeChange}

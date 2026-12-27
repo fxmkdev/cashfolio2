@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useAccountReturnBasis } from "@/hooks/use-account-return-basis";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { loadCompleteReturnWork } from "@/shared/accounts/load-return-work";
@@ -14,6 +15,8 @@ export function AccountReturnSection(args: {
   refreshKey: unknown;
   onOpenTransaction: (id: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const { basis, setBasis } = useAccountReturnBasis(args.accountBookId);
   const [opened, setOpened] = useState(false);
   const { accountBookId, accountId, period } = args;
@@ -47,7 +50,7 @@ export function AccountReturnSection(args: {
     scopeKey: `${accountBookId}:${accountId}:${period ?? "today"}`,
     refreshKey: args.refreshKey,
     load,
-    errorMessage: "Return could not be loaded. Please try again.",
+    errorMessage: t("reports:returnFailed"),
   });
   return (
     <>

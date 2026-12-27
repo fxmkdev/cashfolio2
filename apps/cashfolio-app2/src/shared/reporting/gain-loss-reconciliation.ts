@@ -1,3 +1,6 @@
+export type AttributionExplanation =
+  | { kind: "unclassified" }
+  | { kind: "origin"; assetClassId: string | null; accountName: string };
 import type { Unit } from "@/.prisma-client/enums";
 
 export type HoldingExecutionPricingSource =
@@ -22,7 +25,7 @@ export type GainLossReconciliationDiagnosticReason =
 
 export type GainLossReconciliationDiagnostic = {
   reason: GainLossReconciliationDiagnosticReason;
-  message: string;
+
   bookingId: string | null;
   bookingDescription: string | null;
   transactionId: string | null;
@@ -119,7 +122,7 @@ export type PeriodGainLossReconciliation = {
   sources?: {
     calculatedRealizedGainLoss: number;
     recordedGainLoss: number;
-    attributionExplanation: string | null;
+    attributionExplanation: AttributionExplanation | null;
     recordedAdjustments: AccountGainLossSourceRow[];
     executionResiduals: AccountGainLossSourceRow[];
   };

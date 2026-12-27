@@ -1,3 +1,5 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { useTranslation } from "react-i18next";
 import { Button, Card, Stack, Table, Text, Title } from "@mantine/core";
 import { formatLocalDate } from "@/shared/date";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
@@ -13,29 +15,41 @@ export function GainLossSourceDetails({
   onOpenTransaction: (transactionId: string) => void;
   onOpenRecordedTransaction: (transactionId: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
+  const labels = useReportLabels();
   if (!sources) return null;
   return (
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
-        Calculated realised G/L:{" "}
-        {currencyFormatter.format(sources.calculatedRealizedGainLoss)}. Recorded
-        adjustments: {currencyFormatter.format(sources.recordedGainLoss)}.{" "}
-        Recorded adjustments are included in Realised / Recorded for reporting;
-        recording an adjustment does not establish that a gain or loss was
-        economically realised.
+        {t("reports:recordedHelp", {
+          realised: currencyFormatter.format(
+            sources.calculatedRealizedGainLoss,
+          ),
+          adjustments: currencyFormatter.format(sources.recordedGainLoss),
+        })}
       </Text>
       {sources.attributionExplanation ? (
-        <Text size="sm">{sources.attributionExplanation}</Text>
+        <Text size="sm">
+          {sources.attributionExplanation.kind === "origin"
+            ? t("reports:origin", {
+                assetClass: labels.className(
+                  sources.attributionExplanation.assetClassId,
+                ),
+                account: sources.attributionExplanation.accountName,
+              })
+            : t("reports:noOrigin")}
+        </Text>
       ) : null}
       {(
         [
           [
-            "Recorded Adjustments",
+            t("reports:adjustments"),
             sources.recordedAdjustments,
             onOpenRecordedTransaction,
           ],
           [
-            "Execution Residuals",
+            t("reports:residuals"),
             sources.executionResiduals,
             onOpenTransaction,
           ],
@@ -48,10 +62,10 @@ export function GainLossSourceDetails({
               <Table>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Date</Table.Th>
-                    <Table.Th>Description</Table.Th>
-                    <Table.Th>Amount</Table.Th>
-                    <Table.Th>Transaction</Table.Th>
+                    <Table.Th>{t("reports:date")}</Table.Th>
+                    <Table.Th>{t("reports:description")}</Table.Th>
+                    <Table.Th>{t("reports:amount")}</Table.Th>
+                    <Table.Th>{t("reports:transaction")}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -68,7 +82,7 @@ export function GainLossSourceDetails({
                           size="xs"
                           onClick={() => openTransaction(row.transactionId)}
                         >
-                          Open Transaction
+                          {t("reports:openTransaction")}
                         </Button>
                       </Table.Td>
                     </Table.Tr>

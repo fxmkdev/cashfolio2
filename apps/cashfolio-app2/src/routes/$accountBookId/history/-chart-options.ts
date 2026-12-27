@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { isAreaHistoryMetric } from "@/shared/reporting/history-metric";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { createHistoryAreaSeries } from "@/components/charts/history-series";
@@ -20,8 +21,9 @@ export {
 
 export function createHistoryChartOptions(
   args: HistoryChartOptionsArgs,
+  t: TFunction<string>,
 ): AgCartesianChartOptions {
-  const context = createHistorySeriesContext(args);
+  const context = createHistorySeriesContext(args, t);
   return {
     ...createHistoryCommonOptions(args, context),
     series: isAreaHistoryMetric(args.selectedMetric)

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 
 /** Hide stale data synchronously, and ignore requests superseded by a new scope. */
@@ -8,6 +9,7 @@ export function useGainLossRequest<T>(args: {
   load: (signal: AbortSignal) => Promise<T>;
   errorMessage?: string;
 }) {
+  const { t } = useTranslation("reports");
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     scopeKey: string;
@@ -34,9 +36,7 @@ export function useGainLossRequest<T>(args: {
             scopeKey,
             refreshKey,
             attempt,
-            error:
-              errorMessage ??
-              "Gain/loss could not be loaded. Please try again.",
+            error: errorMessage ?? t("reports:gainLossFailed"),
             loading: false,
           });
       });
@@ -44,7 +44,7 @@ export function useGainLossRequest<T>(args: {
       active = false;
       controller.abort();
     };
-  }, [enabled, scopeKey, refreshKey, attempt, load, errorMessage]);
+  }, [enabled, scopeKey, refreshKey, attempt, load, errorMessage, t]);
   const current =
     state?.scopeKey === scopeKey &&
     state.refreshKey === refreshKey &&

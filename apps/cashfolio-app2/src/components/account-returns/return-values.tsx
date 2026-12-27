@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Stack, Text, Tooltip } from "@mantine/core";
 import { useUserLocale } from "@/user-locale-context";
 import type {
@@ -5,7 +6,7 @@ import type {
   AccountReturnResult,
 } from "@/shared/accounts/account-returns";
 import {
-  accountReturnBasisLabels,
+  accountReturnBasisLabel,
   getAccountReturnDisplay,
 } from "@/shared/accounts/account-return-display";
 
@@ -16,17 +17,21 @@ export function ReturnValue({
   data: AccountReturnResult;
   basis: AccountReturnBasis;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   const formatter = new Intl.NumberFormat(locale, {
     style: "percent",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const { value, explanation } = getAccountReturnDisplay(data, basis);
+  const { value, explanation } = getAccountReturnDisplay(data, basis, t);
   return (
     <Stack gap={2}>
       <Text size="sm" c="dimmed">
-        Return {accountReturnBasisLabels[basis]}
+        {t("reports:returnBasisLabel", {
+          basis: accountReturnBasisLabel(basis, t),
+        })}
       </Text>
       <Tooltip
         label={explanation}
@@ -38,7 +43,10 @@ export function ReturnValue({
           tabIndex={0}
           fw={700}
           data-testid={`account-return-${basis}`}
-          aria-label={`Return ${accountReturnBasisLabels[basis]}: ${value == null ? explanation : formatter.format(value)}`}
+          aria-label={t("reports:returnValue", {
+            basis: accountReturnBasisLabel(basis, t),
+            value: value == null ? explanation : formatter.format(value),
+          })}
           c={
             value == null || value === 0
               ? undefined

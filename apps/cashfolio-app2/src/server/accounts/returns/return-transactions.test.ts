@@ -257,7 +257,7 @@ describe("performance capital movement normalization", () => {
         ],
       ],
     });
-    expect(ambiguous.result.diagnostics[0]?.message).toContain("ambiguous");
+    expect(ambiguous.result.diagnostics[0]?.code).toBe("ambiguous");
     const partial = await returns({
       initial: { a: "100" },
       asOfDate: "2026-03-01",
@@ -272,7 +272,7 @@ describe("performance capital movement normalization", () => {
       mwr: null,
       diagnostics: [
         expect.objectContaining({
-          message: expect.stringContaining("partially posted"),
+          code: "partialPosting",
         }),
       ],
     });

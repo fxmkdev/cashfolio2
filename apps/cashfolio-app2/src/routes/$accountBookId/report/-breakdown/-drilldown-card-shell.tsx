@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { MouseEventHandler } from "react";
 import {
   Alert,
@@ -56,8 +57,10 @@ export function DrilldownCardShell({
   showDrillControls = true,
   headerControls,
   footer,
-  drillHint = "Double-click a group to drill down.",
+  drillHint,
 }: DrilldownCardShellProps) {
+  const { t } = useTranslation("reports");
+
   return (
     <Card withBorder radius="md" p="md">
       <Stack gap="sm">
@@ -89,7 +92,7 @@ export function DrilldownCardShell({
                   );
                 }}
               >
-                Up
+                {t("reports:up")}
               </Button>
 
               <Breadcrumbs>
@@ -131,7 +134,7 @@ export function DrilldownCardShell({
             </Group>
 
             <Text c="dimmed" size="xs">
-              {drillHint}
+              {drillHint ?? t("reports:drillGroup")}
             </Text>
           </Group>
         ) : null}
@@ -141,11 +144,9 @@ export function DrilldownCardShell({
             variant="light"
             color="yellow"
             icon={<IconAlertTriangle size={16} />}
-            title="Adjusted Totals in This View"
+            title={t("reports:adjustedTotals")}
           >
-            Amounts are rounded for display, and non-positive or rounded-to-zero
-            child accounts are hidden. Parent totals can therefore differ
-            slightly from the sum of visible children.
+            {t("reports:adjustedHelp")}
           </Alert>
         ) : null}
 

@@ -27,7 +27,7 @@ export async function prepareRecordedAdjustment(
     explicit.length !== 1 ||
     transaction.bookings.length !== 2
   ) {
-    fail(ids, "A recorded G/L transaction has ambiguous capital movements.");
+    fail(ids, "ambiguous");
     return;
   }
   await applyRecordedAdjustment(context, balances[0]!, explicit[0]!, ids);
@@ -60,8 +60,7 @@ async function applyRecordedAdjustment(
     date: counterpart.date,
     value: gainQuantity,
   });
-  if (performance === null)
-    fail(ids, "A recorded G/L adjustment could not be valued.");
+  if (performance === null) fail(ids, "adjustmentValue");
   if (raw !== null && performance !== null)
     result.movements.push(movement(counterpart, raw.minus(performance)));
 }

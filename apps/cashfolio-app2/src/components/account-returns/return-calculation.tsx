@@ -1,3 +1,5 @@
+import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Stack, Text, Title } from "@mantine/core";
 import type { ColDef } from "ag-grid-enterprise";
 import { DataGrid } from "@/components/grid/data-grid";
@@ -17,6 +19,8 @@ export function ReturnCalculation({
   data: AccountReturnDetails;
   onOpenTransaction?: (id: string, date: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   const date = (value: string) =>
     formatUtcDateForLocale(new Date(`${value}T00:00:00Z`), locale);
@@ -29,22 +33,22 @@ export function ReturnCalculation({
   const valuationColumns: ColDef<AccountReturnValuation>[] = [
     {
       field: "date",
-      headerName: "Date",
+      headerName: t("reports:date"),
       valueFormatter: ({ value }) => date(value),
     },
     {
       field: "kind",
-      headerName: "Purpose",
+      headerName: t("reports:purpose"),
       valueFormatter: ({ value }) =>
         ({
-          opening: "Opening Value",
-          intermediate: "Valuation",
-          closing: "Closing Value",
+          opening: t("reports:openingValue"),
+          intermediate: t("reports:valuation"),
+          closing: t("reports:closingValue"),
         })[value as AccountReturnValuation["kind"]],
     },
     {
       field: "value",
-      headerName: `Value (${data.referenceCurrency})`,
+      headerName: t("reports:value", { currency: data.referenceCurrency }),
       valueFormatter: amount,
       type: "numericColumn",
     },
@@ -52,13 +56,19 @@ export function ReturnCalculation({
   const flowColumns: ColDef<AccountReturnCashFlow>[] = [
     {
       field: "date",
-      headerName: "Date",
+      headerName: t("reports:date"),
       valueFormatter: ({ value }) => date(value),
     },
-    { field: "description", headerName: "Description", flex: 1, minWidth: 200 },
+    {
+      field: "description",
+      valueFormatter: ({ value }) => value || t("reports:capitalFallback"),
+      headerName: t("reports:description"),
+      flex: 1,
+      minWidth: 200,
+    },
     {
       field: "amount",
-      headerName: "Capital Movement",
+      headerName: t("reports:capitalMovement"),
       type: "numericColumn",
       valueFormatter: amount,
     },
@@ -66,7 +76,7 @@ export function ReturnCalculation({
       ? [
           {
             colId: "transaction",
-            headerName: "Transaction",
+            headerName: t("reports:transaction"),
             cellRenderer: ({ data: flow }: { data?: AccountReturnCashFlow }) =>
               flow?.transactionId ? (
                 <Button
@@ -76,7 +86,7 @@ export function ReturnCalculation({
                     onOpenTransaction(flow.transactionId!, flow.date)
                   }
                 >
-                  Open Transaction
+                  {t("reports:openTransaction")}
                 </Button>
               ) : null,
           },
@@ -84,7 +94,7 @@ export function ReturnCalculation({
       : [
           {
             field: "transactionId",
-            headerName: "Transaction",
+            headerName: t("reports:transaction"),
           } as ColDef<AccountReturnCashFlow>,
         ]),
   ];
@@ -92,24 +102,29 @@ export function ReturnCalculation({
     <Stack gap="md">
       <Title order={4}>{data.name}</Title>
       <Text size="sm">
-        Reporting range: {date(data.startDate)} – {date(data.asOfDate)}
+        {t("reports:reportingRange", {
+          start: date(data.startDate),
+          end: date(data.asOfDate),
+        })}
       </Text>
       {data.effectiveStartDate && data.effectiveEndDate ? (
         <Text size="sm">
-          Investment span: {date(data.effectiveStartDate)} –{" "}
-          {date(data.effectiveEndDate)}
+          {t("reports:investmentSpan", {
+            start: date(data.effectiveStartDate),
+            end: date(data.effectiveEndDate),
+          })}
         </Text>
       ) : null}
       <ReturnValue data={data} basis="cumulative" />
       <ReturnValue data={data} basis="annualized" />
       {data.diagnostics.length ? (
-        <Alert title="Return Calculation Notes" color="yellow">
+        <Alert title={t("reports:calculationNotes")} color="yellow">
           {[
             ...new Set(
               data.diagnostics.map((item) =>
                 item.date
-                  ? `${date(item.date)}: ${item.message}`
-                  : item.message,
+                  ? `${date(item.date)}: ${performanceMessage(item.code, t)}`
+                  : performanceMessage(item.code, t),
               ),
             ),
           ].map((message) => (
@@ -119,34 +134,17 @@ export function ReturnCalculation({
           ))}
         </Alert>
       ) : null}
-      <Text size="sm">
-        Return uses the money-weighted method, accounting for the amounts and
-        dates invested or withdrawn. The calculation uses actual days/365:
-        contributions and opening capital enter at day start; withdrawals and
-        terminal value use the following day boundary. Valuations show
-        accounting-day closing values; opening holdings use the day before book
-        start. Annualized figures require an effective investment span of at
-        least 365 days.
-      </Text>
-      <Text size="sm">
-        Return includes price/FX performance and recorded G/L adjustments,
-        excluding dividends, interest, and separately booked fees. These
-        excluded items are neutralized as capital movements. Transfers use
-        market value. Group returns include idle cash and holdings in transit,
-        and cancel internal movements. FIFO G/L retains acquisition costs and
-        can differ from performance during ownership. Total value accounts use
-        recorded balances.
-      </Text>
-      <Title order={5}>Valuations</Title>
+      <Text size="sm">{t("reports:returnMethod")}</Text>
+      <Text size="sm">{t("reports:returnScope")}</Text>
+      <Title order={5}>{t("reports:valuations")}</Title>
       <DataGrid
         containerStyle={{ height: 320 }}
         rowData={data.valuations}
         columnDefs={valuationColumns}
       />
-      <Title order={5}>Capital Movements</Title>
+      <Title order={5}>{t("reports:capitalMovements")}</Title>
       <Text size="xs" c="dimmed">
-        Positive amounts are contributions; negative amounts are withdrawals.
-        Opening and terminal values are shown in the valuation table.
+        {t("reports:movementHelp")}
       </Text>
       <DataGrid
         containerStyle={{ height: 280 }}

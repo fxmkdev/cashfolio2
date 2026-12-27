@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Anchor,
   Button,
@@ -42,8 +43,11 @@ export function Breakdown({
   violet,
   open,
 }: Props) {
+  const { t } = useTranslation("reports");
+
   const { scope, table, allocation, valuations, paths } = state;
-  const scopeName = scope === "all" ? "All Funds" : "Cash";
+  const scopeName =
+    scope === "all" ? t("reports:allFunds") : t("reports:cashFunds");
   const nodes = (allocation ? data.allocation : data.sources)[grouping];
   // The existing Sources & Uses expansion key belongs to Account Structure.
   const sourcesKey =
@@ -66,7 +70,7 @@ export function Breakdown({
           leftSection={<IconArrowUp size={14} />}
           onClick={() => setPath(side, ids.slice(0, -1))}
         >
-          Up
+          {t("reports:up")}
         </Button>
         <Anchor component="button" size="sm" onClick={() => setPath(side, [])}>
           {label}
@@ -89,22 +93,22 @@ export function Breakdown({
       <Group justify="space-between" gap="xs">
         <SegmentedControl
           size="sm"
-          aria-label="Flow Breakdown"
+          aria-label={t("reports:flowBreakdown")}
           value={allocation ? "allocation" : "sources"}
           onChange={(v) => update({ allocation: v === "allocation" })}
           data={[
-            { label: "Sources & Uses", value: "sources" },
-            { label: "Allocation", value: "allocation" },
+            { label: t("reports:sourcesUses"), value: "sources" },
+            { label: t("reports:allocation"), value: "allocation" },
           ]}
         />
         <SegmentedControl
           size="sm"
-          aria-label="Flow View"
+          aria-label={t("reports:flowView")}
           value={table ? "table" : "chart"}
           onChange={(v) => update({ table: v === "table" })}
           data={[
-            { label: "Chart", value: "chart" },
-            { label: "Table", value: "table" },
+            { label: t("reports:chart"), value: "chart" },
+            { label: t("reports:table"), value: "table" },
           ]}
         />
       </Group>
@@ -125,11 +129,11 @@ export function Breakdown({
           <Switch
             checked={valuations}
             onChange={(e) => update({ valuations: e.currentTarget.checked })}
-            label="Include Gains/Losses"
+            label={t("reports:includeGains")}
             color="violet"
             size="sm"
           />
-          {breadcrumbs(grouping, "All Accounts")}
+          {breadcrumbs(grouping, t("reports:allAccounts"))}
           <AllocationChart
             {...{ colors, format, violet, valuations }}
             nodes={allocationDrill.nodes}
@@ -143,7 +147,7 @@ export function Breakdown({
             }
           />
           <Text size="xs" c="dimmed">
-            Double-click a group to drill down or an account to open details.
+            {t("reports:flowHelp")}
           </Text>
         </>
       ) : (

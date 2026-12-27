@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Grid, SimpleGrid, Stack } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useCallback } from "react";
@@ -131,6 +132,8 @@ function useAnalysisModels({
 }
 
 export function ReportAnalysisSection(props: Props) {
+  const { t } = useTranslation("reports");
+
   const {
     overview,
     session,
@@ -171,7 +174,10 @@ export function ReportAnalysisSection(props: Props) {
             allocationBreakdown.allocationTableExpandedGroupsStorageKey
           }
           breakdownTitle={allocationBreakdown.allocationBreakdownTitle}
-          breakdownSubtitle={`${allocationBreakdown.allocationBreakdownSubtitle} · Amounts shown in ${overview.referenceCurrency}`}
+          breakdownSubtitle={t("reports:periodCurrency", {
+            period: allocationBreakdown.allocationBreakdownSubtitle,
+            currency: overview.referenceCurrency,
+          })}
           breadcrumbs={allocationBreakdown.allocationDrillState.breadcrumbs}
           clampedPath={allocationBreakdown.allocationDrillState.clampedPath}
           hasBreakdownAmountDiscrepancy={
@@ -210,7 +216,7 @@ export function ReportAnalysisSection(props: Props) {
                 variant="light"
                 color="yellow"
                 icon={<IconAlertTriangle size={16} />}
-                title="Partial Data"
+                title={t("reports:partialData")}
               >
                 {allocationBreakdown.allocationPartialDataNotes}
               </Alert>
@@ -257,7 +263,10 @@ export function ReportAnalysisSection(props: Props) {
             tableExpandedGroupsStorageKey={
               gainsLosses.gainsLossesTableExpandedGroupsStorageKey
             }
-            subtitle={`${gainsLosses.gainsLossesSubtitle} · Amounts shown in ${overview.referenceCurrency}`}
+            subtitle={t("reports:periodCurrency", {
+              period: gainsLosses.gainsLossesSubtitle,
+              currency: overview.referenceCurrency,
+            })}
             breadcrumbs={gainsLosses.gainsLossesDrillState.breadcrumbs}
             clampedPath={gainsLosses.gainsLossesDrillState.clampedPath}
             hasGainsLosses={gainsLosses.hasGainsLosses}

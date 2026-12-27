@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Drawer } from "@mantine/core";
 import { useState, useEffect, useRef } from "react";
 import { fn } from "storybook/test";
@@ -52,6 +53,7 @@ export function ReturnGridExample({
   completedIds?: Set<string>;
   unavailable?: boolean;
 }) {
+  const { t } = useTranslation("reports");
   const grid = useRef<GridApi | null>(null);
   useEffect(() => {
     grid.current?.refreshCells({
@@ -75,8 +77,7 @@ export function ReturnGridExample({
               annualizedMwr: null,
               diagnostics: [
                 {
-                  message:
-                    "Return is unavailable because a closing valuation is missing.",
+                  code: "missingValue",
                 },
               ],
             }
@@ -86,17 +87,20 @@ export function ReturnGridExample({
     ],
     total: data,
   };
-  const columns = buildAccountReturnColumn({
-    basis,
-    data: summary,
-    loading,
-    completedIds,
-    locale: "en-US",
-    onOpen: (item) => {
-      selected(item);
-      setTarget(item);
+  const columns = buildAccountReturnColumn(
+    {
+      basis,
+      data: summary,
+      loading,
+      completedIds,
+      locale: "en-US",
+      onOpen: (item) => {
+        selected(item);
+        setTarget(item);
+      },
     },
-  });
+    t,
+  );
   return (
     <>
       <DataGrid

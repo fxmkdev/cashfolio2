@@ -1,12 +1,12 @@
+import type { TFunction } from "i18next";
 export type ReportingGrouping = "accountStructure" | "assetClass";
 
-export const reportingGroupingOptions: Array<{
-  value: ReportingGrouping;
-  label: string;
-}> = [
-  { value: "accountStructure", label: "Account Structure" },
-  { value: "assetClass", label: "Asset Class" },
-];
+export function reportingGroupingOptions(t: TFunction<string>) {
+  return [
+    { value: "accountStructure", label: t("reports:structure") },
+    { value: "assetClass", label: t("reports:assetClass") },
+  ] satisfies Array<{ value: ReportingGrouping; label: string }>;
+}
 
 export function isReportingGrouping(
   value: unknown,

@@ -79,6 +79,23 @@ the translation. For `restore`, omit the parent to keep the current position,
 send a parent ID to move at the same time, or send `null` to move to the top
 level. Both changes must pass validation together.
 
+### Reports and History
+
+Use **Gesamtergebnis** for Total Return, the amount made up of savings and gains
+or losses. Use **Rendite** for the money-weighted percentage return,
+**Nettovermögen** for Net Worth and **Mittelfluss** for Flow of Funds.
+
+[Report labels](../src/shared/reporting/report-labels.ts) use the current
+classification tree from the book provider, including siblings outside the
+report. Translate after merging History batches. Keep the original scope IDs for
+links, grouping, drilldowns and chart selections. A saved link follows the
+current custom name or the restored default even for a past period.
+
+Carry diagnostic codes in return and gain/loss caches. Translate them in
+tooltips, summaries and calculation views. Keep descriptions verbatim and use a
+translated fallback only for an empty description. For example, a description
+entered as “Capital movement” stays in English for every viewer.
+
 ## Validation during onboarding
 
 The form checks the trimmed name before sending it. The server checks the same

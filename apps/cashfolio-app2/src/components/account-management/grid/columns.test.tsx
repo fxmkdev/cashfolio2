@@ -1,3 +1,5 @@
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
 import { buildAccountFilterContext } from "./filter-context";
 import { defaultAssetClassIds } from "@/shared/classification/asset-class";
 import { describe, expect, it, vi } from "vitest";
@@ -35,7 +37,11 @@ describe("account classification columns", () => {
       });
       return null;
     }
-    renderToStaticMarkup(<ReadColumns />);
+    renderToStaticMarkup(
+      <I18nextProvider i18n={createAppI18n("en")}>
+        <ReadColumns />
+      </I18nextProvider>,
+    );
     return columns;
   }
 

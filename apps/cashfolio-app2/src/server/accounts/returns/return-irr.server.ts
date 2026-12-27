@@ -1,3 +1,4 @@
+import { ReturnCalculationError } from "./return-calculation-error.server";
 import { MoneyDecimal, toMoney, type Money } from "../../../shared/money";
 import { checkResourceBudget } from "../../resource-context.server";
 
@@ -13,7 +14,8 @@ function createSolver() {
     checkResourceBudget();
     work += count;
     if (work > MAX_WORK)
-      throw new Error(
+      throw new ReturnCalculationError(
+        "complex",
         "Money-weighted return is too complex to resolve uniquely.",
       );
   };
@@ -71,7 +73,10 @@ function createSolver() {
         fb = value;
       }
     }
-    throw new Error("Money-weighted return did not converge.");
+    throw new ReturnCalculationError(
+      "convergence",
+      "Money-weighted return did not converge.",
+    );
   };
   // Outside these bounds the first/last term strictly dominates all other terms.
   const rootBounds = (terms: Term[]): Bracket => {
@@ -153,7 +158,8 @@ function createSolver() {
     charge(terms.length);
     if (terms.length < 2) return [];
     if (depth > 128)
-      throw new Error(
+      throw new ReturnCalculationError(
+        "complex",
         "Money-weighted return is too complex to resolve uniquely.",
       );
     const signs = terms
@@ -238,12 +244,19 @@ export function calculateMoneyWeightedReturn(
   cashFlows: { days: number; amount: Money }[],
   durationDays: number,
 ): Money {
-  if (durationDays <= 0) throw new Error("An investment duration is required.");
+  if (durationDays <= 0)
+    throw new ReturnCalculationError(
+      "duration",
+      "An investment duration is required.",
+    );
   const byDay = new Map<number, Money>();
   for (const flow of cashFlows) {
     checkResourceBudget();
     if (!Number.isSafeInteger(flow.days))
-      throw new Error("Cash-flow dates must use whole accounting days.");
+      throw new ReturnCalculationError(
+        "days",
+        "Cash-flow dates must use whole accounting days.",
+      );
     byDay.set(
       flow.days,
       (byDay.get(flow.days) ?? toMoney(0)).plus(flow.amount),
@@ -259,7 +272,8 @@ export function calculateMoneyWeightedReturn(
     !terms.some((term) => term.amount.isNegative()) ||
     !terms.some((term) => term.amount.isPositive())
   )
-    throw new Error(
+    throw new ReturnCalculationError(
+      "withdrawal",
       "Money-weighted return requires invested capital and a withdrawal or terminal value.",
     );
   const scale = MoneyDecimal.max(...terms.map((term) => term.amount.abs()));
@@ -271,13 +285,17 @@ export function calculateMoneyWeightedReturn(
     })),
   );
   if (roots.length !== 1)
-    throw new Error(
+    throw new ReturnCalculationError(
+      roots.length > 1 ? "multiple" : "noSolution",
       roots.length > 1
         ? "Multiple money-weighted returns are possible for these cash flows."
         : "No money-weighted return exists for these cash flows.",
     );
   const result = roots[0]!.mul(durationDays).exp().minus(1);
   if (!Number.isFinite(result.toNumber()))
-    throw new Error("Money-weighted return exceeds the display range.");
+    throw new ReturnCalculationError(
+      "range",
+      "Money-weighted return exceeds the display range.",
+    );
   return result;
 }

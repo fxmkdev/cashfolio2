@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Button,
@@ -8,7 +9,7 @@ import {
   Title,
 } from "@mantine/core";
 import { ReturnBasisSelect } from "./return-basis-select";
-import { accountReturnBasisLabels } from "@/shared/accounts/account-return-display";
+import { accountReturnBasisLabel } from "@/shared/accounts/account-return-display";
 import type {
   AccountReturnBasis,
   AccountReturnResult,
@@ -24,6 +25,8 @@ export function AccountReturnSummaryView(args: {
   onRetry: () => void;
   onViewCalculation: () => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const basis = args.basis ?? "annualized";
   if (args.data && !args.data.applicable) return null;
   return (
@@ -31,7 +34,9 @@ export function AccountReturnSummaryView(args: {
       <Stack gap="sm">
         <Group justify="space-between">
           <Title order={4}>
-            Return Since Start ({accountReturnBasisLabels[basis]})
+            {t("reports:returnSinceStart", {
+              basis: accountReturnBasisLabel(basis, t),
+            })}
           </Title>
           {args.onBasisChange && (
             <ReturnBasisSelect value={basis} onChange={args.onBasisChange} />
@@ -42,14 +47,16 @@ export function AccountReturnSummaryView(args: {
             disabled={!args.data}
             onClick={args.onViewCalculation}
           >
-            View Return Calculation
+            {t("reports:viewCalculation")}
           </Button>
         </Group>
-        {args.loading ? <Loader size="sm" aria-label="Loading return" /> : null}
+        {args.loading ? (
+          <Loader size="sm" aria-label={t("reports:loadingReturn")} />
+        ) : null}
         {args.error ? (
-          <Alert color="red" title="Return Unavailable">
+          <Alert color="red" title={t("reports:returnUnavailable")}>
             {args.error}
-            <Button onClick={args.onRetry}>Retry</Button>
+            <Button onClick={args.onRetry}>{t("reports:retry")}</Button>
           </Alert>
         ) : null}
         {args.data ? <ReturnValue data={args.data} basis={basis} /> : null}

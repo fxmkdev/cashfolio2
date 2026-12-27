@@ -37,8 +37,7 @@ export function createAccountValuationCallbacks(
       closingFailures.add(item.accountId);
       results.get(item.accountId)!.diagnostics.push({
         date: item.date.toISOString(),
-        message:
-          "Closing valuation is unavailable. Realised G/L remains available.",
+        code: "closingValueMissing",
       });
     },
   };

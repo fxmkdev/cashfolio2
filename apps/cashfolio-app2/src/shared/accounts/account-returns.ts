@@ -1,9 +1,12 @@
+import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
+import type { PerformanceCode } from "../reporting/performance-diagnostic";
+import type { TFunction } from "i18next";
 import type { ReportingGrouping } from "../reporting/reporting-grouping";
 
 export type AccountReturnBasis = "annualized" | "cumulative";
 export type AccountReturnDiagnostic = {
   date?: string;
-  message: string;
+  code: PerformanceCode;
 };
 export type AccountReturnResult = {
   applicable: boolean;
@@ -67,12 +70,14 @@ export function emptyAccountReturnResult(
 
 export function accountReturnExplanation(
   result: AccountReturnResult | undefined,
+  t: TFunction<string>,
 ): string {
-  if (!result) return "Return is unavailable.";
-  if (!result.applicable) return "Return is shown for accounts reporting G/L.";
+  if (!result) return t("reports:missingReturn");
+  if (!result.applicable) return t("reports:returnEligibility");
   return (
-    result.diagnostics.map((item) => item.message).join(" ") ||
-    "Money-weighted return reflects how your money performed, accounting for the amounts and dates invested or withdrawn."
+    result.diagnostics
+      .map((item) => performanceMessage(item.code, t))
+      .join(" ") || t("reports:returnHelp")
   );
 }
 

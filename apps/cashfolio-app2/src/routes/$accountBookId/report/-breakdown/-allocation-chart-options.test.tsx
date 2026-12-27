@@ -1,5 +1,5 @@
 import { createElement, type MouseEvent } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderReport } from "../-render-test-helpers";
 import { describe, expect, test, vi } from "vitest";
 import { baseOverview } from "../-page-view.story-fixtures";
 import { usePeriodAllocationBreakdownViewModel } from "./-period-allocation-breakdown-view-model";
@@ -125,7 +125,7 @@ describe("allocation investment charts", () => {
         });
         return null;
       }
-      renderToStaticMarkup(createElement(Harness));
+      renderReport(createElement(Harness));
       if (!model) throw new Error("Missing allocation model");
       const options = model.allocationChartOptions;
       const series = options.series?.[0];
@@ -209,7 +209,7 @@ test.each(["asset", "liability"] as const)(
       });
       return null;
     }
-    renderToStaticMarkup(createElement(Harness));
+    renderReport(createElement(Harness));
     if (!model) throw new Error("Missing allocation model");
     expect(model.allocationChartOptions.data).toHaveLength(5);
     expect(model.otherRows.map((row) => row.id)).toEqual([

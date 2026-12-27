@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 
@@ -24,20 +25,22 @@ export function ReconciliationStatCards(args: {
   summary: PeriodGainLossReconciliation["summary"];
   currencyFormatter: Intl.NumberFormat;
 }) {
+  const { t } = useTranslation("reports");
+
   return (
     <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
       <StatCard
-        label="Total"
+        label={t("reports:total")}
         value={args.currencyFormatter.format(args.summary.totalGainLoss)}
         valueColor={args.summary.totalGainLoss >= 0 ? "green" : "red"}
       />
       <StatCard
-        label="Realised / Recorded"
+        label={t("reports:realisedRecorded")}
         value={args.currencyFormatter.format(args.summary.realizedGainLoss)}
         valueColor={args.summary.realizedGainLoss >= 0 ? "green" : "red"}
       />
       <StatCard
-        label="Unrealised"
+        label={t("reports:unrealised")}
         value={args.currencyFormatter.format(args.summary.unrealizedGainLoss)}
         valueColor={args.summary.unrealizedGainLoss >= 0 ? "green" : "red"}
       />

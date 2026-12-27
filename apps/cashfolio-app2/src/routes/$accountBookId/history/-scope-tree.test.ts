@@ -1,4 +1,5 @@
-import { HISTORY_METRIC_OPTIONS } from "@/shared/reporting/history-metric";
+import { englishReportT } from "@/shared/reporting/report-test-support";
+import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import { describe, expect, test } from "vitest";
 import {
   buildHistoryViewTreeData,
@@ -255,7 +256,7 @@ describe("unified history view tree", () => {
       ] as const,
     };
     const mutable = { ...options, gainsLosses: [...options.gainsLosses] };
-    const root = buildHistoryViewTreeData(mutable).find(
+    const root = buildHistoryViewTreeData(mutable, englishReportT).find(
       (node) => node.value === "gainsLosses:total",
     )!;
     expect(root.children?.map((node) => node.label)).toEqual([
@@ -284,16 +285,16 @@ describe("unified history view tree", () => {
     ).toEqual({ metric: "gainsLosses", scope: "asset-class:EQUITIES" });
   });
   test("keeps all views in order as selectable totals, even without children", () => {
-    const data = buildHistoryViewTreeData(emptyScopeOptions);
+    const data = buildHistoryViewTreeData(emptyScopeOptions, englishReportT);
     expect(data.map((node) => node.label)).toEqual(
-      HISTORY_METRIC_OPTIONS.map((option) => option.label),
+      historyMetricOptions(englishReportT).map((option) => option.label),
     );
     for (const [index, node] of data.entries()) {
       expect(node.children).toBeUndefined();
       expect(
         getHistoryViewTreeSelection(node.value, emptyScopeOptions),
       ).toEqual({
-        metric: HISTORY_METRIC_OPTIONS[index].value,
+        metric: historyMetricOptions(englishReportT)[index].value,
         scope: "total",
       });
     }
@@ -323,11 +324,11 @@ describe("unified history view tree", () => {
       ] as const,
     };
     const options = { ...scopeOptions, netWorth: [...scopeOptions.netWorth] };
-    const root = buildHistoryViewTreeData(options).find(
+    const root = buildHistoryViewTreeData(options, englishReportT).find(
       (node) => node.value === "netWorth:total",
     )!;
     for (const metric of ["assets", "liabilities"] as const) {
-      const aggregate = buildHistoryViewTreeData(options).find(
+      const aggregate = buildHistoryViewTreeData(options, englishReportT).find(
         (node) => node.value === `${metric}:total`,
       )!;
       expect(aggregate.children).toBeUndefined();
@@ -368,7 +369,7 @@ describe("unified history view tree", () => {
       cashFlow: [account],
       netWorth: [account],
     };
-    const data = buildHistoryViewTreeData(options);
+    const data = buildHistoryViewTreeData(options, englishReportT);
     const values = data.flatMap(
       (node) => node.children?.map((child) => child.value) ?? [],
     );
@@ -409,7 +410,7 @@ describe("unified history view tree", () => {
       ...options,
       gainsLosses: [...options.gainsLosses],
     };
-    const root = buildHistoryViewTreeData(mutableOptions).find(
+    const root = buildHistoryViewTreeData(mutableOptions, englishReportT).find(
       (node) => node.value === "gainsLosses:total",
     )!;
     const account = root.children![1].children![0].children![0].children![0];
@@ -473,7 +474,7 @@ test("History exposes selectable investment groups between classes and accounts"
     ] as const,
   };
   const mutable = { ...options, gainsLosses: [...options.gainsLosses] };
-  const root = buildHistoryViewTreeData(mutable).find(
+  const root = buildHistoryViewTreeData(mutable, englishReportT).find(
     (node) => node.value === "gainsLosses:total",
   )!;
   const assetClassBranch = root.children!.find(

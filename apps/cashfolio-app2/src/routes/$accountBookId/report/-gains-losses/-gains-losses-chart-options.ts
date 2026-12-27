@@ -1,4 +1,5 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import { useTranslation } from "react-i18next";
 import type {
   AgBarSeriesOptions,
   AgCartesianChartOptions,
@@ -41,6 +42,8 @@ export function useGainsLossesWaterfallChartOptions(args: {
   currencyFormatter: Intl.NumberFormat;
   onNodeDoubleClick: (datum: GainsLossesWaterfallDatum, event: Event) => void;
 }): AgCartesianChartOptions {
+  const { t } = useTranslation("reports");
+
   const {
     chartData,
     totals,
@@ -82,7 +85,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
       highlight: seriesHighlight.waterfall,
       xKey: "id",
       yKey: "totalGainLoss",
-      yName: "Gain/Loss",
+      yName: t("reports:gainLoss"),
       widthRatio: 0.72,
       totals,
       item: {
@@ -117,13 +120,12 @@ export function useGainsLossesWaterfallChartOptions(args: {
               : String(node?.label ?? totalAxisLabel),
             ...(isAggregateItem && hasRoundingDifference
               ? {
-                  title:
-                    "Group amounts may differ slightly from the total due to rounding.",
+                  title: t("reports:groupRounding"),
                 }
               : {}),
             data: [
               {
-                label: "Total",
+                label: t("reports:total"),
                 value: currencyFormatter.format(amount),
               },
             ],
@@ -158,6 +160,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
       },
     }),
     [
+      t,
       currencyFormatter,
       hasRoundingDifference,
       onNodeDoubleClick,
@@ -178,7 +181,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
       highlight: seriesHighlight.bar,
       xKey: "id",
       yKey: "totalGainLoss",
-      yName: "Gain/Loss",
+      yName: t("reports:gainLoss"),
       widthRatio: 0.72,
       itemStyler: ({ datum }) => {
         const amount = toFiniteNumber(
@@ -198,7 +201,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
             heading: String(node.label ?? totalAxisLabel),
             data: [
               {
-                label: "Total",
+                label: t("reports:total"),
                 value: currencyFormatter.format(
                   toFiniteNumber(node.totalGainLoss),
                 ),
@@ -231,6 +234,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
       },
     }),
     [
+      t,
       currencyFormatter,
       onNodeDoubleClick,
       totalAxisLabel,

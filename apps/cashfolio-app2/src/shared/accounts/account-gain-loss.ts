@@ -1,3 +1,4 @@
+import type { PerformanceCode } from "../reporting/performance-diagnostic";
 import type {
   AccountGainLossSourceRow,
   GainLossReconciliationTarget,
@@ -14,7 +15,7 @@ export type AccountGainLossSummary<Amount = number> = {
 
 export type AccountGainLossDiagnostic = {
   date: string;
-  message: string;
+  code: PerformanceCode;
 };
 
 export type AccountGainLossResult<Amount = number> = {
