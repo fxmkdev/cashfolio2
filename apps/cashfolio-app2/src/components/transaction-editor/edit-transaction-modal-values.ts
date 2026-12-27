@@ -13,6 +13,7 @@ import type {
 } from "./edit-transaction-modal-types";
 
 export function createTransactionFormInitialValues(args: {
+  locale?: string;
   initialValues?: {
     description?: string;
     bookings?: Omit<BookingValues, "key">[];
@@ -26,7 +27,7 @@ export function createTransactionFormInitialValues(args: {
       .filter(
         (date): date is NonNullable<BookingValues["date"]> => date != null,
       )
-      .map((date) => normalizeDateInputValueToUtcDay(date))
+      .map((date) => normalizeDateInputValueToUtcDay(date, args.locale))
       .filter((date): date is Date => date != null) ?? [];
   const initialDate =
     initialBookingDates.length > 0
@@ -68,7 +69,10 @@ export function createCopyTransactionInitialValues(args: {
   };
 }
 
-export function toTransactionSubmitBookings(bookings: BookingValues[]): {
+export function toTransactionSubmitBookings(
+  bookings: BookingValues[],
+  locale?: string,
+): {
   date: string;
   accountId: string;
   description: string;
@@ -80,7 +84,7 @@ export function toTransactionSubmitBookings(bookings: BookingValues[]): {
   value: number;
 }[] {
   return bookings.map((booking) => ({
-    date: formatDateInputValueAsUtcDayIsoString(booking.date),
+    date: formatDateInputValueAsUtcDayIsoString(booking.date, locale),
     accountId: booking.account ?? "",
     description: booking.description ?? "",
     unit: booking.unit!,

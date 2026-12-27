@@ -247,3 +247,34 @@ export const GermanDecimalEntry: Story = {
     );
   },
 };
+
+export const GermanMissingCounterAccount: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  args: {
+    ...EditModeWithSwitchToSplitView.args,
+    accounts: accountOptions.filter(
+      (account) => account.value !== "account-credit-card",
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const switchEditor = canvas.getByRole("button", {
+      name: "Zum Editor für mehrere Buchungen wechseln",
+    });
+    await expect(switchEditor).toBeDisabled();
+    await expect(
+      canvas.getByText(
+        "Das gewählte Konto oder die gewählte Kategorie ist nicht mehr verfügbar. Wählen Sie ein anderes Konto oder eine andere Kategorie.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByLabelText("Konto oder Kategorie"));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByText(
+        "Groceries (Expense)",
+      ),
+    );
+    await expect(switchEditor).toBeEnabled();
+    await expect(canvas.getByLabelText("Beschreibung")).toHaveValue("Coffee");
+  },
+};

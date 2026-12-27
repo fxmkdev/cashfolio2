@@ -93,12 +93,14 @@ describe("transaction form boundaries", () => {
       void onValid(form.getValues(), undefined);
     };
     await submitTransactionForm({
+      locale: "de-DE",
       form: { onSubmit: validate },
       runSubmit,
       onSubmit,
       stopEditing: async () => {
         order.push("commit");
         await Promise.resolve();
+        form.values.bookings[0].date = "04.03.2026";
         form.values.bookings[0].description = "uncommitted text";
       },
     });
@@ -110,6 +112,7 @@ describe("transaction form boundaries", () => {
           expect.objectContaining({
             accountId: "cash",
             description: "uncommitted text",
+            date: "2026-03-04T00:00:00.000Z",
             value: 10,
           }),
         ]),

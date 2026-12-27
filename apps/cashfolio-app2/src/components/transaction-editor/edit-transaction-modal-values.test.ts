@@ -7,6 +7,17 @@ import {
 } from "./edit-transaction-modal-values";
 
 describe("createTransactionFormInitialValues", () => {
+  test("initializes and submits the same localized accounting day", () => {
+    const form = createTransactionFormInitialValues({
+      locale: "en-GB",
+      initialValues: { bookings: [{ date: "05/04/2026" }] },
+    });
+    expect(form.date).toEqual(new Date(2026, 3, 5));
+    expect(toTransactionSubmitBookings(form.bookings, "en-GB")[0].date).toBe(
+      "2026-04-05T00:00:00.000Z",
+    );
+  });
+
   test("preserves fractional COP amounts when opening and submitting unchanged", () => {
     const form = createTransactionFormInitialValues({
       initialValues: {

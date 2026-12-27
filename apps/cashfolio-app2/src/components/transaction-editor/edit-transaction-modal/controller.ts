@@ -38,6 +38,7 @@ export function useEditTransactionModalController(
     accountBookStartDay,
     handleSubmit: (event: FormEvent<HTMLFormElement>) =>
       submitTransactionForm({
+        locale: userLocale,
         form: formState.form,
         runSubmit: formState.submitState.runSubmit,
         onSubmit: props.onSubmit,

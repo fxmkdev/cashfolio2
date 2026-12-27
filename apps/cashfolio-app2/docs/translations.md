@@ -108,7 +108,9 @@ English (Switzerland) formatting still enters `10.55`.
 Use the virtual row flag for the balance carried forward. Translate an opening
 balance adjustment only on a protected opening transaction with the generated
 description prefix. Preserve the stored account name and any booking text.
-Ordinary descriptions remain unchanged even when they match a system label.
+Ordinary descriptions remain unchanged even when they match a system label. In
+transaction account selectors, translate only the generated root of each path.
+Keep group and account names intact, including names like “Income”.
 
 For expected transaction failures, throw `transactionError` with typed issues.
 Supply a one-based booking position for a row error and an ISO day for a start
