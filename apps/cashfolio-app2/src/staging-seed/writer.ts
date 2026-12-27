@@ -69,6 +69,7 @@ export async function insertSeedBooks(
   dataset: SeedDataset,
   users: { id: string }[],
 ): Promise<SeedSummary> {
+  if (!users.length) throw new SeedSafetyError("Seed books require an Owner.");
   validateSeedAccounts(dataset);
   const summary: SeedSummary = {
     from: dataset.books[0].startDate.toISOString().slice(0, 10),
@@ -190,7 +191,11 @@ export async function insertSeedBooks(
       bookingCount += bookings.length;
     }
     await tx.userAccountBookLink.createMany({
-      data: users.map(({ id: userId }) => ({ userId, accountBookId })),
+      data: users.map(({ id: userId }, index) => ({
+        userId,
+        accountBookId,
+        role: index === 0 ? ("OWNER" as const) : ("VIEWER" as const),
+      })),
     });
     summary.books.push({
       key: book.key,
@@ -248,7 +253,8 @@ async function replaceStagingDataOnce(
       // for every replacement table so app mutations cannot slip between deletes.
       // Reads can continue until the complete replacement commits.
       await tx.$executeRaw`
-        LOCK TABLE "User", "AccountBook", "UserAccountBookLink", "AccountGroup",
+        LOCK TABLE "User", "AccountBook", "UserAccountBookLink",
+          "AccountBookInvitation", "AccountGroup",
           "Account", "Transaction", "Booking", "ClassificationScheme",
           "ClassificationNode", "AccountClassification" IN SHARE ROW EXCLUSIVE MODE
       `;

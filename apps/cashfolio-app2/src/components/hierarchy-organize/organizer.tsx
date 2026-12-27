@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { organizerMessage } from "./organizer-message";
+import { useCanEditBook } from "@/components/book-role";
 import {
   type ReactNode,
   useCallback,
@@ -132,29 +133,31 @@ export function HierarchyOrganizer({
         minHeight: 0,
       }}
     >
-      <OrganizerToolbar
-        selectedCount={selected.length}
-        selected={selected}
-        roots={roots}
-        onMove={() => setDialogItems(roots)}
-        onClear={clearSelection}
-        onBulkLifecycle={(action) => {
-          if (action === "unarchive")
-            void organizer.submitState.runSubmit(() =>
-              organizer.performBulkLifecycle(action, [...selected]),
-            );
-          else setBulkDialog({ action, items: [...selected] });
-        }}
-        blocked={movementBlocked}
-        dragging={drag.dragging}
-        hint={drag.hint}
-        message={message}
-        organizer={organizer}
-        hiddenResults={hiddenResults}
-        showArchived={showArchived}
-        supportsArchived={supportsArchived && !management}
-        onVisibility={changeArchivedVisibility}
-      />
+      {useCanEditBook() && (
+        <OrganizerToolbar
+          selectedCount={selected.length}
+          selected={selected}
+          roots={roots}
+          onMove={() => setDialogItems(roots)}
+          onClear={clearSelection}
+          onBulkLifecycle={(action) => {
+            if (action === "unarchive")
+              void organizer.submitState.runSubmit(() =>
+                organizer.performBulkLifecycle(action, [...selected]),
+              );
+            else setBulkDialog({ action, items: [...selected] });
+          }}
+          blocked={movementBlocked}
+          dragging={drag.dragging}
+          hint={drag.hint}
+          message={message}
+          organizer={organizer}
+          hiddenResults={hiddenResults}
+          showArchived={showArchived}
+          supportsArchived={supportsArchived && !management}
+          onVisibility={changeArchivedVisibility}
+        />
+      )}
       {!dialogItems && !lifecycleDialog && !bulkDialog && (
         <OrganizerMutationFeedback organizer={organizer} />
       )}

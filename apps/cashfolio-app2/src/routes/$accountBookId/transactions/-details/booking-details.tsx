@@ -1,3 +1,4 @@
+import { useCanEditBook } from "@/components/book-role";
 import { DataGrid } from "@/components/grid/data-grid";
 import { SplitButton } from "@/components/controls/split-button";
 import { Box, Button, Flex, Stack, Text, Title, Tooltip } from "@mantine/core";
@@ -46,6 +47,7 @@ export function BookingDetails({
   onCopyClick,
   onDeleteClick,
 }: BookingDetailsProps) {
+  const canEdit = useCanEditBook();
   const apiRef = useRef<GridApi<TransactionsBookingRow> | null>(null);
   const previousTransactionId = useRef(transaction.id);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -113,56 +115,58 @@ export function BookingDetails({
             <BookingCount count={transaction.bookings.length} />
           </Text>
         </Stack>
-        <Box className={classes.actions} ref={actionsRef}>
-          <Tooltip
-            label={OPENING_BALANCES_MANAGEMENT_MESSAGE}
-            disabled={!transaction.isOpeningBalancesTransaction}
-          >
-            <Box component="span" display="inline-flex">
-              <SplitButton
-                variant="default"
-                leftSection={<IconPencil size={16} />}
-                menuLabel="Transaction actions"
-                primaryDisabled={transaction.isOpeningBalancesTransaction}
-                onClick={() => {
-                  if (!transaction.isOpeningBalancesTransaction)
-                    onEditClick(transaction.transactionId);
-                }}
-                menuItems={[
-                  {
-                    key: "copy",
-                    label: "Copy",
-                    leftSection: <IconCopy size={16} />,
-                    disabled: transaction.isOpeningBalancesTransaction,
-                    disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
-                    onClick: () =>
-                      openMenuAction(() =>
-                        onCopyClick(transaction.transactionId),
-                      ),
-                  },
-                  { type: "divider", key: "danger-actions-divider" },
-                  {
-                    key: "delete",
-                    label: "Delete",
-                    color: "red",
-                    leftSection: <IconTrash size={16} />,
-                    disabled: transaction.isOpeningBalancesTransaction,
-                    disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
-                    onClick: () =>
-                      openMenuAction(() =>
-                        onDeleteClick(
-                          transaction.transactionId,
-                          transaction.description,
+        {canEdit && (
+          <Box className={classes.actions} ref={actionsRef}>
+            <Tooltip
+              label={OPENING_BALANCES_MANAGEMENT_MESSAGE}
+              disabled={!transaction.isOpeningBalancesTransaction}
+            >
+              <Box component="span" display="inline-flex">
+                <SplitButton
+                  variant="default"
+                  leftSection={<IconPencil size={16} />}
+                  menuLabel="Transaction actions"
+                  primaryDisabled={transaction.isOpeningBalancesTransaction}
+                  onClick={() => {
+                    if (!transaction.isOpeningBalancesTransaction)
+                      onEditClick(transaction.transactionId);
+                  }}
+                  menuItems={[
+                    {
+                      key: "copy",
+                      label: "Copy",
+                      leftSection: <IconCopy size={16} />,
+                      disabled: transaction.isOpeningBalancesTransaction,
+                      disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
+                      onClick: () =>
+                        openMenuAction(() =>
+                          onCopyClick(transaction.transactionId),
                         ),
-                      ),
-                  },
-                ]}
-              >
-                Edit
-              </SplitButton>
-            </Box>
-          </Tooltip>
-        </Box>
+                    },
+                    { type: "divider", key: "danger-actions-divider" },
+                    {
+                      key: "delete",
+                      label: "Delete",
+                      color: "red",
+                      leftSection: <IconTrash size={16} />,
+                      disabled: transaction.isOpeningBalancesTransaction,
+                      disabledReason: OPENING_BALANCES_MANAGEMENT_MESSAGE,
+                      onClick: () =>
+                        openMenuAction(() =>
+                          onDeleteClick(
+                            transaction.transactionId,
+                            transaction.description,
+                          ),
+                        ),
+                    },
+                  ]}
+                >
+                  Edit
+                </SplitButton>
+              </Box>
+            </Tooltip>
+          </Box>
+        )}
         <Button
           className={classes.closeButton}
           flex="0 0 auto"

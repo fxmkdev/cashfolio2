@@ -1,3 +1,4 @@
+import { useCanEditBook } from "@/components/book-role";
 import {
   createFileRoute,
   Outlet,
@@ -25,6 +26,11 @@ function SettingsLayout() {
       getAccountBookSettings({ data: { accountBookId } }),
     );
   const navigate = useNavigate({ from: "/$accountBookId/settings" });
+  const canEdit = useCanEditBook();
+  const members = useRouterState({
+    select: (state) =>
+      state.location.pathname.startsWith(`/${accountBookId}/settings/members`),
+  });
   const categories = useRouterState({
     select: (state) =>
       state.location.pathname.startsWith(
@@ -41,26 +47,31 @@ function SettingsLayout() {
     <PageShell>
       <SettingsNavigation
         accountBookId={accountBookId}
+        members={members}
         categories={categories}
         classifications={classifications}
         actions={
-          <SettingsActions
-            key={accountBookId}
-            accountBookName={settings.name}
-            onRefreshConstraints={onRefreshConstraints}
-            onDelete={async (values) => {
-              const { deleteAccountBook } =
-                await import("@/server/account-books");
-              await deleteAccountBook({
-                data: {
-                  accountBookId,
-                  confirmationName: values.confirmationName,
-                },
-              });
-              invalidateCachedUserAccountBooks();
-              await navigate({ to: "/" });
-            }}
-          />
+          canEdit && (
+            <SettingsActions
+              viewerCount={settings.viewerCount}
+              key={accountBookId}
+              accountBookName={settings.name}
+              onRefreshConstraints={onRefreshConstraints}
+              onDelete={async (values) => {
+                const { deleteAccountBook } =
+                  await import("@/server/account-books");
+                await deleteAccountBook({
+                  data: {
+                    accountBookId,
+                    confirmationName: values.confirmationName,
+                    viewerCount: settings.viewerCount,
+                  },
+                });
+                invalidateCachedUserAccountBooks();
+                await navigate({ to: "/" });
+              }}
+            />
+          )
         }
       />
       <Outlet />

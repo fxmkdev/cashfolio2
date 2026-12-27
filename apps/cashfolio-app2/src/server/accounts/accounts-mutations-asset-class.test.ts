@@ -42,7 +42,10 @@ describe("setAccountsAssetClass", () => {
         setAccountsAssetClass({ data: { ...input, assetClassId } }),
       ).resolves.toEqual({ count: 2 });
       expect(ensureSameOriginRequestFromServerContext).toHaveBeenCalledOnce();
-      expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book-1");
+      expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith(
+        "book-1",
+        "OWNER",
+      );
       expect(tx.$queryRaw).toHaveBeenCalledOnce();
       expect(tx.account.findMany).toHaveBeenCalledWith({
         where: { accountBookId: "book-1", id: { in: input.accountIds } },

@@ -38,6 +38,21 @@ describe("ensureAuthorizedForAccountBookId", () => {
     });
   });
 
+  it("checks the current role per book even for a global Admin", async () => {
+    mocks.ensureUser.mockResolvedValue({ id: "user-1", roles: ["ADMIN"] });
+    mocks.findUnique
+      .mockResolvedValueOnce({ role: "OWNER" })
+      .mockResolvedValue({ role: "VIEWER" });
+    await expect(
+      ensureAuthorizedForAccountBookId("owned", "OWNER"),
+    ).resolves.toMatchObject({ role: "OWNER" });
+    await expect(
+      ensureAuthorizedForAccountBookId("shared"),
+    ).resolves.toMatchObject({ role: "VIEWER" });
+    await expect(
+      ensureAuthorizedForAccountBookId("shared", "OWNER"),
+    ).rejects.toMatchObject({ status: 403 });
+  });
   it("throws a serializable root not-found signal when no access link exists", async () => {
     mocks.findUnique.mockResolvedValue(null);
 

@@ -262,8 +262,9 @@ test("settings More menu opens deletion across all settings tabs without changin
     name: "Account Book Settings",
   });
   const more = page.getByRole("button", { name: "More Account Book Actions" });
-  await expect(settingsTabs.getByRole("tab")).toHaveCount(3);
-  for (const tab of ["General", "Categories", "Asset Classes"]) {
+  const tabs = ["General", "Categories", "Asset Classes", "Members"];
+  await expect(settingsTabs.getByRole("tab")).toHaveCount(tabs.length);
+  for (const tab of tabs) {
     await settingsTabs.getByRole("tab", { name: tab, exact: true }).click();
     await expect(
       settingsTabs.getByRole("tab", { name: tab, exact: true }),

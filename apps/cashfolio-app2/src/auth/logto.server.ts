@@ -1,4 +1,5 @@
 import {
+  Prompt,
   type GetContextParameters,
   type LogtoConfig,
   type LogtoContext,
@@ -226,7 +227,10 @@ export async function fetchLogtoAccountApi(
 
 async function startSignIn(signUp: boolean) {
   // The person signing in may differ from the previous session's user.
-  const language = authenticationLanguage(getRequest());
+  const request = getRequest();
+  const language = authenticationLanguage(request);
+  const invitation =
+    new URL(request.url).searchParams.get("invitation") === "1";
   let navigateToUrl = "/";
   const storage = new LogtoSessionStorage();
   const client = createSessionClient(getLogtoConfig(), storage, (url) => {
@@ -246,13 +250,18 @@ async function startSignIn(signUp: boolean) {
         await client.signIn({
           extraParams: { ui_locales: language === "de" ? "de en" : "en" },
           redirectUri: redirectUri.toString(),
+          // A Logto SSO session can outlive the local session. Let the recipient switch identities.
+          ...(invitation ? { prompt: [Prompt.Login, Prompt.Consent] } : {}),
           ...(signUp ? { interactionMode: "signUp" as const } : {}),
         });
       } catch {
         throw authenticationUnavailable(language);
       }
       await revokeSession(tx, current);
-      return createSession(tx, storage.data, null);
+      const data = invitation
+        ? { ...storage.data, returnToInvitation: true }
+        : storage.data;
+      return createSession(tx, data, null);
     },
   );
   if (!session)
@@ -278,7 +287,13 @@ export async function handleLogtoSignInCallback(request: Request) {
   }
   const result = await withSessionLock(token, async (tx, pending) => {
     if (!pending || pending.userId) return null;
-    const storage = new LogtoSessionStorage(await readSessionData(pending));
+    const pendingData = await readSessionData(pending);
+    const invitation =
+      "returnToInvitation" in pendingData &&
+      pendingData.returnToInvitation === true;
+    if ("returnToInvitation" in pendingData)
+      delete pendingData.returnToInvitation;
+    const storage = new LogtoSessionStorage(pendingData);
     const client = createSessionClient(getLogtoConfig(), storage);
     const url = new URL(request.url);
     const callbackUri = new URL(
@@ -304,7 +319,7 @@ export async function handleLogtoSignInCallback(request: Request) {
     const user = await provisionCallbackUser(tx, context.claims.sub);
     await revokeSession(tx, pending);
     if (!user) return null;
-    return createSession(tx, storage.data, user.id);
+    return { ...(await createSession(tx, storage.data, user.id)), invitation };
   });
   if (!result) {
     clearCookie();
@@ -312,7 +327,10 @@ export async function handleLogtoSignInCallback(request: Request) {
     throw new Response(t("auth:sessionInvalid"), { status: 400 });
   }
   writeCookie(result);
-  return new Response(null, { status: 302, headers: { Location: "/" } });
+  return new Response(null, {
+    status: 302,
+    headers: { Location: result.invitation ? "/invitation" : "/" },
+  });
 }
 
 export async function handleLogtoSignOut(request: Request) {

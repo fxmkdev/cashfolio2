@@ -29,6 +29,15 @@ const summary = {
   books: [],
 };
 
+it("rejects seed books without an Owner before inserting data", async () => {
+  const create = vi.fn();
+  const tx = { accountBook: { create } } as unknown as Prisma.TransactionClient;
+  await expect(insertSeedBooks(tx, dataset, [])).rejects.toThrow(
+    "Seed books require an Owner",
+  );
+  expect(create).not.toHaveBeenCalled();
+});
+
 it.each([
   { unit: Unit.CURRENCY },
   { currency: "CHF" },

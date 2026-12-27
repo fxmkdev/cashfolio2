@@ -33,6 +33,7 @@ export type AdminUsersPageViewProps = {
   onDeleteUser: (args: {
     userId: string;
     confirmation: string;
+    sharedBookCount?: number;
   }) => Promise<void>;
 };
 

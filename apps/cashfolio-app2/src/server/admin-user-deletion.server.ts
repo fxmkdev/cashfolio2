@@ -5,6 +5,7 @@ import { loadLogtoIdentity } from "./admin-user-identities.server";
 export type DeleteAdminUserInput = {
   userId: string;
   confirmation: string;
+  sharedBookCount?: number;
 };
 
 function isDeleteConfirmationMatch(args: {
@@ -54,5 +55,6 @@ export async function deleteAdminUserById(args: {
   await deleteUserData({
     externalId: targetUser.externalId,
     currentAdminId: args.currentAdminId,
+    sharedBookCount: args.data.sharedBookCount,
   });
 }

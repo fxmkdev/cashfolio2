@@ -43,7 +43,10 @@ describe("transactions mutations", () => {
     });
 
     expect(ensureSameOriginRequestFromServerContext).toHaveBeenCalledTimes(1);
-    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book-1");
+    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith(
+      "book-1",
+      "OWNER",
+    );
     expect(prisma.transaction.delete).toHaveBeenCalledWith({
       where: {
         id_accountBookId: {

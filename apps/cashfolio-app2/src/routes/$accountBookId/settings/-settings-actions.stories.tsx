@@ -32,6 +32,7 @@ const meta = {
       <Box p="md">
         <SettingsNavigation
           accountBookId="storybook-book"
+          members={pathname.endsWith("/members")}
           categories={pathname.endsWith("/categories")}
           classifications={pathname.endsWith("/classifications")}
           actions={<SettingsActions {...args} />}
@@ -83,7 +84,8 @@ export const MoreMenu: Story = {
     });
     const tabs = within(tablist);
     const body = within(canvasElement.ownerDocument.body);
-    await expect(tabs.getAllByRole("tab")).toHaveLength(3);
+    await expect(tabs.getAllByRole("tab")).toHaveLength(4);
+    await expect(tabs.getByRole("tab", { name: "Members" })).toBeVisible();
     await expect(
       tabs.queryByRole("tab", { name: "Danger Zone" }),
     ).not.toBeInTheDocument();
@@ -185,10 +187,14 @@ export const MoreMenuMobileDark: Story = {
 
 export const DeleteConfirmation: Story = {
   ...Default,
+  args: { viewerCount: 2 },
   name: "Delete Confirmation Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
     let dialog = await openDeleteDialog(canvasElement);
+    await waitFor(() =>
+      expect(dialog.getByText(/remove access for 2 Viewers/)).toBeVisible(),
+    );
     await waitFor(() =>
       expect(dialog.getByLabelText("Account Book Name")).toHaveFocus(),
     );

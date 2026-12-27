@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type {
   GridApi,
@@ -73,6 +74,7 @@ export function OrganizerGrid({
     () => ({ ...gridOptions.autoGroupColumnDef, headerName: t("name") }),
     [t],
   );
+  const canEdit = useCanEditBook();
   const expansion = useRef(new Map<string, boolean>());
   const organizerRef = useRef(organizer);
   organizerRef.current = organizer;
@@ -125,9 +127,11 @@ export function OrganizerGrid({
     <DataGrid
       {...gridOptions}
       autoGroupColumnDef={autoGroupColumnDef}
+      rowSelection={canEdit ? gridOptions.rowSelection : undefined}
+      suppressRowDrag={!canEdit}
       containerStyle={{ flex: 1, minHeight: 200 }}
       rowData={rows}
-      columnDefs={columnDefs}
+      columnDefs={useBookColumns(columnDefs)}
       treeData
       treeDataParentIdField="parentId"
       groupDefaultExpanded={1}
@@ -160,7 +164,7 @@ export function OrganizerGrid({
       suppressMoveWhenRowDragging
       rowDragText={drag.dragText}
       isRowValidDropPosition={drag.validateDrop}
-      onRowDragEnd={drag.finish}
+      onRowDragEnd={canEdit ? drag.finish : undefined}
       onRowDragLeave={drag.leave}
       onRowDragCancel={drag.cancel}
       onBodyScroll={drag.onBodyScroll}

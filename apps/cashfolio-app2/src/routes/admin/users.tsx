@@ -34,10 +34,12 @@ function AdminUsersPage() {
           });
           await router.invalidate();
         }}
-        onDeleteUser={async ({ userId, confirmation }) => {
+        onDeleteUser={async ({ userId, confirmation, sharedBookCount }) => {
           const { deleteAdminUser } = await import("@/server/admin-users");
           try {
-            await deleteAdminUser({ data: { userId, confirmation } });
+            await deleteAdminUser({
+              data: { userId, confirmation, sharedBookCount },
+            });
           } finally {
             await router.invalidate().catch((error) => {
               console.warn(

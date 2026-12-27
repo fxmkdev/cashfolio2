@@ -6,6 +6,7 @@ import { DeleteAccountBookModal } from "./-delete-account-book-modal";
 
 export function SettingsActions(args: {
   accountBookName: string;
+  viewerCount?: number;
   onDelete: (values: { confirmationName: string }) => Promise<void>;
   onRefreshConstraints?: () => Promise<void>;
 }) {
@@ -62,6 +63,7 @@ export function SettingsActions(args: {
         </Menu.Dropdown>
       </Menu>
       <DeleteAccountBookModal
+        viewerCount={args.viewerCount}
         opened={deleteModalOpened}
         accountBookName={args.accountBookName}
         onClose={() => setDeleteModalOpened(false)}

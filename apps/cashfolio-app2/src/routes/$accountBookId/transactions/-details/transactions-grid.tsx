@@ -223,8 +223,8 @@ export function TransactionsGrid({
       gap={desktopDetails ? "xs" : 0}
     >
       <VisuallyHidden id={instructionsId}>
-        Press Enter on a transaction cell to view details. Press Space to select
-        a transaction.
+        Press Enter on a transaction cell to view details.
+        {bulkActions && " Press Space to select a transaction."}
       </VisuallyHidden>
       <BookingAnnouncement transaction={transaction} />
       <Flex flex={1} direction="column" mih={0} miw={0}>

@@ -5,6 +5,21 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Read-only books
+
+The book layout supplies the active role through `BookRoleContext`. Use
+`useCanEditBook()` to hide edit actions, bulk selection, drag handles, keyboard
+actions and mutation dialogs for Viewers. Keep browsing, filtering, period
+selection, report navigation and personal display preferences available. The
+server independently enforces access. A Viewer following an import link returns
+to the ledger.
+
+In **Account Book Settings → Members**, Owners can invite a Viewer, copy the
+single-use link, manage pending invitations and revoke access. Copy the link
+when it appears. To obtain another, replace it and share the new one. Viewers
+can see the Owner, their own role and **Leave Account Book**. Leaving requires a
+new invitation to return.
+
 ## Shared Contract Ownership
 
 See [module ownership and import boundaries](../module-boundaries.md) for the

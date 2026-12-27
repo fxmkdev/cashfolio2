@@ -21,6 +21,7 @@ import {
 type DeleteUserHandler = (args: {
   userId: string;
   confirmation: string;
+  sharedBookCount?: number;
 }) => Promise<void>;
 
 function showUserDeletedNotification() {
@@ -80,6 +81,7 @@ export function DeleteUserModal({
         await onDeleteUser({
           userId: user.id,
           confirmation,
+          sharedBookCount: user.sharedBookCount,
         });
         showUserDeletedNotification();
         onClose();
@@ -134,9 +136,16 @@ export function DeleteUserModal({
             ) : null}
             <Text size="sm">
               This will permanently delete the user from Cashfolio and Logto.
-              Account books only linked to this user will be deleted. Shared
-              account books will stay available to other users.
+              All books owned by this user will be deleted. Books they only view
+              will remain available to other users.
             </Text>
+            {!!user.sharedBookCount && (
+              <Text fw={700} c="red">
+                This will permanently delete {user.sharedBookCount} shared{" "}
+                {user.sharedBookCount === 1 ? "book" : "books"}. All Viewers
+                will lose access.
+              </Text>
+            )}
             <Text size="sm" c="dimmed">
               Type {user.email ? "the user's email address" : "the external ID"}{" "}
               to confirm.

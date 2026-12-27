@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useCanEditBook } from "@/components/book-role";
 import { useState } from "react";
 import { Alert, Button } from "@mantine/core";
 import { PageShell } from "@/components/layout/page-shell";
@@ -127,7 +128,9 @@ export function CategoriesPageView(props: AccountsPageViewProps) {
           setInteractionBlocked={setInteractionBlocked}
         />
       )}
-      <CategoryDialogs props={props} organizer={organizer} />
+      {useCanEditBook() && (
+        <CategoryDialogs props={props} organizer={organizer} />
+      )}
     </PageShell>
   );
 }

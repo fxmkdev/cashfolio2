@@ -13,6 +13,7 @@ export function getE2EAuthenticationContext(): LogtoContext | null {
     claims: {
       sub: externalId,
       name: "E2E User",
+      email_verified: true,
       email: `${externalId}@example.test`,
     },
   } as LogtoContext;

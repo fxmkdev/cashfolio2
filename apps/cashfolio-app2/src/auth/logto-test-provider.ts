@@ -25,7 +25,7 @@ export function makeIdToken(
 ) {
   const encode = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
-  const unsigned = `${encode({ alg: "RS256", kid: "session-test-key" })}.${encode({ iss: providerEndpoint, aud: audience, sub, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + expiresInSeconds })}`;
+  const unsigned = `${encode({ alg: "RS256", kid: "session-test-key" })}.${encode({ iss: providerEndpoint, aud: audience, sub, email: `${sub}@example.test`, email_verified: true, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + expiresInSeconds })}`;
   return `${unsigned}.${sign("RSA-SHA256", Buffer.from(unsigned), invalidSignature ? invalidPrivateKey : privateKey).toString("base64url")}`;
 }
 

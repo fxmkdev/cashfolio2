@@ -33,6 +33,7 @@ const applicationTables = [
   "Account",
   "AccountGroup",
   "UserAccountBookLink",
+  "AccountBookInvitation",
   "AccountBook",
   "User",
 ] as const;
@@ -266,6 +267,14 @@ describe("staging seed against disposable PostgreSQL", () => {
   });
 
   it("replaces legacy data, preserves tester roles/locales, and creates valid shared books using CRUD-only credentials", async () => {
+    await fixture.accountBookInvitation.create({
+      data: {
+        accountBookId: "legacy-book-id",
+        email: "legacy@example.test",
+        tokenHash: "legacy-digest",
+        expiresAt: new Date("2030-01-01T00:00:00Z"),
+      },
+    });
     const existingAdmin = await fixture.user.findUniqueOrThrow({
       where: { externalId: testerExternalIds[0] },
     });
@@ -290,7 +299,11 @@ describe("staging seed against disposable PostgreSQL", () => {
     expect(
       current.books.every((book) => book.referenceCurrency === "CHF"),
     ).toBe(true);
+    expect(await fixture.accountBookInvitation.count()).toBe(0);
     expect(current.links).toHaveLength(6);
+    expect(
+      current.links.filter((l) => l.role === "OWNER").map((l) => l.userId),
+    ).toEqual(Array(3).fill("existing-admin-id"));
     for (const account of current.accounts.filter(
       (account) => account.type === "EQUITY",
     )) {
@@ -735,6 +748,7 @@ describe("staging seed against disposable PostgreSQL", () => {
         data: {
           id: "concurrent-application-book",
           name: "Created after the staging reset",
+          userLinks: { create: { userId: "existing-admin-id" } },
           referenceCurrency: "CHF",
           startDate: dataset.today,
         },

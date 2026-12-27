@@ -1,3 +1,4 @@
+import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { Anchor, Group } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { getAccountEntityLabel } from "@/shared/accounts/account-presentation";
@@ -28,12 +29,14 @@ export function LedgerPageView(props: LedgerPageViewProps) {
   const {
     returnNavigation,
     account,
-    bulkActions,
+    bulkActions: editActions,
     gainLossSection,
     rows,
     columnDefs,
     onRowDataUpdated,
   } = props;
+  const canEdit = useCanEditBook();
+  const bulkActions = canEdit ? editActions : undefined;
   const entityLabel = getAccountEntityLabel(account);
   return (
     <PageShell>
@@ -73,7 +76,7 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         {...bulkActions?.gridProps}
         containerStyle={{ flex: 1, minHeight: 0 }}
         rowData={rows}
-        columnDefs={columnDefs}
+        columnDefs={useBookColumns(columnDefs)}
         defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
         getRowId={({ data }) => data.id}
         onRowDataUpdated={(event) => {
@@ -82,10 +85,14 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         }}
       />
       {bulkActions && <BulkTransactionDialogs actions={bulkActions} />}
-      <LedgerTransactionCreateDialogs {...props} />
-      <LedgerTransactionEditDialog {...props} />
-      <LedgerAccountDialogs {...props} />
-      <LedgerTransactionActionDialogs {...props} />
+      {canEdit && (
+        <>
+          <LedgerTransactionCreateDialogs {...props} />
+          <LedgerTransactionEditDialog {...props} />
+          <LedgerAccountDialogs {...props} />
+          <LedgerTransactionActionDialogs {...props} />
+        </>
+      )}
     </PageShell>
   );
 }

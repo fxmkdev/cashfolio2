@@ -1,3 +1,4 @@
+import { useCanEditBook } from "@/components/book-role";
 import { Badge, Box, Button, Group, Text, Title, Tooltip } from "@mantine/core";
 import { IconBolt } from "@tabler/icons-react";
 import { AccountType } from "@/.prisma-client/enums";
@@ -79,25 +80,27 @@ function LedgerToolbar(props: LedgerPageHeaderProps) {
       {props.periodFilterControls && (
         <Box className={classes.period}>{props.periodFilterControls}</Box>
       )}
-      <Group gap="sm" wrap="nowrap" ml="auto" className={classes.commands}>
-        <LedgerAccountActions {...props} />
-        <Tooltip
-          label={
-            props.simpleTransactionDisabledReason
-              ? `${props.simpleTransactionDisabledReason} Split editor will open instead.`
-              : "Quick two-booking entry"
-          }
-        >
-          <span className={classes.action}>
-            <Button
-              leftSection={<IconBolt size={16} />}
-              onClick={props.onAddTransactionClick}
-            >
-              Add Transaction
-            </Button>
-          </span>
-        </Tooltip>
-      </Group>
+      {useCanEditBook() && (
+        <Group gap="sm" wrap="nowrap" ml="auto" className={classes.commands}>
+          <LedgerAccountActions {...props} />
+          <Tooltip
+            label={
+              props.simpleTransactionDisabledReason
+                ? `${props.simpleTransactionDisabledReason} Split editor will open instead.`
+                : "Quick two-booking entry"
+            }
+          >
+            <span className={classes.action}>
+              <Button
+                leftSection={<IconBolt size={16} />}
+                onClick={props.onAddTransactionClick}
+              >
+                Add Transaction
+              </Button>
+            </span>
+          </Tooltip>
+        </Group>
+      )}
     </Group>
   );
 }

@@ -75,11 +75,31 @@ export const MixedBooks: Story = {
   },
 };
 
+export const SharedBookOwner: Story = {
+  args: {
+    preview: {
+      ...preview,
+      accountBooksToDelete: [{ id: "home", name: "Household", viewerCount: 2 }],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/shared books will be deleted for everyone/),
+    ).toBeVisible();
+    await expect(canvas.getByText(/2 Viewers will lose access/)).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "Account Books You’ll Leave" }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Shared Book")).toBeVisible();
+  },
+};
+
 export const OnlyPrivateBooks: Story = {
   args: { preview: { ...preview, accountBooksToUnlink: [] } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText("No shared account books will be kept."),
+      within(canvasElement).getByText("You have no books to leave."),
     ).toBeVisible();
   },
 };
@@ -102,9 +122,7 @@ export const NoBooks: Story = {
     await expect(
       canvas.getByText("No account books will be deleted."),
     ).toBeVisible();
-    await expect(
-      canvas.getByText("No shared account books will be kept."),
-    ).toBeVisible();
+    await expect(canvas.getByText("You have no books to leave.")).toBeVisible();
   },
 };
 

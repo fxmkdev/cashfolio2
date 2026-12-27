@@ -102,6 +102,8 @@
     "trackingUpdated_other": "Erfassungsmethode für {{count}} Konten aktualisiert."
   },
   "mutation": {
+    "accessRefreshFailed": "Die Änderung wurde gespeichert, aber die Liste konnte nicht aktualisiert werden. Kopieren Sie neue Einladungslinks, bevor Sie die Seite neu laden.",
+    "accessUncertain": "Wir konnten die Änderung der Zugriffsrechte nicht bestätigen. Laden Sie die Seite neu und prüfen Sie die Mitglieder und ausstehenden Einladungen, bevor Sie es erneut versuchen.",
     "activeTarget": "Das Zielkonto muss aktiv sein.",
     "busy": "Dieses Kontenbuch wird gerade bearbeitet. Es wurden keine Änderungen gespeichert. Bitte versuchen Sie es erneut.",
     "categoryGroupParentArchived": "Die Kategoriegruppe kann nicht aus dem Archiv geholt werden, weil ihre übergeordnete Kategoriegruppe archiviert ist.",
@@ -132,9 +134,12 @@
     "hasGroups": "Die Gruppe kann nicht gelöscht werden, weil sie Untergruppen enthält.",
     "inactive": "Das Zielkonto ist nicht mehr aktiv.",
     "incomeDebit": "Einnahmenkategorien dürfen keine Sollbuchungen enthalten.",
+    "invitationEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "invitationsUnavailable": "Einladungen sind derzeit nicht verfügbar.",
     "lateStartDate": "Das Startdatum darf nicht nach der ersten Buchung liegen, die keine Eröffnungsbuchung ist ({{date}}).",
     "limit": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
     "loadHierarchy": "Die Hierarchie konnte nicht geladen werden.",
+    "membershipChanged": "Die Anzahl der Personen mit Lesezugriff hat sich geändert. Das Kontenbuch wurde nicht gelöscht. Prüfen Sie vor der erneuten Bestätigung, wer den Zugriff verliert.",
     "missingBookings": "Mindestens eine ausgewählte Buchung ist in diesem Kontenbuch nicht mehr vorhanden. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
     "missingTarget": "Das Zielkonto wurde nicht gefunden.",
     "missingTransactions": "Mindestens eine ausgewählte Transaktion ist in diesem Kontenbuch nicht mehr vorhanden. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
@@ -153,6 +158,8 @@
     "targetUnit": "Die Angaben zur Einheit des Zielkontos sind unvollständig.",
     "uncertain": "Wir konnten nicht bestätigen, ob Ihre Änderung gespeichert wurde. Aktualisieren Sie die Seite und prüfen Sie die gespeicherten Daten, bevor Sie die Änderung erneut senden.",
     "unitMismatch": "Das Zielkonto muss dieselbe Einheit wie die Buchung verwenden.",
+    "viewerAlreadyLinked": "Diese E-Mail-Adresse hat bereits Zugriff.",
+    "viewerMissing": "Diese Person hat keinen Lesezugriff mehr. Laden Sie die Seite neu, um die aktuellen Mitglieder zu sehen.",
     "waiting": "Warten auf den Abschluss einer anderen Änderung…"
   },
   "calendar": {
@@ -311,6 +318,7 @@
     "tools": "Werkzeuge",
     "transactions": "Transaktionen",
     "version": "Version {{version}}",
+    "viewerBook": "{{name}} · Lesezugriff",
     "viewing": "Sie sehen jetzt das Kontenbuch „{{name}}“."
   },
   "grid": {

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useCanEditBook } from "@/components/book-role";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
@@ -54,19 +55,23 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
     ) ?? props.nodes;
   return (
     <Stack flex={1} mih={0}>
-      <Group justify="end">
-        <Button
-          leftSection={<IconPlus size={16} />}
-          disabled={organizer.blocked || interactionBlocked || !!dialog}
-          onClick={() => setDialog({ name: "", parentId: null })}
-        >
-          New Asset Class
-        </Button>
-      </Group>
-      <Text size="sm" c="dimmed">
-        Organize asset classes for gain/loss reports. Accounts can be assigned
-        to any level. Changes apply to all historical periods.
-      </Text>
+      {useCanEditBook() && (
+        <>
+          <Group justify="end">
+            <Button
+              leftSection={<IconPlus size={16} />}
+              disabled={organizer.blocked || interactionBlocked || !!dialog}
+              onClick={() => setDialog({ name: "", parentId: null })}
+            >
+              New Asset Class
+            </Button>
+          </Group>
+          <Text size="sm" c="dimmed">
+            Organize asset classes for gain/loss reports. Accounts can be
+            assigned to any level. Changes apply to all historical periods.
+          </Text>
+        </>
+      )}
       {organizer.loadError && (
         <Alert color="red" role="alert">
           {t("loadHierarchy")}

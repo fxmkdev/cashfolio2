@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from "./routes/__root";
 import { Route as IndexRouteImport } from "./routes/index";
 import { Route as AccountBookIdRouteRouteImport } from "./routes/$accountBookId/route";
 import { Route as AdminRouteRouteImport } from "./routes/admin/route";
+import { Route as InvitationRouteImport } from "./routes/invitation";
 import { Route as UserSettingsRouteImport } from "./routes/user-settings";
 import { Route as AccountBookIdIndexRouteImport } from "./routes/$accountBookId/index";
 import { Route as AccountBookIdAccountIdRouteRouteImport } from "./routes/$accountBookId/$accountId/route";
@@ -33,6 +34,7 @@ import { Route as AccountBookIdReportIndexRouteImport } from "./routes/$accountB
 import { Route as AccountBookIdSettingsIndexRouteImport } from "./routes/$accountBookId/settings/index";
 import { Route as AccountBookIdSettingsCategoriesRouteRouteImport } from "./routes/$accountBookId/settings/categories/route";
 import { Route as AccountBookIdSettingsClassificationsRouteRouteImport } from "./routes/$accountBookId/settings/classifications/route";
+import { Route as AccountBookIdSettingsMembersRouteImport } from "./routes/$accountBookId/settings/members";
 import { Route as AccountBookIdTransactionsIndexRouteImport } from "./routes/$accountBookId/transactions/index";
 import { Route as ApiLogtoActionRouteImport } from "./routes/api/logto/$action";
 import { Route as AccountBookIdReportGainsLossesAccountIdRouteRouteImport } from "./routes/$accountBookId/report/gains-losses/$accountId/route";
@@ -50,6 +52,11 @@ const AccountBookIdRouteRoute = AccountBookIdRouteRouteImport.update({
 const AdminRouteRoute = AdminRouteRouteImport.update({
   id: "/admin",
   path: "/admin",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const InvitationRoute = InvitationRouteImport.update({
+  id: "/invitation",
+  path: "/invitation",
   getParentRoute: () => rootRouteImport,
 } as any);
 const UserSettingsRoute = UserSettingsRouteImport.update({
@@ -172,6 +179,12 @@ const AccountBookIdSettingsClassificationsRouteRoute =
     path: "/classifications",
     getParentRoute: () => AccountBookIdSettingsRouteRoute,
   } as any);
+const AccountBookIdSettingsMembersRoute =
+  AccountBookIdSettingsMembersRouteImport.update({
+    id: "/members",
+    path: "/members",
+    getParentRoute: () => AccountBookIdSettingsRouteRoute,
+  } as any);
 const AccountBookIdTransactionsIndexRoute =
   AccountBookIdTransactionsIndexRouteImport.update({
     id: "/",
@@ -194,6 +207,7 @@ export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
   "/$accountBookId": typeof AccountBookIdRouteRouteWithChildren;
   "/admin": typeof AdminRouteRouteWithChildren;
+  "/invitation": typeof InvitationRoute;
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdRouteRouteWithChildren;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
@@ -212,6 +226,7 @@ export interface FileRoutesByFullPath {
   "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
   "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
   "/$accountBookId/report/": typeof AccountBookIdReportIndexRoute;
@@ -221,6 +236,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
+  "/invitation": typeof InvitationRoute;
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
@@ -235,6 +251,7 @@ export interface FileRoutesByTo {
   "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
   "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdIndexRoute;
   "/$accountBookId/report": typeof AccountBookIdReportIndexRoute;
@@ -247,6 +264,7 @@ export interface FileRoutesById {
   "/": typeof IndexRoute;
   "/$accountBookId": typeof AccountBookIdRouteRouteWithChildren;
   "/admin": typeof AdminRouteRouteWithChildren;
+  "/invitation": typeof InvitationRoute;
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdRouteRouteWithChildren;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
@@ -265,6 +283,7 @@ export interface FileRoutesById {
   "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
   "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
   "/$accountBookId/report/": typeof AccountBookIdReportIndexRoute;
@@ -278,6 +297,7 @@ export interface FileRouteTypes {
     | "/"
     | "/$accountBookId"
     | "/admin"
+    | "/invitation"
     | "/user-settings"
     | "/$accountBookId/$accountId"
     | "/$accountBookId/accounts"
@@ -296,6 +316,7 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
     | "/$accountBookId/$accountId/import-statement"
+    | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
     | "/$accountBookId/report/"
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
+    | "/invitation"
     | "/user-settings"
     | "/$accountBookId/accounts"
     | "/$accountBookId/history"
@@ -319,6 +341,7 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
     | "/$accountBookId/$accountId/import-statement"
+    | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId"
     | "/$accountBookId/report"
@@ -330,6 +353,7 @@ export interface FileRouteTypes {
     | "/"
     | "/$accountBookId"
     | "/admin"
+    | "/invitation"
     | "/user-settings"
     | "/$accountBookId/$accountId"
     | "/$accountBookId/accounts"
@@ -348,6 +372,7 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
     | "/$accountBookId/$accountId/import-statement"
+    | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
     | "/$accountBookId/report/"
@@ -360,6 +385,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   AccountBookIdRouteRoute: typeof AccountBookIdRouteRouteWithChildren;
   AdminRouteRoute: typeof AdminRouteRouteWithChildren;
+  InvitationRoute: typeof InvitationRoute;
   UserSettingsRoute: typeof UserSettingsRoute;
   AccountBooksNewRoute: typeof AccountBooksNewRoute;
   UserDeleteRoute: typeof UserDeleteRoute;
@@ -387,6 +413,13 @@ declare module "@tanstack/react-router" {
       path: "/admin";
       fullPath: "/admin";
       preLoaderRoute: typeof AdminRouteRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/invitation": {
+      id: "/invitation";
+      path: "/invitation";
+      fullPath: "/invitation";
+      preLoaderRoute: typeof InvitationRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/user-settings": {
@@ -536,6 +569,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AccountBookIdSettingsClassificationsRouteRouteImport;
       parentRoute: typeof AccountBookIdSettingsRouteRoute;
     };
+    "/$accountBookId/settings/members": {
+      id: "/$accountBookId/settings/members";
+      path: "/members";
+      fullPath: "/$accountBookId/settings/members";
+      preLoaderRoute: typeof AccountBookIdSettingsMembersRouteImport;
+      parentRoute: typeof AccountBookIdSettingsRouteRoute;
+    };
     "/$accountBookId/transactions/": {
       id: "/$accountBookId/transactions/";
       path: "/";
@@ -597,6 +637,7 @@ const AccountBookIdReportRouteRouteWithChildren =
 interface AccountBookIdSettingsRouteRouteChildren {
   AccountBookIdSettingsCategoriesRouteRoute: typeof AccountBookIdSettingsCategoriesRouteRoute;
   AccountBookIdSettingsClassificationsRouteRoute: typeof AccountBookIdSettingsClassificationsRouteRoute;
+  AccountBookIdSettingsMembersRoute: typeof AccountBookIdSettingsMembersRoute;
   AccountBookIdSettingsIndexRoute: typeof AccountBookIdSettingsIndexRoute;
 }
 
@@ -606,6 +647,7 @@ const AccountBookIdSettingsRouteRouteChildren: AccountBookIdSettingsRouteRouteCh
       AccountBookIdSettingsCategoriesRouteRoute,
     AccountBookIdSettingsClassificationsRouteRoute:
       AccountBookIdSettingsClassificationsRouteRoute,
+    AccountBookIdSettingsMembersRoute: AccountBookIdSettingsMembersRoute,
     AccountBookIdSettingsIndexRoute: AccountBookIdSettingsIndexRoute,
   };
 
@@ -677,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountBookIdRouteRoute: AccountBookIdRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
+  InvitationRoute: InvitationRoute,
   UserSettingsRoute: UserSettingsRoute,
   AccountBooksNewRoute: AccountBooksNewRoute,
   UserDeleteRoute: UserDeleteRoute,

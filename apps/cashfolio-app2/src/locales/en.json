@@ -102,6 +102,8 @@
     "trackingUpdated_other": "Tracking method updated for {{count}} accounts."
   },
   "mutation": {
+    "accessRefreshFailed": "The change was saved, but the list could not be refreshed. Copy any new invitation link before reloading the page.",
+    "accessUncertain": "We couldn’t confirm whether access changed. Reload the page and check members and pending invitations before trying again.",
     "activeTarget": "Target account must be active.",
     "busy": "This account book is busy. No changes were saved. Please try again.",
     "categoryGroupParentArchived": "Cannot unarchive category group because its parent category group is archived",
@@ -132,9 +134,12 @@
     "hasGroups": "Cannot delete group because it contains sub-groups",
     "inactive": "Target account is no longer active.",
     "incomeDebit": "Income categories cannot have debit entries.",
+    "invitationEmail": "Enter a valid email address.",
+    "invitationsUnavailable": "Invitations are currently unavailable.",
     "lateStartDate": "Start date cannot be after the first non-opening booking date ({{date}}).",
     "limit": "Too many requests. Please try again later.",
     "loadHierarchy": "Could not load the hierarchy.",
+    "membershipChanged": "The number of Viewers has changed. The book was not deleted. Review who will lose access before confirming again.",
     "missingBookings": "One or more selected bookings no longer exist in this account book. Refresh and try again.",
     "missingTarget": "Target account was not found.",
     "missingTransactions": "One or more selected transactions no longer exist in this account book. Refresh and try again.",
@@ -153,6 +158,8 @@
     "targetUnit": "Target account unit details are incomplete.",
     "uncertain": "We could not confirm whether your change was saved. Refresh and check the saved data before submitting again.",
     "unitMismatch": "Target account must use the same unit as the booking.",
+    "viewerAlreadyLinked": "This email address already has access.",
+    "viewerMissing": "This Viewer no longer has access. Reload the page to see current members.",
     "waiting": "Waiting for another change to finish…"
   },
   "calendar": {
@@ -311,6 +318,7 @@
     "tools": "Tools",
     "transactions": "Transactions",
     "version": "Version {{version}}",
+    "viewerBook": "{{name}} · Viewer",
     "viewing": "Now viewing {{name}}."
   },
   "grid": {

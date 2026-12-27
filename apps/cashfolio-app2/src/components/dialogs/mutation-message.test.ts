@@ -8,6 +8,21 @@ import { mutationMessage } from "./mutation-message";
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
   it.each([
+    ["en", "The number of Viewers has changed", "before confirming again"],
+    ["de", "Personen mit Lesezugriff", "vor der erneuten Bestätigung"],
+  ] as const)(
+    "explains a stale deletion warning in %s",
+    (language, reason, guidance) => {
+      const error = getMutationError({
+        code: "account_book_membership_changed",
+      });
+      const translate = createAppI18n(language).getFixedT(null, "mutation");
+      const message = mutationMessage(error, translate, "en-US");
+      expect(message).toContain(reason);
+      expect(message).toContain(guidance);
+    },
+  );
+  it.each([
     ["provider_request_limit", "Zu viele Anfragen"],
     ["read_deadline", "zu lange gedauert"],
     ["history_revision_changed", "Verlauf hat sich geändert"],

@@ -48,14 +48,16 @@ The history covers the rolling three years through today's Zurich calendar date,
 uses CHF as the reference currency, and includes Swiss household income,
 expenses, savings, debt, foreign currencies, investments, cryptocurrency,
 transfers, archived accounts and groups, split transactions, and transaction
-notes. Configured testers receive access to the seeded books. Existing
-configured tester `User` rows retain their IDs, roles, and locales; other
-application users and all existing books, links, accounts, groups, transactions,
-and bookings are removed. Logto identities are never created, modified, or
-deleted by the seed. Book IDs are freshly generated each run, preventing stale
-period-cache reads; previous staging/preview deep links become invalid. Shared
-market-rate caches remain available and old period-cache entries expire
-normally.
+notes. The first tester in `SEED_USER_EXTERNAL_IDS` owns each sample book. All
+other configured testers receive Viewer access. See the
+[initial sharing migration](../apps/cashfolio-app2/docs/deployment.md#account-book-sharing)
+before deploying to a database with existing samples. Existing configured tester
+`User` rows retain their IDs, roles, and locales; other application users and
+all existing books, links, accounts, groups, transactions, and bookings are
+removed. Logto identities are never created, modified, or deleted by the seed.
+Book IDs are freshly generated each run, preventing stale period-cache reads;
+previous staging/preview deep links become invalid. Shared market-rate caches
+remain available and old period-cache entries expire normally.
 
 Opening a previous book URL after replacement shows the app's **Page Not Found**
 page with HTTP 404. Select **Go to App** to return through `/` and open a

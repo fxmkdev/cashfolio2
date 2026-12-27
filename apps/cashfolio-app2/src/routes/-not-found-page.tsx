@@ -1,3 +1,4 @@
+import { invalidateCachedUserAccountBooks } from "@/components/account-book-navigation/options";
 import { Button, Center, Group, Stack, Text, Title } from "@mantine/core";
 import { IconLogout2 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
@@ -8,6 +9,7 @@ export function NotFoundPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
+    invalidateCachedUserAccountBooks();
     let active = true;
     void getAuthenticationStatus().then(
       (authenticated) => {

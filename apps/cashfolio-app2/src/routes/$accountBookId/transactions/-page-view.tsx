@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import {
   BulkTransactionToolbar,
   BulkTransactionDialogs,
@@ -117,7 +118,7 @@ export type TransactionsPageViewProps = TransactionActions & {
 
 export function TransactionsPageView({
   onRefreshConstraints,
-  bulkActions,
+  bulkActions: editActions,
   rows,
   columnDefs,
   detailColumnDefs,
@@ -159,6 +160,8 @@ export function TransactionsPageView({
   onDeleteClick,
 }: TransactionsPageViewProps) {
   const { t } = useTranslation("common");
+  const canEdit = useCanEditBook();
+  const bulkActions = canEdit ? editActions : undefined;
   const createDialogText = getTransactionCreateDialogText(
     !!createTransactionInitialValues,
   );
@@ -170,12 +173,14 @@ export function TransactionsPageView({
         actions={
           <Group gap="sm">
             {periodFilterControls}
-            <Button
-              leftSection={<IconBolt size={16} />}
-              onClick={onAddTransactionClick}
-            >
-              Add Transaction
-            </Button>
+            {canEdit && (
+              <Button
+                leftSection={<IconBolt size={16} />}
+                onClick={onAddTransactionClick}
+              >
+                Add Transaction
+              </Button>
+            )}
           </Group>
         }
       />
@@ -188,7 +193,7 @@ export function TransactionsPageView({
         onDeleteClick={onDeleteClick}
         rows={rows}
         columnDefs={columnDefs}
-        detailColumnDefs={detailColumnDefs}
+        detailColumnDefs={useBookColumns(detailColumnDefs)}
         bulkActions={bulkActions}
         scopeKey={scopeKey}
         navigationTransactionId={navigationTransactionId}
@@ -204,101 +209,107 @@ export function TransactionsPageView({
 
       {bulkActions && <BulkTransactionDialogs actions={bulkActions} />}
 
-      <Modal
-        opened={createModalOpened}
-        onClose={() => {
-          if (isCreateSubmitting) return;
-          onCloseCreateModal();
-        }}
-        title={createDialogText.title}
-        size="100%"
-        closeOnEscape={!isCreateSubmitting}
-        closeOnClickOutside={!isCreateSubmitting}
-        withCloseButton={!isCreateSubmitting}
-      >
-        <EditTransactionModal
-          onRefreshConstraints={onRefreshConstraints}
-          initialValues={createTransactionInitialValues}
-          autoFocusDate={!!createTransactionInitialValues}
-          submitLabel={createDialogText.submitLabel}
-          accounts={accountOptions}
-          accountBookStartDate={accountBookStartDate}
-          onClose={() => {
-            if (isCreateSubmitting) return;
-            onCloseCreateModal();
-          }}
-          onSubmittingChange={onCreateSubmittingChange}
-          onSubmit={onSubmitCreateTransaction}
-        />
-      </Modal>
+      {canEdit && (
+        <>
+          <Modal
+            opened={createModalOpened}
+            onClose={() => {
+              if (isCreateSubmitting) return;
+              onCloseCreateModal();
+            }}
+            title={createDialogText.title}
+            size="100%"
+            closeOnEscape={!isCreateSubmitting}
+            closeOnClickOutside={!isCreateSubmitting}
+            withCloseButton={!isCreateSubmitting}
+          >
+            <EditTransactionModal
+              onRefreshConstraints={onRefreshConstraints}
+              initialValues={createTransactionInitialValues}
+              autoFocusDate={!!createTransactionInitialValues}
+              submitLabel={createDialogText.submitLabel}
+              accounts={accountOptions}
+              accountBookStartDate={accountBookStartDate}
+              onClose={() => {
+                if (isCreateSubmitting) return;
+                onCloseCreateModal();
+              }}
+              onSubmittingChange={onCreateSubmittingChange}
+              onSubmit={onSubmitCreateTransaction}
+            />
+          </Modal>
 
-      <Modal
-        opened={editModalOpened}
-        onClose={() => {
-          if (isEditSubmitting) return;
-          onCloseEditModal();
-        }}
-        title="Edit Transaction"
-        size="100%"
-        closeOnEscape={!isEditSubmitting}
-        closeOnClickOutside={!isEditSubmitting}
-        withCloseButton={!isEditSubmitting}
-        onExitTransitionEnd={onEditModalExitTransitionEnd}
-      >
-        {editingTransactionData ? (
-          <EditTransactionModal
-            onRefreshConstraints={onRefreshConstraints}
-            initialValues={editingTransactionData}
-            accounts={editAccountOptions}
-            accountBookStartDate={accountBookStartDate}
+          <Modal
+            opened={editModalOpened}
             onClose={() => {
               if (isEditSubmitting) return;
               onCloseEditModal();
             }}
-            onSubmittingChange={onEditSubmittingChange}
-            onSubmit={onSubmitUpdateTransaction}
-          />
-        ) : null}
-      </Modal>
+            title="Edit Transaction"
+            size="100%"
+            closeOnEscape={!isEditSubmitting}
+            closeOnClickOutside={!isEditSubmitting}
+            withCloseButton={!isEditSubmitting}
+            onExitTransitionEnd={onEditModalExitTransitionEnd}
+          >
+            {editingTransactionData ? (
+              <EditTransactionModal
+                onRefreshConstraints={onRefreshConstraints}
+                initialValues={editingTransactionData}
+                accounts={editAccountOptions}
+                accountBookStartDate={accountBookStartDate}
+                onClose={() => {
+                  if (isEditSubmitting) return;
+                  onCloseEditModal();
+                }}
+                onSubmittingChange={onEditSubmittingChange}
+                onSubmit={onSubmitUpdateTransaction}
+              />
+            ) : null}
+          </Modal>
 
-      <Modal
-        opened={rebookModalOpened}
-        onClose={() => {
-          if (isRebookSubmitting) return;
-          onCloseRebookModal();
-        }}
-        title={t("rebook:one")}
-        size="md"
-        closeOnEscape={!isRebookSubmitting}
-        closeOnClickOutside={!isRebookSubmitting}
-        withCloseButton={!isRebookSubmitting}
-        onExitTransitionEnd={onRebookModalExitTransitionEnd}
-      >
-        {rebooking && (
-          <RebookBookingModal
-            onRefreshConstraints={onRefreshConstraints}
-            targetAccounts={rebookTargetAccountOptions}
-            disabledReason={
-              !hasCompleteBookingUnit ? t("rebook:incomplete") : undefined
-            }
+          <Modal
+            opened={rebookModalOpened}
             onClose={() => {
               if (isRebookSubmitting) return;
               onCloseRebookModal();
             }}
-            onSubmittingChange={onRebookSubmittingChange}
-            onSubmit={onSubmitRebookBooking}
-          />
-        )}
-      </Modal>
+            title={t("rebook:one")}
+            size="md"
+            closeOnEscape={!isRebookSubmitting}
+            closeOnClickOutside={!isRebookSubmitting}
+            withCloseButton={!isRebookSubmitting}
+            onExitTransitionEnd={onRebookModalExitTransitionEnd}
+          >
+            {rebooking && (
+              <RebookBookingModal
+                onRefreshConstraints={onRefreshConstraints}
+                targetAccounts={rebookTargetAccountOptions}
+                disabledReason={
+                  !hasCompleteBookingUnit ? t("rebook:incomplete") : undefined
+                }
+                onClose={() => {
+                  if (isRebookSubmitting) return;
+                  onCloseRebookModal();
+                }}
+                onSubmittingChange={onRebookSubmittingChange}
+                onSubmit={onSubmitRebookBooking}
+              />
+            )}
+          </Modal>
 
-      <ConfirmDeleteModal
-        onRefreshConstraints={onRefreshConstraints}
-        opened={!!deletingTransaction}
-        onClose={onCloseDeleteModal}
-        title={t("deleteTransaction")}
-        name={deletingTransaction?.description || t("transactions:untitled")}
-        onConfirm={onConfirmDeleteTransaction}
-      />
+          <ConfirmDeleteModal
+            onRefreshConstraints={onRefreshConstraints}
+            opened={!!deletingTransaction}
+            onClose={onCloseDeleteModal}
+            title={t("deleteTransaction")}
+            name={
+              deletingTransaction?.description || t("transactions:untitled")
+            }
+            onConfirm={onConfirmDeleteTransaction}
+          />
+        </>
+      )}
     </PageShell>
   );
 }

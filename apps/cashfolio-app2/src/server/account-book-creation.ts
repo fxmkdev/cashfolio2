@@ -59,6 +59,7 @@ export const createAccountBook = createServerFn({ method: "POST" })
             userLinks: {
               create: {
                 userId: user.id,
+                role: "OWNER",
               },
             },
           },

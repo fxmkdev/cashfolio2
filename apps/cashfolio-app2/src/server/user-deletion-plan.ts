@@ -6,6 +6,7 @@ export type {
 } from "../shared/users/user-deletion";
 
 export type LinkedAccountBook = {
+  role: "OWNER" | "VIEWER";
   accountBook: {
     id: string;
     name: string;
@@ -32,8 +33,11 @@ export function planUserDeletionFromLinks(
       name: link.accountBook.name,
     };
 
-    if (link.accountBook._count.userLinks <= 1) {
-      accountBooksToDelete.push(accountBook);
+    if (link.role === "OWNER") {
+      accountBooksToDelete.push({
+        ...accountBook,
+        viewerCount: link.accountBook._count.userLinks - 1,
+      });
     } else {
       accountBooksToUnlink.push(accountBook);
     }

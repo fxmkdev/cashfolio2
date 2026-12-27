@@ -51,14 +51,25 @@ test.beforeEach(async () => {
   otherBookId = createId();
   accountId = createId();
   transactionId = createId();
-  await prisma.accountBook.createMany({
-    data: [bookId, otherBookId].map((id) => ({
-      id,
-      name: "Cache revision test book",
-      referenceCurrency: "CHF",
-      startDate: new Date("2026-01-01T00:00:00Z"),
-    })),
-  });
+  for (const id of [bookId, otherBookId])
+    await prisma.accountBook.create({
+      data: {
+        userLinks: {
+          create: {
+            user: {
+              connectOrCreate: {
+                where: { externalId: "fixture-owner" },
+                create: { externalId: "fixture-owner" },
+              },
+            },
+          },
+        },
+        id,
+        name: "Cache revision test book",
+        referenceCurrency: "CHF",
+        startDate: new Date("2026-01-01T00:00:00Z"),
+      },
+    });
   await prisma.account
     .create({
       include: { classifications: assetClassSelection },

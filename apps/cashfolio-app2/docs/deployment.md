@@ -213,6 +213,52 @@ configurations, and starts the valid isolated artifact to serve a public asset.
 Normal-artifact checks reject bundled synthetic authentication/provider mocks
 and MSW assets.
 
+## Account book sharing
+
+`ACCOUNT_BOOK_SHARING_ENABLED` defaults to `false`. It controls creation and
+acceptance of invitation links. Role enforcement, leaving, revocation and
+cancellation remain active when invitations are off. Set the variable to `true`
+locally to try invitations. E2E builds enable them for test users.
+
+1. Before the first deployment, back up the database and check for books that
+   need an explicit ownership decision.
+
+   ```sql
+   SELECT b.id, count(l."userId") AS links
+   FROM "AccountBook" b
+   LEFT JOIN "UserAccountBookLink" l ON l."accountBookId" = b.id
+   GROUP BY b.id HAVING count(l."userId") <> 1;
+   ```
+
+2. A sole link becomes the Owner. Stop if a real book has no clear owner. For
+   existing synthetic books with several links, take the old app offline before
+   migrating. Map each reviewed sample book ID to the app user ID of the first
+   configured tester. Verify that the tester is already linked. Set the
+   following database parameter on the isolated staging or preview database for
+   the migration connection, replacing the example IDs.
+
+   ```sql
+   ALTER DATABASE staging SET cashfolio.staging_book_owners =
+     '{"sample-book-id":"tester-user-id"}';
+   ```
+
+   Use a fresh migration connection. The migration retains the remaining links
+   as Viewers. Missing or invalid mappings for ambiguous books abort the
+   transaction. Reset the parameter after migration with
+   `ALTER DATABASE staging RESET cashfolio.staging_book_owners`. The manual seed
+   workflow is separate and replaces data.
+
+3. Deploy with invitations off. Fly runs the migration before all web instances
+   have been replaced. Old code treats every member as an editor. Verify every
+   serving instance enforces roles before restoring traffic to shared samples or
+   allowing new shares. Check existing Owner access and a denied Viewer write.
+4. Set the GitHub environment variable `ACCOUNT_BOOK_SHARING_ENABLED=true` and
+   redeploy the same version. Verify a one-time acceptance, a report, and a
+   revocation. Registration settings stay unchanged. An invitation alone cannot
+   create an identity in a sign-in-only environment.
+5. To pause invitations, disable the variable and redeploy. Once Viewer links
+   exist, only roll back to a release that enforces book roles.
+
 ## Fly release migrations
 
 Fly deployments keep using `release_command` for Prisma migrations so migrations
