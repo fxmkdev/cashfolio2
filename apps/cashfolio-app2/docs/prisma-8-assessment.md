@@ -164,6 +164,16 @@ self-relations, cascade/restrict rules, ID defaults, `@updatedAt`, UUID and JSON
 database defaults and the roles array. Test new IDs without rewriting stored
 ones.
 
+**Admin read pilot.** The
+[roles migration](../prisma/migrations/20251016193737_add_user_roles/migration.sql)
+allows null array elements, and the
+[v7 schema bridge](https://www.prisma.io/docs/cli/configuration#use-a-prisma-orm-7-schema)
+can return them. Seed `[ADMIN, NULL]` and `[NULL]` through SQL. On the server,
+drop null elements and validate the remaining values against `UserRole` before
+passing them to [`toAdminUserListItem`](../src/server/admin-users.ts). Assert
+that the UI receives `[ADMIN]` and `[]` respectively and that a null element
+alone never grants admin access.
+
 The
 [bridge mappings](https://www.prisma.io/docs/cli/configuration#use-a-prisma-orm-7-schema)
 retain UTC JavaScript Dates for plain DateTime. No field uses @db.Date. Keep
@@ -322,6 +332,17 @@ grants. Signing an existing database cannot prove a new one works.
    [db verify](https://www.prisma.io/docs/cli/db-verify) separately. Compare
    normalized catalog definitions, permissions and data. Account for tooling
    metadata explicitly.
+
+   For `AccountBookInvitation`, the
+   [sharing migration](../prisma/migrations/20261227150000_account_book_sharing/migration.sql)
+   creates `UNIQUE` constraints on `tokenHash` and `(accountBookId, email)`. The
+   [bridge maps uniqueness annotations to indexes](https://www.prisma.io/docs/guides/upgrade-prisma-orm/postgresql#52-rewrite-each-query).
+   In each database, match both
+   [`pg_constraint`](https://www.postgresql.org/docs/17/catalog-pg-constraint.html)
+   rows to their backing indexes via `conindid = pg_index.indexrelid`. Compare
+   the constraint and index definitions, including key order. Block handoff if a
+   constraint is missing, even when a standalone index rejects duplicates.
+
 5. Test
    [one owner per book and deferred checks](../prisma/migrations/20261227150000_account_book_sharing/migration.sql),
    protected accounts, tracking checks, default classifications, rename
