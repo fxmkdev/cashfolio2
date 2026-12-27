@@ -295,12 +295,16 @@ translation should require no book updates.
 - **Handle existing conflicts.** A migration, a new translation or enabling a
   language can reveal a conflict. Preserve custom names and qualify the default
   only in the affected language, for example “Aktien (Equities)” beside a custom
-  “Aktien”. Ensure the result is unique even if that qualifier is taken. Use the
-  same rule in every view. Allow unrelated edits and reordering.
+  “Aktien”. Resolve qualifiers against the full set of siblings before any view
+  filters its options. Ensure the result is unique even if that qualifier is
+  taken. Allow unrelated edits and reordering.
 - **Verify** that both preview and server reject the “Aktien” example above for
   an English user when German is enabled. With German disabled, allow it.
   Re-enable German and check that both classes are distinguishable without
   changing stored names. Cover rename, move and restore as well as creation.
+- **Verify** the German replacement picker when deleting the custom “Aktien”.
+  The picker must exclude the class being deleted and keep “Aktien (Equities)”
+  as both the visible label and the accessible name of the default option.
 - **Verify** the shared book example above. Extend the onboarding test to see
   German defaults after creation, then English defaults after switching
   languages. Retain the storage checks. Test a missing translation, a reorder
