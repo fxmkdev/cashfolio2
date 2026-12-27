@@ -425,18 +425,31 @@ gh run list --workflow build.yml --event pull_request --status success \
 while read -r run; do
   gh run download "$run" --pattern 'cashfolio-app2-playwright-timings-*' \
     --dir "$timings/$run" || exit 1
-done
-pnpm --filter cashfolio-app2 exec node e2e/sharding/refresh.ts "$timings"/*/*/results.json
+  for shard in 1 2 3; do
+    test -s "$timings/$run/cashfolio-app2-playwright-timings-$shard-of-3/results.json" || exit 1
+  done
+done && pnpm --filter cashfolio-app2 exec node e2e/sharding/refresh.ts "$timings"/*/*/results.json
 ```
 
-Use complete sets of three reports. The script sums first-attempt test durations
-within each file, including nested groups, then takes the median across runs.
-Review and commit the updated JSON. To check coverage without a database or
-browser, compare `pnpm --filter cashfolio-app2 exec playwright test --list` with
-the same command using `--shard=1/3`, `--shard=2/3` and `--shard=3/3`. Each file
-should appear once across the three lists with the same tests in the same order.
-Compare the next PR's shard durations with the previous runs. Worker scheduling
-and setup time can affect the result.
+The download loop checks for all three reports before refreshing. The script
+sums first-attempt test durations within each file, including nested groups,
+then takes the median across runs. Review and commit the updated JSON.
+
+To check coverage without starting a database or browser, run these commands
+from the repository root. Discovery imports the E2E fixtures, which require a
+generated Prisma client and `APP_ENVIRONMENT=e2e` even in list mode.
+
+```bash
+pnpm --filter cashfolio-app2 prisma:generate
+APP_ENVIRONMENT=e2e pnpm --filter cashfolio-app2 exec playwright test --list
+for shard in 1 2 3; do
+  APP_ENVIRONMENT=e2e pnpm --filter cashfolio-app2 exec playwright test --list --shard="$shard/3"
+done
+```
+
+Each file should appear once across the three shard lists with the same tests in
+the same order as the unsharded list. Compare the next PR's shard durations with
+the previous runs. Worker scheduling and setup time can affect the result.
 
 ## Storybook Interaction Tests
 
