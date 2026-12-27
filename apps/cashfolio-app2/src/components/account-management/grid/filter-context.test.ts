@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, it } from "vitest";
 import {
   SET_FILTER_SPECIAL as special,
@@ -58,6 +59,29 @@ const sourceRows = buildUnifiedAccountTreeRows([
 ]);
 
 describe("account filter context", () => {
+  it("keeps filter keys, paths, and user content stable across display languages", () => {
+    const context = (language: "en" | "de") =>
+      buildAccountFilterContext(
+        sourceRows,
+        summarize(sourceRows),
+        classes,
+        createAppI18n(language).getFixedT(null, "common"),
+      );
+    const en = context("en");
+    const de = context("de");
+    expect(de.assetClass.options.values).toEqual(en.assetClass.options.values);
+    expect(de.path.options.paths).toEqual(en.path.options.paths);
+    expect(de.path.options.labels.get(key("broker"))).toBe("Broker");
+    expect(de.path.options.labels.get(special.direct)).toBe(
+      "Direkt zugeordnet",
+    );
+    expect(de.assetClass.options.labels.get(special.unclassified)).toBe(
+      "Nicht klassifiziert",
+    );
+    expect(de.trackingMethod.options.labels.get("TOTAL_PORTFOLIO_VALUE")).toBe(
+      "Gesamtwert",
+    );
+  });
   it("offers underlying currencies and meaningful special entries without group blanks", () => {
     const context = buildAccountFilterContext(
       sourceRows,

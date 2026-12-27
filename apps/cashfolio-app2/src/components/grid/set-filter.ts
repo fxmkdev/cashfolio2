@@ -26,6 +26,7 @@ type HierarchyNode = {
 export function buildHierarchySetFilterOptions(
   nodes: readonly HierarchyNode[],
   usedIds: ReadonlySet<string>,
+  directLabel = "Directly Assigned",
 ): SetFilterOptions {
   const ids = new Set(nodes.map((node) => node.id));
   const normalized = nodes.map((node) =>
@@ -37,7 +38,7 @@ export function buildHierarchySetFilterOptions(
   const options: SetFilterOptions = {
     values: [],
     paths: new Map(),
-    labels: new Map([[SET_FILTER_SPECIAL.direct, "Directly Assigned"]]),
+    labels: new Map([[SET_FILTER_SPECIAL.direct, directLabel]]),
   };
   const visited = new Set<string>();
   const append = (parentId: string | null, path: string[]) => {

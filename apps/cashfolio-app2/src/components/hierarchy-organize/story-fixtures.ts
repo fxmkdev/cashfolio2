@@ -4,7 +4,7 @@ import type {
   OrganizeNode,
   OrganizeSnapshot,
 } from "@/shared/accounts/organize/types";
-import { ACCOUNT_BOOK_BUSY_MESSAGE } from "@/shared/resources/mutation-errors";
+import { ACCOUNT_BOOK_BUSY_CODE } from "@/shared/resources/mutation-errors";
 import type { OrganizerApi } from "./use-organizer";
 
 export const organizeStoryNodes: OrganizeNode[] = [
@@ -151,7 +151,7 @@ export function createOrganizerStoryApi(
       failed = true;
       throw failure === "network"
         ? new TypeError("Failed to fetch")
-        : new Error(ACCOUNT_BOOK_BUSY_MESSAGE);
+        : { code: ACCOUNT_BOOK_BUSY_CODE };
     }
     nodes =
       action === "delete"
@@ -196,7 +196,7 @@ export function createOrganizerStoryApi(
         failed = true;
         throw failure === "network"
           ? new TypeError("Failed to fetch")
-          : new Error(ACCOUNT_BOOK_BUSY_MESSAGE);
+          : { code: ACCOUNT_BOOK_BUSY_CODE };
       }
       const before = nodes;
       nodes = planAccountMove(nodes, {

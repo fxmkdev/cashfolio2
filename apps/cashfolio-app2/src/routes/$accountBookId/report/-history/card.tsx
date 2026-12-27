@@ -8,7 +8,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
@@ -134,7 +134,7 @@ function HistoryContent(props: HistoryProps) {
     );
   }
   return options ? (
-    <AgCharts options={options} />
+    <LocalizedChart options={options} />
   ) : (
     <Text c="dimmed">No history is available for this year.</Text>
   );

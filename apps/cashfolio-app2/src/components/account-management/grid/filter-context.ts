@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
 import type { ClassificationNode } from "@/shared/classification/asset-class";
 import { getAccountTrackingMethodLabel } from "@/shared/accounts/account-tracking-method";
@@ -44,6 +45,7 @@ export function buildAccountFilterContext(
   sourceRows: readonly TreeRow[],
   displayedRows: readonly TreeRow[],
   classes: readonly ClassificationNode[],
+  t?: TFunction<"common">,
 ): AccountFilterContext {
   const context: AccountFilterContext = {
     unitIdentifier: emptyDimension(),
@@ -86,8 +88,15 @@ export function buildAccountFilterContext(
     ]);
   }
 
-  populateFilterOptions(context, groups, classes, usedClasses, usedGroups);
+  populateFilterOptions(context, groups, classes, usedClasses, usedGroups, t);
   return context;
+}
+
+function trackingLabel(value: string, t?: TFunction<"common">) {
+  if (value === SET_FILTER_SPECIAL.mixed) return t?.("mixed") ?? "Mixed";
+  if (!t)
+    return getAccountTrackingMethodLabel(value as TreeRow["trackingMethod"]);
+  return value === "INDIVIDUAL_UNITS" ? t("individualUnits") : t("totalValue");
 }
 
 function populateFilterOptions(
@@ -96,10 +105,12 @@ function populateFilterOptions(
   classes: readonly ClassificationNode[],
   usedClasses: ReadonlySet<string>,
   usedGroups: ReadonlySet<string>,
+  t?: TFunction<"common">,
 ) {
   context.assetClass.options = buildHierarchySetFilterOptions(
     classes,
     usedClasses,
+    t?.("direct"),
   );
   context.path.options = buildHierarchySetFilterOptions(
     groups.map((row) => ({
@@ -112,15 +123,16 @@ function populateFilterOptions(
       sortOrder: row.sortOrder ?? 0,
     })),
     usedGroups,
+    t?.("direct"),
   );
   for (const dimension of ["assetClass", "path"] as const) {
     const specials = new Set(
       [...context[dimension].valuesByAccountId.values()].flat(),
     );
     for (const [key, label] of [
-      [SET_FILTER_SPECIAL.unclassified, "Unclassified"],
-      [SET_FILTER_SPECIAL.topLevel, "Top Level"],
-      [SET_FILTER_SPECIAL.mixed, "Mixed"],
+      [SET_FILTER_SPECIAL.unclassified, t?.("unclassified") ?? "Unclassified"],
+      [SET_FILTER_SPECIAL.topLevel, t?.("topLevel") ?? "Top Level"],
+      [SET_FILTER_SPECIAL.mixed, t?.("mixed") ?? "Mixed"],
     ]) {
       if (specials.has(key))
         addSetFilterOption(context[dimension].options, key, label);
@@ -134,11 +146,7 @@ function populateFilterOptions(
       addSetFilterOption(
         context[dimension].options,
         value,
-        dimension === "unitIdentifier"
-          ? value
-          : value === SET_FILTER_SPECIAL.mixed
-            ? "Mixed"
-            : getAccountTrackingMethodLabel(value as TreeRow["trackingMethod"]),
+        dimension === "unitIdentifier" ? value : trackingLabel(value, t),
       );
     }
   }

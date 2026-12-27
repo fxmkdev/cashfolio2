@@ -11,7 +11,6 @@ import {
   setupOrganizerTests,
 } from "./organizer-test-support";
 import { createOrganizerStoryApi, organizeStoryNodes } from "./story-fixtures";
-import { ACCOUNT_BOOK_BUSY_MESSAGE } from "@/shared/resources/mutation-errors";
 import { harness } from "./organizer-test-hook-harness";
 
 setupOrganizerTests();
@@ -57,11 +56,13 @@ describe("organizer controller", () => {
     );
     vi.spyOn(api, "load").mockRejectedValueOnce(new Error("Offline"));
     await render(api).saveMove({ ...move, parentId: null });
-    expect(render(api).submitState.refreshError).toBeTruthy();
+    render(api).submitState.clearSubmissionError();
+    expect(render(api).submitState.refreshError).toBe("constraints");
+    expect(render(api).message).toBeUndefined();
     render(api).reset();
     expect(render(api).revealIds).toEqual([]);
     expect(render(api).focusFallbackIds).toEqual([]);
-    expect(render(api).message).toBe("");
+    expect(render(api).message).toBeUndefined();
     expect(render(api).submitState.refreshError).toBeNull();
     expect(await render(api).load()).toBe(true);
     expect(render(api).blocked).toBe(false);
@@ -80,7 +81,7 @@ describe("organizer controller", () => {
     ).toBe("destination");
     await pending;
     organizer = render(api);
-    expect(organizer.message).toBe("Move saved.");
+    expect(organizer.message).toBe("moved");
     expect(
       organizer.snapshot?.nodes.find((node) => node.id === "checking")
         ?.parentId,
@@ -116,7 +117,7 @@ describe("organizer controller", () => {
     await (await ready(api)).saveMove(move);
     await render(api).saveMove(move);
     expect(submit).toHaveBeenCalledTimes(1);
-    expect(render(api).message).toContain("already in that position");
+    expect(render(api).message).toBe("unchanged");
   });
   it("restores confirmed data, refreshes and allows a busy retry", async () => {
     const api = createOrganizerStoryApi("busy");
@@ -125,13 +126,11 @@ describe("organizer controller", () => {
     expect(await organizer.saveMove(move)).toBe(false);
     const failed = render(api);
     expect(failed.snapshot).toEqual(before);
-    expect(failed.submitState.submissionError?.message).toBe(
-      ACCOUNT_BOOK_BUSY_MESSAGE,
-    );
+    expect(failed.submitState.submissionError?.isBusy).toBe(true);
     expect(failed.retryDisabled).toBe(false);
     failed.retry();
     for (let i = 0; i < 12; i++) await Promise.resolve();
-    expect(render(api).message).toBe("Move saved.");
+    expect(render(api).message).toBe("moved");
   });
   it("blocks movement after failed recovery and allows it only after a successful refresh", async () => {
     const api = createOrganizerStoryApi("network");
@@ -226,7 +225,8 @@ describe("organizer controller", () => {
       await organizer.submitState.runSubmit(() =>
         organizer.performLifecycle("archive", move.items[0], committed),
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(render(api).submitState.submissionError).toBeNull();
     expect(committed).toHaveBeenCalledTimes(1);
     expect(saved).toHaveBeenCalledTimes(1);
     expect(render(api).blocked).toBe(true);

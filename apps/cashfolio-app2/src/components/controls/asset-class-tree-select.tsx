@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { TreeSelect, type TreeSelectProps } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
 import { forwardRef, useRef } from "react";
@@ -32,11 +33,13 @@ export const AssetClassTreeSelect = forwardRef<
     clearButtonProps,
     searchable = true,
     allowDeselect = false,
-    nothingFoundMessage = "Nothing found",
+    nothingFoundMessage,
     ...props
   },
   ref,
 ) {
+  const { t } = useTranslation("common");
+
   const [selectedValue, setSelectedValue] = useUncontrolled<string | null>({
     value,
     defaultValue,
@@ -51,12 +54,14 @@ export const AssetClassTreeSelect = forwardRef<
     !nodes.some((node) => node.id === selectedValue);
   const data = buildAssetClassTreeData(nodes);
   if (unclassifiedValue !== undefined) {
-    data.unshift({ value: unclassifiedValue, label: "Unclassified" });
+    data.unshift({ value: unclassifiedValue, label: t("unclassified") });
   }
   if (unavailable) {
     data.push({
       value: selectedValue,
-      label: `${previousNames.current.get(selectedValue) ?? selectedValue} (no longer available)`,
+      label: t("unavailable", {
+        name: previousNames.current.get(selectedValue) ?? selectedValue,
+      }),
       nodeProps: { disabled: true },
     });
   }
@@ -72,16 +77,18 @@ export const AssetClassTreeSelect = forwardRef<
       comboboxProps={{ withinPortal: true, ...comboboxProps }}
       clearButtonProps={{
         "aria-hidden": false,
-        "aria-label": "Clear Selection",
+        "aria-label": t("clearSelection"),
         tabIndex: 0,
         ...clearButtonProps,
       }}
-      nothingFoundMessage={nothingFoundMessage}
+      nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
       filter={filterAssetClassTreeNode}
       error={
         props.error ??
         (unavailable
-          ? `The selected asset class is no longer available. Choose another class${props.clearable ? " or clear the selection" : ""}.`
+          ? props.clearable
+            ? t("clearMissingClass")
+            : t("missingClass")
           : undefined)
       }
       onChange={(next) => {

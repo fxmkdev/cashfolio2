@@ -40,8 +40,16 @@ function StoryComponent({
           rowLabel="Cash"
           onAddAccount={onAddAccount}
           onAddGroup={onAddGroup}
-          archiveLabel={archivable ? "Archive" : "Cannot archive this row"}
-          deleteLabel={deletable ? "Delete" : "Cannot delete this row"}
+          archiveLabel={
+            archivable
+              ? "Archive"
+              : "Cannot archive account because its current or scheduled balance is not 0"
+          }
+          deleteLabel={
+            deletable
+              ? "Delete"
+              : "Cannot delete account because it has bookings"
+          }
           archivable={archivable}
           deletable={deletable}
           onEdit={onEdit}
@@ -52,7 +60,11 @@ function StoryComponent({
         <ArchivedAccountTreeActionsCell
           rowLabel="Cash"
           unarchivePending={unarchivePending}
-          deleteLabel={deletable ? "Delete" : "Cannot delete this row"}
+          deleteLabel={
+            deletable
+              ? "Delete"
+              : "Cannot delete account because it has bookings"
+          }
           unarchiveLabel={unarchivable ? "Unarchive" : "Cannot unarchive"}
           deletable={deletable}
           onEdit={onEdit}
@@ -99,6 +111,33 @@ export const ActiveDisabled: Story = {
   args: {
     archivable: false,
     deletable: false,
+  },
+};
+
+export const GermanDisabledExplanations: Story = {
+  ...ActiveDisabled,
+  name: "German Disabled Explanations Interaction Test",
+  tags: ["regression", "!autodocs"],
+  globals: { language: "de" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Weitere Aktionen für Cash" }),
+    );
+    const remove = await body.findByRole("menuitem", { name: "Löschen" });
+    const reason =
+      "Das Konto kann nicht gelöscht werden, weil es Buchungen enthält.";
+    await expect(remove).toHaveAccessibleDescription(reason);
+    await expect(
+      body.getByRole("menuitem", { name: "Archivieren" }),
+    ).toHaveAccessibleDescription(
+      "Das Konto kann nicht archiviert werden, weil sein aktueller oder geplanter Saldo nicht 0 ist.",
+    );
+    await userEvent.hover(remove);
+    await waitFor(() =>
+      expect(body.getByRole("tooltip")).toHaveTextContent(reason),
+    );
   },
 };
 
@@ -222,14 +261,14 @@ export const DisabledExplanations: Story = {
     await expect(deleteItem).toHaveAttribute("aria-disabled", "true");
     await expect(deleteItem).toHaveTextContent(/^Delete$/);
     await expect(deleteItem).toHaveAccessibleDescription(
-      "Cannot delete this row",
+      "Cannot delete account because it has bookings",
     );
     await expect(body.queryByRole("tooltip")).not.toBeInTheDocument();
     await userEvent.hover(deleteItem);
     await waitFor(() => {
       expect(body.getByRole("tooltip")).toBeVisible();
       expect(body.getByRole("tooltip")).toHaveTextContent(
-        "Cannot delete this row",
+        "Cannot delete account because it has bookings",
       );
     });
     await userEvent.click(deleteItem);
@@ -240,7 +279,7 @@ export const DisabledExplanations: Story = {
       expect(body.queryByRole("tooltip")).not.toBeInTheDocument(),
     );
     await expect(deleteItem).toHaveAccessibleDescription(
-      "Cannot delete this row",
+      "Cannot delete account because it has bookings",
     );
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(menu).not.toBeInTheDocument());
@@ -258,7 +297,7 @@ export const DisabledExplanations: Story = {
     await waitFor(() => {
       expect(body.getByRole("tooltip")).toBeVisible();
       expect(body.getByRole("tooltip")).toHaveTextContent(
-        "Cannot archive this row",
+        "Cannot archive account because its current or scheduled balance is not 0",
       );
     });
     await userEvent.keyboard("{Enter} ");
@@ -268,7 +307,7 @@ export const DisabledExplanations: Story = {
     await expect(body.getByRole("menuitem", { name: "Delete" })).toHaveFocus();
     await waitFor(() =>
       expect(body.getByRole("tooltip")).toHaveTextContent(
-        "Cannot delete this row",
+        "Cannot delete account because it has bookings",
       ),
     );
     await userEvent.keyboard("{Enter} ");

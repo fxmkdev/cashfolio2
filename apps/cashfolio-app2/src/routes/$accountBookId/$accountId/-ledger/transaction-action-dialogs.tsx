@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Modal } from "@mantine/core";
 import { RebookBookingModal } from "@/components/transactions/rebook-booking-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
@@ -42,6 +43,7 @@ function RebookDialog({
   | "onRebookSubmittingChange"
   | "onSubmitRebookBooking"
 >) {
+  const { t } = useTranslation("rebook");
   return (
     <Modal
       opened={rebookModalOpened}
@@ -49,7 +51,7 @@ function RebookDialog({
         if (isRebookSubmitting) return;
         onCloseRebookModal();
       }}
-      title="Rebook Booking"
+      title={t("rebook:one")}
       size="md"
       closeOnEscape={!isRebookSubmitting}
       closeOnClickOutside={!isRebookSubmitting}
@@ -61,9 +63,7 @@ function RebookDialog({
           onRefreshConstraints={onRefreshConstraints}
           targetAccounts={rebookTargetAccountOptions}
           disabledReason={
-            !hasCompleteBookingUnit
-              ? "This booking has incomplete unit data and cannot be rebooked."
-              : undefined
+            !hasCompleteBookingUnit ? t("rebook:incomplete") : undefined
           }
           onClose={() => {
             if (isRebookSubmitting) return;
@@ -88,13 +88,14 @@ function DeleteTransactionDialog({
   | "onCloseDeleteModal"
   | "onConfirmDeleteTransaction"
 >) {
+  const { t } = useTranslation("common");
   return (
     <ConfirmDeleteModal
       onRefreshConstraints={onRefreshConstraints}
       opened={!!deletingTransaction}
       onClose={onCloseDeleteModal}
-      title="Delete Transaction"
-      name={deletingTransaction?.description}
+      title={t("deleteTransaction")}
+      name={deletingTransaction?.description || t("transactions:untitled")}
       onConfirm={onConfirmDeleteTransaction}
     />
   );

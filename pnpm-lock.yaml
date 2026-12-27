@@ -216,6 +216,9 @@ importers:
 
   apps/cashfolio-app2:
     dependencies:
+      '@ag-grid-community/locale':
+        specifier: 36.3.0
+        version: 36.3.0
       '@cashfolio/book-cache-contracts':
         specifier: workspace:*
         version: link:../../libs/book-cache-contracts
@@ -267,6 +270,9 @@ importers:
       ag-charts-enterprise:
         specifier: ^14.3.0
         version: 14.3.0
+      ag-charts-locale:
+        specifier: 14.3.0
+        version: 14.3.0
       ag-charts-react:
         specifier: ^14.3.0
         version: 14.3.0(react@19.3.1)
@@ -276,6 +282,9 @@ importers:
       ag-grid-react:
         specifier: ^36.3.0
         version: 36.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      dayjs:
+        specifier: 1.11.19
+        version: 1.11.19
       decimal.js:
         specifier: ^10.6.0
         version: 10.6.0
@@ -439,6 +448,9 @@ packages:
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
+
+  '@ag-grid-community/locale@36.3.0':
+    resolution: {integrity: sha512-R24LTNjcP5Dew0aUBqJScgvUrWnnIZ5QzmpbGHkNHo+6Hj6+Qaf3mUtvlXgR14Kw5AgXzlbFgjG1zchzQnnR2A==}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -4512,6 +4524,8 @@ packages:
 snapshots:
 
   '@adobe/css-tools@4.5.0': {}
+
+  '@ag-grid-community/locale@36.3.0': {}
 
   '@babel/code-frame@7.29.7':
     dependencies:

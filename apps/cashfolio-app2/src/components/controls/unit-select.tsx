@@ -1,10 +1,26 @@
+import { useTranslation } from "react-i18next";
 import { Select, type SelectProps } from "@mantine/core";
 import { forwardRef, useMemo } from "react";
 import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
 import {
   buildCryptocurrencySelectData,
   buildCurrencySelectData,
+  type UnitSelectData,
 } from "./unit-select-options";
+
+function useUnitSelectProps(data: UnitSelectData) {
+  const { t } = useTranslation("common");
+  return useMemo(
+    () => ({
+      data: data.map(({ group, items }) => ({
+        group: group === "Used" ? t("used") : t("others"),
+        items,
+      })),
+      nothingFoundMessage: t("nothingFound"),
+    }),
+    [data, t],
+  );
+}
 
 type CurrencySelectProps = Omit<SelectProps, "data"> & {
   unitUsage?: AccountBookUnitUsage;
@@ -54,7 +70,14 @@ export const CurrencySelect = forwardRef<HTMLInputElement, CurrencySelectProps>(
       ],
     );
 
-    return <Select ref={ref} searchable={searchable} data={data} {...props} />;
+    return (
+      <Select
+        ref={ref}
+        searchable={searchable}
+        {...useUnitSelectProps(data)}
+        {...props}
+      />
+    );
   },
 );
 
@@ -94,5 +117,12 @@ export const CryptocurrencySelect = forwardRef<
     ],
   );
 
-  return <Select ref={ref} searchable={searchable} data={data} {...props} />;
+  return (
+    <Select
+      ref={ref}
+      searchable={searchable}
+      {...useUnitSelectProps(data)}
+      {...props}
+    />
+  );
 });

@@ -1,6 +1,13 @@
+import { useTranslation } from "react-i18next";
+import {
+  getDateInputValueFormat,
+  normalizeDateInputValue,
+} from "@/shared/date";
+import { useUserLocale } from "@/user-locale-context";
+import { DateInput } from "@mantine/dates";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ColDef } from "ag-grid-enterprise";
-import { Box } from "@mantine/core";
+import { Box, Button } from "@mantine/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   FORMATTED_NUMERIC_COLUMN,
@@ -218,5 +225,88 @@ export const Loading: Story = {
     await expect(
       await within(canvasElement).findByText("Loading..."),
     ).toBeVisible();
+  },
+};
+
+function LanguageSwitchExample() {
+  const { i18n } = useTranslation();
+  const locale = useUserLocale();
+  return (
+    <>
+      <Button
+        onClick={() =>
+          void i18n.changeLanguage(i18n.language === "en" ? "de" : "en")
+        }
+      >
+        English / Deutsch
+      </Button>
+      <DateInput
+        label="Date"
+        value="2026-03-29"
+        valueFormat={getDateInputValueFormat(locale)}
+        dateParser={(value) => normalizeDateInputValue(value, locale)}
+      />
+      <Box h={280}>
+        <DataGrid
+          rowData={rows}
+          columnDefs={[
+            { field: "description", filter: "agTextColumnFilter" },
+            columns[2],
+          ]}
+          rowSelection={{ mode: "multiRow" }}
+        />
+      </Box>
+    </>
+  );
+}
+
+export const LanguageSwitch: Story = {
+  name: "Language Switch Interaction Test",
+  tags: ["regression", "!autodocs"],
+  globals: { language: "en", locale: "de-DE" },
+  render: () => <LanguageSwitchExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const toggle = canvas.getByRole("button", { name: "English / Deutsch" });
+    for (const [step, german] of [false, true, false].entries()) {
+      if (step) await userEvent.click(toggle);
+      await waitFor(() => {
+        expect(
+          canvas.getAllByRole("checkbox", {
+            name: german
+              ? /LEERTASTE.*Zeilenauswahl/
+              : /Press Space to toggle row selection/,
+          }),
+        ).toHaveLength(2);
+      });
+      await expect(canvas.getByText("Coffee")).toBeVisible();
+      await expect(canvas.getByText("5,40")).toBeVisible();
+      await userEvent.click(
+        canvasElement.querySelector<HTMLElement>(
+          ".ag-header-cell-filter-button",
+        )!,
+      );
+      await expect(
+        await body.findByText(german ? "Enthält" : "Contains"),
+      ).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      const input = canvas.getByLabelText("Date");
+      await expect(input).toHaveValue("29.03.2026");
+      await userEvent.click(input);
+      await waitFor(() =>
+        expect(
+          body.getByRole("button", {
+            name: german ? "Nächster Monat" : "Next Month",
+          }),
+        ).toBeVisible(),
+      );
+      await expect(
+        await body.findByRole("button", {
+          name: german ? "März 2026" : "March 2026",
+        }),
+      ).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+    }
   },
 };

@@ -30,10 +30,20 @@ test("ledger unarchive displays busy rollback and succeeds only on explicit retr
   await page.goto(`/${seeded.accountBookId}/${id}`);
   await withBookLock(seeded.accountBookId, async () => {
     await page.getByRole("button", { name: "Account Actions" }).click();
+    const rejection = page.waitForResponse(
+      (response) =>
+        response.url().includes("/_serverFn/") &&
+        response.request().method() === "POST" &&
+        !!response.request().postData()?.includes(id),
+      { timeout: 35_000 },
+    );
     await page.getByRole("menuitem", { name: "Unarchive" }).click();
     await expect(page.getByRole("status")).toHaveText(
       "Waiting for another change to finish…",
     );
+    const payload = await (await rejection).text();
+    expect(payload).toContain("account_book_busy");
+    expect(payload).not.toContain(ACCOUNT_BOOK_BUSY_MESSAGE);
     await expect(page.getByRole("alert")).toHaveText(
       ACCOUNT_BOOK_BUSY_MESSAGE,
       { timeout: 35_000 },

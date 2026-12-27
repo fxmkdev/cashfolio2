@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { assertTransactionLimits } from "@/shared/resources/resource-limits";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
@@ -59,6 +60,7 @@ function StatementImportRoutePage() {
 }
 
 function StatementImportAccountPage() {
+  const { t } = useTranslation("notifications");
   const sourceData = Route.useLoaderData();
   const { accountBookId, accountId } = Route.useParams();
   const { period } = Route.useSearch();
@@ -110,10 +112,8 @@ function StatementImportAccountPage() {
     });
 
     notifications.show({
-      title: "Statement imported",
-      message: `${transactions.length} transaction${
-        transactions.length === 1 ? "" : "s"
-      } created.`,
+      title: t("imported"),
+      message: t("created", { count: transactions.length }),
       color: "green",
     });
 

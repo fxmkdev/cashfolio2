@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Box, Button, Text } from "@mantine/core";
 import { HierarchyOrganizer } from "@/components/hierarchy-organize/organizer";
 import { OrganizerActions } from "@/components/hierarchy-organize/organizer-actions";
@@ -57,6 +58,7 @@ function AccountsGridFeedback({
   organizer,
   canOrganize,
 }: GridFeedbackProps) {
+  const { t } = useTranslation("mutation");
   const { gainLoss, managementContext = "accounts" } = props;
   const isCategories = managementContext === "categories";
   const { load } = organizer;
@@ -64,14 +66,14 @@ function AccountsGridFeedback({
     <>
       {canOrganize && organizer.loadError && (
         <Alert color="red" role="alert">
-          {organizer.loadError}
+          {t("loadHierarchy")}
           <Button variant="subtle" onClick={() => void load()}>
-            Try Again
+            {t("retry")}
           </Button>
         </Alert>
       )}
       <UnarchiveMutationFeedback
-        listLabel={isCategories ? "category list" : "account list"}
+        isCategory={isCategories}
         recovery={props.unarchiveRecovery}
         onRefreshConstraints={props.onRefreshConstraints}
       />

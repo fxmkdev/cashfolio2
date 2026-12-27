@@ -1,3 +1,5 @@
+import { createAppI18n } from "@/i18n";
+import { I18nextProvider } from "react-i18next";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
@@ -28,7 +30,11 @@ function renderFilter(
     });
     return null;
   }
-  renderToStaticMarkup(createElement(Harness));
+  renderToStaticMarkup(
+    <I18nextProvider i18n={createAppI18n("en")}>
+      {createElement(Harness)}
+    </I18nextProvider>,
+  );
   return { ...result, onPeriodChange };
 }
 

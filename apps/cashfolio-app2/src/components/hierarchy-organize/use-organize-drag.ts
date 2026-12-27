@@ -1,3 +1,5 @@
+import { moveError } from "./move-error";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   BodyScrollEvent,
@@ -109,14 +111,17 @@ export function useOrganizeDrag({
   api,
   blocked,
   saveMove,
-  formatErrorMessage,
+  isCategory,
 }: {
   nodes: OrganizeNode[];
   api?: GridApi<OrganizeDisplayRow>;
   blocked: boolean;
   saveMove: (move: OrganizeMove) => Promise<boolean | undefined>;
-  formatErrorMessage?: (message: string) => string;
+  isCategory?: boolean;
 }) {
+  const { t, i18n } = useTranslation("common");
+  const language = i18n.language;
+  const { t: translateError } = useTranslation("mutation");
   const proposed = useRef<OrganizeMove | undefined>(undefined);
   const session = useRef<{ item?: DragItem; cancelled: boolean }>({
     cancelled: false,
@@ -146,7 +151,7 @@ export function useOrganizeDrag({
   );
   const preview = useCallback(
     (move: OrganizeMove) => {
-      const key = JSON.stringify(move);
+      const key = JSON.stringify([language, move]);
       if (
         previewCache.current?.nodes === nodes &&
         previewCache.current.key === key
@@ -157,11 +162,11 @@ export function useOrganizeDrag({
       }
       const next = planOrganizeMove(nodes, move);
       proposed.current = move;
-      const message = dragMoveSummary(nodes, next, move);
+      const message = dragMoveSummary(nodes, next, move, t);
       previewCache.current = { nodes, key, message };
       showHint(message);
     },
-    [nodes, showHint],
+    [nodes, showHint, language, t],
   );
   const leave = useCallback(() => {
     proposed.current = undefined;
@@ -221,9 +226,7 @@ export function useOrganizeDrag({
         };
       } catch (error) {
         leave();
-        const message =
-          error instanceof Error ? error.message : "Invalid destination.";
-        showHint(formatErrorMessage?.(message) ?? message);
+        showHint(moveError(error, translateError, isCategory));
         return false;
       }
     },
@@ -237,7 +240,8 @@ export function useOrganizeDrag({
       scheduleExpansion,
       showHint,
       trackTarget,
-      formatErrorMessage,
+      translateError,
+      isCategory,
     ],
   );
   const cancelRef = useRef(cancel);
@@ -260,8 +264,8 @@ export function useOrganizeDrag({
     };
   }, [clearHover]);
   const dragText = useCallback(
-    () => hintRef.current || "Move selected items",
-    [],
+    () => hintRef.current || t("organize:moveSelected"),
+    [t],
   );
   return {
     dragging,

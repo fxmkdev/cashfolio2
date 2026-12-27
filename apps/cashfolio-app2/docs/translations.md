@@ -68,6 +68,57 @@ message. The onboarding browser test simulates a client with a higher limit by
 extending the name in transit. It checks the actual TanStack Start response and
 the translated field error.
 
+## Shared controls
+
+Use [DataGrid](../src/components/grid/data-grid.tsx) and
+[LocalizedChart](../src/components/charts/localized-chart.tsx) for customer
+screens. They supply the library translations. Pass translated page overrides
+through `localeText` for grid prompts such as **Include Row**. AG Grid reads
+these strings at creation, so changing language recreates the grid. Keep
+persistent filter keys and chart presets independent of their labels.
+
+[LocalizedControls](../src/components/controls/localized-controls.tsx) supplies
+the calendar language and accessible controls in the app and Storybook. Continue
+to pass the regional format to date input parsers and formatters. In
+**Components / Grid / Data Grid**, the language switch interaction checks that
+calendar labels and keyboard prompts change while amounts stay the same.
+
+For dynamic actions, pass user content as a named parameter. Translate the whole
+accessible name, including the action. For example, a row named “Rent” gets
+**More Actions for Rent** or **Weitere Aktionen für Rent**.
+
+```tsx
+const { t } = useTranslation("common");
+return <ActionIcon aria-label={t("moreActionsFor", { name: rowLabel })} />;
+```
+
+## Save failures
+
+Keep the outcome independent of the displayed message. For example, the
+[book mutation boundary](server/account-mutations.md#concurrent-account-book-mutations)
+rejects with `{ code: "account_book_busy" }` after rollback. The dialog offers
+**Try Again** only for that outcome. A lost response asks the user to check the
+saved data first. Refreshing choices preserves the draft. Keep resource codes
+and retry intervals intact when handling request limits.
+
+After a confirmed hierarchy change, retry only the metadata read. If the
+recovery read fails, keep the saved state, block further edits and show a
+refresh warning until the hierarchy is current again. A committed row move keeps
+the dialog open for read-only recovery. Only an explicit `afterCommit` refresh
+failure may announce a saved change. Dismissing a rejected or uncertain write
+must not turn it into a success. The move dialog and drag preview share
+[planner error translations](../src/components/hierarchy-organize/move-error.ts).
+Reuse
+[account constraints](../src/components/account-tree/account-constraint.ts) for
+disabled action descriptions, tooltips and save feedback.
+
+For new validation errors, follow the onboarding example above. Return a code
+and safe parameters, then translate them at render time. The
+[dialog message adapter](../src/components/dialogs/mutation-message.ts) maps
+known legacy constraints and uses a generic message for unknown failures.
+Replace those compatibility cases with codes as each workflow migrates. Never
+render an arbitrary exception message.
+
 ## Add a message
 
 1. Choose a stable key in the feature namespace. Reserve `common` for controls

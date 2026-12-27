@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { GroupTreeOption } from "@/components/account-tree/group-tree-select";
 import { planOrganizeMove } from "@/shared/hierarchy-organize/move";
 import { compareOrganizeNodes } from "@/shared/hierarchy-organize/tree";
@@ -12,13 +13,14 @@ export function moveDestinationGroups(
   nodes: OrganizeNode[],
   items: OrganizeNodeRef[],
   showArchived: boolean,
+  t?: TFunction<"common">,
 ): GroupTreeOption[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const choices: GroupTreeOption[] = [
     {
       value: TOP_LEVEL_DESTINATION,
-      label: "Top Level",
-      treeLabel: "Top Level",
+      label: t?.("topLevel") ?? "Top Level",
+      treeLabel: t?.("topLevel") ?? "Top Level",
       treePath: [],
     },
     ...nodes
@@ -42,7 +44,11 @@ export function moveDestinationGroups(
           parentGroupId: node.parentId,
           label: [...treePath, node.name].join(" / "),
           treePath,
-          treeLabel: `${node.name}${node.isActive === false ? " (Archived)" : ""}`,
+          treeLabel:
+            node.isActive === false
+              ? (t?.("organize:archivedName", { name: node.name }) ??
+                `${node.name} (Archived)`)
+              : node.name,
         };
       }),
   ];

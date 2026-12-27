@@ -1,0 +1,203 @@
+import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
+import { describe, expect, it } from "vitest";
+import { createAppI18n } from "@/i18n";
+import { getMutationError } from "@/shared/resources/mutation-errors";
+import { ResourceLimitError } from "@/shared/resources/resource-error";
+import { mutationMessage } from "./mutation-message";
+
+describe("localized mutation messages", () => {
+  const t = createAppI18n("de").getFixedT(null, "mutation");
+  it.each([
+    ["provider_request_limit", "Zu viele Anfragen"],
+    ["read_deadline", "zu lange gedauert"],
+    ["history_revision_changed", "Verlauf hat sich geändert"],
+    ["unknown", "konnte nicht gespeichert werden"],
+    ["cancelled", "prüfen Sie die gespeicherten Daten"],
+  ] as const)(
+    "uses resource code %s without leaking provider text",
+    (code, expected) => {
+      const failure = getMutationError(
+        new ResourceLimitError("diagnostics", 503, 3, code),
+      );
+      expect(failure.isBusy).toBe(false);
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+    },
+  );
+
+  it("shows the latest book start date in the regional format independently of language", () => {
+    const error = getMutationError(
+      new Error(
+        "Start date cannot be after first non-opening booking date (2026-03-29).",
+      ),
+    );
+    expect(mutationMessage(error, t, "en-US")).toBe(
+      "Das Startdatum darf nicht nach der ersten Buchung liegen, die keine Eröffnungsbuchung ist (3/29/2026).",
+    );
+    expect(
+      mutationMessage(
+        error,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "de-DE",
+      ),
+    ).toBe(
+      "Start date cannot be after the first non-opening booking date (29.3.2026).",
+    );
+  });
+  it.each(["2026-02-30", "2026-03-29). private diagnostics (2026-04-01"])(
+    "rejects an invalid start date parameter %s",
+    (date) => {
+      const error = getMutationError(
+        new Error(
+          `Start date cannot be after first non-opening booking date (${date}).`,
+        ),
+      );
+      expect(mutationMessage(error, t, "en-US")).toBe(t("failed"));
+    },
+  );
+  const early = "Date cannot be before account book start date (2026-03-29).";
+  it.each([
+    early,
+    `Booking 2: ${early}`,
+    `Booking 0: ${early} Booking 1: ${early}`,
+    `Booking 0: private diagnostics. Booking 1: ${early} Booking 2: private diagnostics.`,
+  ])(
+    "formats only the regional date from a booking rejection: %s",
+    (message) => {
+      const error = getMutationError(new Error(message));
+      expect(
+        mutationMessage(
+          error,
+          createAppI18n("en").getFixedT(null, "mutation"),
+          "en-US",
+        ),
+      ).toBe("Date cannot be before account book start date (3/29/2026).");
+      expect(mutationMessage(error, t, "en-US")).toBe(
+        "Das Datum darf nicht vor dem Startdatum des Kontenbuchs (3/29/2026) liegen.",
+      );
+      expect(mutationMessage(error, t, "de-DE")).toContain("29.3.2026");
+    },
+  );
+
+  it.each([
+    [
+      "Cannot unarchive account because its parent group is archived",
+      "Das Konto",
+    ],
+    [
+      "Cannot unarchive group because its parent group is archived",
+      "Die Gruppe",
+    ],
+    ["Cannot delete group because it contains accounts", "Die Gruppe"],
+    ["Cannot delete group because it contains sub-groups", "Die Gruppe"],
+    ["Cannot archive group because it contains active accounts", "Die Gruppe"],
+    [
+      "Cannot archive group because it contains active sub-groups",
+      "Die Gruppe",
+    ],
+    [
+      "Cannot delete category group because it contains categories",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot delete category group because it contains sub-category groups",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot archive category group because it contains active categories",
+      "Die Kategoriegruppe",
+    ],
+    [
+      "Cannot archive category group because it contains active sub-category groups",
+      "Die Kategoriegruppe",
+    ],
+    ["Cannot delete category because it has bookings", "Die Kategorie"],
+    [
+      "Cannot unarchive category because its parent category group is archived",
+      "Die Kategorie",
+    ],
+    [
+      "Cannot unarchive category group because its parent category group is archived",
+      "Die Kategoriegruppe",
+    ],
+    ["This account is no longer available.", "Dieses Konto"],
+    [
+      GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE,
+      "genau eine Buchung in einer Gewinn-/Verlustkategorie und eine Kontobuchung",
+    ],
+    ["Move or delete child classes first", "untergeordneten Anlageklassen"],
+    ["Cannot delete account because it has bookings", "Buchungen"],
+    [
+      "Cannot archive account because its current or scheduled balance is not 0",
+      "Saldo",
+    ],
+    ["An account with this name already exists in this group", "Konto"],
+    ["A group with this name already exists", "Gruppe"],
+    [
+      "A category with this name already exists in this category group",
+      "Kategorie",
+    ],
+    ["A category group with this name already exists", "Kategoriegruppe"],
+    [
+      "The selected parent is no longer available. Refresh and choose another parent.",
+      "Eintrag",
+    ],
+    [
+      "The selected asset class is no longer available. Refresh and choose another class.",
+      "Anlageklasse",
+    ],
+    ["This category is no longer available.", "Kategorie"],
+    [
+      "Opening balance transactions can only be managed from account settings.",
+      "Eröffnungssaldo",
+    ],
+    ["The selected transaction changed. Refresh and try again.", "Transaktion"],
+    [
+      "Target account must use the same unit as the booking.",
+      "Das Zielkonto muss dieselbe",
+    ],
+    ["Target account must be active.", "Das Zielkonto muss aktiv"],
+    ["Target account was not found.", "Das Zielkonto wurde nicht"],
+    [
+      "Target account must be different from the current account.",
+      "Das Zielkonto muss sich",
+    ],
+    ["Source booking unit details are incomplete.", "Die Angaben zur Einheit"],
+    ["Target account unit details are incomplete.", "Die Angaben zur Einheit"],
+    [
+      "Income categories cannot have debit entries.",
+      "Einnahmenkategorien dürfen keine Sollbuchungen",
+    ],
+    [
+      "Expense categories cannot have credit entries.",
+      "Ausgabenkategorien dürfen keine Habenbuchungen",
+    ],
+    [
+      "One or more selected bookings no longer exist in this account book. Refresh and try again.",
+      "Mindestens eine ausgewählte Buchung",
+    ],
+    [
+      "One or more selected transactions no longer exist in this account book. Refresh and try again.",
+      "Mindestens eine ausgewählte Transaktion",
+    ],
+    ["Target account is no longer active.", "Zielkonto"],
+  ])(
+    "recognizes a legacy constraint without allowing retry: %s",
+    (message, expected) => {
+      const failure = getMutationError(new Error(message));
+      expect(failure.isBusy).toBe(false);
+      expect(mutationMessage(failure, t, "en-US")).toContain(expected);
+      expect(
+        mutationMessage(
+          failure,
+          createAppI18n("en").getFixedT(null, "mutation"),
+          "en-US",
+        ),
+      ).toBe(message);
+    },
+  );
+  it("falls back safely when no message is available", () => {
+    expect(mutationMessage(getMutationError(null), t, "en-US")).toBe(
+      t("failed"),
+    );
+  });
+});

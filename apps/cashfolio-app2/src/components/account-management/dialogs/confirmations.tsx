@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import { ConfirmArchiveModal } from "@/components/dialogs/confirm-archive-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
@@ -20,6 +21,7 @@ export function ArchiveConfirmation(props: ArchiveConfirmationProps) {
     managementContext = "accounts",
     onConfirmArchive,
   } = props;
+  const { t } = useTranslation("common");
   const formatErrorMessage = (message: string) =>
     getAccountConstraintMessage(message, managementContext) ?? message;
   return (
@@ -28,11 +30,13 @@ export function ArchiveConfirmation(props: ArchiveConfirmationProps) {
       onRefreshConstraints={onRefreshConstraints}
       opened={!!archivingRow}
       onClose={onCloseArchive}
-      title={
-        archivingRow
-          ? `Archive ${getEntityLabel(archivingRow.nodeType, managementContext)}`
-          : "Archive"
-      }
+      title={t("archiveTitle", {
+        entity: getEntityLabel(
+          t,
+          archivingRow?.nodeType ?? "account",
+          managementContext,
+        ),
+      })}
       name={archivingRow?.name}
       onConfirm={onConfirmArchive}
     />
@@ -56,6 +60,7 @@ export function DeleteConfirmation(props: DeleteConfirmationProps) {
     managementContext = "accounts",
     onConfirmDelete,
   } = props;
+  const { t } = useTranslation("common");
   const formatErrorMessage = (message: string) =>
     getAccountConstraintMessage(message, managementContext) ?? message;
   return (
@@ -64,11 +69,13 @@ export function DeleteConfirmation(props: DeleteConfirmationProps) {
       onRefreshConstraints={onRefreshConstraints}
       opened={!!deletingRow}
       onClose={onCloseDelete}
-      title={
-        deletingRow
-          ? `Delete ${getEntityLabel(deletingRow.nodeType, managementContext)}`
-          : "Delete"
-      }
+      title={t("deleteTitle", {
+        entity: getEntityLabel(
+          t,
+          deletingRow?.nodeType ?? "account",
+          managementContext,
+        ),
+      })}
       name={deletingRow?.name}
       onConfirm={onConfirmDelete}
     />

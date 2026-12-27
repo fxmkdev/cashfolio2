@@ -1,3 +1,6 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { organizerMessage } from "./organizer-message";
 import {
   type ReactNode,
   useCallback,
@@ -30,6 +33,21 @@ import {
   type BulkLifecycleDialog,
 } from "./bulk-lifecycle-dialog";
 
+function regionLabel(
+  kind: Organizer["kind"],
+  management: boolean,
+  t: TFunction<"organize">,
+) {
+  switch (kind) {
+    case "assetClasses":
+      return management ? t("classesHierarchy") : t("organizeClasses");
+    case "categories":
+      return management ? t("categoriesHierarchy") : t("organizeCategories");
+    case "accounts":
+      return management ? t("accountsHierarchy") : t("organizeAccounts");
+  }
+}
+
 export function HierarchyOrganizer({
   accountBookId,
   organizer,
@@ -47,12 +65,8 @@ export function HierarchyOrganizer({
   ) => ReactNode;
 }) {
   const supportsArchived = organizer.kind !== "assetClasses";
-  const label =
-    organizer.kind === "assetClasses"
-      ? "Asset Classes"
-      : organizer.kind === "categories"
-        ? "Categories"
-        : "Accounts";
+  const { t } = useTranslation("organize");
+  const message = organizerMessage(organizer.message, t);
   const region = useRef<HTMLElement>(null);
   const [api, setApi] = useState<GridApi<OrganizeDisplayRow>>();
   const [dialogItems, setDialogItems] = useState<OrganizeNodeRef[]>();
@@ -85,7 +99,7 @@ export function HierarchyOrganizer({
     api,
     blocked: movementBlocked,
     saveMove: organizer.saveMove,
-    formatErrorMessage: organizer.formatErrorMessage,
+    isCategory: organizer.kind === "categories",
   });
   const onInteractionBlockedChange =
     management?.onInteractionBlockedChange ??
@@ -108,7 +122,7 @@ export function HierarchyOrganizer({
       ref={region}
       tabIndex={-1}
       component="section"
-      aria-label={management ? `${label} Hierarchy` : `Organize ${label}`}
+      aria-label={regionLabel(organizer.kind, !!management, t)}
       className={movementBlocked ? styles.blocked : undefined}
       data-account-book-id={accountBookId}
       style={{
@@ -134,6 +148,7 @@ export function HierarchyOrganizer({
         blocked={movementBlocked}
         dragging={drag.dragging}
         hint={drag.hint}
+        message={message}
         organizer={organizer}
         hiddenResults={hiddenResults}
         showArchived={showArchived}
@@ -144,24 +159,30 @@ export function HierarchyOrganizer({
         <OrganizerMutationFeedback organizer={organizer} />
       )}
       <VisuallyHidden role="status" aria-live="polite">
-        {!management && "Organize mode. "}
-        {selectionNotice} {organizer.message}{" "}
-        {hiddenResults > 0 &&
-          `${hiddenResults} affected archived items are hidden. Enable Show Archived to view them.`}
+        {!management && t("mode")} {selectionNotice} {message}{" "}
+        {hiddenResults > 0 && t("hiddenCount", { count: hiddenResults })}
       </VisuallyHidden>
       {!rows.length && (
         <Text size="sm" c="dimmed">
           {showArchived || !supportsArchived || management ? (
-            `There are no ${label.toLowerCase()} to organize.`
+            organizer.kind === "assetClasses" ? (
+              t("noClasses")
+            ) : organizer.kind === "categories" ? (
+              t("noCategories")
+            ) : (
+              t("noAccounts")
+            )
           ) : (
             <>
-              There are no active {label.toLowerCase()} or groups.{" "}
+              {organizer.kind === "categories"
+                ? t("noActiveCategories")
+                : t("noActiveAccounts")}{" "}
               <Button
                 variant="subtle"
                 size="compact-sm"
                 onClick={() => changeArchivedVisibility(true)}
               >
-                Show Archived
+                {t("common:showArchived")}
               </Button>
             </>
           )}
@@ -193,7 +214,7 @@ export function HierarchyOrganizer({
         }}
         onClose={() => setDialogItems(undefined)}
         onMove={organizer.saveMove}
-        formatErrorMessage={organizer.formatErrorMessage}
+        isCategory={organizer.kind === "categories"}
       />
       <OrganizerBulkLifecycleDialog
         dialog={bulkDialog}

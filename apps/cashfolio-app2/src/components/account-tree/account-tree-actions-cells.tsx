@@ -1,3 +1,5 @@
+import { useAccountActionReason } from "./use-account-action-reason";
+import { useTranslation } from "react-i18next";
 import { RowActionsMenu } from "@/components/grid/row-actions-menu";
 import {
   IconArchive,
@@ -31,13 +33,15 @@ export function ArchivedAccountTreeActionsCell({
   onUnarchive: () => void;
   unarchivePending?: boolean;
 }) {
+  const { t } = useTranslation("common");
+  const reason = useAccountActionReason();
   return (
     <RowActionsMenu
       rowLabel={rowLabel}
       actions={[
         {
           id: "edit",
-          label: "Edit",
+          label: t("edit"),
           icon: <IconPencil size={16} />,
           onClick: onEdit,
         },
@@ -45,7 +49,7 @@ export function ArchivedAccountTreeActionsCell({
           ? [
               {
                 id: "move",
-                label: "Move To…",
+                label: t("moveTo"),
                 icon: <IconArrowsMove size={16} />,
                 onClick: onMove,
               },
@@ -53,22 +57,24 @@ export function ArchivedAccountTreeActionsCell({
           : []),
         {
           id: "delete",
-          label: "Delete",
+          label: t("delete"),
           icon: <IconTrash size={16} />,
           onClick: onDelete,
           color: "red",
           disabled: !deletable,
-          disabledReason: deleteLabel,
+          disabledReason: reason(deleteLabel),
           separatorBefore: true,
         },
         {
           id: "unarchive",
-          label: "Unarchive",
+          label: t("unarchive"),
           icon: <IconArchiveOff size={16} />,
           onClick: onUnarchive,
           color: "blue",
           disabled: !unarchivable || unarchivePending,
-          disabledReason: unarchivePending ? "Unarchiving…" : unarchiveLabel,
+          disabledReason: unarchivePending
+            ? t("unarchiving")
+            : reason(unarchiveLabel),
         },
       ]}
     />
@@ -77,7 +83,7 @@ export function ArchivedAccountTreeActionsCell({
 
 export function ActiveAccountTreeActionsCell({
   rowLabel,
-  addAccountLabel,
+  categoryType,
   onAddAccount,
   onAddGroup,
   archiveLabel,
@@ -90,7 +96,7 @@ export function ActiveAccountTreeActionsCell({
   onDelete,
 }: {
   rowLabel: string;
-  addAccountLabel?: string;
+  categoryType?: "INCOME" | "EXPENSE";
   onAddAccount?: () => void;
   onAddGroup?: () => void;
   archiveLabel: string;
@@ -102,13 +108,15 @@ export function ActiveAccountTreeActionsCell({
   onArchive: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation("common");
+  const reason = useAccountActionReason();
   return (
     <RowActionsMenu
       rowLabel={rowLabel}
       actions={[
         {
           id: "edit",
-          label: "Edit",
+          label: t("edit"),
           icon: <IconPencil size={16} />,
           onClick: onEdit,
         },
@@ -116,7 +124,7 @@ export function ActiveAccountTreeActionsCell({
           ? [
               {
                 id: "move",
-                label: "Move To…",
+                label: t("moveTo"),
                 icon: <IconArrowsMove size={16} />,
                 onClick: onMove,
               },
@@ -126,13 +134,18 @@ export function ActiveAccountTreeActionsCell({
           ? [
               {
                 id: "add-account",
-                label: addAccountLabel ?? "Add Account",
+                label:
+                  categoryType === "INCOME"
+                    ? t("income")
+                    : categoryType === "EXPENSE"
+                      ? t("expense")
+                      : t("addAccount"),
                 icon: <IconPlus size={16} />,
                 onClick: onAddAccount,
               },
               {
                 id: "add-group",
-                label: "Add Group",
+                label: t("addGroup"),
                 icon: <IconPlus size={16} />,
                 onClick: onAddGroup,
               },
@@ -140,22 +153,22 @@ export function ActiveAccountTreeActionsCell({
           : []),
         {
           id: "archive",
-          label: "Archive",
+          label: t("archive"),
           icon: <IconArchive size={16} />,
           onClick: onArchive,
           color: "yellow",
           disabled: !archivable,
-          disabledReason: archiveLabel,
+          disabledReason: reason(archiveLabel),
           separatorBefore: true,
         },
         {
           id: "delete",
-          label: "Delete",
+          label: t("delete"),
           icon: <IconTrash size={16} />,
           onClick: onDelete,
           color: "red",
           disabled: !deletable,
-          disabledReason: deleteLabel,
+          disabledReason: reason(deleteLabel),
         },
       ]}
     />

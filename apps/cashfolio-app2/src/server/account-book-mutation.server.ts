@@ -1,6 +1,6 @@
 import { Prisma } from "../.prisma-client/client";
 import { prisma } from "../prisma.server";
-import { ACCOUNT_BOOK_BUSY_MESSAGE } from "../shared/resources/mutation-errors";
+import { ACCOUNT_BOOK_BUSY_CODE } from "../shared/resources/mutation-errors";
 
 function isLockTimeout(error: unknown): boolean {
   if (error instanceof Error && "code" in error && error.code === "55P03")
@@ -39,8 +39,10 @@ export async function withAccountBookMutation<T>(
     );
   } catch (error) {
     // The transaction promise rejects only after rollback has completed.
-    if (isLockTimeout(error))
-      throw new Error(ACCOUNT_BOOK_BUSY_MESSAGE, { cause: error });
+    if (isLockTimeout(error)) {
+      // TanStack serializes only the message of Error instances. Send a plain code.
+      throw { code: ACCOUNT_BOOK_BUSY_CODE };
+    }
     throw error;
   }
 }

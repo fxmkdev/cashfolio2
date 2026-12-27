@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ConfirmArchiveModal } from "@/components/dialogs/confirm-archive-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
 import type { OrganizeNodeRef } from "@/shared/hierarchy-organize/types";
@@ -18,6 +19,7 @@ export function OrganizerBulkLifecycleDialog({
   organizer: Organizer;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("organize");
   const items = dialog?.items ?? [];
   const groups = items.filter(
     (item) => item.nodeType === "accountGroup",
@@ -26,7 +28,7 @@ export function OrganizerBulkLifecycleDialog({
   const names = items.map(
     (item) =>
       organizer.snapshot?.nodes.find((node) => node.id === item.id)?.name ??
-      "Unavailable item",
+      t("unavailable"),
   );
   const available = bulkLifecycleAvailability(
     organizer.snapshot,
@@ -35,7 +37,11 @@ export function OrganizerBulkLifecycleDialog({
   );
   const props = {
     onClose,
-    name: `${groups} ${groups === 1 ? "group" : "groups"} and ${accounts} ${accounts === 1 ? "account" : "accounts"} (${names.join(", ")})`,
+    name: t("targets", {
+      groups: t("groups", { count: groups }),
+      accounts: t("accounts", { count: accounts }),
+      names: names.join(", "),
+    }),
     confirmDisabled:
       !available.enabled ||
       organizer.blocked ||
@@ -52,12 +58,12 @@ export function OrganizerBulkLifecycleDialog({
     <>
       <ConfirmArchiveModal
         {...props}
-        title="Archive Selected Items"
+        title={t("archive")}
         opened={dialog?.action === "archive"}
       />
       <ConfirmDeleteModal
         {...props}
-        title="Delete Selected Items"
+        title={t("delete")}
         opened={dialog?.action === "delete"}
       />
     </>

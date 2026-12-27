@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AgGridReact, type AgGridReactProps } from "ag-grid-react";
 import { gridTheme } from "./grid-theme";
 import { columnTypes } from "./column-types";
@@ -5,7 +6,7 @@ import { ensureGridModulesRegistered } from "../../ag-grid-modules";
 import { formatUtcDateForLocale } from "@/shared/date";
 import { useUserLocale } from "@/user-locale-context";
 import { useMemo } from "react";
-import { getGridUserLocale, GRID_UI_TEXT } from "./grid-locale";
+import { getGridUserLocale, getGridLocaleText } from "./grid-locale";
 
 ensureGridModulesRegistered();
 
@@ -14,18 +15,22 @@ export function DataGrid({
   localeText,
   ...props
 }: AgGridReactProps & { ref?: React.Ref<AgGridReact> }) {
+  const { i18n } = useTranslation();
+  const language = i18n.language;
   const userLocale = useUserLocale();
   const resolvedContext = useMemo(
     () => ({ ...context, userLocale }),
     [context, userLocale],
   );
   const resolvedLocaleText = useMemo(
-    () => ({ ...GRID_UI_TEXT, ...localeText }),
-    [localeText],
+    () => getGridLocaleText(language, localeText),
+    [language, localeText],
   );
 
   return (
+    // AG Grid reads localeText only when the grid is created.
     <AgGridReact
+      key={language}
       singleClickEdit={true}
       theme={gridTheme}
       columnTypes={columnTypes}

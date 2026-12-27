@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   useEffect,
   useImperativeHandle,
@@ -54,6 +55,7 @@ export function SecurityResultsGrid({
   onSelect: (id: string | null) => void;
   ref?: Ref<SecurityResultsGridHandle>;
 }) {
+  const { t } = useTranslation("grid");
   const locale = useUserLocale();
   const [api, setApi] = useState<GridApi<SecurityListing> | null>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -262,7 +264,7 @@ export function SecurityResultsGrid({
           paginationPageSize={RESULTS_PAGE_SIZE}
           paginationPageSizeSelector={false}
           suppressPaginationPanel
-          localeText={{ noRowsToShow: "No securities found." }}
+          localeText={{ noRowsToShow: t("noSecurities") }}
           onGridReady={({ api: readyApi }) => setApi(readyApi)}
           onModelUpdated={({ api: gridApi }) => syncSelection(gridApi)}
           onSelectionChanged={({ api: gridApi, source: eventSource }) => {

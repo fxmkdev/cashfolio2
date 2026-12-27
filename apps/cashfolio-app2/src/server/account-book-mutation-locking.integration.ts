@@ -70,9 +70,7 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
             );
           }),
         ]),
-      ).rejects.toThrow(
-        "This account book is busy. No changes were saved. Please try again.",
-      );
+      ).rejects.toEqual({ code: "account_book_busy" });
       expect(Date.now() - start).toBeGreaterThanOrEqual(24_000);
       expect(write).not.toHaveBeenCalled();
       expect(await db.account.count()).toBe(before);

@@ -9,6 +9,17 @@ import { setupOrganizerTests } from "./organizer-test-support";
 import { organizeStoryNodes } from "./story-fixtures";
 import { useOrganizeDrag } from "./use-organize-drag";
 
+vi.mock("react-i18next", async () => {
+  const { createAppI18n } = await import("@/i18n");
+  const i18n = createAppI18n("de");
+  return {
+    useTranslation: (namespace: string) => ({
+      i18n,
+      t: i18n.getFixedT(null, namespace),
+    }),
+  };
+});
+
 vi.mock(
   "react",
   async () => (await import("./organizer-test-hook-harness")).reactHooksMock,
@@ -93,8 +104,9 @@ describe("organizer hover expansion", () => {
   });
 
   it("never opens a group for an invalid drop into a descendant", () => {
-    const { hover, brokerage } = setup();
+    const { hover, brokerage, drag } = setup();
     expect(hover(20, brokerage, "investments")).toBe(false);
+    expect(drag.dragText()).toContain("untergeordneten Einträge");
     vi.advanceTimersByTime(1000);
     expect(brokerage.setExpanded).not.toHaveBeenCalled();
   });

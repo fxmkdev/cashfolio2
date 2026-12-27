@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMutationError } from "../shared/resources/mutation-errors";
 
+type RefreshFailure = "constraints" | "afterCommit";
+
 export function useDialogSubmitState({
   onSubmittingChange,
   captureErrors = false,
@@ -17,7 +19,7 @@ export function useDialogSubmitState({
   const [submissionError, setSubmissionError] = useState<ReturnType<
     typeof getMutationError
   > | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<RefreshFailure | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const isRefreshingRef = useRef(false);
   const waitingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -45,22 +47,26 @@ export function useDialogSubmitState({
     onSubmittingChangeRef.current?.(next);
   }, []);
 
-  const refreshConstraints = useCallback(async () => {
-    if (!refreshRef.current || isRefreshingRef.current) return;
-    isRefreshingRef.current = true;
-    setIsRefreshing(true);
-    setRefreshError(null);
-    try {
-      await refreshRef.current();
-    } catch {
-      setRefreshError(
-        "Could not refresh choices. Your draft is still here. Please try refreshing again.",
-      );
-    } finally {
-      isRefreshingRef.current = false;
-      setIsRefreshing(false);
-    }
-  }, []);
+  const refreshConstraints = useCallback(
+    async (reason: RefreshFailure = "constraints") => {
+      if (!refreshRef.current || isRefreshingRef.current) return false;
+      isRefreshingRef.current = true;
+      setIsRefreshing(true);
+      try {
+        await refreshRef.current();
+        setRefreshError(null);
+        return true;
+      } catch {
+        // Retain the original save outcome through dismissal and repeated reads.
+        setRefreshError((current) => current ?? reason);
+        return false;
+      } finally {
+        isRefreshingRef.current = false;
+        setIsRefreshing(false);
+      }
+    },
+    [],
+  );
 
   const runSubmit = useCallback(
     async (submit: () => void | Promise<void>) => {
@@ -75,12 +81,12 @@ export function useDialogSubmitState({
       } catch (error) {
         if (!captureErrors) throw error;
         const mutationError = getMutationError(error);
-        setSubmissionError({
-          ...mutationError,
-          message:
-            formatErrorMessageRef.current?.(mutationError.message) ??
+        if (mutationError.message && formatErrorMessageRef.current) {
+          mutationError.message = formatErrorMessageRef.current(
             mutationError.message,
-        });
+          );
+        }
+        setSubmissionError(mutationError);
         clearTimeout(waitingTimer.current);
         setIsWaiting(false);
         await refreshConstraints();

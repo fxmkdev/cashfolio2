@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Alert, Button } from "@mantine/core";
 import { PageShell } from "@/components/layout/page-shell";
@@ -23,15 +24,14 @@ function CategoryTree({
   expansion,
   setInteractionBlocked,
 }: CategoryTreeProps) {
+  const { t } = useTranslation("common");
   return (
     <HierarchyOrganizer
       accountBookId={props.accountBookId}
       organizer={organizer}
       management={{
         addChildLabel:
-          props.tab === "EQUITY-INCOME"
-            ? "Add Income Category"
-            : "Add Expense Category",
+          props.tab === "EQUITY-INCOME" ? t("income") : t("expense"),
         editorOpened,
         expansion,
         showArchived: props.showArchived ?? false,
@@ -82,6 +82,7 @@ function CategoryDialogs({
   );
 }
 export function CategoriesPageView(props: AccountsPageViewProps) {
+  const { t } = useTranslation("mutation");
   const organizer = useHierarchyManagement({
     accountBookId: props.accountBookId,
     page: "categories",
@@ -111,9 +112,9 @@ export function CategoriesPageView(props: AccountsPageViewProps) {
       />
       {organizer.loadError && (
         <Alert color="red" role="alert">
-          {organizer.loadError}
+          {t("loadHierarchy")}
           <Button variant="subtle" onClick={() => void organizer.load()}>
-            Try Again
+            {t("retry")}
           </Button>
         </Alert>
       )}

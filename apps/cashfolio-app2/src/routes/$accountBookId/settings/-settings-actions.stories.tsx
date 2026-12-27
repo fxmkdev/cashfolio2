@@ -379,7 +379,7 @@ export const DeleteFailure: Story = {
       dialog.getByRole("button", { name: "Delete Account Book" }),
     );
     await expect(await dialog.findByRole("alert")).toHaveTextContent(
-      "Could not delete account book.",
+      "The change could not be saved.",
     );
     await expect(args.onRefreshConstraints).toHaveBeenCalledOnce();
     await expect(dialog.getByLabelText("Account Book Name")).toHaveValue(

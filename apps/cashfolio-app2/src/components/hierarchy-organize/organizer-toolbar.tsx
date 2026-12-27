@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Checkbox, Group, Text, Tooltip } from "@mantine/core";
 import { bulkLifecycleAvailability, bulkStatusAction } from "./lifecycle";
 import type {
@@ -17,6 +18,7 @@ export function OrganizerToolbar({
   blocked,
   dragging,
   hint,
+  message,
   organizer,
   hiddenResults,
   showArchived,
@@ -32,20 +34,17 @@ export function OrganizerToolbar({
   blocked: boolean;
   dragging: boolean;
   hint: string;
+  message: string;
   organizer: Pick<
     Organizer,
-    | "pending"
-    | "message"
-    | "submitState"
-    | "kind"
-    | "snapshot"
-    | "supportsBulkLifecycle"
+    "pending" | "submitState" | "kind" | "snapshot" | "supportsBulkLifecycle"
   >;
   hiddenResults: number;
   showArchived: boolean;
   onVisibility: (value: boolean) => void;
   supportsArchived?: boolean;
 }) {
+  const { t } = useTranslation("common");
   const groups = selected.filter(
     (node) => node.nodeType === "accountGroup",
   ).length;
@@ -55,33 +54,45 @@ export function OrganizerToolbar({
     hint ||
     (organizer.pending
       ? organizer.submitState.isWaiting
-        ? "Waiting for another change to finish…"
-        : "Saving…"
-      : organizer.message);
+        ? t("mutation:waiting")
+        : t("mutation:saving")
+      : message);
   const instruction =
     status ||
     (organizer.kind === "assetClasses"
-      ? "Drag to move or reorder. Classes move with all descendants. Changes save automatically."
-      : "Drag to move or reorder. Groups move with all descendants. Changes save automatically.");
+      ? t("organize:dragClasses")
+      : t("organize:dragGroups"));
   return (
     <Group justify="space-between" mb="sm" className={styles.selectionBar}>
       {selectedCount ? (
         <Group
           role="toolbar"
-          aria-label={`Organize ${organizer.kind === "accounts" ? "Account" : organizer.kind === "categories" ? "Category" : "Asset Class"} Actions`}
+          aria-label={
+            organizer.kind === "accounts"
+              ? t("organize:accountsActions")
+              : organizer.kind === "categories"
+                ? t("organize:categoriesActions")
+                : t("organize:classesActions")
+          }
           gap="xs"
         >
           <Text size="sm" role="status">
             {organizer.kind === "assetClasses"
-              ? `${roots.length} asset ${roots.length === 1 ? "class" : "classes"} selected`
-              : `${groups} ${groups === 1 ? "group" : "groups"} and ${accounts} ${organizer.kind === "categories" ? (accounts === 1 ? "category" : "categories") : accounts === 1 ? "account" : "accounts"} selected`}
+              ? t("organize:classesSelected", { count: roots.length })
+              : t("organize:selected", {
+                  groups: t("organize:groups", { count: groups }),
+                  items:
+                    organizer.kind === "categories"
+                      ? t("organize:categories", { count: accounts })
+                      : t("organize:accounts", { count: accounts }),
+                })}
           </Text>
           <Button
             size="sm"
             disabled={!roots.length || blocked || dragging}
             onClick={onMove}
           >
-            Move To…
+            {t("moveTo")}
           </Button>
           {organizer.kind === "accounts" &&
             organizer.supportsBulkLifecycle &&
@@ -93,10 +104,10 @@ export function OrganizerToolbar({
               );
               const label =
                 action === "archive"
-                  ? "Archive"
+                  ? t("archive")
                   : action === "unarchive"
-                    ? "Unarchive"
-                    : "Delete";
+                    ? t("unarchive")
+                    : t("delete");
               return (
                 <Tooltip key={action} label={available.reason ?? label}>
                   <span>
@@ -126,7 +137,7 @@ export function OrganizerToolbar({
             disabled={!selectedCount || blocked || dragging}
             onClick={onClear}
           >
-            Clear Selection
+            {t("clearSelection")}
           </Button>
         </Group>
       ) : (
@@ -170,15 +181,14 @@ export function OrganizerToolbar({
             flex={1}
             miw={0}
             truncate="end"
-            title="Affected archived items are hidden. Enable Show Archived to view them."
+            title={t("organize:hidden")}
           >
-            Affected archived items are hidden. Enable Show Archived to view
-            them.
+            {t("organize:hidden")}
           </Text>
         )}
         {supportsArchived && (
           <Checkbox
-            label="Show Archived"
+            label={t("showArchived")}
             style={{ flexShrink: 0 }}
             checked={showArchived}
             disabled={blocked || dragging}

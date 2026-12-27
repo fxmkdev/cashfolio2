@@ -1,3 +1,4 @@
+import { AG_GRID_LOCALE_DE } from "@ag-grid-community/locale";
 import type { LocaleText } from "ag-grid-enterprise";
 import {
   DEFAULT_USER_LOCALE,
@@ -6,7 +7,7 @@ import {
 } from "@/user-locale";
 
 // Cashfolio UI copy conventions; instructions and status text use sentence case.
-export const GRID_UI_TEXT: LocaleText = {
+const GRID_UI_TEXT: LocaleText = {
   notEqual: "Does Not Equal",
   lessThan: "Less Than",
   greaterThan: "Greater Than",
@@ -29,6 +30,16 @@ export const GRID_UI_TEXT: LocaleText = {
   invalidNumber: "Invalid number",
   invalidBigInt: "Invalid BigInt",
 };
+
+export function getGridLocaleText(
+  language: string,
+  overrides?: LocaleText,
+): LocaleText {
+  return {
+    ...(language === "de" ? AG_GRID_LOCALE_DE : GRID_UI_TEXT),
+    ...overrides,
+  };
+}
 
 export function getGridUserLocale(context: unknown): UserLocale {
   if (

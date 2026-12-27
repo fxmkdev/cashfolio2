@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatMonthPeriodValue } from "@/shared/reporting/period";
 import {
@@ -53,6 +54,7 @@ export function useExplicitPeriodFilter({
   allowClear,
   onPeriodChange,
 }: ExplicitPeriodFilterOptions) {
+  const { t } = useTranslation("calendar");
   const [pickerOpened, setPickerOpened] = useState(false);
   const [unfilteredPeriodMode, setUnfilteredPeriodMode] =
     useState<PeriodMode>("month");
@@ -122,7 +124,7 @@ export function useExplicitPeriodFilter({
 
   const controls: PeriodFilterActionProps = {
     periodMode,
-    selectedPeriodLabel: selectedPeriod?.label ?? "All Periods",
+    selectedPeriodLabel: selectedPeriod?.label ?? t("all"),
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,
     canGoToPreviousPeriod: hasPeriodFilter && model.canGoToPreviousPeriod,

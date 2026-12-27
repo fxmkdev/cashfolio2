@@ -103,7 +103,6 @@ export function committedLifecycleView(
     },
     revealIds: [node.id, ...(node.parentId ? [node.parentId] : [])],
     focusFallbackIds,
-    message: `${node.name} ${action === "archive" ? "archived" : action === "unarchive" ? "unarchived" : "deleted"}.`,
   };
 }
 
@@ -126,6 +125,5 @@ export function committedBulkLifecycleView(
     snapshot,
     revealIds: [...new Set(revealIds)],
     focusFallbackIds: [...new Set(focusFallbackIds)],
-    message: `${targets.length} selected items ${action === "archive" ? "archived" : action === "unarchive" ? "unarchived" : "deleted"}.`,
   };
 }

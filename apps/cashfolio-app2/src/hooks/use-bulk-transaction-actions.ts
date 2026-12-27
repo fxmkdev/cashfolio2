@@ -1,8 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { notifications } from "@mantine/notifications";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
 import {
   getBulkRebookTargetOptions,
   getBulkTransactionIds,
@@ -18,7 +18,6 @@ export type BulkActionDialog =
 
 export type BulkTransactionActionState = {
   selectedCount: number;
-  selectionLabel: "Bookings" | "Transactions";
   dialog: BulkActionDialog | undefined;
   dialogOpened: boolean;
   onExited: () => void;
@@ -58,6 +57,7 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
     submit: (bookingIds: string[], targetAccountId: string) => Promise<unknown>;
   };
 }): BulkTransactionActions<T> {
+  const { t } = useTranslation("notifications");
   const apiRef = useRef<GridApi<T> | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [dialog, setDialog] = useState<BulkActionDialog>();
@@ -130,7 +130,6 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
 
   return {
     selectedCount: selectedRows.length,
-    selectionLabel: args.rebook ? "Bookings" : "Transactions",
     dialog,
     dialogOpened,
     onExited: () => {
@@ -160,9 +159,7 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
       if (dialog?.action !== "delete") return;
       await args.deleteTransactions(dialog.transactionIds);
       const count = dialog.transactionIds.length;
-      complete(
-        `${count} ${count === 1 ? "transaction" : "transactions"} deleted.`,
-      );
+      complete(t("deletedTransactions", { count }));
     },
     onSubmitRebook: async ({ targetAccountId }) => {
       if (dialog?.action !== "rebook") return;
@@ -171,7 +168,7 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
         targetAccountId,
       );
       const count = dialog.bookings.length;
-      complete(`${count} ${count === 1 ? "booking" : "bookings"} rebooked.`);
+      complete(t("rebooked", { count }));
     },
     gridProps: {
       rowSelection,
@@ -182,7 +179,7 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
         suppressHeaderMenuButton: true,
         tooltip: ({ data }) =>
           data?.isOpeningBalancesTransaction
-            ? OPENING_BALANCES_MANAGEMENT_MESSAGE
+            ? t("mutation:opening")
             : undefined,
       },
       onGridReady: ({ api }) => {

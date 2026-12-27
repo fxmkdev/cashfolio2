@@ -1,15 +1,20 @@
+import type { TFunction } from "i18next";
 import type {
   OrganizeMove,
   OrganizeNode,
 } from "@/shared/hierarchy-organize/types";
 import { descendants, organizePath } from "@/shared/hierarchy-organize/tree";
 
-export function moveSummary(nodes: OrganizeNode[], next: OrganizeNode[]) {
+export function moveSummary(
+  nodes: OrganizeNode[],
+  next: OrganizeNode[],
+  t: TFunction<"common">,
+) {
   const changed = next.filter(
     (node, i) => node.isCashAccount !== nodes[i].isCashAccount,
   );
   return changed.length
-    ? `This move changes the Cash Account setting for ${changed.length} ${changed.length === 1 ? "item" : "items"}, including descendants, to match the destination group.`
+    ? t("organize:cashChanged", { count: changed.length })
     : "";
 }
 
@@ -17,13 +22,19 @@ export function dragMoveSummary(
   nodes: OrganizeNode[],
   next: OrganizeNode[],
   move: OrganizeMove,
+  t: TFunction<"common">,
 ) {
   const destination = move.parentId
     ? organizePath(nodes, move.parentId)
-    : "Top Level";
-  const relative = move.anchorId
-    ? `${move.placement} ${nodes.find((node) => node.id === move.anchorId)?.name} in `
-    : "into ";
+    : t("topLevel");
+  const anchor = nodes.find((node) => node.id === move.anchorId)?.name;
+  const countItems = move.items.length;
+  const instruction =
+    move.placement === "before"
+      ? t("organize:moveBefore", { count: countItems, destination, anchor })
+      : move.placement === "after"
+        ? t("organize:moveAfter", { count: countItems, destination, anchor })
+        : t("organize:moveInto", { count: countItems, destination });
   const included = new Set(
     move.items.flatMap((item) => [...descendants(nodes, item.id)]),
   );
@@ -34,5 +45,16 @@ export function dragMoveSummary(
       !move.items.some((item) => item.id === node.id),
   ).length;
   const count = included.size - move.items.length;
-  return `Move ${move.items.length} ${move.items.length === 1 ? "item" : "items"} ${relative}${destination}. ${count} included descendants${nodes.some((node) => node.nodeType === "assetClass") ? "" : ` (${archivedDescendants} archived)`}. ${moveSummary(nodes, next)}`.trim();
+  const descendantsLabel = t("organize:descendants", { count });
+  const details = nodes.some((node) => node.nodeType === "assetClass")
+    ? t("organize:summary", {
+        selection: instruction,
+        descendants: descendantsLabel,
+      })
+    : t("organize:summaryArchived", {
+        selection: instruction,
+        descendants: descendantsLabel,
+        archived: archivedDescendants,
+      });
+  return [details, moveSummary(nodes, next, t)].filter(Boolean).join(" ");
 }

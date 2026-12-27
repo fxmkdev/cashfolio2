@@ -1,5 +1,5 @@
 import type { AgStandaloneChartOptions } from "ag-charts-community";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text } from "@mantine/core";
 import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
 import type { ChartProps } from "./charts";
@@ -178,7 +178,7 @@ export function SourcesChart({
   };
   return links.length ? (
     <div className={classes.chartViewport}>
-      <AgCharts options={options} />
+      <LocalizedChart options={options} />
     </div>
   ) : (
     <Text c="dimmed">

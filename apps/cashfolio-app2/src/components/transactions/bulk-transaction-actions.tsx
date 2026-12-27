@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Modal, Text } from "@mantine/core";
 import { IconSquareArrowRight, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
@@ -10,15 +11,14 @@ export function BulkTransactionToolbar({
 }: {
   actions: BulkTransactionActionState;
 }) {
+  const { t } = useTranslation("bulkActions");
   if (!actions.selectedCount) return null;
   return (
-    <Group mb="sm" gap="sm" role="toolbar" aria-label="Selected Row Actions">
+    <Group mb="sm" gap="sm" role="toolbar" aria-label={t("rowActions")}>
       <Text size="sm" role="status">
-        {actions.selectedCount}{" "}
-        {actions.selectedCount === 1
-          ? actions.selectionLabel.toLowerCase().slice(0, -1)
-          : actions.selectionLabel.toLowerCase()}{" "}
-        selected
+        {actions.onRebook
+          ? t("selectedBookings", { count: actions.selectedCount })
+          : t("selectedTransactions", { count: actions.selectedCount })}
       </Text>
       {actions.onRebook && (
         <Button
@@ -26,7 +26,7 @@ export function BulkTransactionToolbar({
           leftSection={<IconSquareArrowRight size={16} />}
           onClick={actions.onRebook}
         >
-          Rebook Selected
+          {t("rebook")}
         </Button>
       )}
       <Button
@@ -35,10 +35,10 @@ export function BulkTransactionToolbar({
         leftSection={<IconTrash size={16} />}
         onClick={actions.onDelete}
       >
-        Delete Selected
+        {t("delete")}
       </Button>
       <Button variant="subtle" onClick={actions.onClear}>
-        Clear Selection
+        {t("common:clearSelection")}
       </Button>
     </Group>
   );
@@ -49,6 +49,7 @@ export function BulkTransactionDialogs({
 }: {
   actions: BulkTransactionActionState;
 }) {
+  const { t } = useTranslation("common");
   const [isRebookSubmitting, setIsRebookSubmitting] = useState(false);
   const rebook =
     actions.dialog?.action === "rebook" ? actions.dialog : undefined;
@@ -60,9 +61,11 @@ export function BulkTransactionDialogs({
         opened={!!deletion && actions.dialogOpened}
         onExitTransitionEnd={actions.onExited}
         onClose={actions.onClose}
-        title="Delete Transactions"
-        name={`${deletion?.transactionIds.length ?? 0} selected ${(deletion?.transactionIds.length ?? 0) === 1 ? "transaction" : "transactions"}`}
-        description="All bookings in these transactions, including bookings in other accounts or categories, will be permanently deleted."
+        title={t("deleteTransactions")}
+        name={t("deleteSelected", {
+          count: deletion?.transactionIds.length ?? 0,
+        })}
+        description={t("deleteConsequences")}
         onConfirm={actions.onConfirmDelete}
         onRefreshConstraints={actions.onRefreshConstraints}
       />
@@ -72,18 +75,18 @@ export function BulkTransactionDialogs({
         onClose={() => {
           if (!isRebookSubmitting) actions.onClose();
         }}
-        title="Rebook Bookings"
+        title={t("rebook:many")}
         closeOnEscape={!isRebookSubmitting}
         closeOnClickOutside={!isRebookSubmitting}
         withCloseButton={!isRebookSubmitting}
       >
         {rebook && (
           <RebookBookingModal
-            description={`Move ${rebook.bookings.length} selected ${rebook.bookings.length === 1 ? "booking" : "bookings"} to the target account or category.`}
+            description={t("rebook:move", { count: rebook.bookings.length })}
             targetAccounts={actions.targetAccounts}
             disabledReason={
               actions.targetAccounts.length === 0
-                ? "No target account or category is compatible with every selected booking. Adjust your selection and try again."
+                ? t("rebook:noCommon")
                 : undefined
             }
             onClose={actions.onClose}

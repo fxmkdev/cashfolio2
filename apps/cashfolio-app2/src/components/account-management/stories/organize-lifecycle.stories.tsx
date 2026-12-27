@@ -301,6 +301,9 @@ export const OrganizeLifecycleRefreshRecovery: Story = {
       await expect(
         canvas.getByRole("checkbox", { name: "Show Archived" }),
       ).toBeDisabled();
+      await expect(canvas.getByRole("alert")).toHaveTextContent(
+        "Changes saved. Could not refresh the hierarchy.",
+      );
       await expect(archive).toHaveBeenCalledTimes(1);
       await waitFor(() =>
         expect(canvasElement.querySelector('[row-id="checking"]')).toBeNull(),
@@ -321,4 +324,66 @@ export const OrganizeLifecycleRefreshRecovery: Story = {
   },
   name: "Organize Lifecycle Refresh Recovery Interaction Test",
   tags: ["regression", "!autodocs"],
+};
+
+function dismissFailedConfirmation(
+  action: "Archive" | "Delete",
+): Story["play"] {
+  return async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const api = args.organizerApi!;
+    await lifecycleRow(canvasElement, "checking");
+    const original = api.load;
+    api.load = fn(original).mockRejectedValueOnce(new Error("Offline"));
+    try {
+      const trigger = () =>
+        canvas.getByRole("button", { name: action + " Checking" });
+      await userEvent.click(trigger());
+      const dialog = within(
+        await body.findByRole("dialog", { name: action + " Account" }),
+      );
+      await userEvent.click(dialog.getByRole("button", { name: action }));
+      await waitFor(() => expect(dialog.getAllByRole("alert")).toHaveLength(2));
+      await waitFor(() => {
+        expect(
+          dialog.getByText(
+            action === "Archive"
+              ? /No changes were saved/
+              : /could not confirm/,
+          ),
+        ).toBeVisible();
+      });
+      await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(body.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      await expect(canvas.getByRole("alert")).toHaveTextContent(
+        /^Could not refresh the hierarchy/,
+      );
+      await expect(canvas.queryByText(/Changes saved/)).not.toBeInTheDocument();
+      await expect(trigger()).toBeDisabled();
+      await userEvent.click(
+        canvas.getByRole("button", { name: "Refresh Choices" }),
+      );
+      await waitFor(() => expect(trigger()).toBeEnabled());
+      await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    } finally {
+      api.load = original;
+    }
+  };
+}
+
+export const RejectedArchiveRefreshRecovery: Story = {
+  args: { organizerApi: createOrganizerStoryApi("busy") },
+  name: "Rejected Archive Refresh Recovery Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: dismissFailedConfirmation("Archive"),
+};
+
+export const UncertainDeleteRefreshRecovery: Story = {
+  args: { organizerApi: createOrganizerStoryApi("network") },
+  name: "Uncertain Delete Refresh Recovery Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: dismissFailedConfirmation("Delete"),
 };

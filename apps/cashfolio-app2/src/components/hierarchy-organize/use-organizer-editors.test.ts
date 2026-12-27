@@ -53,7 +53,7 @@ describe("asset class lifecycle recovery", () => {
 });
 
 describe("management editor submissions", () => {
-  it("preserves category wording in shared editor and movement errors", async () => {
+  it("preserves category wording in shared editor errors", async () => {
     const api = { ...createOrganizerStoryApi(), kind: "categories" as const };
     const organizer = await ready(api);
     const message = "An account with this name already exists in this group";
@@ -64,13 +64,6 @@ describe("management editor submissions", () => {
     );
     expect(render(api).submitState.submissionError?.message).toBe(
       "A category with this name already exists in this category group",
-    );
-    expect(
-      organizer.formatErrorMessage(
-        "Active accounts and groups cannot belong to an archived group.",
-      ),
-    ).toBe(
-      "Active categories and category groups cannot belong to an archived category group.",
     );
   });
   it("refreshes and reveals an edited item without resetting the hierarchy", async () => {
@@ -106,6 +99,10 @@ describe("management editor submissions", () => {
     );
     expect(close).toHaveBeenCalledOnce();
     expect(write).toHaveBeenCalledOnce();
+    expect(render(api).submitState).toMatchObject({
+      submissionError: null,
+      refreshError: "afterCommit",
+    });
     expect(render(api).blocked).toBe(true);
     render(api).retry();
     expect(write).toHaveBeenCalledOnce();
@@ -119,26 +116,60 @@ describe("management editor submissions", () => {
     expect(render(api).blocked).toBe(false);
     expect(write).toHaveBeenCalledOnce();
   });
+  it("clears a transient read failure without replaying a confirmed save", async () => {
+    const api = createAssetClassStoryApi();
+    const organizer = await ready(api);
+    const load = vi
+      .spyOn(api, "load")
+      .mockRejectedValueOnce(new Error("Read unavailable"));
+    const write = vi.fn(() =>
+      api.save({ name: "New Class", parentId: "equities" }),
+    );
+    expect(
+      await organizer.submitState.runSubmit(() => organizer.performEdit(write)),
+    ).toBe(true);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenCalledOnce();
+    expect(render(api).submitState).toMatchObject({
+      submissionError: null,
+      refreshError: null,
+    });
+    expect(render(api).blocked).toBe(false);
+  });
   it("blocks editing until editor constraints recover after a committed move", async () => {
     const api = createAssetClassStoryApi();
     const metadata = vi.fn(async () => {});
     render(api, saved, true, metadata);
     for (let i = 0; i < 12; i++) await Promise.resolve();
     const organizer = render(api, saved, true, metadata);
+    const move = vi.spyOn(api, "move");
     metadata.mockRejectedValue(new Error("Editor metadata unavailable"));
-    await organizer.saveMove({
+    const canClose = await organizer.saveMove({
       items: [{ id: "swiss", nodeType: "assetClass" }],
       parentId: "cash",
       placement: "last",
     });
+    expect(canClose).toBe(false);
+    expect(render(api, saved, true, metadata).submitState.refreshError).toBe(
+      "afterCommit",
+    );
     expect(
       render(api, saved, true, metadata).snapshot?.nodes.find(
         (node) => node.id === "swiss",
       )?.parentId,
     ).toBe("cash");
+    expect(
+      render(api, saved, true, metadata).submitState.submissionError,
+    ).toBeNull();
     expect(render(api, saved, true, metadata).blocked).toBe(true);
+    const { refreshConstraints } = organizer.submitState;
+    expect(await refreshConstraints()).toBe(false);
+    expect(render(api, saved, true, metadata).submitState.refreshError).toBe(
+      "afterCommit",
+    );
     metadata.mockResolvedValue();
-    await render(api, saved, true, metadata).submitState.refreshConstraints();
+    expect(await refreshConstraints()).toBe(true);
+    expect(move).toHaveBeenCalledOnce();
     expect(render(api, saved, true, metadata).blocked).toBe(false);
   });
 });

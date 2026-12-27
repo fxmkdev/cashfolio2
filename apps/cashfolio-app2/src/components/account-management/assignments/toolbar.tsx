@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Text, Tooltip, VisuallyHidden } from "@mantine/core";
 import { useId } from "react";
 import type { BulkAccountActions } from "./use-bulk-actions";
@@ -7,19 +8,19 @@ export function BulkAccountToolbar({
 }: {
   actions: BulkAccountActions;
 }) {
+  const { t } = useTranslation("bulkActions");
   const trackingMethodHintId = useId();
   if (!actions.selectedCount) return null;
   return (
-    <Group mb="sm" role="toolbar" aria-label="Selected Account Actions">
+    <Group mb="sm" role="toolbar" aria-label={t("accountActions")}>
       <Text size="sm" role="status">
-        {actions.selectedCount}{" "}
-        {actions.selectedCount === 1 ? "account" : "accounts"} selected
+        {t("selectedAccounts", { count: actions.selectedCount })}
       </Text>
       <Button variant="light" onClick={actions.openAssetClass}>
-        Set Asset Class
+        {t("setClass")}
       </Button>
       <Tooltip
-        label="Select at least one currency account to set its tracking method."
+        label={t("trackingHint")}
         disabled={actions.trackingMethodEligibleCount > 0}
       >
         <span>
@@ -33,17 +34,17 @@ export function BulkAccountToolbar({
                 : undefined
             }
           >
-            Set Tracking Method
+            {t("setTracking")}
           </Button>
         </span>
       </Tooltip>
       {!actions.trackingMethodEligibleCount && (
         <VisuallyHidden id={trackingMethodHintId}>
-          Select at least one currency account to set its tracking method.
+          {t("trackingHint")}
         </VisuallyHidden>
       )}
       <Button variant="subtle" onClick={actions.clearSelection}>
-        Clear Selection
+        {t("common:clearSelection")}
       </Button>
     </Group>
   );

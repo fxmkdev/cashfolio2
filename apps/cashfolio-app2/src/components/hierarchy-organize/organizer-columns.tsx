@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useMemo, useRef } from "react";
 import { Badge } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -22,26 +24,29 @@ type ColumnOptions = {
   onLifecycle: (dialog: LifecycleDialog) => void;
 };
 
-function statusColumns(kind: Organizer["kind"]): ColDef<OrganizeDisplayRow>[] {
+function statusColumns(
+  kind: Organizer["kind"],
+  t: TFunction<"common">,
+): ColDef<OrganizeDisplayRow>[] {
   if (kind === "assetClasses") return [];
   return [
     {
-      headerName: "Type",
+      headerName: t("type"),
       width: 135,
       valueGetter: ({ data }) =>
         data?.nodeType === "accountGroup"
-          ? "Group"
+          ? t("group")
           : kind === "categories"
-            ? "Category"
-            : "Account",
+            ? t("category")
+            : t("account"),
     },
     {
-      headerName: "Status",
+      headerName: t("status"),
       width: 125,
       cellRenderer: ({ data }: ICellRendererParams<OrganizeDisplayRow>) =>
         data?.isActive === false ? (
           <Badge color="gray" variant="light">
-            Archived
+            {t("archived")}
           </Badge>
         ) : null,
     },
@@ -64,6 +69,7 @@ function OrganizerActionsCell({
   availability?: OrganizeActionAvailability;
   onUnarchive: () => void;
 }) {
+  const { t } = useTranslation("common");
   const canAddChild =
     node.nodeType === "assetClass" ||
     (node.nodeType === "accountGroup" && node.isActive);
@@ -74,7 +80,7 @@ function OrganizerActionsCell({
       availability={availability}
       blocked={blocked}
       onMove={() => onMoveItems([node])}
-      addChildLabel={creation ? "Add Account" : management?.addChildLabel}
+      addChildLabel={creation ? t("addAccount") : management?.addChildLabel}
       onEdit={management ? () => management.onEdit(node) : undefined}
       onAddChild={
         (management || creation) && canAddChild
@@ -116,6 +122,7 @@ export function useOrganizerColumns({
     onMoveItems,
     onLifecycle,
   };
+  const { t } = useTranslation("common");
   const supportsCreation = !!creation;
   const width = supportsCreation
     ? 176
@@ -127,7 +134,7 @@ export function useOrganizerColumns({
   return useMemo<ColDef<OrganizeDisplayRow>[]>(
     () => [
       ...(management?.columns ?? []),
-      ...statusColumns(organizer.kind),
+      ...statusColumns(organizer.kind, t),
       {
         ...rowActionsColumnProps,
         colId: "actions",
@@ -157,6 +164,7 @@ export function useOrganizerColumns({
     ],
     [
       blocked,
+      t,
       organizer.kind,
       organizer.snapshot?.actionAvailability,
       management,

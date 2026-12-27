@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import { useUserLocale } from "@/user-locale-context";
+import { mutationMessage } from "./mutation-message";
 import { Alert, Button, Group, Text } from "@mantine/core";
 import type { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
 
@@ -6,27 +9,31 @@ export function MutationSubmitFeedback({
   onRefreshConstraints,
   onRetry,
   retryDisabled = false,
+  refreshErrorMessage,
 }: {
   state: ReturnType<typeof useDialogSubmitState>;
   onRefreshConstraints?: () => Promise<void>;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  refreshErrorMessage?: string;
 }) {
+  const { t } = useTranslation("mutation");
+  const locale = useUserLocale();
   return (
     <>
       {state.isWaiting && !state.submissionError && (
         <Text size="sm" c="dimmed" role="status">
-          Waiting for another change to finish…
+          {t("waiting")}
         </Text>
       )}
       {state.submissionError && (
         <Alert color="red" role="alert">
-          {state.submissionError.message}
+          {mutationMessage(state.submissionError, t, locale)}
         </Alert>
       )}
       {state.refreshError && (
         <Alert color="yellow" role="alert">
-          {state.refreshError}
+          {refreshErrorMessage ?? t("refreshError")}
         </Alert>
       )}
       {(state.submissionError || state.refreshError) && (
@@ -39,7 +46,7 @@ export function MutationSubmitFeedback({
               disabled={state.isSubmitting}
               onClick={() => void state.refreshConstraints()}
             >
-              Refresh Choices
+              {t("refresh")}
             </Button>
           )}
           {state.submissionError?.isBusy && (
@@ -51,7 +58,7 @@ export function MutationSubmitFeedback({
               }
               onClick={onRetry}
             >
-              Try Again
+              {t("retry")}
             </Button>
           )}
         </Group>

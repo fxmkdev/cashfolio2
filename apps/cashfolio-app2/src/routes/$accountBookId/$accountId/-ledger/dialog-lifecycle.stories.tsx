@@ -300,7 +300,7 @@ export const ReducerPreservesDraftAfterFailureAndSwitch: Story = {
       within(simple).getByRole("button", { name: "Create" }),
     );
     await expect(
-      await within(simple).findByText("Submission rejected"),
+      await within(simple).findByText("The change could not be saved."),
     ).toBeVisible();
     await expect(
       within(simple).getByRole("textbox", { name: "Description" }),

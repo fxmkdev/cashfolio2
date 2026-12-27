@@ -1,4 +1,4 @@
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import type { useHistoryChartModel } from "./-use-chart-model";
 import classes from "./-page-view.module.css";
@@ -15,7 +15,7 @@ export function HistoryChart({
   const unit = axis?.type === "unit-time" ? axis.unit : undefined;
   const axisKey = typeof unit === "object" ? unit.unit : (unit ?? axis?.type);
   return (
-    <AgCharts
+    <LocalizedChart
       key={axisKey}
       ref={chartRef}
       options={chartOptions}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Button,
   type ButtonProps,
@@ -34,7 +35,7 @@ export type SplitButtonMenuDivider = {
 export function SplitButton({
   children,
   leftSection,
-  menuLabel = "More Actions",
+  menuLabel,
   menuItems,
   onClick,
   variant = "default",
@@ -48,6 +49,7 @@ export function SplitButton({
   variant?: ButtonProps["variant"];
   primaryDisabled?: boolean;
 }) {
+  const { t } = useTranslation("common");
   const isHydrated = useHydrated();
 
   return (
@@ -65,7 +67,7 @@ export function SplitButton({
           <Button
             variant={variant}
             px="xs"
-            aria-label={menuLabel}
+            aria-label={menuLabel ?? t("moreActions")}
             disabled={!isHydrated}
           >
             <IconChevronDown size={16} />

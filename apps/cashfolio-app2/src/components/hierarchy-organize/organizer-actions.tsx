@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group } from "@mantine/core";
 import type { Organizer } from "./use-organizer";
 
@@ -10,19 +11,20 @@ export function OrganizerActions({
   onDone: () => void;
   blocked?: boolean;
 }) {
+  const { t } = useTranslation("common");
   return (
     <Group
       justify="flex-end"
       gap="md"
       role="toolbar"
-      aria-label="Organize Mode Actions"
+      aria-label={t("organizeActions")}
     >
       <Button
         variant="default"
         disabled={organizer.pending || blocked}
         onClick={onDone}
       >
-        Done
+        {t("done")}
       </Button>
     </Group>
   );

@@ -3,7 +3,7 @@ import type {
   AgCartesianChartOptions,
   AgWaterfallSeriesOptions,
 } from "ag-charts-community";
-import { AgCharts } from "ag-charts-react";
+import { LocalizedChart } from "@/components/charts/localized-chart";
 import { useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import classes from "./-page-view.module.css";
@@ -213,7 +213,7 @@ export function ContributionChartCard(args: {
           How Income, Expenses, and {gainLossLabel} lead to Total Return
         </Text>
         <div className={classes.chartContainer}>
-          <AgCharts options={waterfallChartOptions} />
+          <LocalizedChart options={waterfallChartOptions} />
         </div>
       </Stack>
     </Card>

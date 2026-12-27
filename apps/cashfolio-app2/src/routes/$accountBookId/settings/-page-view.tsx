@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { RESOURCE_LIMITS } from "@/shared/resources/resource-limits";
 import {
   Button,
@@ -47,12 +49,12 @@ function validateStartDate(value: Date | string | null) {
   return null;
 }
 
-function showSettingsSavedNotification() {
+function showSettingsSavedNotification(t: TFunction<"notifications">) {
   notifications.show({
     color: "green",
     icon: <IconCheck size={16} />,
-    title: "Saved",
-    message: "Settings saved.",
+    title: t("saved"),
+    message: t("settingsSaved"),
     withBorder: true,
   });
 }
@@ -127,6 +129,7 @@ export function SettingsPageView(args: {
 }) {
   const { settings } = args;
   const isHydrated = useHydrated();
+  const { t } = useTranslation("notifications");
   const submitState = useDialogSubmitState({
     captureErrors: true,
     onRefreshConstraints: args.onRefreshConstraints,
@@ -188,7 +191,7 @@ export function SettingsPageView(args: {
               startDate: startOfUtcDay(normalizedStartDate).toISOString(),
             });
             form.resetDirty();
-            showSettingsSavedNotification();
+            showSettingsSavedNotification(t);
           });
         })}
       >

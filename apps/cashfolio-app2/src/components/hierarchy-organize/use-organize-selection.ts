@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridApi, SelectionChangedEvent } from "ag-grid-enterprise";
 import {
@@ -17,7 +18,8 @@ export function useOrganizeSelection(
 ) {
   const [localShowArchived, setShowArchived] = useState(false);
   const showArchived = controlledShowArchived ?? localShowArchived;
-  const [selectionNotice, setSelectionNotice] = useState("");
+  const { t } = useTranslation("organize");
+  const [notice, setNotice] = useState<{ hidden: boolean; count: number }>();
   const [selected, setSelected] = useState<OrganizeNodeRef[]>([]);
   const rows = useMemo(
     () => organizeDisplayRows(nodes, showArchived),
@@ -28,9 +30,7 @@ export function useOrganizeSelection(
     const retained = selected.filter((item) => visible.has(item.id));
     if (retained.length !== selected.length) {
       setSelected(retained);
-      setSelectionNotice(
-        `${selected.length - retained.length} unavailable or hidden ${selected.length - retained.length === 1 ? "item was" : "items were"} deselected.`,
-      );
+      setNotice({ hidden: false, count: selected.length - retained.length });
     }
   }, [rows, selected]);
   const roots = useMemo(
@@ -59,19 +59,21 @@ export function useOrganizeSelection(
       setSelected(
         selected.filter((item) => !hidden.some((node) => node.id === item.id)),
       );
-      setSelectionNotice(
-        hidden.length
-          ? `${hidden.length} hidden archived ${hidden.length === 1 ? "item was" : "items were"} deselected.`
-          : "",
+      setNotice(
+        hidden.length ? { hidden: true, count: hidden.length } : undefined,
       );
-    } else setSelectionNotice("");
+    } else setNotice(undefined);
     setShowArchived(value);
   };
   return {
     rows,
     selected,
     roots,
-    selectionNotice,
+    selectionNotice: !notice
+      ? ""
+      : notice.hidden
+        ? t("deselectedHidden", { count: notice.count })
+        : t("deselected", { count: notice.count }),
     showArchived,
     onSelectionChanged,
     clearSelection,

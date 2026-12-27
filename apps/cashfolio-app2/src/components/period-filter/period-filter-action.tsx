@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Button,
   Divider,
@@ -14,7 +15,7 @@ import {
 } from "@tabler/icons-react";
 import { SplitButtonGroup } from "@/components/controls/split-button";
 import type { PeriodMode } from "@/shared/reporting/period-selector-model";
-import { useUserLocale } from "@/user-locale-context";
+
 import classes from "./period-filter-action.module.css";
 
 export type PeriodFilterActionProps = {
@@ -60,18 +61,18 @@ export function PeriodFilterAction({
   maxYearPickerDate,
   onMonthPickerChange,
   onYearPickerChange,
-  clearFilterLabel = "Clear Filter",
+  clearFilterLabel,
   clearFilterDisabled = true,
   onClearFilter,
 }: PeriodFilterActionProps) {
-  const userLocale = useUserLocale();
+  const { t } = useTranslation("calendar");
 
   return (
     <SplitButtonGroup>
       <Button
         variant="default"
         px="xs"
-        aria-label="Previous Period"
+        aria-label={t("previousPeriod")}
         disabled={!canGoToPreviousPeriod}
         onClick={() => onPeriodStep(-1)}
       >
@@ -106,18 +107,17 @@ export function PeriodFilterAction({
             <SegmentedControl
               fullWidth
               size="sm"
-              aria-label="Period Mode"
+              aria-label={t("mode")}
               value={periodMode}
               onChange={onPeriodModeChange}
               data={[
-                { label: "Month", value: "month" },
-                { label: "Year", value: "year" },
+                { label: t("month"), value: "month" },
+                { label: t("year"), value: "year" },
               ]}
             />
             {periodMode === "month" ? (
               <MonthPicker
                 data-testid="period-month-picker"
-                locale={userLocale}
                 value={selectedMonthValue}
                 defaultDate={monthPickerDefaultValue}
                 onChange={onMonthPickerChange}
@@ -127,7 +127,6 @@ export function PeriodFilterAction({
             ) : (
               <YearPicker
                 data-testid="period-year-picker"
-                locale={userLocale}
                 value={selectedYearValue}
                 defaultDate={yearPickerDefaultValue}
                 onChange={onYearPickerChange}
@@ -147,7 +146,7 @@ export function PeriodFilterAction({
                   disabled={clearFilterDisabled}
                   onClick={onClearFilter}
                 >
-                  {clearFilterLabel}
+                  {clearFilterLabel ?? t("clear")}
                 </Button>
               </>
             ) : null}
@@ -157,7 +156,7 @@ export function PeriodFilterAction({
       <Button
         variant="default"
         px="xs"
-        aria-label="Next Period"
+        aria-label={t("nextPeriod")}
         disabled={!canGoToNextPeriod}
         onClick={() => onPeriodStep(1)}
       >

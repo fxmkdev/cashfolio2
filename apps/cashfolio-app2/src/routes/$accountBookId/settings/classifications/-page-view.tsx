@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
@@ -36,6 +37,7 @@ export function ClassificationsPageView(props: ClassificationsPageProps) {
   return <ClassificationsPageContent key={props.accountBookId} {...props} />;
 }
 function ClassificationsPageContent(props: ClassificationsPageProps) {
+  const { t } = useTranslation("mutation");
   const organizer = useHierarchyManagement({
     accountBookId: props.accountBookId ?? "storybook",
     page: "assetClasses",
@@ -66,9 +68,9 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
       </Text>
       {organizer.loadError && (
         <Alert color="red" role="alert">
-          {organizer.loadError}
+          {t("loadHierarchy")}
           <Button variant="subtle" onClick={() => void organizer.load()}>
-            Try Again
+            {t("retry")}
           </Button>
         </Alert>
       )}
