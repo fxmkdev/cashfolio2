@@ -127,15 +127,19 @@ English only. Use the same list for automatic detection and manual choices.
 - Extend [user profile handling](../src/server/user-profile.ts) and the route
   loaders. Keep the preference local to Cashfolio. Preserve it when older
   clients omit the field. Validate before writing profile changes.
-- Initialize existing users to English during migration. Keep assigning English
-  to [new users](../src/auth/subject-revocation.server.ts) until launch. At
-  launch, leave the preference unset for new users so they follow the browser.
-  Apply this default only on creation. Returning users keep their saved choice,
-  including an explicit switch to “Use Browser Language”.
-- **Verify** with the same German browser across three signups. Users created
-  before migration or between migration and launch should see English after
-  launch. A user created after launch should see German. Test opting in and
-  signing back in without changing the regional format.
+- Initialize existing users to English and set the database default for the
+  language column to `en`.
+  [Fly runs migrations](deployment.md#fly-release-migrations) before replacing
+  the old app, whose [signup callback](../src/auth/subject-revocation.server.ts)
+  omits the column. Keep that default for omitted values. Write `NULL`
+  explicitly for new users from launch onward and when someone selects “Use
+  Browser Language”. Preserve saved choices on subsequent sign-ins.
+- **Verify** the migration starting with an existing user. After migration,
+  simulate the old app inserting a user with only `id` and `externalId`, then
+  sign up through the new app before launch. All three should retain `en` and
+  see English in a German browser after launch. A post-launch signup should
+  store `NULL` and see German in that browser. Test opting in and signing back
+  in without changing the regional format.
 - **Verify** that `de-DE`, `de-AT` and `de-CH` all select the same `de` catalog
   when German is enabled. With no saved regional format, each should retain its
   own date and number conventions.
@@ -186,6 +190,13 @@ failures, field errors and return links.
   server function transport. Follow the
   [module boundaries](module-boundaries.md) for shared contracts and
   presentation.
+- When saving only the language, leave `User.locale` untouched. The format shown
+  in User Settings can come from the browser even when the user has never saved
+  a regional format.
+- **Verify** with `User.locale = NULL` and German selected. In a `fr-CH`
+  browser, change only the language to English. Confirm that `User.locale`
+  remains `NULL`. Sign in as the same user in a `de-AT` browser and check that
+  the UI stays in English while dates and numbers follow `de-AT`.
 - **Verify** in preview that a new user can choose German, correct a rejected
   field, create a book, reload and switch back to English. Check that changing
   language alone preserves number parsing and the chosen regional format.
