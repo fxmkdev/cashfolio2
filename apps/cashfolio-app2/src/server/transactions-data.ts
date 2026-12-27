@@ -6,10 +6,10 @@ import { ensureAuthorizedForAccountBookId } from "../account-books/functions.ser
 import { prisma } from "../prisma.server";
 import {
   formatMonthPeriodValue,
-  getExplicitPeriodDateRange,
   parseExplicitPeriodSelectionFromUnknown,
   type ExplicitPeriodSelection,
 } from "../shared/reporting/period";
+import { resolveBookingPeriodRange } from "../shared/transactions/transaction-period";
 
 import { mapWithConcurrencyLimit } from "./concurrency.server";
 import { convertBookingValueToReference } from "./period/period-conversion.server";
@@ -27,7 +27,19 @@ export const getTransactionsData = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
-    const periodRange = getExplicitPeriodDateRange(data.period);
+    const book = prisma.accountBook.findUniqueOrThrow({
+      where: { id: data.accountBookId },
+      select: { referenceCurrency: true, startDate: true },
+    });
+    const bookStart =
+      data.period.granularity === "rolling"
+        ? (await book).startDate
+        : undefined;
+    const periodRange = resolveBookingPeriodRange(
+      data.period,
+      bookStart,
+      new Date(),
+    );
 
     const [transactions, openingBalanceTransactionIds, referenceCurrency] =
       await Promise.all([
@@ -91,12 +103,7 @@ export const getTransactionsData = createServerFn({ method: "GET" })
                 openingBalanceBookings.map((booking) => booking.transactionId),
               ),
           ),
-        prisma.accountBook
-          .findUniqueOrThrow({
-            where: { id: data.accountBookId },
-            select: { referenceCurrency: true },
-          })
-          .then((accountBook) => accountBook.referenceCurrency.toUpperCase()),
+        book.then((accountBook) => accountBook.referenceCurrency.toUpperCase()),
       ]);
 
     const bookings = transactions.flatMap((transaction) =>

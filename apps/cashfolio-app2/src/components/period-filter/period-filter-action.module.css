@@ -26,3 +26,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.rollingDropdown {
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+}
+
+.rollingContent {
+  width: min(33rem, calc(100vw - 2.5rem));
+}
+
+@media (max-width: 36em) {
+  .years {
+    flex-direction: column;
+  }
+}
+
+@media (pointer: coarse) {
+  .month {
+    min-height: 2.75rem;
+  }
+}

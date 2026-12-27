@@ -11,6 +11,21 @@ describe("getPeriodOverview", () => {
   beforeEach(resetOverview);
   afterEach(cleanupOverview);
 
+  it("omits the date label until the first rolling month closes", async () => {
+    vi.setSystemTime(new Date("2026-01-31T23:59:59Z"));
+    const data = {
+      accountBookId: "book-1",
+      period: "last-12-months",
+      locale: "en-US",
+    } as const;
+    expect((await getPeriodOverview({ data })).selectedPeriodLabel).toBeNull();
+
+    vi.setSystemTime(new Date("2026-02-01T00:00:00Z"));
+    expect((await getPeriodOverview({ data })).selectedPeriodLabel).toMatch(
+      /Jan 8.*31, 2026/,
+    );
+  });
+
   it("uses accountBook.startDate as the first selectable period floor", async () => {
     vi.setSystemTime(new Date("2026-01-08T12:00:00.000Z"));
     prisma.booking.groupBy.mockResolvedValueOnce([

@@ -1,6 +1,12 @@
+import { addUtcDays } from "@/shared/date";
 import { exampleFunds } from "./-flow-of-funds/fixtures";
 import {
   PERIOD_MONTH_NAMES,
+  PERIOD_PRESET_LAST_12_MONTHS,
+  formatExplicitPeriodSelectionLabel,
+  getExplicitPeriodDateRange,
+  parseRollingPeriod,
+  resolveRollingEnd,
   parseExplicitMonthPeriod,
   parseExplicitYearPeriod,
 } from "@/shared/reporting/period";
@@ -50,6 +56,32 @@ export function deriveOverviewFromSelectedPeriodValue(
   const currentYear = maxDate.getUTCFullYear();
   const currentMonth = maxDate.getUTCMonth();
   const lastMonthDate = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
+
+  const rolling = parseRollingPeriod(selectedPeriodValue);
+  if (rolling || selectedPeriodValue === PERIOD_PRESET_LAST_12_MONTHS) {
+    const start = new Date(baseOverview.minBookingDate);
+    const end = resolveRollingEnd(rolling, maxDate, start);
+    const { from, toExclusive } = getExplicitPeriodDateRange(end, start);
+    return {
+      ...baseOverview,
+      selectedPeriodValue,
+      selectedPeriodSpecifier: rolling
+        ? "rolling"
+        : PERIOD_PRESET_LAST_12_MONTHS,
+      selectedGranularity: "rolling",
+      selectedPeriodLabel: formatExplicitPeriodSelectionLabel(
+        end,
+        "en-US",
+        start,
+      ),
+      selectedYear: end.year,
+      selectedMonth: end.month,
+      periodDateRange: {
+        from: from.toISOString(),
+        to: addUtcDays(toExclusive, -1).toISOString(),
+      },
+    };
+  }
 
   const explicitMonth = parseExplicitMonthPeriod(selectedPeriodValue);
   if (explicitMonth) {

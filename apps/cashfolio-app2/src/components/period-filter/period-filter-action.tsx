@@ -5,6 +5,7 @@ import {
   Popover,
   SegmentedControl,
   Stack,
+  Text,
 } from "@mantine/core";
 import { MonthPicker, YearPicker } from "@mantine/dates";
 import {
@@ -15,11 +16,13 @@ import {
 } from "@tabler/icons-react";
 import { SplitButtonGroup } from "@/components/controls/split-button";
 import type { PeriodMode } from "@/shared/reporting/period-selector-model";
-
+import { RollingMonthPicker } from "./rolling-month-picker";
 import classes from "./period-filter-action.module.css";
 
 export type PeriodFilterActionProps = {
   periodMode: PeriodMode;
+  allowRolling?: boolean;
+  noClosedMonths?: boolean;
   selectedPeriodLabel: string;
   pickerOpened: boolean;
   onPickerOpenedChange: (opened: boolean) => void;
@@ -31,6 +34,7 @@ export type PeriodFilterActionProps = {
   selectedYearValue: string | null;
   monthPickerDefaultValue: string;
   yearPickerDefaultValue: string;
+  bookStart: Date | null;
   minMonthPickerDate: Date;
   maxMonthPickerDate: Date;
   minYearPickerDate: Date;
@@ -44,6 +48,8 @@ export type PeriodFilterActionProps = {
 
 export function PeriodFilterAction({
   periodMode,
+  allowRolling = false,
+  noClosedMonths = false,
   selectedPeriodLabel,
   pickerOpened,
   onPickerOpenedChange,
@@ -55,6 +61,7 @@ export function PeriodFilterAction({
   selectedYearValue,
   monthPickerDefaultValue,
   yearPickerDefaultValue,
+  bookStart,
   minMonthPickerDate,
   maxMonthPickerDate,
   minYearPickerDate,
@@ -66,6 +73,7 @@ export function PeriodFilterAction({
   onClearFilter,
 }: PeriodFilterActionProps) {
   const { t } = useTranslation("calendar");
+  const rolling = periodMode === "rolling" && !noClosedMonths;
 
   return (
     <SplitButtonGroup>
@@ -82,28 +90,41 @@ export function PeriodFilterAction({
         opened={pickerOpened}
         onChange={onPickerOpenedChange}
         position="bottom-end"
+        trapFocus={rolling}
+        returnFocus={rolling}
+        middlewares={
+          rolling
+            ? { flip: true, shift: { crossAxis: true, padding: 8 } }
+            : undefined
+        }
         shadow="md"
-        withArrow
+        withArrow={!rolling}
       >
         <Popover.Target>
           <Button
             variant="default"
             justify="center"
-            w="clamp(8.5rem, 16vw, 12rem)"
+            w={periodMode === "rolling" ? "auto" : "clamp(8.5rem, 16vw, 12rem)"}
             onClick={() => onPickerOpenedChange(!pickerOpened)}
             className={classes.trigger}
             data-testid="period-picker-trigger"
           >
             <span className={classes.triggerContent}>
               <span className={classes.triggerLabel}>
-                {selectedPeriodLabel}
+                {noClosedMonths ? t("rolling") : selectedPeriodLabel}
               </span>
               <IconChevronDown size={16} />
             </span>
           </Button>
         </Popover.Target>
-        <Popover.Dropdown p="xs">
-          <Stack gap="xs">
+        <Popover.Dropdown
+          p="xs"
+          className={rolling ? classes.rollingDropdown : undefined}
+        >
+          <Stack
+            gap="xs"
+            className={rolling ? classes.rollingContent : undefined}
+          >
             <SegmentedControl
               fullWidth
               size="sm"
@@ -113,9 +134,27 @@ export function PeriodFilterAction({
               data={[
                 { label: t("month"), value: "month" },
                 { label: t("year"), value: "year" },
+                ...(allowRolling || periodMode === "rolling"
+                  ? [{ label: t("rolling"), value: "rolling" }]
+                  : []),
               ]}
             />
-            {periodMode === "month" ? (
+            {noClosedMonths ? (
+              <Text size="sm" c="dimmed">
+                {t("noClosedMonths")}
+              </Text>
+            ) : rolling ? (
+              pickerOpened && (
+                <RollingMonthPicker
+                  value={selectedMonthValue ?? monthPickerDefaultValue}
+                  bookStart={bookStart}
+                  minDate={minMonthPickerDate}
+                  maxDate={maxMonthPickerDate}
+                  onChange={onMonthPickerChange}
+                  onCancel={() => onPickerOpenedChange(false)}
+                />
+              )
+            ) : periodMode === "month" ? (
               <MonthPicker
                 data-testid="period-month-picker"
                 value={selectedMonthValue}

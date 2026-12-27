@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { getReportPeriodLabel } from "./-period-label";
 import type { PeriodFilterActionProps } from "@/components/period-filter/period-filter-action";
 import type { getPeriodOverview } from "@/server/period";
 import { formatMonthPeriodValue } from "@/shared/reporting/period";
@@ -13,10 +15,18 @@ import {
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
 export function useReportPeriodFilterActionProps(args: {
-  overview: PeriodOverview;
+  overview: Pick<
+    PeriodOverview,
+    | "selectedGranularity"
+    | "selectedYear"
+    | "selectedMonth"
+    | "selectedPeriodLabel"
+    | "maxDate"
+  > & { minBookingDate: string | null };
   onPeriodChange: (nextPeriodValue: string) => void;
 }): PeriodFilterActionProps {
   const { overview, onPeriodChange } = args;
+  const { t } = useTranslation();
   const [pickerOpened, setPickerOpened] = useState(false);
   const periodSelectorModel = useMemo(
     () =>
@@ -38,9 +48,17 @@ export function useReportPeriodFilterActionProps(args: {
     ],
   );
   const periodMode = periodSelectorModel.periodMode;
+  const selectedMonthValue =
+    formatMonthPeriodValue(
+      overview.selectedYear,
+      periodSelectorModel.selectedMonth,
+    ) + "-01";
+  const selectedYearValue = `${String(overview.selectedYear).padStart(4, "0")}-01-01`;
 
   return {
-    selectedPeriodLabel: overview.selectedPeriodLabel,
+    allowRolling: true,
+    noClosedMonths: overview.selectedPeriodLabel === null,
+    selectedPeriodLabel: getReportPeriodLabel(overview.selectedPeriodLabel, t),
     periodMode,
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,
@@ -52,7 +70,9 @@ export function useReportPeriodFilterActionProps(args: {
         periodMode,
         selectedYear: overview.selectedYear,
         selectedYearMaxMonth:
-          periodSelectorModel.selectedYearMonthBounds.maxMonth,
+          periodMode === "rolling"
+            ? periodSelectorModel.selectedMonth
+            : periodSelectorModel.selectedYearMonthBounds.maxMonth,
       });
       if (nextPeriodValue) {
         onPeriodChange(nextPeriodValue);
@@ -74,24 +94,17 @@ export function useReportPeriodFilterActionProps(args: {
         onPeriodChange(nextPeriodValue);
       }
     },
-    selectedMonthValue:
-      formatMonthPeriodValue(
-        overview.selectedYear,
-        periodSelectorModel.selectedMonth,
-      ) + "-01",
-    selectedYearValue: `${String(overview.selectedYear).padStart(4, "0")}-01-01`,
-    monthPickerDefaultValue:
-      formatMonthPeriodValue(
-        overview.selectedYear,
-        periodSelectorModel.selectedMonth,
-      ) + "-01",
-    yearPickerDefaultValue: `${String(overview.selectedYear).padStart(4, "0")}-01-01`,
+    selectedMonthValue,
+    selectedYearValue,
+    monthPickerDefaultValue: selectedMonthValue,
+    yearPickerDefaultValue: selectedYearValue,
+    bookStart: periodSelectorModel.bookStart,
     minMonthPickerDate: periodSelectorModel.minMonthPickerDate,
     maxMonthPickerDate: periodSelectorModel.maxMonthPickerDate,
     minYearPickerDate: periodSelectorModel.minYearPickerDate,
     maxYearPickerDate: periodSelectorModel.maxYearPickerDate,
     onMonthPickerChange: (nextValue) => {
-      const nextPeriodValue = getMonthPickerValue(nextValue);
+      const nextPeriodValue = getMonthPickerValue(nextValue, periodMode);
       if (!nextPeriodValue) {
         return;
       }

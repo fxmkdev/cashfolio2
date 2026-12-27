@@ -1,70 +1,7 @@
-import { Button, Stack, Text } from "@mantine/core";
 import buttonStyles from "@mantine/core/styles/Button.css?inline";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useCallback, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { PeriodFilterAction } from "./period-filter-action";
-import { useExplicitPeriodFilter } from "./use-explicit-period-filter";
-import { parseLedgerExplicitPeriod } from "@/routes/$accountBookId/$accountId/-ledger/page-types";
-import { clampLedgerExplicitPeriodToBounds } from "@/routes/$accountBookId/$accountId/-ledger/explicit-period-bounds";
-import { parseTransactionsExplicitPeriod } from "@/routes/$accountBookId/transactions/-page-types";
-import { clampTransactionsExplicitPeriodToBounds } from "@/routes/$accountBookId/transactions/-explicit-period-bounds";
-
-const maxDate = new Date("2026-10-10T00:00:00Z");
-const bookMinDate = new Date("2024-01-08T00:00:00Z");
-
-function PeriodFilterExample({
-  initialPeriod,
-  transactions = false,
-  available = true,
-  navigationMinDate = bookMinDate,
-  onPeriodChange,
-}: {
-  initialPeriod?: string;
-  transactions?: boolean;
-  available?: boolean;
-  navigationMinDate?: Date;
-  onPeriodChange: (period: string | undefined) => void;
-}) {
-  const [period, setPeriod] = useState(initialPeriod);
-  const changePeriod = useCallback(
-    (value: string | undefined) => {
-      setPeriod(value);
-      onPeriodChange(value);
-    },
-    [onPeriodChange],
-  );
-  const { controls, setPeriodFilter } = useExplicitPeriodFilter({
-    available,
-    period,
-    defaultPeriod: transactions ? "2026-10" : undefined,
-    locale: "en-CH",
-    parsePeriod: transactions
-      ? parseTransactionsExplicitPeriod
-      : parseLedgerExplicitPeriod,
-    clampPeriod: transactions
-      ? clampTransactionsExplicitPeriodToBounds
-      : clampLedgerExplicitPeriodToBounds,
-    clampMinDate: bookMinDate,
-    navigationMinDate,
-    maxDate,
-    allowClear: !transactions,
-    onPeriodChange: changePeriod,
-  });
-  return (
-    <Stack align="flex-start">
-      {available ? (
-        <PeriodFilterAction {...controls} />
-      ) : (
-        <Text>Filtering unavailable</Text>
-      )}
-      <Text role="status">{period ?? "No explicit period"}</Text>
-      <Button onClick={() => setPeriodFilter("2026-08")}>
-        Open August ledger period
-      </Button>
-    </Stack>
-  );
-}
+import { PeriodFilterExample } from "./period-filter-action.story-harness";
 
 const meta = {
   title: "Components/Controls/Period Filter",
@@ -82,6 +19,135 @@ const meta = {
 } satisfies Meta<typeof PeriodFilterExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const RollingKeyboard: Story = {
+  tags: ["regression", "!autodocs"],
+  args: { initialPeriod: "12m-2026-06", onPeriodChange: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    await userEvent.click(trigger);
+    const picker = within(await body.findByTestId("period-month-picker"));
+    const month = (name: string) => picker.getByRole("button", { name });
+    const left = month("January 2025").getBoundingClientRect();
+    const right = month("January 2026").getBoundingClientRect();
+    if (window.matchMedia("(max-width: 36em)").matches) {
+      await expect(right.top).toBeGreaterThan(left.bottom);
+      await expect(right.left).toBeCloseTo(left.left, 0);
+    } else {
+      await expect(right.left).toBeGreaterThan(left.right);
+      await expect(right.top).toBeCloseTo(left.top, 0);
+    }
+    month("March 2025").focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(month("February 2025")).toHaveFocus();
+    await expect(month("February 2025")).toHaveAttribute("data-last-in-range");
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("12m-2025-02");
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(trigger);
+    const reopened = within(await body.findByTestId("period-month-picker"));
+    await expect(
+      reopened.getByRole("button", { name: "March 2024" }),
+    ).toHaveAttribute("data-first-in-range");
+    await expect(
+      reopened.getByRole("button", { name: "February 2025" }),
+    ).toHaveAttribute("data-last-in-range");
+  },
+};
+
+export const RollingTouch: Story = {
+  tags: ["regression", "!autodocs"],
+  args: {
+    initialPeriod: "12m-2026-06",
+    transactions: true,
+    onPeriodChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    const tap = (name: string) =>
+      userEvent.pointer({
+        keys: "[TouchA]",
+        target: body.getByRole("button", { name }),
+      });
+    await userEvent.click(trigger);
+    await body.findByTestId("period-month-picker");
+    await tap("May 2025");
+    const dialog = body.getByRole("dialog");
+    await waitFor(() => {
+      const rect = dialog.getBoundingClientRect();
+      expect(rect.top).toBeGreaterThanOrEqual(0);
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+    await userEvent.click(body.getByRole("button", { name: "Cancel" }));
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("button", { name: "June 2026" }),
+    ).toHaveAttribute("data-last-in-range");
+    await tap("July 2026");
+    await userEvent.keyboard("{Escape}");
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(trigger);
+    await tap("April 2025");
+    await userEvent.click(canvas.getByRole("status"));
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(trigger);
+    await userEvent.click(
+      await body.findByRole("button", { name: "Previous Year" }),
+    );
+    await expect(
+      body.getByRole("button", { name: "Previous Year" }),
+    ).toBeDisabled();
+    await tap("January 2024");
+    const january = body.getByRole("button", { name: "January 2024" });
+    await expect(january).toHaveAttribute("data-first-in-range");
+    await expect(january).toHaveAttribute("data-last-in-range");
+    await tap("April 2024");
+    await expect(january).toHaveAttribute("data-first-in-range");
+    await expect(
+      body.getByRole("button", { name: "April 2024" }),
+    ).toHaveAttribute("data-last-in-range");
+    await expect(body.getByText(/Jan.*8.*Apr|8 Jan.*Apr/)).toBeVisible();
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await tap("Apply");
+    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("12m-2024-04");
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+  },
+};
+
+export const RollingGerman: Story = {
+  tags: ["regression", "!autodocs"],
+  globals: { language: "de" },
+  args: { initialPeriod: "12m-2026-06" },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(canvasElement).getByTestId("period-picker-trigger"),
+    );
+    await expect(
+      await body.findByRole("radio", { name: "12 Monate" }),
+    ).toBeChecked();
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: "Vorheriges Jahr" }),
+      ).toBeVisible(),
+    );
+    const march = body.getByRole("button", { name: "März 2025" });
+    await userEvent.pointer({ keys: "[TouchA]", target: march });
+    await expect(body.getByText("Vorschau")).toBeVisible();
+    await expect(body.getByRole("button", { name: "Anwenden" })).toBeEnabled();
+    await userEvent.click(body.getByRole("button", { name: "Abbrechen" }));
+  },
+};
 
 export const FilteredLedgerView: Story = {
   render: (args) => (

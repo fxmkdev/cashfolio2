@@ -6,18 +6,10 @@ import type {
   EquityAccountSubtype,
   Unit,
 } from "../../../.prisma-client/enums";
-import type { PeriodSpecifier } from "../period-selection";
+import type { NormalizedPeriodSelection } from "../period-selection";
 import type { TransferClearingUnitBucket } from "../transfer-clearing/period-transfer-clearing.server";
 
-type PeriodBaseSelectionData = {
-  periodValue: string;
-  label: string;
-  periodSpecifier: PeriodSpecifier;
-  granularity: "month" | "year";
-  year: number;
-  month: number | null;
-  from: Date;
-  to: Date;
+type PeriodBaseSelectionData = NormalizedPeriodSelection & {
   queryEndExclusive: Date;
   initialHoldingDate: Date;
   isBeforeAccountBookStart: boolean;

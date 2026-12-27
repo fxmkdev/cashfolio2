@@ -21,7 +21,7 @@ import {
   getOpeningBalancesBookingDate,
   startOfUtcDay,
 } from "../shared/date";
-import { getExplicitPeriodDateRange } from "../shared/reporting/period";
+import { resolveBookingPeriodRange } from "../shared/transactions/transaction-period";
 
 import type { StatementImportCsvFormat } from "../shared/statement-import-csv-format";
 import { createGroupPathSegmentsResolver } from "./accounts/hierarchy/groups.server";
@@ -111,8 +111,16 @@ export const getLedgerData = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
+    const book = prisma.accountBook.findUniqueOrThrow({
+      where: { id: data.accountBookId },
+      select: { referenceCurrency: true, startDate: true },
+    });
+    const bookStart =
+      data.period?.granularity === "rolling"
+        ? (await book).startDate
+        : undefined;
     const periodRange = data.period
-      ? getExplicitPeriodDateRange(data.period)
+      ? resolveBookingPeriodRange(data.period, bookStart, new Date())
       : null;
     const dbAccountPromise: Promise<LedgerDerivedAccount> =
       prisma.account.findUniqueOrThrow({
@@ -157,27 +165,28 @@ export const getLedgerData = createServerFn({ method: "GET" })
       : Promise.resolve<{
           date: Date;
         } | null>(null);
-    const carryOverMetadataPromise = periodRange
-      ? prisma.booking
-          .aggregate({
-            where: {
-              accountId: data.accountId,
-              accountBookId: data.accountBookId,
-              date: { lt: periodRange.from },
-            },
-            _sum: { value: true },
-            _count: { _all: true },
-          })
-          .then((aggregateResult) => ({
-            balanceBeforePeriod: toMoney(
-              aggregateResult._sum.value ?? toMoney(0),
-            ),
-            hasBookingsBeforePeriod: aggregateResult._count._all > 0,
-          }))
-      : Promise.resolve({
-          balanceBeforePeriod: toMoney(0),
-          hasBookingsBeforePeriod: false,
-        });
+    const carryOverMetadataPromise =
+      periodRange && periodRange.from < periodRange.toExclusive
+        ? prisma.booking
+            .aggregate({
+              where: {
+                accountId: data.accountId,
+                accountBookId: data.accountBookId,
+                date: { lt: periodRange.from },
+              },
+              _sum: { value: true },
+              _count: { _all: true },
+            })
+            .then((aggregateResult) => ({
+              balanceBeforePeriod: toMoney(
+                aggregateResult._sum.value ?? toMoney(0),
+              ),
+              hasBookingsBeforePeriod: aggregateResult._count._all > 0,
+            }))
+        : Promise.resolve({
+            balanceBeforePeriod: toMoney(0),
+            hasBookingsBeforePeriod: false,
+          });
 
     const [
       account,
@@ -236,12 +245,7 @@ export const getLedgerData = createServerFn({ method: "GET" })
           },
         },
       }),
-      prisma.accountBook
-        .findUniqueOrThrow({
-          where: { id: data.accountBookId },
-          select: { referenceCurrency: true },
-        })
-        .then((accountBook) => accountBook.referenceCurrency.toUpperCase()),
+      book.then((accountBook) => accountBook.referenceCurrency.toUpperCase()),
       carryOverMetadataPromise,
       firstBookingPromise,
     ]);

@@ -1,3 +1,4 @@
+import { buildPeriodLabel } from "../period-selection";
 import { startReadBudget } from "../../resource-context.server";
 import type { Money } from "../../../shared/money";
 import { getOrLoadPeriodBaseData } from "../cache/period-base-data-cache.server";
@@ -8,10 +9,7 @@ import { Unit } from "../../../.prisma-client/enums";
 import { createServerFn } from "@tanstack/react-start";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { startOfUtcDay } from "../../../shared/date";
-import {
-  formatMonthPeriodLabel,
-  normalizePeriodValue,
-} from "../../../shared/reporting/period";
+import { normalizePeriodValue } from "../../../shared/reporting/period";
 import { buildRealAccountReconciliation } from "./period-gain-loss-reconciliation-real-account.server";
 import { VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX } from "./period-gain-loss-reconciliation-shared";
 import { buildTransferClearingReconciliation } from "./period-gain-loss-reconciliation-transfer-clearing.server";
@@ -40,7 +38,7 @@ type ValidatedPeriodGainLossReconciliationInput = {
 
 type PeriodGainLossReconciliationPageData = {
   reportPeriodValue: string;
-  reportPeriodLabel: string;
+  reportPeriodLabel: string | null;
   reconciliation: PeriodGainLossReconciliation | null;
 };
 
@@ -79,14 +77,17 @@ async function loadPeriodGainLossReconciliationPageData(
   const accountBookStartDate = selection.minPeriodDate;
   const now = new Date();
   const reportPeriodValue = selection.periodValue;
-  const reportPeriodLabel =
-    selection.granularity === "month"
-      ? formatMonthPeriodLabel(
-          selection.year,
-          selection.month ?? 0,
-          data.locale,
-        )
-      : String(selection.year);
+  if (
+    selection.granularity === "rolling" &&
+    selection.isBeforeAccountBookStart
+  ) {
+    return {
+      reportPeriodLabel: null,
+      reportPeriodValue,
+      reconciliation: null,
+    };
+  }
+  const reportPeriodLabel = buildPeriodLabel(selection, data.locale);
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const sourceDetails = await loadAccountGainLossSources(
     baseData,

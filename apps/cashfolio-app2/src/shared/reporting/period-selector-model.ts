@@ -1,9 +1,14 @@
 import { Temporal } from "../temporal";
 import { fromLocalPlainDate } from "../temporal-adapters";
 import { toUtcPlainDate } from "../temporal-adapters";
-import { formatMonthPeriodValue } from "@/shared/reporting/period";
+import {
+  formatMonthPeriodValue,
+  PERIOD_PRESET_LAST_12_MONTHS,
+  rollingPeriod,
+  type ExplicitPeriodSelection,
+} from "@/shared/reporting/period";
 
-export type PeriodMode = "month" | "year";
+export type PeriodMode = ExplicitPeriodSelection["granularity"];
 
 export type MonthBounds = { minMonth: number; maxMonth: number };
 
@@ -86,6 +91,7 @@ export type PeriodSelectorModel = {
   selectedYearMonthBounds: MonthBounds;
   canGoToPreviousPeriod: boolean;
   canGoToNextPeriod: boolean;
+  bookStart: Date | null;
   minMonthPickerDate: Date;
   maxMonthPickerDate: Date;
   minYearPickerDate: Date;
@@ -100,8 +106,11 @@ export function buildPeriodSelectorModel(args: {
   maxDate: Date;
 }): PeriodSelectorModel {
   const periodMode: PeriodMode = args.selectedGranularity;
-  const currentYear = toUtcPlainDate(args.maxDate).year;
-  const currentMonth = toUtcPlainDate(args.maxDate).month - 1;
+  const today = toUtcPlainDate(args.maxDate);
+  const latest =
+    periodMode === "rolling" ? today.subtract({ months: 1 }) : today;
+  const currentYear = latest.year;
+  const currentMonth = latest.month - 1;
   const minMonthYear = args.minBookingDate
     ? toUtcPlainDate(args.minBookingDate).year
     : currentYear;
@@ -120,7 +129,7 @@ export function buildPeriodSelectorModel(args: {
     maxDate: args.maxDate,
   });
   const selectedMonth =
-    periodMode === "month" && args.selectedMonth != null
+    periodMode !== "year" && args.selectedMonth != null
       ? args.selectedMonth
       : selectedYearMonthBounds.maxMonth;
   const selectedMonthIndex = toMonthIndex(args.selectedYear, selectedMonth);
@@ -135,13 +144,14 @@ export function buildPeriodSelectorModel(args: {
     maxYear,
     selectedYearMonthBounds,
     canGoToPreviousPeriod:
-      periodMode === "month"
+      periodMode !== "year"
         ? selectedMonthIndex > minMonthIndex
         : args.selectedYear > minYear,
     canGoToNextPeriod:
-      periodMode === "month"
+      periodMode !== "year"
         ? selectedMonthIndex < maxMonthIndex
         : args.selectedYear < maxYear,
+    bookStart: args.minBookingDate,
     minMonthPickerDate: toPickerMonthDate(minMonthYear, minMonthValue),
     maxMonthPickerDate: toPickerMonthDate(currentYear, currentMonth),
     minYearPickerDate: toPickerYearDate(minYear),
@@ -155,6 +165,8 @@ export function getPeriodModeChangeValue(args: {
   selectedYear: number;
   selectedYearMaxMonth: number;
 }): string | null {
+  if (args.nextMode === "rolling" && args.periodMode !== "rolling")
+    return PERIOD_PRESET_LAST_12_MONTHS;
   if (args.nextMode !== "month" && args.nextMode !== "year") {
     return null;
   }
@@ -180,7 +192,7 @@ export function getPeriodStepValue(args: {
   minYear: number;
   maxYear: number;
 }): string | null {
-  if (args.periodMode === "month") {
+  if (args.periodMode !== "year") {
     const nextMonthIndex = Math.min(
       Math.max(args.selectedMonthIndex + args.step, args.minMonthIndex),
       args.maxMonthIndex,
@@ -191,7 +203,9 @@ export function getPeriodStepValue(args: {
     }
 
     const { year, month } = fromMonthIndex(nextMonthIndex);
-    return formatMonthPeriodValue(year, month);
+    return args.periodMode === "rolling"
+      ? rollingPeriod(year, month).value
+      : formatMonthPeriodValue(year, month);
   }
 
   const nextYear = Math.min(
@@ -204,7 +218,10 @@ export function getPeriodStepValue(args: {
   return String(nextYear);
 }
 
-export function getMonthPickerValue(nextValue: string | null): string | null {
+export function getMonthPickerValue(
+  nextValue: string | null,
+  mode: PeriodMode = "month",
+): string | null {
   if (!nextValue) {
     return null;
   }
@@ -217,7 +234,9 @@ export function getMonthPickerValue(nextValue: string | null): string | null {
   if (monthOneBased < 1 || monthOneBased > 12) {
     return null;
   }
-  return formatMonthPeriodValue(year, monthOneBased - 1);
+  return mode === "rolling"
+    ? rollingPeriod(year, monthOneBased - 1).value
+    : formatMonthPeriodValue(year, monthOneBased - 1);
 }
 
 export function getYearPickerValue(nextValue: string | null): string | null {

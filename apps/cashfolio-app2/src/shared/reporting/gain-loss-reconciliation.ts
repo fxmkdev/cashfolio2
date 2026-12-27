@@ -128,7 +128,7 @@ export type PeriodGainLossReconciliation = {
   selectedPeriodValue: string;
   selectedPeriodLabel: string;
   selectedPeriodSpecifier: string;
-  selectedGranularity: "month" | "year";
+  selectedGranularity: "month" | "year" | "rolling";
   selectedYear: number;
   selectedMonth: number | null;
   periodBounds: {

@@ -135,6 +135,23 @@ function snapshot(): PeriodBaseData {
 }
 
 describe("period snapshot cache structure", () => {
+  it.each(["last-12-months", "rolling"] as const)(
+    "accepts a %s snapshot",
+    (periodSpecifier) => {
+      const data = snapshot();
+      data.selection = {
+        ...data.selection,
+        periodSpecifier,
+        granularity: "rolling",
+        month: 11,
+        periodValue:
+          periodSpecifier === "rolling" ? "12m-2026-12" : periodSpecifier,
+      };
+      data.periodValue = data.selection.periodValue;
+      expect(isPeriodBaseDataCacheEntry(data)).toBe(true);
+    },
+  );
+
   it("accepts complete snapshots with every calculation input and exact Decimal amounts", () => {
     expect(isPeriodBaseDataCacheEntry(snapshot())).toBe(true);
     const optional = snapshot();

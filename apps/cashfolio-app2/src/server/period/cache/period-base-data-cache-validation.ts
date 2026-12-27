@@ -54,8 +54,13 @@ const descriptions = {
 const selection = cacheObject<PeriodBaseData["selection"]>({
   periodValue: cacheString,
   label: cacheString,
-  periodSpecifier: cacheEnum([...PERIOD_PRESET_VALUES, "month", "year"]),
-  granularity: cacheEnum(["month", "year"]),
+  periodSpecifier: cacheEnum([
+    ...PERIOD_PRESET_VALUES,
+    "month",
+    "year",
+    "rolling",
+  ]),
+  granularity: cacheEnum(["month", "year", "rolling"]),
   year: cacheInteger,
   month: cacheNullable(cacheInteger),
   from: cacheDate,

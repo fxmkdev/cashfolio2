@@ -98,6 +98,7 @@ export function TransactionsPageContent() {
       clampMinDate: minBookingDate,
       navigationMinDate: minBookingDate,
       maxDate,
+      currentDate,
       allowClear: false,
       onPeriodChange,
     },

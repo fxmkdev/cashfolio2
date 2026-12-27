@@ -175,6 +175,99 @@ export const FullyConvertible: Story = {
   },
 };
 
+export const RollingReport: Story = {
+  parameters: { router: { initialPath: "/storybook-book/report" } },
+  render: () => <PeriodRouteSmokeHarness />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId("period-picker-trigger"));
+    await userEvent.click(
+      await screen.findByRole("radio", { name: "12 Months" }),
+    );
+    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
+      "last-12-months",
+    );
+    await expect(
+      canvas.getByRole("heading", { name: "Mar 2025 – Feb 2026" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Next Period" }),
+    ).toBeDisabled();
+    const picker = await screen.findByTestId("period-month-picker");
+    const month = (name: string) =>
+      within(picker).getByRole("button", { name });
+    await expect(month("March 2025")).toHaveAttribute("data-first-in-range");
+    await expect(month("February 2026")).toHaveAttribute("data-last-in-range");
+    await expect(picker.querySelectorAll("[data-in-range]")).toHaveLength(10);
+    await expect(month("March 2026")).toBeDisabled();
+    await expect(month("December 2026")).toBeDisabled();
+    await userEvent.hover(month("March 2025"));
+    await expect(screen.getByText("Apr 2024 – Mar 2025")).toBeVisible();
+    await expect(
+      screen.getByLabelText("Range starts before the visible years"),
+    ).toBeVisible();
+    await expect(month("January 2025")).toHaveAttribute("data-in-range");
+    await expect(month("March 2025")).toHaveAttribute("data-last-in-range");
+    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
+      "last-12-months",
+    );
+    await userEvent.unhover(month("March 2025"));
+    await expect(month("February 2026")).toHaveAttribute("data-last-in-range");
+    await userEvent.click(month("January 2026"));
+    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
+      "12m-2026-01",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Previous Period" }),
+    );
+    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
+      "12m-2025-12",
+    );
+  },
+};
+
+export const NoCompletedMonths: Story = {
+  args: {
+    selectedPeriodValue: "last-12-months",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("last-12-months"),
+      minBookingDate: "2026-03-15T00:00:00.000Z",
+      selectedPeriodLabel: null,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("No completed months yet.")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "12 Months" }),
+    ).toBeVisible();
+    await expect(canvas.queryByTestId("period-analysis-section")).toBeNull();
+    await userEvent.click(canvas.getByTestId("period-picker-trigger"));
+    await expect(screen.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(canvas.getByTestId("period-picker-trigger"));
+    await expect(
+      canvas.getByRole("button", { name: "Previous Period" }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: "Next Period" }),
+    ).toBeDisabled();
+  },
+};
+
+export const NoCompletedMonthsGerman: Story = {
+  ...NoCompletedMonths,
+  globals: { language: "de" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: "12 Monate" }),
+    ).toBeVisible();
+    await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
+      "12 Monate",
+    );
+  },
+};
+
 export const RouteSmoke: Story = {
   parameters: {
     router: {

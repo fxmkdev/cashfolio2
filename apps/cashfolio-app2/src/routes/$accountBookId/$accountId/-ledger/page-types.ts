@@ -9,7 +9,7 @@ export type LedgerSearch = { transactionId?: string; period?: string };
 
 export type LedgerExplicitPeriodSelection = {
   value: string;
-  granularity: "month" | "year";
+  granularity: "month" | "year" | "rolling";
   year: number;
   month: number | null;
   label: string;
@@ -22,6 +22,7 @@ export function normalizeLedgerPeriodValue(value: unknown): string | undefined {
 export function parseLedgerExplicitPeriod(
   periodValue: string | undefined,
   locale?: UserLocale,
+  bookStart?: Date | null,
 ): LedgerExplicitPeriodSelection | null {
   if (!periodValue) {
     return null;
@@ -37,7 +38,11 @@ export function parseLedgerExplicitPeriod(
     granularity: explicitPeriodSelection.granularity,
     year: explicitPeriodSelection.year,
     month: explicitPeriodSelection.month,
-    label: formatExplicitPeriodSelectionLabel(explicitPeriodSelection, locale),
+    label: formatExplicitPeriodSelectionLabel(
+      explicitPeriodSelection,
+      locale,
+      bookStart,
+    ),
   };
 }
 

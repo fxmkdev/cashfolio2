@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Unit } from "../../../.prisma-client/enums";
 import { toMoney } from "../../../shared/money";
 import {
+  baseData,
   cleanupReconciliationFixture,
   getPeriodGainLossReconciliation,
   getPeriodGainLossReconciliationPageData,
@@ -14,6 +15,30 @@ beforeEach(resetReconciliationFixture);
 afterEach(cleanupReconciliationFixture);
 
 describe("getPeriodGainLossReconciliation", () => {
+  it("returns no breadcrumb date for a rolling period before the book opened", async () => {
+    baseData.selection = {
+      ...baseData.selection,
+      granularity: "rolling",
+      periodSpecifier: "rolling",
+      periodValue: "12m-2026-02",
+      minPeriodDate: new Date("2026-03-05"),
+      isBeforeAccountBookStart: true,
+    };
+    const response = await getPeriodGainLossReconciliationPageData({
+      data: {
+        accountBookId: "book-1",
+        accountId: "asset-1",
+        period: "12m-2026-02",
+        locale: "en-US",
+      },
+    });
+    expect(response).toEqual({
+      reportPeriodValue: "12m-2026-02",
+      reportPeriodLabel: null,
+      reconciliation: null,
+    });
+  });
+
   it.each(["reference-currency", "unattributed"])(
     "serializes recorded %s explanations without requiring a calculated holding",
     async (kind) => {

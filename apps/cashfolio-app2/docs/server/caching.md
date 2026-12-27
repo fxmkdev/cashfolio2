@@ -72,14 +72,16 @@ environment namespaces and preserves global valuation caches.
   snapshots are not reused; their entries and indexes expire after 24 hours.
   Account-book deletion cleans up both old and current cache versions.
 
-- For preset periods (`mtd`, `ytd`, `last-month`, `last-year`), `periodCacheKey`
-  uses resolved concrete ranges (`granularity:from:to`) to avoid key aliasing
-  across day/month boundaries.
+- For preset periods (`mtd`, `ytd`, `last-month`, `last-year`,
+  `last-12-months`), `periodCacheKey` uses resolved concrete ranges
+  (`granularity:from:to`) to avoid key aliasing across day/month boundaries.
 - For explicit current periods (`YYYY-MM` for current month, `YYYY` for current
   year), `periodCacheKey` includes a UTC-day suffix
   (`{periodValue}:{YYYY-MM-DD}`) so day rollovers do not reuse stale cache
-  entries. Historical explicit periods omit the day suffix and can be reused
-  across days.
+  entries. Historical calendar months and years omit the day suffix.
+- For explicit rolling periods (`12m-YYYY-MM`), both the in-flight and Redis
+  keys include the current UTC month. Even a link ending before the book began
+  can change its effective range when the book's first month closes.
 - TTL: 24 hours. PostgreSQL statement triggers advance the affected account
   books' UUID revisions on Account, AccountGroup, Transaction, and Booking
   inserts/updates/deletes. A settings trigger also advances the revision when

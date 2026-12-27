@@ -39,6 +39,26 @@ describe("buildNetWorthReconciliationModel", () => {
 });
 
 describe("getPreviousPeriodValue", () => {
+  it("uses the month before the rolling window or the book opening balance", () => {
+    const selection = {
+      selectedGranularity: "rolling",
+      selectedYear: 2026,
+      selectedMonth: 5,
+    } as const;
+    expect(
+      getPreviousPeriodValue({
+        ...selection,
+        minBookingDate: new Date("2024-01-01"),
+      }),
+    ).toBe("2025-06");
+    expect(
+      getPreviousPeriodValue({
+        ...selection,
+        minBookingDate: new Date("2026-03-15"),
+      }),
+    ).toBeNull();
+  });
+
   it("returns previous month when available", () => {
     expect(
       getPreviousPeriodValue({

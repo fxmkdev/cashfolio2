@@ -12,6 +12,11 @@ describe("isPeriodSearchValue", () => {
     expect(isPeriodSearchValue("ytd")).toBe(true);
     expect(isPeriodSearchValue("last-month")).toBe(true);
     expect(isPeriodSearchValue("last-year")).toBe(true);
+    expect(isPeriodSearchValue("last-12-months")).toBe(true);
+    expect(parsePeriodSearch({ period: " 12M-2026-06 " })).toEqual({
+      period: "12m-2026-06",
+    });
+    expect(isPeriodSearchValue("12m-2026-00")).toBe(false);
   });
 
   test("accepts explicit month and year values", () => {
