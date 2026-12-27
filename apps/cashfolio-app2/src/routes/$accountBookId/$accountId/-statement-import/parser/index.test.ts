@@ -766,10 +766,16 @@ describe("statement import CSV parser", () => {
     expect(result.drafts).toEqual([]);
     expect(result.errors.map(english)).toEqual(
       expect.arrayContaining([
-        "Row 2: date must be ISO yyyy-mm-dd.",
+        `Row 2: date must be ISO ${legacyCsvFormat.dateFormat}.`,
         "Row 2: original amount must be a dot-decimal number.",
         "Row 2: original currency must be a 3-letter uppercase code.",
       ]),
+    );
+    const de = createAppI18n("de").getFixedT("de", "mutation");
+    expect(
+      result.errors.map((issue) => statementIssueMessage(issue, de, "en-CH")),
+    ).toContain(
+      `Das Datum in Zeile 2 muss das Format ${legacyCsvFormat.dateFormat} haben.`,
     );
   });
 });

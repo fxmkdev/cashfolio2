@@ -553,7 +553,7 @@
     "finite": "Row {{row}}: {{field}} must be finite.",
     "header": "CSV must include a header row before transaction rows.",
     "invalid": "Check the CSV file format and try again.",
-    "isoDate": "Row {{row}}: date must be ISO yyyy-mm-dd.",
+    "isoDate": "Row {{row}}: date must be ISO yyyy-MM-dd.",
     "minimum": "CSV must include at least {{minimum}} columns for the selected import format.",
     "missingHeader": "CSV header is missing mapped column \"{{header}}\".",
     "neither": "Row {{row}}: debit or credit amount is required.",
