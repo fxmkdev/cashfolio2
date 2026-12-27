@@ -54,7 +54,11 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           },
         }),
     );
-    expectRejected(outcomes, "before account book start date");
+    expectRejected(outcomes, {
+      reason: "earlyDate",
+      booking: 1,
+      date: "2026-01-15",
+    });
     expect(await db.transaction.count()).toBe(0);
   });
 

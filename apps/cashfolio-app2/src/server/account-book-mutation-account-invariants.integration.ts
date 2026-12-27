@@ -26,6 +26,7 @@ import {
   resetMutationDatabase,
   transactions,
 } from "./account-book-mutation.test-support";
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { CreateTransactionInput } from "./transactions/transactions-types";
 
 async function createTransferInput(): Promise<CreateTransactionInput> {
@@ -94,8 +95,11 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           reason: "unitMismatch",
         });
       } else {
-        await expect(mutation).rejects.toThrow(
-          "Booking 0: Account must use the same unit as the booking.",
+        await expect(mutation).rejects.toEqual(
+          transactionError(
+            { reason: "accountMismatch", booking: 1 },
+            { reason: "accountMismatch", booking: 2 },
+          ),
         );
       }
       expect(await snapshot()).toEqual(before);
@@ -280,9 +284,7 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       );
       expectRejected(
         outcomes,
-        first === "archive"
-          ? "Target account must be active"
-          : "balance is not 0",
+        first === "archive" ? { reason: "activeTarget" } : "balance is not 0",
       );
       const saved = await db.account.findUniqueOrThrow({
         where: { id_accountBookId: { id: target.id, accountBookId: bookId } },

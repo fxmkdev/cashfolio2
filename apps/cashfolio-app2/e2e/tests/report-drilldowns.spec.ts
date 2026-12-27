@@ -350,21 +350,21 @@ for (const scenario of [
     gainLossBookingDate: "2026-01-31",
     counterpartBookingDate: "2026-02-01",
     period: "2026-01",
-    bookingDateLabels: ["31.01.2026", "01.02.2026"],
+    bookingDateLabels: ["1/31/2026", "2/1/2026"],
   },
   {
     name: "year boundary from a monthly explanation",
     gainLossBookingDate: "2025-12-31",
     counterpartBookingDate: "2026-01-01",
     period: "2025-12",
-    bookingDateLabels: ["31.12.2025", "01.01.2026"],
+    bookingDateLabels: ["12/31/2025", "1/1/2026"],
   },
   {
     name: "year boundary from a yearly explanation",
     gainLossBookingDate: "2025-12-31",
     counterpartBookingDate: "2026-01-01",
     period: "2025",
-    bookingDateLabels: ["31.12.2025", "01.01.2026"],
+    bookingDateLabels: ["12/31/2025", "1/1/2026"],
   },
 ] as const) {
   test(`recorded adjustment transaction links span the ${scenario.name}`, async ({
