@@ -17,6 +17,10 @@ import { useOrganizerColumns } from "./organizer-columns";
 
 // Hint updates must not reconfigure the tree column or recreate its controls.
 const gridOptions: GridOptions<OrganizeDisplayRow> = {
+  // AG Grid starts its own timer before drop validation, even for unmanaged
+  // drags. Use the maximum browser timeout so only valid inside hovers expand.
+  rowDragInsertDelay: 2_147_483_647,
+  rowClass: styles.organizerRow,
   suppressNoRowsOverlay: true,
   defaultColDef: { sortable: false, filter: false, resizable: true },
   autoGroupColumnDef: {
@@ -152,6 +156,7 @@ export function OrganizerGrid({
       onRowDragEnd={drag.finish}
       onRowDragLeave={drag.leave}
       onRowDragCancel={drag.cancel}
+      onBodyScroll={drag.onBodyScroll}
       rowClassRules={rowClassRules}
     />
   );
