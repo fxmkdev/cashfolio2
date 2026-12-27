@@ -65,6 +65,7 @@ vi.mock("@/prisma.server", () => ({
 import {
   getAuthenticatedUserProfile,
   getAuthenticatedUserSettings,
+  getUserPreferences,
   getUserSecurityUrl,
   updateAuthenticatedUserSettings,
 } from "./user-profile";
@@ -133,6 +134,7 @@ describe("user profile server functions", () => {
     expect(ensureUser).toHaveBeenCalledTimes(1);
     expect(fetchLogtoAccountApi).toHaveBeenCalledWith("/api/my-account");
     expect(result).toEqual({
+      profileAvailable: true,
       name: "Ada Lovelace",
       avatarUrl: "https://example.test/ada.png",
       initials: "AL",
@@ -240,6 +242,39 @@ describe("user profile server functions", () => {
     },
   );
 
+  it("uses browser priority for automatic language independently of the regional format", async () => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    getRequest.mockReturnValue(
+      new Request("https://app.example.test", {
+        headers: { "accept-language": "fr-CH, de;q=0.8" },
+      }),
+    );
+    ensureUser.mockResolvedValue({
+      id: "user-1",
+      language: "en",
+      locale: null,
+    });
+    expect(await getUserPreferences()).toEqual({
+      locale: "fr-CH",
+      language: "en",
+      enabledLanguages: ["en", "de"],
+    });
+    expect(
+      await updateAuthenticatedUserSettings({ data: { language: null } }),
+    ).toMatchObject({ displayLanguage: "de" });
+    expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
+  });
+
+  it("can change the regional format without contacting the identity provider or overwriting language", async () => {
+    await updateAuthenticatedUserSettings({ data: { locale: "de-at" } });
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { locale: "de-AT" },
+      select: { language: true },
+    });
+    expect(fetchLogtoAccountApi).not.toHaveBeenCalled();
+  });
+
   it("saves language and format together without clearing identity fields", async () => {
     vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
     await updateAuthenticatedUserSettings({
@@ -305,14 +340,15 @@ describe("user profile server functions", () => {
     ).rejects.toThrow("Avatar is not allowed.");
   });
 
-  it("asks users to sign in again when Account API access cannot be minted", async () => {
+  it("keeps local preferences available when Account API access cannot be minted", async () => {
     fetchLogtoAccountApi.mockRejectedValueOnce(
       Object.assign(new Error("Invalid scope."), { code: "invalid_scope" }),
     );
 
-    await expect(getAuthenticatedUserSettings()).rejects.toThrow(
-      "User settings need a fresh sign-in. Please sign out and sign in again.",
-    );
+    await expect(getAuthenticatedUserSettings()).resolves.toMatchObject({
+      profileAvailable: false,
+      locale: "de-CH",
+    });
   });
 
   it("asks users to sign in again when Account API update access cannot be minted", async () => {
@@ -335,14 +371,17 @@ describe("user profile server functions", () => {
     );
   });
 
-  it("preserves non-auth Account API load errors", async () => {
+  it("does not expose provider diagnostics in the settings response", async () => {
     fetchLogtoAccountApi.mockRejectedValueOnce(
       new Error("LOGTO_ENDPOINT must be set"),
     );
 
-    await expect(getAuthenticatedUserSettings()).rejects.toThrow(
-      "LOGTO_ENDPOINT must be set",
-    );
+    await expect(getAuthenticatedUserSettings()).resolves.toMatchObject({
+      profileAvailable: false,
+      name: "",
+      avatarUrl: "",
+      enabledLanguages: ["en"],
+    });
   });
 
   it("preserves non-auth Account API update errors", async () => {

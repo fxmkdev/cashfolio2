@@ -10,9 +10,16 @@ The [deployment settings](deployment.md#display-language) control which
 languages the server accepts and how new users start. The settings response
 includes the saved `language` and `enabledLanguages`. Send `{ language }` to
 preserve Regional Format, or `{ language, locale }` to change both preferences.
-Neither request writes to Logto. Profile edits preserve omitted identity fields.
-Omitting `language` from a profile save preserves it. The selector belongs to
-[package 3b](multilingual-ui.md#3b-customer-onboarding).
+Only edits to name or avatar write to Logto. If the profile cannot load, the
+user can still change local preferences. Omitted values stay unchanged. In
+particular, never send the browser's suggested format for a language-only
+change. A null `User.locale` follows each browser's regional format.
+
+Before the first book, choosing a language saves it immediately. User Settings
+applies changes on **Save**. Both use the display language resolved by the
+server after saving, including for **Use Browser Language**. Update i18next and
+invalidate the router so current and preloaded views pick up the change. If the
+save fails, keep the previous language and the user's draft.
 
 The root route resolves the language once before child loaders and titles. With
 multiple languages enabled, it reads the preference from an unexpired session
@@ -24,6 +31,33 @@ available while Regional Format can still be Swiss French.
 
 Admin uses an English provider without changing the customer preference. The
 standalone 404 uses the request language, including before sign-in.
+
+## German glossary
+
+Use one German catalog for Germany, Austria and Switzerland. Use formal **Sie**
+and standard German spelling, including **ß** after a long vowel or diphthong.
+Swiss readers normally use **ss** in its place. Use familiar wording across the
+three countries and keep regional date and number formats independent of
+spelling.
+
+| English               | German                | Usage                                                                                             |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| Account book          | Kontenbuch            | A collection of financial accounts, including business and personal books.                        |
+| Account               | Konto                 | A financial account. Use Cashfolio-Konto for a sign-in identity.                                  |
+| Debit / Credit        | Soll / Haben          | Accounting sides across all three countries. Neither side always means an increase or a decrease. |
+| Transaction / Booking | Transaktion / Buchung | A transaction contains one or more bookings.                                                      |
+| Reference currency    | Referenzwährung       | Keep the currency code unchanged.                                                                 |
+| Security Search       | Wertpapiersuche       | Use Sicherheit for sign-in security.                                                              |
+
+Keep book content verbatim, including the default asset classes “Equities” and
+“Fixed Income”. Translate only the surrounding controls.
+
+## Validation during onboarding
+
+The server returns `{ code: "accountBookNameTooLong", max: 255 }` for an
+overlong name. The form uses the code to select the field and translated message
+and inserts the supplied limit. Unknown failures show a safe localized message.
+The onboarding browser test covers the round trip through TanStack Start.
 
 ## Add a message
 

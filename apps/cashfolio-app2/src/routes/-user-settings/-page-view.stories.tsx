@@ -17,6 +17,7 @@ const meta = {
   args: {
     returnTarget: null,
     settings: {
+      profileAvailable: true,
       name: "Ada Lovelace",
       avatarUrl: "",
       initials: "AL",
@@ -41,7 +42,7 @@ export const German: Story = {
       canvas.getByRole("heading", { name: "Benutzereinstellungen" }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("combobox", { name: /Regional Format/ }),
-    ).toHaveValue("English (Switzerland)");
+      canvas.getByRole("combobox", { name: /Regionales Format/ }),
+    ).toHaveValue("Englisch (Schweiz)");
   },
 };

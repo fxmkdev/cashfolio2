@@ -99,13 +99,15 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   links it to the current user, and relies on the existing database trigger to
   seed only the system-managed Gain/Loss account. This route is outside the
   account-book shell and shows either a user sign-out menu or a back link to the
-  source account book when opened from the account-book switcher.
-  `NewAccountBookPageView` renders the controlled form and header actions. Its
-  route-local form controller owns defaults, validation, normalization, pending
-  state, and errors; the container owns loader/search hooks, locale context,
-  return-target resolution, creation, notification, cache invalidation, and
-  navigation. Successful creation invalidates book options before notifying and
-  opening the created book's Accounts page.
+  source account book when opened from the account-book switcher. For the first
+  book, the language selector saves immediately, independently of book creation.
+  Switching languages preserves the draft. `NewAccountBookPageView` renders the
+  controlled form and header actions. Its route-local form controller owns
+  defaults, validation, normalization, pending state, and errors; the container
+  owns loader/search hooks, locale context, return-target resolution, creation,
+  notification, cache invalidation, and navigation. Successful creation
+  invalidates book options before notifying and opening the created book's
+  Accounts page.
 - `admin/route.tsx` - Admin-only Cashfolio Admin shell route using Mantine
   `AppShell` with a left navbar. It is outside the account-book context, has no
   account-book switcher, and loads the current user profile plus locale for the
@@ -127,9 +129,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Deletion supports missing Logto users, but rejects while Logto identity lookup
   is unavailable.
 - `user-settings.tsx` - isolated user settings page for editing Logto-backed
-  name/avatar URL and the app-owned locale preference. It accepts a safe
-  `returnTo` search parameter so the page can link back to either the Admin UI
-  or the originating account-book UI.
+  name/avatar URL and independent display language and regional format
+  preferences. Local preferences remain editable if the profile is unavailable.
+  It accepts a safe `returnTo` search parameter so the page can link back to
+  either the Admin UI or the originating account-book UI.
 - `user/delete.tsx` - canonical self-service user deletion route at
   `/user/delete`. The UI calls the identity a "Cashfolio account" and previews
   affected books. Configure Logto Account Center with `/user/delete`; POST

@@ -15,7 +15,8 @@ export const Route = createFileRoute("/$accountBookId/settings/")({
     const { loadSettingsPageData } = await import("./-page-loader");
     return loadSettingsPageData({ accountBookId });
   },
-  head: () => createDocumentTitleHead("Settings"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("navigation:settings")),
   component: SettingsPage,
 });
 

@@ -10,6 +10,7 @@ import {
   type TextProps,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { notifications } from "@mantine/notifications";
 import {
   IconCheck,
@@ -69,6 +70,7 @@ export function AccountBookShell({
   periodLinkSearch,
   children,
 }: AccountBookShellProps) {
+  const { t } = useTranslation("navigation");
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
     useDisclosure(false);
   const [desktopRailCollapsed, setDesktopRailCollapsed] = useState(false);
@@ -89,13 +91,11 @@ export function AccountBookShell({
     setDesktopRailCollapsed((isCollapsed) => !isCollapsed);
   const desktopRailToggle = (
     <Tooltip
-      label={desktopRailCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+      label={desktopRailCollapsed ? t("expand") : t("collapse")}
       position="right"
     >
       <ActionIcon
-        aria-label={
-          desktopRailCollapsed ? "Expand Sidebar" : "Collapse Sidebar"
-        }
+        aria-label={desktopRailCollapsed ? t("expand") : t("collapse")}
         onClick={toggleDesktopRail}
         variant="subtle"
         visibleFrom="sm"
@@ -153,11 +153,11 @@ export function AccountBookShell({
     notifications.show({
       color: "green",
       icon: <IconCheck size={16} />,
-      title: "Account book switched",
-      message: `Now viewing ${pendingAccountBookSwitch.accountBookName}.`,
+      title: t("switched"),
+      message: t("viewing", { name: pendingAccountBookSwitch.accountBookName }),
       withBorder: true,
     });
-  }, [accountBookId]);
+  }, [accountBookId, t]);
 
   return (
     <AppShell
@@ -180,7 +180,7 @@ export function AccountBookShell({
           <Burger
             opened={mobileOpened}
             onClick={toggleMobile}
-            aria-label="Toggle Navigation"
+            aria-label={t("toggle")}
             size="sm"
           />
           <CashfolioTitle appVersion={appVersion} />
@@ -304,10 +304,11 @@ type CashfolioTitleProps = {
 };
 
 function CashfolioTitle({ appVersion, size, px, pt }: CashfolioTitleProps) {
+  const { t } = useTranslation("navigation");
   return (
-    <Tooltip label={`Version ${appVersion}`}>
+    <Tooltip label={t("version", { version: appVersion })}>
       <Text
-        aria-label={`Cashfolio, version ${appVersion}`}
+        aria-label={t("appVersion", { version: appVersion })}
         component="span"
         fw={600}
         px={px}

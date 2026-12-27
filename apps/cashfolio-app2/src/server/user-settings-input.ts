@@ -3,11 +3,11 @@ import { resolveSupportedUserLocale, type UserLocale } from "@/user-locale";
 import { assertRecord } from "./input-validation";
 
 type NormalizedUserSettingsInput =
-  | { language: DisplayLanguage | null; locale?: UserLocale }
+  | { language?: DisplayLanguage | null; locale?: UserLocale }
   | {
       name: string | null | undefined;
       avatarUrl: string | null | undefined;
-      locale: UserLocale;
+      locale?: UserLocale;
       language?: DisplayLanguage | null;
     };
 
@@ -62,14 +62,14 @@ export function normalizeUserSettingsInput(
   ) {
     throw new Error("Language must be a supported option.");
   }
-  if (
-    language !== undefined &&
-    value.name === undefined &&
-    value.avatarUrl === undefined
-  ) {
-    return value.locale === undefined
-      ? { language }
-      : { language, locale: readLocaleField(value) };
+  const preferences: NormalizedUserSettingsInput = {
+    ...(language !== undefined && { language }),
+    ...(value.locale !== undefined && { locale: readLocaleField(value) }),
+  };
+  if (value.name === undefined && value.avatarUrl === undefined) {
+    if (language === undefined && value.locale === undefined)
+      throw new Error("No settings provided.");
+    return preferences;
   }
 
   const name = readOptionalTextField(value, "name");
@@ -94,5 +94,5 @@ export function normalizeUserSettingsInput(
     }
   }
 
-  return { name, avatarUrl, locale: readLocaleField(value), language };
+  return { name, avatarUrl, ...preferences };
 }

@@ -1,5 +1,5 @@
 import { useForm } from "@mantine/form";
-import { useMemo, useState } from "react";
+import { createElement, useMemo, useState } from "react";
 import { currencies } from "@/currencies";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import {
@@ -7,7 +7,9 @@ import {
   startOfUtcDay,
   startOfUtcMonth,
 } from "@/shared/date";
-import { RESOURCE_LIMITS } from "@/shared/resources/resource-limits";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import type { AccountBookNameError } from "@/shared/accounts/account-book-creation";
 
 export type NewAccountBookFormValues = {
   name: string;
@@ -21,31 +23,60 @@ export type NewAccountBookSubmission = {
   startDate: string;
 };
 
+// Mantine keeps field errors until the next edit. Resolve their text on render
+// so a language change also updates errors already on screen.
+function FieldError({
+  message,
+}: {
+  message: (t: TFunction<"onboarding">) => string;
+}) {
+  const { t } = useTranslation("onboarding");
+  return message(t);
+}
+
 function validateStartDate(value: Date | string | null) {
   const startDate = normalizeDateInputValue(value);
   if (!startDate) {
-    return value ? "Start date is invalid" : "Start date is required";
+    return createElement(FieldError, {
+      message: (t) => (value ? t("dateInvalid") : t("dateRequired")),
+    });
   }
 
   if (startOfUtcDay(startDate) > startOfUtcDay(new Date())) {
-    return "Start date cannot be in the future";
+    return createElement(FieldError, { message: (t) => t("dateFuture") });
   }
 
   return null;
 }
 
 export function useNewAccountBookForm(
-  submit: (values: NewAccountBookSubmission) => Promise<void>,
+  submit: (
+    values: NewAccountBookSubmission,
+  ) => Promise<void | AccountBookNameError>,
 ) {
   const { isSubmitting, runSubmit } = useDialogSubmitState();
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const currencyOptions = useMemo(
-    () =>
-      Object.entries(currencies)
-        .map(([code, name]) => ({ value: code, label: `${code} – ${name}` }))
-        .sort((left, right) => left.value.localeCompare(right.value)),
-    [],
-  );
+  const { t, i18n } = useTranslation("onboarding");
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const currencyOptions = useMemo(() => {
+    const names = new Intl.DisplayNames(i18n.language, {
+      type: "currency",
+      fallback: "none",
+    });
+    const currencyName = (code: string, name: string) => {
+      if (i18n.language === "en") return name;
+      // Some local currencies have no localized name in Intl.DisplayNames.
+      if (code === "GGP") return t("guernseyPound");
+      if (code === "IMP") return t("manxPound");
+      if (code === "JEP") return t("jerseyPound");
+      return names.of(code) ?? name;
+    };
+    return Object.entries(currencies)
+      .map(([code, name]) => ({
+        value: code,
+        label: `${code} – ${currencyName(code, name)}`,
+      }))
+      .sort((left, right) => left.value.localeCompare(right.value));
+  }, [i18n.language, t]);
   const form = useForm<NewAccountBookFormValues>({
     mode: "controlled",
     initialValues: {
@@ -56,12 +87,14 @@ export function useNewAccountBookForm(
     validate: {
       name: (value) =>
         value.trim().length === 0
-          ? "Account book name is required"
-          : value.trim().length > RESOURCE_LIMITS.name
-            ? "Name cannot exceed 255 characters."
-            : null,
+          ? createElement(FieldError, { message: (t) => t("nameRequired") })
+          : null,
       referenceCurrency: (value) =>
-        value ? null : "Reference currency is required",
+        value
+          ? null
+          : createElement(FieldError, {
+              message: (t) => t("currencyRequired"),
+            }),
       startDate: validateStartDate,
     },
   });
@@ -71,20 +104,23 @@ export function useNewAccountBookForm(
     const referenceCurrency = values.referenceCurrency;
     if (!normalizedStartDate || !referenceCurrency) return;
 
-    setSubmitError(null);
+    setSubmitFailed(false);
     await runSubmit(async () => {
       try {
-        await submit({
+        const error = await submit({
           name: values.name.trim(),
           referenceCurrency,
           startDate: startOfUtcDay(normalizedStartDate).toISOString(),
         });
-      } catch (error) {
-        setSubmitError(
-          error instanceof Error
-            ? error.message
-            : "Failed to create account book.",
-        );
+        if (error?.code === "accountBookNameTooLong")
+          form.setFieldError(
+            "name",
+            createElement(FieldError, {
+              message: (t) => t("nameTooLong", { max: error.max }),
+            }),
+          );
+      } catch {
+        setSubmitFailed(true);
       }
     });
   });
@@ -94,7 +130,7 @@ export function useNewAccountBookForm(
     currencyOptions,
     maxDate: startOfUtcDay(new Date()),
     isSubmitting,
-    submitError,
+    submitError: submitFailed ? t("createError") : null,
     onSubmit,
   };
 }

@@ -5,6 +5,55 @@
     "signInRequired": "Bitte melden Sie sich an, um fortzufahren.",
     "unavailable": "Die Authentifizierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut."
   },
+  "common": {
+    "backToBook": "Zurück zu {{name}}",
+    "browserLanguage": "Browsersprache verwenden",
+    "language": "Sprache",
+    "openUserMenu": "Benutzermenü öffnen, angemeldet als {{name}}",
+    "signOut": "Abmelden"
+  },
+  "userSettings": {
+    "avatar": "Avatar-URL",
+    "avatarProtocol": "Die Avatar-URL muss HTTP oder HTTPS verwenden.",
+    "avatarTooLong": "Die Avatar-URL darf höchstens {{max}} Zeichen lang sein.",
+    "backToAdmin": "Zurück zur Administration",
+    "chooseFormat": "Wählen Sie das Format für Datumsangaben und Zahlen.",
+    "description": "Passen Sie Ihren Namen und Avatar an und wählen Sie die Sprache und das Format für Datumsangaben und Zahlen.",
+    "example": "Beispiel: {{sample}}",
+    "heading": "Benutzereinstellungen",
+    "invalidAvatar": "Geben Sie eine vollständige, gültige Avatar-URL ein.",
+    "invalidFormat": "Wählen Sie ein unterstütztes regionales Format.",
+    "name": "Name",
+    "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein.",
+    "noFormat": "Kein regionales Format gefunden",
+    "profile": "Profil",
+    "profileUnavailable": "Ihr Profil konnte nicht geladen werden. Melden Sie sich ab und wieder an, um Ihren Namen oder Avatar zu ändern.",
+    "regionalFormat": "Regionales Format",
+    "save": "Speichern",
+    "saved": "Benutzereinstellungen gespeichert.",
+    "savedTitle": "Gespeichert",
+    "saveError": "Die Benutzereinstellungen konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
+  },
+  "navigation": {
+    "accounts": "Konten",
+    "admin": "Administration",
+    "appVersion": "Cashfolio, Version {{version}}",
+    "collapse": "Seitenleiste einklappen",
+    "createNew": "Neues Kontenbuch",
+    "expand": "Seitenleiste ausklappen",
+    "history": "Verlauf",
+    "report": "Bericht",
+    "securities": "Wertpapiersuche",
+    "security": "Anmeldung und Sicherheit",
+    "settings": "Einstellungen",
+    "switchBook": "Kontenbuch wechseln, aktuell {{name}}",
+    "switched": "Kontenbuch gewechselt",
+    "toggle": "Navigation ein- oder ausblenden",
+    "tools": "Werkzeuge",
+    "transactions": "Transaktionen",
+    "version": "Version {{version}}",
+    "viewing": "Sie sehen jetzt das Kontenbuch „{{name}}“."
+  },
   "transactions": {
     "bookingCount_one": "{{count}} Buchung",
     "bookingCount_other": "{{count}} Buchungen",
@@ -19,7 +68,25 @@
     "heading": "Seite nicht gefunden",
     "signOut": "Abmelden"
   },
-  "userSettings": {
-    "heading": "Benutzereinstellungen"
+  "onboarding": {
+    "create": "Erstellen",
+    "created": "Kontenbuch erstellt.",
+    "createdTitle": "Erstellt",
+    "createError": "Das Kontenbuch konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+    "currency": "Referenzwährung",
+    "currencyRequired": "Wählen Sie eine Referenzwährung.",
+    "dateFuture": "Das Startdatum darf nicht in der Zukunft liegen.",
+    "dateInvalid": "Das Startdatum ist ungültig.",
+    "dateRequired": "Geben Sie ein Startdatum ein.",
+    "guernseyPound": "Guernsey-Pfund",
+    "heading": "Kontenbuch erstellen",
+    "jerseyPound": "Jersey-Pfund",
+    "languageError": "Die Sprache konnte nicht gespeichert werden. Bitte wählen Sie sie erneut aus.",
+    "manxPound": "Manx-Pfund",
+    "name": "Name des Kontenbuchs",
+    "nameRequired": "Geben Sie einen Namen für das Kontenbuch ein.",
+    "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein.",
+    "noCurrency": "Keine Währung gefunden",
+    "startDate": "Startdatum"
   }
 }

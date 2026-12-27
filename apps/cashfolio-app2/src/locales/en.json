@@ -5,6 +5,55 @@
     "signInRequired": "Please sign in to continue.",
     "unavailable": "Authentication is temporarily unavailable. Please try again."
   },
+  "common": {
+    "backToBook": "Back to {{name}}",
+    "browserLanguage": "Use Browser Language",
+    "language": "Language",
+    "openUserMenu": "Open user menu, current: {{name}}",
+    "signOut": "Sign Out"
+  },
+  "userSettings": {
+    "avatar": "Avatar URL",
+    "avatarProtocol": "Avatar URL must use HTTP or HTTPS.",
+    "avatarTooLong": "Avatar URL cannot be longer than {{max}} characters.",
+    "backToAdmin": "Back to Admin",
+    "chooseFormat": "Choose how dates and numbers are formatted.",
+    "description": "Personalize your name and avatar, and choose how dates and numbers are displayed.",
+    "example": "Example: {{sample}}",
+    "heading": "User Settings",
+    "invalidAvatar": "Avatar URL must be a valid absolute URL.",
+    "invalidFormat": "Regional format must be a supported option.",
+    "name": "Name",
+    "nameTooLong": "Name cannot be longer than {{max}} characters.",
+    "noFormat": "No regional format found",
+    "profile": "Profile",
+    "profileUnavailable": "Your profile could not be loaded. Sign out and sign in again to edit your name or avatar.",
+    "regionalFormat": "Regional Format",
+    "save": "Save",
+    "saved": "User settings saved.",
+    "savedTitle": "Saved",
+    "saveError": "Could not save user settings. Please try again."
+  },
+  "navigation": {
+    "accounts": "Accounts",
+    "admin": "Admin",
+    "appVersion": "Cashfolio, version {{version}}",
+    "collapse": "Collapse Sidebar",
+    "createNew": "Create New",
+    "expand": "Expand Sidebar",
+    "history": "History",
+    "report": "Report",
+    "securities": "Security Search",
+    "security": "Sign-In & Security",
+    "settings": "Settings",
+    "switchBook": "Switch account book, current: {{name}}",
+    "switched": "Account book switched",
+    "toggle": "Toggle Navigation",
+    "tools": "Tools",
+    "transactions": "Transactions",
+    "version": "Version {{version}}",
+    "viewing": "Now viewing {{name}}."
+  },
   "transactions": {
     "bookingCount_one": "{{count}} booking",
     "bookingCount_other": "{{count}} bookings",
@@ -19,7 +68,25 @@
     "heading": "Page Not Found",
     "signOut": "Sign Out"
   },
-  "userSettings": {
-    "heading": "User Settings"
+  "onboarding": {
+    "create": "Create",
+    "created": "Account book created.",
+    "createdTitle": "Created",
+    "createError": "Could not create the account book. Please try again.",
+    "currency": "Reference Currency",
+    "currencyRequired": "Reference currency is required",
+    "dateFuture": "Start date cannot be in the future",
+    "dateInvalid": "Start date is invalid",
+    "dateRequired": "Start date is required",
+    "guernseyPound": "Guernsey Pound",
+    "heading": "Create Account Book",
+    "jerseyPound": "Jersey Pound",
+    "languageError": "Could not save the language. Please select it again.",
+    "manxPound": "Manx pound",
+    "name": "Account Book Name",
+    "nameRequired": "Account book name is required",
+    "nameTooLong": "Name cannot exceed {{max}} characters.",
+    "noCurrency": "No currency found",
+    "startDate": "Start Date"
   }
 }

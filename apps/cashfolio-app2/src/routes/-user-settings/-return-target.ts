@@ -2,7 +2,7 @@ import type { UserAccountBookOption } from "@/server/home";
 
 export type UserSettingsReturnTarget = {
   href: string;
-  label: string;
+  accountBookName: string | null;
 };
 
 export function parseUserSettingsSearch(search: Record<string, unknown>): {
@@ -41,7 +41,7 @@ export function resolveUserSettingsReturnTarget({
   if (firstSegment === "admin") {
     return {
       href,
-      label: "Back to Admin",
+      accountBookName: null,
     };
   }
 
@@ -52,6 +52,6 @@ export function resolveUserSettingsReturnTarget({
 
   return {
     href,
-    label: `Back to ${accountBook.name}`,
+    accountBookName: accountBook.name,
   };
 }

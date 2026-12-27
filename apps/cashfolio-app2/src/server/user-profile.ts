@@ -16,12 +16,16 @@ import {
   type UserLocale,
 } from "@/user-locale";
 import { ensureUser } from "@/users/functions.server";
-import { enabledLanguages } from "@/users/language.server";
+import {
+  enabledLanguages,
+  resolveDisplayLanguage,
+} from "@/users/language.server";
 import type { DisplayLanguage } from "@/i18n";
 import { prisma } from "@/prisma.server";
 import { normalizeUserSettingsInput } from "./user-settings-input";
 
 export type AuthenticatedUserSettings = {
+  profileAvailable: boolean;
   name: string;
   avatarUrl: string;
   initials: string;
@@ -198,20 +202,32 @@ export const getUserSecurityUrl = createServerFn({
   }
 });
 
-export const getAuthenticatedUserSettings = createServerFn({
-  method: "GET",
-}).handler(async (): Promise<AuthenticatedUserSettings> => {
+async function loadUserPreferences() {
   const user = await ensureUser();
-  const account = await fetchAuthenticatedLogtoAccount();
-  const profile = resolveSettingsProfileFromLogtoAccount(account);
-
   return {
-    name: account.name ?? "",
-    avatarUrl: account.avatar ?? "",
-    initials: profile.initials,
     locale: resolveAuthenticatedUserSettingsLocale(user.locale),
     language: user.language,
     enabledLanguages: enabledLanguages(),
+  };
+}
+export const getUserPreferences = createServerFn({ method: "GET" }).handler(
+  loadUserPreferences,
+);
+
+export const getAuthenticatedUserSettings = createServerFn({
+  method: "GET",
+}).handler(async (): Promise<AuthenticatedUserSettings> => {
+  const preferences = await loadUserPreferences();
+  // The profile provider can be unavailable even for an authenticated user.
+  const account = await fetchAuthenticatedLogtoAccount().catch(() => null);
+  return {
+    ...preferences,
+    profileAvailable: account !== null,
+    name: account?.name ?? "",
+    avatarUrl: account?.avatar ?? "",
+    initials: account
+      ? resolveSettingsProfileFromLogtoAccount(account).initials
+      : "",
   };
 });
 
@@ -226,12 +242,18 @@ export const updateAuthenticatedUserSettings = createServerFn({
       throw new Error("Language must be an enabled option.");
     }
     const user = await ensureUser();
+    const displayLanguage = resolveDisplayLanguage(
+      data.language === undefined ? user.language : data.language,
+      getRequest().headers.get("accept-language"),
+      languages,
+    );
     if (!("name" in data)) {
-      return prisma.user.update({
+      const updated = await prisma.user.update({
         where: { id: user.id },
         data,
         select: { language: true },
       });
+      return { ...updated, displayLanguage };
     }
 
     const response = await fetchLogtoAccountApiSafely("/api/my-account", {
@@ -249,7 +271,7 @@ export const updateAuthenticatedUserSettings = createServerFn({
     const updated = await prisma.user.update({
       where: { id: user.id },
       data: {
-        locale: data.locale,
+        ...(data.locale !== undefined && { locale: data.locale }),
         ...(data.language !== undefined && { language: data.language }),
       },
       select: { language: true },
@@ -262,8 +284,10 @@ export const updateAuthenticatedUserSettings = createServerFn({
       name: account.name ?? "",
       avatarUrl: account.avatar ?? "",
       initials: profile.initials,
-      locale: data.locale,
+      locale:
+        data.locale ?? resolveAuthenticatedUserSettingsLocale(user.locale),
       language: updated.language,
+      displayLanguage,
       enabledLanguages: languages,
     };
   });

@@ -1,5 +1,8 @@
 import { MantineProvider, Menu } from "@mantine/core";
 import { createElement, forwardRef } from "react";
+import { createAppI18n, type DisplayLanguage } from "@/i18n";
+import { I18nextProvider } from "react-i18next";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -7,6 +10,15 @@ import {
   NewAccountBookSignOutMenuItem,
   resolveNewAccountBookReturnTarget,
 } from "./-new-account-book-page-actions";
+
+function renderTranslated(
+  children: ReactNode,
+  language: DisplayLanguage = "en",
+) {
+  return renderToStaticMarkup(
+    createElement(I18nextProvider, { i18n: createAppI18n(language) }, children),
+  );
+}
 
 vi.mock("@/components/navigation/link-button", () => ({
   LinkButton: forwardRef<HTMLAnchorElement, { to: string }>(
@@ -73,7 +85,7 @@ describe("resolveNewAccountBookReturnTarget", () => {
 
 describe("NewAccountBookPageActions", () => {
   it("renders a user menu trigger without a return target", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderTranslated(
       createElement(
         MantineProvider,
         null,
@@ -90,7 +102,7 @@ describe("NewAccountBookPageActions", () => {
   });
 
   it("renders the sign-out menu item as a post form", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderTranslated(
       createElement(
         MantineProvider,
         null,
@@ -117,8 +129,23 @@ describe("NewAccountBookPageActions", () => {
     expect(markup).toContain("Sign Out");
   });
 
+  it("translates the return link while keeping the book name verbatim", () => {
+    const markup = renderTranslated(
+      createElement(
+        MantineProvider,
+        null,
+        createElement(NewAccountBookPageActions, {
+          returnTarget: { href: "/book/accounts", accountBookName: "My Book" },
+          userProfile,
+        }),
+      ),
+      "de",
+    );
+    expect(markup).toContain("Zurück zu My Book");
+  });
+
   it("renders a back link for a valid return target", () => {
-    const markup = renderToStaticMarkup(
+    const markup = renderTranslated(
       createElement(
         MantineProvider,
         null,

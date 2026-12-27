@@ -6,6 +6,12 @@ import {
 } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("react-i18next", async () => {
+  const { createAppI18n } = await import("@/i18n");
+  const i18n = createAppI18n("en");
+  return { useTranslation: (ns: string) => ({ t: i18n.getFixedT(null, ns) }) };
+});
+
 vi.mock("@tanstack/react-router", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
 

@@ -60,7 +60,8 @@ export const Route = createFileRoute("/$accountBookId/history")({
     }
   },
   loader: () => ({ reloadKey: createId() }),
-  head: () => createDocumentTitleHead("History"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("navigation:history")),
   component: HistoryPage,
 });
 

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Divider, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconAdjustments,
@@ -22,50 +23,6 @@ type AccountBookNavigationLink = {
   icon: (size: number) => ReactNode;
 };
 
-const navigationLinks: AccountBookNavigationLink[] = [
-  {
-    section: "accounts",
-    label: "Accounts",
-    icon: (size) => <IconListDetails size={size} />,
-  },
-  {
-    section: "transactions",
-    label: "Transactions",
-    icon: (size) => <IconReceipt size={size} />,
-  },
-  {
-    section: "report",
-    label: "Report",
-    icon: (size) => <IconCalendarMonth size={size} />,
-  },
-  {
-    section: "history",
-    label: "History",
-    icon: (size) => <IconChartBar size={size} />,
-  },
-  {
-    section: "settings",
-    label: "Settings",
-    icon: (size) => <IconSettings size={size} />,
-  },
-];
-
-const toolNavigationLinks: AccountBookNavigationLink[] = [
-  {
-    section: "securities",
-    label: "Security Search",
-    icon: (size) => <IconChartLine size={size} />,
-  },
-];
-
-const adminNavigationLinks: AccountBookNavigationLink[] = [
-  {
-    section: "admin",
-    label: "Admin",
-    icon: (size) => <IconAdjustments size={size} />,
-  },
-];
-
 type AccountBookNavigationLinksProps = {
   accountBookId: string;
   activeSection: AccountBookSection | null;
@@ -80,6 +37,35 @@ type AccountBookNavigationLinksProps = {
 export function AccountBookNavigationLinks(
   props: AccountBookNavigationLinksProps,
 ) {
+  const { t } = useTranslation("navigation");
+  const navigationLinks: AccountBookNavigationLink[] = [
+    {
+      section: "accounts",
+      label: t("accounts"),
+      icon: (size) => <IconListDetails size={size} />,
+    },
+    {
+      section: "transactions",
+      label: t("transactions"),
+      icon: (size) => <IconReceipt size={size} />,
+    },
+    {
+      section: "report",
+      label: t("report"),
+      icon: (size) => <IconCalendarMonth size={size} />,
+    },
+    {
+      section: "history",
+      label: t("history"),
+      icon: (size) => <IconChartBar size={size} />,
+    },
+    {
+      section: "settings",
+      label: t("settings"),
+      icon: (size) => <IconSettings size={size} />,
+    },
+  ];
+
   return <AccountBookNavigationLinkList {...props} links={navigationLinks} />;
 }
 
@@ -87,9 +73,26 @@ export function AccountBookFooterNavigationLinks({
   canAccessAdmin,
   ...props
 }: AccountBookNavigationLinksProps & { canAccessAdmin: boolean }) {
+  const { t } = useTranslation("navigation");
+  const toolNavigationLinks: AccountBookNavigationLink[] = [
+    {
+      section: "securities",
+      label: t("securities"),
+      icon: (size) => <IconChartLine size={size} />,
+    },
+  ];
+
+  const adminNavigationLinks: AccountBookNavigationLink[] = [
+    {
+      section: "admin",
+      label: t("admin"),
+      icon: (size) => <IconAdjustments size={size} />,
+    },
+  ];
+
   return (
     <>
-      <Stack gap="xs" role="group" aria-label="Tools">
+      <Stack gap="xs" role="group" aria-label={t("tools")}>
         <Text
           c="dimmed"
           fw={600}
@@ -97,7 +100,7 @@ export function AccountBookFooterNavigationLinks({
           size="xs"
           hiddenFrom={props.collapsed ? "sm" : undefined}
         >
-          Tools
+          {t("tools")}
         </Text>
         <AccountBookNavigationLinkList {...props} links={toolNavigationLinks} />
       </Stack>

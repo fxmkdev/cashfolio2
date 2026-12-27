@@ -29,7 +29,8 @@ export const Route = createFileRoute("/$accountBookId/transactions")({
   loader: async ({ params: { accountBookId }, deps: { period } }) => {
     return loadTransactionsPageData({ accountBookId, period });
   },
-  head: () => createDocumentTitleHead("Transactions"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("navigation:transactions")),
   component: TransactionsLayout,
 });
 
