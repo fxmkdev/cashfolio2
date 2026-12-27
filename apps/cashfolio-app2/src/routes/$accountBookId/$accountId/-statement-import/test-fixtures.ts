@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import {
   AccountType,
   EquityAccountSubtype,
@@ -9,6 +10,8 @@ import {
   type StatementImportCsvRow,
   type StatementImportDraft,
 } from "./index";
+
+const t = createAppI18n("en").getFixedT("en", "statement");
 
 export const currentAccount = {
   id: "asset-1",
@@ -68,6 +71,8 @@ export function createRow(
 
 export function getImportDraftStatus(draft: StatementImportDraft) {
   return getStatementImportDraftStatus({
+    t,
+    locale: "en-US",
     draft,
     accounts: accountOptions,
     accountBookStartDate,

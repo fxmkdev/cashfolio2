@@ -1,3 +1,7 @@
+import { useTranslation } from "react-i18next";
+import { statementIssueMessage } from "./issue-message";
+import type { StatementIssue } from "./types";
+import { useUserLocale } from "@/user-locale-context";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -49,6 +53,7 @@ function StatementImportDropzone({
   disabled: boolean;
   onFileChange: (file: File | null) => void;
 }) {
+  const { t } = useTranslation("statement");
   return (
     <Dropzone
       accept={CSV_DROPZONE_ACCEPT}
@@ -82,10 +87,10 @@ function StatementImportDropzone({
 
         <Stack gap={4}>
           <Text size="sm" fw={500}>
-            Drop CSV file here
+            {t("drop")}
           </Text>
           <Text size="xs" c="dimmed">
-            Drag and drop a statement, or click to select one.
+            {t("select")}
           </Text>
         </Stack>
       </Group>
@@ -102,6 +107,7 @@ function StatementImportSelectedFile({
   fileName: string;
   onClear: () => void;
 }) {
+  const { t } = useTranslation("statement");
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" w="100%" maw={520}>
       <Group gap="xs" wrap="nowrap" miw={0}>
@@ -123,7 +129,7 @@ function StatementImportSelectedFile({
         disabled={disabled}
         onClick={onClear}
       >
-        Remove
+        {t("remove")}
       </Button>
     </Group>
   );
@@ -136,7 +142,7 @@ export function StatementImportReviewSummary({
 }) {
   return (
     <Group
-      h={40}
+      mih={40}
       px="sm"
       justify="space-between"
       align="center"
@@ -160,18 +166,20 @@ export function StatementImportReviewSummary({
 export function StatementImportParseErrors({
   parseErrors,
 }: {
-  parseErrors: string[];
+  parseErrors: StatementIssue[];
 }) {
+  const { t } = useTranslation("mutation");
+  const locale = useUserLocale();
   if (parseErrors.length === 0) {
     return null;
   }
 
   return (
-    <Alert color="red" title="CSV could not be imported">
+    <Alert color="red" title={t("statement:parseError")}>
       <Stack gap={4}>
-        {parseErrors.map((error) => (
-          <Text key={error} size="sm">
-            {error}
+        {parseErrors.map((error, index) => (
+          <Text key={`${error.code}-${index}`} size="sm">
+            {statementIssueMessage(error, t, locale)}
           </Text>
         ))}
       </Stack>

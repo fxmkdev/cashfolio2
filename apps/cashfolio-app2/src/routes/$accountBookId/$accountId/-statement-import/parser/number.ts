@@ -1,14 +1,15 @@
+import type { StatementIssue, NumberField } from "../types";
 import { type StatementImportCsvNumberFormat } from "@/shared/statement-import-csv-format";
 
 export const STRICT_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
 export function normalizeNumberValue(args: {
   value: string;
-  field: string;
+  field: NumberField;
   numberFormat: StatementImportCsvNumberFormat;
   sourceRowNumber: number;
   required: boolean;
-}): { value: string; errors: string[] } {
+}): { value: string; errors: StatementIssue[] } {
   const trimmed = args.value.trim();
   if (!trimmed && !args.required) {
     return { value: "", errors: [] };
@@ -19,7 +20,7 @@ export function normalizeNumberValue(args: {
     return {
       value: normalized ?? trimmed,
       errors: [
-        `Row ${args.sourceRowNumber}: ${args.field} must be a valid number.`,
+        { code: "number", row: args.sourceRowNumber, field: args.field },
       ],
     };
   }
@@ -28,7 +29,9 @@ export function normalizeNumberValue(args: {
   if (!Number.isFinite(number)) {
     return {
       value: normalized,
-      errors: [`Row ${args.sourceRowNumber}: ${args.field} must be finite.`],
+      errors: [
+        { code: "finite", row: args.sourceRowNumber, field: args.field },
+      ],
     };
   }
 

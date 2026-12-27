@@ -23,6 +23,101 @@ describe("localized mutation messages", () => {
     },
   );
   it.each([
+    "minimum",
+    "sum",
+    "unitMismatch",
+    "incomeDebit",
+    "expenseCredit",
+    "gainLossPair",
+    "opening",
+    "earlyDate",
+  ])("translates statement rejection %s", (reason) => {
+    const error = getMutationError({
+      code: "statementRejected",
+      reason,
+      date: "2026-01-04",
+    });
+    const german = mutationMessage(error, t, "en-CH");
+    expect(german).not.toBe(t("failed"));
+    expect(german).not.toBe(
+      mutationMessage(
+        error,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "en-CH",
+      ),
+    );
+  });
+  it.each([
+    { code: "headerDisabled" },
+    { code: "reference", path: 42 },
+    { code: "unknown" },
+  ])("ignores malformed CSV issues %j", (issue) => {
+    expect(
+      mutationMessage(
+        getMutationError({ code: "statementImportFormat", issue }),
+        t,
+        "en-CH",
+      ),
+    ).toBe(t("failed"));
+  });
+  it.each([
+    "formatObject",
+    "headerFlag",
+    "delimiters",
+    "json",
+    "columns",
+    "dateFormat",
+    "numberFormat",
+    "decimal",
+    "thousands",
+    "mappings",
+    "amountMapping",
+    "amountMode",
+    "descriptionMapping",
+    "mappingRequired",
+    "index",
+    "sides",
+    "separators",
+    "accountsOnly",
+    "reference",
+  ])("explains CSV setting %s in both languages", (code) => {
+    const error = getMutationError({
+      code: "statementImportFormat",
+      issue: { code, path: "mappings.amount.column" },
+    });
+    const english = mutationMessage(
+      error,
+      createAppI18n("en").getFixedT(null, "mutation"),
+      "en-CH",
+    );
+    const german = mutationMessage(error, t, "en-CH");
+    expect(german).not.toBe(t("failed"));
+    expect(german).not.toBe(english);
+    if (code === "reference")
+      expect(german).toContain("mappings.amount.column");
+  });
+  it("keeps CSV references and regional limits intact", () => {
+    expect(
+      mutationMessage(
+        getMutationError({
+          code: "statementImportFormat",
+          issue: { code: "headerDisabled", header: "Booked" },
+        }),
+        t,
+        "en-CH",
+      ),
+    ).toBe(
+      "Die Spaltenüberschrift „Booked“ kann nur verwendet werden, wenn hasHeader auf true gesetzt ist.",
+    );
+    expect(
+      mutationMessage(
+        getMutationError({ code: "importLimit", limit: "description" }),
+        t,
+        "en-US",
+      ),
+    ).toBe("Beschreibungen dürfen höchstens 4,000 Zeichen enthalten.");
+  });
+  it.each([
     "assetClassNameRequired",
     "assetClassNameTooLong",
     "assetClassMissing",

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Group,
   Input,
@@ -36,12 +37,10 @@ const STATEMENT_IMPORT_CSV_FORMAT_EXAMPLE = JSON.stringify(
   2,
 );
 
-const STATEMENT_IMPORT_CSV_FORMAT_PLACEHOLDER =
-  "Paste a statement import CSV format JSON object.";
-
 const STATEMENT_IMPORT_CSV_FORMAT_HELP_VIEWPORT_PADDING = 12;
 
 function StatementImportCsvFormatHelp() {
+  const { t } = useTranslation("csvFormat");
   return (
     <Popover
       width={420}
@@ -55,23 +54,15 @@ function StatementImportCsvFormatHelp() {
       }}
     >
       <Popover.Target>
-        <Tooltip label="Show Statement Import CSV Format Help">
-          <ActionIcon
-            aria-label="Show Statement Import CSV Format Help"
-            size="sm"
-            variant="subtle"
-          >
+        <Tooltip label={t("help")}>
+          <ActionIcon aria-label={t("help")} size="sm" variant="subtle">
             <IconInfoCircle size={16} />
           </ActionIcon>
         </Tooltip>
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs">
-          <Text size="sm">
-            Use ordered columns for positional CSVs. Use mappings with index or
-            header refs for custom layouts. Leave the field empty to make
-            imports unavailable for this account.
-          </Text>
+          <Text size="sm">{t("instructions")}</Text>
           <Box mah="32vh" style={{ overflow: "auto" }}>
             <Code block>{STATEMENT_IMPORT_CSV_FORMAT_EXAMPLE}</Code>
           </Box>
@@ -85,7 +76,7 @@ function StatementImportCsvFormatHelp() {
                 size="xs"
                 variant="light"
               >
-                {copied ? "Copied" : "Copy Example"}
+                {copied ? t("copied") : t("copy")}
               </Button>
             )}
           </CopyButton>
@@ -102,16 +93,17 @@ export function StatementImportCsvFormatField({
   inputId: string;
   inputProps: TextareaProps;
 }) {
+  const { t } = useTranslation("csvFormat");
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <Input.Label htmlFor={inputId}>Statement Import CSV Format</Input.Label>
+        <Input.Label htmlFor={inputId}>{t("field")}</Input.Label>
         <StatementImportCsvFormatHelp />
       </Group>
       <Textarea
         id={inputId}
-        description="Required for statement imports. Open help to copy an example format."
-        placeholder={STATEMENT_IMPORT_CSV_FORMAT_PLACEHOLDER}
+        description={t("hint")}
+        placeholder={t("placeholder")}
         autosize
         minRows={6}
         maxRows={12}

@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, test } from "vitest";
 import {
   AccountType,
@@ -12,10 +13,12 @@ import {
 } from "../grid/column-types";
 import {
   createEditTransactionColumnDefs,
-  getMixedUnitTransactionFooterLabel,
+  hasMixedUnits,
 } from "./edit-transaction-modal-columns";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "./edit-transaction-modal-types";
+
+const t = createAppI18n("en").getFixedT("en", "transactions");
 
 const accounts: AccountOption[] = [
   {
@@ -40,6 +43,7 @@ describe("createEditTransactionColumnDefs", () => {
         unit: null,
       };
       const columnDefs = createEditTransactionColumnDefs({
+        t,
         accounts: [...accounts, category],
         isSubmitting: false,
         accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -84,6 +88,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("shows full fractional COP precision in debit and credit entry columns", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -111,6 +116,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("uses TreeSelect only for the booking account column", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -130,6 +136,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("uses grouped account-book unit options for the currency column editor", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -163,7 +170,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("detects same-unit transaction footers as numeric totals", () => {
     expect(
-      getMixedUnitTransactionFooterLabel({
+      hasMixedUnits({
         bookings: [
           {
             key: "row-1",
@@ -179,12 +186,12 @@ describe("createEditTransactionColumnDefs", () => {
           },
         ],
       }),
-    ).toBeNull();
+    ).toBe(false);
   });
 
   test("detects mixed units across debit and credit as a mixed transaction footer", () => {
     expect(
-      getMixedUnitTransactionFooterLabel({
+      hasMixedUnits({
         bookings: [
           {
             key: "row-1",
@@ -200,7 +207,7 @@ describe("createEditTransactionColumnDefs", () => {
           },
         ],
       }),
-    ).toBe("Multiple Units");
+    ).toBe(true);
   });
 
   test("detects debit-side-only and credit-side-only mixed units as mixed transaction footers", () => {
@@ -213,17 +220,13 @@ describe("createEditTransactionColumnDefs", () => {
       { key: "row-2", unit: Unit.CURRENCY, currency: "USD", credit: 20 },
     ];
 
-    expect(
-      getMixedUnitTransactionFooterLabel({ bookings: mixedDebitBookings }),
-    ).toBe("Multiple Units");
-    expect(
-      getMixedUnitTransactionFooterLabel({ bookings: mixedCreditBookings }),
-    ).toBe("Multiple Units");
+    expect(hasMixedUnits({ bookings: mixedDebitBookings })).toBe(true);
+    expect(hasMixedUnits({ bookings: mixedCreditBookings })).toBe(true);
   });
 
   test("treats matching displayed currency with different unit identities as mixed", () => {
     expect(
-      getMixedUnitTransactionFooterLabel({
+      hasMixedUnits({
         bookings: [
           {
             key: "row-1",
@@ -240,12 +243,12 @@ describe("createEditTransactionColumnDefs", () => {
           },
         ],
       }),
-    ).toBe("Multiple Units");
+    ).toBe(true);
   });
 
   test("ignores rows without debit or credit amounts", () => {
     expect(
-      getMixedUnitTransactionFooterLabel({
+      hasMixedUnits({
         bookings: [
           {
             key: "row-1",
@@ -260,12 +263,12 @@ describe("createEditTransactionColumnDefs", () => {
           },
         ],
       }),
-    ).toBeNull();
+    ).toBe(false);
   });
 
   test("treats amount rows with missing unit identity as mixed", () => {
     expect(
-      getMixedUnitTransactionFooterLabel({
+      hasMixedUnits({
         bookings: [
           {
             key: "row-1",
@@ -280,11 +283,12 @@ describe("createEditTransactionColumnDefs", () => {
           },
         ],
       }),
-    ).toBe("Multiple Units");
+    ).toBe(true);
   });
 
   test("uses one merged mixed marker only for mixed pinned transaction footers", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -345,6 +349,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("prevents moving the debit and credit columns", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
@@ -360,6 +365,7 @@ describe("createEditTransactionColumnDefs", () => {
 
   test("spans the debit footer across debit and credit only for mixed transaction footers", () => {
     const columnDefs = createEditTransactionColumnDefs({
+      t,
       accounts,
       isSubmitting: false,
       accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),

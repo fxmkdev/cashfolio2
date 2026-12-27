@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Modal, Text } from "@mantine/core";
 
 export function StatementImportDiscardModal({
@@ -11,26 +12,16 @@ export function StatementImportDiscardModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation("statement");
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title="Discard reviewed statement?"
-    >
-      <Text mb="lg">
-        {action === "upload"
-          ? "Going back to Upload will clear the current statement review."
-          : "Leaving this page will clear the current statement review."}{" "}
-        Unsaved changes will be lost.
-      </Text>
+    <Modal opened={opened} onClose={onClose} title={t("discard")}>
+      <Text mb="lg">{action === "upload" ? t("back") : t("leave")}</Text>
       <Group justify="flex-end">
         <Button variant="subtle" onClick={onClose}>
-          Keep Reviewing
+          {t("keep")}
         </Button>
         <Button color="red" onClick={onConfirm}>
-          {action === "upload"
-            ? "Discard and Upload Another File"
-            : "Discard and Leave"}
+          {action === "upload" ? t("another") : t("exit")}
         </Button>
       </Group>
     </Modal>

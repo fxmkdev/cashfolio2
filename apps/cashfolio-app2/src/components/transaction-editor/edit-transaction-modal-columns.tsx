@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { CellClassParams, ColDef } from "ag-grid-enterprise";
 import type { CustomCellRendererProps } from "ag-grid-react";
 import { ActionIcon, Box, Group, ThemeIcon, Tooltip } from "@mantine/core";
@@ -21,6 +22,7 @@ import {
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "./edit-transaction-modal-types";
 import {
+  localizedUnitGroups,
   buildCryptocurrencySelectData,
   buildCurrencySelectData,
 } from "../controls/unit-select-options";
@@ -61,16 +63,14 @@ function hasFooterAmount(booking: BookingValues): boolean {
   return booking.debit != null || booking.credit != null;
 }
 
-export function getMixedUnitTransactionFooterLabel(args: {
-  bookings: BookingValues[];
-}): "Multiple Units" | null {
+export function hasMixedUnits(args: { bookings: BookingValues[] }): boolean {
   let firstUnitIdentifier: string | null = null;
 
   for (const booking of args.bookings) {
     if (!hasFooterAmount(booking)) continue;
 
     const unitIdentifier = getValidFooterUnitIdentifier(booking);
-    if (!unitIdentifier) return "Multiple Units";
+    if (!unitIdentifier) return true;
 
     if (firstUnitIdentifier == null) {
       firstUnitIdentifier = unitIdentifier;
@@ -78,42 +78,46 @@ export function getMixedUnitTransactionFooterLabel(args: {
     }
 
     if (firstUnitIdentifier !== unitIdentifier) {
-      return "Multiple Units";
+      return true;
     }
   }
 
-  return null;
+  return false;
 }
 
-function getMixedUnitTransactionFooterLabelFromContext(
+function hasMixedUnitsFromContext(
   context: CustomCellRendererProps["context"],
-): "Multiple Units" | null {
+): boolean {
   const bookings = context?.form?.values?.bookings;
-  if (!Array.isArray(bookings)) return null;
+  if (!Array.isArray(bookings)) return false;
 
-  return getMixedUnitTransactionFooterLabel({ bookings });
+  return hasMixedUnits({ bookings });
 }
 
-function createMixedUnitTransactionFooterCellRendererSelector() {
+function createMixedUnitTransactionFooterCellRendererSelector(
+  t: TFunction<"transactions">,
+) {
   return ({ context, node }: CustomCellRendererProps) => {
     if (!node.rowPinned) return undefined;
 
-    const label = getMixedUnitTransactionFooterLabelFromContext(context);
-    return label
+    return hasMixedUnitsFromContext(context)
       ? {
-          component: () => label,
+          component: () => t("multipleUnits"),
         }
       : undefined;
   };
 }
 
-export function createEditTransactionColumnDefs(args: {
+type ColumnOptions = {
+  t: TFunction<"transactions">;
   accounts: AccountOption[];
   isSubmitting: boolean;
   accountBookStartDate: Date;
   unitUsage?: AccountBookUnitUsage;
-}): ColDef[] {
-  const { accounts, isSubmitting, accountBookStartDate } = args;
+};
+
+export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
+  const { t, accounts, isSubmitting, accountBookStartDate } = args;
 
   return [
     {
@@ -150,6 +154,7 @@ export function createEditTransactionColumnDefs(args: {
     },
     {
       field: "date",
+      headerName: t("date"),
       type: DATE_COLUMN,
       cellDataType: "dateString",
       width: 118,
@@ -177,7 +182,7 @@ export function createEditTransactionColumnDefs(args: {
     },
     {
       field: "account",
-      headerName: "Account or Category",
+      headerName: t("account"),
       type: ACCOUNT_TREE_SELECT_COLUMN,
       context: { options: accounts },
       minWidth: 150,
@@ -190,35 +195,73 @@ export function createEditTransactionColumnDefs(args: {
     },
     {
       field: "description",
+      headerName: t("description"),
       type: TEXT_COLUMN,
       width: 150,
     },
+    ...unitColumns(args),
+    ...amountColumns(t, accounts),
+    {
+      editable: false,
+      width: 60,
+      cellClass: "actions-cell",
+      cellRenderer: ({ data, context }: CustomCellRendererProps) => {
+        if (!data) return;
+        const deleteDisabledReason =
+          data.key === context.lockedBookingKey
+            ? t("locked")
+            : context.deleteDisabled
+              ? t("minimum")
+              : null;
+        return (
+          <Tooltip label={deleteDisabledReason ?? t("delete")}>
+            <ActionIcon
+              mt={4}
+              color="red"
+              size="md"
+              variant="subtle"
+              disabled={isSubmitting || !!deleteDisabledReason}
+              onClick={() => {
+                if (context.onDelete) {
+                  context.onDelete(data.key);
+                }
+              }}
+              aria-label={t("delete")}
+            >
+              <IconTrash size={16} />
+            </ActionIcon>
+          </Tooltip>
+        );
+      },
+    },
+  ];
+}
+
+function unitColumns({ t, accounts, unitUsage }: ColumnOptions): ColDef[] {
+  const canEditUnit = (data?: BookingValues) =>
+    !data?.account ||
+    !accounts.find((account) => account.value === data.account)?.unit;
+
+  return [
     {
       field: "unit",
+      headerName: t("unit"),
       type: SELECT_COLUMN,
-      editable: ({ data }) => {
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => canEditUnit(data),
       width: 120,
       context: {
         options: [
-          { label: "Currency", value: Unit.CURRENCY },
-          { label: "Crypto", value: Unit.CRYPTOCURRENCY },
-          { label: "Security", value: Unit.SECURITY },
+          { label: t("currency"), value: Unit.CURRENCY },
+          { label: t("crypto"), value: Unit.CRYPTOCURRENCY },
+          { label: t("security"), value: Unit.SECURITY },
         ],
       },
     },
     {
       colId: "ccy",
-      headerName: "Ccy.",
+      headerName: t("ccy"),
       type: SELECT_COLUMN,
-      editable: ({ data }) => {
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => canEditUnit(data),
       width: 90,
       valueFormatter: ({ value }: { value: unknown }) =>
         (value as string) ?? "",
@@ -236,18 +279,20 @@ export function createEditTransactionColumnDefs(args: {
         }
       },
       cellEditorParams: ({ data }: { data?: BookingValues }) => ({
-        options:
+        options: localizedUnitGroups(
           data?.unit === Unit.CRYPTOCURRENCY
             ? buildCryptocurrencySelectData({
-                unitUsage: args.unitUsage,
+                unitUsage,
                 selectedCryptocurrencies: [data?.cryptocurrency],
                 compactLabels: true,
               })
             : buildCurrencySelectData({
-                unitUsage: args.unitUsage,
+                unitUsage,
                 selectedCurrencies: [data?.currency, data?.tradeCurrency],
                 compactLabels: true,
               }),
+          t,
+        ),
       }),
       valueSetter: ({
         data,
@@ -272,30 +317,31 @@ export function createEditTransactionColumnDefs(args: {
     },
     {
       field: "symbol",
-      headerName: "Symbol",
+      headerName: t("symbol"),
       type: TEXT_COLUMN,
-      editable: ({ data }) => {
-        if (data?.unit !== Unit.SECURITY) return false;
-        if (!data?.account) return true;
-        const acct = accounts.find((a) => a.value === data.account);
-        return !acct?.unit;
-      },
+      editable: ({ data }) => data?.unit === Unit.SECURITY && canEditUnit(data),
       width: 90,
     },
+  ];
+}
+
+function amountColumns(
+  t: TFunction<"transactions">,
+  accounts: AccountOption[],
+): ColDef[] {
+  return [
     {
       field: "debit",
+      headerName: t("debit"),
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
       aggFunc: "sum",
       width: 105,
       suppressMovable: true,
       colSpan: ({ context, node }) =>
-        node?.rowPinned &&
-        getMixedUnitTransactionFooterLabelFromContext(context)
-          ? 2
-          : 1,
+        node?.rowPinned && hasMixedUnitsFromContext(context) ? 2 : 1,
       cellRendererSelector:
-        createMixedUnitTransactionFooterCellRendererSelector(),
+        createMixedUnitTransactionFooterCellRendererSelector(t),
       editable: ({ data }) => {
         if (!data?.account) return true;
         const acct = accounts.find((a) => a.value === data.account);
@@ -308,6 +354,7 @@ export function createEditTransactionColumnDefs(args: {
     },
     {
       field: "credit",
+      headerName: t("credit"),
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
       aggFunc: "sum",
@@ -324,39 +371,6 @@ export function createEditTransactionColumnDefs(args: {
         context.form.errors[`bookings.${node?.rowIndex}.credit`]
           ? { borderColor: "var(--mantine-color-error)" }
           : { borderColor: "transparent" },
-    },
-    {
-      editable: false,
-      width: 60,
-      cellClass: "actions-cell",
-      cellRenderer: ({ data, context }: CustomCellRendererProps) => {
-        if (!data) return;
-        const deleteDisabledReason =
-          data.key === context.lockedBookingKey
-            ? "Current account booking cannot be deleted"
-            : context.deleteDisabled
-              ? "At least 2 bookings are required"
-              : null;
-        return (
-          <Tooltip label={deleteDisabledReason ?? "Delete Booking"}>
-            <ActionIcon
-              mt={4}
-              color="red"
-              size="md"
-              variant="subtle"
-              disabled={isSubmitting || !!deleteDisabledReason}
-              onClick={() => {
-                if (context.onDelete) {
-                  context.onDelete(data.key);
-                }
-              }}
-              aria-label="Delete Booking"
-            >
-              <IconTrash size={16} />
-            </ActionIcon>
-          </Tooltip>
-        );
-      },
     },
   ];
 }

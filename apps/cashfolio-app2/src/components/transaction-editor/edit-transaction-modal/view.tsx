@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Stack, TextInput, Tooltip } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { IconInfoCircle, IconTablePlus } from "@tabler/icons-react";
@@ -22,6 +23,7 @@ export function EditTransactionModalView({
   dateInputHandlers,
   handleSubmit,
 }: Model) {
+  const { t } = useTranslation("transactions");
   const { isSubmitting } = submitState;
   return (
     <form onSubmit={handleSubmit}>
@@ -37,16 +39,8 @@ export function EditTransactionModalView({
             w={140}
             label={
               <Group gap={4}>
-                Date
-                <Tooltip
-                  label={
-                    <>
-                      Changing this date overwrites all booking dates.
-                      <br /> Individual bookings can be set to a later date.
-                    </>
-                  }
-                  position="bottom-start"
-                >
+                {t("date")}
+                <Tooltip label={t("dateHint")} position="bottom-start">
                   <IconInfoCircle size={16} />
                 </Tooltip>
               </Group>
@@ -58,7 +52,7 @@ export function EditTransactionModalView({
             {...dateInputHandlers}
           />
           <TextInput
-            label="Description"
+            label={t("description")}
             {...form.getInputProps("description")}
             disabled={isSubmitting}
             flex="1"
@@ -71,7 +65,7 @@ export function EditTransactionModalView({
             disabled={isSubmitting}
             onClick={grid.onAdd}
           >
-            Add Booking
+            {t("add")}
           </Button>
         </Group>
         <DataGrid
@@ -108,14 +102,15 @@ export function EditTransactionModalView({
               onClick={props.onClose}
               disabled={isSubmitting}
             >
-              Cancel
+              {t("common:cancel")}
             </Button>
             <Button
               type="submit"
               loading={isSubmitting}
               disabled={isSubmitting}
             >
-              {props.submitLabel ?? (props.initialValues ? "Save" : "Create")}
+              {props.submitLabel ??
+                (props.initialValues ? t("save") : t("create"))}
             </Button>
           </Group>
         </Group>

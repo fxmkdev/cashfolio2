@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import {
@@ -21,13 +22,15 @@ export function useTransactionsAccountOptions(args: {
   editingTransactionData: EditingTransactionData;
   rebooking: RebookingState | undefined;
 }) {
+  const { t } = useTranslation("transactions");
   const activeAccountOptions = useMemo<AccountOption[]>(
     () =>
       createAccountOptions(
         args.accounts,
         (account) => account.isActive && !isOpeningBalancesAccount(account),
+        t,
       ),
-    [args.accounts],
+    [args.accounts, t],
   );
 
   const editAccountOptions = useMemo<AccountOption[]>(() => {
@@ -44,8 +47,9 @@ export function useTransactionsAccountOptions(args: {
       (account) =>
         !isOpeningBalancesAccount(account) &&
         (account.isActive || selectedAccountIds.has(account.id)),
+      t,
     );
-  }, [activeAccountOptions, args.accounts, args.editingTransactionData]);
+  }, [activeAccountOptions, args.accounts, args.editingTransactionData, t]);
 
   const hasCompleteBookingUnit = useMemo(() => {
     if (!args.rebooking || args.rebooking.bookingUnit.unit == null) {

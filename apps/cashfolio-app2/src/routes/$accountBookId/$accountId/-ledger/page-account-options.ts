@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { AccountType, Unit } from "@/.prisma-client/enums";
 import type { AccountOption } from "@/shared/accounts/account-options";
@@ -24,13 +25,15 @@ export function useLedgerAccountOptions(args: {
   editingTransactionData: EditingTransactionData;
   editingSimpleInitialValues: { counterAccountId: string } | undefined;
 }) {
+  const { t } = useTranslation("transactions");
   const allAccountOptions = useMemo<AccountOption[]>(
     () =>
       createAccountOptions(
         args.accounts,
         (account) => !isOpeningBalancesAccount(account),
+        t,
       ),
-    [args.accounts],
+    [args.accounts, t],
   );
 
   const accountOptions = useMemo<AccountOption[]>(
@@ -38,8 +41,9 @@ export function useLedgerAccountOptions(args: {
       createAccountOptions(
         args.accounts,
         (account) => account.isActive && !isOpeningBalancesAccount(account),
+        t,
       ),
-    [args.accounts],
+    [args.accounts, t],
   );
 
   const editAccountOptions = useMemo<AccountOption[]>(() => {
@@ -57,12 +61,14 @@ export function useLedgerAccountOptions(args: {
       (account) =>
         !isOpeningBalancesAccount(account) &&
         (account.isActive || selectedAccountIds.has(account.id)),
+      t,
     );
   }, [
     accountOptions,
     args.account.id,
     args.accounts,
     args.editingTransactionData,
+    t,
   ]);
 
   const currentSimpleUnitIdentifier = useMemo(
@@ -88,8 +94,9 @@ export function useLedgerAccountOptions(args: {
                 symbol: candidate.symbol,
                 tradeCurrency: candidate.tradeCurrency,
               }) === currentSimpleUnitIdentifier)),
+        t,
       ),
-    [args.account.id, args.accounts, currentSimpleUnitIdentifier],
+    [args.account.id, args.accounts, currentSimpleUnitIdentifier, t],
   );
 
   const currentAccountLabel = useMemo(

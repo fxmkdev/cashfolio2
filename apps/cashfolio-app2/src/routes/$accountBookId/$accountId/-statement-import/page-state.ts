@@ -149,7 +149,7 @@ export function useStatementImportPageState(args: {
     refreshConstraints,
     activeStep: uploadState.activeStep,
     canReviewStatementImport: uploadState.canReviewStatementImport,
-    columnDefs: reviewState.columnDefs,
+    ...reviewState,
     discardModalOpened: guard.isConfirmationOpen,
     discardAction: guard.isNavigationBlocked
       ? ("leave" as const)
@@ -161,32 +161,18 @@ export function useStatementImportPageState(args: {
     drafts,
     editingDraft,
     file: uploadState.file,
-    handleDraftCellChange: reviewState.handleDraftCellChange,
     handleFileChange: uploadState.handleFileChange,
     handleImport,
     handleSaveDraft,
-    handleInclusionGridReady: reviewState.handleInclusionGridReady,
-    handleInclusionRowSelected: reviewState.handleInclusionRowSelected,
-    handleInclusionClickCapture: reviewState.handleInclusionClickCapture,
-    handleInclusionKeyDownCapture: reviewState.handleInclusionKeyDownCapture,
-    suppressInclusionKeyboardEvent: reviewState.suppressInclusionKeyboardEvent,
-    resetInclusionAnchor: reviewState.resetInclusionAnchor,
-    handleSelectionChange: reviewState.handleSelectionChange,
-    handleReviewRowsUpdated: reviewState.handleReviewRowsUpdated,
     handleStepClick: uploadState.handleStepClick,
-    ignoredCount: reviewState.ignoredCount,
     importDisabled:
       args.isImportComplete ||
       submitState.isRefreshing ||
       reviewState.importDisabled,
-    includedCount: reviewState.includedCount,
     isEditSubmitting,
     parseErrors: uploadState.parseErrors,
     isCheckingExistingBookings: uploadState.isCheckingExistingBookings,
-    readyCount: reviewState.readyCount,
-    reviewRows: reviewState.reviewRows,
     setIsEditSubmitting,
     closeEditDraft,
-    summaryText: reviewState.summaryText,
   };
 }

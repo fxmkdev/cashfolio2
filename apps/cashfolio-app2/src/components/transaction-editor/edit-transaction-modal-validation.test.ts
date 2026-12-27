@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, test } from "vitest";
 import {
   AccountType,
@@ -11,6 +12,8 @@ import {
 } from "./edit-transaction-modal-validation";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "./edit-transaction-modal-types";
+
+const t = createAppI18n("en").getFixedT("en", "transactions");
 
 function account(
   value: string,
@@ -29,6 +32,8 @@ function account(
 
 function rootValidation(bookings: BookingValues[], accounts: AccountOption[]) {
   return validateEditTransactionBookingsRoot({
+    t,
+    locale: "en-CH",
     bookings,
     accounts,
     thousandSeparator: "'",
@@ -234,6 +239,7 @@ describe("split transaction date validation", () => {
   ])("validates %s at the account book boundary", (value, expected) => {
     expect(
       validateEditTransactionDate({
+        t,
         value,
         accountBookStartDay: new Date("2026-01-04T00:00:00.000Z"),
         locale: "en-US",
@@ -243,10 +249,45 @@ describe("split transaction date validation", () => {
   test("uses the active locale for input and the start-date error label", () => {
     expect(
       validateEditTransactionDate({
+        t,
         value: "03.01.2026",
         accountBookStartDay: new Date("2026-01-04T00:00:00.000Z"),
         locale: "de-CH",
       }),
     ).toBe("Date cannot be before account book start date (4.1.2026).");
   });
+});
+
+test("explains a booking imbalance in German using the selected regional format", () => {
+  const args = {
+    t: createAppI18n("de").getFixedT("de", "transactions"),
+    locale: "en-CH",
+    accounts: [
+      account("a", AccountType.BALANCE, null),
+      account("b", AccountType.BALANCE, null),
+    ],
+    bookings: [
+      {
+        key: "1",
+        account: "a",
+        unit: Unit.CURRENCY,
+        currency: "CHF",
+        debit: 52.75,
+      },
+      {
+        key: "2",
+        account: "b",
+        unit: Unit.CURRENCY,
+        currency: "CHF",
+        credit: 10.25,
+      },
+    ],
+    thousandSeparator: "’",
+    decimalSeparator: ".",
+  };
+  expect(validateEditTransactionBookingsRoot(args)).toBe(
+    "Die Transaktion ist nicht ausgeglichen. Soll und Haben weichen um 42.5 voneinander ab.",
+  );
+  args.bookings[1].credit = 52.75;
+  expect(validateEditTransactionBookingsRoot(args)).toBeNull();
 });

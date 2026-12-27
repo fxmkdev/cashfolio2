@@ -54,9 +54,7 @@ describe("statement import CSV format validation", () => {
     const result = parseStatementImportCsvFormatJson("{not-json");
 
     expect(result.format).toBeNull();
-    expect(result.errors).toContain(
-      "Statement import CSV format must be valid JSON.",
-    );
+    expect(result.errors).toContainEqual({ code: "json" });
   });
 
   test("rejects invalid format shape", () => {
@@ -69,9 +67,9 @@ describe("statement import CSV format validation", () => {
     expect(result.format).toBeNull();
     expect(result.errors).toEqual(
       expect.arrayContaining([
-        "CSV format hasHeader must be true or false.",
-        "CSV format delimitersToGuess must be a non-empty string array.",
-        "CSV format columns must use supported statement import fields.",
+        { code: "headerFlag" },
+        { code: "delimiters" },
+        { code: "columns" },
       ]),
     );
   });
@@ -84,9 +82,7 @@ describe("statement import CSV format validation", () => {
     });
 
     expect(result.format).toBeNull();
-    expect(result.errors).toContain(
-      "CSV format delimitersToGuess must be a non-empty string array.",
-    );
+    expect(result.errors).toContainEqual({ code: "delimiters" });
   });
 
   test("rejects identical decimal and thousands separators", () => {
@@ -101,9 +97,7 @@ describe("statement import CSV format validation", () => {
     });
 
     expect(result.format).toBeNull();
-    expect(result.errors).toContain(
-      "CSV format decimal and thousands separators must be different.",
-    );
+    expect(result.errors).toContainEqual({ code: "separators" });
   });
 
   test("rejects header refs when hasHeader is false", () => {
@@ -117,8 +111,9 @@ describe("statement import CSV format validation", () => {
     });
 
     expect(result.format).toBeNull();
-    expect(result.errors).toContain(
-      'CSV format cannot use header column "Date" when hasHeader is false.',
-    );
+    expect(result.errors).toContainEqual({
+      code: "headerDisabled",
+      header: "Date",
+    });
   });
 });

@@ -89,6 +89,21 @@ message. The onboarding browser test simulates a client with a higher limit by
 extending the name in transit. It checks the actual TanStack Start response and
 the translated field error.
 
+## Statement import
+
+Translate the instructions around the CSV format. Keep the copied JSON, mapping
+keys, source headers and date patterns literal. The saved format controls how
+Cashfolio reads a file. Regional Format controls how it displays dates and
+amounts during review.
+
+Keep [format issues](../src/shared/statement-import-csv-format/types.ts) and
+[row issues](../src/routes/$accountBookId/$accountId/-statement-import/types.ts)
+independent of language. Translate them at the field or upload alert. Use the
+source row number and the configured header when relevant. Map parser errors to
+known codes and keep raw diagnostics out of the alert. Use the row type to
+identify the generated balance label. An imported description with the same text
+stays unchanged.
+
 ## Shared controls
 
 Use [DataGrid](../src/components/grid/data-grid.tsx) and

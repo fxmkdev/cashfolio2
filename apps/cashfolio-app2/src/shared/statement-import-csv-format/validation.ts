@@ -1,3 +1,4 @@
+import type { CsvFormatIssue } from "./types";
 import {
   type StatementImportCsvMappings,
   type StatementImportCsvNumberFormat,
@@ -7,18 +8,16 @@ import { collectColumnRefs, isHeaderRef, getColumnRefIndex } from "./columns";
 export function validateMappings(
   mappings: StatementImportCsvMappings,
   hasHeader: boolean,
-): string[] {
-  const errors: string[] = [];
+): CsvFormatIssue[] {
+  const errors: CsvFormatIssue[] = [];
   const refs = collectColumnRefs(mappings);
   refs.forEach((ref) => {
     if (isHeaderRef(ref) && !hasHeader) {
-      errors.push(
-        `CSV format cannot use header column "${ref.header}" when hasHeader is false.`,
-      );
+      errors.push({ code: "headerDisabled", header: ref.header });
     }
     const index = getColumnRefIndex(ref);
     if (index != null && (!Number.isInteger(index) || index < 0)) {
-      errors.push("CSV format column indexes must be zero-based integers.");
+      errors.push({ code: "index" });
     }
   });
 
@@ -27,7 +26,7 @@ export function validateMappings(
     mappings.amount.debitColumn == null &&
     mappings.amount.creditColumn == null
   ) {
-    errors.push("CSV format must define a debit or credit column.");
+    errors.push({ code: "sides" });
   }
 
   return errors;
@@ -35,12 +34,12 @@ export function validateMappings(
 
 export function validateNumberFormat(
   numberFormat: StatementImportCsvNumberFormat,
-): string[] {
+): CsvFormatIssue[] {
   if (
     numberFormat.thousandsSeparator != null &&
     numberFormat.decimalSeparator === numberFormat.thousandsSeparator
   ) {
-    return ["CSV format decimal and thousands separators must be different."];
+    return [{ code: "separators" }];
   }
 
   return [];

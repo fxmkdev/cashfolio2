@@ -114,6 +114,20 @@ describe("statement import upload", () => {
     harness.lookup.mockReset().mockResolvedValue([]);
   });
 
+  it("rejects oversized files and descriptions before looking up bookings", async () => {
+    const state = setup();
+    await state
+      .render()
+      .handleFileChange(
+        new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.csv"),
+      );
+    expect(state.render().parseErrors).toEqual([{ code: "size" }]);
+    await state.render().handleFileChange(file("x".repeat(4001)));
+    expect(state.render().parseErrors).toEqual([
+      { code: "importLimit", limit: "description" },
+    ]);
+    expect(harness.lookup).not.toHaveBeenCalled();
+  });
   it("waits for matching before opening review and automatically ignores matches", async () => {
     const lookup = deferred<StatementImportExistingBooking[]>();
     harness.lookup.mockReturnValue(lookup.promise);
@@ -163,9 +177,7 @@ describe("statement import upload", () => {
       isCheckingExistingBookings: false,
       canReviewStatementImport: false,
     });
-    expect(state.render().parseErrors.join()).toContain(
-      "upload the file again to retry",
-    );
+    expect(state.render().parseErrors).toEqual([{ code: "read" }]);
     expect(state.getDrafts()).toEqual([]);
     expect(state.getExistingBookings()).toEqual([]);
   });

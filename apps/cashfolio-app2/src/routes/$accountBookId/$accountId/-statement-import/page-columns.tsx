@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { ActionIcon, Badge, Group, Tooltip } from "@mantine/core";
 import { IconPencil } from "@tabler/icons-react";
@@ -33,11 +34,12 @@ export function useStatementImportColumnDefs(args: {
     statuses,
   } = args;
 
+  const { t } = useTranslation("statement");
   return useMemo(
     () => [
       {
         colId: "status",
-        headerName: "Status",
+        headerName: t("common:status"),
         width: 235,
         pinned: "left",
         cellRenderer: ({
@@ -45,9 +47,9 @@ export function useStatementImportColumnDefs(args: {
         }: ICellRendererParams<StatementImportGridRow>) => {
           if (data?.rowType === "existingBooking") {
             return (
-              <Tooltip label="This booking already exists in the account and affects the balance, but is not matched to a statement row.">
+              <Tooltip label={t("existingHint")}>
                 <Badge color="gray" variant="light">
-                  Existing · not in statement
+                  {t("existing")}
                 </Badge>
               </Tooltip>
             );
@@ -66,7 +68,7 @@ export function useStatementImportColumnDefs(args: {
       },
       {
         field: "date",
-        headerName: "Date",
+        headerName: t("transactions:date"),
         width: 130,
         pinned: "left",
         type: DATE_COLUMN,
@@ -74,14 +76,18 @@ export function useStatementImportColumnDefs(args: {
       },
       {
         field: "amount",
-        headerName: "Amount",
+        headerName: t("amount"),
         width: 130,
         pinned: "left",
         type: FORMATTED_NUMERIC_COLUMN,
       },
       {
         field: "description",
-        headerName: "Description",
+        headerName: t("transactions:description"),
+        valueGetter: ({ data }) =>
+          data?.rowType === "balanceCarriedForward"
+            ? t("carried")
+            : data?.description,
         minWidth: 190,
         flex: 1,
         editable: ({ data }) =>
@@ -92,7 +98,7 @@ export function useStatementImportColumnDefs(args: {
       },
       {
         field: "counterAccountId",
-        headerName: "Account or Category",
+        headerName: t("transactions:account"),
         width: 215,
         editable: ({ data }) =>
           !isSubmitting &&
@@ -107,7 +113,7 @@ export function useStatementImportColumnDefs(args: {
           if (!hasStatementImportSingleCounterBooking(data)) {
             return (
               <Badge color="gray" variant="light">
-                Multiple
+                {t("multiple")}
               </Badge>
             );
           }
@@ -124,19 +130,19 @@ export function useStatementImportColumnDefs(args: {
       },
       {
         field: "originalCurrency",
-        headerName: "Original Ccy.",
+        headerName: t("originalCurrency"),
         filter: "agSetColumnFilter",
-        width: 110,
+        width: 165,
       },
       {
         field: "originalAmount",
-        headerName: "Original Amount",
+        headerName: t("originalAmount"),
         width: 145,
         type: FORMATTED_NUMERIC_COLUMN,
       },
       {
         field: "balance",
-        headerName: getStatementImportBalanceHeaderName(),
+        headerName: t("balance"),
         width: 155,
         pinned: "right",
         type: FORMATTED_NUMERIC_COLUMN,
@@ -169,14 +175,14 @@ export function useStatementImportColumnDefs(args: {
           return (
             <Group gap={4} wrap="nowrap" h="100%" align="center">
               <Tooltip
-                label={data.ignored ? "Ignored rows cannot be edited" : "Edit"}
+                label={data.ignored ? t("ignoredEdit") : t("common:edit")}
               >
                 <ActionIcon
                   variant="subtle"
                   size="sm"
                   disabled={editDisabled}
                   onClick={() => onEditDraft(data.id)}
-                  aria-label="Edit Imported Transaction"
+                  aria-label={t("edit")}
                 >
                   <IconPencil size={16} />
                 </ActionIcon>
@@ -186,10 +192,6 @@ export function useStatementImportColumnDefs(args: {
         },
       },
     ],
-    [account, counterAccountOptions, isSubmitting, onEditDraft, statuses],
+    [account, counterAccountOptions, isSubmitting, onEditDraft, statuses, t],
   );
-}
-
-export function getStatementImportBalanceHeaderName(): string {
-  return "Balance";
 }

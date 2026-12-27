@@ -1,3 +1,4 @@
+import { createAppI18n } from "../../i18n";
 import { describe, expect, test } from "vitest";
 import { AccountType, Unit } from "../../.prisma-client/enums";
 import {
@@ -29,6 +30,8 @@ describe("exact monetary transaction validation", () => {
       await import("../../components/transaction-editor/edit-transaction-modal-validation");
     const input = transaction(values);
     const uiError = validateEditTransactionBookingsRoot({
+      t: createAppI18n("en").getFixedT("en", "transactions"),
+      locale: "en-CH",
       bookings: input.bookings.map((booking, index) => ({
         key: String(index),
         account: booking.accountId,

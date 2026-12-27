@@ -1,4 +1,13 @@
 import {
+  statementRejection,
+  type StatementRejection,
+} from "../transactions/statement-rejection";
+import type { TransactionLimit } from "./resource-limits";
+import {
+  isCsvFormatIssue,
+  type CsvFormatIssue,
+} from "../statement-import-csv-format/types";
+import {
   isClassNameConflict,
   classIssueCode,
   type ClassIssueCode,
@@ -17,6 +26,9 @@ export type MutationError = {
   isUncertainOutcome: boolean;
   resourceCode?: ResourceErrorCode;
   validationCode?: typeof MEMBERSHIP_CHANGED_CODE;
+  statementRejection?: StatementRejection;
+  importLimit?: TransactionLimit;
+  csvFormatIssue?: CsvFormatIssue;
   classIssue?: ClassIssueCode;
   classConflict?: ClassNameConflict;
   /** Untrusted legacy constraint. Never display this string directly. */
@@ -24,6 +36,42 @@ export type MutationError = {
 };
 
 export function getMutationError(error: unknown): MutationError {
+  if (
+    typeof error === "object" &&
+    error &&
+    "code" in error &&
+    error.code === "statementImportFormat" &&
+    "issue" in error &&
+    isCsvFormatIssue(error.issue)
+  )
+    return {
+      csvFormatIssue: error.issue,
+      isBusy: false,
+      isUncertainOutcome: false,
+    };
+  if (
+    typeof error === "object" &&
+    error &&
+    "code" in error &&
+    error.code === "importLimit" &&
+    "limit" in error &&
+    (error.limit === "transactions" ||
+      error.limit === "totalBookings" ||
+      error.limit === "bookingsPerTransaction" ||
+      error.limit === "description")
+  )
+    return {
+      importLimit: error.limit,
+      isBusy: false,
+      isUncertainOutcome: false,
+    };
+  const rejection = statementRejection(error);
+  if (rejection)
+    return {
+      statementRejection: rejection,
+      isBusy: false,
+      isUncertainOutcome: false,
+    };
   const classIssue = classIssueCode(error);
   if (classIssue)
     return { classIssue, isBusy: false, isUncertainOutcome: false };

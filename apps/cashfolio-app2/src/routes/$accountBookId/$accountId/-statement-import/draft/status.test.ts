@@ -79,6 +79,28 @@ describe("statement import draft status", () => {
     expect(getImportDraftStatus(draft).kind).toBe("ready");
   });
 
+  test("requires the same exact decimal balance as the split editor and server", () => {
+    const draft = createStatementImportDraft({
+      row: createRow({
+        amount: "0.30",
+        "original amount": "0.10",
+        "original currency": "CHF",
+      }),
+      sourceRowNumber: 2,
+      currentAccount,
+    });
+    const bookings = draft.transaction.bookings;
+    bookings[1].accountId = "income-1";
+    bookings.push({ ...bookings[1], value: -0.2 });
+    expect(getImportDraftStatus(draft).kind).toBe("ready");
+
+    bookings[2].value = -0.2001;
+    expect(getImportDraftStatus(draft)).toMatchObject({
+      kind: "error",
+      message: "The sum of all bookings must be zero.",
+    });
+  });
+
   test("marks drafts before the account book start date as invalid", () => {
     const draft = createStatementImportDraft({
       row: createRow({ date: "2025-12-31" }),
@@ -95,7 +117,7 @@ describe("statement import draft status", () => {
     expect(getImportDraftStatus(updated)).toMatchObject({
       kind: "error",
       message:
-        "Booking 1: Date cannot be before account book start date (2026-01-01).",
+        "Booking 1: Date cannot be before account book start date (1/1/2026).",
     });
   });
 

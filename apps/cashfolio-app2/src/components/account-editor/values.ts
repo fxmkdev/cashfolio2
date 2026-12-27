@@ -65,7 +65,7 @@ export function toFormValues(initial: AccountInitialValues): FormValues {
 export function validateStatementImportCsvFormatFormValue(
   value: string | undefined,
   typeDescriptor?: AccountTypeDescriptor,
-): string | null {
+) {
   if (typeDescriptor !== AccountType.BALANCE) {
     return null;
   }

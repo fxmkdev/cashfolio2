@@ -266,13 +266,18 @@ export const CollapsedStatementImportError: Story = {
   ...Edit,
   name: "Collapsed Statement Import Error Interaction Test",
   tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement, args, globals }) => {
+    const german = globals.language === "de";
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole("dialog", { name: "Edit Account" });
     const settings = within(dialog).getByRole("button", {
-      name: "Statement Import Settings",
+      name: german
+        ? "Einstellungen für den Kontoauszugsimport"
+        : "Statement Import Settings",
     });
-    const format = within(dialog).getByLabelText("Statement Import CSV Format");
+    const format = within(dialog).getByLabelText(
+      german ? "CSV-Format für Kontoauszüge" : "Statement Import CSV Format",
+    );
 
     await userEvent.click(settings);
     await waitFor(() => expect(format).toBeVisible());
@@ -287,6 +292,14 @@ export const CollapsedStatementImportError: Story = {
     );
     await waitFor(() => expect(format).toBeVisible());
     await expect(format).toHaveAttribute("aria-invalid", "true");
+    await expect(format).toHaveValue("invalid JSON");
+    await expect(
+      within(dialog).getByText(
+        german
+          ? "Geben Sie das CSV-Format für den Kontoauszug als gültiges JSON an."
+          : "Statement import CSV format must be valid JSON.",
+      ),
+    ).toBeVisible();
     await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
@@ -429,5 +442,19 @@ export const Pending: Story = {
     await userEvent.click(submit);
     await expect(submit).toBeDisabled();
     await expect(submit).toHaveAttribute("data-loading");
+  },
+};
+
+export const GermanStatementImportError: Story = {
+  ...CollapsedStatementImportError,
+  name: "German Statement Import Error Interaction Test",
+
+  globals: { language: "de", locale: "en-CH" },
+  parameters: {
+    docs: {
+      description: {
+        story: "German CSV validation with Swiss English regional formatting.",
+      },
+    },
   },
 };

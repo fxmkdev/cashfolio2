@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { isAccountGroupCompatible } from "@/shared/accounts/account-presentation";
 import {
   getAccountEntityLabel,
@@ -35,6 +36,7 @@ import { AssetClassField } from "./asset-class-field";
 import { TrackingMethodField } from "./tracking-method-field";
 
 export function EditAccountModal(props: EditAccountModalProps) {
+  const { t } = useTranslation("csvFormat");
   const {
     opened,
     onExitTransitionEnd,
@@ -291,7 +293,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
               }
             >
               <Accordion.Item value="statement-import">
-                <Accordion.Control>Statement Import Settings</Accordion.Control>
+                <Accordion.Control>{t("settings")}</Accordion.Control>
                 <Accordion.Panel>
                   <StatementImportCsvFormatField
                     key={form.key("statementImportCsvFormat")}

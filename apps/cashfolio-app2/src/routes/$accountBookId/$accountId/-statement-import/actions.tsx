@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Tooltip } from "@mantine/core";
 import { IconFileImport } from "@tabler/icons-react";
 
@@ -14,15 +15,16 @@ export function StatementImportActions({
   isSubmitting: boolean;
   onImport: () => void;
 }) {
+  const { t } = useTranslation("statement");
   return (
     <Group justify="end">
       <Tooltip
         label={
           importDisabled && draftsLength > 0
             ? includedCount === 0
-              ? "At least one non-ignored imported transaction is required."
-              : "All non-ignored imported transactions must be ready."
-            : "Create Transactions"
+              ? t("none")
+              : t("notReady")
+            : t("submit")
         }
         disabled={!importDisabled || draftsLength === 0}
       >
@@ -33,7 +35,7 @@ export function StatementImportActions({
             disabled={importDisabled}
             onClick={onImport}
           >
-            Import Transactions
+            {t("submit")}
           </Button>
         </span>
       </Tooltip>

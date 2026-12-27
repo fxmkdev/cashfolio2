@@ -320,11 +320,16 @@ translation should require no book updates.
 confirmations, stories and tests. Reuse the same asset class labels and paths
 wherever a class appears.
 
-| Slice | Scope                                            | Acceptance check in both languages                                                                                      |
-| ----- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| 5b    | Remaining book settings, accounts and securities | Rename an account, search for a security and switch languages with a mixed default and custom path in the account grid. |
-| 5c    | Ledger, transactions, editor and bulk actions    | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.                        |
-| 5d    | Statement import and review                      | Diagnose an invalid row, then import a valid file without changing its format or descriptions.                          |
+| Slice | Scope                                                | Acceptance check in both languages                                                                                      |
+| ----- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 5b    | Remaining book settings, accounts and securities     | Rename an account, search for a security and switch languages with a mixed default and custom path in the account grid. |
+| 5c    | Ledger, transactions, simple editor and bulk actions | Enter a decimal amount, correct an invalid transaction, save and reopen it with the same amount.                        |
+| 5d    | Statement import, review and shared split editor     | Diagnose an invalid row, then import a valid file without changing its format or descriptions.                          |
+
+Step 5d owns Statement Import Settings inside the account editor, the ledger’s
+import action and the shared split transaction editor. Reuse the same editor
+translations in 5c. Step 5b covers the rest of the account editor. See
+[statement import translations](translations.md#statement-import).
 
 ### 6. Translate reports and History
 

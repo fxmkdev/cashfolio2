@@ -1,5 +1,8 @@
 export {
   STATEMENT_IMPORT_CSV_HEADERS,
+  type CsvFormatIssue,
+  type CsvShapeIssue,
+  csvFormatFailure,
   type StatementImportCsvHeader,
   type StatementImportCsvColumnRef,
   type StatementImportCsvDateFormat,
@@ -21,7 +24,7 @@ export {
   isHeaderRef,
   isMultiColumnDescriptionMapping,
   getMinimumColumnCount,
-  getMissingCsvShapeMessage,
+  getMissingCsvShapeIssue,
   createHeaderIndex,
   validateMappedHeaders,
   shouldRejectLikelyHeaderlessFirstRow,

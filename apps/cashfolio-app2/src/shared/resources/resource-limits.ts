@@ -29,35 +29,28 @@ export function assertLength(
     );
 }
 
-export function assertTransactionLimits(
+export type TransactionLimit =
+  "transactions" | "totalBookings" | "bookingsPerTransaction" | "description";
+export function transactionLimit(
   transactions: readonly {
     description: string;
     bookings: readonly { description: string }[];
   }[],
-) {
-  assertLength(transactions, RESOURCE_LIMITS.transactions, "An import");
+): TransactionLimit | null {
+  if (transactions.length > RESOURCE_LIMITS.transactions) return "transactions";
   let bookings = 0;
   for (const transaction of transactions) {
-    assertLength(
-      transaction.bookings,
-      RESOURCE_LIMITS.bookingsPerTransaction,
-      "Transaction bookings",
-    );
+    if (transaction.bookings.length > RESOURCE_LIMITS.bookingsPerTransaction)
+      return "bookingsPerTransaction";
     bookings += transaction.bookings.length;
-    if (bookings > RESOURCE_LIMITS.totalBookings)
-      throw new Error(
-        "An import cannot exceed 5’000 bookings. Split the statement and try again. No changes were saved.",
-      );
-    assertLength(
-      transaction.description,
-      RESOURCE_LIMITS.description,
-      "Description",
-    );
-    for (const booking of transaction.bookings)
-      assertLength(
-        booking.description,
-        RESOURCE_LIMITS.description,
-        "Booking description",
-      );
+    if (bookings > RESOURCE_LIMITS.totalBookings) return "totalBookings";
+    if (
+      transaction.description.length > RESOURCE_LIMITS.description ||
+      transaction.bookings.some(
+        (booking) => booking.description.length > RESOURCE_LIMITS.description,
+      )
+    )
+      return "description";
   }
+  return null;
 }

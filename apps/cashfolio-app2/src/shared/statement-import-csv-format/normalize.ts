@@ -1,3 +1,4 @@
+import type { CsvFormatIssue } from "./types";
 import {
   type StatementImportCsvFormat,
   type NormalizedStatementImportCsvFormat,
@@ -11,16 +12,16 @@ export function normalizeStatementImportCsvFormat(
   format: StatementImportCsvFormat,
 ): {
   format: NormalizedStatementImportCsvFormat;
-  errors: string[];
+  errors: CsvFormatIssue[];
 } {
-  const errors: string[] = [];
+  const errors: CsvFormatIssue[] = [];
   const columns = format.columns;
   const mappings =
     format.mappings ?? (columns ? createMappingsFromColumns(columns) : null);
   const numberFormat = format.numberFormat ?? { decimalSeparator: "." };
 
   if (!mappings) {
-    errors.push("CSV format must define either ordered columns or mappings.");
+    errors.push({ code: "mappingRequired" });
   } else {
     errors.push(...validateMappings(mappings, format.hasHeader));
   }

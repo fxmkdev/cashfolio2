@@ -74,7 +74,6 @@ describe("statement import chronological balances", () => {
       { rowType: "draft", description: "CSV 3", balance: 90 },
       {
         rowType: "balanceCarriedForward",
-        description: "Balance carried forward",
         balance: 100,
       },
     ]);
@@ -232,7 +231,6 @@ describe("statement import chronological balances", () => {
       { rowType: "draft", description: "CSV 2", balance: 70 },
       {
         rowType: "balanceCarriedForward",
-        description: "Balance carried forward",
         balance: 90,
       },
     ]);

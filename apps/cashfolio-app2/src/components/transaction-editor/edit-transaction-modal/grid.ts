@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgGridReact } from "ag-grid-react";
 import type {
@@ -56,6 +57,7 @@ export function useEditTransactionGrid(args: {
     accountBookStartDay,
     isSubmitting,
   } = args;
+  const { t } = useTranslation("transactions");
   const gridRef = useRef<AgGridReact<BookingValues>>(null);
   const pendingCommit = useRef<Promise<void> | null>(null);
   const [isCellEditorDirty, setIsCellEditorDirty] = useState(false);
@@ -76,12 +78,13 @@ export function useEditTransactionGrid(args: {
   const columnDefs = useMemo(
     () =>
       createEditTransactionColumnDefs({
+        t,
         accounts,
         isSubmitting,
         accountBookStartDate: accountBookStartDay,
         unitUsage,
       }),
-    [accountBookStartDay, accounts, isSubmitting, unitUsage],
+    [accountBookStartDay, accounts, isSubmitting, unitUsage, t],
   );
   const onRowDragEnd = useCallback(
     (event: RowDragEndEvent<BookingValues>) => reorderBookingRows(form, event),

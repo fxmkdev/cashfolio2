@@ -3,7 +3,7 @@ export {
   createHeaderIndex,
   getColumnValue,
   getMinimumColumnCount,
-  getMissingCsvShapeMessage,
+  getMissingCsvShapeIssue,
   isMultiColumnDescriptionMapping,
   normalizeStatementImportCsvFormat,
   resolveColumnIndex,

@@ -1,3 +1,4 @@
+import { createAppI18n } from "@/i18n";
 import { describe, expect, test } from "vitest";
 import { AccountType, Unit } from "@/.prisma-client/enums";
 import {
@@ -13,6 +14,8 @@ import {
   setStatementImportDraftSelection,
 } from "./page-controller";
 import type { StatementImportDraft, StatementImportDraftStatus } from "./index";
+
+const t = createAppI18n("en").getFixedT("en", "statement");
 
 function openingBooking(amount: number) {
   return [
@@ -251,6 +254,8 @@ describe("statement import page controller", () => {
     ]);
     expect(
       getStatementImportSummaryText({
+        t,
+        locale: "en-US",
         drafts,
         readyCount: 1,
         ignoredCount: 1,
@@ -388,7 +393,6 @@ describe("statement import page controller", () => {
     ).toEqual({
       id: "__statement_import_balance_carried_forward__",
       rowType: "balanceCarriedForward",
-      description: "Balance carried forward",
       balance: 100,
     });
     expect(

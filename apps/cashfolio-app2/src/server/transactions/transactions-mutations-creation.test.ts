@@ -72,9 +72,15 @@ describe("transactions mutations", () => {
                 },
               });
 
-      await expect(mutation).rejects.toThrow(
-        "Booking 0: Account must use the same unit as the booking.",
-      );
+      if (operation === "import")
+        await expect(mutation).rejects.toEqual({
+          code: "statementRejected",
+          reason: "unitMismatch",
+        });
+      else
+        await expect(mutation).rejects.toThrow(
+          "Booking 0: Account must use the same unit as the booking.",
+        );
       expect(prisma.transaction.create).not.toHaveBeenCalled();
       expect(prisma.transaction.update).not.toHaveBeenCalled();
       expect(prisma.booking.deleteMany).not.toHaveBeenCalled();
@@ -187,7 +193,7 @@ describe("transactions mutations", () => {
           ],
         },
       }),
-    ).rejects.toThrow("At least two bookings are required.");
+    ).rejects.toEqual({ code: "statementRejected", reason: "minimum" });
 
     expect(prisma.transaction.create).not.toHaveBeenCalled();
     expect(prisma.transaction.update).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   AccountType,
   type EquityAccountSubtype,
@@ -17,17 +18,17 @@ export function getStatementImportDisabledReason(account: {
   symbol: string | null;
   tradeCurrency: string | null;
   statementImportCsvFormat?: StatementImportCsvFormat | null;
-}): string | null {
+}): ImportDisabledReason | null {
   if (account.type !== AccountType.BALANCE) {
-    return "Statement imports are only available for accounts.";
+    return "onlyAccounts";
   }
 
   if (!getSimpleTransactionUnitIdentifier(account)) {
-    return "Statement imports require a current account with a complete unit.";
+    return "incomplete";
   }
 
   if (!account.statementImportCsvFormat) {
-    return "Statement imports require a CSV format configured on this account.";
+    return "noFormat";
   }
 
   return null;
@@ -46,4 +47,19 @@ export function shouldIncludeStatementImportAccountOption(
     !isOpeningBalancesAccount(account) &&
     (account.isActive || account.id === currentAccountId)
   );
+}
+
+export type ImportDisabledReason = "onlyAccounts" | "incomplete" | "noFormat";
+export function importDisabledMessage(
+  reason: ImportDisabledReason,
+  t: TFunction<"statement">,
+) {
+  switch (reason) {
+    case "onlyAccounts":
+      return t("statement:onlyAccounts");
+    case "incomplete":
+      return t("statement:incomplete");
+    case "noFormat":
+      return t("statement:noFormat");
+  }
 }

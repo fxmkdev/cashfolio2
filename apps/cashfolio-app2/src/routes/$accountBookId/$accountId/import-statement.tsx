@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { getBookRole } from "@/server/book-sharing";
-import { assertTransactionLimits } from "@/shared/resources/resource-limits";
+import { transactionLimit } from "@/shared/resources/resource-limits";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
@@ -52,11 +52,13 @@ export const Route = createFileRoute(
 
     return data;
   },
-  head: ({ loaderData }) =>
+  head: ({ loaderData, match }) =>
     createDocumentTitleHead(
       loaderData
-        ? `Import Statement - ${loaderData.account.name}`
-        : "Import Statement",
+        ? match.context.i18n.t("statement:title", {
+            name: loaderData.account.name,
+          })
+        : match.context.i18n.t("statement:import"),
     ),
   component: StatementImportRoutePage,
 });
@@ -87,12 +89,16 @@ function StatementImportAccountPage() {
       }),
     [loaderData.accounts, loaderData.referenceCurrency],
   );
+  const { t: translateAccount } = useTranslation("transactions");
   const accountOptions = useMemo<AccountOption[]>(
     () =>
-      createAccountOptions(loaderData.accounts, (account) =>
-        shouldIncludeStatementImportAccountOption(account, accountId),
+      createAccountOptions(
+        loaderData.accounts,
+        (account) =>
+          shouldIncludeStatementImportAccountOption(account, accountId),
+        translateAccount,
       ),
-    [accountId, loaderData.accounts],
+    [accountId, loaderData.accounts, translateAccount],
   );
   const accountBookStartDate = useMemo(
     () => new Date(loaderData.periodBounds.minBookingDate),
@@ -104,7 +110,8 @@ function StatementImportAccountPage() {
       return;
     }
 
-    assertTransactionLimits(transactions);
+    const limit = transactionLimit(transactions);
+    if (limit) throw { code: "importLimit", limit };
     const createdTransactions = await createTransactions({
       data: {
         accountBookId,

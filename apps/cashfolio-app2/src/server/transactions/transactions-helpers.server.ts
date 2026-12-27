@@ -32,46 +32,61 @@ import {
 } from "../../shared/money";
 import type { CreateTransactionInput } from "./transactions-types";
 
+import type { StatementRejection } from "../../shared/transactions/statement-rejection";
+
+// Single-transaction callers still use the combined validation message.
+// A statement batch sends only the first actionable issue to the browser.
+type ValidationIssue = { message: string; rejection?: StatementRejection };
+export class TransactionValidationError extends Error {
+  readonly rejection: StatementRejection;
+  constructor(issues: ValidationIssue[]) {
+    super(issues.map((issue) => issue.message).join(" "));
+    this.rejection = issues[0].rejection ?? { reason: "invalid" };
+  }
+}
 export function validateCreateTransaction(
   input: CreateTransactionInput,
 ): CreateTransactionInput<Money> {
-  const errors: string[] = [];
+  const errors: ValidationIssue[] = [];
   const normalizedValues: Money[] = [];
 
   if (input.bookings.length < 2) {
-    errors.push("At least two bookings are required.");
+    errors.push({
+      message: "At least two bookings are required.",
+      rejection: { reason: "minimum" },
+    });
   }
 
   for (let i = 0; i < input.bookings.length; i++) {
     const b = input.bookings[i];
     const date = parseUtcDayDate(b.date);
     if (!date) {
-      errors.push(`Booking ${i}: date must be a valid UTC day.`);
+      errors.push({ message: `Booking ${i}: date must be a valid UTC day.` });
     }
 
     if (!b.accountId) {
-      errors.push(`Booking ${i}: account is required.`);
+      errors.push({ message: `Booking ${i}: account is required.` });
     }
 
     if (!b.unit) {
-      errors.push(`Booking ${i}: unit is required.`);
+      errors.push({ message: `Booking ${i}: unit is required.` });
     } else if (b.unit === Unit.CURRENCY && !b.currency) {
-      errors.push(`Booking ${i}: currency is required.`);
+      errors.push({ message: `Booking ${i}: currency is required.` });
     } else if (b.unit === Unit.CRYPTOCURRENCY && !b.cryptocurrency) {
-      errors.push(`Booking ${i}: cryptocurrency is required.`);
+      errors.push({ message: `Booking ${i}: cryptocurrency is required.` });
     } else if (b.unit === Unit.SECURITY && (!b.symbol || !b.tradeCurrency)) {
-      errors.push(
-        `Booking ${i}: symbol and trade currency are required for security bookings.`,
-      );
+      errors.push({
+        message: `Booking ${i}: symbol and trade currency are required for security bookings.`,
+      });
     }
 
     if (typeof b.value !== "number" || !Number.isFinite(b.value)) {
-      errors.push(`Booking ${i}: value must be finite.`);
+      errors.push({ message: `Booking ${i}: value must be finite.` });
     } else {
       const value = toMoney(b.value);
       normalizedValues.push(value);
       if (moneyIsZero(value)) {
-        errors.push(`Booking ${i}: value must be non-zero.`);
+        errors.push({ message: `Booking ${i}: value must be non-zero.` });
       }
     }
   }
@@ -83,13 +98,16 @@ export function validateCreateTransaction(
     if (unitIdentifiers.size === 1) {
       const sum = moneySum(normalizedValues);
       if (!moneyIsZero(sum)) {
-        errors.push("The sum of all bookings must be zero.");
+        errors.push({
+          message: "The sum of all bookings must be zero.",
+          rejection: { reason: "sum" },
+        });
       }
     }
   }
 
   if (errors.length > 0) {
-    throw new Error(errors.join(" "));
+    throw new TransactionValidationError(errors);
   }
   return {
     ...input,
@@ -174,7 +192,7 @@ export function validateAccountTypeBookingsWithAccounts(
   const accountBookStartDateLabel =
     accountBookStartDate != null ? formatUtcDate(accountBookStartDate) : null;
 
-  const errors: string[] = [];
+  const errors: ValidationIssue[] = [];
   const bookingAccounts = bookings
     .map((booking) => accountMap.get(booking.accountId))
     .filter((account): account is AccountTypeMeta => Boolean(account));
@@ -182,7 +200,10 @@ export function validateAccountTypeBookingsWithAccounts(
     const gainLossInvariantError =
       validateGainLossSimpleTransactionInvariant(bookingAccounts);
     if (gainLossInvariantError) {
-      errors.push(gainLossInvariantError);
+      errors.push({
+        message: gainLossInvariantError,
+        rejection: { reason: "gainLossPair" },
+      });
     }
   }
 
@@ -196,9 +217,10 @@ export function validateAccountTypeBookingsWithAccounts(
       (!getAccountUnitIdentifier(account) ||
         !isBookingUnitCompatibleWithAccount(b, account))
     ) {
-      errors.push(
-        `Booking ${i}: Account must use the same unit as the booking.`,
-      );
+      errors.push({
+        message: `Booking ${i}: Account must use the same unit as the booking.`,
+        rejection: { reason: "unitMismatch" },
+      });
     }
 
     if (
@@ -206,7 +228,10 @@ export function validateAccountTypeBookingsWithAccounts(
       account.equityAccountSubtype === EquityAccountSubtype.INCOME &&
       toMoney(b.value).gt(0)
     ) {
-      errors.push(`Booking ${i}: Income categories cannot have debit entries.`);
+      errors.push({
+        message: `Booking ${i}: Income categories cannot have debit entries.`,
+        rejection: { reason: "incomeDebit" },
+      });
     }
 
     if (
@@ -214,16 +239,20 @@ export function validateAccountTypeBookingsWithAccounts(
       account.equityAccountSubtype === EquityAccountSubtype.EXPENSE &&
       toMoney(b.value).lt(0)
     ) {
-      errors.push(
-        `Booking ${i}: Expense categories cannot have credit entries.`,
-      );
+      errors.push({
+        message: `Booking ${i}: Expense categories cannot have credit entries.`,
+        rejection: { reason: "expenseCredit" },
+      });
     }
 
     if (
       account.type === AccountType.EQUITY &&
       account.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES
     ) {
-      errors.push(`Booking ${i}: ${OPENING_BALANCES_MANAGEMENT_MESSAGE}`);
+      errors.push({
+        message: `Booking ${i}: ${OPENING_BALANCES_MANAGEMENT_MESSAGE}`,
+        rejection: { reason: "opening" },
+      });
       continue;
     }
 
@@ -233,20 +262,21 @@ export function validateAccountTypeBookingsWithAccounts(
 
     const bookingDate = parseUtcDayDate(b.date);
     if (!bookingDate) {
-      errors.push(`Booking ${i}: date must be a valid UTC day.`);
+      errors.push({ message: `Booking ${i}: date must be a valid UTC day.` });
       continue;
     }
 
     const bookingDay = startOfUtcDay(bookingDate);
     if (isBeforeDate(bookingDay, accountBookStartDate)) {
-      errors.push(
-        `Booking ${i}: Date cannot be before account book start date (${accountBookStartDateLabel}).`,
-      );
+      errors.push({
+        message: `Booking ${i}: Date cannot be before account book start date (${accountBookStartDateLabel}).`,
+        rejection: { reason: "earlyDate", date: accountBookStartDateLabel },
+      });
     }
   }
 
   if (errors.length > 0) {
-    throw new Error(errors.join(" "));
+    throw new TransactionValidationError(errors);
   }
 }
 

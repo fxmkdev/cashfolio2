@@ -268,14 +268,20 @@ CSV format, including archived accounts. `Edit` is the first menu item. When
 importing is unavailable, `Edit` remains the main action and `Import Statement`
 stays in the menu, disabled with a reason tooltip. Income, expense, and
 gain/loss categories omit the import action entirely and keep `Edit` as the main
-action. The import action opens a dedicated import page. The v1 importer accepts
-a strict CSV with a header row, but header names are ignored. The first six
-columns must be ordered as: `date`, `amount`, `original amount`,
-`original currency`, `exchange rate`, and `description`. Comma and semicolon
-delimiters are supported, and extra trailing columns are ignored. The fifth
-`exchange rate` column is reserved for source CSV compatibility but ignored by
-the importer.
+action. The import action opens a dedicated import page. The account’s Statement
+Import Settings determine the CSV layout, delimiters, header handling and date
+and number formats. The example uses a header row and six ordered columns. It
+accepts comma and semicolon delimiters, ignores header names and extra trailing
+columns, and reserves the exchange rate column for compatibility. Custom
+mappings can reference column indexes or header names, split debit and credit,
+and join description columns. Display language and Regional Format never change
+the CSV contract.
 
+- CSV diagnostics count records from one, including the header and blank rows.
+  Empty rows are skipped when creating drafts. A quoted multiline field belongs
+  to a single record.
+- For bookings in one unit, review requires the same exact decimal balance as
+  the split editor and the batch mutation.
 - Imported rows are virtual transaction drafts until the user confirms import.
 - Modified statement reviews require confirmation before returning to Upload or
   navigating elsewhere, including browser Back/Forward. Reloading, closing the

@@ -238,9 +238,7 @@ describe("validateAccountInput", () => {
         },
         AccountType.BALANCE,
       ),
-    ).toBe(
-      'CSV format cannot use header column "Date" when hasHeader is false.',
-    );
+    ).toEqual({ code: "headerDisabled", header: "Date" });
   });
 
   test("rejects statement import CSV formats for equity accounts", () => {
@@ -253,7 +251,7 @@ describe("validateAccountInput", () => {
         },
         AccountType.EQUITY,
       ),
-    ).toBe("Statement import CSV format is only available for accounts");
+    ).toEqual({ code: "accountsOnly" });
   });
 
   test("rejects cash flag on non-currency asset input", () => {

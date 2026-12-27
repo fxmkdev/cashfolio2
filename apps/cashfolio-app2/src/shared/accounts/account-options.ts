@@ -3,7 +3,7 @@ import {
   EquityAccountSubtype,
   Unit,
 } from "@/.prisma-client/enums";
-import { getTypeLabel } from "./account-utils";
+import type { TFunction } from "i18next";
 
 export type AccountOption = {
   label: string;
@@ -31,16 +31,33 @@ export type AccountOptionSource = {
   equityAccountSubtype: EquityAccountSubtype | null;
 };
 
-function toAccountOption(account: AccountOptionSource): AccountOption {
-  const typeLabel =
-    account.type === AccountType.EQUITY
-      ? getTypeLabel(account.type, account.equityAccountSubtype)
-      : "Accounts";
+function accountRoot(
+  account: AccountOptionSource,
+  t: TFunction<"transactions">,
+) {
+  if (account.type === AccountType.EQUITY) {
+    switch (account.equityAccountSubtype) {
+      case EquityAccountSubtype.INCOME:
+        return t("income");
+      case EquityAccountSubtype.EXPENSE:
+        return t("expense");
+      case EquityAccountSubtype.GAIN_LOSS:
+        return t("gainLoss");
+      case EquityAccountSubtype.OPENING_BALANCES:
+        return t("opening");
+    }
+  }
+  return t("accounts");
+}
 
+function toAccountOption(
+  account: AccountOptionSource,
+  t: TFunction<"transactions">,
+): AccountOption {
   return {
     label: account.name,
     value: account.id,
-    treePath: [typeLabel, ...account.groupPathSegments],
+    treePath: [accountRoot(account, t), ...account.groupPathSegments],
     unit: account.unit,
     currency: account.currency,
     cryptocurrency: account.cryptocurrency,
@@ -55,6 +72,9 @@ function toAccountOption(account: AccountOptionSource): AccountOption {
 export function createAccountOptions<Account extends AccountOptionSource>(
   accounts: Account[],
   includeAccount: (account: Account) => boolean,
+  t: TFunction<"transactions">,
 ): AccountOption[] {
-  return accounts.filter(includeAccount).map(toAccountOption);
+  return accounts
+    .filter(includeAccount)
+    .map((account) => toAccountOption(account, t));
 }
