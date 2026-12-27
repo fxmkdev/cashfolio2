@@ -21,7 +21,7 @@ import {
   getOpeningBalancesBookingDate,
   startOfUtcDay,
 } from "../shared/date";
-import { getExplicitPeriodDateRange } from "../shared/reporting/period";
+import { resolveBookingPeriodRange } from "../shared/transactions/transaction-period";
 
 import type { StatementImportCsvFormat } from "../shared/statement-import-csv-format";
 import { createGroupPathSegmentsResolver } from "./accounts/hierarchy/groups.server";
@@ -120,7 +120,7 @@ export const getLedgerData = createServerFn({ method: "GET" })
         ? (await book).startDate
         : undefined;
     const periodRange = data.period
-      ? getExplicitPeriodDateRange(data.period, bookStart)
+      ? resolveBookingPeriodRange(data.period, bookStart, new Date())
       : null;
     const dbAccountPromise: Promise<LedgerDerivedAccount> =
       prisma.account.findUniqueOrThrow({

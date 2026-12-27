@@ -3,7 +3,21 @@ import {
   formatMonthPeriodValue,
   getExplicitPeriodDateRange,
   parseExplicitPeriodSelection,
+  resolveRollingEnd,
+  type ExplicitPeriodSelection,
 } from "../reporting/period";
+
+// Direct links reach the data loaders before the picker can correct the URL.
+export function resolveBookingPeriodRange(
+  period: ExplicitPeriodSelection,
+  bookStart: Date | undefined,
+  today: Date,
+) {
+  if (period.granularity !== "rolling")
+    return getExplicitPeriodDateRange(period);
+  const end = resolveRollingEnd(period, today, bookStart);
+  return getExplicitPeriodDateRange(end, bookStart);
+}
 
 export function getBookingPeriodValue(args: {
   date: Date;

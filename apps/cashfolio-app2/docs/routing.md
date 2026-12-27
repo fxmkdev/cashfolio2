@@ -502,7 +502,8 @@ controllers.
   - Report links to reconciliation, ledgers and Transactions pin the ending
     month. The rolling filter uses the book's start date even for an account
     whose first booking came later. The last eligible month is the previous UTC
-    month, even if there are future bookings.
+    month, even if there are future bookings. Ledger and Transactions enforce
+    these bounds before querying bookings, including on direct links.
 - `$accountBookId/history/route.tsx` uses:
   - The single searchable View tree combines metric and scope selection. Each
     metric root selects its total; descendants select that metric and group,

@@ -1,70 +1,7 @@
-import { Button, Stack, Text } from "@mantine/core";
 import buttonStyles from "@mantine/core/styles/Button.css?inline";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useCallback, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { PeriodFilterAction } from "./period-filter-action";
-import { useExplicitPeriodFilter } from "./use-explicit-period-filter";
-import { parseLedgerExplicitPeriod } from "@/routes/$accountBookId/$accountId/-ledger/page-types";
-import { clampLedgerExplicitPeriodToBounds } from "@/routes/$accountBookId/$accountId/-ledger/explicit-period-bounds";
-import { parseTransactionsExplicitPeriod } from "@/routes/$accountBookId/transactions/-page-types";
-import { clampTransactionsExplicitPeriodToBounds } from "@/routes/$accountBookId/transactions/-explicit-period-bounds";
-
-const maxDate = new Date("2026-10-10T00:00:00Z");
-const bookMinDate = new Date("2024-01-08T00:00:00Z");
-
-function PeriodFilterExample({
-  initialPeriod,
-  transactions = false,
-  available = true,
-  navigationMinDate = bookMinDate,
-  onPeriodChange,
-}: {
-  initialPeriod?: string;
-  transactions?: boolean;
-  available?: boolean;
-  navigationMinDate?: Date;
-  onPeriodChange: (period: string | undefined) => void;
-}) {
-  const [period, setPeriod] = useState(initialPeriod);
-  const changePeriod = useCallback(
-    (value: string | undefined) => {
-      setPeriod(value);
-      onPeriodChange(value);
-    },
-    [onPeriodChange],
-  );
-  const { controls, setPeriodFilter } = useExplicitPeriodFilter({
-    available,
-    period,
-    defaultPeriod: transactions ? "2026-10" : undefined,
-    locale: "en-CH",
-    parsePeriod: transactions
-      ? parseTransactionsExplicitPeriod
-      : parseLedgerExplicitPeriod,
-    clampPeriod: transactions
-      ? clampTransactionsExplicitPeriodToBounds
-      : clampLedgerExplicitPeriodToBounds,
-    clampMinDate: bookMinDate,
-    navigationMinDate,
-    maxDate,
-    allowClear: !transactions,
-    onPeriodChange: changePeriod,
-  });
-  return (
-    <Stack align="flex-start">
-      {available ? (
-        <PeriodFilterAction {...controls} />
-      ) : (
-        <Text>Filtering unavailable</Text>
-      )}
-      <Text role="status">{period ?? "No explicit period"}</Text>
-      <Button onClick={() => setPeriodFilter("2026-08")}>
-        Open August ledger period
-      </Button>
-    </Stack>
-  );
-}
+import { PeriodFilterExample } from "./period-filter-action.story-harness";
 
 const meta = {
   title: "Components/Controls/Period Filter",
@@ -159,6 +96,10 @@ export const RollingTouch: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(body.queryByTestId("period-month-picker")).toBeNull();
     await userEvent.click(trigger);
+    await tap("April 2025");
+    await userEvent.click(canvas.getByRole("status"));
+    await expect(body.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(trigger);
     await userEvent.click(
       await body.findByRole("button", { name: "Previous Year" }),
     );
@@ -195,9 +136,11 @@ export const RollingGerman: Story = {
     await expect(
       await body.findByRole("radio", { name: "12 Monate" }),
     ).toBeChecked();
-    await expect(
-      body.getByRole("button", { name: "Vorheriges Jahr" }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: "Vorheriges Jahr" }),
+      ).toBeVisible(),
+    );
     const march = body.getByRole("button", { name: "März 2025" });
     await userEvent.pointer({ keys: "[TouchA]", target: march });
     await expect(body.getByText("Vorschau")).toBeVisible();

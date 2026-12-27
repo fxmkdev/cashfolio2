@@ -6,10 +6,10 @@ import { ensureAuthorizedForAccountBookId } from "../account-books/functions.ser
 import { prisma } from "../prisma.server";
 import {
   formatMonthPeriodValue,
-  getExplicitPeriodDateRange,
   parseExplicitPeriodSelectionFromUnknown,
   type ExplicitPeriodSelection,
 } from "../shared/reporting/period";
+import { resolveBookingPeriodRange } from "../shared/transactions/transaction-period";
 
 import { mapWithConcurrencyLimit } from "./concurrency.server";
 import { convertBookingValueToReference } from "./period/period-conversion.server";
@@ -35,7 +35,11 @@ export const getTransactionsData = createServerFn({ method: "GET" })
       data.period.granularity === "rolling"
         ? (await book).startDate
         : undefined;
-    const periodRange = getExplicitPeriodDateRange(data.period, bookStart);
+    const periodRange = resolveBookingPeriodRange(
+      data.period,
+      bookStart,
+      new Date(),
+    );
 
     const [transactions, openingBalanceTransactionIds, referenceCurrency] =
       await Promise.all([

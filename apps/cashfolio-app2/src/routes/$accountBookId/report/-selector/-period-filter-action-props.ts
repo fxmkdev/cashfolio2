@@ -45,6 +45,12 @@ export function useReportPeriodFilterActionProps(args: {
     ],
   );
   const periodMode = periodSelectorModel.periodMode;
+  const selectedMonthValue =
+    formatMonthPeriodValue(
+      overview.selectedYear,
+      periodSelectorModel.selectedMonth,
+    ) + "-01";
+  const selectedYearValue = `${String(overview.selectedYear).padStart(4, "0")}-01-01`;
 
   return {
     allowRolling: true,
@@ -87,18 +93,10 @@ export function useReportPeriodFilterActionProps(args: {
         onPeriodChange(nextPeriodValue);
       }
     },
-    selectedMonthValue:
-      formatMonthPeriodValue(
-        overview.selectedYear,
-        periodSelectorModel.selectedMonth,
-      ) + "-01",
-    selectedYearValue: `${String(overview.selectedYear).padStart(4, "0")}-01-01`,
-    monthPickerDefaultValue:
-      formatMonthPeriodValue(
-        overview.selectedYear,
-        periodSelectorModel.selectedMonth,
-      ) + "-01",
-    yearPickerDefaultValue: `${String(overview.selectedYear).padStart(4, "0")}-01-01`,
+    selectedMonthValue,
+    selectedYearValue,
+    monthPickerDefaultValue: selectedMonthValue,
+    yearPickerDefaultValue: selectedYearValue,
     bookStart: periodSelectorModel.bookStart,
     minMonthPickerDate: periodSelectorModel.minMonthPickerDate,
     maxMonthPickerDate: periodSelectorModel.maxMonthPickerDate,

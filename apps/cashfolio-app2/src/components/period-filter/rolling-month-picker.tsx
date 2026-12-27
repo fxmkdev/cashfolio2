@@ -58,29 +58,16 @@ export function RollingMonthPicker({
 
   return (
     <>
-      <Text size="sm" c="dimmed" ta="center">
-        {t("chooseEndMonth")}
-      </Text>
-      <Group
-        justify="center"
-        gap="xs"
-        wrap="nowrap"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <Badge variant="light" color={end === value ? "gray" : undefined}>
-          {end === value ? t("selected") : t("preview")}
-        </Badge>
-        {start.year < firstYear && (
-          <IconArrowLeft size={16} role="img" aria-label={t("startsEarlier")} />
+      <RollingRangeCaption
+        selected={end === value}
+        startsEarlier={start.year < firstYear}
+        endsLater={year > firstYear + 1}
+        label={formatRollingPeriodLabel(
+          from,
+          addUtcDays(toExclusive, -1),
+          locale,
         )}
-        <Text size="sm" fw={500} ta="center">
-          {formatRollingPeriodLabel(from, addUtcDays(toExclusive, -1), locale)}
-        </Text>
-        {year > firstYear + 1 && (
-          <IconArrowRight size={16} role="img" aria-label={t("endsLater")} />
-        )}
-      </Group>
+      />
       <MonthPicker
         data-testid="period-month-picker"
         fullWidth
@@ -148,6 +135,47 @@ export function RollingMonthPicker({
           </Button>
         </Group>
       )}
+    </>
+  );
+}
+
+function RollingRangeCaption({
+  selected,
+  startsEarlier,
+  endsLater,
+  label,
+}: {
+  selected: boolean;
+  startsEarlier: boolean;
+  endsLater: boolean;
+  label: string;
+}) {
+  const { t } = useTranslation("calendar");
+  return (
+    <>
+      <Text size="sm" c="dimmed" ta="center">
+        {t("chooseEndMonth")}
+      </Text>
+      <Group
+        justify="center"
+        gap="xs"
+        wrap="nowrap"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <Badge variant="light" color={selected ? "gray" : undefined}>
+          {selected ? t("selected") : t("preview")}
+        </Badge>
+        {startsEarlier && (
+          <IconArrowLeft size={16} role="img" aria-label={t("startsEarlier")} />
+        )}
+        <Text size="sm" fw={500} ta="center">
+          {label}
+        </Text>
+        {endsLater && (
+          <IconArrowRight size={16} role="img" aria-label={t("endsLater")} />
+        )}
+      </Group>
     </>
   );
 }
