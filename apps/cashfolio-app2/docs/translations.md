@@ -1,8 +1,9 @@
 # Adding and checking translations
 
-The app defaults to English. Use **Language** in Storybook to preview English
-and German. Try **Screens / User / Settings** or **Screens / Transactions /
-Booking Count**. **Regional Format** controls dates and numbers separately.
+The app defaults to English. Use **Language** in Storybook to preview English,
+German, and Latin American Spanish. Try **Screens / User / Settings** or
+**Screens / Transactions / Booking Count**. **Regional Format** controls dates
+and numbers separately.
 
 ## Language selection
 
@@ -37,6 +38,45 @@ available while Regional Format can still be Swiss French.
 
 Admin uses an English provider without changing the customer preference. The
 standalone 404 uses the request language, including before sign-in.
+
+### Spanish regional formats
+
+**Español (Latinoamérica)** uses the `es` catalog for every Spanish browser
+preference, including `es-ES`. Regional Format matches the exact supported tag
+independently. The [format list](../src/user-locale.ts) includes all 18
+Spanish-speaking Latin American countries, Puerto Rico (`es-PR`), and Latin
+America (`es-419`). Plain `es` and unsupported Spanish regions still use Spain
+(`es-ES`) for formatting.
+
+For example, the same amount appears as `12,345.67` in Mexico and `12.345,67` in
+Argentina. These formats also control input. A saved format takes priority.
+Anyone following their browser can get a new regional match even with an English
+or German interface. Stored amounts and accounting days stay unchanged.
+
+## Latin American Spanish glossary
+
+Use one Spanish catalog across the region. Address the reader as **tú**, use
+sentence case for labels and titles, and prefer familiar terms across countries.
+Use infinitives for actions and direct instructions for errors. Leave currency
+codes, confirmation values, and field names in CSV configuration unchanged.
+
+| English               | Spanish                  | Usage                                                                                                         |
+| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Account book          | Libro de cuentas         | A collection of financial accounts.                                                                           |
+| Account               | Cuenta                   | Use _cuenta de Cashfolio_ for a sign-in identity.                                                             |
+| Transaction / Booking | Transacción / Apunte     | Each transaction contains individual entries.                                                                 |
+| Debit / Credit        | Debe / Haber             | Accounting sides, independent of the sign of a balance.                                                       |
+| Reference currency    | Moneda de referencia     | Keep this separate from the trading currency.                                                                 |
+| Security              | Valor bursátil           | Use _seguridad_ for sign-in security.                                                                         |
+| Asset class           | Clase de activo          | Use _Renta variable_ for Equities and _Renta fija_ for Fixed Income.                                          |
+| Gain/Loss             | Ganancia/pérdida         | Use _G/P_ when space is limited.                                                                              |
+| Return                | Rendimiento              | Money-weighted percentage return on an investment.                                                            |
+| Total Return          | Resultado total          | Savings plus gains or losses, expressed in the reference currency.                                            |
+| Period-End Rate       | Valor unitario al cierre | Value per unit, including security and cryptocurrency prices. Reserve _tipo de cambio_ for currency exchange. |
+| Statement             | Estado de cuenta         | Use the file's own number and date formats for imports.                                                       |
+
+Spanish cardinal plurals include `_one`, `_many` (whole millions), and `_other`.
+Keep the same named parameters in corresponding forms.
 
 ## German glossary
 
@@ -244,19 +284,20 @@ render an arbitrary exception message.
    ```
 
 2. Run `pnpm --filter cashfolio-app2 i18n:extract` from the repository root.
-   Review the diff in [English](../src/locales/en.json) and
-   [German](../src/locales/de.json). Fill in both catalogs and commit them with
-   the feature. Use complete messages and named parameters. Pass the numeric
-   `count` for plural selection. For example, German uses `"{{count}} Buchung"`
-   for `bookingCount_one` and `"{{count}} Buchungen"` for `bookingCount_other`.
+   Review the diff in [English](../src/locales/en.json),
+   [German](../src/locales/de.json), and [Spanish](../src/locales/es.json). Fill
+   in all three catalogs and commit them with the feature. Use complete messages
+   and named parameters. Pass the numeric `count` for plural selection. For
+   example, German uses `"{{count}} Buchung"` for `bookingCount_one` and
+   `"{{count}} Buchungen"` for `bookingCount_other`.
 3. Run `pnpm --filter cashfolio-app2 i18n:check`. CI checks for stale keys,
    missing translations and inconsistent parameters. The
-   [catalog unit test](../src/i18n.test.ts) rejects blank strings in both
+   [catalog unit test](../src/i18n.test.ts) rejects blank strings in all
    catalogs and checks each plural form separately. Keep the same named
-   parameters in each matching pair. Add tests for the rendered message in both
+   parameters in corresponding forms. Add tests for the rendered message in all
    languages. Check accessible names and titles alongside visible text.
 
-After a rebase, reconcile reviewed wording in both catalogs before extracting.
+After a rebase, reconcile reviewed wording in all catalogs before extracting.
 Extraction preserves values for existing keys and removes unused keys. Check
 deletions carefully when renaming keys. Run extraction again to confirm there
 are no further changes. Avoid `--sync-all`, which can clear translations.
@@ -279,15 +320,16 @@ description. Names may contain punctuation or match translated labels.
 
 [Each router](../src/router.tsx) creates its own
 [i18next instance](../src/i18n.ts) and supplies it through `I18nextProvider`.
-The two small JSON catalogs ship in both bundles. TanStack serializes the
-server's display language with the page. Its hydration hook restores that
-language before the browser builds titles or renders React components.
+All three JSON catalogs ship in the server and browser bundles. TanStack
+serializes the server's display language with the page. Its hydration hook
+restores that language before the browser builds titles or renders React
+components.
 
 Missing or empty German messages fall back to English once i18next has tried the
 available German forms. For example, if `bookingCount_one` is missing or empty,
 i18next tries German `bookingCount_other` first. This produces the incorrect “1
 Buchungen”. Only when both forms are unavailable does it use English “1
-booking”. Check each plural form in both languages.
+booking”. Check each plural form in every language.
 
 Outside React, use the request's translator. For example, the
 [User Settings title](../src/routes/user-settings.tsx) calls

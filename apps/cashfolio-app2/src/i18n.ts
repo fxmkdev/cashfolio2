@@ -1,8 +1,9 @@
 import { createInstance } from "i18next";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
+import es from "./locales/es.json";
 
-const resources = { en, de };
+const resources = { en, de, es };
 export type DisplayLanguage = keyof typeof resources;
 
 export function createAppI18n(language: DisplayLanguage) {

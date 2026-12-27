@@ -96,6 +96,18 @@ describe("shared/date", () => {
     expect(getDateInputValueFormat("fr-FR")).toBe("DD/MM/YYYY");
   });
 
+  test.each([
+    ["es-MX", "03/04/2026", "DD/MM/YYYY"],
+    ["es-CL", "03-04-2026", "DD-MM-YYYY"],
+    ["es-PA", "04/03/2026", "MM/DD/YYYY"],
+    ["es-PR", "04/03/2026", "MM/DD/YYYY"],
+  ])("reads an ambiguous accounting day in %s", (locale, input, format) => {
+    expect(getDateInputValueFormat(locale)).toBe(format);
+    expect(normalizeDateInputValue(input, locale)?.toISOString()).toBe(
+      "2026-04-03T00:00:00.000Z",
+    );
+  });
+
   test("normalizeDateInputValue accepts Date instances and ISO strings", () => {
     const fromDate = normalizeDateInputValue(
       new Date("2026-04-20T00:00:00.000Z"),

@@ -1,3 +1,4 @@
+import { displayLanguages } from "@/shared/users/display-language";
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
@@ -24,7 +25,7 @@ const meta = {
       initials: "AL",
       locale: "en-CH",
       language: null,
-      enabledLanguages: ["en", "de"],
+      enabledLanguages: displayLanguages,
     },
     onSubmit: fn<ComponentProps<typeof UserSettingsPageView>["onSubmit"]>(
       async () => {},
@@ -64,6 +65,25 @@ export const LanguageOnly: Story = {
     await expect(args.onSubmit).toHaveBeenCalledTimes(2);
     await expect(args.onSubmit).toHaveBeenLastCalledWith({ language: "de" });
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+export const Spanish: Story = {
+  globals: { language: "es" },
+  args: {
+    settings: { ...meta.args.settings, language: "es", locale: "es-MX" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: "Configuración de usuario" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: "Idioma" })).toHaveValue(
+      "Español (Latinoamérica)",
+    );
+    await expect(
+      canvas.getByRole("combobox", { name: /Formato regional/ }),
+    ).toHaveValue("español (México)");
   },
 };
 

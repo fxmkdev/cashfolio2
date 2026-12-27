@@ -1,8 +1,7 @@
 import { Select } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { DisplayLanguage } from "@/i18n";
-
-const languageNames = { en: "English", de: "Deutsch" };
+import { languageNames } from "@/shared/users/display-language";
 
 export function LanguageSelect({
   enabledLanguages,

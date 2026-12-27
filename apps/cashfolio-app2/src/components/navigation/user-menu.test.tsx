@@ -92,20 +92,23 @@ describe("UserMenuItems", () => {
     });
   });
 
-  it("uses the customer language for Account Center even in English Admin", () => {
-    useRouteContext.mockReturnValueOnce({ i18n: { language: "de" } });
-    const menuItems = UserMenuItems({
-      userSecurityUrl: "https://tenant.logto.app/account/security",
-      userSettingsReturnTo: "/admin",
-    });
-    const [, securityItem] = Children.toArray(menuItems.props.children);
-    expect(securityItem).toMatchObject({
-      props: {
-        children: "Sign-In & Security",
-        href: "https://tenant.logto.app/account/security?ui_locales=de+en",
-      },
-    });
-  });
+  it.each(["de", "es"])(
+    "uses %s for Account Center even in English Admin",
+    (language) => {
+      useRouteContext.mockReturnValueOnce({ i18n: { language } });
+      const menuItems = UserMenuItems({
+        userSecurityUrl: "https://tenant.logto.app/account/security",
+        userSettingsReturnTo: "/admin",
+      });
+      const [, securityItem] = Children.toArray(menuItems.props.children);
+      expect(securityItem).toMatchObject({
+        props: {
+          children: "Sign-In & Security",
+          href: `https://tenant.logto.app/account/security?ui_locales=${language}+en`,
+        },
+      });
+    },
+  );
 
   it("omits account security when no URL is available", () => {
     const menuItems = UserMenuItems({

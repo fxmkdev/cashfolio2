@@ -24,7 +24,7 @@ vi.mock("@tanstack/react-start", () => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+  vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de,es");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -70,7 +70,7 @@ vi.mock("@/server/user-profile", () => ({
     initials: "AL",
     locale: "en-CH",
     language: null,
-    enabledLanguages: ["en", "de"],
+    enabledLanguages: ["en", "de", "es"],
     profileAvailable: true,
   }),
 }));
@@ -99,13 +99,19 @@ async function render(router: ReturnType<typeof getRouter>) {
 }
 
 it("isolates the document language, title and heading across concurrent requests", async () => {
-  const [english, german] = await Promise.all([
+  const [english, spanish, german] = await Promise.all([
     loadPage("en").then(render),
+    loadPage("es-MX").then(render),
     loadPage("fr-CH, de;q=0.8").then(render),
   ]);
   expect(english).toContain('<html lang="en"');
   expect(english).toContain("<title>User Settings · Cashfolio</title>");
   expect(english).toMatch(/<h2[^>]*>User Settings<\/h2>/);
+  expect(spanish).toContain('<html lang="es"');
+  expect(spanish).toContain(
+    "<title>Configuración de usuario · Cashfolio</title>",
+  );
+  expect(spanish).toMatch(/<h2[^>]*>Configuración de usuario<\/h2>/);
   expect(german).toContain('<html lang="de"');
   expect(german).toContain("<title>Benutzereinstellungen · Cashfolio</title>");
   expect(german).toMatch(/<h2[^>]*>Benutzereinstellungen<\/h2>/);
@@ -125,6 +131,7 @@ it("restores the server language before the browser builds titles and renders", 
 });
 
 it.each([
+  ["es", "Página no disponible", "Ir a la aplicación"],
   ["de", "Seite nicht verfügbar", "Zur App"],
   ["en", "Page Unavailable", "Go to App"],
 ])("renders a safe route failure in %s", async (language, heading, action) => {

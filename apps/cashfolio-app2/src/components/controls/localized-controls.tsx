@@ -6,6 +6,7 @@ import {
 } from "@mantine/core";
 import { Calendar, DatesProvider, DateInput } from "@mantine/dates";
 import "dayjs/locale/de";
+import "dayjs/locale/es";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 

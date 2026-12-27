@@ -988,6 +988,7 @@
     "restore": "Standardnamen wiederherstellen",
     "save": "Speichern",
     "shared": "Alle, die dieses Kontenbuch verwenden, sehen diesen Namen in jeder Sprache.",
+    "spanish": "Spanisch",
     "stale": "Die Hierarchie der Anlageklassen hat sich geändert. Aktualisieren Sie die Ansicht und versuchen Sie erneut, die Auswahl zu verschieben.",
     "tooLong": "Der Name darf höchstens 255 Zeichen lang sein.",
     "translatedConflict": "„{{label}}“ heißt auf {{language}} „{{name}}“. Wählen Sie einen anderen Namen oder eine andere übergeordnete Anlageklasse, um einen doppelten Namen zu vermeiden.",

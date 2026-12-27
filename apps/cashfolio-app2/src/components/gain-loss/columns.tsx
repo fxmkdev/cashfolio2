@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import { ActionIcon, Badge, Group, Tooltip } from "@mantine/core";
+import { ActionIcon, Group, Tooltip } from "@mantine/core";
+import { EventSideBadge } from "./event-side-badge";
 import { IconTable } from "@tabler/icons-react";
 import type { GainLossReconciliationOpenLot } from "@/shared/reporting/gain-loss-reconciliation";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -20,6 +21,12 @@ import type {
   RealizedEventRow,
 } from "./types";
 
+const numericColumn = {
+  type: FORMATTED_NUMERIC_COLUMN,
+  wrapHeaderText: true,
+  autoHeaderHeight: true,
+};
+
 export function buildRealizedColumns(
   args: {
     isVirtualTarget: boolean;
@@ -34,22 +41,12 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:side"),
       colId: "side",
-      width: 110,
+      width: 150,
       cellRenderer: ({ data }: ICellRendererParams<RealizedEventRow>) => {
         if (!data) {
           return "—";
         }
-        const side = toEventSide(data);
-        if (side === "transfer")
-          return <Badge variant="light">{t("reports:transfer")}</Badge>;
-        if (side === "flat") {
-          return <Badge variant="light">{t("reports:flat")}</Badge>;
-        }
-        return (
-          <Badge color={side === "buy" ? "green" : "red"} variant="light">
-            {side === "buy" ? t("reports:buy") : t("reports:sell")}
-          </Badge>
-        );
+        return <EventSideBadge side={toEventSide(data)} />;
       },
     },
     {
@@ -71,7 +68,7 @@ export function buildRealizedColumns(
       headerName: t("reports:quantity"),
       field: "quantity",
       width: 140,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.quantityDisplayDecimals,
@@ -82,7 +79,7 @@ export function buildRealizedColumns(
       headerName: t("reports:effectiveAmount"),
       field: "effectiveReferenceAmount",
       width: 180,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -93,7 +90,7 @@ export function buildRealizedColumns(
       headerName: t("reports:executionPriceShort"),
       field: "executionUnitPriceInReference",
       width: 150,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.unitPriceDisplayDecimals,
@@ -104,7 +101,7 @@ export function buildRealizedColumns(
       headerName: t("reports:realisedDelta"),
       field: "realizedGainLossDelta",
       width: 160,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -115,7 +112,7 @@ export function buildRealizedColumns(
       headerName: t("reports:runningRealised"),
       field: "runningRealizedGainLoss",
       width: 180,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -196,7 +193,7 @@ export function buildRealizedLotMatchColumns(
       headerName: t("reports:matchedQuantity"),
       field: "matchedQuantity",
       width: 140,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.quantityDisplayDecimals,
@@ -207,7 +204,7 @@ export function buildRealizedLotMatchColumns(
       headerName: t("reports:lotCost"),
       field: "lotUnitCostInReference",
       width: 160,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.unitPriceDisplayDecimals,
@@ -218,7 +215,7 @@ export function buildRealizedLotMatchColumns(
       headerName: t("reports:executionPrice"),
       field: "executionUnitPriceInReference",
       width: 160,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.unitPriceDisplayDecimals,
@@ -229,7 +226,7 @@ export function buildRealizedLotMatchColumns(
       headerName: t("reports:lotDelta"),
       field: "realizedGainLossDelta",
       width: 140,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -240,7 +237,7 @@ export function buildRealizedLotMatchColumns(
       headerName: t("reports:runningEvent"),
       field: "runningEventRealizedGainLoss",
       width: 190,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -271,7 +268,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
       headerName: t("reports:quantity"),
       field: "quantity",
       width: 140,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.quantityDisplayDecimals,
@@ -282,7 +279,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
       headerName: t("reports:unitCost"),
       field: "unitCostInReference",
       width: 150,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.unitPriceDisplayDecimals,
@@ -293,7 +290,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
       headerName: t("reports:periodEndRate"),
       field: "periodEndRate",
       width: 160,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.unitPriceDisplayDecimals,
@@ -304,7 +301,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
       headerName: t("reports:unrealised"),
       field: "unrealizedGainLoss",
       width: 160,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,
@@ -315,7 +312,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
       headerName: t("reports:runningUnrealised"),
       field: "runningUnrealizedGainLoss",
       width: 190,
-      type: FORMATTED_NUMERIC_COLUMN,
+      ...numericColumn,
       context: {
         formattedNumeric: {
           getDisplayDecimals: () => args.referenceCurrencyDisplayDecimals,

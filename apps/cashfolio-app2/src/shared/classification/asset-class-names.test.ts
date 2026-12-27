@@ -41,6 +41,28 @@ describe("translated asset classes", () => {
     for (const node of defaultAssetClassNodes)
       expect(defaultsForLanguage("en").get(node.id)).toBe(node.name);
   });
+  it("preserves existing Spanish custom names but prevents new collisions", () => {
+    const sibling = { ...custom, name: "Renta variable" };
+    const labels = assetClassDisplayNames(
+      [equities, sibling],
+      defaultsForLanguage("es"),
+    );
+    expect(labels.get(sibling.id)).toBe(sibling.name);
+    expect(labels.get(equities.id)).toBe("Renta variable (Equities)");
+    const change = { name: "RENTA VARIABLE", parentId: null };
+    expect(() =>
+      validateClassificationChange([equities], change, ["en", "de"]),
+    ).not.toThrow();
+    expect(() =>
+      validateClassificationChange([equities], change, ["en", "de", "es"]),
+    ).toThrow(
+      expect.objectContaining({
+        code: "assetClassNameConflict",
+        language: "es",
+      }),
+    );
+  });
+
   it("falls back without changing another viewer's catalog", () => {
     const app = createAppI18n("de");
     app.addResource("de", "assetClasses", "defaults.EQUITIES", "");

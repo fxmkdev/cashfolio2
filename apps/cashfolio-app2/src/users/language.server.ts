@@ -1,3 +1,4 @@
+import { displayLanguages } from "../shared/users/display-language";
 import type { DisplayLanguage } from "../i18n";
 import { parseAcceptLanguageHeader } from "../user-locale";
 
@@ -5,7 +6,9 @@ export function enabledLanguages(): DisplayLanguage[] {
   const configured = process.env.ENABLED_UI_LANGUAGES?.split(",").map((code) =>
     code.trim(),
   );
-  return configured?.includes("de") ? ["en", "de"] : ["en"];
+  return displayLanguages.filter(
+    (language) => language === "en" || configured?.includes(language),
+  );
 }
 
 // A temporary rollback must not pin new users to English after launch.

@@ -1,5 +1,5 @@
 export function logtoUiLocales(language: string) {
-  return language === "de" ? "de en" : "en";
+  return language === "de" || language === "es" ? `${language} en` : "en";
 }
 
 export function localizeLogtoAccountUrl(href: string, language: string) {

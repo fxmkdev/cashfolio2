@@ -168,6 +168,9 @@ const signOutRequest = () =>
 
 describe("server-backed Logto authentication", () => {
   it.each([
+    ["en,es", "es-419", "es en"],
+    ["en,de,es", "es-ES", "es en"],
+    ["en,de", "es-MX", "en"],
     ["en,de", "fr-CH, de-AT;q=0.8", "de en"],
     ["en,de", "de;q=0, fr", "en"],
     ["en", "de-CH", "en"],

@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import en from "../src/locales/en.json" with { type: "json" };
+import es from "../src/locales/es.json" with { type: "json" };
 import de from "../src/locales/de.json" with { type: "json" };
 import {
   assertRejectedStartup,
@@ -36,11 +37,11 @@ test("the standalone deployment bundles contracts and excludes E2E capabilities"
   await startArtifact(t, directory);
 });
 
-test("the server and browser bundles include both translation catalogs", async () => {
+test("the server and browser bundles include all translation catalogs", async () => {
   for (const target of ["server", "public"]) {
     const directory = join(".output", target);
     const missing = new Set(
-      [en, de].flatMap((catalog) => [
+      [en, de, es].flatMap((catalog) => [
         catalog.userSettings.heading,
         catalog.transactions.bookingCount_one,
         catalog.transactions.bookingCount_other,

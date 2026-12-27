@@ -3,6 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { expect, fn, waitFor } from "storybook/test";
+import { isDisplayLanguage } from "@/shared/users/display-language";
 import { createAppI18n } from "@/i18n";
 import { BookingCount } from "./booking-messages";
 
@@ -25,8 +26,12 @@ const checkHydration: Story["play"] = async ({
   canvasElement,
   globals,
 }) => {
-  const language = globals.language === "de" ? "de" : "en";
-  const expected = language === "de" ? "2 Buchungen" : "2 bookings";
+  const language = isDisplayLanguage(globals.language)
+    ? globals.language
+    : "en";
+  const expected = { en: "2 bookings", de: "2 Buchungen", es: "2 apuntes" }[
+    language
+  ];
   await expect(canvasElement).toHaveTextContent(expected);
 
   const mounted = fn();
@@ -56,6 +61,14 @@ export const EnglishHydration: Story = {
   ...Default,
   name: "English Hydration Interaction Test",
   globals: { language: "en" },
+  tags: ["regression", "!autodocs"],
+  play: checkHydration,
+};
+
+export const SpanishHydration: Story = {
+  ...Default,
+  name: "Spanish Hydration Interaction Test",
+  globals: { language: "es" },
   tags: ["regression", "!autodocs"],
   play: checkHydration,
 };

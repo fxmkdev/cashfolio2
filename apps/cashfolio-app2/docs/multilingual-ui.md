@@ -19,6 +19,16 @@ Visiting them must leave the user's language preference intact.
 language. i18next supplies translations and the English fallback. Logto manages
 the text on its hosted screens.
 
+## Latin American Spanish
+
+The second translation uses one `es` catalog, with
+[regional formats and a financial glossary](translations.md#spanish-regional-formats).
+It follows the customer coverage described below. The rollout tables describe
+the original German pilot. Use the
+[current language flags](deployment.md#display-language) and
+[staging checks](testing.md#hosted-authentication-on-staging) for Spanish.
+Production activation is a separate release step.
+
 ## Scope
 
 - Let each user choose a display language independently of Regional Format. Keep

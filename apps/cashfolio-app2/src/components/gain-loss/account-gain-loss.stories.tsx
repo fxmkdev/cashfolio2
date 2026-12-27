@@ -150,6 +150,23 @@ export const MissingBasis: Story = {
     },
   },
 };
+export const SpanishSecurityValuation: Story = {
+  globals: { language: "es", locale: "es-MX" },
+  render: () => (
+    <AccountGainLossCalculation data={data} onOpenTransaction={() => {}} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: "AAPL Holdings" }),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText("Valor unitario a la fecha"),
+    ).toBeVisible();
+    await expect(await canvas.findByText("160.00000")).toBeVisible();
+  },
+};
+
 export const CalculationDrawerView: Story = {
   render: () => (
     <Drawer

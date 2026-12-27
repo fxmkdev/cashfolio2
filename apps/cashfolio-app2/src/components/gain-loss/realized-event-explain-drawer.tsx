@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import {
   Alert,
-  Badge,
   Card,
   Drawer,
   Group,
@@ -14,6 +13,7 @@ import { DataGrid } from "@/components/grid/data-grid";
 import { reconciliationTargetLabel } from "@/shared/reporting/report-labels";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 import { useUserLocale } from "@/user-locale-context";
+import { EventSideBadge } from "./event-side-badge";
 import { formatDateLabel, formatDescription, toEventSide } from "./formatters";
 import type { RealizedEventLotMatchRow, RealizedEventRow } from "./types";
 
@@ -49,22 +49,7 @@ export function RealizedEventExplainDrawer(args: {
                 <Text fw={600}>
                   {reconciliationTargetLabel(args.reconciliation.target, t)}
                 </Text>
-                <Badge
-                  color={
-                    toEventSide(args.selectedEvent) === "transfer"
-                      ? "blue"
-                      : toEventSide(args.selectedEvent) === "buy"
-                        ? "green"
-                        : "red"
-                  }
-                  variant="light"
-                >
-                  {toEventSide(args.selectedEvent) === "transfer"
-                    ? t("reports:transfer")
-                    : toEventSide(args.selectedEvent) === "buy"
-                      ? t("reports:buy")
-                      : t("reports:sell")}
-                </Badge>
+                <EventSideBadge side={toEventSide(args.selectedEvent)} />
               </Group>
               <Text size="sm" c="dimmed">
                 {args.reconciliation.selectedPeriodLabel}

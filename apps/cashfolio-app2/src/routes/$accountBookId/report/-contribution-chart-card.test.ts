@@ -1,8 +1,26 @@
+import { createAppI18n } from "@/i18n";
 import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, it } from "vitest";
 import { buildContributionWaterfallModel } from "./-contribution-chart-card";
 
 describe("buildContributionWaterfallModel", () => {
+  it("shows savings plus gains or losses as a monetary result in Spanish", () => {
+    const t = createAppI18n("es").getFixedT(null, "reports");
+    const model = buildContributionWaterfallModel(
+      { stats: { income: 200, expenses: 140, gainsLosses: -20 } },
+      t,
+    );
+
+    expect(model.amountByLabel).toEqual({
+      Ingresos: 200,
+      Gastos: -140,
+      Pérdida: -20,
+      Ahorro: 60,
+      "Resultado total": 40,
+    });
+    expect(model.totals.at(-1)?.axisLabel).toBe("Resultado total");
+  });
+
   it("uses a Gain label for non-negative gains/losses", () => {
     const model = buildContributionWaterfallModel(
       {

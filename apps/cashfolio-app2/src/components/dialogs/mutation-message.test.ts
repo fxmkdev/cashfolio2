@@ -55,7 +55,7 @@ describe("localized mutation messages", () => {
       });
       const issue = validateStatementImportCsvFormatFormValue(json, "BALANCE");
       expect(issue).toEqual({ code: "reference", path: field });
-      for (const lang of ["en", "de"] as const) {
+      for (const lang of ["en", "de", "es"] as const) {
         const translate = createAppI18n(lang).getFixedT(null, "mutation");
         const local = csvFormatMessage(issue!, translate);
         expect(local).toContain(field);
@@ -259,6 +259,18 @@ describe("localized mutation messages", () => {
       name: "Aktien",
       language: "de",
     };
+    const spanish = getMutationError({
+      ...conflict,
+      language: "es",
+      name: "Renta variable",
+    });
+    expect(
+      mutationMessage(
+        spanish,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "en-US",
+      ),
+    ).toContain("“Equities” appears as “Renta variable” in Spanish");
     const error = getMutationError(structuredClone(conflict));
     expect(
       mutationMessage(

@@ -1,3 +1,4 @@
+import { isDisplayLanguage } from "@/shared/users/display-language";
 import type { DisplayLanguage } from "@/i18n";
 import { resolveSupportedUserLocale, type UserLocale } from "@/user-locale";
 import { assertRecord } from "./input-validation";
@@ -57,8 +58,7 @@ export function normalizeUserSettingsInput(
   if (
     language !== undefined &&
     language !== null &&
-    language !== "en" &&
-    language !== "de"
+    !isDisplayLanguage(language)
   ) {
     throw new Error("Language must be a supported option.");
   }
