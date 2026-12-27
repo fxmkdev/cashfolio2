@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { Unit } from "@/.prisma-client/enums";
 import { createStatementImportDraft } from "../index";
 import {
   accountOptions,
@@ -12,6 +13,39 @@ import {
 } from "../index";
 
 describe("statement import draft status", () => {
+  test("reports missing security metadata before a zero amount", () => {
+    const draft = createStatementImportDraft({
+      row: createRow(),
+      sourceRowNumber: 2,
+      currentAccount,
+    });
+    draft.transaction.bookings[1] = {
+      ...draft.transaction.bookings[1],
+      accountId: "asset-usd",
+      unit: Unit.SECURITY,
+      symbol: "AAPL",
+      value: 0,
+    };
+    expect(getImportDraftStatus(draft)).toMatchObject({
+      kind: "error",
+      message: "Booking 2: symbol and trade currency are required.",
+    });
+  });
+
+  test.each([
+    { values: [1e30, 1e-12, -1e30], kind: "ready" },
+    { values: [1e30, -1e30, 1e-12], kind: "error" },
+  ])("preserves signed addition order for $values", ({ values, kind }) => {
+    const draft = createStatementImportDraft({
+      row: createRow(),
+      sourceRowNumber: 2,
+      currentAccount,
+    });
+    const first = draft.transaction.bookings[0];
+    draft.transaction.bookings = values.map((value) => ({ ...first, value }));
+    expect(getImportDraftStatus(draft).kind).toBe(kind);
+  });
+
   test("maps negative statement amounts to credit current-account bookings", () => {
     const draft = createStatementImportDraft({
       row: createRow({ amount: "-45.10", "original amount": "42.00" }),

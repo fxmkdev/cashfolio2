@@ -106,9 +106,13 @@ representation; do not convert them to numbers first. Reject non-finite monetary
 inputs and persist calculated booking amounts as decimal strings. No database
 schema migration is needed.
 
-Same-unit transactions must sum to exactly zero using Decimal, matching the
-transaction editor. The former server tolerance of `0.001` no longer applies;
-mixed-unit transactions remain supported when each booking matches its balance
+For same-unit transactions, the server and statement import review use the
+[shared booking checks](../../src/shared/transactions/booking-validation.ts) to
+compare the signed Decimal sum with zero. The split editor compares separate
+debit and credit totals. Rounding during addition can cause these checks to
+disagree. The `0.001` tolerance applies only to simple editor eligibility.
+
+Mixed-unit transactions remain supported when each booking matches its balance
 account's unit identity. Create, update, and statement-import mutations validate
 account units inside the serialized book transaction, before replacing or
 creating bookings. Currencies, cryptocurrencies, and security symbols must

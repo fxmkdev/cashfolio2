@@ -33,29 +33,33 @@ ship together. Each package can have its own PR.
 
 ### 1. Share transaction rules across every editor
 
-**High priority · Medium effort.** The
-[import review](../src/routes/$accountBookId/$accountId/-statement-import/draft/status.ts)
-and
+**High priority · Medium effort.** The editors, import review and server now
+share
+[booking validation helpers](../src/shared/transactions/booking-validation.ts).
+The
 [simple editor](../src/routes/$accountBookId/$accountId/-ledger/page-data.ts)
-allow a difference of 0.001. For bookings in the same unit, the
-[server](../src/server/transactions/transactions-helpers.server.ts) compares the
-signed sum with zero. The
+still allows a difference of 0.001 when deciding whether a transaction is
+eligible for simple editing. For bookings in the same unit,
+[import review](../src/routes/$accountBookId/$accountId/-statement-import/draft/status.ts)
+and the [server](../src/server/transactions/transactions-helpers.server.ts)
+compare the signed sum with zero. The
 [split editor](../src/components/transaction-editor/edit-transaction-modal-validation.ts)
 compares separate debit and credit totals. Both comparisons are exact, but
 [moneySum](../src/shared/money.ts) can round away a small amount during addition
 because it uses 40 significant digits.
 
-Sum same-unit bookings exactly before comparing the result with zero. The
-balance must be independent of booking order, even when the intermediate total
-needs more precision than any individual booking.
+**Remaining correctness work.** Sum same-unit bookings exactly before comparing
+the result with zero. The balance must be independent of booking order, even
+when the intermediate total needs more precision than any individual booking.
 
 Own the pure checks in `src/shared/transactions/`. Keep checks against current
 accounts and the book start date inside the locked write. Preserve mixed units
 and the distinction between a security's symbol and its pricing currency.
 
-Extend the
+Update the
 [precision tests](../src/server/transactions/transactions-helpers-precision.server.test.ts)
-with cases that exercise all applicable paths.
+that capture current rounding behavior when implementing the following target
+results across all applicable paths.
 
 | Case                                                         | Expected result                                                                                                                                            |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

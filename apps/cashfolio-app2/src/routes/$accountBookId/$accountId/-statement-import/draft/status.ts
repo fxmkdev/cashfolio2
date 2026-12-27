@@ -1,8 +1,9 @@
-import { moneyIsZero, moneySum } from "@/shared/money";
-import { Unit } from "@/.prisma-client/enums";
+import {
+  getBookingUnitIssue,
+  hasBookingImbalance,
+} from "@/shared/transactions/booking-validation";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import {
-  getUnitIdentifier,
   isExpenseAccount,
   isIncomeAccount,
   isOpeningBalancesAccount,
@@ -58,15 +59,7 @@ export function getStatementImportDraftStatus(
     if (issue) return issue;
   }
 
-  const unitIdentifiers = new Set(
-    bookings.map((booking) => getUnitIdentifier(booking)),
-  );
-  if (unitIdentifiers.size === 1) {
-    const sum = moneySum(bookings.map((booking) => booking.value));
-    if (!moneyIsZero(sum)) {
-      return error(t("sum"), t);
-    }
-  }
+  if (hasBookingImbalance(bookings)) return error(t("sum"), t);
 
   return {
     kind: "ready",
@@ -117,20 +110,15 @@ function bookingIssue(
     );
   }
 
-  if (!booking.unit) {
-    return error(t("unit", { index }), t);
-  }
-  if (booking.unit === Unit.CURRENCY && !booking.currency) {
-    return error(t("currency", { index }), t);
-  }
-  if (booking.unit === Unit.CRYPTOCURRENCY && !booking.cryptocurrency) {
-    return error(t("crypto", { index }), t);
-  }
-  if (
-    booking.unit === Unit.SECURITY &&
-    (!booking.symbol || !booking.tradeCurrency)
-  ) {
-    return error(t("security", { index }), t);
+  switch (getBookingUnitIssue(booking)) {
+    case "requiredUnit":
+      return error(t("unit", { index }), t);
+    case "currencyRequired":
+      return error(t("currency", { index }), t);
+    case "cryptoRequired":
+      return error(t("crypto", { index }), t);
+    case "securityRequired":
+      return error(t("security", { index }), t);
   }
   if (booking.value === 0) {
     return error(t("zero", { index }), t);
