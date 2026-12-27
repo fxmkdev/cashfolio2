@@ -94,5 +94,9 @@ COPY --from=build /app/apps/cashfolio-app2/scripts/prisma-migrate-deploy-with-re
 COPY --from=build /app/apps/cashfolio-app2/dist/staging-seed apps/cashfolio-app2/dist/staging-seed
 COPY --from=build /app/apps/cashfolio-app2/dist/provider-usage-cleanup apps/cashfolio-app2/dist/provider-usage-cleanup
 
+# Keep the generated version out of the dependency and application build layers.
+ARG APP_VERSION
+ENV npm_package_version=${APP_VERSION}
+
 EXPOSE 3000
 CMD [ "node", ".output/server/index.mjs" ]

@@ -115,6 +115,20 @@ cleaning up expired sessions or deleting users.
 `cashfolio-app2` builds a TanStack Start production runtime with Nitro and runs
 the generated Node server from `.output/server/index.mjs`.
 
+## Application version
+
+CI passes the generated `version`, including any prerelease suffix, to Fly as
+the `APP_VERSION` Docker build argument. The final stage sets
+`npm_package_version` after copying the runtime files. This keeps the generated
+version out of the dependency install and application build layers. Changes to
+the copied package manifests, lockfile or workspace policy still invalidate the
+frozen install.
+
+The server reads `npm_package_version` first. If it is empty or unset, as in a
+standalone build without a version argument, the server checks package metadata
+and falls back to `unknown`. The image tag and OCI version label use `v`
+followed by `version_with_sha`.
+
 ## E2E build isolation
 
 Deployment images always run the ordinary `pnpm build` artifact in `.output`.
@@ -384,19 +398,22 @@ existing PRs need to incorporate the updated workflows first.
 
 ## Compiler and package-manager installation
 
-Docker keeps Node 26 and Prisma CLI/client/adapter 7.x. The build stage follows
-the workspace's integrity-qualified pnpm 12.16.1 packageManager pin; the
-separate migration-tools stage explicitly activates the same version. Filtered
-frozen installation must retain TypeScript 7's Linux platform package and
-TypeScript 6's compiler API alias. Preserve the minimal release-command payload
-and reviewed Prisma build-script approvals when updating the image. The
+Docker keeps Node 26 and Prisma CLI/client/adapter 7.x. The build stage uses the
+pnpm version and integrity hash from `packageManager` in the
+[root manifest](../../../package.json). Keep `PNPM_VERSION` in the
+[Dockerfile](../Dockerfile) aligned with that version for the migration-tools
+stage.
+
+Filtered frozen installation must retain TypeScript 7's Linux platform package
+and TypeScript 6's compiler API alias. Preserve the minimal release-command
+payload and reviewed Prisma build-script approvals when updating the image. The
 migration-tools stage copies `pnpm-workspace.yaml` into its minimal private
 workspace so the same release-age and patched compatible security overrides
 govern that install. Audit this payload separately from the app's lockfile.
 
 Docker pins Corepack 0.36.0, the eligible stable bootstrap checked during the
 migration, rather than downloading an unreviewed latest release. Its runtime
-requirement is satisfied by the Node 26.13.0 image pin. Review Corepack's
+requirement is satisfied by the pinned Node 26 image. Review Corepack's
 publication age and runtime compatibility when changing this bootstrap pin.
 
 ## Securities Discovery

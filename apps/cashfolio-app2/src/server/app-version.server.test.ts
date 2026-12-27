@@ -2,22 +2,23 @@ import { describe, expect, test } from "vitest";
 import { resolveAppVersion } from "./app-version.server";
 
 describe("resolveAppVersion", () => {
-  test("prefers npm_package_version from the runtime environment", async () => {
-    await expect(
-      resolveAppVersion({
-        env: { npm_package_version: " 1.2.3 " },
-        packageJsonPaths: ["/unused/package.json"],
-        readPackageJson: async () => {
-          throw new Error("package.json should not be read");
-        },
-      }),
-    ).resolves.toBe("1.2.3");
-  });
+  test.each(["1.2.3", "1.2.3-preview.42"])(
+    "prefers the runtime version %s over package metadata",
+    async (version) => {
+      await expect(
+        resolveAppVersion({
+          env: { npm_package_version: ` ${version} ` },
+          packageJsonPaths: ["/app/package.json"],
+          readPackageJson: async () => JSON.stringify({ version: "0.0.0" }),
+        }),
+      ).resolves.toBe(version);
+    },
+  );
 
   test("falls back to package metadata from the runtime filesystem", async () => {
     await expect(
       resolveAppVersion({
-        env: {},
+        env: { npm_package_version: "" },
         packageJsonPaths: ["/app/apps/cashfolio-app2/package.json"],
         readPackageJson: async () => JSON.stringify({ version: "2.3.4" }),
       }),

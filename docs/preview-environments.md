@@ -35,6 +35,12 @@ The app image runs TanStack Start through Nitro's generated Node runtime. See
 `apps/cashfolio-app2/docs/deployment.md` for the Nitro version-pin rationale and
 the slim runtime migration payload.
 
+To verify the deployed version, sign in to the preview, open an account book and
+hover over the Cashfolio title. The version number in the tooltip should match
+the `version` field from the same PR build's **Get version** step exactly,
+including any prerelease suffix. The image tag and OCI label also include a
+leading `v` and the commit SHA.
+
 `<BRANCH_TAIL_SLUG>` is derived from the last segment of the PR branch name
 (`head.ref`): lowercased, non-`[a-z0-9-]` characters replaced with `-`,
 consecutive dashes collapsed, and leading/trailing dashes trimmed (fallback:
