@@ -188,11 +188,11 @@ export function EditAccountGroupModal({
           existingNodes,
         }),
       isCashAccount: (value, values) => {
-        if (!value) return null;
+        // Nested groups inherit this setting and are validated through parentGroupId.
+        if (!value || values.parentGroupId) return null;
         return (
           getCashAccountGroupDisabledReason({
             type: transformAccountGroupValues(values).type,
-            parentGroupId: values.parentGroupId,
             groupId: editingId,
             existingNodes,
           }) ?? null
