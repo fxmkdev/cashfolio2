@@ -6,7 +6,11 @@ already in progress.
 
 ## Dynamic preview behavior
 
-On pull requests (non-forks), CI now:
+[Documentation-only pull requests](../README.md#documentation-only-pull-requests)
+skip preview deployment and the URL comment. If an earlier run created a
+preview, it stays at that revision until another deployment or PR cleanup.
+
+On other pull requests from this repository, CI:
 
 1. Builds and pushes the `cashfolio-app2` image
 2. Creates or reuses a Neon branch named
