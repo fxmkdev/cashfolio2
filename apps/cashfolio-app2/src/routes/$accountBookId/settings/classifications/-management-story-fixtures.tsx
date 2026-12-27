@@ -44,6 +44,10 @@ function ManagementHarness(
     <ClassificationsPageView
       {...props}
       organizerApi={organizerApi}
+      onAddDefaults={async (ids, version) => {
+        await props.onAddDefaults(ids, version);
+        await api.addDefaults(ids, version);
+      }}
       onSave={async (draft) => {
         await props.onSave(draft);
         await api.save(draft);
@@ -65,6 +69,7 @@ export const managementMeta = {
   render: (args) => <ManagementHarness {...args} />,
   args: {
     nodes: assetClassStoryNodes,
+    onAddDefaults: fn(async (_ids: string[], _version: string) => {}),
     onSave: fn(async () => {}),
     onDelete: fn(async () => {}),
     onRefresh: fn(async () => {}),

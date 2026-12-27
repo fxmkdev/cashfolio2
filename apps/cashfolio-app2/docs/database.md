@@ -154,6 +154,13 @@ paths are relative to that app directory.
   which advances affected books' period cache revisions. Cached nodes must
   include the flag. Organize also versions it so restoring a name invalidates
   stale snapshots even if the text stays the same.
+- **Review Defaults** compares the book with the current catalog by ID. On
+  submission the server checks the reviewed hierarchy version under the book
+  lock and validates the selected IDs, parents and sibling names again. It
+  inserts the selected defaults in one transaction with their stable IDs,
+  English seed names and `usesDefaultName` set. New siblings follow existing
+  siblings in catalog order. Existing nodes and assignments for both active and
+  archived accounts stay unchanged. A stale review requires a fresh selection.
 - During a rolling deployment, the database initialization trigger seeds
   defaults for books created by either app version. The legacy rename trigger
   clears the flag when an older server changes a default's text. An unchanged

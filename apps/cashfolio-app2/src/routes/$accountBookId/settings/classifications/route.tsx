@@ -2,6 +2,7 @@ import { classIssue } from "@/shared/classification/classification-errors";
 import { useMemo } from "react";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
 import {
+  addDefaultAssetClasses,
   getAssetClassOrganizeData,
   moveAssetClassTreeItems,
 } from "@/server/asset-class-organize";
@@ -71,6 +72,9 @@ function ClassificationsPage() {
       accountBookId={accountBookId}
       organizerApi={organizerApi}
       nodes={nodes}
+      onAddDefaults={(ids, version) =>
+        addDefaultAssetClasses({ data: { accountBookId, ids, version } })
+      }
       onRefresh={refresh}
       onSave={async (value) => {
         await saveAssetClass({ data: { ...value, accountBookId } });

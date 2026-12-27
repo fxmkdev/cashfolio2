@@ -1,4 +1,6 @@
 import { displayLanguages } from "@/shared/users/display-language";
+import { planDefaultAdditions } from "@/shared/classification/asset-class-defaults";
+import { classIssue } from "@/shared/classification/classification-errors";
 import { createId } from "@paralleldrive/cuid2";
 import {
   resolveClassChange,
@@ -49,6 +51,7 @@ export function createAssetClassStoryApi(
   initialNodes = assetClassStoryNodes,
 ): OrganizerApi & {
   save: (draft: ClassChange) => Promise<void>;
+  addDefaults: (ids: string[], expected: string) => Promise<void>;
 } {
   let nodes = structuredClone(initialNodes);
   let version = 0;
@@ -76,6 +79,18 @@ export function createAssetClassStoryApi(
     });
   return {
     kind: "assetClasses",
+    addDefaults: async (ids, expected) => {
+      if (expected !== String(version)) throw classIssue("assetClassStale");
+      for (const node of planDefaultAdditions(nodes, displayLanguages, ids)) {
+        nodes.push({
+          ...node,
+          nodeType: "assetClass",
+          activeCount: 0,
+          archivedCount: 0,
+        });
+      }
+      version++;
+    },
     save: async (change) => {
       const current = nodes.find((node) => node.id === change.id);
       const draft = resolveClassChange(current, change);
