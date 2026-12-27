@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { normalizeUserSettingsInput } from "./user-settings-input";
 
 describe("normalizeUserSettingsInput", () => {
+  it("accepts Spanish independently of the regional format", () => {
+    expect(normalizeUserSettingsInput({ language: "es" })).toEqual({
+      language: "es",
+    });
+    expect(
+      normalizeUserSettingsInput({ language: "en", locale: "es-mx" }),
+    ).toEqual({ language: "en", locale: "es-MX" });
+    expect(() => normalizeUserSettingsInput({ language: "es-MX" })).toThrow(
+      "Language must be a supported option.",
+    );
+  });
+
   it("normalizes empty fields to null", () => {
     expect(
       normalizeUserSettingsInput({

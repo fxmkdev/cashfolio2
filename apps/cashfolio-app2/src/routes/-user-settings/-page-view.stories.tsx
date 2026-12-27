@@ -68,6 +68,25 @@ export const LanguageOnly: Story = {
   },
 };
 
+export const Spanish: Story = {
+  globals: { language: "es" },
+  args: {
+    settings: { ...meta.args.settings, language: "es", locale: "es-MX" },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("heading", { name: "Configuración de usuario" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: "Idioma" })).toHaveValue(
+      "Español (Latinoamérica)",
+    );
+    await expect(
+      canvas.getByRole("combobox", { name: /Formato regional/ }),
+    ).toHaveValue("español (México)");
+  },
+};
+
 export const German: Story = {
   globals: { language: "de" },
   play: async ({ canvasElement }) => {
