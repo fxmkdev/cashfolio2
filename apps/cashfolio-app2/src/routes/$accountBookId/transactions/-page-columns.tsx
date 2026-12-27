@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { useMemo } from "react";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
@@ -13,7 +14,6 @@ import {
   getUniqueMultiValueFilterLabels,
   multiValueSetFilterColumn,
 } from "@/components/grid/multi-value-set-filter";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
 import {
   getCurrencyDecimals,
   getUnitDisplayDecimals,
@@ -62,6 +62,7 @@ export function useTransactionsColumnDefs(args: {
     onRebookClick,
   } = args;
 
+  const { t } = useTranslation("transactions");
   const ledgerNavigationState = useLedgerNavigationState();
 
   return useMemo(() => {
@@ -98,13 +99,14 @@ export function useTransactionsColumnDefs(args: {
     const detailColumnDefs: ColDef<TransactionsBookingRow>[] = [
       {
         field: "date",
-        headerName: "Date",
+        headerName: t("date"),
         width: 110,
         type: DATE_COLUMN,
+        cellDataType: "dateString",
       },
       {
         field: "account",
-        headerName: "Account or Category",
+        headerName: t("rebook:account"),
         minWidth: 160,
         flex: 1,
         tooltip: ({ data }) => data?.account.name,
@@ -131,14 +133,14 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "description",
-        headerName: "Description",
+        headerName: t("description"),
         minWidth: 180,
         flex: 1,
         filter: "agTextColumnFilter",
       },
       {
         colId: "unitIdentifier",
-        headerName: "Ccy./Symbol",
+        headerName: t("unitSymbol"),
         width: 140,
         filter: "agSetColumnFilter",
         valueGetter: ({ data }: { data?: TransactionsBookingRow }) => {
@@ -157,21 +159,21 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "debit",
-        headerName: "Debit",
+        headerName: t("debit"),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
       },
       {
         field: "credit",
-        headerName: "Credit",
+        headerName: t("credit"),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
       },
       {
         field: "referenceDebit",
-        headerName: `Debit (${referenceCurrency})`,
+        headerName: t("debitCurrency", { currency: referenceCurrency }),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
@@ -183,7 +185,7 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "referenceCredit",
-        headerName: `Credit (${referenceCurrency})`,
+        headerName: t("creditCurrency", { currency: referenceCurrency }),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
@@ -213,8 +215,8 @@ export function useTransactionsColumnDefs(args: {
               <Tooltip
                 label={
                   isOpeningBalancesTransaction
-                    ? OPENING_BALANCES_MANAGEMENT_MESSAGE
-                    : "Rebook"
+                    ? t("mutation:opening")
+                    : t("rebook")
                 }
               >
                 <span style={{ display: "inline-flex" }}>
@@ -239,7 +241,7 @@ export function useTransactionsColumnDefs(args: {
                         },
                       });
                     }}
-                    aria-label="Rebook"
+                    aria-label={t("rebook")}
                   >
                     <IconSquareArrowRight size={16} />
                   </ActionIcon>
@@ -254,13 +256,14 @@ export function useTransactionsColumnDefs(args: {
     const columnDefs: ColDef<TransactionsRow>[] = [
       {
         field: "date",
-        headerName: "Date",
+        headerName: t("date"),
         width: 110,
         type: DATE_COLUMN,
+        cellDataType: "dateString",
       },
       {
         field: "debitAccounts",
-        headerName: "Debit Accounts/Categories",
+        headerName: t("debitAccounts"),
         minWidth: 160,
         flex: 1,
         tooltip: ({ data }) =>
@@ -281,7 +284,7 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "creditAccounts",
-        headerName: "Credit Accounts/Categories",
+        headerName: t("creditAccounts"),
         minWidth: 160,
         flex: 1,
         tooltip: ({ data }) =>
@@ -302,14 +305,14 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "description",
-        headerName: "Description",
+        headerName: t("description"),
         minWidth: 220,
         flex: 2,
         filter: "agTextColumnFilter",
       },
       {
         colId: "unitIdentifiers",
-        headerName: "Ccy./Symbol",
+        headerName: t("unitSymbol"),
         width: 140,
         ...multiValueSetFilterColumn,
         valueGetter: ({ data }) =>
@@ -317,7 +320,7 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "originalAmount",
-        headerName: "Amount",
+        headerName: t("amount"),
         width: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
@@ -336,7 +339,7 @@ export function useTransactionsColumnDefs(args: {
       },
       {
         field: "referenceAmount",
-        headerName: `Amount (${referenceCurrency})`,
+        headerName: t("amountCurrency", { currency: referenceCurrency }),
         width: 130,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
@@ -354,6 +357,7 @@ export function useTransactionsColumnDefs(args: {
     onRebookClick,
     referenceCurrency,
     selectedPeriodValue,
+    t,
     ledgerNavigationState,
   ]);
 }

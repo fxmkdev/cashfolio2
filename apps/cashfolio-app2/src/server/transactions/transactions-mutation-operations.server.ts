@@ -1,23 +1,17 @@
+import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
-import { getSimpleTransactionUnitIdentifier } from "../../shared/accounts/account-utils";
-import { parseUtcDayDate } from "../../shared/date";
 import { toMoney } from "../../shared/money";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import { validateRebookGainLossSimpleTransactionInvariant } from "./rebook-gain-loss-validation.server";
 import { validateRebookBookingTarget } from "./rebook-booking-validation";
 import {
-  TransactionValidationError,
-  accountTypeMeta,
   buildTransactionCreateData,
-  getBookingUnitFields,
   requireUtcDayDate,
   validateAccountTypeBookings,
-  validateAccountTypeBookingsWithAccounts,
   validateCreateTransaction,
 } from "./transactions-helpers.server";
 import type {
-  CreateSimpleTransactionInput,
   CreateTransactionInput,
   CreateTransactionsInput,
   RebookBookingInput,
@@ -52,7 +46,7 @@ export async function updateTransactionOperation(
     },
   });
   if (existingOpeningBookingCount > 0) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
 
   const normalizedInput = validateCreateTransaction(data);
@@ -142,11 +136,10 @@ async function validateStatementTransactions(
       );
     return inputs;
   } catch (error) {
-    if (error instanceof TransactionValidationError)
-      throw { code: "statementRejected", ...error.rejection };
-    throw error;
+    rethrowStatementError(error);
   }
 }
+
 export async function createTransactionsOperation(
   data: CreateTransactionsInput,
   tx: Prisma.TransactionClient,
@@ -162,176 +155,6 @@ export async function createTransactionsOperation(
   );
 
   return { data: transactions, invalidatePeriodCache: transactions.length > 0 };
-}
-
-export async function createSimpleTransactionOperation(
-  data: CreateSimpleTransactionInput,
-  tx: Prisma.TransactionClient,
-) {
-  if (!Number.isFinite(data.amount) || data.amount <= 0) {
-    throw new Error("Amount must be greater than zero.");
-  }
-  if (data.direction !== "DEBIT" && data.direction !== "CREDIT") {
-    throw new Error("Direction must be either DEBIT or CREDIT.");
-  }
-
-  if (typeof data.date !== "string" || data.date.trim() === "") {
-    throw new Error("Date is required.");
-  }
-
-  const bookingDate = parseUtcDayDate(data.date);
-
-  if (!bookingDate) {
-    throw new Error("Date must be a valid UTC day.");
-  }
-
-  if (data.accountId === data.counterAccountId) {
-    throw new Error(
-      "Counter account must be different from the current account.",
-    );
-  }
-
-  const [accounts, accountBook] = await Promise.all([
-    tx.account.findMany({
-      where: {
-        accountBookId: data.accountBookId,
-        id: { in: [data.accountId, data.counterAccountId] },
-      },
-      select: {
-        id: true,
-        type: true,
-        equityAccountSubtype: true,
-        unit: true,
-        currency: true,
-        cryptocurrency: true,
-        symbol: true,
-        tradeCurrency: true,
-        isActive: true,
-      },
-    }),
-    tx.accountBook.findUniqueOrThrow({
-      where: { id: data.accountBookId },
-      select: { startDate: true },
-    }),
-  ]);
-
-  const currentAccount = accounts.find(
-    (account) => account.id === data.accountId,
-  );
-  const counterAccount = accounts.find(
-    (account) => account.id === data.counterAccountId,
-  );
-
-  if (!currentAccount) {
-    throw new Error("Current account was not found.");
-  }
-  if (!counterAccount) {
-    throw new Error("Counter account was not found.");
-  }
-
-  if (currentAccount.type !== AccountType.BALANCE) {
-    throw new Error("Simple transactions are only available for accounts.");
-  }
-
-  if (!counterAccount.isActive) {
-    throw new Error("Counter account must be active.");
-  }
-
-  const currentUnitIdentifier =
-    getSimpleTransactionUnitIdentifier(currentAccount);
-  if (!currentUnitIdentifier) {
-    throw new Error("Current account unit details are incomplete.");
-  }
-
-  if (
-    counterAccount.type !== AccountType.EQUITY &&
-    counterAccount.type !== AccountType.BALANCE
-  ) {
-    throw new Error("Account type is not supported for simple transactions.");
-  }
-
-  if (counterAccount.type === AccountType.BALANCE) {
-    const counterUnitIdentifier =
-      getSimpleTransactionUnitIdentifier(counterAccount);
-    if (!counterUnitIdentifier) {
-      throw new Error("Counter account unit details are incomplete.");
-    }
-    if (counterUnitIdentifier !== currentUnitIdentifier) {
-      throw new Error(
-        "Asset and liability accounts must use the same unit as the current account.",
-      );
-    }
-  }
-
-  if (
-    counterAccount.type === AccountType.EQUITY &&
-    counterAccount.equityAccountSubtype === EquityAccountSubtype.INCOME &&
-    data.direction !== "DEBIT"
-  ) {
-    throw new Error(
-      "Income categories require a debit on the current account.",
-    );
-  }
-  if (
-    counterAccount.type === AccountType.EQUITY &&
-    counterAccount.equityAccountSubtype === EquityAccountSubtype.EXPENSE &&
-    data.direction !== "CREDIT"
-  ) {
-    throw new Error(
-      "Expense categories require a credit on the current account.",
-    );
-  }
-
-  const currentBookingUnitFields = getBookingUnitFields(
-    currentAccount,
-    "current account",
-  );
-  const counterBookingUnitFields =
-    counterAccount.type === AccountType.EQUITY
-      ? currentBookingUnitFields
-      : getBookingUnitFields(counterAccount, "counter account");
-
-  const currentValue = data.direction === "DEBIT" ? data.amount : -data.amount;
-  const createInput: CreateTransactionInput = {
-    accountBookId: data.accountBookId,
-    description: data.description,
-    bookings: [
-      {
-        date: bookingDate.toISOString(),
-        accountId: currentAccount.id,
-        description: "",
-        ...currentBookingUnitFields,
-        value: currentValue,
-      },
-      {
-        date: bookingDate.toISOString(),
-        accountId: counterAccount.id,
-        description: "",
-        ...counterBookingUnitFields,
-        value: -currentValue,
-      },
-    ],
-  };
-
-  const normalizedInput = validateCreateTransaction(createInput);
-  const accountMap = new Map(
-    [currentAccount, counterAccount].map((account) => [
-      account.id,
-      accountTypeMeta(account),
-    ]),
-  );
-  validateAccountTypeBookingsWithAccounts(
-    normalizedInput.bookings,
-    accountMap,
-    {
-      accountBookStartDate: accountBook.startDate,
-    },
-  );
-
-  const transaction = await tx.transaction.create({
-    data: buildTransactionCreateData(normalizedInput),
-  });
-  return { data: transaction, invalidatePeriodCache: true };
 }
 
 export async function rebookBookingOperation(
@@ -385,10 +208,10 @@ export async function rebookBookingOperation(
   ]);
 
   if (!booking) {
-    throw new Error("Booking was not found.");
+    throw transactionError({ reason: "missingBookings" });
   }
   if (!targetAccount) {
-    throw new Error("Target account was not found.");
+    throw transactionError({ reason: "missingTarget" });
   }
   const sourceTransactionOpeningBookingCount = await tx.booking.count({
     where: {
@@ -467,7 +290,7 @@ export async function deleteTransactionOperation(
     },
   });
   if (openingBookingCount > 0) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
   await tx.transaction.delete({
     where: {

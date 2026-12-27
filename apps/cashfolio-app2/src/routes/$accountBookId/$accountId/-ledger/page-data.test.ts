@@ -13,6 +13,8 @@ import {
   getUnitLabel,
 } from "./page-data";
 
+const t = createAppI18n("en").getFixedT(null, "transactions");
+
 describe("getLedgerAccountKindBadgeProps", () => {
   test.each([
     [
@@ -56,7 +58,7 @@ describe("getLedgerAccountKindBadgeProps", () => {
       { label: "Accounts", color: "gray", variant: "light" },
     ],
   ] as const)("maps %j to %j", (account, badgeProps) => {
-    expect(getLedgerAccountKindBadgeProps(account)).toEqual(badgeProps);
+    expect(getLedgerAccountKindBadgeProps(t, account)).toEqual(badgeProps);
   });
 });
 

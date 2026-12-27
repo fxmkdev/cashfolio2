@@ -20,7 +20,7 @@ function createLedgerRow(args: {
     id: "booking-1",
     transactionId: "transaction-1",
     bookingValue: args.debit ?? -(args.credit ?? 0),
-    date: "01.01.2026",
+    date: "2026-01-01",
     counterpartyAccounts: [],
     description: "Booking",
     unit: args.unit,

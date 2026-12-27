@@ -144,11 +144,14 @@ export function useLedgerAccountOptions(args: {
     simpleCounterAccountOptions,
   ]);
 
-  const simpleTransactionDisabledReason = getSimpleTransactionDisabledReason({
-    account: args.account,
-    currentSimpleUnitIdentifier,
-    simpleCounterAccountOptionsLength: simpleCounterAccountOptions.length,
-  });
+  const simpleTransactionDisabledReason = getSimpleTransactionDisabledReason(
+    t,
+    {
+      account: args.account,
+      currentSimpleUnitIdentifier,
+      simpleCounterAccountOptionsLength: simpleCounterAccountOptions.length,
+    },
+  );
 
   return {
     allAccountOptions,

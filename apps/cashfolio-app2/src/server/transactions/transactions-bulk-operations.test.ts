@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AccountType,
@@ -191,8 +192,8 @@ describe("atomic bulk mutations", () => {
     tx.transaction.findMany.mockResolvedValue([
       { id: "transaction-1", bookings: [] },
     ]);
-    await expect(deleteTransactions({ data: deleteInput })).rejects.toThrow(
-      "no longer exist",
+    await expect(deleteTransactions({ data: deleteInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "missingTransactions" }),
     );
     expect(tx.transaction.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -207,8 +208,8 @@ describe("atomic bulk mutations", () => {
   });
   it("rejects missing or cross-book bookings without updating any", async () => {
     tx.booking.findMany.mockReset().mockResolvedValue([booking]);
-    await expect(rebookBookings({ data: rebookInput })).rejects.toThrow(
-      "no longer exist",
+    await expect(rebookBookings({ data: rebookInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "missingBookings" }),
     );
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
   });
@@ -217,8 +218,8 @@ describe("atomic bulk mutations", () => {
       { id: "transaction-1", bookings: [] },
       { id: "transaction-2", bookings: [{ account: opening }] },
     ]);
-    await expect(deleteTransactions({ data: deleteInput })).rejects.toThrow(
-      "Opening balance transactions",
+    await expect(deleteTransactions({ data: deleteInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "opening" }),
     );
     expect(tx.transaction.deleteMany).not.toHaveBeenCalled();
   });
@@ -226,8 +227,8 @@ describe("atomic bulk mutations", () => {
     tx.booking.findMany.mockResolvedValueOnce([
       { id: "other", transactionId: "transaction-2", account: opening },
     ]);
-    await expect(rebookBookings({ data: rebookInput })).rejects.toThrow(
-      "Opening balance transactions",
+    await expect(rebookBookings({ data: rebookInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "opening" }),
     );
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
   });
@@ -259,8 +260,8 @@ describe("atomic bulk mutations", () => {
         { ...booking, id: "booking-2", date: new Date("2025-01-01") },
       ]);
     tx.booking.findMany.mockResolvedValue([]);
-    await expect(rebookBookings({ data: rebookInput })).rejects.toThrow(
-      "Date cannot be before",
+    await expect(rebookBookings({ data: rebookInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "earlyDate", date: "2026-01-01" }),
     );
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
   });
@@ -277,8 +278,8 @@ describe("atomic bulk mutations", () => {
         { id: "booking-1", transactionId: "transaction-1", account: source },
         { id: "booking-2", transactionId: "transaction-1", account: source },
       ]);
-    await expect(rebookBookings({ data: rebookInput })).rejects.toThrow(
-      "exactly one Gain/Loss",
+    await expect(rebookBookings({ data: rebookInput })).rejects.toEqual(
+      withTransactionIssue({ reason: "gainLossPair" }),
     );
     expect(tx.booking.updateMany).not.toHaveBeenCalled();
   });

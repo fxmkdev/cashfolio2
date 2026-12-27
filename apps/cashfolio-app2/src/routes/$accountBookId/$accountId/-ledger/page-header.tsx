@@ -1,10 +1,15 @@
 import { useCanEditBook } from "@/components/book-role";
+import { useTranslation } from "react-i18next";
 import { Badge, Box, Button, Group, Text, Title, Tooltip } from "@mantine/core";
 import { IconBolt } from "@tabler/icons-react";
 import { AccountType } from "@/.prisma-client/enums";
 import { useAssetClasses } from "@/classification-context";
 import { TopPageHeader } from "@/components/layout/top-page-header";
-import { getAssetClassLabel } from "@/shared/classification/asset-class";
+import {
+  assetClassDisplayNames,
+  translatedDefaults,
+} from "@/shared/classification/asset-class-names";
+import { classificationOptions } from "@/shared/classification/asset-class";
 import {
   LedgerAccountActions,
   type LedgerAccountActionsProps,
@@ -25,19 +30,22 @@ export type LedgerPageHeaderProps = LedgerAccountActionsProps &
   >;
 
 function LedgerMetadata({ account }: Pick<LedgerPageHeaderProps, "account">) {
-  const assetClassLabel = getAssetClassLabel(
-    account.assetClassId,
-    useAssetClasses(),
-  );
+  const { t } = useTranslation("transactions");
+  const nodes = useAssetClasses();
+  const labels = assetClassDisplayNames(nodes, translatedDefaults(t));
+  const assetClassLabel =
+    classificationOptions(nodes, labels).find(
+      (node) => node.value === account.assetClassId,
+    )?.label ?? t("common:unclassified");
   if (account.type !== AccountType.BALANCE) return null;
   const accountGroupLabel =
-    account.groupPathSegments.join(" / ") || "Top Level";
+    account.groupPathSegments.join(" / ") || t("common:topLevel");
   return (
     <Text size="sm" c="dimmed" data-testid="ledger-header-metadata">
-      <span>Account Group: {accountGroupLabel}</span>
+      <span>{t("accountGroup", { name: accountGroupLabel })}</span>
       <span aria-hidden="true">{"\u00a0·"}</span>{" "}
-      <span title={`Asset Class: ${assetClassLabel}`}>
-        Asset Class: {assetClassLabel}
+      <span title={t("assetClass", { name: assetClassLabel })}>
+        {t("assetClass", { name: assetClassLabel })}
       </span>
     </Text>
   );
@@ -47,7 +55,8 @@ function LedgerBadges({
   account,
   unitLabel,
 }: Pick<LedgerPageHeaderProps, "account" | "unitLabel">) {
-  const badge = getLedgerAccountKindBadgeProps(account);
+  const { t } = useTranslation("transactions");
+  const badge = getLedgerAccountKindBadgeProps(t, account);
   return (
     <>
       <Badge size="lg" color={badge.color} variant={badge.variant}>
@@ -60,7 +69,7 @@ function LedgerBadges({
       ) : null}
       {!account.isActive ? (
         <Badge size="lg" color="gray">
-          Archived
+          {t("common:archived")}
         </Badge>
       ) : null}
     </>
@@ -68,6 +77,7 @@ function LedgerBadges({
 }
 
 function LedgerToolbar(props: LedgerPageHeaderProps) {
+  const { t } = useTranslation("transactions");
   return (
     <Group
       gap="sm"
@@ -75,7 +85,7 @@ function LedgerToolbar(props: LedgerPageHeaderProps) {
       wrap="nowrap"
       className={classes.toolbar}
       role="group"
-      aria-label="Ledger Controls"
+      aria-label={t("ledgerControls")}
     >
       {props.periodFilterControls && (
         <Box className={classes.period}>{props.periodFilterControls}</Box>
@@ -86,8 +96,10 @@ function LedgerToolbar(props: LedgerPageHeaderProps) {
           <Tooltip
             label={
               props.simpleTransactionDisabledReason
-                ? `${props.simpleTransactionDisabledReason} Split editor will open instead.`
-                : "Quick two-booking entry"
+                ? t("splitInstead", {
+                    reason: props.simpleTransactionDisabledReason,
+                  })
+                : t("quick")
             }
           >
             <span className={classes.action}>
@@ -95,7 +107,7 @@ function LedgerToolbar(props: LedgerPageHeaderProps) {
                 leftSection={<IconBolt size={16} />}
                 onClick={props.onAddTransactionClick}
               >
-                Add Transaction
+                {t("addTransaction")}
               </Button>
             </span>
           </Tooltip>

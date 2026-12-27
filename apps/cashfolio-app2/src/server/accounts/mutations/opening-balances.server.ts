@@ -1,3 +1,4 @@
+import { OPENING_ADJUSTMENT_PREFIX } from "@/shared/accounts/opening-balances";
 import { rethrowResourceError } from "../../resource-error";
 import { type Money, toMoney, moneyAbs } from "../../../shared/money";
 import { Prisma } from "../../../.prisma-client/client";
@@ -195,7 +196,7 @@ export async function applyOpeningBalanceTarget(args: {
     args.account,
     "account opening balance",
   );
-  const description = `Opening balance adjustment: ${args.account.name}`;
+  const description = OPENING_ADJUSTMENT_PREFIX + args.account.name;
 
   if (existingOpeningBalanceTransactions.length === 0) {
     if (!hasTargetOpeningBalance) {

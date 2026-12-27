@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { describe, expect, test } from "vitest";
 import {
   AccountType,
@@ -9,7 +10,6 @@ import {
   type RebookBookingValidationInput,
   type RebookTargetAccountValidationInput,
 } from "./rebook-booking-validation";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 
 function createBooking(
   overrides: Partial<RebookBookingValidationInput> = {},
@@ -52,7 +52,7 @@ describe("validateRebookBookingTarget", () => {
         targetAccount: createTargetAccount({ isActive: false }),
         accountBookStartDate: new Date("2026-01-01T00:00:00.000Z"),
       }),
-    ).toThrowError("Target account must be active.");
+    ).toThrow(withTransactionIssue({ reason: "activeTarget" }));
   });
 
   test("rejects incompatible units", () => {
@@ -62,7 +62,7 @@ describe("validateRebookBookingTarget", () => {
         targetAccount: createTargetAccount({ currency: "USD" }),
         accountBookStartDate: new Date("2026-01-01T00:00:00.000Z"),
       }),
-    ).toThrowError("Target account must use the same unit as the booking.");
+    ).toThrow(withTransactionIssue({ reason: "unitMismatch" }));
   });
 
   test("rejects incomplete source booking unit details even for unit-less target account", () => {
@@ -83,7 +83,7 @@ describe("validateRebookBookingTarget", () => {
         }),
         accountBookStartDate: new Date("2026-01-01T00:00:00.000Z"),
       }),
-    ).toThrowError("Source booking unit details are incomplete.");
+    ).toThrow(withTransactionIssue({ reason: "sourceUnit" }));
   });
 
   test("rejects sign-invalid rebook to expense account", () => {
@@ -98,7 +98,7 @@ describe("validateRebookBookingTarget", () => {
         }),
         accountBookStartDate: new Date("2026-01-01T00:00:00.000Z"),
       }),
-    ).toThrowError("Expense categories cannot have credit entries.");
+    ).toThrow(withTransactionIssue({ reason: "expenseCredit" }));
   });
 
   test("accepts symbol-compatible security rebook with different trade currency", () => {
@@ -133,7 +133,7 @@ describe("validateRebookBookingTarget", () => {
         }),
         accountBookStartDate: new Date("2026-01-04T12:34:00.000Z"),
       }),
-    ).toThrowError(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "opening" }));
   });
 
   test("rejects rebook when source transaction contains opening balances", () => {
@@ -144,7 +144,7 @@ describe("validateRebookBookingTarget", () => {
         accountBookStartDate: new Date("2026-01-04T12:34:00.000Z"),
         sourceTransactionContainsOpeningBalancesBooking: true,
       }),
-    ).toThrowError(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).toThrow(withTransactionIssue({ reason: "opening" }));
   });
 
   test("rejects rebook for bookings before account-book start date", () => {
@@ -154,8 +154,8 @@ describe("validateRebookBookingTarget", () => {
         targetAccount: createTargetAccount({ currency: "CHF" }),
         accountBookStartDate: new Date("2026-01-04T12:34:00.000Z"),
       }),
-    ).toThrowError(
-      "Date cannot be before account book start date (2026-01-04).",
+    ).toThrow(
+      withTransactionIssue({ reason: "earlyDate", date: "2026-01-04" }),
     );
   });
 });

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Combobox,
   FocusTrap,
@@ -23,6 +24,7 @@ export function LedgerAccountSwitcher({
   onSelectAccount,
 }: LedgerAccountSwitcherProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { t } = useTranslation("transactions");
   const switcher = useAccountSwitcher({ account, tree, onSelectAccount });
   const {
     query,
@@ -64,7 +66,7 @@ export function LedgerAccountSwitcher({
           <UnstyledButton
             ref={triggerRef}
             className={classes.trigger}
-            aria-label={`Switch Account: ${account.name}`}
+            aria-label={t("switchName", { name: account.name })}
             aria-haspopup="listbox"
             aria-expanded={combobox.dropdownOpened}
             aria-controls={combobox.dropdownOpened ? optionsId : undefined}
@@ -80,14 +82,14 @@ export function LedgerAccountSwitcher({
         </Combobox.Target>
         <Tooltip
           target={triggerRef}
-          label="Switch Account"
+          label={t("switch")}
           disabled={combobox.dropdownOpened}
         />
         <FocusTrap active={combobox.dropdownOpened}>
           <Combobox.Dropdown>
             <Combobox.Search
-              aria-label="Search Accounts"
-              placeholder="Search Accounts"
+              aria-label={t("search")}
+              placeholder={t("search")}
               role="combobox"
               aria-expanded={combobox.dropdownOpened}
               aria-controls={optionsId}
@@ -101,7 +103,7 @@ export function LedgerAccountSwitcher({
             <Combobox.Options
               id={optionsId}
               ref={optionsRef}
-              aria-label="Accounts"
+              aria-label={t("navigation:accounts")}
               className={classes.options}
             >
               <ScrollArea.Autosize
@@ -130,7 +132,7 @@ export function LedgerAccountSwitcher({
                 ))}
               </ScrollArea.Autosize>
               {!options.length && (
-                <Combobox.Empty>No accounts found</Combobox.Empty>
+                <Combobox.Empty>{t("noAccounts")}</Combobox.Empty>
               )}
             </Combobox.Options>
           </Combobox.Dropdown>

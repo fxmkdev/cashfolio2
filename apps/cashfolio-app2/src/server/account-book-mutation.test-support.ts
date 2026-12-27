@@ -7,6 +7,8 @@ import { promisify } from "node:util";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { expect, vi } from "vitest";
+import type { TransactionIssue } from "@/shared/transactions/transaction-errors";
+import { withTransactionIssue } from "./transactions/transaction-error.test-support";
 
 import { PrismaClient } from "../.prisma-client/client";
 
@@ -181,12 +183,16 @@ async function race(
 
 function expectRejected(
   outcomes: PromiseSettledResult<unknown>[],
-  message: string,
+  expected: string | TransactionIssue,
 ) {
   expect(outcomes[0].status).toBe("fulfilled");
   expect(outcomes[1].status).toBe("rejected");
   if (outcomes[1].status === "rejected") {
-    expect(outcomes[1].reason.message).toContain(message);
+    if (typeof expected === "string") {
+      expect(outcomes[1].reason.message).toContain(expected);
+    } else {
+      expect(outcomes[1].reason).toEqual(withTransactionIssue(expected));
+    }
   }
 }
 const createMutationDatabase = async () => {

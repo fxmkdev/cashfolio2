@@ -1,3 +1,4 @@
+import { BookRoleContext } from "@/components/book-role";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LedgerPageView } from "./page-view";
 import { LedgerPageStoryHarness } from "./page-view.story-harness";
@@ -319,5 +320,69 @@ export const DisabledEditMenuAction: Story = {
         }),
       ).toBeVisible(),
     );
+  },
+};
+
+export const GermanLedger: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <LedgerPageStoryHarness
+      assetClassId="EQUITIES"
+      returnTarget={{ label: "History", href: "/storybook-book/history" }}
+      hasStatementImportCsvFormat={false}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Anlageklasse: Aktien")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "Zurück zu Verlauf" }),
+    ).toHaveAttribute("href", "/storybook-book/history");
+    await expect(
+      canvas.getByRole("button", { name: "Konto wechseln: Checking" }),
+    ).toBeVisible();
+    await expect(await canvas.findByText("Grocery shopping")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Kontoaktionen" }),
+    );
+    const item = await screen.findByRole("menuitem", {
+      name: "Kontoauszug importieren",
+    });
+    await expect(item).toBeDisabled();
+    await userEvent.hover(item.parentElement!);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("tooltip", {
+          name: "Legen Sie vor dem Import ein CSV-Format für dieses Konto fest.",
+        }),
+      ).toBeVisible(),
+    );
+  },
+};
+
+export const GermanViewerLedger: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  tags: ["regression", "!autodocs"],
+  render: () => (
+    <BookRoleContext.Provider value="VIEWER">
+      <LedgerPageStoryHarness />
+    </BookRoleContext.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Grocery shopping")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Konto wechseln: Checking" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Kontoaktionen" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Transaktion hinzufügen" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      canvasElement.querySelector('[col-id="actions"]'),
+    ).not.toBeInTheDocument();
   },
 };

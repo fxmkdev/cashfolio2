@@ -1,9 +1,14 @@
+import {
+  transactionError,
+  transactionReasons,
+} from "@/shared/transactions/transaction-errors";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { describe, expect, it } from "vitest";
 import { createAppI18n } from "@/i18n";
 import { getMutationError } from "@/shared/resources/mutation-errors";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { mutationMessage } from "./mutation-message";
+import { simpleTransactionError } from "../transactions/transaction-issue-message";
 
 describe("localized mutation messages", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
@@ -23,6 +28,11 @@ describe("localized mutation messages", () => {
     },
   );
   it.each([
+    "descriptionLimit",
+    "invalidDate",
+    "currencyRequired",
+    "cryptoRequired",
+    "securityRequired",
     "minimum",
     "sum",
     "unitMismatch",
@@ -45,6 +55,19 @@ describe("localized mutation messages", () => {
         createAppI18n("en").getFixedT(null, "mutation"),
         "en-CH",
       ),
+    );
+  });
+  it("keeps the unit code limit in the statement alert without a booking number", () => {
+    const error = getMutationError({
+      code: "statementRejected",
+      reason: "unitLimit",
+    });
+    expect(mutationMessage(error, t, "en-CH")).toBe(
+      "Ein Einheitenkürzel darf höchstens 64 Zeichen enthalten.",
+    );
+    const english = createAppI18n("en").getFixedT(null, "mutation");
+    expect(mutationMessage(error, english, "en-US")).toBe(
+      "A unit code cannot exceed 64 characters.",
     );
   });
   it.each([
@@ -356,5 +379,98 @@ describe("localized mutation messages", () => {
     expect(mutationMessage(getMutationError(null), t, "en-US")).toBe(
       t("failed"),
     );
+  });
+});
+
+describe("transaction error transport", () => {
+  const de = createAppI18n("de").getFixedT(null, "mutation");
+  const en = createAppI18n("en").getFixedT(null, "mutation");
+  it.each(transactionReasons)("localizes %s", (reason) => {
+    const error = getMutationError(
+      structuredClone(
+        transactionError(
+          reason === "earlyDate" ? { reason, date: "2026-01-04" } : { reason },
+        ),
+      ),
+    );
+    const message = mutationMessage(error, de, "en-US");
+    expect(message).not.toContain("transactions:");
+    expect(message).not.toBe(de("failed"));
+    expect(message).not.toBe(mutationMessage(error, en, "en-US"));
+  });
+  it("offers a possible recovery for each missing account", () => {
+    const current = getMutationError(
+      transactionError({ reason: "missingCurrentAccount" }),
+    );
+    const counter = getMutationError(
+      transactionError({ reason: "missingAccount" }),
+    );
+    expect(mutationMessage(current, en, "en-US")).toContain(
+      "start the transaction from another ledger",
+    );
+    expect(mutationMessage(counter, en, "en-US")).toContain(
+      "Choose another account or category",
+    );
+    expect(mutationMessage(current, de, "de-DE")).toContain(
+      "in einem anderen Konto",
+    );
+    expect(mutationMessage(counter, de, "de-DE")).toContain(
+      "Wählen Sie ein anderes Konto oder eine andere Kategorie",
+    );
+  });
+
+  it("shows a shared date once in simple entry and preserves split booking numbers", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", booking: 1, date: "2026-02-01" },
+        { reason: "earlyDate", booking: 2, date: "2026-02-01" },
+      ),
+    );
+    const message = "Date cannot be before account book start date (2/1/2026).";
+    expect(mutationMessage(simpleTransactionError(error)!, en, "en-US")).toBe(
+      message,
+    );
+    expect(mutationMessage(error, en, "en-US")).toBe(
+      `Booking 1: ${message} Booking 2: ${message}`,
+    );
+  });
+
+  it("keeps distinct dates and unrelated booking issues in simple entry", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", date: "2026-01-04", booking: 1 },
+        { reason: "accountMismatch", booking: 2 },
+        { reason: "earlyDate", date: "2026-02-01", booking: 2 },
+      ),
+    );
+    expect(simpleTransactionError(error)?.transactionIssues).toEqual([
+      { reason: "earlyDate", date: "2026-01-04" },
+      { reason: "accountMismatch", booking: 2 },
+      { reason: "earlyDate", date: "2026-02-01" },
+    ]);
+  });
+
+  it("keeps the accounting day in the regional format and identifies the booking", () => {
+    const error = getMutationError(
+      transactionError(
+        { reason: "earlyDate", booking: 2, date: "2026-01-04" },
+        { reason: "nonzero", booking: 3 },
+      ),
+    );
+    expect(mutationMessage(error, de, "en-US")).toBe(
+      "Buchung 2: Das Datum darf nicht vor dem Startdatum des Kontenbuchs (1/4/2026) liegen. Buchung 3: Der Betrag darf nicht null sein",
+    );
+  });
+  it.each([
+    { reason: "earlyDate", date: "2026-02-30" },
+    { reason: "nonzero", booking: 0 },
+    { reason: "diagnostic" },
+    null,
+  ])("rejects malformed details %j", (issue) => {
+    const error = getMutationError({
+      code: "transactionValidation",
+      issues: [issue],
+    });
+    expect(mutationMessage(error, de, "en-US")).toBe(de("failed"));
   });
 });

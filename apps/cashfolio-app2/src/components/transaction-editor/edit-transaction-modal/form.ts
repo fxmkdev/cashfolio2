@@ -83,6 +83,7 @@ export function useEditTransactionForm(
   const form = useForm<TransactionFormValues>({
     mode: "uncontrolled",
     initialValues: createTransactionFormInitialValues({
+      locale,
       initialValues: props.initialValues,
       currentAccountId: props.currentAccountId,
       currentAccount: props.accounts.find(
@@ -116,6 +117,7 @@ export function useEditTransactionForm(
 
 export async function submitTransactionForm(args: {
   form: Pick<TransactionForm, "onSubmit">;
+  locale: string;
   runSubmit: ReturnType<typeof useDialogSubmitState>["runSubmit"];
   onSubmit: EditTransactionModalProps["onSubmit"];
   stopEditing: () => void | Promise<void>;
@@ -128,7 +130,7 @@ export async function submitTransactionForm(args: {
       args.runSubmit(() =>
         args.onSubmit({
           description: values.description ?? "",
-          bookings: toTransactionSubmitBookings(values.bookings),
+          bookings: toTransactionSubmitBookings(values.bookings, args.locale),
         }),
       ),
     console.error,

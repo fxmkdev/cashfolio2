@@ -1,3 +1,5 @@
+import { notifications } from "@mantine/notifications";
+import { useTranslation } from "react-i18next";
 import { useTransactionWorkflow } from "./use-transaction-workflow";
 import { useRefreshAssetClasses } from "@/classification-context";
 import {
@@ -171,15 +173,21 @@ export function useLedgerPageController(args: {
       allAccountOptions,
       currentAccount: currentAccountForSimpleTransaction,
     });
+  const { t } = useTranslation("transactions");
+  function reportLoadFailure() {
+    notifications.show({ color: "red", message: t("loadFailure") });
+  }
   const handleEditClick = (transactionId: string) =>
-    workflow.loadTransaction(
-      "edit",
-      () =>
-        actions.getTransaction({
-          data: { transactionId, accountBookId: args.accountBookId },
-        }),
-      simpleTransactionDisabledReason === null,
-    );
+    workflow
+      .loadTransaction(
+        "edit",
+        () =>
+          actions.getTransaction({
+            data: { transactionId, accountBookId: args.accountBookId },
+          }),
+        simpleTransactionDisabledReason === null,
+      )
+      .catch(reportLoadFailure);
   const handleUpdateSimpleTransaction = async (
     values: SimpleTransactionValues,
   ) => {
@@ -217,14 +225,16 @@ export function useLedgerPageController(args: {
   }, []);
 
   const handleCopyClick = (transactionId: string) =>
-    workflow.loadTransaction(
-      "copy",
-      () =>
-        actions.getTransaction({
-          data: { transactionId, accountBookId: args.accountBookId },
-        }),
-      simpleTransactionDisabledReason === null,
-    );
+    workflow
+      .loadTransaction(
+        "copy",
+        () =>
+          actions.getTransaction({
+            data: { transactionId, accountBookId: args.accountBookId },
+          }),
+        simpleTransactionDisabledReason === null,
+      )
+      .catch(reportLoadFailure);
 
   const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
     useLedgerRebookFlow({

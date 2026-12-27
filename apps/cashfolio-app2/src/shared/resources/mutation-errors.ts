@@ -1,4 +1,8 @@
 import {
+  transactionIssues,
+  type TransactionIssue,
+} from "../transactions/transaction-errors";
+import {
   statementRejection,
   type StatementRejection,
 } from "../transactions/statement-rejection";
@@ -26,6 +30,7 @@ export type MutationError = {
   isUncertainOutcome: boolean;
   resourceCode?: ResourceErrorCode;
   validationCode?: typeof MEMBERSHIP_CHANGED_CODE;
+  transactionIssues?: TransactionIssue[];
   statementRejection?: StatementRejection;
   importLimit?: TransactionLimit;
   csvFormatIssue?: CsvFormatIssue;
@@ -69,6 +74,13 @@ export function getMutationError(error: unknown): MutationError {
   if (rejection)
     return {
       statementRejection: rejection,
+      isBusy: false,
+      isUncertainOutcome: false,
+    };
+  const issues = transactionIssues(error);
+  if (issues)
+    return {
+      transactionIssues: issues,
       isBusy: false,
       isUncertainOutcome: false,
     };

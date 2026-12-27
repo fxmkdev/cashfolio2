@@ -86,7 +86,7 @@ describe("deriveTransactionsRows", () => {
       expect.objectContaining({
         id: "transaction-1",
         transactionId: "transaction-1",
-        date: "10.01.2026",
+        date: "2026-01-10",
         debitAccounts: [{ id: "bank", name: "Bank" }],
         creditAccounts: [{ id: "income", name: "Income" }],
         description: "Salary",

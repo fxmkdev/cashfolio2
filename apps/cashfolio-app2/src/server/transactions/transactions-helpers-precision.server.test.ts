@@ -1,4 +1,5 @@
-import { createAppI18n } from "../../i18n";
+import { withTransactionIssue } from "./transaction-error.test-support";
+import { createAppI18n } from "@/i18n";
 import { describe, expect, test } from "vitest";
 import { AccountType, Unit } from "../../.prisma-client/enums";
 import {
@@ -30,7 +31,7 @@ describe("exact monetary transaction validation", () => {
       await import("../../components/transaction-editor/edit-transaction-modal-validation");
     const input = transaction(values);
     const uiError = validateEditTransactionBookingsRoot({
-      t: createAppI18n("en").getFixedT("en", "transactions"),
+      t: createAppI18n("en").getFixedT(null, "transactions"),
       locale: "en-CH",
       bookings: input.bookings.map((booking, index) => ({
         key: String(index),
@@ -53,7 +54,7 @@ describe("exact monetary transaction validation", () => {
       expect(() => validateCreateTransaction(input)).not.toThrow();
     } else {
       expect(() => validateCreateTransaction(input)).toThrow(
-        "sum of all bookings must be zero",
+        withTransactionIssue({ reason: "zeroSum" }),
       );
     }
   });

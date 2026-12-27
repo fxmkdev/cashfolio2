@@ -1,5 +1,6 @@
 import { transactionLimitMessage } from "./transaction-limit-message";
 import { csvFormatMessage } from "./csv-format-message";
+import { transactionIssueMessage } from "../transactions/transaction-issue-message";
 import type { TFunction } from "i18next";
 import {
   MEMBERSHIP_CHANGED_CODE,
@@ -64,20 +65,8 @@ function statementRejectionMessage(
   locale: UserLocale,
 ) {
   switch (rejection.reason) {
-    case "minimum":
-      return t("transactions:minimum");
     case "sum":
       return t("statement:sum");
-    case "unitMismatch":
-      return t("unitMismatch");
-    case "incomeDebit":
-      return t("incomeDebit");
-    case "expenseCredit":
-      return t("expenseCredit");
-    case "gainLossPair":
-      return t("gainLossPair");
-    case "opening":
-      return t("opening");
     case "earlyDate": {
       const date = parseUtcDayDate(rejection.date);
       return date
@@ -86,6 +75,8 @@ function statementRejectionMessage(
     }
     case "invalid":
       return t("failed");
+    default:
+      return transactionIssueMessage({ reason: rejection.reason }, t, locale);
   }
 }
 
@@ -103,6 +94,10 @@ export function mutationMessage(
   if (error.importLimit)
     return transactionLimitMessage(error.importLimit, t, locale);
   if (error.csvFormatIssue) return csvFormatMessage(error.csvFormatIssue, t);
+  if (error.transactionIssues)
+    return error.transactionIssues
+      .map((issue) => transactionIssueMessage(issue, t, locale))
+      .join(" ");
   if (error.classIssue) return classIssueMessage(error.classIssue, t);
   if (error.classConflict) return classConflictMessage(error.classConflict, t);
   switch (error.resourceCode) {

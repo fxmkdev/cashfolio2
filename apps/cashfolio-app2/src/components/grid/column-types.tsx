@@ -367,7 +367,11 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
     valueFormatter: ({ value, colDef }) =>
       (colDef.context?.options ?? []).find(
         (o: { label: string; value: string }) => o.value === value,
-      )?.label ?? (value ? `${value} (no longer available)` : ""),
+      )?.label ??
+      (value
+        ? (colDef.context?.unavailable?.(value) ??
+          `${value} (no longer available)`)
+        : ""),
     cellEditor: AccountTreeSelectCellEditor,
   },
   [TEXT_COLUMN]: {

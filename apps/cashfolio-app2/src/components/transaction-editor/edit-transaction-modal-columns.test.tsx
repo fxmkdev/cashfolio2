@@ -114,6 +114,25 @@ describe("createEditTransactionColumnDefs", () => {
     }
   });
 
+  test("translates a missing account without changing valid account names", () => {
+    const colDef = createEditTransactionColumnDefs({
+      t: createAppI18n("de").getFixedT(null, "transactions"),
+      accounts,
+      isSubmitting: false,
+      accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),
+    }).find((column) => column.field === "account");
+    const format = columnTypes?.[ACCOUNT_TREE_SELECT_COLUMN]?.valueFormatter;
+    if (typeof format !== "function")
+      throw new Error("Missing account formatter");
+    expect(format({ colDef, value: "account-checking" } as never)).toBe(
+      "Checking",
+    );
+    expect(format({ colDef, value: "removed" } as never)).toBe(
+      "removed (nicht mehr verfügbar)",
+    );
+    expect(format({ colDef, value: "" } as never)).toBe("");
+  });
+
   test("uses TreeSelect only for the booking account column", () => {
     const columnDefs = createEditTransactionColumnDefs({
       t,

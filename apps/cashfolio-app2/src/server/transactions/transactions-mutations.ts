@@ -14,8 +14,8 @@ import {
 import { ensureAuthorizedAccountBookMutation } from "../mutation-guard.server";
 import { withDatabaseConflictRetry } from "../database-conflict-retry.server";
 import { invalidatePeriodBaseDataCacheForAccountBook } from "../period/cache/period-base-data-cache.server";
+import { createSimpleTransactionOperation } from "./create-simple-transaction.server";
 import {
-  createSimpleTransactionOperation,
   createTransactionOperation,
   createTransactionsOperation,
   deleteTransactionOperation,

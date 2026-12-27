@@ -1,3 +1,4 @@
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { MoneyInput } from "../../shared/money";
 import {
   AccountType,
@@ -11,7 +12,6 @@ import {
   getBookingUnitIdentifier,
   isBookingValueCompatibleWithAccountType,
 } from "../../shared/accounts/account-utils";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 
 export type RebookBookingValidationInput = {
   accountId: string;
@@ -50,24 +50,22 @@ export function validateRebookBookingTarget(args: {
   } = args;
 
   if (!targetAccount.isActive) {
-    throw new Error("Target account must be active.");
+    throw transactionError({ reason: "activeTarget" });
   }
 
   if (booking.accountId === targetAccount.id) {
-    throw new Error(
-      "Target account must be different from the current account.",
-    );
+    throw transactionError({ reason: "differentTarget" });
   }
 
   if (sourceTransactionContainsOpeningBalancesBooking) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
 
   if (
     targetAccount.type === AccountType.EQUITY &&
     targetAccount.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES
   ) {
-    throw new Error(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    throw transactionError({ reason: "opening" });
   }
 
   if (!accountBookStartDate) {
@@ -79,24 +77,25 @@ export function validateRebookBookingTarget(args: {
   const bookingDay = startOfUtcDay(booking.date);
   const accountBookStartDay = startOfUtcDay(accountBookStartDate);
   if (isBeforeDate(bookingDay, accountBookStartDay)) {
-    throw new Error(
-      `Date cannot be before account book start date (${formatUtcDate(accountBookStartDay)}).`,
-    );
+    throw transactionError({
+      reason: "earlyDate",
+      date: formatUtcDate(accountBookStartDay),
+    });
   }
 
   const bookingUnitIdentifier = getBookingUnitIdentifier(booking);
   if (!bookingUnitIdentifier) {
-    throw new Error("Source booking unit details are incomplete.");
+    throw transactionError({ reason: "sourceUnit" });
   }
 
   if (targetAccount.unit) {
     const targetUnitIdentifier = getAccountUnitIdentifier(targetAccount);
     if (!targetUnitIdentifier) {
-      throw new Error("Target account unit details are incomplete.");
+      throw transactionError({ reason: "targetUnit" });
     }
 
     if (bookingUnitIdentifier !== targetUnitIdentifier) {
-      throw new Error("Target account must use the same unit as the booking.");
+      throw transactionError({ reason: "unitMismatch" });
     }
   }
 
@@ -105,14 +104,14 @@ export function validateRebookBookingTarget(args: {
       targetAccount.type === AccountType.EQUITY &&
       targetAccount.equityAccountSubtype === EquityAccountSubtype.INCOME
     ) {
-      throw new Error("Income categories cannot have debit entries.");
+      throw transactionError({ reason: "incomeDebit" });
     }
 
     if (
       targetAccount.type === AccountType.EQUITY &&
       targetAccount.equityAccountSubtype === EquityAccountSubtype.EXPENSE
     ) {
-      throw new Error("Expense categories cannot have credit entries.");
+      throw transactionError({ reason: "expenseCredit" });
     }
   }
 }

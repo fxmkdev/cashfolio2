@@ -11,16 +11,21 @@ const sectionLabels: Record<string, string> = {
   history: "History",
 };
 
+// Resolve sections from their route. A ledger may have the same name as a section.
+export function ledgerReturnSection(href: string) {
+  return getSourceLabel(href);
+}
+
 function getSourceLabel(
   href: string,
-  accountBookId: string,
+  accountBookId?: string,
   ledgerName?: string,
 ) {
   if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\"))
     return null;
   const url = new URL(href, "https://cashfolio.local");
   const segments = url.pathname.split("/").filter(Boolean);
-  if (segments[0] !== accountBookId) return null;
+  if (accountBookId !== undefined && segments[0] !== accountBookId) return null;
   if (segments.length === 2 && Object.hasOwn(sectionLabels, segments[1]))
     return sectionLabels[segments[1]];
   if (

@@ -1,3 +1,5 @@
+import { notifications } from "@mantine/notifications";
+import { useTranslation } from "react-i18next";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { useCallback, useState } from "react";
@@ -45,6 +47,7 @@ export function useTransactionsPageController(args: {
         period: args.selectedPeriodValue,
       }),
     );
+  const { t } = useTranslation("transactions");
   const [editModalOpened, setEditModalOpened] = useState(false);
   const [createModalOpened, setCreateModalOpened] = useState(false);
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
@@ -76,16 +79,28 @@ export function useTransactionsPageController(args: {
     rebooking,
   });
 
+  const loadTransaction = useCallback(
+    async (transactionId: string) => {
+      try {
+        return await getTransaction({
+          data: { transactionId, accountBookId: args.accountBookId },
+        });
+      } catch {
+        notifications.show({ color: "red", message: t("loadFailure") });
+      }
+    },
+    [args.accountBookId, t],
+  );
+
   const handleEditClick = useCallback(
     async (transactionId: string) => {
-      const data = await getTransaction({
-        data: { transactionId, accountBookId: args.accountBookId },
-      });
+      const data = await loadTransaction(transactionId);
+      if (!data) return;
       setEditingTransactionId(transactionId);
       setEditingTransactionData(data);
       setEditModalOpened(true);
     },
-    [args.accountBookId],
+    [loadTransaction],
   );
 
   const handleCreateTransaction = async (values: TransactionMutationValues) => {
@@ -140,15 +155,14 @@ export function useTransactionsPageController(args: {
 
   const handleCopyClick = useCallback(
     async (transactionId: string) => {
-      const data = await getTransaction({
-        data: { transactionId, accountBookId: args.accountBookId },
-      });
+      const data = await loadTransaction(transactionId);
+      if (!data) return;
       setCreateTransactionInitialValues(
         createCopyTransactionInitialValues(data),
       );
       setCreateModalOpened(true);
     },
-    [args.accountBookId],
+    [loadTransaction],
   );
 
   const handleRebookBooking = async (values: { targetAccountId: string }) => {

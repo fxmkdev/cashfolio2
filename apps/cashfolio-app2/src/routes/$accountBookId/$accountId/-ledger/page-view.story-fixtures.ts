@@ -1,3 +1,4 @@
+import type { LedgerReturnTarget } from "@/shared/navigation/ledger-navigation";
 import {
   AccountType,
   EquityAccountSubtype,
@@ -52,7 +53,7 @@ export const rows: LedgerRow[] = [
     id: "booking-2",
     transactionId: "transaction-2",
     bookingValue: -84.5,
-    date: "15.01.2026",
+    date: "2026-01-15",
     counterpartyAccounts: [{ id: "account-groceries", name: "Groceries" }],
     description: "Grocery shopping",
     unit: Unit.CURRENCY,
@@ -72,7 +73,7 @@ export const rows: LedgerRow[] = [
     id: "booking-1",
     transactionId: "transaction-1",
     bookingValue: 1000,
-    date: "10.01.2026",
+    date: "2026-01-10",
     counterpartyAccounts: [{ id: "account-salary", name: "Salary" }],
     description: "Salary",
     unit: Unit.CURRENCY,
@@ -122,7 +123,7 @@ export type LedgerPageStoryOptions = {
   accountActive?: boolean;
   accountActionsDisabled?: boolean;
   equitySubtype?: EquityAccountSubtype;
-  returnLabel?: string;
+  returnTarget?: LedgerReturnTarget;
   assetClassId?: string | null;
   hasStatementImportCsvFormat?: boolean;
   accountEditDisabledReason?: string;

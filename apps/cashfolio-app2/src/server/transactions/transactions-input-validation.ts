@@ -1,3 +1,5 @@
+import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import {
   RESOURCE_LIMITS,
   assertLength,
@@ -24,75 +26,65 @@ import type {
 
 function readBookingDate(
   data: Record<string, unknown>,
-  message: string,
+  booking?: number,
 ): string {
-  const date = requireStringField(data, "date", message);
-  if (!parseUtcDayDate(date)) {
-    throw new Error(message);
-  }
+  const date = data.date;
+  if (
+    typeof date !== "string" ||
+    date.length > RESOURCE_LIMITS.identifier ||
+    !parseUtcDayDate(date)
+  )
+    throw transactionError({ reason: "invalidDate", booking });
   return date;
+}
+
+function readDescription(data: Record<string, unknown>, booking?: number) {
+  if (
+    typeof data.description === "string" &&
+    data.description.length > RESOURCE_LIMITS.description
+  )
+    throw transactionError({ reason: "descriptionLimit", booking });
+  return requireTextField(data, "description");
 }
 
 function readBooking(
   data: unknown,
   index: number,
 ): CreateTransactionInput["bookings"][number] {
-  assertRecord(data, `Booking ${index}: must be an object.`);
-  const unit = requireEnumField(
-    data,
-    "unit",
-    Object.values(Unit),
-    `Booking ${index}: unit is invalid.`,
-  );
+  assertRecord(data);
+  const booking = index + 1;
+  const unit = requireEnumField(data, "unit", Object.values(Unit));
+  const unitField = (
+    field: "currency" | "cryptocurrency" | "symbol" | "tradeCurrency",
+    required: boolean,
+  ) => {
+    const value = data[field];
+    if (typeof value === "string" && value.length > RESOURCE_LIMITS.unitCode)
+      throw transactionError({ reason: "unitLimit", booking });
+    if (!required) return optionalField(data, field, requireTextField);
+    if (typeof value !== "string" || !value.trim())
+      throw transactionError({
+        reason:
+          field === "currency"
+            ? "currencyRequired"
+            : field === "cryptocurrency"
+              ? "cryptoRequired"
+              : "securityRequired",
+        booking,
+      });
+    return value;
+  };
+
   return {
-    date: readBookingDate(
-      data,
-      `Booking ${index}: date must be a valid UTC day.`,
-    ),
-    accountId: requireStringField(
-      data,
-      "accountId",
-      `Booking ${index}: account is required.`,
-    ),
-    description: requireTextField(data, "description"),
+    date: readBookingDate(data, booking),
+    accountId: requireStringField(data, "accountId"),
+    description: readDescription(data, booking),
     unit,
-    currency:
-      unit === Unit.CURRENCY
-        ? requireStringField(
-            data,
-            "currency",
-            `Booking ${index}: currency is required.`,
-          )
-        : optionalField(data, "currency", requireTextField),
-    cryptocurrency:
-      unit === Unit.CRYPTOCURRENCY
-        ? requireStringField(
-            data,
-            "cryptocurrency",
-            `Booking ${index}: cryptocurrency is required.`,
-          )
-        : optionalField(data, "cryptocurrency", requireTextField),
-    symbol:
-      unit === Unit.SECURITY
-        ? requireStringField(
-            data,
-            "symbol",
-            `Booking ${index}: symbol and trade currency are required for security bookings.`,
-          )
-        : optionalField(data, "symbol", requireTextField),
-    tradeCurrency:
-      unit === Unit.SECURITY
-        ? requireStringField(
-            data,
-            "tradeCurrency",
-            `Booking ${index}: symbol and trade currency are required for security bookings.`,
-          )
-        : optionalField(data, "tradeCurrency", requireTextField),
-    value: requireNumberField(
-      data,
-      "value",
-      `Booking ${index}: value must be finite.`,
-    ),
+    currency: unitField("currency", unit === Unit.CURRENCY),
+    cryptocurrency: unitField("cryptocurrency", unit === Unit.CRYPTOCURRENCY),
+    symbol: unitField("symbol", unit === Unit.SECURITY),
+    tradeCurrency: unitField("tradeCurrency", unit === Unit.SECURITY),
+    value: requireNumberField(data, "value"),
   };
 }
 
@@ -100,18 +92,14 @@ function readTransaction(
   data: unknown,
 ): Omit<CreateTransactionInput, "accountBookId"> {
   assertRecord(data, "Transaction must be an object.");
-  const bookings = requireArrayField(
-    data,
-    "bookings",
-    "Bookings are required.",
-  );
-  assertLength(
-    bookings,
-    RESOURCE_LIMITS.bookingsPerTransaction,
-    "Transaction bookings",
-  );
+  if (
+    Array.isArray(data.bookings) &&
+    data.bookings.length > RESOURCE_LIMITS.bookingsPerTransaction
+  )
+    throw transactionError({ reason: "bookingLimit" });
+  const bookings = requireArrayField(data, "bookings");
   return {
-    description: requireTextField(data, "description"),
+    description: readDescription(data),
     bookings: Array.from(bookings, readBooking),
   };
 }
@@ -153,10 +141,15 @@ export function validateCreateTransactionsInput(
         "An import cannot exceed 5’000 bookings. Split the statement and try again. No changes were saved.",
       );
   }
-  return {
-    accountBookId: requireStringField(data, "accountBookId"),
-    transactions: Array.from(transactions, readTransaction),
-  };
+  const accountBookId = requireStringField(data, "accountBookId");
+  try {
+    return {
+      accountBookId,
+      transactions: Array.from(transactions, readTransaction),
+    };
+  } catch (error) {
+    rethrowStatementError(error);
+  }
 }
 
 export function validateUpdateTransactionInput(
@@ -187,8 +180,8 @@ export function validateCreateSimpleTransactionInput(
       "counterAccountId",
       "Counter account id is required.",
     ),
-    date: readBookingDate(data, "Date must be a valid UTC day."),
-    description: requireTextField(data, "description"),
+    date: readBookingDate(data),
+    description: readDescription(data),
     amount: requireNumberField(data, "amount", "Amount is required."),
     direction: requireEnumField(
       data,
@@ -236,6 +229,9 @@ export function validateDeleteTransactionInput(data: unknown): {
 }
 
 function readBulkIds(data: Record<string, unknown>, field: string): string[] {
+  const selected = data[field];
+  if (Array.isArray(selected) && selected.length > RESOURCE_LIMITS.bulkItems)
+    throw transactionError({ reason: "bulkLimit" });
   const ids = requireArrayField(data, field);
   if (ids.length === 0) throw new Error("Select at least one item.");
   return [

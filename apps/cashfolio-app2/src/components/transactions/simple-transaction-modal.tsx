@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { simpleTransactionError } from "./transaction-issue-message";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
 import {
   ActionIcon,
@@ -27,7 +29,6 @@ import {
   startOfUtcDay,
 } from "../../shared/date";
 import { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import { AccountTreeSelect } from "../account-tree/account-tree-select";
 import { FormattedNumberInput } from "../controls/formatted-number-input";
@@ -78,26 +79,15 @@ export function createSimpleTransactionFormInitialValues(args: {
 export function toSimpleTransactionSubmitDate(
   value: Date | string | null | undefined,
   fallback: Date,
+  locale?: string,
 ): string {
   return (
-    formatDateInputValueAsUtcDayIsoString(value) ||
+    formatDateInputValueAsUtcDayIsoString(value, locale) ||
     formatDateInputValueAsUtcDayIsoString(fallback)
   );
 }
 
-export function SimpleTransactionModal({
-  currentAccount,
-  accounts,
-  accountBookStartDate,
-  initialValues,
-  autoFocusDate,
-  submitLabel,
-  onSwitchToSplit,
-  onClose,
-  onSubmittingChange,
-  onSubmit,
-  onRefreshConstraints,
-}: {
+type SimpleTransactionModalProps = {
   currentAccount: {
     id: string;
     label: string;
@@ -119,20 +109,23 @@ export function SimpleTransactionModal({
     amount: number;
     direction: SimpleTransactionDirection;
   }) => Promise<void>;
+};
+
+function useSimpleTransactionForm({
+  accounts,
+  initialValues,
+  today,
+  accountBookStartDay,
+}: Pick<SimpleTransactionModalProps, "accounts" | "initialValues"> & {
+  today: Date;
+  accountBookStartDay: Date;
 }) {
+  const { t } = useTranslation("transactions");
   const userLocale = useUserLocale();
-  const today = startOfLocalDay(new Date());
-  const accountBookStartDay = startOfUtcDay(accountBookStartDate);
   const accountBookStartDateLabel = formatUtcDateForLocale(
     accountBookStartDay,
     userLocale,
   );
-  const submitState = useDialogSubmitState({
-    onSubmittingChange,
-    captureErrors: true,
-    onRefreshConstraints,
-  });
-  const { isSubmitting, runSubmit } = submitState;
 
   const form = useForm({
     mode: "controlled",
@@ -143,55 +136,30 @@ export function SimpleTransactionModal({
     validate: {
       description: (value) =>
         value.length > RESOURCE_LIMITS.description
-          ? "Description cannot exceed 4’000 characters."
+          ? t("descriptionLimit", {
+              max: RESOURCE_LIMITS.description.toLocaleString(userLocale),
+            })
           : null,
       date: (value) => {
         const date = normalizeDateInputValueToUtcDay(value, userLocale);
         if (!date) {
-          return value ? "Date is invalid" : "Date is required";
+          return value ? t("invalidDate") : t("dateRequired");
         }
         if (startOfUtcDay(date) < accountBookStartDay) {
-          return `Date cannot be before account book start date (${accountBookStartDateLabel}).`;
+          return t("mutation:earlyDate", { date: accountBookStartDateLabel });
         }
         return null;
       },
-      counterAccountId: (value, values) => {
-        if (!value) return "Account or category is required";
-
-        const counterAccount = accounts.find(
-          (account) => account.value === value,
-        );
-        if (!counterAccount)
-          return value
-            ? "The selected account or category is no longer available. Choose another account or category."
-            : "Account or category is required";
-        if (isOpeningBalancesAccount(counterAccount)) {
-          return OPENING_BALANCES_MANAGEMENT_MESSAGE;
-        }
-
-        const effectiveDirection =
-          getForcedDirection(counterAccount) ?? values.direction;
-
-        if (
-          effectiveDirection === "DEBIT" &&
-          isExpenseAccount(counterAccount)
-        ) {
-          return "Expense categories cannot be credited";
-        }
-
-        if (
-          effectiveDirection === "CREDIT" &&
-          isIncomeAccount(counterAccount)
-        ) {
-          return "Income categories cannot be debited";
-        }
-
-        return null;
+      counterAccountId: (value) => {
+        if (!value) return t("requiredAccount");
+        const account = accounts.find((option) => option.value === value);
+        if (!account) return t("common:missingAccount");
+        return isOpeningBalancesAccount(account) ? t("mutation:opening") : null;
       },
       amount: (value) => {
         const amount = Number(value);
         if (!Number.isFinite(amount) || amount <= 0) {
-          return "Amount must be greater than zero";
+          return t("positive");
         }
         return null;
       },
@@ -207,9 +175,9 @@ export function SimpleTransactionModal({
   const forcedDirection = getForcedDirection(selectedAccount);
   const forcedDirectionReason =
     forcedDirection === "DEBIT"
-      ? "Income categories require current account debit."
+      ? t("incomeDirection")
       : forcedDirection === "CREDIT"
-        ? "Expense categories require current account credit."
+        ? t("expenseDirection")
         : null;
 
   useEffect(() => {
@@ -218,34 +186,86 @@ export function SimpleTransactionModal({
     }
   }, [currentDirection, forcedDirection]);
 
+  const missingCounterAccount =
+    !!form.values.counterAccountId && !selectedAccount;
+  return {
+    form,
+    forcedDirection,
+    forcedDirectionReason,
+    missingCounterAccount,
+  };
+}
+
+export function SimpleTransactionModal({
+  currentAccount,
+  accounts,
+  accountBookStartDate,
+  initialValues,
+  autoFocusDate,
+  submitLabel,
+  onSwitchToSplit,
+  onClose,
+  onSubmittingChange,
+  onSubmit,
+  onRefreshConstraints,
+}: SimpleTransactionModalProps) {
+  const { t } = useTranslation("transactions");
+  const userLocale = useUserLocale();
+  const today = startOfLocalDay(new Date());
+  const accountBookStartDay = startOfUtcDay(accountBookStartDate);
+  const {
+    form,
+    forcedDirection,
+    forcedDirectionReason,
+    missingCounterAccount,
+  } = useSimpleTransactionForm({
+    accounts,
+    initialValues,
+    today,
+    accountBookStartDay,
+  });
+  const submitState = useDialogSubmitState({
+    onSubmittingChange,
+    captureErrors: true,
+    onRefreshConstraints,
+  });
+  const { isSubmitting, runSubmit } = submitState;
+
   return (
     <form
       onSubmit={(event) =>
-        form.onSubmit(
-          (values) =>
-            runSubmit(async () => {
-              await onSubmit({
-                date: toSimpleTransactionSubmitDate(values.date, today),
-                description: values.description,
-                counterAccountId: values.counterAccountId,
-                amount: Number(values.amount),
-                direction: forcedDirection ?? values.direction,
-              });
-            }),
-          console.error,
+        form.onSubmit((values) =>
+          runSubmit(async () => {
+            await onSubmit({
+              date: toSimpleTransactionSubmitDate(
+                values.date,
+                today,
+                userLocale,
+              ),
+              description: values.description,
+              counterAccountId: values.counterAccountId,
+              amount: Number(values.amount),
+              direction: forcedDirection ?? values.direction,
+            });
+          }),
         )(event)
       }
     >
       <Stack gap="md">
         <MutationSubmitFeedback
-          state={submitState}
+          state={{
+            ...submitState,
+            submissionError: simpleTransactionError(
+              submitState.submissionError,
+            ),
+          }}
           onRefreshConstraints={onRefreshConstraints}
         />
         <Group align="start" wrap="nowrap">
           <DateInput
             valueFormat={getDateInputValueFormat(userLocale)}
             dateParser={(value) => normalizeDateInputValue(value, userLocale)}
-            label="Date"
+            label={t("date")}
             w={180}
             minDate={accountBookStartDay}
             disabled={isSubmitting}
@@ -253,13 +273,13 @@ export function SimpleTransactionModal({
             {...form.getInputProps("date")}
           />
           <TextInput
-            label="Description"
+            label={t("description")}
             flex={1}
             disabled={isSubmitting}
             {...form.getInputProps("description")}
           />
           <FormattedNumberInput
-            label="Amount"
+            label={t("amount")}
             allowNegative={false}
             hideControls
             w={220}
@@ -270,16 +290,18 @@ export function SimpleTransactionModal({
 
         <Group align="end" wrap="wrap">
           <Select
-            label={`Current ${currentAccount.entityLabel ?? "Account"}`}
+            label={
+              currentAccount.entityLabel === "Category"
+                ? t("currentCategory")
+                : t("currentAccount")
+            }
             data={[{ value: currentAccount.id, label: currentAccount.label }]}
             value={currentAccount.id}
             disabled
             style={{ flex: "1 1 16rem" }}
           />
 
-          <Tooltip
-            label={forcedDirectionReason ?? "Swap Debit/Credit Direction"}
-          >
+          <Tooltip label={forcedDirectionReason ?? t("swap")}>
             <span>
               <ActionIcon
                 mt={24}
@@ -292,7 +314,7 @@ export function SimpleTransactionModal({
                     form.values.direction === "DEBIT" ? "CREDIT" : "DEBIT",
                   )
                 }
-                aria-label="Swap Debit/Credit Direction"
+                aria-label={t("swap")}
               >
                 <IconArrowRight
                   size={18}
@@ -308,7 +330,7 @@ export function SimpleTransactionModal({
           </Tooltip>
 
           <AccountTreeSelect
-            label="Account or Category"
+            label={t("rebook:account")}
             accounts={accounts}
             style={{ flex: "1 1 16rem" }}
             disabled={isSubmitting}
@@ -326,10 +348,13 @@ export function SimpleTransactionModal({
               type="button"
               variant="default"
               mr="auto"
-              disabled={isSubmitting}
+              disabled={isSubmitting || missingCounterAccount}
               onClick={() =>
                 onSwitchToSplit({
-                  date: form.values.date ?? null,
+                  date: normalizeDateInputValueToUtcDay(
+                    form.values.date,
+                    userLocale,
+                  ),
                   description: form.values.description,
                   counterAccountId: form.values.counterAccountId,
                   amount: form.values.amount,
@@ -337,14 +362,14 @@ export function SimpleTransactionModal({
                 })
               }
             >
-              Switch to Split Editor
+              {t("split")}
             </Button>
           )}
           <Button variant="subtle" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t("common:cancel")}
           </Button>
           <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
-            {submitLabel ?? (initialValues ? "Save" : "Create")}
+            {submitLabel ?? (initialValues ? t("save") : t("create"))}
           </Button>
         </Group>
       </Stack>

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   AccountType,
   EquityAccountSubtype,
@@ -6,7 +7,6 @@ import {
 import {
   getUnitIdentifier,
   getSimpleTransactionUnitIdentifier,
-  getTypeLabel,
 } from "@/shared/accounts/account-utils";
 import { isSystemManagedEquitySubtype } from "@/shared/accounts/system-managed-equity-subtypes";
 import {
@@ -28,33 +28,42 @@ export type LedgerAccountKindBadgeProps = {
   variant: "filled" | "light";
 };
 
-export function getLedgerAccountKindBadgeProps(account: {
-  type: AccountType;
-  equityAccountSubtype: EquityAccountSubtype | null;
-}): LedgerAccountKindBadgeProps {
-  const label = getTypeLabel(account.type, account.equityAccountSubtype);
-
+export function getLedgerAccountKindBadgeProps(
+  t: TFunction<"transactions">,
+  account: {
+    type: AccountType;
+    equityAccountSubtype: EquityAccountSubtype | null;
+  },
+): LedgerAccountKindBadgeProps {
   if (account.type === AccountType.BALANCE) {
-    return { label, color: "gray", variant: "light" };
+    return { label: t("common:account"), color: "gray", variant: "light" };
   }
   if (account.equityAccountSubtype === EquityAccountSubtype.INCOME) {
-    return { label: "Income Category", color: "green", variant: "filled" };
+    return {
+      label: t("transactions:incomeCategory"),
+      color: "green",
+      variant: "filled",
+    };
   }
   if (account.equityAccountSubtype === EquityAccountSubtype.EXPENSE) {
-    return { label: "Expense Category", color: "red", variant: "filled" };
+    return {
+      label: t("transactions:expenseCategory"),
+      color: "red",
+      variant: "filled",
+    };
   }
   if (isSystemManagedEquitySubtype(account.equityAccountSubtype)) {
     return {
       label:
         account.equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS
-          ? "System-Managed Category"
-          : "System Account",
+          ? t("transactions:systemCategory")
+          : t("transactions:systemAccount"),
       color: "yellow",
       variant: "light",
     };
   }
 
-  return { label, color: "gray", variant: "light" };
+  return { label: t("navigation:accounts"), color: "gray", variant: "light" };
 }
 
 export function getUnitLabel(account: {
@@ -115,11 +124,14 @@ export function createCurrentAccountLabel(account: LedgerAccount): string {
   return account.name;
 }
 
-export function getSimpleTransactionDisabledReason(args: {
-  account: LedgerAccount;
-  currentSimpleUnitIdentifier: string | null;
-  simpleCounterAccountOptionsLength: number;
-}): string | null {
+export function getSimpleTransactionDisabledReason(
+  t: TFunction<"transactions">,
+  args: {
+    account: LedgerAccount;
+    currentSimpleUnitIdentifier: string | null;
+    simpleCounterAccountOptionsLength: number;
+  },
+): string | null {
   const {
     account,
     currentSimpleUnitIdentifier,
@@ -127,13 +139,13 @@ export function getSimpleTransactionDisabledReason(args: {
   } = args;
 
   if (account.type !== AccountType.BALANCE) {
-    return "Simple transactions are only available for accounts.";
+    return t("transactions:simpleBalance");
   }
   if (!currentSimpleUnitIdentifier) {
-    return "Simple transactions require a current account with a complete unit.";
+    return t("transactions:simpleUnit");
   }
   if (simpleCounterAccountOptionsLength === 0) {
-    return "No eligible account is available.";
+    return t("transactions:simpleNone");
   }
   return null;
 }

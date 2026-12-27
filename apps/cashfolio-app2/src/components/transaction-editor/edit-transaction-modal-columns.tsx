@@ -184,7 +184,10 @@ export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
       field: "account",
       headerName: t("account"),
       type: ACCOUNT_TREE_SELECT_COLUMN,
-      context: { options: accounts },
+      context: {
+        options: accounts,
+        unavailable: (name: string) => t("common:unavailable", { name }),
+      },
       minWidth: 150,
       flex: 1,
       editable: ({ data, context }) => data?.key !== context.lockedBookingKey,

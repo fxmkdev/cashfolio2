@@ -147,8 +147,8 @@ test("a changed start date rejects an open draft without losing its inputs", asy
     data: { startDate: new Date("2026-02-01") },
   });
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText(
-    "Date cannot be before account book start date",
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Date cannot be before account book start date (2/1/2026).",
   );
   await expect(dialog.getByLabel("Description")).toHaveValue(description);
   await expect(dialog.getByLabel("Date")).toHaveValue(date);
@@ -415,8 +415,8 @@ test("a rejected split draft retains both booking rows", async ({ page }) => {
     data: { startDate: new Date("2026-02-01") },
   });
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText(
-    "Date cannot be before account book start date",
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Booking 1: Date cannot be before account book start date (2/1/2026). Booking 2: Date cannot be before account book start date (2/1/2026).",
   );
   await expect(
     dialog.getByRole("button", { name: "Refresh Choices" }),

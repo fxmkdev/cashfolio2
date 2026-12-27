@@ -73,8 +73,8 @@ describe("deriveLedgerPresentationData", () => {
     });
 
     expect(result.rows).toEqual([
-      expect.objectContaining({ date: "11.01.2026", balance: 180 }),
-      expect.objectContaining({ date: "10.01.2026", balance: 150 }),
+      expect.objectContaining({ date: "2026-01-11", balance: 180 }),
+      expect.objectContaining({ date: "2026-01-10", balance: 150 }),
       expect.objectContaining({
         date: "",
         description: "Balance carried forward",
@@ -97,7 +97,7 @@ describe("deriveLedgerPresentationData", () => {
 
     expect(result.rows).toEqual([
       expect.objectContaining({
-        date: "10.01.2026",
+        date: "2026-01-10",
         balance: -80,
         debit: 20,
         credit: null,
@@ -185,12 +185,12 @@ describe("deriveLedgerPresentationData", () => {
 
     expect(result.rows).toEqual([
       expect.objectContaining({
-        date: "11.01.2026",
+        date: "2026-01-11",
         referenceCredit: 40,
         balance: -110,
       }),
       expect.objectContaining({
-        date: "10.01.2026",
+        date: "2026-01-10",
         referenceDebit: 150,
         balance: -150,
       }),
@@ -219,12 +219,12 @@ describe("deriveLedgerPresentationData", () => {
 
     expect(result.rows).toEqual([
       expect.objectContaining({
-        date: "11.01.2026",
+        date: "2026-01-11",
         referenceCredit: null,
         balance: null,
       }),
       expect.objectContaining({
-        date: "10.01.2026",
+        date: "2026-01-10",
         referenceDebit: 150,
         balance: -150,
       }),
@@ -253,11 +253,11 @@ describe("deriveLedgerPresentationData", () => {
 
     expect(result.rows).toEqual([
       expect.objectContaining({
-        date: "11.01.2026",
+        date: "2026-01-11",
         balance: null,
       }),
       expect.objectContaining({
-        date: "10.01.2026",
+        date: "2026-01-10",
         balance: null,
       }),
     ]);

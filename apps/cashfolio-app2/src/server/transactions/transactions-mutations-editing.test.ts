@@ -1,11 +1,10 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   AccountType,
   EquityAccountSubtype,
   Unit,
 } from "../../.prisma-client/enums";
-import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "../../shared/accounts/opening-balances";
-import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "../../shared/transactions/gain-loss-transaction-invariant";
 import {
   BASE_DATE,
   cleanupTransactionMutation,
@@ -32,7 +31,7 @@ describe("transactions mutations", () => {
       deleteTransaction({
         data: { accountBookId: "book-1", transactionId: "tx-opening" },
       }),
-    ).rejects.toThrow(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "opening" }));
 
     expect(prisma.transaction.delete).not.toHaveBeenCalled();
   });
@@ -70,7 +69,7 @@ describe("transactions mutations", () => {
           ...createTransactionInput(),
         },
       }),
-    ).rejects.toThrow(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "opening" }));
 
     expect(prisma.transaction.create).not.toHaveBeenCalled();
     expect(prisma.transaction.update).not.toHaveBeenCalled();
@@ -146,7 +145,7 @@ describe("transactions mutations", () => {
           }),
         },
       }),
-    ).rejects.toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "gainLossPair" }));
 
     expect(prisma.transaction.create).not.toHaveBeenCalled();
     expect(prisma.transaction.update).not.toHaveBeenCalled();
@@ -163,7 +162,7 @@ describe("transactions mutations", () => {
           targetAccountId: "target-1",
         },
       }),
-    ).rejects.toThrow(OPENING_BALANCES_MANAGEMENT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "opening" }));
 
     expect(prisma.booking.update).not.toHaveBeenCalled();
   });
@@ -231,7 +230,7 @@ describe("transactions mutations", () => {
           targetAccountId: "target-expense",
         },
       }),
-    ).rejects.toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "gainLossPair" }));
 
     expect(prisma.booking.update).not.toHaveBeenCalled();
   });

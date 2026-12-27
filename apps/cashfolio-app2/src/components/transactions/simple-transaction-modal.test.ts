@@ -55,6 +55,15 @@ describe("toSimpleTransactionSubmitDate", () => {
     );
   });
 
+  test.each([
+    ["04.03.2026", "de-DE", "2026-03-04"],
+    ["23/04/2026", "en-GB", "2026-04-23"],
+  ])("respects the validated date %s in %s", (value, locale, expected) => {
+    expect(
+      toSimpleTransactionSubmitDate(value, new Date(2026, 0, 1), locale),
+    ).toBe(expected + "T00:00:00.000Z");
+  });
+
   test("uses the fallback date when the submitted date is empty", () => {
     const fallback = new Date(2026, 4, 18);
 

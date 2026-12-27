@@ -1,3 +1,4 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { describe, expect, test } from "vitest";
 import { AccountType, Unit } from "../../.prisma-client/enums";
 import type {
@@ -46,7 +47,7 @@ describe("booking and balance account unit compatibility", () => {
     },
   ])("rejects $name", ({ account, booking }) => {
     expect(() => validate(account, booking)).toThrow(
-      "Booking 0: Account must use the same unit as the booking.",
+      withTransactionIssue({ reason: "accountMismatch", booking: 1 }),
     );
   });
 
@@ -63,7 +64,7 @@ describe("booking and balance account unit compatibility", () => {
         symbol: "AAPL",
         tradeCurrency: "USD",
       }),
-    ).toThrow("Booking 0: Account must use the same unit as the booking.");
+    ).toThrow(withTransactionIssue({ reason: "accountMismatch", booking: 1 }));
   });
 
   test.each<BookingUnitFields>([

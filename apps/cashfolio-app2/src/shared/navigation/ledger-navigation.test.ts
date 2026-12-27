@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   createLedgerReturnTarget,
   getLedgerReturnDelta,
+  ledgerReturnSection,
   parseLedgerReturnTarget,
 } from "./ledger-navigation";
 
 describe("ledger return navigation", () => {
+  it("distinguishes an account named Report from the Report section", () => {
+    expect(ledgerReturnSection("/book/report?period=2026-01")).toBe("Report");
+    expect(ledgerReturnSection("/book/cash")).toBeNull();
+  });
   it.each([
     ["/book/report?period=2026-01#income", "Report"],
     ["/book/report/gains-losses/cash?period=2026", "Report"],

@@ -1,10 +1,10 @@
+import { withTransactionIssue } from "./transaction-error.test-support";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   AccountType,
   EquityAccountSubtype,
   Unit,
 } from "../../.prisma-client/enums";
-import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "../../shared/transactions/gain-loss-transaction-invariant";
 import {
   BASE_DATE,
   cleanupTransactionMutation,
@@ -45,6 +45,38 @@ describe("transactions mutations", () => {
     );
   });
 
+  it("reports the symbol limit with a booking number only for individual edits", async () => {
+    const { accountBookId, ...valid } = createTransactionInput();
+    const invalid = {
+      ...valid,
+      bookings: [
+        valid.bookings[0],
+        {
+          ...valid.bookings[1],
+          unit: Unit.SECURITY,
+          currency: undefined,
+          symbol: "X".repeat(65),
+          tradeCurrency: "CHF",
+        },
+      ],
+    };
+
+    await expect(
+      createTransactions({
+        data: { accountBookId, transactions: [valid, invalid] },
+      }),
+    ).rejects.toStrictEqual({ code: "statementRejected", reason: "unitLimit" });
+    await expect(
+      updateTransaction({
+        data: { ...invalid, accountBookId, transactionId: "tx-regular" },
+      }),
+    ).rejects.toEqual(
+      withTransactionIssue({ reason: "unitLimit", booking: 2 }),
+    );
+    expect(prisma.transaction.create).not.toHaveBeenCalled();
+    expect(prisma.transaction.update).not.toHaveBeenCalled();
+  });
+
   it.each(["create", "update", "import"] as const)(
     "rejects incompatible account units before any %s writes",
     async (operation) => {
@@ -78,8 +110,8 @@ describe("transactions mutations", () => {
           reason: "unitMismatch",
         });
       else
-        await expect(mutation).rejects.toThrow(
-          "Booking 0: Account must use the same unit as the booking.",
+        await expect(mutation).rejects.toEqual(
+          withTransactionIssue({ reason: "accountMismatch", booking: 1 }),
         );
       expect(prisma.transaction.create).not.toHaveBeenCalled();
       expect(prisma.transaction.update).not.toHaveBeenCalled();
@@ -224,7 +256,7 @@ describe("transactions mutations", () => {
           ],
         }),
       }),
-    ).rejects.toThrow("date must be a valid UTC day");
+    ).rejects.toEqual(withTransactionIssue({ reason: "invalidDate" }));
 
     expect(prisma.transaction.create).not.toHaveBeenCalled();
   });
@@ -279,6 +311,6 @@ describe("transactions mutations", () => {
           ],
         }),
       }),
-    ).rejects.toThrow(GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE);
+    ).rejects.toEqual(withTransactionIssue({ reason: "gainLossPair" }));
   });
 });

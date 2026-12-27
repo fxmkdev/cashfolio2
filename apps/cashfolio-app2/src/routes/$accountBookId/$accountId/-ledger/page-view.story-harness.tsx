@@ -20,6 +20,7 @@ import { createSwitcherStoryTree } from "./account-switcher.story-fixtures";
 
 export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
   const navigate = useNavigate({ from: "/$accountBookId/$accountId" });
+  const { returnTarget } = options;
   const account = createLedgerStoryAccount(options);
   const accountDialogs = useLedgerStoryAccountDialogs(account);
   const createDialogs = useLedgerStoryCreateDialogs(options);
@@ -59,18 +60,11 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
             : undefined
         }
         returnNavigation={
-          options.returnLabel
+          returnTarget
             ? {
-                target: {
-                  href: "/storybook-book/report?period=2026-01",
-                  label: options.returnLabel,
-                },
+                target: returnTarget,
                 onReturn: () =>
-                  void navigate({
-                    to: "/$accountBookId/report",
-                    params: { accountBookId: "storybook-book" },
-                    search: { period: "2026-01" },
-                  }),
+                  void navigate({ href: returnTarget.href, replace: true }),
               }
             : undefined
         }
