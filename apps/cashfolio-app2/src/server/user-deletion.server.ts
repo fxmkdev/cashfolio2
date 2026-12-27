@@ -121,6 +121,7 @@ export async function deleteUserData(args: {
   externalId: string;
   currentAdminId?: string;
   sharedBookCount?: number;
+  reviewedImpact?: string;
 }): Promise<void> {
   await reserveUserDeletion(args);
   // Never retry external effects as part of a rolled-back database transaction.
@@ -132,12 +133,12 @@ export async function deleteUserData(args: {
 }
 
 export async function deleteAuthenticatedUser(
-  sharedBookCount?: number,
+  reviewedImpact?: string,
 ): Promise<void> {
   const context = await ensureAuthenticated({ allowDeletionPending: true });
   await deleteUserData({
     externalId: getAuthenticatedExternalId(context),
-    sharedBookCount,
+    reviewedImpact,
   });
 }
 
@@ -146,12 +147,12 @@ export async function handleUserDeletionRequest(
 ): Promise<Response> {
   ensureSameOriginRequest(request);
   try {
-    const count = request.headers
+    const reviewedImpact = request.headers
       .get("content-type")
       ?.startsWith("application/x-www-form-urlencoded")
-      ? new URLSearchParams(await request.text()).get("sharedBookCount")
+      ? new URLSearchParams(await request.text()).get("sharedBookImpact")
       : null;
-    await deleteAuthenticatedUser(Number(count));
+    await deleteAuthenticatedUser(reviewedImpact ?? undefined);
   } catch (error) {
     if (
       error instanceof Error &&

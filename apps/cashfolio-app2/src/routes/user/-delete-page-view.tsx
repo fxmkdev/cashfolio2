@@ -10,7 +10,10 @@ import {
   Title,
 } from "@mantine/core";
 import { IconAlertTriangle, IconCheck, IconTrash } from "@tabler/icons-react";
-import type { UserDeletionPreview } from "@/shared/users/user-deletion";
+import {
+  sharedBookImpact,
+  type UserDeletionPreview,
+} from "@/shared/users/user-deletion";
 
 export type UserDeletePageViewProps = {
   deleted: boolean;
@@ -79,11 +82,8 @@ export function UserDeletePageView({
         <form action="/user/delete" method="post">
           <input
             type="hidden"
-            name="sharedBookCount"
-            value={
-              preview.accountBooksToDelete.filter((book) => book.viewerCount)
-                .length
-            }
+            name="sharedBookImpact"
+            value={sharedBookImpact(preview.accountBooksToDelete)}
           />
           <Group justify="end">
             <Button

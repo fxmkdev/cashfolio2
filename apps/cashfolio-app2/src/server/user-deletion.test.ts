@@ -128,6 +128,30 @@ describe("user deletion", () => {
     );
   });
 
+  it.each([
+    ['[["other",2]]', "another book became shared"],
+    ['[["home",1]]', "a new Viewer joined"],
+  ])("blocks a stale deletion preview %s when %s", async (sharedBookImpact) => {
+    prisma.user.findUnique.mockResolvedValue({
+      id: "owner",
+      deletionPending: false,
+      accountBookLinks: [
+        createAccountBookLink({ id: "home", name: "Home", userLinkCount: 3 }),
+      ],
+    });
+    const response = await handleUserDeletionRequest(
+      new Request("https://example.test/user/delete", {
+        method: "POST",
+        headers: { origin: "https://example.test" },
+        body: new URLSearchParams({ sharedBookImpact }),
+      }),
+    );
+    expect(response.status).toBe(409);
+    expect(tx.user.update).not.toHaveBeenCalled();
+    expect(deleteLogtoUser).not.toHaveBeenCalled();
+    expect(destroyLogtoSession).not.toHaveBeenCalled();
+  });
+
   it("rejects cross-origin POST before authentication or deletion", async () => {
     await expect(
       handleUserDeletionRequest(

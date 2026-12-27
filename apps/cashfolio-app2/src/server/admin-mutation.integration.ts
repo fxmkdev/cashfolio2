@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest";
 import { PrismaClient } from "../.prisma-client/client";
+import { sharedBookImpact } from "../shared/users/user-deletion";
 import { UserRole } from "../.prisma-client/enums";
 
 const auth = vi.hoisted(() => ({
@@ -100,9 +101,14 @@ function remove(actor: string, target: string) {
     data: { userId: target, confirmation: `${target}@example.test` },
   });
 }
-function selfDelete(target: string, sharedBookCount = 0) {
+async function previewImpact(target: string) {
   auth.authenticated.mockResolvedValueOnce({ claims: { sub: target } });
-  return deletion.deleteAuthenticatedUser(sharedBookCount);
+  const preview = await deletion.getUserDeletionPreview();
+  return sharedBookImpact(preview.accountBooksToDelete);
+}
+function selfDelete(target: string, reviewedImpact?: string) {
+  auth.authenticated.mockResolvedValueOnce({ claims: { sub: target } });
+  return deletion.deleteAuthenticatedUser(reviewedImpact);
 }
 async function activeAdminIds() {
   return (
@@ -195,19 +201,8 @@ async function withLogtoBarrier(
     gate.reached.resolve();
     await gate.resume.promise;
   });
-  const counts = await Promise.all(
-    targets.map((externalId) =>
-      db.accountBook.count({
-        where: {
-          AND: [
-            { userLinks: { some: { user: { externalId }, role: "OWNER" } } },
-            { userLinks: { some: { role: "VIEWER" } } },
-          ],
-        },
-      }),
-    ),
-  );
-  const deletions = targets.map((target, i) => selfDelete(target, counts[i]));
+  const impacts = await Promise.all(targets.map(previewImpact));
+  const deletions = targets.map((target, i) => selfDelete(target, impacts[i]));
   const settled = Promise.allSettled(deletions);
   try {
     await Promise.race([
@@ -346,7 +341,7 @@ describe("Admin and user deletion invariants against disposable PostgreSQL", () 
     await createBook("theirs", ["a", "b"]);
     await expect(selfDelete("b")).rejects.toThrow("Sharing changed");
     expect(auth.deleteLogto).not.toHaveBeenCalled();
-    await selfDelete("b", 1);
+    await selfDelete("b", await previewImpact("b"));
     expect(await db.accountBook.findMany({ select: { id: true } })).toEqual([
       { id: "theirs" },
     ]);

@@ -124,6 +124,8 @@ describe("user deletion route", () => {
     const markup = renderPage();
     expect(markup).toContain("All Viewers will lose access");
     expect(markup).toContain("2 Viewers will lose access");
+    expect(markup).toContain('name="sharedBookImpact"');
+    expect(markup).toContain('value="[[&quot;b&quot;,2]]"');
     expect(markup).not.toContain('type="checkbox"');
   });
   it("renders nothing when there is no preview", () => {

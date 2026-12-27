@@ -201,9 +201,10 @@ their identity may already have been removed.
 
 The preview lists owned books separately from books the user will leave. Warn
 about shared books and show the number of Viewers who will lose access. Admins
-see the shared book count without book names. Recheck that count under the user
-lock before reserving deletion. If the count changed, require a fresh review.
-Pending deletion blocks acceptance of new invitations.
+see the shared book count without book names. Under the user lock, recheck the
+shared book IDs and Viewer counts shown to the Owner, or the aggregate shared
+book count shown to the Admin. Require a fresh review if it changed. Pending
+deletion blocks acceptance of new invitations.
 
 Final cleanup locks the target user, verifies the reservation, and locks owned
 books in sorted ID order. Delete every owned book, including shared ones, then
