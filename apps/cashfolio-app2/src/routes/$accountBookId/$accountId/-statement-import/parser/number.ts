@@ -44,13 +44,27 @@ function normalizeNumberText(
   format: StatementImportCsvNumberFormat,
 ): string | null {
   const negative = value.startsWith("-");
-  const unsigned = normalizeUnsignedDecimalText(
-    toAbsoluteCanonicalNumberText(value).replace(/[\u00a0\u202f]/g, " "),
-    {
-      decimalSeparator: format.decimalSeparator,
-      thousandSeparator: format.thousandsSeparator,
-    },
+  const text = toAbsoluteCanonicalNumberText(value).replace(
+    /[\u00a0\u202f]/g,
+    " ",
   );
+  const separators = {
+    decimalSeparator: format.decimalSeparator,
+    thousandSeparator: format.thousandsSeparator,
+  };
+  let unsigned = normalizeUnsignedDecimalText(text, separators);
+  // CSV settings specify separators but no locale. With comma grouping
+  // and a decimal point, accept either complete grouping convention.
+  if (
+    unsigned === null &&
+    format.decimalSeparator === "." &&
+    format.thousandsSeparator === ","
+  ) {
+    unsigned = normalizeUnsignedDecimalText(text, {
+      ...separators,
+      thousandsGroupStyle: "lakh",
+    });
+  }
   return negative && unsigned !== null ? `-${unsigned}` : unsigned;
 }
 
