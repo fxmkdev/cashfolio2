@@ -30,3 +30,24 @@
 .chartContainer :global(.ag-charts-overlay) {
   color: var(--mantine-color-dimmed);
 }
+
+.metricButton {
+  cursor: pointer;
+  font: inherit;
+  text-align: center;
+  justify-content: center;
+}
+
+.metricButton:hover,
+.metricButton[aria-pressed="true"] {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.metricButton[aria-pressed="true"] {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.metricButton:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}

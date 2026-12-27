@@ -1,4 +1,8 @@
 import {
+  getHistoryMetricLabel,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import {
   Card,
   Group,
   SegmentedControl,
@@ -11,9 +15,7 @@ import type { HistoryDisplayData } from "./-history-loading";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import {
-  getHistoryMetricLabel,
   isHistoryPeriodMode,
-  type HistoryMetric,
   type HistoryPeriodMode,
   type HistoryViewSelection,
 } from "./-page-types";

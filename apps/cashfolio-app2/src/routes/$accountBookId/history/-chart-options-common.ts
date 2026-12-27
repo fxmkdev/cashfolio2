@@ -1,7 +1,11 @@
+import { dashboardThemeParams } from "@/components/charts/dashboard-chart-theme";
+import {
+  isAreaHistoryMetric,
+  getHistoryMetricLabel,
+} from "@/shared/reporting/history-metric";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import type { HistoryChartOptionsArgs } from "./-chart-options-types";
-import { isAreaHistoryMetric, type HistoryChartDatum } from "./-chart-data";
-import { getHistoryMetricLabel } from "./-page-types";
+import { type HistoryChartDatum } from "./-chart-data";
 import { getAxisDomainForMetric } from "./-chart-options-axis-domain";
 import {
   getHistoryRangeButtons,
@@ -108,15 +112,7 @@ export function createHistoryCommonOptions(
       visible: false,
     },
     theme: {
-      params: {
-        textColor: args.colors.chartTextColor,
-        foregroundColor: args.colors.chartTextColor,
-        borderColor: args.colors.themeBorderColor,
-        tooltipBackgroundColor: args.colors.tooltipBackgroundColor,
-        tooltipBorder: true,
-        tooltipTextColor: args.colors.tooltipTextColor,
-        tooltipSubtleTextColor: args.colors.tooltipSubtleTextColor,
-      },
+      params: dashboardThemeParams(args.colors),
     },
     legend: {
       enabled: !isAreaHistoryMetric(selectedMetricKey),

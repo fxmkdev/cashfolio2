@@ -1,13 +1,15 @@
+import {
+  DEFAULT_HISTORY_METRIC,
+  isHistoryMetric,
+} from "@/shared/reporting/history-metric";
 import { describe, expect, test } from "vitest";
 import {
   DEFAULT_HISTORY_SCOPE,
-  DEFAULT_HISTORY_METRIC,
   DEFAULT_HISTORY_MODE,
   getHistoryMetric,
   getHistoryMode,
   getHistoryScopeForMetric,
   getHistoryScopedMetric,
-  isHistoryMetric,
   isHistoryPeriodMode,
   parseHistorySearch,
 } from "./-page-types";

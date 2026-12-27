@@ -60,22 +60,17 @@ test("report page shows KPI waterfall and updated income/expenses wording", asyn
     ),
   ).toBeVisible();
 
-  const endOfPeriodSection = page
-    .locator(
-      "xpath=//div[.//*[normalize-space()='As of period end (last day)']]",
-    )
-    .first();
-  await expect(endOfPeriodSection).toBeVisible();
+  await expect(
+    page.getByText("As of period end (last day)", { exact: true }),
+  ).toBeVisible();
 
-  const parseStatCardAmount = async (label: string) => {
-    const card = endOfPeriodSection
-      .locator(
-        `xpath=.//div[contains(@class,"mantine-Card-root")][.//*[normalize-space()="${label}"]]`,
-      )
-      .first();
-    await expect(card).toBeVisible();
-
-    const valueText = (await card.locator("p").nth(1).innerText()).trim();
+  const parseStatCardAmount = async (
+    metric: "netWorth" | "assets" | "liabilities",
+    label: string,
+  ) => {
+    const card = page.getByTestId(`period-stat-card-${metric}`);
+    await expect(card.getByText(label, { exact: true })).toBeVisible();
+    const valueText = (await card.getByText(/\d/).innerText()).trim();
     const numericMatch = valueText.match(/-?\d[\d'’]*(?:[.,]\d+)?/);
     if (!numericMatch) {
       throw new Error(`Could not parse stat amount from "${valueText}"`);
@@ -89,9 +84,9 @@ test("report page shows KPI waterfall and updated income/expenses wording", asyn
     return isNegative ? -Math.abs(parsedMagnitude) : parsedMagnitude;
   };
 
-  const netWorth = await parseStatCardAmount("Net Worth");
-  const assets = await parseStatCardAmount("Assets");
-  const liabilities = await parseStatCardAmount("Liabilities");
+  const netWorth = await parseStatCardAmount("netWorth", "Net Worth");
+  const assets = await parseStatCardAmount("assets", "Assets");
+  const liabilities = await parseStatCardAmount("liabilities", "Liabilities");
 
   expect(Math.abs(netWorth - (assets - liabilities))).toBeLessThan(0.01);
 });
@@ -275,7 +270,9 @@ test("report page persists card state, drill state, and table expansion across r
   );
 });
 
-test("period picker opens on selected month/year page", async ({ page }) => {
+test("period picker opens on the selected page and shows history only for the year", async ({
+  page,
+}) => {
   await seedThreeBookingSplitTransaction({
     accountBookId: seeded.accountBookId,
     description: "E2E Period Min Date Seed",
@@ -312,6 +309,8 @@ test("period picker opens on selected month/year page", async ({ page }) => {
     return picker;
   };
 
+  const history = page.getByRole("region", { name: "Monthly History" });
+  await expect(history).toHaveCount(0);
   const monthPicker = await openPeriodPicker("period-month-picker");
   await expect(monthPicker.getByRole("button", { name: "2025" })).toBeVisible();
 
@@ -320,6 +319,10 @@ test("period picker opens on selected month/year page", async ({ page }) => {
   });
   await periodModeControl.getByText("Year", { exact: true }).click();
   await expect(periodPickerTrigger).toContainText("2025");
+
+  await expect(history.locator("canvas").first()).toBeVisible();
+  await page.getByTestId("period-stat-card-netWorth").click();
+  await expect(history.getByLabel("History Metric")).toHaveValue("Net Worth");
 
   const yearPicker = await openPeriodPicker("period-year-picker");
   await expect(

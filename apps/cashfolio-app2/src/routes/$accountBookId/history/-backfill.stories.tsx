@@ -1,3 +1,4 @@
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 import { Button, Group, TextInput } from "@mantine/core";
@@ -5,7 +6,7 @@ import { useState } from "react";
 import { fixtures, history, salary } from "./-backfill-story-fixtures";
 import { HistoryChart } from "./-chart";
 import { useHistoryChartModel } from "./-use-chart-model";
-import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import type { HistoryPeriodMode } from "./-page-types";
 import { checkBackfillState, rangeControls } from "./-range-story-helpers";
 
 function BackfillChart({

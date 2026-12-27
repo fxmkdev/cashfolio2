@@ -1,9 +1,8 @@
-import type { HistoryMetric } from "./-page-types";
 import {
-  getHistoryMetricValue,
+  type HistoryMetric,
   isAreaHistoryMetric,
-  type HistoryChartDatum,
-} from "./-chart-data";
+} from "@/shared/reporting/history-metric";
+import { getHistoryMetricValue, type HistoryChartDatum } from "./-chart-data";
 
 export function getAxisDomainForMetric(args: {
   chartData: HistoryChartDatum[];

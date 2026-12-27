@@ -231,5 +231,10 @@ export async function loadPeriodOverview(args: {
     convert: (input) =>
       convertBookingValueToReference({ ...input, exchangeRateByKey }),
   });
-  return { ...toNumericMoney(overview), flowOfFunds };
+  return {
+    ...toNumericMoney(overview),
+    // Compare independently loaded History batches with this exact report snapshot.
+    bookRevision: baseData.flowOpening?.revision ?? null,
+    flowOfFunds,
+  };
 }

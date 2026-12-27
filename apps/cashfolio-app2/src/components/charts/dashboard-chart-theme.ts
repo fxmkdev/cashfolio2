@@ -42,3 +42,15 @@ export function getDashboardChartThemeColors(args: {
     zeroLineColor: isDarkMode ? theme.colors.gray[4] : theme.colors.gray[6],
   };
 }
+
+export function dashboardThemeParams(colors: DashboardChartThemeColors) {
+  return {
+    textColor: colors.chartTextColor,
+    foregroundColor: colors.chartTextColor,
+    borderColor: colors.themeBorderColor,
+    tooltipBackgroundColor: colors.tooltipBackgroundColor,
+    tooltipBorder: true,
+    tooltipTextColor: colors.tooltipTextColor,
+    tooltipSubtleTextColor: colors.tooltipSubtleTextColor,
+  };
+}

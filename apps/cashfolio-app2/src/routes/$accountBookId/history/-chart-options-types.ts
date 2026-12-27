@@ -1,10 +1,11 @@
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import type { MantineTheme } from "@mantine/core";
 import type {
   AgSeriesVisibilityChange,
   AgZoomEvent,
 } from "ag-charts-community";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import type { HistoryMetric, HistoryPeriodMode } from "./-page-types";
+import type { HistoryPeriodMode } from "./-page-types";
 import type { HistoryPreset } from "./-range-controls";
 import type { HistoryChartDatum } from "./-chart-data";
 

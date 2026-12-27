@@ -1,74 +1,84 @@
+import type { HistoryMetric } from "@/shared/reporting/history-metric";
+import classes from "./-page-view.module.css";
 import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
 
 export type StatCardData = {
-  id: string;
+  id: HistoryMetric;
   label: string;
   value: string;
   valueColor: "green" | "red" | "dimmed";
   secondaryValue?: string;
 };
 
-type StatCardProps = Omit<StatCardData, "id"> & {
-  testId?: string;
+type Selection = {
+  metric: HistoryMetric;
+  onChange: (metric: HistoryMetric) => void;
 };
 
 function StatCard({
-  label,
-  value,
-  valueColor,
-  secondaryValue,
-  testId,
-}: StatCardProps) {
-  return (
-    <Card withBorder radius="md" p="lg" data-testid={testId}>
-      <Stack gap={4} align="center">
-        <Text c="dimmed" fw={600} ta="center">
-          {label}
+  card,
+  selection,
+}: {
+  card: StatCardData;
+  selection?: Selection;
+}) {
+  const { id, label, value, valueColor, secondaryValue } = card;
+  const content = (
+    <Stack component="span" gap={4} align="center">
+      <Text span c="dimmed" fw={600} ta="center">
+        {label}
+      </Text>
+      <Text span fw={700} fz="xl" c={valueColor}>
+        {value}
+      </Text>
+      {secondaryValue ? (
+        <Text span c="dimmed" fw={500} fz="sm" ta="center">
+          {secondaryValue}
         </Text>
-        <Text fw={700} fz="xl" c={valueColor}>
-          {value}
-        </Text>
-        {secondaryValue ? (
-          <Text c="dimmed" fw={500} fz="sm" ta="center">
-            {secondaryValue}
-          </Text>
-        ) : null}
-      </Stack>
+      ) : null}
+    </Stack>
+  );
+  const props = {
+    withBorder: true,
+    radius: "md",
+    p: "lg",
+    "data-testid": `period-stat-card-${id}`,
+  };
+  return selection ? (
+    <Card
+      {...props}
+      component="button"
+      type="button"
+      className={classes.metricButton}
+      aria-pressed={selection.metric === id}
+      onClick={() => selection.onChange(id)}
+    >
+      {content}
     </Card>
+  ) : (
+    <Card {...props}>{content}</Card>
   );
 }
 
 export function PeriodStatsCardsSection(args: {
   statCards: StatCardData[];
   endOfPeriodStatCards: StatCardData[];
+  selection?: Selection;
 }) {
+  const renderCard = (card: StatCardData) => (
+    <StatCard key={card.id} card={card} selection={args.selection} />
+  );
   return (
     <>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 6 }} spacing="lg">
-        {args.statCards.map((card) => (
-          <StatCard
-            key={card.id}
-            label={card.label}
-            value={card.value}
-            valueColor={card.valueColor}
-            secondaryValue={card.secondaryValue}
-            testId={`period-stat-card-${card.id}`}
-          />
-        ))}
+        {args.statCards.map(renderCard)}
       </SimpleGrid>
       <Stack gap="xs">
         <Text c="dimmed" size="sm" ta="center">
           As of period end (last day)
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
-          {args.endOfPeriodStatCards.map((card) => (
-            <StatCard
-              key={card.id}
-              label={card.label}
-              value={card.value}
-              valueColor={card.valueColor}
-            />
-          ))}
+          {args.endOfPeriodStatCards.map(renderCard)}
         </SimpleGrid>
       </Stack>
     </>

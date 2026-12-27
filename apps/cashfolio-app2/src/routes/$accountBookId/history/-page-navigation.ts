@@ -1,13 +1,15 @@
 import {
-  DEFAULT_HISTORY_SCOPE,
   DEFAULT_HISTORY_METRIC,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import {
+  DEFAULT_HISTORY_SCOPE,
   DEFAULT_HISTORY_MODE,
   parseHistorySearch,
   getHistoryMetric,
   getHistoryMode,
   getHistoryScopeForMetric,
   type HistorySearch,
-  type HistoryMetric,
   type HistoryPeriodMode,
   type HistoryViewSelection,
 } from "./-page-types";

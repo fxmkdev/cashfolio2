@@ -88,19 +88,19 @@ export function buildReportPageStats(args: {
 
   const endOfPeriodStatCards: StatCardData[] = [
     {
-      id: "endOfPeriodNetWorth",
+      id: "netWorth",
       label: "Net Worth",
       value: currencyFormatter.format(overview.stats.endOfPeriodNetWorth),
       valueColor: overview.stats.endOfPeriodNetWorth >= 0 ? "green" : "red",
     },
     {
-      id: "endOfPeriodAssets",
+      id: "assets",
       label: "Assets",
       value: currencyFormatter.format(overview.stats.endOfPeriodAssets),
       valueColor: overview.stats.endOfPeriodAssets >= 0 ? "green" : "red",
     },
     {
-      id: "endOfPeriodLiabilities",
+      id: "liabilities",
       label: "Liabilities",
       value: currencyFormatter.format(overview.stats.endOfPeriodLiabilities),
       valueColor: overview.stats.endOfPeriodLiabilities > 0 ? "red" : "green",
