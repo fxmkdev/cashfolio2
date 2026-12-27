@@ -3,8 +3,13 @@ import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { useMemo } from "react";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import { IconSquareArrowRight } from "@tabler/icons-react";
-import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
-import { Unit } from "@/.prisma-client/enums";
+import type {
+  ColDef,
+  ICellRendererParams,
+  ValueGetterFunc,
+} from "ag-grid-enterprise";
+import type { Unit } from "@/.prisma-client/enums";
+import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
 import {
   DATE_COLUMN,
   FORMATTED_NUMERIC_COLUMN,
@@ -45,6 +50,26 @@ export function getTransactionUnitIdentifierFilterValues(
 ): string[] {
   return row?.unitIdentifiers ?? [];
 }
+
+const debitAccountsFilterValueGetter: ValueGetterFunc<
+  TransactionsRow,
+  string[]
+> = ({ data }) => getTransactionAccountFilterValues(data?.debitAccounts);
+
+const creditAccountsFilterValueGetter: ValueGetterFunc<
+  TransactionsRow,
+  string[]
+> = ({ data }) => getTransactionAccountFilterValues(data?.creditAccounts);
+
+const unitIdentifiersValueGetter: ValueGetterFunc<
+  TransactionsRow,
+  string[]
+> = ({ data }) => getTransactionUnitIdentifierFilterValues(data);
+
+const bookingUnitValueGetter: ValueGetterFunc<
+  TransactionsBookingRow,
+  string
+> = ({ data }) => getUnitFilterValue(data);
 
 export function useTransactionsColumnDefs(args: {
   accountBookId: string;
@@ -143,19 +168,7 @@ export function useTransactionsColumnDefs(args: {
         headerName: t("unitSymbol"),
         width: 140,
         filter: "agSetColumnFilter",
-        valueGetter: ({ data }: { data?: TransactionsBookingRow }) => {
-          if (!data) return null;
-          switch (data.unit) {
-            case Unit.CURRENCY:
-              return data.currency;
-            case Unit.CRYPTOCURRENCY:
-              return data.cryptocurrency;
-            case Unit.SECURITY:
-              return data.symbol;
-            default:
-              return null;
-          }
-        },
+        valueGetter: bookingUnitValueGetter,
       },
       {
         field: "debit",
@@ -269,8 +282,7 @@ export function useTransactionsColumnDefs(args: {
         tooltip: ({ data }) =>
           data?.debitAccounts.map((account) => account.name).join(", "),
         ...multiValueSetFilterColumn,
-        filterValueGetter: ({ data }) =>
-          getTransactionAccountFilterValues(data?.debitAccounts),
+        filterValueGetter: debitAccountsFilterValueGetter,
         cellRenderer: ({
           value,
           data,
@@ -290,8 +302,7 @@ export function useTransactionsColumnDefs(args: {
         tooltip: ({ data }) =>
           data?.creditAccounts.map((account) => account.name).join(", "),
         ...multiValueSetFilterColumn,
-        filterValueGetter: ({ data }) =>
-          getTransactionAccountFilterValues(data?.creditAccounts),
+        filterValueGetter: creditAccountsFilterValueGetter,
         cellRenderer: ({
           value,
           data,
@@ -315,8 +326,7 @@ export function useTransactionsColumnDefs(args: {
         headerName: t("unitSymbol"),
         width: 140,
         ...multiValueSetFilterColumn,
-        valueGetter: ({ data }) =>
-          getTransactionUnitIdentifierFilterValues(data),
+        valueGetter: unitIdentifiersValueGetter,
       },
       {
         field: "originalAmount",
