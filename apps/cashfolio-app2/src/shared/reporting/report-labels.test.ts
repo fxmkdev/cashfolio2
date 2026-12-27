@@ -67,6 +67,51 @@ describe("viewer-specific report labels", () => {
     expect(tree).toEqual(cold);
     expect(scopes[0].label).toBe("Equities / Portfolio");
   });
+  it.each([
+    [
+      "missing-counterpart",
+      "Unattributed (No Counterpart Account)",
+      "Nicht zugeordnet (kein Gegenkonto)",
+    ],
+    [
+      "multiple-counterparts",
+      "Unattributed (Multiple Counterpart Accounts)",
+      "Nicht zugeordnet (mehrere Gegenkonten)",
+    ],
+  ])(
+    "translates %s by ID in report rows and History paths",
+    (reason, english, german) => {
+      for (const prefix of ["account", "gain-loss-account"] as const) {
+        const id = `${prefix}:explicit-unattributed:${reason}` as const;
+        const parentValue = "group:virtual:gain-loss-unattributed";
+        const rows = [
+          { id, label: english, children: [] },
+          { id: prefix + ":real", label: english, children: [] },
+        ];
+        const options: HistoryScopeOption[] = [
+          { value: parentValue, kind: "group", label: "Unattributed" },
+          {
+            value: id,
+            kind: "gainLoss",
+            treeLabel: english,
+            label: "Unattributed / " + english,
+            parentValue,
+          },
+        ];
+        const labels = reportLabels([], de);
+        expect(labels.tree(rows)).toEqual([
+          { ...rows[0], label: german },
+          rows[1],
+        ]);
+        expect(labels.history(options)[1]).toEqual({
+          ...options[1],
+          treeLabel: german,
+          label: "Nicht zugeordnet / " + german,
+        });
+        expect(reportLabels([], en).history(options)).toEqual(options);
+      }
+    },
+  );
   it("uses the current class metadata for an old selection without changing custom names", () => {
     const renamed = { ...equity, name: "My Shares", usesDefaultName: false };
     for (const t of [en, de])

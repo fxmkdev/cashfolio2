@@ -1,5 +1,10 @@
 import type { Unit } from "@/.prisma-client/enums";
 
+export const unattributedAccountIds = {
+  missingCounterpart: "explicit-unattributed:missing-counterpart",
+  multipleCounterparts: "explicit-unattributed:multiple-counterparts",
+} as const;
+
 export type AttributionExplanation =
   | { kind: "unclassified" }
   | { kind: "origin"; assetClassId: string | null; accountName: string };

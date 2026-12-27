@@ -14,7 +14,6 @@ import type {
   LoadFundTransactions,
   FundNode,
   FundDirection,
-  FundDetailQuery,
 } from "@/shared/reporting/flow-of-funds";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { getReportNodeLabel } from "../-breakdown/-account-label";
@@ -22,6 +21,23 @@ import { Reconciliation, ReconciliationNotes } from "./reconciliation";
 import { useFlowState } from "./use-flow-state";
 import { Breakdown } from "./breakdown";
 import { FundTransactions } from "./tables";
+
+type FundTarget = NonNullable<FundNode["target"]>;
+
+function findFundNode(
+  nodes: FundNode[],
+  target: FundTarget,
+): FundNode | undefined {
+  for (const node of nodes) {
+    if (
+      node.target?.kind === target.kind &&
+      node.target.accountId === target.accountId
+    )
+      return node;
+    const child = findFundNode(node.children, target);
+    if (child) return child;
+  }
+}
 
 type Props = {
   accountBookId: string;
@@ -57,13 +73,11 @@ export function FlowOfFundsCard({
 
   const flowState = useFlowState(accountBookId);
   const {
-    state: { scope },
+    state: { scope, allocation },
     update,
   } = flowState;
   const [details, setDetails] = useState<{
-    kind: FundDetailQuery["kind"];
-    accountId: string;
-    title: string;
+    target: FundTarget;
     direction?: FundDirection;
   } | null>(null);
   const data = funds[scope];
@@ -86,19 +100,21 @@ export function FlowOfFundsCard({
       onLedger(target.accountId);
       return;
     }
-    const label = getReportNodeLabel(node);
-    setDetails({
-      kind: target.kind === "ledger" ? "valuation" : target.kind,
-      accountId: target.accountId,
-      direction,
-      title: direction
-        ? label +
-          (direction === "inflows"
-            ? t("reports:inflowSuffix")
-            : t("reports:outflowSuffix"))
-        : label,
-    });
+    setDetails({ target, direction });
   };
+  const selected =
+    details &&
+    findFundNode(
+      (allocation ? data.allocation : data.sources)[grouping],
+      details.target,
+    );
+  function detailTitle(node: FundNode, direction?: FundDirection) {
+    const name = getReportNodeLabel(node);
+    if (!direction) return name;
+    return direction === "inflows"
+      ? t("reports:inflowTitle", { name })
+      : t("reports:outflowTitle", { name });
+  }
   return (
     <Card withBorder radius="md" p="lg" data-testid="flow-of-funds">
       <Stack gap="md">
@@ -132,18 +148,21 @@ export function FlowOfFundsCard({
           </>
         )}
       </Stack>
-      {details && load && onTransaction && (
+      {details && selected && load && onTransaction && (
         <FundTransactions
           load={load}
           onValuation={onValuation}
-          title={details.title}
+          title={detailTitle(selected, details.direction)}
           query={{
             accountBookId,
             period,
             revision: funds.revision,
             scope,
-            accountId: details.accountId,
-            kind: details.kind,
+            accountId: details.target.accountId,
+            kind:
+              details.target.kind === "ledger"
+                ? "valuation"
+                : details.target.kind,
             direction: details.direction,
           }}
           format={format}

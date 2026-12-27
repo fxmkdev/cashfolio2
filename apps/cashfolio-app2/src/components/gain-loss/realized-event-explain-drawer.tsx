@@ -11,6 +11,7 @@ import {
 } from "@mantine/core";
 import type { ColDef } from "ag-grid-enterprise";
 import { DataGrid } from "@/components/grid/data-grid";
+import { reconciliationTargetLabel } from "@/shared/reporting/report-labels";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 import { useUserLocale } from "@/user-locale-context";
 import { formatDateLabel, formatDescription, toEventSide } from "./formatters";
@@ -46,8 +47,7 @@ export function RealizedEventExplainDrawer(args: {
             <Stack gap="xs">
               <Group justify="space-between" align="center">
                 <Text fw={600}>
-                  {args.reconciliation.target.accountName} ·{" "}
-                  {args.reconciliation.target.unitLabel}
+                  {reconciliationTargetLabel(args.reconciliation.target, t)}
                 </Text>
                 <Badge
                   color={

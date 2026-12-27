@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { reconciliationTargetLabel } from "@/shared/reporting/report-labels";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 
 export function getGainLossReconciliationPageTitle(
@@ -6,6 +7,6 @@ export function getGainLossReconciliationPageTitle(
   t: TFunction<string>,
 ): string {
   return reconciliation
-    ? `${reconciliation.target.accountName} · ${reconciliation.target.unitLabel}`
+    ? reconciliationTargetLabel(reconciliation.target, t)
     : t("reports:reconciliation");
 }

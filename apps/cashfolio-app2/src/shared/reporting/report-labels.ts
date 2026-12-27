@@ -15,6 +15,32 @@ import {
   assetClassRowId,
   UNCLASSIFIED_ROW_ID,
 } from "../accounts/account-return-groups";
+import {
+  unattributedAccountIds,
+  type GainLossReconciliationTarget,
+} from "./gain-loss-reconciliation";
+
+function reportAccountName(
+  accountId: string,
+  name: string,
+  t: TFunction<string>,
+) {
+  switch (accountId) {
+    case unattributedAccountIds.missingCounterpart:
+      return t("reports:unattributedMissingCounterpart");
+    case unattributedAccountIds.multipleCounterparts:
+      return t("reports:unattributedMultipleCounterparts");
+    default:
+      return name;
+  }
+}
+
+export function reconciliationTargetLabel(
+  { accountId, accountName, unitLabel }: GainLossReconciliationTarget,
+  t: TFunction<string>,
+) {
+  return reportAccountName(accountId, accountName, t) + " · " + unitLabel;
+}
 
 export function reportLabels(
   nodes: readonly ClassificationNode[],
@@ -54,6 +80,8 @@ export function reportLabels(
     return label;
   }
   function labelFor(id: string, label: string) {
+    if (id.startsWith("account:") || id.startsWith("gain-loss-account:"))
+      return reportAccountName(id.slice(id.indexOf(":") + 1), label, t);
     if (id.startsWith("asset-class:"))
       return className(id.slice("asset-class:".length), label);
     if (

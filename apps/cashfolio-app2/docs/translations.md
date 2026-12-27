@@ -89,7 +89,9 @@ or losses. Use **Rendite** for the money-weighted percentage return,
 classification tree from the book provider, including siblings outside the
 report. Translate after merging History batches. Keep the original scope IDs for
 links, grouping, drilldowns and chart selections. A saved link follows the
-current custom name or the restored default even for a past period.
+current custom name or the restored default even for a past period. Identify
+generated missing or multiple counterpart accounts by their full IDs so real
+accounts with identical names keep their original text.
 
 Carry diagnostic codes in return and gain/loss caches. Translate them in
 tooltips, summaries and calculation views. Keep descriptions verbatim and use a
