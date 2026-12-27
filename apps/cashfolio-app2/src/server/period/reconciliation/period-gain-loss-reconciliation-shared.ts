@@ -9,25 +9,6 @@ import { round2 } from "../period-helpers";
 export const VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX =
   "virtual:transfer-clearing:account:";
 
-function getDiagnosticMessage(
-  reason: GainLossReconciliationDiagnosticReason,
-): string {
-  switch (reason) {
-    case "missingInitialRate":
-      return "Missing initial valuation rate for opening balance.";
-    case "missingConversion":
-      return "Missing booking conversion into reference currency.";
-    case "invalidExecutionPrice":
-      return "Execution price could not be derived from converted values.";
-    case "missingPeriodEndRate":
-      return "Missing period-end valuation rate for open lots.";
-    default: {
-      const _exhaustiveCheck: never = reason;
-      return _exhaustiveCheck;
-    }
-  }
-}
-
 export function pushDiagnostic(
   diagnostics: GainLossReconciliationDiagnostic[],
   args: {
@@ -41,7 +22,6 @@ export function pushDiagnostic(
 ) {
   diagnostics.push({
     reason: args.reason,
-    message: getDiagnosticMessage(args.reason),
     bookingId: args.bookingId ?? null,
     bookingDescription: args.bookingDescription ?? null,
     transactionId: args.transactionId ?? null,

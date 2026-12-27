@@ -29,7 +29,7 @@ export function getStoryGainLossData(
           ? [
               {
                 date: "2026-03-31Z",
-                message: "Closing valuation is unavailable.",
+                code: "closingValueMissing" as const,
               },
             ]
           : [],

@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, it } from "vitest";
 import {
   formatDescription,
@@ -34,22 +35,31 @@ describe("page view formatters", () => {
 
   it("selects ledger tooltip label from capability and target type", () => {
     expect(
-      getLedgerActionTooltipLabel({
-        canOpenLedger: true,
-        isVirtualTarget: false,
-      }),
+      getLedgerActionTooltipLabel(
+        {
+          canOpenLedger: true,
+          isVirtualTarget: false,
+        },
+        englishReportT,
+      ),
     ).toBe("Open in Ledger");
     expect(
-      getLedgerActionTooltipLabel({
-        canOpenLedger: false,
-        isVirtualTarget: true,
-      }),
+      getLedgerActionTooltipLabel(
+        {
+          canOpenLedger: false,
+          isVirtualTarget: true,
+        },
+        englishReportT,
+      ),
     ).toBe("Virtual accounts have no ledger");
     expect(
-      getLedgerActionTooltipLabel({
-        canOpenLedger: false,
-        isVirtualTarget: false,
-      }),
+      getLedgerActionTooltipLabel(
+        {
+          canOpenLedger: false,
+          isVirtualTarget: false,
+        },
+        englishReportT,
+      ),
     ).toBe("No ledger transaction");
   });
 });

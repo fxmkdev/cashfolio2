@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Center, SegmentedControl } from "@mantine/core";
 import { IconChartBar, IconChartDonut, IconTable } from "@tabler/icons-react";
 import type { ReactNode } from "react";
@@ -9,26 +10,24 @@ import type {
 
 export type ChartTypeOption<TValue extends string> = {
   value: TValue;
-  label: string;
+
   icon: ReactNode;
 };
 
 export const ALLOCATION_CHART_TYPE_OPTIONS = [
   {
     value: "donut",
-    label: "Donut",
     icon: <IconChartDonut size={16} />,
   },
   {
     value: "table",
-    label: "Table",
     icon: <IconTable size={16} />,
   },
 ] as const satisfies readonly ChartTypeOption<AllocationChartType>[];
 
 export const BREAKDOWN_CHART_TYPE_OPTIONS = [
-  { value: "bar", label: "Bar", icon: <IconChartBar size={16} /> },
-  { value: "table", label: "Table", icon: <IconTable size={16} /> },
+  { value: "bar", icon: <IconChartBar size={16} /> },
+  { value: "table", icon: <IconTable size={16} /> },
 ] as const satisfies readonly ChartTypeOption<BreakdownChartType>[];
 
 type ChartTypeSegmentedControlProps<TValue extends string> = {
@@ -44,6 +43,7 @@ export function ChartTypeSegmentedControl<TValue extends string>({
   options,
   onChange,
 }: ChartTypeSegmentedControlProps<TValue>) {
+  const { t } = useTranslation("reports");
   const isHydrated = useHydrated();
   const allowedValues = new Set<string>(options.map((option) => option.value));
 
@@ -63,7 +63,13 @@ export function ChartTypeSegmentedControl<TValue extends string>({
         label: (
           <Center style={{ gap: 6 }}>
             {option.icon}
-            {option.label}
+            {option.value === "table"
+              ? t("reports:table")
+              : option.value === "bar"
+                ? t("reports:bar")
+                : option.value === "donut"
+                  ? t("reports:donut")
+                  : t("reports:waterfall")}
           </Center>
         ),
       }))}

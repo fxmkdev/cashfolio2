@@ -43,9 +43,12 @@ export const Route = createFileRoute(
       },
     });
   },
-  head: ({ loaderData }) =>
+  head: ({ loaderData, match }) =>
     createDocumentTitleHead(
-      getGainLossReconciliationPageTitle(loaderData?.reconciliation),
+      getGainLossReconciliationPageTitle(
+        loaderData?.reconciliation,
+        match.context.i18n.t,
+      ),
     ),
   component: GainLossReconciliationPage,
 });

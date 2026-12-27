@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, test } from "vitest";
 import {
   simplifyAllocationDonut,
@@ -27,7 +28,12 @@ function makeData(amounts: number[]): PeriodBreakdownChartDatum[] {
 describe("Allocation donut simplification", () => {
   test.each([0, 1, 5])("keeps all %i categories without Other", (count) => {
     const data = makeData(Array.from({ length: count }, (_, i) => i + 1));
-    const result = simplifyAllocationDonut(data, currency, percent);
+    const result = simplifyAllocationDonut(
+      data,
+      currency,
+      percent,
+      englishReportT,
+    );
     expect(result.otherRows).toEqual([]);
     expect(result.chartData).toEqual([...data].reverse());
     expect(result.chartData.some((row) => row.kind === "other")).toBe(false);
@@ -40,6 +46,7 @@ describe("Allocation donut simplification", () => {
       data,
       currency,
       percent,
+      englishReportT,
     );
     expect(chartData).toHaveLength(5);
     expect(chartData.slice(0, 4).map((row) => row.id)).toEqual([
@@ -74,6 +81,7 @@ describe("Allocation donut simplification", () => {
       data,
       currency,
       percent,
+      englishReportT,
     );
     expect(chartData.slice(0, 4)).toEqual(data.slice(0, 4));
     expect(chartData.at(-1)?.amount).toBe(6);
@@ -90,6 +98,7 @@ describe("Allocation donut simplification", () => {
       data,
       currency,
       percent,
+      englishReportT,
     );
     expect(chartData.at(-1)?.percentage).toBeCloseTo((3 / 22) * 100);
     expect(otherRows.map((row) => row.percentage)).toEqual([

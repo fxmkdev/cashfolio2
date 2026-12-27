@@ -298,7 +298,7 @@ describe("Flow of Funds", () => {
     const [currency] = unclassified!.children;
     const [clearing] = currency!.children;
     expect(clearing).toMatchObject({
-      label: "Transfer Clearing / USD",
+      label: "USD",
       target: { kind: "clearing", accountId: "cash-transit:USD" },
       valuation: 10,
     });

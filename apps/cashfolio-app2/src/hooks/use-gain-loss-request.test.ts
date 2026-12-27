@@ -60,6 +60,7 @@ it("hides previous data immediately and ignores superseded responses", async () 
     loadB = vi.fn(() => b.promise);
   const first = {
     enabled: true,
+    errorMessage: "Gain/loss could not be loaded.",
     scopeKey: "book:a",
     refreshKey: 1,
     load: loadA,
@@ -76,10 +77,19 @@ it("hides previous data immediately and ignores superseded responses", async () 
 });
 it("refreshes after mutation even if balances and scope are unchanged", async () => {
   const load = vi.fn().mockResolvedValue("before");
-  const args = { enabled: true, scopeKey: "book:a", refreshKey: 1, load };
+  const args = {
+    enabled: true,
+    errorMessage: "Gain/loss could not be loaded.",
+    scopeKey: "book:a",
+    refreshKey: 1,
+    load,
+  };
   Render(args);
   await Promise.resolve();
   expect(Render(args).data).toBe("before");
+  const localized = { ...args, errorMessage: "Laden fehlgeschlagen." };
+  expect(Render(localized).data).toBe("before");
+  expect(load).toHaveBeenCalledOnce();
   load.mockResolvedValue("after");
   const refreshed = { ...args, refreshKey: 2 };
   expect(Render(refreshed).data).toBeUndefined();
@@ -93,13 +103,22 @@ it("retries failed requests and makes disabled scopes unavailable", async () => 
     .fn()
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise);
-  const args = { enabled: true, scopeKey: "book:a", refreshKey: 1, load };
+  const args = {
+    enabled: true,
+    errorMessage: "Gain/loss could not be loaded.",
+    scopeKey: "book:a",
+    refreshKey: 1,
+    load,
+  };
   Render(args);
   first.reject(new Error("offline"));
   await first.promise.catch(() => {});
   await Promise.resolve();
   const failed = Render(args);
-  expect(failed.error).toContain("could not be loaded");
+  expect(failed.error).toBe(args.errorMessage);
+  const localized = { ...args, errorMessage: "Laden fehlgeschlagen." };
+  expect(Render(localized).error).toBe(localized.errorMessage);
+  expect(load).toHaveBeenCalledOnce();
   failed.retry();
   expect(Render(args).error).toBeUndefined();
   second.resolve("restored");
@@ -113,7 +132,13 @@ it("retries failed requests and makes disabled scopes unavailable", async () => 
 
 it("does not load a scope initially disabled by a feature flag", () => {
   const load = vi.fn().mockResolvedValue("return");
-  const args = { enabled: false, scopeKey: "book:return", refreshKey: 1, load };
+  const args = {
+    enabled: false,
+    errorMessage: "Gain/loss could not be loaded.",
+    scopeKey: "book:return",
+    refreshKey: 1,
+    load,
+  };
   const disabled = Render(args);
   disabled.retry();
   expect(Render(args)).toMatchObject({

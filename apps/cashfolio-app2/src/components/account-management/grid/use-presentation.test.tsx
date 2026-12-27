@@ -30,7 +30,7 @@ const leafResult = (id: string, realized: number, missing = false) => ({
     totalGainLoss: missing ? null : realized,
   },
   diagnostics: missing
-    ? [{ date: "2026-02-01", message: "Missing valuation." }]
+    ? [{ date: "2026-02-01", code: "closingValueMissing" as const }]
     : [],
 });
 
@@ -104,7 +104,7 @@ describe("shared Accounts presentation", () => {
             unrealizedGainLoss: null,
             totalGainLoss: null,
           },
-          diagnostics: [{ message: "Missing valuation." }],
+          diagnostics: [{ code: "closingValueMissing" as const }],
         });
       }
       expect(

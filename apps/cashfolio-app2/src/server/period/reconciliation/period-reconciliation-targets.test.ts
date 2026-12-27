@@ -76,7 +76,7 @@ describe("getPeriodGainLossReconciliation", () => {
             kind: kind === "reference-currency" ? "account" : "unattributed",
             calculatedRealizedGainLoss: toMoney(0),
             recordedGainLoss: toMoney("12.34"),
-            explanation: "Classification is unavailable.",
+            explanation: { kind: "unclassified" as const },
           },
         },
         recordedAdjustments: [
@@ -112,7 +112,7 @@ describe("getPeriodGainLossReconciliation", () => {
       expect(response?.sources).toMatchObject({
         calculatedRealizedGainLoss: 0,
         recordedGainLoss: 12.34,
-        attributionExplanation: "Classification is unavailable.",
+        attributionExplanation: { kind: "unclassified" as const },
         recordedAdjustments: [{ transactionId: "tx", amount: 12.34 }],
       });
       expect(response?.realizedEvents).toEqual([]);

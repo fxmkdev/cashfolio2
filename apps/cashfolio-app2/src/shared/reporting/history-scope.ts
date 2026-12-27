@@ -1,4 +1,5 @@
 import { Unit } from "@/.prisma-client/enums";
+import { unattributedAccountIds } from "./gain-loss-reconciliation";
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type HistoryScopedMetric =
@@ -140,10 +141,7 @@ export function normalizeGainLossScope(
       option.legacyValues?.includes(scope),
     );
     if (matched) return matched.value;
-    for (const id of [
-      "explicit-unattributed:missing-counterpart",
-      "explicit-unattributed:multiple-counterparts",
-    ]) {
+    for (const id of Object.values(unattributedAccountIds)) {
       if (scope === `explicit-account:${id}`) return `gain-loss-account:${id}`;
     }
     // Virtual IDs embed their complete unit identity. Reconstruct the entire old

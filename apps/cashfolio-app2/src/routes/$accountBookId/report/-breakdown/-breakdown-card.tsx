@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Flex, SegmentedControl } from "@mantine/core";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
@@ -60,20 +61,22 @@ export function PeriodBreakdownCard({
   onChartContainerDoubleClick,
   footer,
 }: PeriodBreakdownCardProps) {
+  const { t } = useTranslation("reports");
+
   const isTableView = selectedChartType === "table";
   const hasTableBreakdown = breakdownHierarchy.length > 0;
 
   const controls = (
     <Flex gap="md" wrap="wrap" justify="flex-end">
       <ChartTypeSegmentedControl
-        ariaLabel="Breakdown Chart Type"
+        ariaLabel={t("reports:breakdownChart")}
         value={selectedChartType}
         options={BREAKDOWN_CHART_TYPE_OPTIONS}
         onChange={onSelectedChartTypeChange}
       />
       <SegmentedControl
         size="sm"
-        aria-label="Breakdown Type"
+        aria-label={t("reports:breakdownType")}
         value={selectedBreakdown}
         onChange={(value) => {
           if (isBreakdownType(value)) {
@@ -81,9 +84,9 @@ export function PeriodBreakdownCard({
           }
         }}
         data={[
-          { label: "Expenses", value: "expense" },
-          { label: "Income", value: "income" },
-          { label: "Cash Flow", value: "cashFlow" },
+          { label: t("reports:expenses"), value: "expense" },
+          { label: t("reports:income"), value: "income" },
+          { label: t("reports:cashFlow"), value: "cashFlow" },
         ]}
       />
     </Flex>
@@ -104,7 +107,7 @@ export function PeriodBreakdownCard({
         isTableView ? (
           <BreakdownTable
             hierarchy={breakdownHierarchy}
-            valueHeaderName="Amount"
+            valueHeaderName={t("reports:amount")}
             displayDecimals={displayDecimals}
             onAccountDoubleClick={onBreakdownAccountDoubleClick}
             expandedGroupsStorageKey={tableExpandedGroupsStorageKey}
@@ -116,7 +119,7 @@ export function PeriodBreakdownCard({
       onDrillPathChange={onDrillPathChange}
       onChartContainerDoubleClick={onChartContainerDoubleClick}
       showDrillControls={!isTableView}
-      drillHint="Double-click a group to drill down, or an account to open ledger."
+      drillHint={t("reports:drillHelp")}
       headerControls={controls}
       footer={footer}
     />

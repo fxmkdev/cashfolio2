@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Drawer, Loader } from "@mantine/core";
 import { useCallback, useState } from "react";
 import { getAccountGainLoss } from "@/server/account-gain-loss";
@@ -13,6 +14,8 @@ export function AccountGainLossSection(args: {
   refreshKey: unknown;
   onOpenTransaction: (transactionId: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const { accountDetailReturnEnabled } = useReturnFeatureFlags();
   const [opened, setOpened] = useState(false);
   const scopeKey = `${args.accountBookId}:${args.accountId}:${args.period ?? "today"}`;
@@ -42,12 +45,14 @@ export function AccountGainLossSection(args: {
   const summary = useGainLossRequest({
     enabled: true,
     scopeKey,
+    errorMessage: t("reports:gainLossFailed"),
     refreshKey: args.refreshKey,
     load: loadSummary,
   });
   const details = useGainLossRequest({
     enabled: opened,
     scopeKey,
+    errorMessage: t("reports:gainLossFailed"),
     refreshKey: args.refreshKey,
     load: loadDetails,
   });
@@ -65,13 +70,13 @@ export function AccountGainLossSection(args: {
         onClose={() => setOpened(false)}
         position="right"
         size="90%"
-        title="Gain/Loss Calculation"
+        title={t("reports:gainLossCalculation")}
       >
-        {details.loading ? <Loader aria-label="Loading calculation" /> : null}
+        {details.loading ? <Loader aria-label={t("reports:loading")} /> : null}
         {details.error ? (
-          <Alert color="red" title="Calculation Unavailable">
+          <Alert color="red" title={t("reports:calculationUnavailable")}>
             {details.error}
-            <Button onClick={details.retry}>Retry</Button>
+            <Button onClick={details.retry}>{t("reports:retry")}</Button>
           </Alert>
         ) : null}
         {details.data ? (

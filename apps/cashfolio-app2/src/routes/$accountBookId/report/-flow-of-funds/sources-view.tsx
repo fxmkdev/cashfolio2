@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, SegmentedControl, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { IconFold } from "@tabler/icons-react";
@@ -39,11 +40,14 @@ export function SourcesView({
   open,
   ...chart
 }: Props) {
+  const { t, i18n } = useTranslation("reports");
+
   const { ref, width } = useElementSize();
   const graph = buildRibbons(
     data,
     inDetail ? "detail" : mode,
     paths,
+    t,
     width,
     grouping,
   );
@@ -68,18 +72,18 @@ export function SourcesView({
       <Group justify="space-between" gap="xs">
         <Group gap="xs">
           <Text size="sm" fw={500}>
-            Gains/Losses
+            {t("reports:gainsLosses")}
           </Text>
           <SegmentedControl
-            aria-label="Gains/Losses Display"
+            aria-label={t("reports:gainsDisplay")}
             size="sm"
             color="violet"
             value={mode}
             onChange={onMode}
             data={[
-              { value: "exclude", label: "Exclude" },
-              { value: "net", label: "Net" },
-              { value: "gross", label: "Gross" },
+              { value: "exclude", label: t("reports:exclude") },
+              { value: "net", label: t("reports:net") },
+              { value: "gross", label: t("reports:gross") },
             ]}
           />
           {graph.offsetting && !focus && (
@@ -89,7 +93,7 @@ export function SourcesView({
               color="violet"
               onClick={() => onDetail(true)}
             >
-              View Gains/Losses
+              {t("reports:viewGains")}
             </Button>
           )}
         </Group>
@@ -115,7 +119,7 @@ export function SourcesView({
             }
             onClick={() => onPaths({ inflows: [], outflows: [] })}
           >
-            Collapse All
+            {t("reports:collapseAll")}
           </Button>
         </Group>
       </Group>
@@ -127,13 +131,19 @@ export function SourcesView({
           {inDetail && !focus && (
             <Group gap="md">
               <Text size="sm" fw={500} c="var(--mantine-color-green-text)">
-                Gains {chart.format.format(graph.gains)}
+                {t("reports:gainAmount", {
+                  amount: chart.format.format(graph.gains),
+                })}
               </Text>
               <Text size="sm" fw={500} c="var(--mantine-color-red-text)">
-                Losses {chart.format.format(graph.losses)}
+                {t("reports:lossAmount", {
+                  amount: chart.format.format(graph.losses),
+                })}
               </Text>
               <Text size="sm" fw={600} c="var(--mantine-color-violet-text)">
-                Net {chart.format.format(graph.displayedChange)}
+                {t("reports:netAmount", {
+                  amount: chart.format.format(graph.displayedChange),
+                })}
               </Text>
             </Group>
           )}
@@ -144,41 +154,38 @@ export function SourcesView({
           {...chart}
           graph={graph}
           width={width}
-          scope={inDetail ? "Gains/Losses" : scopeName}
+          scope={inDetail ? t("reports:gainsLosses") : scopeName}
           onOpen={activate}
         />
       </div>
       {!!items.length && (
         <Text size="xs" c="dimmed" aria-live="polite">
           {focus
-            ? "Showing " + focus.label + ". "
+            ? t("reports:showing", { name: focus.label })
             : expanded.length
-              ? "Expanded " + expanded.map((n) => n.label).join(" and ") + ". "
-              : ""}
-          {inDetail && !focus
-            ? "Gains enter from the left. Losses leave on the right. "
-            : ""}
-          {result &&
-            "Select " + result.label + " to explore gains and losses. "}
-          Select a group to expand or collapse it. Select an account or category
-          to see details.
+              ? t("reports:expanded", {
+                  names: new Intl.ListFormat(i18n.language).format(
+                    expanded.map((n) => n.label),
+                  ),
+                })
+              : null}{" "}
+          {inDetail && !focus ? t("reports:flowDirections") : null}{" "}
+          {result && t("reports:selectResult", { name: result.label })}{" "}
+          {t("reports:selectGroup")}
         </Text>
       )}
       {graph.rounded && (
         <Text size="xs" c="dimmed">
-          The chart uses unrounded amounts. Rounded labels may not add up to the
-          total.
+          {t("reports:roundingHelp")}
         </Text>
       )}
       {graph.displayedChange !== graph.expectedChange && (
         <Text size="xs" c="dimmed">
-          The chart contributions differ from{" "}
           {inDetail
-            ? "reported Gains/Losses"
+            ? t("reports:differentGains")
             : mode === "exclude"
-              ? "Net Flow"
-              : "Total Change"}
-          .
+              ? t("reports:differentFlow")
+              : t("reports:differentChange")}
         </Text>
       )}
     </>

@@ -73,7 +73,7 @@ Planning runs normalization with a recording rate resolver and records scope
 valuations through the same resolver. Only consumed conversions are planned; an
 unused pre-start transfer date cannot trigger a provider probe.
 
-`account:returns-work:v7` stores small mutable envelopes (256 KiB limit), with a
+`account:returns-work:v8` stores small mutable envelopes (256 KiB limit), with a
 15-minute lifetime. Separate immutable artifacts hold a coherent transaction
 basis, canonical membership plans, and individual scope results. Each artifact
 uses a versioned manifest and immutable, generation-specific chunks of at most 1
@@ -87,7 +87,7 @@ share an absolute expiry through ordinary `SET PXAT`, compatible with the
 existing ACL. Account indexes retain complete transaction peers. Distinct
 memberships calculate once and attach all displayed IDs/names; both grouping
 modes share matching results. Plan/result artifact IDs use
-`plan-v5`/`result-v4`, and the transaction basis uses `basis-v2`. Versioned
+`plan-v6`/`result-v5`, and the transaction basis uses `basis-v2`. Versioned
 calculation contexts restart incompatible old continuations, including locally
 retained work. The plan version is included in calculation contexts, so updates
 to dependency planning restart earlier continuations. Transaction bases and
@@ -124,7 +124,7 @@ caches are unchanged, and all return-cache versions remain covered by
 deletion/restore cleanup.
 
 Implementations live under `src/server/accounts/returns/`. Return summaries use
-`account:returns:v6` with revision, date, cutoff, grouping, and account-state
+`account:returns:v7` with revision, date, cutoff, grouping, and account-state
 keys. Stable complete results retain the 24-hour TTL. Complete results with
 temporary dependencies expire no later than their earliest dependency or the
 work's 15-minute lifetime; reads never extend validity. Missing-price results
@@ -153,7 +153,8 @@ Cache failure diagnostics include the artifact ID, encoded bytes, chunk count,
 and chunk limit; malformed JSON errors omit payload previews. Expected
 authorization redirects and request cancellations do not produce error logs.
 Cleanup failures are logged separately and cannot replace the original
-calculation error. Existing successful summary caches remain on version 6.
+calculation error. Version 7 stores diagnostic codes so users can share results
+across display languages.
 
 Synthetic regression coverage includes 100,000 transactions exceeding the 64 MiB
 local retention budget, with summaries, both grouping modes, totals, and detail

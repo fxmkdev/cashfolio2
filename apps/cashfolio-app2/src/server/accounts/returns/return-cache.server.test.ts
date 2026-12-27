@@ -1,5 +1,7 @@
+import { createAppI18n } from "../../../i18n";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  accountReturnExplanation,
   emptyAccountReturnResult,
   type AccountReturnSummaries,
 } from "../../../shared/accounts/account-returns";
@@ -35,7 +37,7 @@ const scope = {
   accountState: "all" as const,
 };
 const key =
-  "account:returns:v6:test:book:revision:2026-05-11:2026-05-10:accountStructure:all";
+  "account:returns:v7:test:book:revision:2026-05-11:2026-05-10:accountStructure:all";
 function data(): AccountReturnSummaries {
   return {
     referenceCurrency: "CHF",
@@ -95,6 +97,32 @@ describe("account return cache", () => {
     expect(calculate).not.toHaveBeenCalled();
     expect(mocks.set).not.toHaveBeenCalled();
   });
+  it("shares a cached diagnostic between English and German viewers", async () => {
+    const result = data();
+    result.total.diagnostics = [{ code: "negative" }];
+    const calculate = vi.fn().mockResolvedValue({
+      data: result,
+      revision: "revision",
+      cacheable: true,
+    });
+    const cold = await getOrLoadAccountReturnSummaries(scope, calculate);
+    const serialized = mocks.set.mock.calls[0]![2];
+    expect(JSON.parse(serialized)).toEqual(result);
+    mocks.get.mockResolvedValue(serialized);
+    const warm = await getOrLoadAccountReturnSummaries(scope, calculate);
+    expect(calculate).toHaveBeenCalledOnce();
+    expect(warm).toEqual(cold);
+    const en = createAppI18n("en").getFixedT(null, "reports");
+    const de = createAppI18n("de").getFixedT(null, "reports");
+    expect(accountReturnExplanation(cold.total, en)).toBe(en("negative"));
+    expect(accountReturnExplanation(warm.total, de)).toBe(de("negative"));
+    expect(
+      isAccountReturnSummaries({
+        ...result,
+        total: { ...result.total, diagnostics: [{ message: en("negative") }] },
+      }),
+    ).toBe(false);
+  });
   it("validates warm hits without invoking the calculator", async () => {
     mocks.get.mockResolvedValue(JSON.stringify(data()));
     const calculate = load();
@@ -104,11 +132,11 @@ describe("account return cache", () => {
     expect(calculate).not.toHaveBeenCalled();
     expect(mocks.get).toHaveBeenCalledWith(key);
   });
-  it.each(["v4", "v5"])(
+  it.each(["v4", "v5", "v6"])(
     "ignores legacy %s summaries and rejects dual-method payloads",
     async (previous) => {
       mocks.get.mockImplementation(async (requested) =>
-        requested === key.replace(":v6:", `:${previous}:`)
+        requested === key.replace(":v7:", `:${previous}:`)
           ? JSON.stringify(data())
           : null,
       );
@@ -116,7 +144,7 @@ describe("account return cache", () => {
       await getOrLoadAccountReturnSummaries(scope, calculate);
       expect(calculate).toHaveBeenCalledOnce();
       expect(mocks.get).not.toHaveBeenCalledWith(
-        key.replace(":v6:", `:${previous}:`),
+        key.replace(":v7:", `:${previous}:`),
       );
       expect(
         isAccountReturnSummaries({
@@ -243,7 +271,7 @@ describe("account return cache", () => {
         ...data(),
         total: {
           ...data().total,
-          diagnostics: [{ metric: "wrong", message: "x" }],
+          diagnostics: [{ metric: "wrong", code: "negative" }],
         },
       }),
     ).toBe(false);

@@ -1,6 +1,7 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { MantineProvider } from "@mantine/core";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderReport } from "./-render-test-helpers";
 import { describe, expect, it } from "vitest";
 import {
   getNetWorthReconciliationWarning,
@@ -11,13 +12,13 @@ import {
 
 describe("getSkippedValuationWarning", () => {
   it("returns warning text when valuation items were skipped", () => {
-    expect(getSkippedValuationWarning(2)).toContain(
+    expect(getSkippedValuationWarning(2, englishReportT)).toContain(
       "Strict total-return reconciliation versus net-worth deltas may be incomplete",
     );
   });
 
   it("returns null when no valuation items were skipped", () => {
-    expect(getSkippedValuationWarning(0)).toBeNull();
+    expect(getSkippedValuationWarning(0, englishReportT)).toBeNull();
   });
 });
 
@@ -31,40 +32,46 @@ describe("getNetWorthReconciliationWarning", () => {
 
   it("returns warning text when reconciliation mismatches", () => {
     expect(
-      getNetWorthReconciliationWarning({
-        reconciliation: {
-          hasMismatch: true,
-          baselineSource: "previous-period",
-          baselineNetWorth: 100,
-          expectedNetWorth: 130,
-          currentNetWorth: 130.01,
-          difference: 0.01,
+      getNetWorthReconciliationWarning(
+        {
+          reconciliation: {
+            hasMismatch: true,
+            baselineSource: "previous-period",
+            baselineNetWorth: 100,
+            expectedNetWorth: 130,
+            currentNetWorth: 130.01,
+            difference: 0.01,
+          },
+          currencyFormatter: formatter,
         },
-        currencyFormatter: formatter,
-      }),
+        englishReportT,
+      ),
     ).toContain("does not match expected end-of-period net worth");
   });
 
   it("returns null when there is no mismatch", () => {
     expect(
-      getNetWorthReconciliationWarning({
-        reconciliation: {
-          hasMismatch: false,
-          baselineSource: "opening-balance",
-          baselineNetWorth: 0,
-          expectedNetWorth: 0,
-          currentNetWorth: 0,
-          difference: 0,
+      getNetWorthReconciliationWarning(
+        {
+          reconciliation: {
+            hasMismatch: false,
+            baselineSource: "opening-balance",
+            baselineNetWorth: 0,
+            expectedNetWorth: 0,
+            currentNetWorth: 0,
+            difference: 0,
+          },
+          currencyFormatter: formatter,
         },
-        currencyFormatter: formatter,
-      }),
+        englishReportT,
+      ),
     ).toBeNull();
   });
 });
 
 describe("PeriodSkippedValuationWarning", () => {
   it("renders warning banner when skipped count is above zero", () => {
-    const html = renderToStaticMarkup(
+    const html = renderReport(
       createElement(
         MantineProvider,
         null,
@@ -81,7 +88,7 @@ describe("PeriodSkippedValuationWarning", () => {
   });
 
   it("renders nothing when skipped count is zero", () => {
-    const html = renderToStaticMarkup(
+    const html = renderReport(
       createElement(
         MantineProvider,
         null,
@@ -104,7 +111,7 @@ describe("PeriodNetWorthReconciliationWarning", () => {
   });
 
   it("renders warning banner when mismatch exists", () => {
-    const html = renderToStaticMarkup(
+    const html = renderReport(
       createElement(
         MantineProvider,
         null,
@@ -127,7 +134,7 @@ describe("PeriodNetWorthReconciliationWarning", () => {
   });
 
   it("renders nothing when mismatch is absent", () => {
-    const html = renderToStaticMarkup(
+    const html = renderReport(
       createElement(
         MantineProvider,
         null,

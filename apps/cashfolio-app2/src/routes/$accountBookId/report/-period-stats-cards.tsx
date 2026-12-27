@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { HistoryMetric } from "@/shared/reporting/history-metric";
 import classes from "./-page-view.module.css";
 import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
@@ -24,7 +25,7 @@ function StatCard({
 }) {
   const { id, label, value, valueColor, secondaryValue } = card;
   const content = (
-    <Stack component="span" gap={4} align="center">
+    <Stack component="span" gap={4} align="center" maw="100%">
       <Text span c="dimmed" fw={600} ta="center">
         {label}
       </Text>
@@ -65,6 +66,8 @@ export function PeriodStatsCardsSection(args: {
   endOfPeriodStatCards: StatCardData[];
   selection?: Selection;
 }) {
+  const { t } = useTranslation("reports");
+
   const renderCard = (card: StatCardData) => (
     <StatCard key={card.id} card={card} selection={args.selection} />
   );
@@ -75,7 +78,7 @@ export function PeriodStatsCardsSection(args: {
       </SimpleGrid>
       <Stack gap="xs">
         <Text c="dimmed" size="sm" ta="center">
-          As of period end (last day)
+          {t("reports:atEnd")}
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
           {args.endOfPeriodStatCards.map(renderCard)}

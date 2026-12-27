@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ColDef } from "ag-grid-enterprise";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { useMemo } from "react";
@@ -39,6 +40,8 @@ export function GainsLossesTable({
   expandedGroupsStorageKey,
   onUnitAccountDoubleClick,
 }: GainsLossesTableProps) {
+  const { t } = useTranslation("reports");
+
   const rowData = useMemo(
     () => flattenGainsLossesHierarchyRows(hierarchy),
     [hierarchy],
@@ -48,7 +51,7 @@ export function GainsLossesTable({
       {
         id: GAINS_LOSSES_TOTAL_FOOTER_ROW_ID,
         rowType: "gainsLossesTotalFooter",
-        name: "Total",
+        name: t("reports:total"),
         realizedGainLoss:
           totals?.realizedGainLoss ?? sumTopLevelRealizedGainLoss(hierarchy),
         unrealizedGainLoss:
@@ -58,7 +61,7 @@ export function GainsLossesTable({
           totals?.totalGainLoss ?? sumTopLevelTotalGainLoss(hierarchy),
       },
     ],
-    [hierarchy, totals],
+    [t, hierarchy, totals],
   );
   const { isGroupOpenByDefault, onRowGroupOpened } = useExpandedGroups(
     expandedGroupsStorageKey,
@@ -68,7 +71,7 @@ export function GainsLossesTable({
     () => [
       {
         field: "totalGainLoss",
-        headerName: "Total",
+        headerName: t("reports:total"),
         width: 170,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
@@ -79,7 +82,7 @@ export function GainsLossesTable({
         filter: "agNumberColumnFilter",
       },
     ],
-    [displayDecimals],
+    [t, displayDecimals],
   );
 
   return (
@@ -94,8 +97,8 @@ export function GainsLossesTable({
       autoGroupColumnDef={{
         headerName:
           grouping === "assetClass"
-            ? "Asset Class / Investment / Account"
-            : "Account Structure",
+            ? t("reports:classPath")
+            : t("reports:structure"),
         field: "name",
         width: 475,
         suppressSizeToFit: true,

@@ -329,7 +329,7 @@ describe("historical G/L basis cache through the real FIFO calculation", () => {
     expect(mocks.rate).toHaveBeenCalledTimes(rates);
     expect(
       [...mocks.entries.keys()].filter((key) =>
-        key.startsWith("account:gain-loss:v5:"),
+        key.startsWith("account:gain-loss:v6:"),
       ),
     ).toHaveLength(1);
   });
@@ -385,7 +385,7 @@ describe("historical G/L basis cache through the real FIFO calculation", () => {
     expect((await ledger()).summary.realizedGainLoss).toBeNull();
     expect(mocks.entries.has(basisKey)).toBe(false);
     mocks.db.account.findMany.mockResolvedValue([{ ...holding, symbol: null }]);
-    expect((await ledger()).diagnostics[0]!.message).toContain("metadata");
+    expect((await ledger()).diagnostics[0]!.code).toBe("metadata");
     expect(mocks.entries.has(basisKey)).toBe(false);
   });
 

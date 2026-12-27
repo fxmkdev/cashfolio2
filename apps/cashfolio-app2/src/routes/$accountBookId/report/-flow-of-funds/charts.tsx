@@ -1,4 +1,5 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import { useTranslation } from "react-i18next";
 import type {
   AgCartesianChartOptions,
   AgBarSeriesOptions,
@@ -29,6 +30,8 @@ export function AllocationChart({
   valuations: boolean;
   onOpen: (node: FundNode, valuation: boolean) => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const visible = (node: FundNode): boolean =>
     !!(node.movement || (valuations && node.valuation));
   const hasActivity = (node: FundNode): boolean =>
@@ -49,29 +52,32 @@ export function AllocationChart({
     direction: "horizontal",
     xKey: "id",
     yKey: valuation ? "valuation" : "movement",
-    yName: valuation ? "Gains/Losses" : "Transaction Movement",
+    yName: valuation ? t("reports:gainsLosses") : t("reports:movement"),
     fill: valuation ? violet : colors.incomeFillColor,
     tooltip: {
       renderer: ({ datum }) => ({
         heading: getReportNodeLabel(datum),
         data: [
           {
-            label: "Transaction Movement",
+            label: t("reports:movement"),
             value: format.format(datum.movement),
           },
           ...(valuations
             ? [
                 {
-                  label: "Gains/Losses",
+                  label: t("reports:gainsLosses"),
                   value: format.format(datum.valuation),
                 },
-                { label: "Total Change", value: format.format(datum.change) },
+                {
+                  label: t("reports:change"),
+                  value: format.format(datum.change),
+                },
               ]
             : []),
           ...(datum.opening < 0 && datum.closing > datum.opening
             ? [
                 {
-                  label: "Debt Reduction",
+                  label: t("reports:debtReduction"),
                   value: format.format(
                     Math.min(-datum.opening, datum.closing - datum.opening),
                   ),
@@ -111,7 +117,7 @@ export function AllocationChart({
       {offsetGroups.length > 0 && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
-            Offsetting Movements
+            {t("reports:offsetting")}
           </Text>
           {offsetGroups.map((n) => (
             <Button
@@ -132,6 +138,6 @@ export function AllocationChart({
       )}{" "}
     </>
   ) : (
-    <Text c="dimmed">No account movements for this period.</Text>
+    <Text c="dimmed">{t("reports:noMovements")}</Text>
   );
 }

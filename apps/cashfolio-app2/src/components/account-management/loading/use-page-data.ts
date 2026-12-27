@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRefreshAssetClasses } from "@/classification-context";
 import { getAccountGainLossSummaries } from "@/server/account-gain-loss";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
@@ -17,6 +18,7 @@ export type AccountsPageDataOptions = {
 };
 
 export function useAccountsPageData(args: AccountsPageDataOptions) {
+  const { t } = useTranslation("reports");
   const { mode, showArchived } = args;
   const scopeKey = `${args.accountBookId}:${args.tab}:${mode}:${showArchived}`;
   const refreshAssetClasses = useRefreshAssetClasses();
@@ -61,6 +63,7 @@ export function useAccountsPageData(args: AccountsPageDataOptions) {
     scopeKey,
     refreshKey: loaderData,
     load: loadGainLoss,
+    errorMessage: t("reports:gainLossFailed"),
   });
 
   return {

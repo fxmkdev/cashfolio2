@@ -1,4 +1,5 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import type { AgStandaloneChartOptions } from "ag-charts-community";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -14,6 +15,8 @@ export function useAllocationChartOptions(args: {
   totalAmountLabel: string;
   onNodeDoubleClick: (datum: PeriodBreakdownChartDatum, event: Event) => void;
 }): AgStandaloneChartOptions<PeriodBreakdownChartDatum> {
+  const { t } = useTranslation("reports");
+
   const { chartData, colors, totalAmountLabel, onNodeDoubleClick } = args;
   return useMemo(
     () => ({
@@ -46,7 +49,8 @@ export function useAllocationChartOptions(args: {
             },
           ],
           tooltip: {
-            renderer: ({ datum }) => buildBreakdownTooltipData(datum),
+            renderer: ({ datum }) =>
+              buildBreakdownTooltipData(datum, undefined, t),
           },
           listeners: {
             seriesNodeDoubleClick: ({ datum, event }) =>
@@ -55,6 +59,6 @@ export function useAllocationChartOptions(args: {
         },
       ],
     }),
-    [chartData, colors, totalAmountLabel, onNodeDoubleClick],
+    [t, chartData, colors, totalAmountLabel, onNodeDoubleClick],
   );
 }

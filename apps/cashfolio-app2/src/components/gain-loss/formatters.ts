@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { formatUtcDateForLocale } from "@/shared/date";
 import {
   createDisplayNumberFormatter,
@@ -40,15 +41,18 @@ export function formatDateLabel(value: string, locale = DEFAULT_USER_LOCALE) {
   return formatUtcDateForLocale(date, locale);
 }
 
-export function getLedgerActionTooltipLabel(args: {
-  canOpenLedger: boolean;
-  isVirtualTarget: boolean;
-}) {
+export function getLedgerActionTooltipLabel(
+  args: {
+    canOpenLedger: boolean;
+    isVirtualTarget: boolean;
+  },
+  t: TFunction<string>,
+) {
   if (args.canOpenLedger) {
-    return "Open in Ledger";
+    return t("reports:openInLedger");
   }
   if (args.isVirtualTarget) {
-    return "Virtual accounts have no ledger";
+    return t("reports:virtualLedger");
   }
-  return "No ledger transaction";
+  return t("reports:noTransaction");
 }

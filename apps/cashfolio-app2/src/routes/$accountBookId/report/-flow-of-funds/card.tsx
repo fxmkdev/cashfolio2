@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Card,
@@ -13,7 +14,6 @@ import type {
   LoadFundTransactions,
   FundNode,
   FundDirection,
-  FundDetailQuery,
 } from "@/shared/reporting/flow-of-funds";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { getReportNodeLabel } from "../-breakdown/-account-label";
@@ -21,6 +21,23 @@ import { Reconciliation, ReconciliationNotes } from "./reconciliation";
 import { useFlowState } from "./use-flow-state";
 import { Breakdown } from "./breakdown";
 import { FundTransactions } from "./tables";
+
+type FundTarget = NonNullable<FundNode["target"]>;
+
+function findFundNode(
+  nodes: FundNode[],
+  target: FundTarget,
+): FundNode | undefined {
+  for (const node of nodes) {
+    if (
+      node.target?.kind === target.kind &&
+      node.target.accountId === target.accountId
+    )
+      return node;
+    const child = findFundNode(node.children, target);
+    if (child) return child;
+  }
+}
 
 type Props = {
   accountBookId: string;
@@ -52,15 +69,15 @@ export function FlowOfFundsCard({
   load,
   onTransaction,
 }: Props) {
+  const { t } = useTranslation("reports");
+
   const flowState = useFlowState(accountBookId);
   const {
-    state: { scope },
+    state: { scope, allocation },
     update,
   } = flowState;
   const [details, setDetails] = useState<{
-    kind: FundDetailQuery["kind"];
-    accountId: string;
-    title: string;
+    target: FundTarget;
     direction?: FundDirection;
   } | null>(null);
   const data = funds[scope];
@@ -83,40 +100,43 @@ export function FlowOfFundsCard({
       onLedger(target.accountId);
       return;
     }
-    const label = getReportNodeLabel(node);
-    setDetails({
-      kind: target.kind === "ledger" ? "valuation" : target.kind,
-      accountId: target.accountId,
-      direction,
-      title: direction
-        ? label + (direction === "inflows" ? " · Inflows" : " · Outflows")
-        : label,
-    });
+    setDetails({ target, direction });
   };
+  const selected =
+    details &&
+    findFundNode(
+      (allocation ? data.allocation : data.sources)[grouping],
+      details.target,
+    );
+  function detailTitle(node: FundNode, direction?: FundDirection) {
+    const name = getReportNodeLabel(node);
+    if (!direction) return name;
+    return direction === "inflows"
+      ? t("reports:inflowTitle", { name })
+      : t("reports:outflowTitle", { name });
+  }
   return (
     <Card withBorder radius="md" p="lg" data-testid="flow-of-funds">
       <Stack gap="md">
         <Group justify="space-between">
           <div>
-            <Title order={3}>Flow of Funds</Title>
+            <Title order={3}>{t("reports:funds")}</Title>
             <Text c="dimmed" size="sm">
-              Amounts shown in {currency}
+              {t("reports:amounts", { currency: currency })}
             </Text>
           </div>
           <SegmentedControl
-            aria-label="Fund Scope"
+            aria-label={t("reports:fundScope")}
             value={scope}
             onChange={(v) => update({ scope: v === "cash" ? "cash" : "all" })}
             data={[
-              { label: "All Funds", value: "all" },
-              { label: "Cash", value: "cash" },
+              { label: t("reports:allFunds"), value: "all" },
+              { label: t("reports:cashFunds"), value: "cash" },
             ]}
           />
         </Group>
         {scope === "cash" && !hasCash ? (
-          <Text c="dimmed">
-            No accounts are included in cash flow for this account book.
-          </Text>
+          <Text c="dimmed">{t("reports:noCashAccounts")}</Text>
         ) : (
           <>
             <Reconciliation data={data} format={format} />
@@ -128,18 +148,21 @@ export function FlowOfFundsCard({
           </>
         )}
       </Stack>
-      {details && load && onTransaction && (
+      {details && selected && load && onTransaction && (
         <FundTransactions
           load={load}
           onValuation={onValuation}
-          title={details.title}
+          title={detailTitle(selected, details.direction)}
           query={{
             accountBookId,
             period,
             revision: funds.revision,
             scope,
-            accountId: details.accountId,
-            kind: details.kind,
+            accountId: details.target.accountId,
+            kind:
+              details.target.kind === "ledger"
+                ? "valuation"
+                : details.target.kind,
             direction: details.direction,
           }}
           format={format}

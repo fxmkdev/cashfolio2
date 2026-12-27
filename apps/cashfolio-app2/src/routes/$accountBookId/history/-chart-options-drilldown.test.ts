@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, test, vi } from "vitest";
 import {
   createHistoryChartOptions,
@@ -26,17 +27,20 @@ describe("History chart drill-down", () => {
     selectedMetric: "expenses" | "assets" | "liabilities" | "netWorth",
     onPeriodDoubleClick?: (periodValue: string) => void,
   ) {
-    return createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric,
-      onPeriodDoubleClick,
-      amountCompactFormatter: new Intl.NumberFormat("en-CH"),
-      currencyFormatter: new Intl.NumberFormat("en-CH"),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+    return createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric,
+        onPeriodDoubleClick,
+        amountCompactFormatter: new Intl.NumberFormat("en-CH"),
+        currencyFormatter: new Intl.NumberFormat("en-CH"),
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
   }
 
   type Series = {

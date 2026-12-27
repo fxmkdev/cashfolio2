@@ -1,3 +1,5 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { localizedOverview } from "./-localized-overview";
 import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
 import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
@@ -76,6 +78,8 @@ function ReportSummary({
   currencyFormatter: Intl.NumberFormat;
   userLocale: UserLocale;
 }) {
+  const { t } = useTranslation("reports");
+
   const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
   const showHistory =
     overview.selectedGranularity !== "month" && loadHistory !== undefined;
@@ -89,11 +93,14 @@ function ReportSummary({
     [userLocale],
   );
 
-  const { statCards, endOfPeriodStatCards } = buildReportPageStats({
-    overview,
-    currencyFormatter,
-    savingsRateFormatter,
-  });
+  const { statCards, endOfPeriodStatCards } = buildReportPageStats(
+    {
+      overview,
+      currencyFormatter,
+      savingsRateFormatter,
+    },
+    t,
+  );
 
   return (
     <>
@@ -124,7 +131,7 @@ function ReportSummary({
 
 export function ReportPageView({
   accountBookId,
-  overview,
+  overview: source,
   selectedPeriodValue,
   netWorthReconciliation = null,
   loadHistory,
@@ -135,6 +142,11 @@ export function ReportPageView({
   onGainLossUnitAccountDoubleClick,
 }: ReportPageViewProps) {
   const { t } = useTranslation("calendar");
+  const labels = useReportLabels();
+  const overview = useMemo(
+    () => localizedOverview(source, labels),
+    [source, labels],
+  );
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -195,10 +207,10 @@ export function ReportPageView({
             w={{ base: "100%", sm: "auto" }}
           >
             <Select
-              label="Group Accounts By"
+              label={t("reports:groupBy")}
               disabled={!isHydrated}
               w={{ base: "100%", sm: "13rem" }}
-              data={reportingGroupingOptions}
+              data={reportingGroupingOptions(t)}
               value={selectedGrouping}
               allowDeselect={false}
               onChange={(value) => {
@@ -221,7 +233,7 @@ export function ReportPageView({
 
           <ReportSummary
             accountBookId={accountBookId}
-            overview={overview}
+            overview={source}
             loadHistory={loadHistory}
             colors={colors}
             currencyFormatter={currencyFormatter}
@@ -270,7 +282,7 @@ export function ReportPageView({
 
       {selectedPeriodValue !== overview.selectedPeriodValue ? (
         <Text c="dimmed" mt="sm" size="xs">
-          Showing nearest supported period for the requested value.
+          {t("reports:nearest")}
         </Text>
       ) : null}
     </PageShell>

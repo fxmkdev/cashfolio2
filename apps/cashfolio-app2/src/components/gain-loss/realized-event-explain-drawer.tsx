@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Badge,
@@ -10,6 +11,7 @@ import {
 } from "@mantine/core";
 import type { ColDef } from "ag-grid-enterprise";
 import { DataGrid } from "@/components/grid/data-grid";
+import { reconciliationTargetLabel } from "@/shared/reporting/report-labels";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 import { useUserLocale } from "@/user-locale-context";
 import { formatDateLabel, formatDescription, toEventSide } from "./formatters";
@@ -27,6 +29,8 @@ export function RealizedEventExplainDrawer(args: {
   quantityFormatter: Intl.NumberFormat;
   realizedLotMatchColumns: ColDef<RealizedEventLotMatchRow>[];
 }) {
+  const { t } = useTranslation("reports");
+
   const userLocale = useUserLocale();
 
   return (
@@ -35,7 +39,7 @@ export function RealizedEventExplainDrawer(args: {
       onClose={args.onClose}
       position="right"
       size="xl"
-      title="Explain Realised Delta"
+      title={t("reports:explainDelta")}
     >
       {args.selectedEvent ? (
         <Stack gap="md">
@@ -43,8 +47,7 @@ export function RealizedEventExplainDrawer(args: {
             <Stack gap="xs">
               <Group justify="space-between" align="center">
                 <Text fw={600}>
-                  {args.reconciliation.target.accountName} ·{" "}
-                  {args.reconciliation.target.unitLabel}
+                  {reconciliationTargetLabel(args.reconciliation.target, t)}
                 </Text>
                 <Badge
                   color={
@@ -57,34 +60,33 @@ export function RealizedEventExplainDrawer(args: {
                   variant="light"
                 >
                   {toEventSide(args.selectedEvent) === "transfer"
-                    ? "Transfer"
+                    ? t("reports:transfer")
                     : toEventSide(args.selectedEvent) === "buy"
-                      ? "Buy"
-                      : "Sell"}
+                      ? t("reports:buy")
+                      : t("reports:sell")}
                 </Badge>
               </Group>
               <Text size="sm" c="dimmed">
                 {args.reconciliation.selectedPeriodLabel}
               </Text>
               <Text size="sm">
-                Date: {formatDateLabel(args.selectedEvent.date, userLocale)}
+                {t("reports:dateLabel", {
+                  date: formatDateLabel(args.selectedEvent.date, userLocale),
+                })}
               </Text>
             </Stack>
           </Card>
 
           {args.selectedEvent.pricing.source === "transferBasis" ? (
-            <Alert color="blue" title="Transfer Basis">
-              Incoming holdings close opposite positions using their carried
-              acquisition costs. Quantity and effective amount cover only the
-              matched portion. The displayed price is its weighted average; each
-              FIFO match uses its own carried cost.
+            <Alert color="blue" title={t("reports:transferBasis")}>
+              {t("reports:carriedCost")}
             </Alert>
           ) : null}
 
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             <Card withBorder radius="md" p="md">
               <Text size="sm" c="dimmed">
-                Transaction
+                {t("reports:transaction")}
               </Text>
               <Text fw={700}>
                 {formatDescription(args.selectedEvent.transactionDescription)}
@@ -92,7 +94,7 @@ export function RealizedEventExplainDrawer(args: {
             </Card>
             <Card withBorder radius="md" p="md">
               <Text size="sm" c="dimmed">
-                Quantity
+                {t("reports:quantity")}
               </Text>
               <Text fw={700}>
                 {args.quantityFormatter.format(args.selectedEvent.quantity)}
@@ -100,7 +102,7 @@ export function RealizedEventExplainDrawer(args: {
             </Card>
             <Card withBorder radius="md" p="md">
               <Text size="sm" c="dimmed">
-                Effective Amount
+                {t("reports:effectiveAmount")}
               </Text>
               <Text fw={700}>
                 {args.currencyFormatter.format(
@@ -110,7 +112,7 @@ export function RealizedEventExplainDrawer(args: {
             </Card>
             <Card withBorder radius="md" p="md">
               <Text size="sm" c="dimmed">
-                Execution Price
+                {t("reports:executionPrice")}
               </Text>
               <Text fw={700}>
                 {args.currencyFormatter.format(
@@ -120,7 +122,7 @@ export function RealizedEventExplainDrawer(args: {
             </Card>
             <Card withBorder radius="md" p="md">
               <Text size="sm" c="dimmed">
-                Realised Delta
+                {t("reports:realisedDelta")}
               </Text>
               <Text fw={700}>
                 {args.currencyFormatter.format(
@@ -132,10 +134,14 @@ export function RealizedEventExplainDrawer(args: {
 
           <Card withBorder radius="md" p="md">
             <Stack gap="sm">
-              <Text fw={600}>Lot Matches</Text>
+              <Text fw={600}>{t("reports:matches")}</Text>
               {args.selectedEvent.lotMatches.length === 0 ? (
-                <Alert color="yellow" variant="light" title="No Lot Matches">
-                  No matched lots were captured for this event.
+                <Alert
+                  color="yellow"
+                  variant="light"
+                  title={t("reports:noMatches")}
+                >
+                  {t("reports:noMatchesHelp")}
                 </Alert>
               ) : (
                 <div style={{ height: 280 }}>

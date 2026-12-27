@@ -342,7 +342,7 @@ export function finishAccountGainLossRange(
         ? [
             {
               date: asOfDate.toISOString(),
-              message: "Account unit metadata is incomplete.",
+              code: "metadata",
             },
           ]
         : [],

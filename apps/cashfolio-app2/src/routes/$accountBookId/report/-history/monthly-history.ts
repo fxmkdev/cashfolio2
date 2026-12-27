@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import type {
   PeriodHistoryBatchResponse,
@@ -97,19 +98,22 @@ export function matchesReportHistory(
 
 export const MONTHLY_CHART_HEIGHT = 320;
 
-export function monthlyHistoryOptions({
-  points,
-  metric,
-  colors,
-  currencyFormatter,
-  locale,
-}: {
-  points: PeriodHistoryPoint[];
-  metric: HistoryMetric;
-  colors: DashboardChartThemeColors;
-  currencyFormatter: Intl.NumberFormat;
-  locale: UserLocale;
-}): AgCartesianChartOptions {
+export function monthlyHistoryOptions(
+  {
+    points,
+    metric,
+    colors,
+    currencyFormatter,
+    locale,
+  }: {
+    points: PeriodHistoryPoint[];
+    metric: HistoryMetric;
+    colors: DashboardChartThemeColors;
+    currencyFormatter: Intl.NumberFormat;
+    locale: UserLocale;
+  },
+  t: TFunction<string>,
+): AgCartesianChartOptions {
   const month = new Intl.DateTimeFormat(locale, {
     month: "short",
     timeZone: "UTC",
@@ -128,7 +132,7 @@ export function monthlyHistoryOptions({
   };
   const context = {
     selectedMetricKey: metric,
-    flowSeriesLabel: getHistoryMetricLabel(metric),
+    flowSeriesLabel: getHistoryMetricLabel(metric, t),
     positiveFillColor: colors.positiveMarkerColor,
     negativeFillColor: colors.negativeMarkerColor,
     neutralFillColor: colors.zeroLineColor,

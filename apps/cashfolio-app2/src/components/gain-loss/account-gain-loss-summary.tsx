@@ -1,3 +1,5 @@
+import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Button,
@@ -27,6 +29,8 @@ export function GainLossSummaryValues({
   summary: Summary;
   referenceCurrency: string;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   const formatter = createDisplayNumberFormatter({
     locale,
@@ -35,15 +39,15 @@ export function GainLossSummaryValues({
     decimals: getCurrencyDecimals(referenceCurrency),
   });
   return (
-    <SimpleGrid cols={3}>
+    <SimpleGrid cols={{ base: 1, xs: 3 }}>
       {(
         [
-          ["Total", summary.totalGainLoss],
-          ["Realised", summary.realizedGainLoss],
-          ["Unrealised", summary.unrealizedGainLoss],
+          ["total", t("reports:total"), summary.totalGainLoss],
+          ["realised", t("reports:realised"), summary.realizedGainLoss],
+          ["unrealised", t("reports:unrealised"), summary.unrealizedGainLoss],
         ] as const
-      ).map(([label, amount]) => (
-        <Stack key={label} gap={2}>
+      ).map(([id, label, amount]) => (
+        <Stack key={id} gap={2}>
           <Text size="sm" c="dimmed">
             {label}
           </Text>
@@ -56,7 +60,7 @@ export function GainLossSummaryValues({
                   ? "green"
                   : "red"
             }
-            data-testid={`account-gain-loss-${label.toLowerCase()}`}
+            data-testid={`account-gain-loss-${id}`}
           >
             {amount == null ? "—" : formatter.format(amount)}
           </Text>
@@ -73,57 +77,66 @@ export function AccountGainLossSummaryView(args: {
   onRetry: () => void;
   onViewCalculation: () => void;
 }) {
+  const { t } = useTranslation("reports");
+
   const locale = useUserLocale();
   if (args.data && !args.data.applicable) return null;
   return (
     <Card withBorder radius="md" p="md" mb="md">
       <Stack gap="sm">
         <Group justify="space-between">
-          <Title order={4}>G/L Since Start</Title>
+          <Title order={4}>{t("reports:gainLossSinceStart")}</Title>
           <Button
             variant="subtle"
             size="xs"
             disabled={!args.data}
             onClick={args.onViewCalculation}
           >
-            View Calculation
+            {t("reports:showCalculation")}
           </Button>
         </Group>
         {args.loading ? (
-          <Loader size="sm" aria-label="Loading gain/loss" />
+          <Loader size="sm" aria-label={t("reports:loadingGainLoss")} />
         ) : null}
         {args.error ? (
-          <Alert color="red" title="Gain/Loss Unavailable">
+          <Alert color="red" title={t("reports:gainLossUnavailable")}>
             {args.error}
             <Button variant="subtle" onClick={args.onRetry}>
-              Retry
+              {t("reports:retry")}
             </Button>
           </Alert>
         ) : null}
         {args.data ? (
           <>
             <Text size="xs" c="dimmed">
-              Since{" "}
-              {formatUtcDateForLocale(new Date(args.data.startDate), locale)} ·
-              As of{" "}
-              {formatUtcDateForLocale(new Date(args.data.asOfDate), locale)}
+              {t("reports:dates", {
+                start: formatUtcDateForLocale(
+                  new Date(args.data.startDate),
+                  locale,
+                ),
+                end: formatUtcDateForLocale(
+                  new Date(args.data.asOfDate),
+                  locale,
+                ),
+              })}
             </Text>
             <GainLossSummaryValues
               summary={args.data.summary}
               referenceCurrency={args.data.referenceCurrency}
             />
             {args.data.diagnostics.length ? (
-              <Alert color="yellow" title="Incomplete Gain/Loss">
+              <Alert color="yellow" title={t("reports:incomplete")}>
                 {[
-                  ...new Set(args.data.diagnostics.map((item) => item.message)),
+                  ...new Set(
+                    args.data.diagnostics.map((item) =>
+                      performanceMessage(item.code, t),
+                    ),
+                  ),
                 ].join(" ")}
               </Alert>
             ) : null}
             <Text size="xs" c="dimmed">
-              Calculated holding G/L plus recorded adjustments. Realised
-              includes recorded adjustments and does not establish economic
-              realisation. Excludes income such as dividends and interest.
-              Opening holdings use their valuation at book start.
+              {t("reports:gainLossHelp")}
             </Text>
           </>
         ) : null}

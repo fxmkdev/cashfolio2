@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { HistoryViewSelect } from "./-view-select";
@@ -164,6 +165,54 @@ const gainLossArgs = {
     ],
   },
 } satisfies Partial<Story["args"]>;
+
+function UpdatedSelection() {
+  const [name, setName] = useState("Aktien");
+  return (
+    <>
+      <button onClick={() => setName("My Shares")}>Rename</button>
+      <HistoryViewSelect
+        {...meta.args}
+        selectedMetric="gainsLosses"
+        scopeSelection={{
+          ...meta.args.scopeSelection,
+          gainsLosses: "asset-class:EQUITIES",
+        }}
+        scopeOptions={{
+          ...meta.args.scopeOptions,
+          gainsLosses: [
+            {
+              value: "asset-class:EQUITIES",
+              label: name,
+              treeLabel: name,
+              kind: "gainLoss",
+            },
+          ],
+        }}
+      />
+    </>
+  );
+}
+
+export const RenamedSelection: Story = {
+  globals: { language: "de", locale: "en-CH" },
+  name: "Renamed Selection Interaction Test",
+  tags: ["regression", "!autodocs"],
+  render: () => <UpdatedSelection />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole("textbox", { name: "Ansicht" });
+    await expect(input).toHaveValue("Aktien");
+    await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
+    await expect(input).toHaveValue("My Shares");
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, "Nach Anlageklasse / My Shares");
+    await expect(
+      canvas.getByRole("option", { name: "My Shares" }),
+    ).toBeVisible();
+  },
+};
 
 export const GainLossNavigationBranchesView: Story = {
   args: gainLossArgs,

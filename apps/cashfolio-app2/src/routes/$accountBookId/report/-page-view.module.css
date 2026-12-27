@@ -32,6 +32,8 @@
 }
 
 .metricButton {
+  min-width: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
   font: inherit;
   text-align: center;

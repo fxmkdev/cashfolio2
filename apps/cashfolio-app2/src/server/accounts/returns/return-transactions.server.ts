@@ -1,3 +1,4 @@
+import type { PerformanceCode } from "../../../shared/reporting/performance-diagnostic";
 import type {
   ReturnPreparationArgs,
   ReturnTransactionContext,
@@ -24,14 +25,13 @@ function createTransactionContext(
     recordedAccountIds: new Set(),
   };
   const accountIds = new Set(args.accounts.map((account) => account.id));
-  const fail = (ids: string[], message: string) => {
+  const fail = (ids: string[], code: PerformanceCode) => {
     for (const id of ids)
-      result.failures.getOrInsertComputed(id, () => []).push(message);
+      result.failures.getOrInsertComputed(id, () => []).push(code);
   };
   const convert = async (booking: HoldingTransactionBooking) => {
     const amount = await args.convert(booking);
-    if (amount === null)
-      fail([booking.accountId], "A capital movement could not be valued.");
+    if (amount === null) fail([booking.accountId], "movementValue");
     return amount;
   };
   const movement = (
@@ -46,10 +46,7 @@ function createTransactionContext(
     date: day(booking.date),
     amount,
     transactionId: booking.transactionId ?? null,
-    description:
-      booking.description ||
-      booking.transactionDescription ||
-      "Capital movement",
+    description: booking.description || booking.transactionDescription || "",
   });
   return {
     referenceCurrency: args.referenceCurrency,

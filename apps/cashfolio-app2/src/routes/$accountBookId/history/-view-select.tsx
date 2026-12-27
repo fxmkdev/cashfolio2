@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import {
-  HISTORY_METRIC_OPTIONS,
+  getHistoryMetricLabel,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import { TreeSelect } from "@mantine/core";
@@ -30,29 +31,44 @@ export function HistoryViewSelect({
   scopeOptions,
   onViewChange,
 }: HistoryViewSelectProps) {
+  const { t } = useTranslation("reports");
+
   const [opened, setOpened] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
+  const [query, setQuery] = useState<string>();
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
+  const scope = isHistoryScopedMetric(selectedMetric)
+    ? scopeSelection[selectedMetric]
+    : "total";
   const selectedValue = getHistoryViewTreeValue({
     metric: selectedMetric,
-    scope: isHistoryScopedMetric(selectedMetric)
-      ? scopeSelection[selectedMetric]
-      : "total",
+    scope,
   });
+  // Mantine updates the input on value changes only. A renamed class or
+  // language switch can change its label while keeping the same scope ID.
+  const option =
+    isHistoryScopedMetric(selectedMetric) && scope !== "total"
+      ? scopeOptions[selectedMetric].find((item) => item.value === scope)
+      : undefined;
+  const selectedLabel =
+    scope === "total"
+      ? getHistoryMetricLabel(selectedMetric, t)
+      : (option?.treeLabel ?? option?.label ?? "");
   const treeData = useMemo(
-    () => buildHistoryViewTreeData(scopeOptions),
-    [scopeOptions],
+    () => buildHistoryViewTreeData(scopeOptions, t),
+    [t, scopeOptions],
   );
 
   return (
     <TreeSelect
-      label="View"
+      label={t("reports:view")}
       disabled={disabled}
       data={treeData}
       value={selectedValue}
       searchable
-      searchValue={searchValue}
-      onSearchChange={setSearchValue}
+      searchValue={query ?? selectedLabel}
+      onSearchChange={(text) =>
+        setQuery(text === selectedLabel ? undefined : text)
+      }
       allowDeselect={false}
       expandOnClick={false}
       dropdownOpened={opened}
@@ -77,24 +93,12 @@ export function HistoryViewSelect({
           );
           if (selection) {
             if (nextValue !== selectedValue) onViewChange(selection);
-            const option = isHistoryScopedMetric(selection.metric)
-              ? scopeOptions[selection.metric].find(
-                  (option) => option.value === selection.scope,
-                )
-              : undefined;
-            setSearchValue(
-              option?.treeLabel ??
-                (selection.scope === "total"
-                  ? HISTORY_METRIC_OPTIONS.find(
-                      (option) => option.value === selection.metric,
-                    )!.label
-                  : (option?.label ?? "")),
-            );
+            setQuery(undefined);
             setOpened(false);
           }
         },
       }}
-      nothingFoundMessage="Nothing found"
+      nothingFoundMessage={t("reports:nothingFound")}
       filter={(query, node) =>
         getHistoryScopeTreeSearchLabel(node)
           .toLowerCase()

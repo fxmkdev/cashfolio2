@@ -45,9 +45,7 @@ export function projectAssetClassGainLoss(
         byId.get(row.id) ?? {
           applicable: true,
           summary: EMPTY_GAIN_LOSS_SUMMARY,
-          diagnostics: [
-            { date: data.asOfDate, message: "Gain/loss is unavailable." },
-          ],
+          diagnostics: [{ date: data.asOfDate, code: "unavailable" }],
         }
       );
     const result = aggregateAccountGainLoss(

@@ -26,7 +26,7 @@ it("preserves deployed cache key formats and versions", () => {
       asOfDate: "2026-05-11",
       latestFetchableDate: "2026-05-10",
     }),
-  ).toBe("account:gain-loss:v5:local:book-1:revision-1:2026-05-11:2026-05-10");
+  ).toBe("account:gain-loss:v6:local:book-1:revision-1:2026-05-11:2026-05-10");
   expect(
     getPeriodBaseCacheEntryKey({ ...scope, periodCacheKey: "2026-01" }),
   ).toBe("period:base:v14:local:book-1:revision-1:2026-01");
@@ -56,9 +56,9 @@ it("keeps return summary and temporary work versions app-owned", () => {
       scopeKey: "accountStructure:all",
     }),
   ).toBe(
-    "account:returns:v6:local:book-1:revision-1:2026-05-11:2026-05-10:accountStructure:all",
+    "account:returns:v7:local:book-1:revision-1:2026-05-11:2026-05-10:accountStructure:all",
   );
   expect(
     getAccountReturnWorkKey({ ...scope, userId: "user-1", id: "work-1" }),
-  ).toBe("account:returns-work:v7:local:book-1:user-1:work-1");
+  ).toBe("account:returns-work:v8:local:book-1:user-1:work-1");
 });

@@ -39,8 +39,7 @@ export function markUnavailableHoldings(
     basisFailures.add(accountId);
     result.diagnostics.push({
       date: args.periodEnd.toISOString(),
-      message:
-        "A holding transaction is partially posted at this date; its complete execution basis is unavailable.",
+      code: "partialHolding",
     });
   }
 }
@@ -88,8 +87,7 @@ export function createBasisSkippedCallback(
       basisFailures.add(accountId);
       result.diagnostics.push({
         date: item.date.toISOString(),
-        message:
-          "Opening basis or execution valuation is unavailable. Accumulated G/L cannot be calculated completely.",
+        code: "openingBasis",
       });
     }
   };
@@ -110,7 +108,7 @@ export function propagateTransferBasisFailures(
       pending.push(peer);
       results.get(peer)!.diagnostics.push({
         date: periodEnd.toISOString(),
-        message: "A transferred holding has an incomplete cost basis.",
+        code: "transferred",
       });
     }
   }

@@ -57,7 +57,7 @@ export function detailCollector(query: FundDetailQuery) {
         .map((c) => ({
           id: c.transactionId,
           date: c.date.toISOString(),
-          description: c.description || "Transaction",
+          description: c.description ?? "",
           amount: moneyRound2(c.amount).toNumber(),
           estimated: !!c.estimated,
         })),

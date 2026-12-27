@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import {
   useCallback,
@@ -36,10 +38,8 @@ type DrillPathByAllocationBreakdownUpdater =
       previousValue: DrillPathByAllocationBreakdown,
     ) => DrillPathByAllocationBreakdown);
 
-function getAllocationPartialDataNotes(count: number): string {
-  if (count === 0) return "";
-  const accountLabel = count === 1 ? "account was" : "accounts were";
-  return `${count} ${accountLabel} skipped because reference-currency balances were unavailable. This affects both asset and liability allocations.`;
+function getAllocationPartialDataNotes(count: number, t: TFunction<string>) {
+  return count ? t("reports:skippedAccounts", { count }) : "";
 }
 
 export type PeriodAllocationBreakdownViewModel = {
@@ -79,6 +79,8 @@ export function usePeriodAllocationBreakdownViewModel(args: {
   colors: DashboardChartThemeColors;
   onBreakdownAccountDoubleClick: (accountId: string) => void;
 }): PeriodAllocationBreakdownViewModel {
+  const { t } = useTranslation("reports");
+
   const {
     accountBookId,
     grouping,
@@ -101,11 +103,13 @@ export function usePeriodAllocationBreakdownViewModel(args: {
 
   const allocationBreakdownTitle =
     selectedAllocationBreakdown === "asset"
-      ? "Assets Allocation"
-      : "Liabilities Allocation";
+      ? t("reports:assetsAllocation")
+      : t("reports:liabilitiesAllocation");
   const allocationTableExpandedGroupsStorageKey = `cashfolio:periodExpandedGroups:${accountBookId}:allocation:${selectedAllocationBreakdown}:${grouping}`;
   const allocationBreakdownRootLabel =
-    selectedAllocationBreakdown === "asset" ? "All Assets" : "All Liabilities";
+    selectedAllocationBreakdown === "asset"
+      ? t("reports:allAssets")
+      : t("reports:allLiabilities");
 
   const allocationDrillState = useMemo(
     () =>
@@ -126,13 +130,13 @@ export function usePeriodAllocationBreakdownViewModel(args: {
     const isTopLevel = allocationDrillState.clampedPath.length === 0;
     const groupLevelLabel =
       selectedAllocationBreakdown === "asset"
-        ? "asset groups"
-        : "liability groups";
+        ? t("reports:assetGroups")
+        : t("reports:liabilityGroups");
 
     return isTopLevel
-      ? `Top-level ${groupLevelLabel} as of period end`
-      : `Drilled ${groupLevelLabel} as of period end`;
-  }, [allocationDrillState.clampedPath.length, selectedAllocationBreakdown]);
+      ? t("reports:topGroups", { groups: groupLevelLabel })
+      : t("reports:subGroups", { groups: groupLevelLabel });
+  }, [t, allocationDrillState.clampedPath.length, selectedAllocationBreakdown]);
 
   const currentAllocationLevelTotalAmount = useMemo(
     () =>
@@ -180,8 +184,9 @@ export function usePeriodAllocationBreakdownViewModel(args: {
         allocationChartData,
         currencyFormatter,
         percentageFormatter,
+        t,
       ),
-    [allocationChartData, currencyFormatter, percentageFormatter],
+    [t, allocationChartData, currencyFormatter, percentageFormatter],
   );
   const otherSubtotal = donutData.find((datum) => datum.kind === "other");
   const otherContext = JSON.stringify([
@@ -278,11 +283,11 @@ export function usePeriodAllocationBreakdownViewModel(args: {
   });
   const onOtherRowOpen = useCallback(
     (datum: PeriodBreakdownChartDatum) => {
-      if (!getAllocationOtherAction(datum)) return;
+      if (!getAllocationOtherAction(datum, t)) return;
       closeOtherDetails();
       handleAllocationNodeDoubleClick(datum, new Event("dblclick"));
     },
-    [closeOtherDetails, handleAllocationNodeDoubleClick],
+    [t, closeOtherDetails, handleAllocationNodeDoubleClick],
   );
   const handleAllocationChartContainerDoubleClick = useMemo(() => {
     if (allocationChartData.length !== 1) {
@@ -302,12 +307,13 @@ export function usePeriodAllocationBreakdownViewModel(args: {
 
   const allocationPartialDataNotes = getAllocationPartialDataNotes(
     activeAllocationBreakdown.skippedMissingReferenceBalanceCount,
+    t,
   );
 
   const emptyAllocationBreakdownMessage =
     selectedAllocationBreakdown === "asset"
-      ? "No positive, convertible account balances were found as of period end."
-      : "No negative, convertible account balances were found as of period end.";
+      ? t("reports:noAssets")
+      : t("reports:noLiabilities");
 
   return {
     activeAllocationBreakdown,

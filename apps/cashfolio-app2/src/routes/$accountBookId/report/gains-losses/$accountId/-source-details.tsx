@@ -1,80 +1,74 @@
-import { Button, Card, Stack, Table, Text, Title } from "@mantine/core";
-import { formatLocalDate } from "@/shared/date";
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { useTranslation } from "react-i18next";
+import { Card, Stack, Text, Title } from "@mantine/core";
+import { GainLossSourceGrid } from "@/components/gain-loss/recorded-gain-loss";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 
 export function GainLossSourceDetails({
   sources,
+  referenceCurrency,
   currencyFormatter,
   onOpenTransaction,
   onOpenRecordedTransaction,
 }: {
   sources: PeriodGainLossReconciliation["sources"];
+  referenceCurrency: string;
   currencyFormatter: Intl.NumberFormat;
   onOpenTransaction: (transactionId: string) => void;
   onOpenRecordedTransaction: (transactionId: string) => void;
 }) {
+  const { t } = useTranslation("reports");
+
+  const labels = useReportLabels();
   if (!sources) return null;
   return (
     <Stack gap="lg">
       <Text size="sm" c="dimmed">
-        Calculated realised G/L:{" "}
-        {currencyFormatter.format(sources.calculatedRealizedGainLoss)}. Recorded
-        adjustments: {currencyFormatter.format(sources.recordedGainLoss)}.{" "}
-        Recorded adjustments are included in Realised / Recorded for reporting;
-        recording an adjustment does not establish that a gain or loss was
-        economically realised.
+        {t("reports:recordedHelp", {
+          realised: currencyFormatter.format(
+            sources.calculatedRealizedGainLoss,
+          ),
+          adjustments: currencyFormatter.format(sources.recordedGainLoss),
+        })}
       </Text>
       {sources.attributionExplanation ? (
-        <Text size="sm">{sources.attributionExplanation}</Text>
+        <Text size="sm">
+          {sources.attributionExplanation.kind === "origin"
+            ? t("reports:origin", {
+                assetClass: labels.classPath(
+                  sources.attributionExplanation.assetClassId,
+                ),
+                account: sources.attributionExplanation.accountName,
+              })
+            : t("reports:noOrigin")}
+        </Text>
       ) : null}
       {(
         [
           [
-            "Recorded Adjustments",
+            t("reports:adjustments"),
             sources.recordedAdjustments,
             onOpenRecordedTransaction,
+            undefined,
           ],
           [
-            "Execution Residuals",
+            t("reports:residuals"),
             sources.executionResiduals,
             onOpenTransaction,
+            t("reports:residualDescription"),
           ],
         ] as const
-      ).map(([title, rows, openTransaction]) =>
+      ).map(([title, rows, openTransaction, fallbackDescription]) =>
         rows.length ? (
           <Card key={title} withBorder radius="md" p="md">
             <Stack gap="sm">
               <Title order={4}>{title}</Title>
-              <Table>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Date</Table.Th>
-                    <Table.Th>Description</Table.Th>
-                    <Table.Th>Amount</Table.Th>
-                    <Table.Th>Transaction</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {rows.map((row) => (
-                    <Table.Tr key={row.id}>
-                      <Table.Td>{formatLocalDate(new Date(row.date))}</Table.Td>
-                      <Table.Td>{row.description ?? "—"}</Table.Td>
-                      <Table.Td>
-                        {currencyFormatter.format(row.amount)}
-                      </Table.Td>
-                      <Table.Td>
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          onClick={() => openTransaction(row.transactionId)}
-                        >
-                          Open Transaction
-                        </Button>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
+              <GainLossSourceGrid
+                rows={rows}
+                referenceCurrency={referenceCurrency}
+                onOpenTransaction={openTransaction}
+                fallbackDescription={fallbackDescription}
+              />
             </Stack>
           </Card>
         ) : null,

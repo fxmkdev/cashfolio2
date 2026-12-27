@@ -85,8 +85,7 @@ export async function loadAccountGainLossSources(
             id: contribution.bookingId,
             date: contribution.date.toISOString(),
             transactionId: contribution.transactionId,
-            description:
-              "Execution residual allocated by absolute converted amount.",
+            description: null,
             amount: contribution.realizedGainLoss,
           });
       },

@@ -348,7 +348,7 @@ describe("account G/L queries", () => {
               totalGainLoss: null,
             },
             diagnostics: [
-              { date: "2026-01-01Z", message: "Missing closing price" },
+              { date: "2026-01-01Z", code: "closingValueMissing" as const },
             ],
           },
         ],
@@ -371,7 +371,7 @@ describe("account G/L queries", () => {
       expect(row.summary.totalGainLoss).toBeNull();
       expect(row.diagnostics).toContainEqual({
         date: "2026-01-01Z",
-        message: "Missing closing price",
+        code: "closingValueMissing" as const,
       });
     }
   });
@@ -410,7 +410,7 @@ describe("account G/L queries", () => {
     });
     expect(response.applicable).toBe(true);
     expect(response.summary.totalGainLoss).toBeNull();
-    expect(response.diagnostics[0]!.message).toContain("metadata");
+    expect(response.diagnostics[0]!.code).toBe("metadata");
   });
   it("includes posted holding legs whose execution is not yet fully posted", async () => {
     mocks.pending.mockImplementation(async ({ select }) =>

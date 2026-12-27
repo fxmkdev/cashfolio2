@@ -1,3 +1,6 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useAssetClasses } from "@/classification-context";
 import { buildAccountGainLossColumns } from "../gain-loss/columns";
 import { buildAccountReturnColumn } from "../returns/columns";
@@ -42,6 +45,8 @@ function buildAccountTreeColumns(
   balanceColumns: ColDef<AccountsGridRow>[],
   metadataColumns: ColDef<AccountsGridRow>[],
   locale: string,
+  returnGroup: ReturnType<typeof useReportLabels>["returnGroup"],
+  t: TFunction<string>,
 ): ColumnDefs {
   const { isEquityTab, referenceCurrency, gainLossData, isGainLossLoading } =
     params;
@@ -49,21 +54,28 @@ function buildAccountTreeColumns(
     ...(!isEquityTab
       ? [
           ...balanceColumns,
-          buildAccountGainLossColumns({
-            referenceCurrency,
-            data: gainLossData,
-            loading: isGainLossLoading ?? false,
-          }),
+          buildAccountGainLossColumns(
+            {
+              referenceCurrency,
+              data: gainLossData,
+              loading: isGainLossLoading ?? false,
+            },
+            t,
+          ),
           ...(params.showReturn
             ? [
-                buildAccountReturnColumn({
-                  basis: params.returnBasis,
-                  data: params.returnData,
-                  loading: params.isReturnLoading,
-                  completedIds: params.completedReturnIds,
-                  onOpen: params.onOpenReturn,
-                  locale,
-                }),
+                buildAccountReturnColumn(
+                  {
+                    returnGroup,
+                    basis: params.returnBasis,
+                    data: params.returnData,
+                    loading: params.isReturnLoading,
+                    completedIds: params.completedReturnIds,
+                    onOpen: params.onOpenReturn,
+                    locale,
+                  },
+                  t,
+                ),
               ]
             : []),
           ...metadataColumns,
@@ -143,6 +155,9 @@ function useAccountColumnOptions(params: AccountTreeColumnParams) {
 export function useAccountTreeColumnDefs(
   params: AccountTreeColumnParams,
 ): ColumnDefs {
+  const { t } = useTranslation("reports");
+
+  const { returnGroup } = useReportLabels();
   const assetClasses = useAssetClasses();
   const locale = useUserLocale();
   const filters = useAccountSetFilters(params.filterContext);
@@ -168,7 +183,14 @@ export function useAccountTreeColumnDefs(
   );
   return useMemo(
     () =>
-      buildAccountTreeColumns(options, balanceColumns, metadataColumns, locale),
-    [options, balanceColumns, metadataColumns, locale],
+      buildAccountTreeColumns(
+        options,
+        balanceColumns,
+        metadataColumns,
+        locale,
+        returnGroup,
+        t,
+      ),
+    [options, balanceColumns, metadataColumns, locale, returnGroup, t],
   );
 }

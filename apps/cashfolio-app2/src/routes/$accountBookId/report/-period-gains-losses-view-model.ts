@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import {
   useCallback,
@@ -47,6 +48,8 @@ export function usePeriodGainsLossesViewModel(args: {
   };
   onUnitAccountDoubleClick?: (accountId: string) => void;
 }): PeriodGainsLossesViewModel {
+  const { t } = useTranslation("reports");
+
   const {
     accountBookId,
     grouping,
@@ -66,27 +69,29 @@ export function usePeriodGainsLossesViewModel(args: {
       getGainsLossesDrillState({
         hierarchy: gainsLossesBreakdownHierarchy,
         path: drillPathByGainsLosses,
-        rootLabel: "All Gains/Losses",
+        rootLabel: t("reports:allGains"),
       }),
-    [drillPathByGainsLosses, gainsLossesBreakdownHierarchy],
+    [t, drillPathByGainsLosses, gainsLossesBreakdownHierarchy],
   );
   const gainsLossesSubtitle = useMemo(
     () =>
       gainsLossesDrillState.clampedPath.length === 0
-        ? "Top-level groups for gains/losses in the selected period"
-        : "Drilled gains/losses in the selected period",
-    [gainsLossesDrillState.clampedPath.length],
+        ? t("reports:topGains")
+        : t("reports:subGains"),
+    [t, gainsLossesDrillState.clampedPath.length],
   );
 
   const waterfallModel = useMemo(
     () =>
       buildGainsLossesWaterfallModel({
+        totalAxisLabel: t("reports:total"),
         nodes: gainsLossesDrillState.currentNodes,
         totalGainLoss:
           gainsLossesDrillState.currentPathNodes.at(-1)?.totalGainLoss ??
           gainsLossesBreakdown.totalGainLoss,
       }),
     [
+      t,
       gainsLossesDrillState.currentNodes,
       gainsLossesDrillState.currentPathNodes,
       gainsLossesBreakdown.totalGainLoss,
@@ -150,7 +155,7 @@ export function usePeriodGainsLossesViewModel(args: {
     gainsLossesSubtitle,
     gainsLossesDrillState,
     hasGainsLosses,
-    emptyGainsLossesMessage: "No gains/losses were found for this period.",
+    emptyGainsLossesMessage: t("reports:noGains"),
     gainsLossesChartOptions,
     updateGainsLossesDrillPath,
     handleChartContainerDoubleClick,

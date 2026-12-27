@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Paper, Text } from "@mantine/core";
 import type { FundSummary, FundScope } from "@/shared/reporting/flow-of-funds";
 import styles from "./reconciliation.module.css";
@@ -8,21 +9,23 @@ export function Reconciliation({
   data: FundSummary;
   format: Intl.NumberFormat;
 }) {
+  const { t } = useTranslation("reports");
+
   const steps = [
-    ["Opening Balance", data.opening, ""],
-    ["Inflows", data.inflows, "+"],
-    ["Outflows", data.outflows, "−"],
-    ["Balance After Flow", data.afterFlow, "="],
-    ["Gains/Losses", data.valuation, "+"],
-    ["Closing Balance", data.closing, "="],
+    [t("reports:openingBalance"), data.opening, ""],
+    [t("reports:inflows"), data.inflows, "+"],
+    [t("reports:outflows"), data.outflows, "−"],
+    [t("reports:afterFlow"), data.afterFlow, "="],
+    [t("reports:gainsLosses"), data.valuation, "+"],
+    [t("reports:closingBalance"), data.closing, "="],
   ] as const;
   return (
     <Paper withBorder radius="md" className={styles.panel}>
       <dl className={styles.headlines}>
         {(
           [
-            ["Net Flow", data.movement],
-            ["Total Change", data.change],
+            [t("reports:netFlow"), data.movement],
+            [t("reports:change"), data.change],
           ] as const
         ).map(([label, value]) => (
           <div key={label}>
@@ -56,7 +59,7 @@ export function Reconciliation({
               size="xs"
               fw={500}
               c={
-                label === "Gains/Losses"
+                label === t("reports:gainsLosses")
                   ? "var(--mantine-color-violet-text)"
                   : "dimmed"
               }
@@ -74,7 +77,7 @@ export function Reconciliation({
               size="sm"
               fw={operator === "=" ? 700 : 500}
               c={
-                label === "Gains/Losses"
+                label === t("reports:gainsLosses")
                   ? "var(--mantine-color-violet-text)"
                   : undefined
               }
@@ -97,18 +100,18 @@ export function ReconciliationNotes({
   data: FundSummary;
   format: Intl.NumberFormat;
 }) {
+  const { t } = useTranslation("reports");
+
   return (
     <>
       {scope === "cash" && (
         <Text size="sm" c="dimmed">
-          Cash includes transfers in transit between cash accounts. External
-          flows use the cash posting date.
+          {t("reports:cashHelp")}
         </Text>
       )}
       {data.estimated && (
         <Text size="sm" c="dimmed">
-          Some split amounts are estimated from the relative values of the
-          bookings.
+          {t("reports:estimatedHelp")}
         </Text>
       )}
       {(data.partial ||
@@ -117,32 +120,35 @@ export function ReconciliationNotes({
         !!data.allocationDifference) && (
         <Alert
           color="yellow"
-          title={data.partial ? "Partial Data" : "Reconciliation Differences"}
+          title={
+            data.partial ? t("reports:partialData") : t("reports:differences")
+          }
         >
           {data.partial && (
-            <Text size="sm">
-              Some values are unavailable. Totals may be incomplete.
-            </Text>
+            <Text size="sm">{t("reports:incompleteTotals")}</Text>
           )}
           {!!data.difference && (
             <Text size="sm">
-              Closing balance differs from opening balance plus total change by{" "}
-              {format.format(data.difference)}.
+              {t("reports:closingGap", {
+                amount: format.format(data.difference),
+              })}
             </Text>
           )}
           {!!data.sourceDifference && (
             <Text size="sm">
-              Inflows minus outflows differ from Net Flow by{" "}
-              {format.format(data.sourceDifference)}.
+              {t("reports:netGap", {
+                amount: format.format(data.sourceDifference),
+              })}
             </Text>
           )}
           {!!data.allocationDifference && (
             <Text size="sm">
-              Account movements differ from Net Flow by{" "}
-              {format.format(data.allocationDifference)}.
+              {t("reports:movementGap", {
+                amount: format.format(data.allocationDifference),
+              })}
             </Text>
           )}
-          <Text size="sm">Amounts are rounded independently.</Text>
+          <Text size="sm">{t("reports:rounding")}</Text>
         </Alert>
       )}
     </>

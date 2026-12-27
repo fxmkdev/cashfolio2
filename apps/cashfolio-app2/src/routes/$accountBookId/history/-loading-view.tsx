@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Group, Stack, Text, Title } from "@mantine/core";
 import { PageShell } from "@/components/layout/page-shell";
 
@@ -11,15 +12,17 @@ export function HistoryLoadError({
   onRetry,
   onRestore,
 }: HistoryLoadErrorProps) {
+  const { t } = useTranslation("reports");
+
   if (!error) return null;
   return (
     <Stack gap="xs">
-      <Text c="red">{error.message}</Text>
+      <Text c="red">{t("reports:historyFailed")}</Text>
       <Group>
-        <Button onClick={onRetry}>Retry History</Button>
+        <Button onClick={onRetry}>{t("reports:retryHistory")}</Button>
         {onRestore && (
           <Button variant="default" onClick={onRestore}>
-            Restore Previous View
+            {t("reports:restoreView")}
           </Button>
         )}
       </Group>
@@ -27,10 +30,12 @@ export function HistoryLoadError({
   );
 }
 export function HistoryLoadingView(props: HistoryLoadErrorProps) {
+  const { t } = useTranslation("reports");
+
   return (
     <PageShell>
       <Stack>
-        <Title order={2}>History</Title>
+        <Title order={2}>{t("reports:history")}</Title>
         <HistoryLoadError {...props} />
       </Stack>
     </PageShell>

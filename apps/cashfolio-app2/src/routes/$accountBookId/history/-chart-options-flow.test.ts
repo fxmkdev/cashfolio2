@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, test } from "vitest";
 import {
   addRollingAverageMetricToChartData,
@@ -94,12 +95,15 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       selectedMetric: "savings",
     });
 
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "savings",
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "savings",
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.tooltip?.mode).toBe("shared");
     expect(options.legend).toEqual({ enabled: true });
@@ -169,12 +173,15 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       periodMode: "month",
     });
 
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "cashFlow",
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "cashFlow",
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.axes?.x).toMatchObject({ type: "unit-time" });
     expect(options.series).toEqual(
@@ -219,14 +226,17 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       selectedMetric: "expenses",
     });
 
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "expenses",
-      selectedMetricSeriesLabel: "Groceries",
-      showCumulativeSeries: true,
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "expenses",
+        selectedMetricSeriesLabel: "Groceries",
+        showCumulativeSeries: true,
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     const series = getChartSeries(options);
     const barSeries = series.find((candidate) => candidate.type === "bar");
@@ -265,10 +275,13 @@ describe("createHistoryChartOptions (flow metrics)", () => {
   });
 
   test("uses yearly range buttons in year mode", () => {
-    const options = createHistoryChartOptions({
-      ...yearlyIncome,
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        ...yearlyIncome,
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.ranges).toMatchObject({
       buttons: [
@@ -289,11 +302,14 @@ describe("createHistoryChartOptions (flow metrics)", () => {
   });
 
   test("uses selected scope label for scoped yearly rolling average series", () => {
-    const options = createHistoryChartOptions({
-      ...yearlyIncome,
-      selectedMetricSeriesLabel: "Salary",
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        ...yearlyIncome,
+        selectedMetricSeriesLabel: "Salary",
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.series).toEqual(
       expect.arrayContaining([
@@ -322,13 +338,16 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       selectedMetric: "savings",
     });
 
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "savings",
-      showCumulativeSeries: true,
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "savings",
+        showCumulativeSeries: true,
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.series).toEqual(
       expect.arrayContaining([
@@ -347,39 +366,45 @@ describe("createHistoryChartOptions (flow metrics)", () => {
   });
 
   test("keeps bar charts dynamic while clamping zero baseline for positive-only data", () => {
-    const options = createHistoryChartOptions({
-      chartData: [
-        {
-          ...mapHistoryPointsToChartData([
-            createHistoryPoint({
-              periodValue: "2026-01",
-              periodLabel: "January 2026",
-              totalReturn: 0,
-              savings: 20,
-              income: 0,
-              expenses: 0,
-              gainsLosses: 0,
-            }),
-          ])[0],
-          cumulativeMetric: 250,
-        },
-      ],
-      periodMode: "month",
-      selectedMetric: "savings",
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData: [
+          {
+            ...mapHistoryPointsToChartData([
+              createHistoryPoint({
+                periodValue: "2026-01",
+                periodLabel: "January 2026",
+                totalReturn: 0,
+                savings: 20,
+                income: 0,
+                expenses: 0,
+                gainsLosses: 0,
+              }),
+            ])[0],
+            cumulativeMetric: 250,
+          },
+        ],
+        periodMode: "month",
+        selectedMetric: "savings",
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.axes?.y).toMatchObject({ min: 0 });
     expect(options.axes?.y).not.toMatchObject({ max: 250 });
   });
 
   test("omits current-period crossline when chart data is empty", () => {
-    const options = createHistoryChartOptions({
-      chartData: [],
-      periodMode: "month",
-      selectedMetric: "income",
-      ...chartDefaults,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData: [],
+        periodMode: "month",
+        selectedMetric: "income",
+        ...chartDefaults,
+      },
+      englishReportT,
+    );
 
     expect(options.axes?.x).toMatchObject({
       crossLines: undefined,

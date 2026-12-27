@@ -1,5 +1,14 @@
 import type { Unit } from "@/.prisma-client/enums";
 
+export const unattributedAccountIds = {
+  missingCounterpart: "explicit-unattributed:missing-counterpart",
+  multipleCounterparts: "explicit-unattributed:multiple-counterparts",
+} as const;
+
+export type AttributionExplanation =
+  | { kind: "unclassified" }
+  | { kind: "origin"; assetClassId: string | null; accountName: string };
+
 export type HoldingExecutionPricingSource =
   "directConversion" | "residualAdjusted" | "marketFallback" | "transferBasis";
 
@@ -22,7 +31,6 @@ export type GainLossReconciliationDiagnosticReason =
 
 export type GainLossReconciliationDiagnostic = {
   reason: GainLossReconciliationDiagnosticReason;
-  message: string;
   bookingId: string | null;
   bookingDescription: string | null;
   transactionId: string | null;
@@ -119,7 +127,7 @@ export type PeriodGainLossReconciliation = {
   sources?: {
     calculatedRealizedGainLoss: number;
     recordedGainLoss: number;
-    attributionExplanation: string | null;
+    attributionExplanation: AttributionExplanation | null;
     recordedAdjustments: AccountGainLossSourceRow[];
     executionResiduals: AccountGainLossSourceRow[];
   };

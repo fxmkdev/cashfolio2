@@ -1,3 +1,4 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, test } from "vitest";
 import {
   createHistoryChartOptions,
@@ -34,16 +35,19 @@ describe("createHistoryChartOptions (balance metrics)", () => {
               [metric]: balance,
             }),
           ]);
-          const options = createHistoryChartOptions({
-            chartData,
-            periodMode: "month",
-            selectedMetric: metric,
-            amountCompactFormatter: new Intl.NumberFormat("en-CH"),
-            currencyFormatter: new Intl.NumberFormat("en-CH"),
-            colors: mockColors,
-            theme: mockTheme,
-            isDarkMode,
-          });
+          const options = createHistoryChartOptions(
+            {
+              chartData,
+              periodMode: "month",
+              selectedMetric: metric,
+              amountCompactFormatter: new Intl.NumberFormat("en-CH"),
+              currencyFormatter: new Intl.NumberFormat("en-CH"),
+              colors: mockColors,
+              theme: mockTheme,
+              isDarkMode,
+            },
+            englishReportT,
+          );
           expect(options.tooltip?.mode).toBe("single");
           const area = options.series?.[0] as unknown as {
             tooltip: { renderer: (args: { datum: unknown }) => unknown };
@@ -73,17 +77,20 @@ describe("createHistoryChartOptions (balance metrics)", () => {
           gainsLosses: 0,
         }),
       ]);
-      const options = createHistoryChartOptions({
-        chartData,
-        periodMode: "month",
-        selectedMetric: "netWorth",
-        selectedMetricSeriesLabel: "Checking",
-        amountCompactFormatter: new Intl.NumberFormat("en-CH"),
-        currencyFormatter: new Intl.NumberFormat("en-CH"),
-        colors: mockColors,
-        theme: mockTheme,
-        isDarkMode: false,
-      });
+      const options = createHistoryChartOptions(
+        {
+          chartData,
+          periodMode: "month",
+          selectedMetric: "netWorth",
+          selectedMetricSeriesLabel: "Checking",
+          amountCompactFormatter: new Intl.NumberFormat("en-CH"),
+          currencyFormatter: new Intl.NumberFormat("en-CH"),
+          colors: mockColors,
+          theme: mockTheme,
+          isDarkMode: false,
+        },
+        englishReportT,
+      );
       for (const series of options.series ?? []) {
         expect(series).toMatchObject({
           yName: "Checking",
@@ -114,21 +121,24 @@ describe("createHistoryChartOptions (balance metrics)", () => {
         netWorth: 70,
       }),
     ]);
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "assets",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "assets",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+          notation: "compact",
+        }),
+        currencyFormatter: new Intl.NumberFormat("en-CH", {
+          style: "currency",
+          currency: "CHF",
+        }),
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
 
     const series = Array.isArray(options.series) ? options.series : [];
     expect(series).toHaveLength(1);
@@ -165,32 +175,35 @@ describe("createHistoryChartOptions (balance metrics)", () => {
   });
 
   test("does not render rolling-average series for balance metrics", () => {
-    const options = createHistoryChartOptions({
-      chartData: mapHistoryPointsToChartData([
-        createHistoryPoint({
-          periodValue: "2026-01",
-          periodLabel: "January 2026",
-          totalReturn: 0,
-          savings: 0,
-          income: 0,
-          expenses: 0,
-          gainsLosses: 0,
-          assets: 120,
+    const options = createHistoryChartOptions(
+      {
+        chartData: mapHistoryPointsToChartData([
+          createHistoryPoint({
+            periodValue: "2026-01",
+            periodLabel: "January 2026",
+            totalReturn: 0,
+            savings: 0,
+            income: 0,
+            expenses: 0,
+            gainsLosses: 0,
+            assets: 120,
+          }),
+        ]),
+        periodMode: "month",
+        selectedMetric: "assets",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+          notation: "compact",
         }),
-      ]),
-      periodMode: "month",
-      selectedMetric: "assets",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+        currencyFormatter: new Intl.NumberFormat("en-CH", {
+          style: "currency",
+          currency: "CHF",
+        }),
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
 
     const series = Array.isArray(options.series) ? options.series : [];
     expect(
@@ -204,46 +217,49 @@ describe("createHistoryChartOptions (balance metrics)", () => {
   });
 
   test("renders net worth as one continuous area styled above and below zero", () => {
-    const options = createHistoryChartOptions({
-      chartData: mapHistoryPointsToChartData([
-        createHistoryPoint({
-          periodValue: "2026-01",
-          periodLabel: "January 2026",
-          totalReturn: 1,
-          savings: 1,
-          income: 2,
-          expenses: 1,
-          gainsLosses: 0,
-          assets: 100,
-          liabilities: 130,
-          netWorth: -30,
+    const options = createHistoryChartOptions(
+      {
+        chartData: mapHistoryPointsToChartData([
+          createHistoryPoint({
+            periodValue: "2026-01",
+            periodLabel: "January 2026",
+            totalReturn: 1,
+            savings: 1,
+            income: 2,
+            expenses: 1,
+            gainsLosses: 0,
+            assets: 100,
+            liabilities: 130,
+            netWorth: -30,
+          }),
+          createHistoryPoint({
+            periodValue: "2026-02",
+            periodLabel: "February 2026",
+            totalReturn: 2,
+            savings: 2,
+            income: 3,
+            expenses: 1,
+            gainsLosses: 0,
+            assets: 150,
+            liabilities: 120,
+            netWorth: 30,
+          }),
+        ]),
+        periodMode: "month",
+        selectedMetric: "netWorth",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+          notation: "compact",
         }),
-        createHistoryPoint({
-          periodValue: "2026-02",
-          periodLabel: "February 2026",
-          totalReturn: 2,
-          savings: 2,
-          income: 3,
-          expenses: 1,
-          gainsLosses: 0,
-          assets: 150,
-          liabilities: 120,
-          netWorth: 30,
+        currencyFormatter: new Intl.NumberFormat("en-CH", {
+          style: "currency",
+          currency: "CHF",
         }),
-      ]),
-      periodMode: "month",
-      selectedMetric: "netWorth",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
 
     const series = Array.isArray(options.series) ? options.series : [];
     expect(series).toHaveLength(1);
@@ -280,16 +296,19 @@ describe("createHistoryChartOptions (balance metrics)", () => {
         }),
       ),
     );
-    const options = createHistoryChartOptions({
-      chartData,
-      periodMode: "month",
-      selectedMetric: "netWorth",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH"),
-      currencyFormatter: new Intl.NumberFormat("en-CH"),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+    const options = createHistoryChartOptions(
+      {
+        chartData,
+        periodMode: "month",
+        selectedMetric: "netWorth",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH"),
+        currencyFormatter: new Intl.NumberFormat("en-CH"),
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
     expect(options.series).toHaveLength(1);
     expect(options.series![0]).toMatchObject({ yKey: "netWorth" });
     expect(options.data?.map((point) => point.netWorth)).toEqual(balances);
@@ -313,98 +332,107 @@ describe("createHistoryChartOptions (balance metrics)", () => {
   test.each(["assets", "liabilities", "netWorth"] as const)(
     "hides the %s legend",
     (selectedMetric) => {
-      const options = createHistoryChartOptions({
-        chartData: [],
-        periodMode: "month",
-        selectedMetric,
-        amountCompactFormatter: new Intl.NumberFormat("en-CH"),
-        currencyFormatter: new Intl.NumberFormat("en-CH"),
-        colors: mockColors,
-        theme: mockTheme,
-        isDarkMode: false,
-      });
+      const options = createHistoryChartOptions(
+        {
+          chartData: [],
+          periodMode: "month",
+          selectedMetric,
+          amountCompactFormatter: new Intl.NumberFormat("en-CH"),
+          currencyFormatter: new Intl.NumberFormat("en-CH"),
+          colors: mockColors,
+          theme: mockTheme,
+          isDarkMode: false,
+        },
+        englishReportT,
+      );
       expect(options.legend).toEqual({ enabled: false });
     },
   );
 
   test("forces y-axis to include zero for positive-only metrics", () => {
-    const options = createHistoryChartOptions({
-      chartData: mapHistoryPointsToChartData([
-        createHistoryPoint({
-          periodValue: "2026-01",
-          periodLabel: "January 2026",
-          totalReturn: 0,
-          savings: 0,
-          income: 0,
-          expenses: 0,
-          gainsLosses: 0,
-          liabilities: 30,
+    const options = createHistoryChartOptions(
+      {
+        chartData: mapHistoryPointsToChartData([
+          createHistoryPoint({
+            periodValue: "2026-01",
+            periodLabel: "January 2026",
+            totalReturn: 0,
+            savings: 0,
+            income: 0,
+            expenses: 0,
+            gainsLosses: 0,
+            liabilities: 30,
+          }),
+          createHistoryPoint({
+            periodValue: "2026-02",
+            periodLabel: "February 2026",
+            totalReturn: 0,
+            savings: 0,
+            income: 0,
+            expenses: 0,
+            gainsLosses: 0,
+            liabilities: 45,
+          }),
+        ]),
+        periodMode: "month",
+        selectedMetric: "liabilities",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+          notation: "compact",
         }),
-        createHistoryPoint({
-          periodValue: "2026-02",
-          periodLabel: "February 2026",
-          totalReturn: 0,
-          savings: 0,
-          income: 0,
-          expenses: 0,
-          gainsLosses: 0,
-          liabilities: 45,
+        currencyFormatter: new Intl.NumberFormat("en-CH", {
+          style: "currency",
+          currency: "CHF",
         }),
-      ]),
-      periodMode: "month",
-      selectedMetric: "liabilities",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
 
     expect(options.axes?.y).toMatchObject({ min: 0, max: 45 });
   });
 
   test("forces y-axis to include zero for negative-only metrics", () => {
-    const options = createHistoryChartOptions({
-      chartData: mapHistoryPointsToChartData([
-        createHistoryPoint({
-          periodValue: "2026-01",
-          periodLabel: "January 2026",
-          totalReturn: 0,
-          savings: 0,
-          income: 0,
-          expenses: 0,
-          gainsLosses: 0,
-          netWorth: -20,
+    const options = createHistoryChartOptions(
+      {
+        chartData: mapHistoryPointsToChartData([
+          createHistoryPoint({
+            periodValue: "2026-01",
+            periodLabel: "January 2026",
+            totalReturn: 0,
+            savings: 0,
+            income: 0,
+            expenses: 0,
+            gainsLosses: 0,
+            netWorth: -20,
+          }),
+          createHistoryPoint({
+            periodValue: "2026-02",
+            periodLabel: "February 2026",
+            totalReturn: 0,
+            savings: 0,
+            income: 0,
+            expenses: 0,
+            gainsLosses: 0,
+            netWorth: -15,
+          }),
+        ]),
+        periodMode: "month",
+        selectedMetric: "netWorth",
+        amountCompactFormatter: new Intl.NumberFormat("en-CH", {
+          notation: "compact",
         }),
-        createHistoryPoint({
-          periodValue: "2026-02",
-          periodLabel: "February 2026",
-          totalReturn: 0,
-          savings: 0,
-          income: 0,
-          expenses: 0,
-          gainsLosses: 0,
-          netWorth: -15,
+        currencyFormatter: new Intl.NumberFormat("en-CH", {
+          style: "currency",
+          currency: "CHF",
         }),
-      ]),
-      periodMode: "month",
-      selectedMetric: "netWorth",
-      amountCompactFormatter: new Intl.NumberFormat("en-CH", {
-        notation: "compact",
-      }),
-      currencyFormatter: new Intl.NumberFormat("en-CH", {
-        style: "currency",
-        currency: "CHF",
-      }),
-      colors: mockColors,
-      theme: mockTheme,
-      isDarkMode: false,
-    });
+        colors: mockColors,
+        theme: mockTheme,
+        isDarkMode: false,
+      },
+      englishReportT,
+    );
 
     expect(options.axes?.y).toMatchObject({ min: -20, max: 0 });
   });

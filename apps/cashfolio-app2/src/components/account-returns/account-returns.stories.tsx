@@ -48,8 +48,7 @@ export const AmbiguousReturn: Story = {
       annualizedMwr: null,
       diagnostics: [
         {
-          message:
-            "Multiple money-weighted returns are possible for these cash flows.",
+          code: "multiple",
         },
       ],
     },
@@ -75,8 +74,7 @@ export const NegativeCapital: Story = {
       annualizedMwr: null,
       diagnostics: [
         {
-          message:
-            "Returns are unavailable when invested value becomes negative.",
+          code: "negative",
         },
       ],
     },
@@ -169,7 +167,7 @@ async function checkGridTooltips(
     name: /View Return Calculation for Investment Account/,
   });
   const explanation = unavailable
-    ? "Return is unavailable because a closing valuation is missing."
+    ? "Opening or terminal valuation is unavailable."
     : "Annualized money-weighted return reflects how your money performed per year, accounting for the amounts and dates invested or withdrawn.";
   if (unavailable) {
     await expect(button).toHaveTextContent("—");

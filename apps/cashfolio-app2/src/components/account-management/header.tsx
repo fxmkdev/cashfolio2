@@ -284,13 +284,14 @@ function AccountsGroupingControl({
   grouping,
   onGroupingChange,
 }: Pick<AccountsHeaderProps, "grouping" | "onGroupingChange">) {
+  const { t } = useTranslation("reports");
   return (
     <Group gap="xs" wrap="nowrap">
-      <Text size="sm">Group By</Text>
+      <Text size="sm">{t("reports:groupByShort")}</Text>
       <Select
-        aria-label="Group By"
+        aria-label={t("reports:groupByShort")}
         w={180}
-        data={reportingGroupingOptions}
+        data={reportingGroupingOptions(t)}
         value={grouping}
         allowDeselect={false}
         onChange={(value) => {

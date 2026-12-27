@@ -4,7 +4,7 @@ import type {
   AgWaterfallSeriesOptions,
 } from "ag-charts-community";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderReport } from "./-render-test-helpers";
 import { describe, expect, test, vi } from "vitest";
 import { ContributionChartCard } from "./-contribution-chart-card";
 import { useGainsLossesWaterfallChartOptions } from "./-gains-losses/-gains-losses-chart-options";
@@ -56,7 +56,7 @@ describe("contribution waterfall v14 callbacks", () => {
     { income: 20, expenses: 40, gainsLosses: -10, savings: -20, total: -30 },
     { income: 40, expenses: 40, gainsLosses: 0, savings: 0, total: 0 },
   ])("formats aggregate bars without source data: %j", (stats) => {
-    renderToStaticMarkup(
+    renderReport(
       createElement(
         MantineProvider,
         null,
@@ -97,7 +97,7 @@ describe("contribution waterfall v14 callbacks", () => {
   });
 
   test("formats numeric axis bigint values without losing integer precision", () => {
-    renderToStaticMarkup(
+    renderReport(
       createElement(
         MantineProvider,
         null,
@@ -153,7 +153,7 @@ describe("gains/losses waterfall v14 callbacks", () => {
         });
         return null;
       }
-      renderToStaticMarkup(createElement(Harness));
+      renderReport(createElement(Harness));
       const series = getWaterfallSeries();
       expect(capturedOptions.data).toEqual(chartData);
       for (const itemType of ["total", "subtotal"] as const) {
@@ -211,7 +211,7 @@ describe("gains/losses waterfall v14 callbacks", () => {
       });
       return null;
     }
-    renderToStaticMarkup(createElement(Harness));
+    renderReport(createElement(Harness));
     const series = getWaterfallSeries();
     expect(series.xKey).toBe("id");
     const axisFormatter = capturedOptions.axes?.x?.label?.formatter;

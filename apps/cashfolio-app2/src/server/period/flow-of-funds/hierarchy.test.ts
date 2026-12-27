@@ -191,7 +191,7 @@ describe("Flow of Funds hierarchies", () => {
             {
               children: [
                 {
-                  label: "Transfer Clearing / CHF",
+                  label: "CHF",
                   opening: 100,
                   closing: 200,
                 },

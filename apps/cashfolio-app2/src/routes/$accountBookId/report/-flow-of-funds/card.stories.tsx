@@ -1,5 +1,8 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within, waitFor, fn } from "storybook/test";
+import { I18nextProvider } from "react-i18next";
+import { createAppI18n } from "@/i18n";
+import { ReportPageView } from "../-page-view";
 import type { FundNode } from "@/shared/reporting/flow-of-funds";
 
 import { reportPageStoryMeta } from "../-page-view.story-meta";
@@ -255,14 +258,15 @@ const loadSalary = fn(async () => ({
 }));
 export const InflowDetails: Story = {
   args: { onFundTransaction: fn(), loadFundTransactions: loadSalary },
-  decorators: [
-    (Story) => (
-      <div style={{ minWidth: 1100 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement, mount }) => {
+    const i18n = createAppI18n("en");
+    await mount(
+      <I18nextProvider i18n={i18n}>
+        <div style={{ minWidth: 1100 }}>
+          <ReportPageView {...args} />
+        </div>
+      </I18nextProvider>,
+    );
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     element.scrollIntoView({ block: "center" });
     await clickFlow(element, "Income", 0.22);
@@ -274,6 +278,11 @@ export const InflowDetails: Story = {
       await within(canvasElement.ownerDocument.body).findByRole("dialog"),
     );
     await expect(await dialog.findByText("Monthly Salary")).toBeVisible();
+    await expect(dialog.getByText("Salary · Inflows")).toBeVisible();
+    const calls = loadSalary.mock.calls.length;
+    await i18n.changeLanguage("de");
+    await expect(await dialog.findByText("Salary · Zuflüsse")).toBeVisible();
+    await expect(loadSalary).toHaveBeenCalledTimes(calls);
     await expect(loadSalary).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

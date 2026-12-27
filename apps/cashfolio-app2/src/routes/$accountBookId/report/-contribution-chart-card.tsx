@@ -1,4 +1,6 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { Card, Stack, Text, Title } from "@mantine/core";
 import type {
   AgCartesianChartOptions,
@@ -32,21 +34,24 @@ export type ContributionWaterfallModel = {
   totals: WaterfallTotal[];
 };
 
-function getGainLossLabel(amount: number): "Gain" | "Loss" {
-  return amount >= 0 ? "Gain" : "Loss";
+function getGainLossLabel(amount: number, t: TFunction<string>): string {
+  return amount >= 0 ? t("reports:gain") : t("reports:loss");
 }
 
-export function buildContributionWaterfallModel(args: {
-  stats: ContributionChartStats;
-}): ContributionWaterfallModel {
-  const gainLossLabel = getGainLossLabel(args.stats.gainsLosses);
+export function buildContributionWaterfallModel(
+  args: {
+    stats: ContributionChartStats;
+  },
+  t: TFunction<string>,
+): ContributionWaterfallModel {
+  const gainLossLabel = getGainLossLabel(args.stats.gainsLosses, t);
   const data: WaterfallDatum[] = [
     {
-      label: "Income",
+      label: t("reports:income"),
       amount: args.stats.income,
     },
     {
-      label: "Expenses",
+      label: t("reports:expenses"),
       amount: -args.stats.expenses,
     },
     {
@@ -64,19 +69,19 @@ export function buildContributionWaterfallModel(args: {
       [incomeDatum.label]: incomeDatum.amount,
       [expensesDatum.label]: expensesDatum.amount,
       [gainsLossesDatum.label]: gainsLossesDatum.amount,
-      Savings: savingsAmount,
-      "Total Return": totalReturnAmount,
+      [t("reports:savings")]: savingsAmount,
+      [t("reports:totalReturn")]: totalReturnAmount,
     },
     totals: [
       {
         totalType: "subtotal",
         index: 1,
-        axisLabel: "Savings",
+        axisLabel: t("reports:savings"),
       },
       {
         totalType: "total",
         index: 2,
-        axisLabel: "Total Return",
+        axisLabel: t("reports:totalReturn"),
       },
     ],
   };
@@ -93,6 +98,8 @@ export function ContributionChartCard(args: {
     total: string;
   };
 }) {
+  const { t } = useTranslation("reports");
+
   const { colors, currencyFormatter, locale, stats, waterfallPalette } = args;
   const { expenses, gainsLosses, income } = stats;
   const amountCompactFormatter = useMemo(
@@ -105,14 +112,17 @@ export function ContributionChartCard(args: {
   );
   const waterfallModel = useMemo(
     () =>
-      buildContributionWaterfallModel({
-        stats: { expenses, gainsLosses, income },
-      }),
-    [expenses, gainsLosses, income],
+      buildContributionWaterfallModel(
+        {
+          stats: { expenses, gainsLosses, income },
+        },
+        t,
+      ),
+    [t, expenses, gainsLosses, income],
   );
   const gainLossLabel = useMemo(
-    () => getGainLossLabel(gainsLosses),
-    [gainsLosses],
+    () => getGainLossLabel(gainsLosses, t),
+    [t, gainsLosses],
   );
   const waterfallSeries = useMemo<AgWaterfallSeriesOptions<WaterfallDatum>>(
     () => ({
@@ -120,7 +130,7 @@ export function ContributionChartCard(args: {
       highlight: seriesHighlight.waterfall,
       xKey: "label",
       yKey: "amount",
-      yName: "Amount",
+      yName: t("reports:amount"),
       widthRatio: 0.72,
       totals: waterfallModel.totals,
       item: {
@@ -141,9 +151,9 @@ export function ContributionChartCard(args: {
         renderer: ({ datum, itemType }) => {
           const label =
             itemType === "subtotal"
-              ? "Savings"
+              ? t("reports:savings")
               : itemType === "total"
-                ? "Total Return"
+                ? t("reports:totalReturn")
                 : datum.label;
           const amount = waterfallModel.amountByLabel[label] ?? 0;
 
@@ -151,7 +161,7 @@ export function ContributionChartCard(args: {
             heading: label,
             data: [
               {
-                label: "Total",
+                label: t("reports:total"),
                 value: currencyFormatter.format(amount),
               },
             ],
@@ -159,7 +169,7 @@ export function ContributionChartCard(args: {
         },
       },
     }),
-    [currencyFormatter, waterfallPalette, waterfallModel],
+    [t, currencyFormatter, waterfallPalette, waterfallModel],
   );
   const waterfallChartOptions = useMemo<AgCartesianChartOptions>(
     () => ({
@@ -211,9 +221,9 @@ export function ContributionChartCard(args: {
   return (
     <Card withBorder radius="md" p="md">
       <Stack gap="sm">
-        <Title order={4}>Contribution to Total Return</Title>
+        <Title order={4}>{t("reports:contribution")}</Title>
         <Text c="dimmed" size="sm">
-          How Income, Expenses, and {gainLossLabel} lead to Total Return
+          {t("reports:contributionHelp", { result: gainLossLabel })}
         </Text>
         <div className={classes.chartContainer}>
           <LocalizedChart options={waterfallChartOptions} />

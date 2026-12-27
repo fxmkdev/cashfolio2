@@ -8,7 +8,7 @@ import {
 } from "../grid/asset-class-tree";
 import { account, chfUnitId, classes } from "../grid/asset-class-test-fixtures";
 
-const diagnostic = { date: "2026-01-01", message: "Valuation unavailable." };
+const diagnostic = { date: "2026-01-01", code: "closingValueMissing" as const };
 const result = (
   id: string,
   realized: number | null,

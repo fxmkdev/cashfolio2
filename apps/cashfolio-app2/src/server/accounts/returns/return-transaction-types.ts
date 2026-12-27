@@ -1,3 +1,4 @@
+import type { PerformanceCode } from "../../../shared/reporting/performance-diagnostic";
 import type { Money } from "../../../shared/money";
 import type { ReturnAccount } from "../../../shared/accounts/account-return-groups";
 import type {
@@ -35,7 +36,7 @@ export type PreparedReturnTransactions = {
   changes: ReturnPositionChange[];
   movements: ReturnMovement[];
   bridges: ReturnBridge[];
-  failures: Map<string, string[]>;
+  failures: Map<string, PerformanceCode[]>;
   recordedAccountIds: Set<string>;
 };
 export type ReturnPreparationArgs = {
@@ -52,7 +53,7 @@ export type ReturnTransactionContext = Pick<
 > & {
   result: PreparedReturnTransactions;
   accountIds: Set<string>;
-  fail: (ids: string[], message: string) => void;
+  fail: (ids: string[], code: PerformanceCode) => void;
   convertCapital: (
     booking: HoldingTransactionBooking,
   ) => ReturnType<HoldingBookingConverter>;

@@ -285,7 +285,7 @@ describe("recorded G/L through since-start summaries and real FIFO replay", () =
       unrealizedGainLoss: 0,
       totalGainLoss: null,
     });
-    expect(result.diagnostics[0]?.message).toContain("recorded G/L");
+    expect(result.diagnostics[0]?.code).toBe("adjustmentConversion");
     expect(mocks.entries.size).toBe(0);
     conversionMissing = false;
     expect((await ledger(false)).summary.totalGainLoss).toBe(100);

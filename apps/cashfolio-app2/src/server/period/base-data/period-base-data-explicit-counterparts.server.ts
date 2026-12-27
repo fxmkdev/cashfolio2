@@ -1,15 +1,16 @@
 import { AccountType } from "../../../.prisma-client/enums";
+import { unattributedAccountIds } from "../../../shared/reporting/gain-loss-reconciliation";
 import type { PeriodReadClient } from "./period-read-client";
 import type { ExplicitCounterpartAccount } from "../breakdown/period-gains-losses-contributions";
 
 const EXPLICIT_UNATTRIBUTED_MISSING_COUNTERPART_ACCOUNT: ExplicitCounterpartAccount =
   {
-    id: "explicit-unattributed:missing-counterpart",
+    id: unattributedAccountIds.missingCounterpart,
     name: "Unattributed (No Counterpart Account)",
   };
 const EXPLICIT_UNATTRIBUTED_MULTIPLE_COUNTERPARTS_ACCOUNT: ExplicitCounterpartAccount =
   {
-    id: "explicit-unattributed:multiple-counterparts",
+    id: unattributedAccountIds.multipleCounterparts,
     name: "Unattributed (Multiple Counterpart Accounts)",
   };
 

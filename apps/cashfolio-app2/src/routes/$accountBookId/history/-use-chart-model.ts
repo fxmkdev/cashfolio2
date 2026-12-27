@@ -171,32 +171,37 @@ export function useHistoryChartModel({
   const { t } = useTranslation("chart");
   const chartOptions = useMemo(
     () =>
-      createHistoryChartOptions({
-        chartData: rebasedChartData,
-        periodMode: selectedMode,
-        selectedMetric,
-        selectedMetricSeriesLabel,
-        showCumulativeSeries: isCumulativeSeriesVisible,
-        amountCompactFormatter,
-        currencyFormatter,
-        pointDateFormatter,
-        colors,
-        theme,
-        isDarkMode,
-        onPeriodDoubleClick: drillTarget ? handlePeriodDoubleClick : undefined,
-        onZoom: handleChartZoom,
-        onPreset: rememberPreset,
-        rangeLabels: {
-          "6M": t("sixMonths"),
-          "1Y": t("oneYear"),
-          "3Y": t("threeYears"),
-          "5Y": t("fiveYears"),
-          "10Y": t("tenYears"),
-          All: t("all"),
+      createHistoryChartOptions(
+        {
+          chartData: rebasedChartData,
+          periodMode: selectedMode,
+          selectedMetric,
+          selectedMetricSeriesLabel,
+          showCumulativeSeries: isCumulativeSeriesVisible,
+          amountCompactFormatter,
+          currencyFormatter,
+          pointDateFormatter,
+          colors,
+          theme,
+          isDarkMode,
+          onPeriodDoubleClick: drillTarget
+            ? handlePeriodDoubleClick
+            : undefined,
+          onZoom: handleChartZoom,
+          onPreset: rememberPreset,
+          rangeLabels: {
+            "6M": t("sixMonths"),
+            "1Y": t("oneYear"),
+            "3Y": t("threeYears"),
+            "5Y": t("fiveYears"),
+            "10Y": t("tenYears"),
+            All: t("all"),
+          },
+          onSeriesVisibilityChange: handleSeriesVisibilityChange,
+          isHistoryComplete,
         },
-        onSeriesVisibilityChange: handleSeriesVisibilityChange,
-        isHistoryComplete,
-      }),
+        t,
+      ),
     [
       amountCompactFormatter,
       rebasedChartData,

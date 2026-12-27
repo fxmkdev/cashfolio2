@@ -27,7 +27,7 @@ export async function prepareResidualMovements(
   ) {
     fail(
       residualBalances.map((booking) => booking.accountId),
-      "A transaction is partially posted at the as-of date.",
+      "partialPosting",
     );
     return;
   }
@@ -84,7 +84,7 @@ async function priceResidualMovements(
       onSkippedItem: () =>
         fail(
           residualBalances.map((booking) => booking.accountId),
-          "Execution pricing is incomplete.",
+          "pricing",
         ),
     });
   const executions = new Map(

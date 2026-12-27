@@ -99,9 +99,8 @@ function hierarchy(
     ...context.attribution.get(e.id),
     ...(e.target?.kind === "clearing" && grouping === "assetClass"
       ? {
-          // The synthetic label already includes the clearing group.
+          // The viewer adds the translated clearing group to the unit label.
           groupId: null,
-          accountName: "Transfer Clearing / " + e.name,
           investmentGroup: context.attribution.get(e.id)?.investmentGroup ?? {
             key: "CURRENCY:" + e.name,
             label: e.name,

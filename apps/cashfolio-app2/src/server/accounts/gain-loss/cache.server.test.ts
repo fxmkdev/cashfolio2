@@ -29,7 +29,7 @@ import { getOrLoadAccountGainLossSummaries } from "./cache.server";
 import { queryAccountGainLossSummaries } from "./queries.server";
 import { toAccountGainLossCacheData } from "./cache-data";
 
-const key = "account:gain-loss:v5:test:book:gen-1:2026-05-11:2026-05-10";
+const key = "account:gain-loss:v6:test:book:gen-1:2026-05-11:2026-05-10";
 function createRange(): Awaited<ReturnType<typeof LoadRange>> {
   const base = {
     name: "Holding",
@@ -50,7 +50,7 @@ function createRange(): Awaited<ReturnType<typeof LoadRange>> {
     diagnostics: [
       {
         date: "2026-05-11T00:00:00.000Z",
-        message: "Closing valuation unavailable",
+        code: "closingValueMissing" as const,
       },
     ],
   });
@@ -213,13 +213,13 @@ describe("account G/L summary cache", () => {
     expect(active).not.toHaveProperty("cacheableFromPermanentValuationCache");
   });
 
-  it.each(["v1", "v2", "v3", "v4"])(
+  it.each(["v1", "v2", "v3", "v4", "v5"])(
     "ignores %s summaries from earlier calculations",
     async (version) => {
       const stale = toAccountGainLossCacheData(createRange());
       stale.accounts[0]!.result.summary.realizedGainLoss = toMoney(999);
       const oldKey = key.replace(
-        "account:gain-loss:v5:",
+        "account:gain-loss:v6:",
         `account:gain-loss:${version}:`,
       );
       mocks.kv.set(oldKey, JSON.stringify(encodeMoneyCache(stale)));
@@ -265,11 +265,11 @@ describe("account G/L summary cache", () => {
     await getOrLoadAccountGainLossSummaries("book");
     expect(mocks.setEx.mock.calls.map(([k]) => k)).toEqual([
       key,
-      "account:gain-loss:v5:test:other:gen-1:2026-05-11:2026-05-10",
-      "account:gain-loss:v5:production:book:gen-1:2026-05-11:2026-05-10",
-      "account:gain-loss:v5:production:book:gen-2:2026-05-11:2026-05-10",
-      "account:gain-loss:v5:production:book:gen-2:2026-05-12:2026-05-10",
-      "account:gain-loss:v5:production:book:gen-2:2026-05-12:2026-05-11",
+      "account:gain-loss:v6:test:other:gen-1:2026-05-11:2026-05-10",
+      "account:gain-loss:v6:production:book:gen-1:2026-05-11:2026-05-10",
+      "account:gain-loss:v6:production:book:gen-2:2026-05-11:2026-05-10",
+      "account:gain-loss:v6:production:book:gen-2:2026-05-12:2026-05-10",
+      "account:gain-loss:v6:production:book:gen-2:2026-05-12:2026-05-11",
     ]);
     expect(mocks.load).toHaveBeenCalledTimes(6);
   });
@@ -356,7 +356,7 @@ describe("account G/L summary cache", () => {
 
   it("skips oversized writes and reads", async () => {
     const range = createRange();
-    range.results.get("a")!.diagnostics[0]!.message = "x".repeat(512 * 1024);
+    range.referenceCurrency = "x".repeat(512 * 1024);
     mocks.load.mockResolvedValueOnce(range);
     await getOrLoadAccountGainLossSummaries("book");
     expect(mocks.setEx).not.toHaveBeenCalled();
@@ -365,8 +365,8 @@ describe("account G/L summary cache", () => {
       JSON.stringify(encodeMoneyCache(toAccountGainLossCacheData(range))),
     );
     const data = await getOrLoadAccountGainLossSummaries("book");
-    expect(data.accounts[0]!.result.diagnostics[0]!.message).toBe(
-      "Closing valuation unavailable",
+    expect(data.accounts[0]!.result.diagnostics[0]!.code).toBe(
+      "closingValueMissing",
     );
     expect(mocks.load).toHaveBeenCalledTimes(2);
   });
