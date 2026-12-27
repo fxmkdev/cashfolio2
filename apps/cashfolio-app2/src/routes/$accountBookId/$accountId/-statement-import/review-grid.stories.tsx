@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Stack } from "@mantine/core";
 import { useState } from "react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { accountOptions } from "@/components/testing/storybook-fixtures";
 import {
   assetAccount,
@@ -107,5 +107,31 @@ export const GermanReview: Story = {
         name: "Importierte Transaktion bearbeiten",
       }),
     ).toHaveLength(3);
+  },
+};
+
+export const SelectionAfterEditing: Story = {
+  ...GermanReview,
+  name: "Selection After Editing Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const description = await within(canvasElement).findByText(
+      "Balance carried forward",
+    );
+    const row = description.closest<HTMLElement>(".ag-row")!;
+    const account = row.querySelector<HTMLElement>(
+      '[col-id="counterAccountId"]',
+    )!;
+    const checkbox = within(row).getByRole("checkbox");
+    await waitFor(() => expect(checkbox).toBeChecked());
+    await userEvent.click(account);
+    await waitFor(() => expect(account).toHaveClass("ag-cell-inline-editing"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(account).not.toHaveClass("ag-cell-inline-editing"),
+    );
+    account.focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(checkbox).not.toBeChecked());
   },
 };

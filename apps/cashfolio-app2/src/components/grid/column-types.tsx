@@ -1,7 +1,6 @@
 import { Select, TextInput } from "@mantine/core";
 import type { SelectProps } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
-import type { SuppressKeyboardEventParams } from "ag-grid-enterprise";
 import {
   type AgGridReactProps,
   type CustomCellEditorProps,
@@ -159,6 +158,24 @@ function FormattedNumericCellEditor({
   );
 }
 
+function useDropdownKeyboard(colDef: CustomCellEditorProps["colDef"]) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    // The column outlives the editor. Keep its selection shortcuts intact.
+    const previous = colDef.suppressKeyboardEvent;
+    colDef.suppressKeyboardEvent = (params) =>
+      params.event.key === "Enter" || (previous?.(params) ?? false);
+    return () => {
+      colDef.suppressKeyboardEvent = previous;
+    };
+  }, [colDef, open]);
+  return {
+    onDropdownOpen: () => setOpen(true),
+    onDropdownClose: () => setOpen(false),
+  };
+}
+
 function SelectCellEditor({
   colDef,
   options: paramsOptions,
@@ -178,17 +195,7 @@ function SelectCellEditor({
     ref.current?.select();
   }, []);
 
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-
-  useEffect(() => {
-    function handleSuppressKeyboardEvent(params: SuppressKeyboardEventParams) {
-      return params.event.key === "Enter";
-    }
-
-    colDef.suppressKeyboardEvent = isDropdownOpen
-      ? handleSuppressKeyboardEvent
-      : undefined;
-  }, [colDef, isDropdownOpen]);
+  const dropdownKeyboard = useDropdownKeyboard(colDef);
 
   return (
     <Select
@@ -199,8 +206,7 @@ function SelectCellEditor({
       searchable={searchable ?? true}
       withAlignedLabels
       data={options}
-      onDropdownOpen={() => setIsDropdownOpen(true)}
-      onDropdownClose={() => setIsDropdownOpen(false)}
+      {...dropdownKeyboard}
       value={value}
       onChange={(nextValue) => onValueChange(nextValue)}
     />
@@ -221,17 +227,7 @@ function AccountTreeSelectCellEditor({
     ref.current?.select();
   }, []);
 
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-
-  useEffect(() => {
-    function handleSuppressKeyboardEvent(params: SuppressKeyboardEventParams) {
-      return params.event.key === "Enter";
-    }
-
-    colDef.suppressKeyboardEvent = isDropdownOpen
-      ? handleSuppressKeyboardEvent
-      : undefined;
-  }, [colDef, isDropdownOpen]);
+  const dropdownKeyboard = useDropdownKeyboard(colDef);
 
   return (
     <AccountTreeSelect
@@ -239,8 +235,7 @@ function AccountTreeSelectCellEditor({
       variant="unstyled"
       pl={12}
       accounts={options}
-      onDropdownOpen={() => setIsDropdownOpen(true)}
-      onDropdownClose={() => setIsDropdownOpen(false)}
+      {...dropdownKeyboard}
       value={value ?? null}
       onChange={(nextValue) => onValueChange(nextValue)}
     />
