@@ -1,6 +1,7 @@
 import type { IndexEntry } from "storybook/internal/types";
 import type { Preview } from "@storybook/react-vite";
 import { createContext, useContext, type ComponentType } from "react";
+import { languageControl, StoryLanguage } from "./story-language";
 import { themes } from "storybook/theming";
 import { ensureGridModulesRegistered } from "../src/ag-grid-modules";
 import { MantineProvider, Text } from "@mantine/core";
@@ -54,11 +55,12 @@ const preview: Preview & {
         items: ["light", "dark"],
       },
     },
+    language: languageControl,
     locale: {
       description:
-        "User locale (explicit component locale props take precedence)",
+        "Regional Format (explicit component locale props take precedence)",
       toolbar: {
-        title: "Locale",
+        title: "Regional Format",
         icon: "globe",
         dynamicTitle: true,
         items: USER_LOCALE_OPTIONS.map(({ value, label }) => ({
@@ -70,6 +72,7 @@ const preview: Preview & {
   },
   initialGlobals: {
     colorScheme: "light",
+    language: "en",
     locale: DEFAULT_USER_LOCALE,
     viewport: { value: "cashfolioDesktop", isRotated: false },
   },
@@ -162,15 +165,17 @@ const preview: Preview & {
                 {(context.parameters as RouterStoryParameters).manualSetup}
               </Text>
             )}
-          <UserLocaleProvider
-            locale={normalizeUserLocaleInput(context.globals.locale)}
-          >
-            <GlobalLoadingProvider>
-              <StoryContext.Provider value={Story}>
-                <RouterProvider router={context.loaded.storyRouter} />
-              </StoryContext.Provider>
-            </GlobalLoadingProvider>
-          </UserLocaleProvider>
+          <StoryLanguage language={context.globals.language}>
+            <UserLocaleProvider
+              locale={normalizeUserLocaleInput(context.globals.locale)}
+            >
+              <GlobalLoadingProvider>
+                <StoryContext.Provider value={Story}>
+                  <RouterProvider router={context.loaded.storyRouter} />
+                </StoryContext.Provider>
+              </GlobalLoadingProvider>
+            </UserLocaleProvider>
+          </StoryLanguage>
         </MantineProvider>
       </div>
     ),

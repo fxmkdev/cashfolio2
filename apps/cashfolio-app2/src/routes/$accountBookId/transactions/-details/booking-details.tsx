@@ -7,6 +7,7 @@ import type { ColumnState, GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { useEffect, useRef, type RefObject } from "react";
 import type { TransactionsBookingRow, TransactionsRow } from "../-page-types";
+import { BookingCount } from "./booking-messages";
 import classes from "./details.module.css";
 
 const DEFAULT_COL_DEF = {
@@ -109,8 +110,7 @@ export function BookingDetails({
           <Text size="sm" c="dimmed">
             {transaction.date}
             {" · "}
-            {transaction.bookings.length}{" "}
-            {transaction.bookings.length === 1 ? "booking" : "bookings"}
+            <BookingCount count={transaction.bookings.length} />
           </Text>
         </Stack>
         <Box className={classes.actions} ref={actionsRef}>

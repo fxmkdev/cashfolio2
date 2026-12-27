@@ -12,6 +12,7 @@ import type { AgGridReactProps } from "ag-grid-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { TransactionsBookingRow, TransactionsRow } from "../-page-types";
 import { BookingDetails, type TransactionActions } from "./booking-details";
+import { BookingAnnouncement } from "./booking-messages";
 import classes from "./details.module.css";
 
 const DEFAULT_COL_DEF = {
@@ -225,16 +226,7 @@ export function TransactionsGrid({
         Press Enter on a transaction cell to view details. Press Space to select
         a transaction.
       </VisuallyHidden>
-      <VisuallyHidden
-        role="status"
-        aria-label="Transaction details announcement"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {transaction
-          ? `Details for ${transaction.description || "Untitled transaction"}, ${transaction.bookings.length} bookings`
-          : ""}
-      </VisuallyHidden>
+      <BookingAnnouncement transaction={transaction} />
       <Flex flex={1} direction="column" mih={0} miw={0}>
         <DataGrid
           {...bulkActions?.gridProps}

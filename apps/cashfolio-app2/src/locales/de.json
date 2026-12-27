@@ -1,0 +1,13 @@
+{
+  "transactions": {
+    "bookingCount_one": "{{count}} Buchung",
+    "bookingCount_other": "{{count}} Buchungen",
+    "detailsAnnouncement_one": "Details zu {{description}}, {{count}} Buchung",
+    "detailsAnnouncement_other": "Details zu {{description}}, {{count}} Buchungen",
+    "detailsAnnouncementLabel": "Ankündigung der Transaktionsdetails",
+    "untitled": "Unbenannte Transaktion"
+  },
+  "userSettings": {
+    "heading": "Benutzereinstellungen"
+  }
+}

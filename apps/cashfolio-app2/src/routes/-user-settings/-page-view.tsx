@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Avatar,
   Button,
@@ -74,6 +75,7 @@ export function UserSettingsPageView(args: {
   settings: UserSettingsPageData;
   onSubmit: (values: UserSettingsFormValues) => Promise<void>;
 }) {
+  const { t } = useTranslation("userSettings");
   const { returnTarget, settings } = args;
   const { isSubmitting, runSubmit } = useDialogSubmitState();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export function UserSettingsPageView(args: {
   return (
     <NarrowPageShell py="xl">
       <TopPageHeader
-        heading={<Title order={2}>User Settings</Title>}
+        heading={<Title order={2}>{t("heading")}</Title>}
         actions={
           returnTarget ? (
             <LinkButton
