@@ -2,7 +2,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { Unit } from "../../src/.prisma-client/enums";
 import { seedDatabase, type SeededData } from "../support/db";
 import { prisma } from "../support/db-client";
-import { expect, test } from "../support/fixtures";
+import { expect, test, type Page } from "../support/fixtures";
 import {
   agGridRowByText,
   clickGridRowSelectionCheckbox,
@@ -51,6 +51,34 @@ test.beforeAll(async ({ e2eExternalId }) => {
   }
 });
 
+function setFilter(page: Page, column: string) {
+  const button = page.locator(
+    `.ag-header-cell[col-id="${column}"] .ag-header-cell-filter-button`,
+  );
+  const item = (label: string) =>
+    page
+      .locator(".ag-set-filter-item")
+      .filter({ has: page.getByText(label, { exact: true }) });
+  const selectAll = item("(Select All)");
+  async function reopen() {
+    await page.getByRole("columnheader", { name: "Date", exact: true }).click();
+    await expect(selectAll).toBeHidden();
+    await button.click();
+  }
+  return { button, item, selectAll, reopen };
+}
+
+async function switchToYear(page: Page) {
+  const picker = page.getByTestId("period-picker-trigger");
+  await picker.click();
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Period Mode" }),
+    "Year",
+  );
+  await expect(picker).toHaveText("2026");
+  await page.keyboard.press("Escape");
+}
+
 for (const [view, column, excluded] of [
   ["Ledger", "counterpartyAccounts", "cryptoAccount"],
   ["Ledger", "unitIdentifier", "BTC"],
@@ -75,64 +103,48 @@ for (const [view, column, excluded] of [
       ledger ? "2 bookings selected" : "2 transactions selected",
     );
 
-    const filter = page.locator(
-      `.ag-header-cell[col-id="${column}"] .ag-header-cell-filter-button`,
-    );
-    const item = (label: string) =>
-      page
-        .locator(".ag-set-filter-item")
-        .filter({ has: page.getByText(label, { exact: true }) });
-    const cryptoOption = item(
+    const filter = setFilter(page, column);
+    const cryptoOption = filter.item(
       excluded === "BTC" ? excluded : seeded[excluded].name,
     );
-    const selectAll = item("(Select All)");
-    async function reopenFilter() {
-      await page
-        .getByRole("columnheader", { name: "Date", exact: true })
-        .click();
-      await expect(selectAll).toBeHidden();
-      await filter.click();
-    }
-
-    await filter.click();
-    if (column === "unitIdentifier") await expect(item("CHF")).toBeVisible();
+    const oneSelected = ledger
+      ? "1 booking selected"
+      : "1 transaction selected";
+    await filter.button.click();
+    if (column === "unitIdentifier")
+      await expect(filter.item("CHF")).toBeVisible();
     await cryptoOption.click();
-    await expect(status).toContainText(
-      ledger ? "1 booking selected" : "1 transaction selected",
-    );
+    await expect(status).toContainText(oneSelected);
     await expect(crypto).toHaveCount(0);
     await expect(cash).toBeVisible();
-    await reopenFilter();
+    await filter.reopen();
     await expect(cryptoOption.locator("input")).not.toBeChecked();
 
-    // Changing the period rebuilds Transactions columns with the same two rows.
+    await cryptoOption.click();
+    await expect(crypto).toBeVisible();
+    await expect(status).toContainText(oneSelected);
+    await expect(filter.selectAll.locator("input")).toBeChecked();
+    await filter.selectAll.click();
+    await expect(toolbar).toHaveCount(0);
+    await expect(cash).toHaveCount(0);
+    await expect(crypto).toHaveCount(0);
+    await filter.reopen();
+    await expect(filter.selectAll.locator("input")).not.toBeChecked();
+
+    await filter.selectAll.click();
+    await expect(cash).toBeVisible();
+    await expect(crypto).toBeVisible();
+    await expect(toolbar).toHaveCount(0);
+
+    // A period change clears bulk selection and rebuilds the Transactions columns.
     if (!ledger) {
-      const picker = page.getByTestId("period-picker-trigger");
-      await picker.click();
-      await selectSegmentedControlOption(
-        page.getByRole("radiogroup", { name: "Period Mode" }),
-        "Year",
-      );
-      await expect(picker).toHaveText("2026");
-      await page.keyboard.press("Escape");
-      await filter.click();
+      await cryptoOption.click();
+      await expect(crypto).toHaveCount(0);
+      await switchToYear(page);
+      await filter.button.click();
       await expect(cryptoOption.locator("input")).not.toBeChecked();
       await expect(crypto).toHaveCount(0);
       await expect(cash).toBeVisible();
     }
-
-    await cryptoOption.click();
-    await expect(crypto).toBeVisible();
-    await expect(selectAll.locator("input")).toBeChecked();
-    await selectAll.click();
-    await expect(toolbar).toHaveCount(0);
-    await expect(cash).toHaveCount(0);
-    await expect(crypto).toHaveCount(0);
-    await reopenFilter();
-    await expect(selectAll.locator("input")).not.toBeChecked();
-
-    await selectAll.click();
-    await expect(cash).toBeVisible();
-    await expect(crypto).toBeVisible();
   });
 }
