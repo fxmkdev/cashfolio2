@@ -1,11 +1,16 @@
 import { execFileSync } from "node:child_process";
 
-function github(path: string) {
+function github(path: string, fields: string): Record<string, unknown> {
   try {
+    // Keep large commit diffs and release notes out of the child process buffer.
     return JSON.parse(
-      execFileSync("gh", ["api", `repos/{owner}/{repo}/${path}`], {
-        encoding: "utf8",
-      }),
+      execFileSync(
+        "gh",
+        ["api", `repos/{owner}/{repo}/${path}`, "--jq", fields],
+        {
+          encoding: "utf8",
+        },
+      ),
     );
   } catch (cause) {
     throw new Error(
@@ -27,7 +32,10 @@ export function verifyProductionRelease(env: NodeJS.ProcessEnv, api = github) {
     );
   }
 
-  const release = api(`releases/tags/${tag}`);
+  const release = api(
+    `releases/tags/${tag}`,
+    "{tag_name, draft, prerelease, published_at}",
+  );
   if (
     release.tag_name !== tag ||
     release.draft !== false ||
@@ -38,7 +46,7 @@ export function verifyProductionRelease(env: NodeJS.ProcessEnv, api = github) {
   }
 
   // Resolve the tag itself. A release's target_commitish can be a branch name.
-  const commit = api(`commits/${GITHUB_REF}`);
+  const commit = api(`commits/${GITHUB_REF}`, "{sha}");
   const shortSha = VERSION_WITH_SHA?.match(/-([0-9a-f]{4,40})$/)?.[1];
   if (
     !GITHUB_SHA ||
