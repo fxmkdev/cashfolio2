@@ -54,17 +54,29 @@ describe("localized mutation messages", () => {
       expect(mutationMessage(error, t, "en-US")).toBe(t("failed"));
     },
   );
-  it("formats only the safe date parameter in the regional format", () => {
-    const error = getMutationError(
-      new Error(
-        "Booking 2: Date cannot be before account book start date (2026-03-29).",
-      ),
-    );
-    expect(mutationMessage(error, t, "en-US")).toBe(
-      "Das Datum darf nicht vor dem Startdatum des Kontenbuchs (3/29/2026) liegen.",
-    );
-    expect(mutationMessage(error, t, "de-DE")).toContain("29.3.2026");
-  });
+  const early = "Date cannot be before account book start date (2026-03-29).";
+  it.each([
+    early,
+    `Booking 2: ${early}`,
+    `Booking 0: ${early} Booking 1: ${early}`,
+    `Booking 0: private diagnostics. Booking 1: ${early} Booking 2: private diagnostics.`,
+  ])(
+    "formats only the regional date from a booking rejection: %s",
+    (message) => {
+      const error = getMutationError(new Error(message));
+      expect(
+        mutationMessage(
+          error,
+          createAppI18n("en").getFixedT(null, "mutation"),
+          "en-US",
+        ),
+      ).toBe("Date cannot be before account book start date (3/29/2026).");
+      expect(mutationMessage(error, t, "en-US")).toBe(
+        "Das Datum darf nicht vor dem Startdatum des Kontenbuchs (3/29/2026) liegen.",
+      );
+      expect(mutationMessage(error, t, "de-DE")).toContain("29.3.2026");
+    },
+  );
 
   it.each([
     [

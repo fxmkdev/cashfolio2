@@ -75,8 +75,10 @@ function legacyConstraint(
     /^Start date cannot be after first non-opening booking date \((\d{4}-\d{2}-\d{2})\)\.$/.exec(
       message,
     );
+  // A split transaction can report the same boundary for several bookings.
+  // Extract just the first date, never the surrounding server text.
   const earliestBooking =
-    /^(?:Booking \d+: )?Date cannot be before account book start date \((\d{4}-\d{2}-\d{2})\)\.$/.exec(
+    /(?:^|Booking \d+: )Date cannot be before account book start date \((\d{4}-\d{2}-\d{2})\)\.(?= Booking \d+: |$)/.exec(
       message,
     );
   const boundary = latestStart ?? earliestBooking;
