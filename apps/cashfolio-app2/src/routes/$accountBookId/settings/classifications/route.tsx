@@ -1,3 +1,4 @@
+import { classIssue } from "@/shared/classification/classification-errors";
 import { useMemo } from "react";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
 import {
@@ -27,7 +28,8 @@ export const Route = createFileRoute(
   },
   loader: ({ params: { accountBookId } }) =>
     getAssetClasses({ data: { accountBookId } }),
-  head: () => createDocumentTitleHead("Asset Classes"),
+  head: ({ match }) =>
+    createDocumentTitleHead(match.context.i18n.t("organize:classesLabel")),
   component: ClassificationsPage,
 });
 function ClassificationsPage() {
@@ -47,13 +49,13 @@ function ClassificationsPage() {
             items: move.items.map((item) => {
               if (item.nodeType !== "assetClass")
                 throw new Error("Choose an asset class.");
-              return { ...item, nodeType: item.nodeType };
+              return { id: item.id, nodeType: item.nodeType };
             }),
           },
         }),
       delete: (target, replacementId) => {
         if (replacementId === undefined)
-          throw new Error("Choose a replacement class or Unclassified.");
+          throw classIssue("assetClassReplacement");
         return deleteAssetClass({
           data: { accountBookId, id: target.id, replacementId },
         });

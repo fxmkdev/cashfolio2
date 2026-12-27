@@ -23,11 +23,14 @@ export function dragMoveSummary(
   next: OrganizeNode[],
   move: OrganizeMove,
   t: TFunction<"common">,
+  labels?: ReadonlyMap<string, string>,
 ) {
   const destination = move.parentId
-    ? organizePath(nodes, move.parentId)
+    ? organizePath(nodes, move.parentId, labels)
     : t("topLevel");
-  const anchor = nodes.find((node) => node.id === move.anchorId)?.name;
+  const anchor =
+    (move.anchorId && labels?.get(move.anchorId)) ??
+    nodes.find((node) => node.id === move.anchorId)?.name;
   const countItems = move.items.length;
   const instruction =
     move.placement === "before"

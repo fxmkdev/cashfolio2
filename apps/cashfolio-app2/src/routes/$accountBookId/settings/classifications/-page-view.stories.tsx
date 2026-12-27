@@ -1,100 +1,16 @@
-import { createAssetClassStoryApi } from "@/components/hierarchy-organize/asset-class-story-fixtures";
-import { Stack } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState, type ComponentProps } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ClassificationsPageView } from "./-page-view";
-
-async function gridRow(canvasElement: HTMLElement, id: string) {
-  const selector = `.ag-grid-scrolling-container > .ag-row[row-id="${id}"]:not(.ag-opacity-zero)`;
-  await waitFor(() =>
-    expect(canvasElement.querySelector(selector)).not.toBeNull(),
-  );
-  return canvasElement.querySelector<HTMLElement>(selector)!;
-}
-async function rowActions(canvasElement: HTMLElement, id: string) {
-  const row = await gridRow(canvasElement, id);
-  await userEvent.hover(row);
-  return (label: string) =>
-    within(row).getByRole("button", { name: new RegExp(`^${label} `) });
-}
-
-function ManagementHarness(
-  props: ComponentProps<typeof ClassificationsPageView>,
-) {
-  const [api] = useState(() =>
-    createAssetClassStoryApi(
-      props.nodes.map((node) => ({ ...node, nodeType: "assetClass" as const })),
-    ),
-  );
-  const [organizerApi] = useState(() => ({
-    ...api,
-    delete: async (
-      target: Parameters<typeof api.delete>[0],
-      replacementId?: string | null,
-    ) => {
-      await props.onDelete(target.id, replacementId ?? null);
-      await api.delete(target, replacementId);
-    },
-  }));
-  return (
-    <ClassificationsPageView
-      {...props}
-      organizerApi={organizerApi}
-      onSave={async (draft) => {
-        await props.onSave(draft);
-        await api.save(draft);
-      }}
-    />
-  );
-}
+import {
+  managementMeta,
+  gridRow,
+  rowActions,
+} from "./-management-story-fixtures";
 
 const meta = {
+  ...managementMeta,
   title: "Screens/Settings/Asset Classes/Overview",
-  parameters: { layout: "fullscreen", controls: { disable: true } },
   component: ClassificationsPageView,
-  decorators: [
-    (Story) => (
-      <Stack h={600} mih={0}>
-        <Story />
-      </Stack>
-    ),
-  ],
-  render: (args) => <ManagementHarness {...args} />,
-  args: {
-    nodes: [
-      {
-        id: "equities",
-        name: "Equities",
-        parentId: null,
-        usesDefaultName: false,
-        sortOrder: 0,
-        activeCount: 1,
-        archivedCount: 0,
-      },
-      {
-        id: "swiss",
-        name: "Swiss Equities",
-        parentId: "equities",
-        usesDefaultName: false,
-        sortOrder: 0,
-        activeCount: 2,
-        archivedCount: 1,
-      },
-      {
-        id: "cash",
-        name: "Cash",
-        parentId: null,
-        usesDefaultName: false,
-        sortOrder: 1,
-        activeCount: 0,
-        archivedCount: 0,
-      },
-    ],
-    onSave: fn(async () => {}),
-    onDelete: fn(async () => {}),
-    onRefresh: fn(async () => {}),
-  },
 } satisfies Meta<typeof ClassificationsPageView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -221,7 +137,6 @@ export const ParentSelectionExcludesSubtree: Story = {
       expect(args.onSave).toHaveBeenCalledWith({
         nameAction: "keep",
         id: "equities",
-        name: "Equities",
         parentId: "cash",
       }),
     );
@@ -251,7 +166,6 @@ export const ClearParentToTopLevel: Story = {
       expect(args.onSave).toHaveBeenCalledWith({
         nameAction: "keep",
         id: "swiss",
-        name: "Swiss Equities",
         parentId: null,
       }),
     );

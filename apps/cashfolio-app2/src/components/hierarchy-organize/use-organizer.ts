@@ -178,7 +178,11 @@ export function useOrganizer(
       let refreshed = true;
       const saved = await runSubmit(async () => {
         attempted.current = { move, version: before.version };
-        const next = planOrganizeMove(before.nodes, move);
+        const next = planOrganizeMove(
+          before.nodes,
+          move,
+          before.enabledLanguages,
+        );
         if (next === before.nodes) {
           setMessage("unchanged");
           return;
@@ -243,7 +247,17 @@ export function useOrganizer(
     setSnapshot(committed.snapshot);
     setRevealIds(committed.revealIds);
     setFocusFallbackIds(committed.focusFallbackIds);
-    setMessage({ action, name: node.name });
+    setMessage(
+      node.nodeType === "assetClass"
+        ? {
+            action,
+            id: node.id,
+            classes: before.nodes.filter(
+              (item) => item.nodeType === "assetClass",
+            ),
+          }
+        : { action, name: node.name },
+    );
     onSaved();
     onCommitted?.();
     await refreshAfterCommit();

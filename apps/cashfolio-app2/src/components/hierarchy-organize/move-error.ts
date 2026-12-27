@@ -1,3 +1,11 @@
+import {
+  classIssueCode,
+  isClassNameConflict,
+} from "@/shared/classification/classification-errors";
+import {
+  classIssueMessage,
+  classConflictMessage,
+} from "@/components/dialogs/mutation-message";
 import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import type { TFunction } from "i18next";
 import { accountConstraint } from "@/components/account-tree/account-constraint";
@@ -9,6 +17,9 @@ export function moveError(
   t: TFunction<"mutation">,
   isCategory = false,
 ) {
+  const issue = classIssueCode(error);
+  if (issue) return classIssueMessage(issue, t);
+  if (isClassNameConflict(error)) return classConflictMessage(error, t);
   if (!(error instanceof Error)) return t("organize:invalidMove");
   const message = error.message;
   switch (message) {

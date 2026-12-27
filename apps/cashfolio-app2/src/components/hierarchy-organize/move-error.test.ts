@@ -4,6 +4,17 @@ import { moveError } from "./move-error";
 
 describe("move previews", () => {
   const t = createAppI18n("de").getFixedT(null, "mutation");
+  it("shows the conflicting translation even in English previews", () => {
+    const error = {
+      code: "assetClassNameConflict",
+      name: "Aktien",
+      defaultId: "EQUITIES",
+      language: "de",
+    };
+    expect(
+      moveError(error, createAppI18n("en").getFixedT(null, "mutation")),
+    ).toContain("“Equities” appears as “Aktien” in German");
+  });
   it.each([
     ["Select an available sibling for placement.", "derselben Ebene"],
     ["Select an available destination.", "Ziel"],

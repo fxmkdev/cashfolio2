@@ -62,7 +62,7 @@ describe("management editor submissions", () => {
       assetClassStoryNodes[2],
     ]);
     const edit = { id: "EQUITIES", parentId: "cash" };
-    await api.save({ ...edit, nameAction: "keep", name: "Aktien" });
+    await api.save({ ...edit, nameAction: "keep" });
     const moved = (await api.load()).nodes[0];
     expect(moved).toMatchObject({
       ...edit,
@@ -95,7 +95,12 @@ describe("management editor submissions", () => {
     await organizer.submitState.runSubmit(() =>
       organizer.performEdit(
         () =>
-          api.save({ id: "swiss", name: "Updated Class", parentId: "cash" }),
+          api.save({
+            nameAction: "rename",
+            id: "swiss",
+            name: "Updated Class",
+            parentId: "cash",
+          }),
         { id: "swiss", nodeType: "assetClass" },
         close,
       ),
@@ -110,7 +115,11 @@ describe("management editor submissions", () => {
     const api = createAssetClassStoryApi();
     const organizer = await ready(api);
     const write = vi.fn(() =>
-      api.save({ name: "New Class", parentId: "equities" }),
+      api.save({
+        nameAction: "rename",
+        name: "New Class",
+        parentId: "equities",
+      }),
     );
     const close = vi.fn();
     const load = vi
@@ -145,7 +154,11 @@ describe("management editor submissions", () => {
       .spyOn(api, "load")
       .mockRejectedValueOnce(new Error("Read unavailable"));
     const write = vi.fn(() =>
-      api.save({ name: "New Class", parentId: "equities" }),
+      api.save({
+        nameAction: "rename",
+        name: "New Class",
+        parentId: "equities",
+      }),
     );
     expect(
       await organizer.submitState.runSubmit(() => organizer.performEdit(write)),

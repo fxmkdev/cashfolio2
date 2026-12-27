@@ -1,3 +1,4 @@
+import { isClassNameConflict } from "@/shared/classification/classification-errors";
 import type { TFunction } from "i18next";
 import type { GroupTreeOption } from "@/components/account-tree/group-tree-select";
 import { planOrganizeMove } from "@/shared/hierarchy-organize/move";
@@ -14,6 +15,7 @@ export function moveDestinationGroups(
   items: OrganizeNodeRef[],
   showArchived: boolean,
   t?: TFunction<"common">,
+  labels?: ReadonlyMap<string, string>,
 ): GroupTreeOption[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const choices: GroupTreeOption[] = [
@@ -36,19 +38,20 @@ export function moveDestinationGroups(
         let parent = node.parentId ? byId.get(node.parentId) : undefined;
         while (parent && !visited.has(parent.id)) {
           visited.add(parent.id);
-          treePath.unshift(parent.name);
+          treePath.unshift(labels?.get(parent.id) ?? parent.name);
           parent = parent.parentId ? byId.get(parent.parentId) : undefined;
         }
+        const name = labels?.get(node.id) ?? node.name;
         return {
           value: node.id,
           parentGroupId: node.parentId,
-          label: [...treePath, node.name].join(" / "),
+          label: [...treePath, name].join(" / "),
           treePath,
           treeLabel:
             node.isActive === false
               ? (t?.("organize:archivedName", { name: node.name }) ??
                 `${node.name} (Archived)`)
-              : node.name,
+              : name,
         };
       }),
   ];
@@ -60,8 +63,9 @@ export function moveDestinationGroups(
         placement: "last",
       });
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      // Show a name conflict in the preview instead of hiding the destination.
+      return isClassNameConflict(error);
     }
   });
 }

@@ -1,3 +1,4 @@
+import { assetClassStoryNodes } from "./asset-class-story-fixtures";
 import { describe, expect, it } from "vitest";
 import {
   buildGroupTreeData,
@@ -41,6 +42,21 @@ describe("organizer destination tree", () => {
       "destination",
       "empty",
     ]);
+  });
+  it("keeps a conflicting destination visible with the translated path", () => {
+    const [root, child, source] = assetClassStoryNodes;
+    const nodes = [root, child, { ...source, name: child.name }];
+    const groups = moveDestinationGroups(
+      nodes,
+      [source],
+      true,
+      undefined,
+      new Map([[root.id, "Aktien"]]),
+    );
+    expect(groups.find((g) => g.value === root.id)?.treeLabel).toBe("Aktien");
+    expect(groups.find((g) => g.value === child.id)?.label).toBe(
+      "Aktien / Swiss Equities",
+    );
   });
   it("preserves literal slashes in names and searches across the complete real path", () => {
     const nodes = organizeStoryNodes.map((node) =>

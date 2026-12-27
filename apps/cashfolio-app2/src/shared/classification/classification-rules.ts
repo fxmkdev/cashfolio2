@@ -1,33 +1,83 @@
+import type { DisplayLanguage } from "@/i18n";
+import { RESOURCE_LIMITS } from "../resources/resource-limits";
+import { classIssue, type ClassNameConflict } from "./classification-errors";
+import {
+  classNameFor,
+  defaultsForLanguage,
+  nameKey,
+} from "./asset-class-names";
 import type { ClassificationNode } from "./asset-class";
 import { validateAccountGroupName } from "../accounts/account-validation";
 export function validateClassificationChange(
   nodes: readonly ClassificationNode[],
-  data: { id?: string; name: string; parentId: string | null },
+  data: {
+    id?: string;
+    name: string;
+    parentId: string | null;
+    usesDefaultName?: boolean;
+  },
+  languages: readonly DisplayLanguage[] = ["en"],
+  previousNodes: readonly ClassificationNode[] = nodes,
 ) {
-  const current = data.id ? nodes.find((n) => n.id === data.id) : undefined;
-  if (data.id && !current)
-    throw new Error(
-      "This asset class is no longer available. Refresh and try again.",
-    );
+  const current = data.id
+    ? previousNodes.find((n) => n.id === data.id)
+    : undefined;
+  if (data.id && !current) throw classIssue("assetClassMissing");
   if (data.parentId && !nodes.some((n) => n.id === data.parentId))
-    throw new Error(
-      "The selected parent is no longer available. Refresh and choose another parent.",
-    );
+    throw classIssue("assetClassParentMissing");
   let parentId = data.parentId;
   const seen = new Set<string>();
   while (parentId) {
     if (parentId === data.id || seen.has(parentId))
-      throw new Error(
-        "An asset class cannot be moved under itself or one of its descendants.",
-      );
+      throw classIssue("assetClassCycle");
     seen.add(parentId);
     parentId = nodes.find((n) => n.id === parentId)?.parentId ?? null;
   }
-  const nameError = validateAccountGroupName(
-    data.name.trim(),
-    nodes
-      .filter((n) => n.parentId === data.parentId && n.id !== data.id)
-      .map((n) => n.name),
+  const name = data.name.trim();
+  if (!name) throw classIssue("assetClassNameRequired");
+  if (name.length > RESOURCE_LIMITS.name)
+    throw classIssue("assetClassNameTooLong");
+  const siblings = nodes.filter(
+    (n) => n.parentId === data.parentId && n.id !== data.id,
   );
-  if (nameError) throw new Error(nameError);
+  for (const language of languages) {
+    const defaults = defaultsForLanguage(language);
+    const candidate = classNameFor({ ...data, name }, defaults);
+    // Existing collisions must not prevent an unrelated edit or reorder.
+    if (
+      current?.parentId === data.parentId &&
+      nameKey(classNameFor(current, defaults)) === nameKey(candidate)
+    )
+      continue;
+    const sibling = siblings.find(
+      (n) => nameKey(classNameFor(n, defaults)) === nameKey(candidate),
+    );
+    if (!sibling) continue;
+    const builtIn = sibling.usesDefaultName
+      ? sibling
+      : data.usesDefaultName
+        ? data
+        : undefined;
+    throw {
+      code: "assetClassNameConflict",
+      name: builtIn
+        ? classNameFor(builtIn, defaults)
+        : classNameFor(sibling, defaults),
+      language,
+      ...(builtIn?.id ? { defaultId: builtIn.id } : {}),
+    } satisfies ClassNameConflict;
+  }
+  // The database also reserves the original stored spelling.
+  if (
+    validateAccountGroupName(
+      name,
+      siblings.map((n) => n.name),
+    )
+  ) {
+    throw {
+      code: "assetClassNameConflict",
+      name,
+      language: "en",
+    } satisfies ClassNameConflict;
+  }
 }

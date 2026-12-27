@@ -1,4 +1,9 @@
-import { MantineThemeProvider, Modal, Notification } from "@mantine/core";
+import {
+  MantineThemeProvider,
+  Modal,
+  Notification,
+  TreeSelect,
+} from "@mantine/core";
 import { Calendar, DatesProvider, DateInput } from "@mantine/dates";
 import "dayjs/locale/de";
 import { useMemo, type ReactNode } from "react";
@@ -26,6 +31,14 @@ export function LocalizedControls({ children }: { children: ReactNode }) {
         DateInput: DateInput.extend({
           defaultProps: {
             clearButtonProps: { "aria-label": t("common:clearSelection") },
+          },
+        }),
+        TreeSelect: TreeSelect.extend({
+          defaultProps: {
+            chevronAriaLabels: {
+              expand: t("common:expandBranch"),
+              collapse: t("common:collapseBranch"),
+            },
           },
         }),
         Modal: Modal.extend({ defaultProps: { closeButtonProps } }),

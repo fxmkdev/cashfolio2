@@ -55,8 +55,29 @@ spelling.
 | Reference currency    | Referenzwährung       | Keep the currency code unchanged.                                                                 |
 | Security Search       | Wertpapiersuche       | Use Sicherheit for sign-in security.                                                              |
 
-Keep book content verbatim, including the default asset classes “Equities” and
-“Fixed Income”. Translate only the surrounding controls.
+### Asset class names
+
+Use **Anlageklasse** for asset class, **Aktien** for Equities, **Verzinsliche
+Anlagen** for Fixed Income and **Nicht klassifiziert** for Unclassified.
+**Standardname** follows the viewer’s language. **Eigener Name** is the same for
+everyone who uses the book.
+
+Keep the English seed names in storage. Map every built-in ID to a literal
+`assetClasses:defaults` key in
+[the name resolver](../src/shared/classification/asset-class-names.ts). Use
+`assetClassDisplayNames` on the complete tree before filtering picker options.
+Pass those labels to `classificationOptions` for paths. Only translate nodes
+with `usesDefaultName`. Never copy a display qualifier into the editor.
+
+A custom “Aktien” beside the default “Equities” stays “Aktien” if German is
+enabled later. German viewers see the default as “Aktien (Equities)”. New
+conflicts are rejected before display qualifiers are added. Preview and save
+check the same enabled languages. Keep the stored name constraint too.
+
+Send `keep` on a move and `rename` for a custom name even if the text matches
+the translation. For `restore`, omit the parent to keep the current position,
+send a parent ID to move at the same time, or send `null` to move to the top
+level. Both changes must pass validation together.
 
 ## Validation during onboarding
 

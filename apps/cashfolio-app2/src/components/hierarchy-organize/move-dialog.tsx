@@ -1,3 +1,5 @@
+import { isClassNameConflict } from "@/shared/classification/classification-errors";
+import type { DisplayLanguage } from "@/i18n";
 import { moveError } from "./move-error";
 import { useTranslation } from "react-i18next";
 import { moveSummary } from "./move-summary";
@@ -34,6 +36,8 @@ import type {
 } from "@/shared/hierarchy-organize/types";
 
 type MoveDialogProps = {
+  labels?: ReadonlyMap<string, string>;
+  enabledLanguages?: DisplayLanguage[];
   nodes: OrganizeNode[];
   showArchived?: boolean;
   items?: OrganizeNodeRef[];
@@ -113,6 +117,8 @@ export function MoveDialog(props: MoveDialogProps) {
 }
 
 function MoveDialogContent({
+  labels,
+  enabledLanguages,
   nodes,
   showArchived = true,
   items,
@@ -155,8 +161,8 @@ function MoveDialogContent({
     ...(anchor ? { anchorId: anchor } : {}),
   });
   const destinations = useMemo(
-    () => moveDestinationGroups(nodes, items, showArchived, t),
-    [nodes, items, showArchived, t],
+    () => moveDestinationGroups(nodes, items, showArchived, t, labels),
+    [nodes, items, showArchived, t, labels],
   );
   const anchors = nodes
     .filter(
@@ -170,8 +176,8 @@ function MoveDialogContent({
       try {
         planOrganizeMove(nodes, makeMove(parent, "before", node.id));
         return true;
-      } catch {
-        return false;
+      } catch (error) {
+        return isClassNameConflict(error);
       }
     })
     .map((node) => ({
@@ -179,18 +185,22 @@ function MoveDialogContent({
       label:
         node.isActive === false
           ? t("organize:archivedName", { name: node.name })
-          : node.name,
+          : (labels?.get(node.id) ?? node.name),
     }));
   const { t: translateError } = useTranslation("mutation");
   const preview = useMemo(() => {
     if (missing) return { effect: "", error: t("organize:missing") };
     try {
-      const next = planOrganizeMove(nodes, {
-        items,
-        parentId: parent,
-        placement,
-        ...(anchorId ? { anchorId } : {}),
-      });
+      const next = planOrganizeMove(
+        nodes,
+        {
+          items,
+          parentId: parent,
+          placement,
+          ...(anchorId ? { anchorId } : {}),
+        },
+        enabledLanguages,
+      );
       return { effect: moveSummary(nodes, next, t), error: undefined };
     } catch (error) {
       return {
@@ -207,6 +217,7 @@ function MoveDialogContent({
     missing,
     isCategory,
     translateError,
+    enabledLanguages,
     t,
   ]);
   const submitMove = async () => {

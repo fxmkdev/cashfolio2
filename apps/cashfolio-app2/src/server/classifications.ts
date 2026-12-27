@@ -1,19 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
+import { enabledLanguages } from "../users/language.server";
 import { createId } from "@paralleldrive/cuid2";
 import type { Prisma } from "../.prisma-client/client";
 import { prisma } from "../prisma.server";
 import { ensureAuthorizedForAccountBookId } from "../account-books/functions.server";
-import {
-  ASSET_CLASS_SCHEME_ID,
-  defaultAssetClassNodes,
-  type ClassificationNode,
-} from "../shared/classification/asset-class";
+import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
+import { classIssue } from "../shared/classification/classification-errors";
+import { resolveClassChange } from "../shared/classification/class-change";
 import { validateClassificationChange } from "../shared/classification/classification-rules";
 import {
   assertRecord,
   requireEnumField,
   requireStringField,
   optionalField,
+  nullableOptionalField,
 } from "./input-validation";
 import { ensureAuthorizedAccountBookMutation } from "./mutation-guard.server";
 import { withAccountBookMutation } from "./account-book-mutation.server";
@@ -71,6 +71,7 @@ function saveInput(value: unknown) {
   );
   if (nameAction === "restore")
     return {
+      parentId: nullableOptionalField(value, "parentId", requireStringField),
       ...book,
       id: requireStringField(value, "id"),
       nameAction,
@@ -92,39 +93,6 @@ function saveInput(value: unknown) {
   };
 }
 
-function resolveClassChange(
-  current: ClassificationNode | undefined,
-  data: ReturnType<typeof saveInput>,
-) {
-  // Older editors always send the stored name, even for a parent-only edit.
-  if (
-    data.nameAction === "rename" ||
-    (data.nameAction === undefined && data.name !== current?.name)
-  ) {
-    return { name: data.name, usesDefaultName: false, parentId: data.parentId };
-  }
-  if (!current)
-    throw new Error(
-      "This asset class is no longer available. Refresh and try again.",
-    );
-  if (data.nameAction === "restore") {
-    const original = defaultAssetClassNodes.find(
-      (node) => node.id === current.id,
-    );
-    if (!original) throw new Error("This asset class has no default name.");
-    return {
-      name: original.name,
-      usesDefaultName: true,
-      parentId: current.parentId,
-    };
-  }
-  return {
-    name: current.name,
-    usesDefaultName: current.usesDefaultName,
-    parentId: data.parentId,
-  };
-}
-
 export const saveAssetClass = createServerFn({ method: "POST" })
   .validator(saveInput)
   .handler(async ({ data }) =>
@@ -136,7 +104,11 @@ export const saveAssetClass = createServerFn({ method: "POST" })
       const nodes = await tx.classificationNode.findMany({ where });
       const current = nodes.find((n) => n.id === data.id);
       const change = resolveClassChange(current, data);
-      validateClassificationChange(nodes, { id: data.id, ...change });
+      validateClassificationChange(
+        nodes,
+        { id: data.id, ...change },
+        enabledLanguages(),
+      );
       const sortOrder =
         current?.parentId === change.parentId
           ? current.sortOrder
@@ -184,16 +156,10 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
           assignments: { select: { accountId: true } },
         },
       });
-      if (!node)
-        throw new Error(
-          "This asset class is no longer available. Refresh and try again.",
-        );
-      if (node.children.length)
-        throw new Error(
-          "Move or delete the child classes before deleting this class.",
-        );
+      if (!node) throw classIssue("assetClassMissing");
+      if (node.children.length) throw classIssue("assetClassHasChildren");
       if (data.replacementId === data.id)
-        throw new Error("Choose another class or Unclassified.");
+        throw classIssue("assetClassReplacement");
       await writeAssetClass(
         tx,
         data.accountBookId,

@@ -140,8 +140,11 @@ paths are relative to that app directory.
   store the English names of all 24 built-in nodes with the flag set. New custom
   classes and explicit renames clear the flag, even when the chosen name matches
   a default. A move preserves the choice. Restoring a built-in name uses its
-  stable ID and keeps its current parent and position. Only an explicit restore
-  can undo a rename.
+  stable ID. A restore alone keeps the current parent and position. When the
+  user chooses a different parent in the same edit, the server checks the
+  destination and writes both changes in one transaction. Only an explicit
+  restore can undo a rename. The app also checks sibling names in all
+  [enabled display languages](translations.md#asset-class-names).
 - `20261227150000_asset_class_default_names` marks existing asset classes as
   defaults only when both the built-in ID and original English spelling match
   exactly. This one-time rule includes names previously changed back. It

@@ -1,3 +1,4 @@
+import type { DisplayLanguage } from "@/i18n";
 import type { OrganizeNode as AccountNode } from "../accounts/organize/types";
 export type {
   OrganizeActionAvailability,
@@ -36,6 +37,7 @@ export type OrganizeMove = {
   anchorId?: string;
 };
 export type OrganizeSnapshot = {
+  enabledLanguages?: DisplayLanguage[];
   nodes: OrganizeNode[];
   version: string;
   actionAvailability: Record<string, OrganizeActionAvailability>;

@@ -39,6 +39,22 @@ describe("hierarchy feedback", () => {
   ])("translates %j", (message, expected) => {
     expect(organizerMessage(message, t)).toContain(expected);
   });
+  it("uses the pre-deletion sibling set in the active language", () => {
+    const item = {
+      id: "EQUITIES",
+      name: "Equities",
+      parentId: null,
+      usesDefaultName: true,
+      sortOrder: 0,
+    };
+    const classes = [
+      item,
+      { ...item, id: "custom", name: "Aktien", usesDefaultName: false },
+    ];
+    expect(
+      organizerMessage({ action: "delete", id: item.id, classes }, t),
+    ).toBe("Aktien (Equities) wurde gelöscht.");
+  });
   it("keeps the anchor and destination intact in drag feedback", () => {
     const hint = dragMoveSummary(
       organizeStoryNodes,

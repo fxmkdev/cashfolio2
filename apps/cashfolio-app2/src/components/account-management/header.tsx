@@ -1,4 +1,5 @@
 import { useCanEditBook } from "@/components/book-role";
+import { useTranslation } from "react-i18next";
 import { ReturnBasisSelect } from "@/components/account-returns/return-basis-select";
 import { reportingGroupingOptions } from "@/shared/reporting/reporting-grouping";
 import { getAccountManagementPath } from "@/shared/accounts/account-presentation";
@@ -185,6 +186,7 @@ function GroupCreationAction(
     | "managementPending"
   >,
 ) {
+  const { t } = useTranslation("assetClasses");
   return props.managementContext !== "categories" &&
     props.grouping === "assetClass" ? (
     <Button
@@ -197,7 +199,7 @@ function GroupCreationAction(
       )}
       variant="default"
     >
-      Manage Asset Classes
+      {t("manage")}
     </Button>
   ) : (
     <Button

@@ -3,10 +3,57 @@ import {
   MEMBERSHIP_CHANGED_CODE,
   type MutationError,
 } from "@/shared/resources/mutation-errors";
+import type {
+  ClassIssueCode,
+  ClassNameConflict,
+} from "@/shared/classification/classification-errors";
+import { translatedDefaults } from "@/shared/classification/asset-class-names";
 import { accountConstraint } from "@/components/account-tree/account-constraint";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "@/shared/transactions/gain-loss-transaction-invariant";
 import { formatUtcDateForLocale, parseUtcDayDate } from "@/shared/date";
 import type { UserLocale } from "@/user-locale";
+
+export function classConflictMessage(
+  conflict: ClassNameConflict,
+  t: TFunction<"mutation">,
+) {
+  const language =
+    conflict.language === "de"
+      ? t("assetClasses:german")
+      : t("assetClasses:english");
+  const name = conflict.name;
+  const label =
+    conflict.defaultId && translatedDefaults(t).get(conflict.defaultId);
+  return label && label !== name
+    ? t("assetClasses:translatedConflict", { label, name, language })
+    : t("assetClasses:conflict", { name, language });
+}
+
+export function classIssueMessage(
+  code: ClassIssueCode,
+  t: TFunction<"mutation">,
+) {
+  switch (code) {
+    case "assetClassNameRequired":
+      return t("assetClasses:required");
+    case "assetClassNameTooLong":
+      return t("assetClasses:tooLong");
+    case "assetClassMissing":
+      return t("organize:itemMissing");
+    case "assetClassParentMissing":
+      return t("noParent");
+    case "assetClassNoDefault":
+      return t("assetClasses:noDefault");
+    case "assetClassCycle":
+      return t("organize:moveCycle");
+    case "assetClassHasChildren":
+      return t("childClasses");
+    case "assetClassReplacement":
+      return t("assetClasses:invalidReplacement");
+    case "assetClassStale":
+      return t("assetClasses:stale");
+  }
+}
 
 export function mutationMessage(
   error: MutationError,
@@ -17,6 +64,8 @@ export function mutationMessage(
   if (error.isBusy) return t("busy");
   if (error.validationCode === MEMBERSHIP_CHANGED_CODE)
     return t("membershipChanged");
+  if (error.classIssue) return classIssueMessage(error.classIssue, t);
+  if (error.classConflict) return classConflictMessage(error.classConflict, t);
   switch (error.resourceCode) {
     case "provider_request_limit":
       return t("limit");

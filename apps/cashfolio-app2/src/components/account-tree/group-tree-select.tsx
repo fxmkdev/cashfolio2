@@ -4,7 +4,8 @@ import {
   type TreeNodeData,
   type TreeSelectProps,
 } from "@mantine/core";
-import { forwardRef, useRef } from "react";
+import { useUncontrolled } from "@mantine/hooks";
+import { forwardRef, useRef, useState } from "react";
 
 export type GroupTreeOption = {
   value: string;
@@ -43,8 +44,8 @@ function createPath(option: GroupTreeOption): string[] {
   return labelPath.length > 0 ? labelPath : [option.label];
 }
 
-function createSearchLabel(option: GroupTreeOption): string {
-  return createPath(option).join(" / ");
+function treeLabel(option: GroupTreeOption, path = createPath(option)): string {
+  return option.treeLabel ?? path.at(-1) ?? option.label;
 }
 
 export function getGroupTreeSearchLabel(node: TreeNodeData): string {
@@ -62,9 +63,9 @@ export function buildGroupTreeData(options: GroupTreeOption[]): TreeNodeData[] {
     const path = createPath(option);
     nodeByValue.set(option.value, {
       value: option.value,
-      label: option.treeLabel ?? path.at(-1) ?? option.label,
+      label: treeLabel(option, path),
       nodeProps: {
-        searchLabel: createSearchLabel(option),
+        searchLabel: path.join(" / "),
       },
     });
     valueByPath.set(path.join("\0"), option.value);
@@ -106,7 +107,12 @@ export const GroupTreeSelect = forwardRef<
     nothingFoundMessage,
     searchable = true,
     allowDeselect = false,
+    value,
+    defaultValue,
     onChange,
+    searchValue,
+    defaultSearchValue,
+    onSearchChange,
     ...props
   },
   ref,
@@ -115,31 +121,42 @@ export const GroupTreeSelect = forwardRef<
 
   const previousGroups = useRef(new Map<string, GroupTreeOption>());
   for (const group of groups) previousGroups.current.set(group.value, group);
-  const value = props.value ?? props.defaultValue;
-  const selectedValue = typeof value === "string" ? value : null;
-  const unavailable =
-    selectedValue && !groups.some((group) => group.value === selectedValue);
-  const previous = selectedValue
-    ? previousGroups.current.get(selectedValue)
-    : undefined;
-  const data = buildGroupTreeData(
-    unavailable
-      ? [
-          ...groups,
-          {
-            value: selectedValue,
-            label: t("unavailable", { name: previous?.label ?? selectedValue }),
-          },
-        ]
-      : groups,
-  );
+  const [selectedValue, setSelectedValue] = useUncontrolled<string | null>({
+    value,
+    defaultValue,
+    finalValue: null,
+    onChange,
+  });
+  const selected = groups.find((group) => group.value === selectedValue);
+  const unavailable = !!selectedValue && !selected;
+  const data = buildGroupTreeData(groups);
+  let selectedLabel = selected ? treeLabel(selected) : "";
+  if (unavailable) {
+    selectedLabel = t("unavailable", {
+      name: previousGroups.current.get(selectedValue)?.label ?? selectedValue,
+    });
+    data.push({
+      value: selectedValue,
+      label: selectedLabel,
+      nodeProps: { disabled: true },
+    });
+  }
 
+  // A refresh can rename or remove the selected group without changing its ID.
+  // Only a user-entered query should override the current display label.
+  const [query, setQuery] = useState(defaultSearchValue);
   return (
     <TreeSelect
       ref={ref}
       {...props}
       placeholder={placeholder ?? t("topLevel")}
       data={data}
+      value={selectedValue}
+      searchValue={searchValue ?? query ?? selectedLabel}
+      onSearchChange={(text) => {
+        setQuery(text === selectedLabel ? undefined : text);
+        onSearchChange?.(text);
+      }}
       error={props.error ?? (unavailable ? t("missingGroup") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
@@ -152,7 +169,7 @@ export const GroupTreeSelect = forwardRef<
       }
       onChange={(value) => {
         if (value === null || groups.some((group) => group.value === value))
-          onChange(value);
+          setSelectedValue(value);
       }}
     />
   );

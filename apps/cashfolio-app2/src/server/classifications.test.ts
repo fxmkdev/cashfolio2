@@ -1,75 +1,13 @@
 import { RESOURCE_LIMITS } from "../shared/resources/resource-limits";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({
-  guard: vi.fn(),
-  authorize: vi.fn(),
-  invalidate: vi.fn(),
-  lock: vi.fn(),
-  tx: {
-    classificationNode: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    accountClassification: { deleteMany: vi.fn(), createMany: vi.fn() },
-  },
-}));
-vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => {
-    let validate: (data: unknown) => unknown;
-    const chain = {
-      validator: (fn: typeof validate) => {
-        validate = fn;
-        return chain;
-      },
-      handler:
-        (fn: (args: { data: unknown }) => unknown) =>
-        (args: { data: unknown }) =>
-          fn({ data: validate(args.data) }),
-    };
-    return chain;
-  },
-}));
-vi.mock("../prisma.server", () => ({ prisma: mocks.tx }));
-vi.mock("../account-books/functions.server", () => ({
-  ensureAuthorizedForAccountBookId: mocks.authorize,
-}));
-vi.mock("./mutation-guard.server", () => ({
-  ensureAuthorizedAccountBookMutation: mocks.guard,
-}));
-vi.mock("./account-book-mutation.server", () => ({
-  withAccountBookMutation: mocks.lock,
-}));
-vi.mock("./database-conflict-retry.server", () => ({
-  withDatabaseConflictRetry: (fn: () => unknown) => fn(),
-}));
-vi.mock("./period/cache/period-base-data-cache.server", () => ({
-  invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
-}));
+import { mocks, nodes } from "./classifications.test-support";
 import {
   getAssetClasses,
   getAssetClassNodes,
   saveAssetClass,
   deleteAssetClass,
 } from "./classifications";
-const nodes = [
-  {
-    id: "equities",
-    name: "Equities",
-    usesDefaultName: false,
-    parentId: null,
-    sortOrder: 0,
-  },
-  {
-    id: "cash",
-    name: "Cash",
-    usesDefaultName: false,
-    parentId: null,
-    sortOrder: 1,
-  },
-];
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.lock.mockImplementation(async (_book, fn) => fn(mocks.tx));
@@ -269,15 +207,79 @@ describe("classification endpoints", () => {
       saveAssetClass({
         data: { accountBookId: "book", id, nameAction: "restore" },
       });
-    await expect(restore("deleted")).rejects.toThrow("no longer available");
-    await expect(restore("equities")).rejects.toThrow("no default name");
+    await expect(restore("deleted")).rejects.toEqual({
+      code: "assetClassMissing",
+    });
+    await expect(restore("equities")).rejects.toEqual({
+      code: "assetClassNoDefault",
+    });
     mocks.tx.classificationNode.findMany.mockResolvedValue([
       { ...builtIn, name: "Shares", usesDefaultName: false },
       nodes[0],
     ]);
-    await expect(restore(builtIn.id)).rejects.toThrow("already exists");
+    await expect(restore(builtIn.id)).rejects.toMatchObject({
+      code: "assetClassNameConflict",
+      language: "en",
+    });
     expect(mocks.tx.classificationNode.update).not.toHaveBeenCalled();
     expect(mocks.invalidate).not.toHaveBeenCalled();
+  });
+  it.each(["cash", null])(
+    "restores and moves with one write to %s",
+    async (parentId) => {
+      mocks.tx.classificationNode.findMany.mockResolvedValue([
+        {
+          ...builtIn,
+          name: "Portfolio",
+          usesDefaultName: false,
+          parentId: parentId === null ? "cash" : null,
+        },
+        nodes[1],
+      ]);
+      await saveAssetClass({
+        data: { ...target, nameAction: "restore", parentId },
+      });
+      expect(
+        mocks.tx.classificationNode.update,
+      ).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          data: {
+            name: "Equities",
+            usesDefaultName: true,
+            parentId,
+            sortOrder: parentId === null ? 2 : 0,
+          },
+        }),
+      );
+      expect(mocks.invalidate).toHaveBeenCalledOnce();
+    },
+  );
+  it("checks the restored name at the destination and leaves the original intact on failure", async () => {
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    try {
+      mocks.tx.classificationNode.findMany.mockResolvedValue([
+        { ...builtIn, name: "Portfolio", usesDefaultName: false },
+        nodes[1],
+        { ...nodes[0], name: "Aktien", parentId: "cash" },
+      ]);
+      const restore = () =>
+        saveAssetClass({
+          data: { ...target, nameAction: "restore", parentId: "cash" },
+        });
+      await expect(restore()).rejects.toEqual({
+        code: "assetClassNameConflict",
+        name: "Aktien",
+        defaultId: "EQUITIES",
+        language: "de",
+      });
+      expect(mocks.tx.classificationNode.update).not.toHaveBeenCalled();
+      expect(mocks.invalidate).not.toHaveBeenCalled();
+      vi.stubEnv("ENABLED_UI_LANGUAGES", "en");
+      await restore();
+      expect(mocks.tx.classificationNode.update).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it.each(["cash", null])(
     "reassigns all accounts before deleting a leaf (%s)",
@@ -323,7 +325,7 @@ describe("classification endpoints", () => {
       deleteAssetClass({
         data: { accountBookId: "book", id: "equities", replacementId: null },
       }),
-    ).rejects.toThrow("child classes");
+    ).rejects.toEqual({ code: "assetClassHasChildren" });
     mocks.tx.classificationNode.findUnique
       .mockResolvedValueOnce({
         ...nodes[0],
@@ -380,6 +382,6 @@ describe("classification endpoints", () => {
           parentId: null,
         },
       }),
-    ).rejects.toThrow("no longer available");
+    ).rejects.toEqual({ code: "assetClassMissing" });
   });
 });

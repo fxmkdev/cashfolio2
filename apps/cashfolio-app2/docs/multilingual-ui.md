@@ -89,7 +89,8 @@ failed save keeps the previous language and lets the user retry.
 
 Two collaborators can select the same class by different names. Renaming a
 default changes it for everyone. **Restore Default Name** lets each viewer see
-the translated name again. It keeps the class in its current position.
+the translated name again. The class stays in place unless the user also chooses
+another parent.
 
 | Action in the book                | English viewer        | German viewer         |
 | --------------------------------- | --------------------- | --------------------- |
@@ -105,10 +106,11 @@ name is fine under a different parent.
 
 ## Work packages for stacked PRs
 
-Packages 3a and 3b have merged. Package 4 is in progress with its original
-scope. Start the asset class work in 5a after 4. Once 5a is ready, daily
-workflows and reporting can proceed in parallel. For a single stack, follow the
-order below. Record the next handoff in each PR description.
+Packages 1–4 and both parts of 5a cover the foundation, authentication,
+onboarding, shared controls and asset class names. Next, start 5b for daily
+workflows and 6 for reports and History. These can proceed in parallel. For a
+single stack, follow the order below. Record the next handoff in each PR
+description.
 
 ### 1. Set up react-i18next
 
@@ -218,9 +220,9 @@ failures, field errors and return links.
 - **Verify** in preview that a new user can choose German, correct a rejected
   field, create a book, reload and switch back to English. Check that changing
   language alone preserves number parsing and the chosen regional format. The
-  merged [onboarding test](../e2e/tests/onboarding-language.spec.ts) checks that
-  “Equities” and “Fixed Income” stay unchanged in storage. Package 5a adds
-  checks for the names that users see.
+  [onboarding test](../e2e/tests/onboarding-language.spec.ts) checks both
+  displayed and stored names before and after renaming, restoring and switching
+  languages.
 
 ### 4. Complete shared controls and failure handling
 
@@ -283,9 +285,11 @@ translation should require no book updates.
   fallback. Reuse these labels in the settings tree, Organize, selectors, search
   and accessible names. Update the
   [German glossary and translation guidance](translations.md#german-glossary).
-- Explain that renaming changes the name for everyone. Offer **Restore Default
-  Name** only for renamed defaults. Saving a parent change must never submit the
-  translated label as a rename.
+- Offer **Default Name** and **Custom Name** for built-in classes. Explain that
+  a custom name applies to everyone, even when it matches the translation. For
+  renamed defaults, offer **Restore Default Name**. Restoring keeps the current
+  position unless the user also changes the parent. Validate and save both
+  changes together. Never submit a translated label for a move alone.
 - **Prevent new conflicts.** Keep the database constraint on stored names. On
   create, rename, move or restore, compare sibling names case-insensitively in
   every enabled language before adding any display qualifiers. Reject a change
