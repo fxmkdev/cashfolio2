@@ -16,7 +16,7 @@ The
 and GitHub Action both use 19.0.3. We explicitly disable
 [TurboSnap](https://github.com/chromaui/chromatic-cli/releases/tag/v19.0.0) to
 preserve
-[full visual captures](../apps/cashfolio-app2/docs/README.md#storybook-and-chromatic).
+[full snapshot eligibility](../apps/cashfolio-app2/docs/README.md#storybook-and-chromatic).
 
 ## December 27, 2026 stable refresh
 
