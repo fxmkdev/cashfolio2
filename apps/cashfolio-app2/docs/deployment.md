@@ -18,6 +18,39 @@ and `true`. To roll back German, change only `ENABLED_UI_LANGUAGES` to `en`.
 Users who join during the rollback will follow their browser when German
 returns. Explicit choices survive both changes.
 
+### Hosted authentication language
+
+[Sign-in and sign-up](../src/auth/logto.server.ts) match the browser against
+`ENABLED_UI_LANGUAGES` before the user is known. Both send Logto an explicit
+[`ui_locales`](https://docs.logto.io/end-user-flows/authentication-parameters/ui-locales)
+of `de en` for German or `en` otherwise. This keeps the hosted flow in English
+when German is disabled, even in a German browser. Cashfolio uses the same
+browser matching for callback errors. After sign-in the saved preference takes
+precedence. Signing out returns to browser matching.
+
+These settings were visible through the deployment environments'
+`LOGTO_ENDPOINT` and Logto's public `GET /api/.well-known/experience` on
+2026-12-27.
+
+| Environment | Logto mode               | Auto-detect | Fallback |
+| ----------- | ------------------------ | ----------- | -------- |
+| Preview     | Sign-in and registration | On          | English  |
+| Staging     | Sign-in and registration | On          | English  |
+| Production  | Sign-in only             | Off         | English  |
+
+Preview and staging share one endpoint. Coordinate any hosted changes across
+both. All three use email and password with email recovery. Registration
+requires email verification where enabled. The public settings showed empty
+`customContent` in each environment.
+
+Before launch, check each tenant's
+[language settings](https://docs.logto.io/customization/localized-languages) for
+English and German support, custom phrase overrides and the subject and body of
+verification and password reset emails. These details are unverified in the
+public settings. Record the results alongside the
+[hosted staging checks](testing.md#hosted-authentication-on-staging). Keep
+production registration and language settings unchanged during the pilot.
+
 ## Return feature toggles
 
 Return is controlled independently for the Accounts list and Account detail page

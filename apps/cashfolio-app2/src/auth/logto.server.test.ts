@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   hashSessionToken,
   isSessionCurrent,
@@ -15,6 +23,7 @@ import {
 } from "./logto-test-provider";
 
 const mocks = vi.hoisted(() => ({
+  request: new Request("https://app.example.test"),
   cookie: undefined as string | undefined,
   setCookie: vi.fn(),
   lock: vi.fn(),
@@ -23,7 +32,12 @@ const mocks = vi.hoisted(() => ({
   revoke: vi.fn(),
   save: vi.fn(),
   rows: new Map<string, any>(),
-  user: { id: "user-1", externalId: "external-1", deletionPending: false },
+  user: {
+    id: "user-1",
+    externalId: "external-1",
+    deletionPending: false,
+    language: "en",
+  },
   tx: {
     user: { createMany: vi.fn(), findUniqueOrThrow: vi.fn() },
     authSubjectRevocation: { findUnique: vi.fn() },
@@ -31,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 vi.mock("@tanstack/react-start/server", () => ({
+  getRequest: () => mocks.request,
   getCookie: (name: string) =>
     name === "__Host-cashfolio-session" ? mocks.cookie : "legacy-cookie",
   setCookie: mocks.setCookie,
@@ -55,6 +70,8 @@ import {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.request = new Request("https://app.example.test");
+  vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
   mocks.cookie = undefined;
   mocks.rows.clear();
   mocks.user.deletionPending = false;
@@ -112,6 +129,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function expectAuthError(
+  result: Promise<unknown>,
+  status: number,
+  message: string,
+) {
+  const response = await result.then(
+    () => assert.fail("Expected authentication to reject"),
+    (error: unknown) => error,
+  );
+  assert(response instanceof Response);
+  expect(response.status).toBe(status);
+  expect(await response.text()).toBe(message);
+}
+
 async function login() {
   const response = await handleLogtoSignIn();
   const pendingToken = mocks.cookie!;
@@ -132,6 +163,39 @@ const signOutRequest = () =>
   });
 
 describe("server-backed Logto authentication", () => {
+  it.each([
+    ["en,de", "fr-CH, de-AT;q=0.8", "de en"],
+    ["en,de", "de;q=0, fr", "en"],
+    ["en", "de-CH", "en"],
+  ])(
+    "requests enabled Logto locales for %s and %s",
+    async (enabled, header, expected) => {
+      createTestProvider();
+      vi.stubEnv("ENABLED_UI_LANGUAGES", enabled);
+      mocks.request.headers.set("accept-language", header);
+      for (const start of [handleLogtoSignIn, handleLogtoSignUp]) {
+        const response = await start();
+        const url = new URL(response.headers.get("location")!);
+        expect(url.searchParams.getAll("ui_locales")).toEqual([expected]);
+      }
+    },
+  );
+  it("localizes discovery outages without replacing the current session", async () => {
+    createTestProvider();
+    const { token } = await login();
+    // Use an endpoint outside the SDK's discovery cache.
+    vi.stubEnv("LOGTO_ENDPOINT", "https://unavailable.example.test");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    mocks.request.headers.set("accept-language", "de-CH");
+    mocks.setCookie.mockClear();
+    await expectAuthError(
+      handleLogtoSignUp(),
+      503,
+      "Die Authentifizierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut.",
+    );
+    expect(mocks.rows.has(token)).toBe(true);
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
   it("rejects missing/malformed/legacy cookies without consulting storage", async () => {
     for (const value of [undefined, "legacy.encrypted", "invalid"]) {
       mocks.cookie = value;
@@ -209,20 +273,27 @@ describe("server-backed Logto authentication", () => {
   });
   it("rejects invalid/expired callbacks and does not create users", async () => {
     createTestProvider();
-    await expect(
+    await expectAuthError(
       handleLogtoSignInCallback(
-        new Request("https://app.example.test/api/logto/callback"),
+        new Request("https://app.example.test/api/logto/callback", {
+          headers: { "accept-language": "de-AT" },
+        }),
       ),
-    ).rejects.toMatchObject({ status: 400 });
+      400,
+      "Die Anmeldesitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    );
     await handleLogtoSignIn();
     const pending = mocks.cookie!;
-    await expect(
+    await expectAuthError(
       handleLogtoSignInCallback(
         new Request(
           "https://app.example.test/api/logto/callback?state=wrong&code=code",
         ),
       ),
-    ).rejects.toMatchObject({ status: 400 });
+      400,
+      "Sign-in session expired or invalid. Please sign in again.",
+    );
+    expect(mocks.cookie).toBeUndefined();
     expect(mocks.rows.has(pending)).toBe(false);
     expect(mocks.tx.user.createMany).not.toHaveBeenCalled();
   });
@@ -263,7 +334,12 @@ describe("server-backed Logto authentication", () => {
     const { token } = await login();
     mocks.rows.get(token).data.idToken = makeIdToken(-120);
     provider.options.unavailable = true;
-    await expect(getLogtoContext()).rejects.toMatchObject({ status: 503 });
+    mocks.request.headers.set("accept-language", "de-CH");
+    await expectAuthError(
+      getLogtoContext(),
+      503,
+      "Authentication is temporarily unavailable. Please try again.",
+    );
     expect(mocks.rows.has(token)).toBe(true);
   });
   it.each([false, true])(
@@ -454,8 +530,11 @@ describe("server-backed Logto authentication", () => {
     expect(mocks.rows.has(token)).toBe(false);
   });
   it("requires authentication for Account API calls and guards logout origin", async () => {
-    await expect(fetchLogtoAccountApi("/api/my-account")).rejects.toMatchObject(
-      { status: 401 },
+    mocks.request.headers.set("accept-language", "de");
+    await expectAuthError(
+      fetchLogtoAccountApi("/api/my-account"),
+      401,
+      "Bitte melden Sie sich an, um fortzufahren.",
     );
     expect(getLogtoAccountSecurityUrl()).toBe(
       `${providerEndpoint}/account/security`,

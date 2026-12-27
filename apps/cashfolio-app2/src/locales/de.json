@@ -1,4 +1,10 @@
 {
+  "auth": {
+    "sessionExpired": "Die Anmeldesitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "sessionInvalid": "Die Anmeldesitzung ist abgelaufen oder ungültig. Bitte melden Sie sich erneut an.",
+    "signInRequired": "Bitte melden Sie sich an, um fortzufahren.",
+    "unavailable": "Die Authentifizierung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es erneut."
+  },
   "transactions": {
     "bookingCount_one": "{{count}} Buchung",
     "bookingCount_other": "{{count}} Buchungen",
