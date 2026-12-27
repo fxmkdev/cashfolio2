@@ -127,14 +127,20 @@ async function matchExchange(
   convert: ConvertCash,
 ) {
   const { counterparts } = parts;
-  const incoming = residual.filter((b) => b.value.gt(0));
-  const outgoing = residual.filter((b) => b.value.lt(0));
-  if (!incoming.length || !outgoing.length) {
+  if (
+    !residual.some((b) => b.value.gt(0)) ||
+    !residual.some((b) => b.value.lt(0))
+  ) {
     parts.external = residual;
     return parts;
   }
   const internal = !counterparts.length || reserveCommissions(residual, parts);
-  if (internal && residual.length === 2) {
+  // A separate payment can settle a fee in full. Only the remaining
+  // quantities participate in exchange matching and transfer clearing.
+  const incoming = residual.filter((b) => b.value.gt(0));
+  const outgoing = residual.filter((b) => b.value.lt(0));
+  if (!incoming.length && !outgoing.length) return parts;
+  if (internal && incoming.length === 1 && outgoing.length === 1) {
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
@@ -164,10 +170,20 @@ function reserveCommissions(residual: Identified[], parts: CashParts) {
     if (matches.length !== 1) return false;
     const leg = matches[0]!;
     const exchanged = leg.value.plus(moneySum(fees.map((b) => b.value)));
-    if (exchanged.isZero() || exchanged.isNegative() !== leg.value.isNegative())
+    if (
+      !exchanged.isZero() &&
+      exchanged.isNegative() !== leg.value.isNegative()
+    )
       return false;
     settlements.set(leg, { exchanged, fees });
   }
+  // If only one side would remain, the currency match cannot explain
+  // the transaction. Keep all original legs for proportional attribution.
+  const remaining = residual.map(
+    (leg) => settlements.get(leg)?.exchanged ?? leg.value,
+  );
+  if (remaining.some((v) => v.gt(0)) !== remaining.some((v) => v.lt(0)))
+    return false;
   for (const [leg, { exchanged, fees }] of settlements) {
     leg.value = exchanged;
     for (const counterpart of fees) {

@@ -47,6 +47,51 @@ async function mockExchangeRates(quoted: boolean) {
   };
 }
 
+async function checkFeeSettlement(
+  baseData: ReturnType<typeof book>,
+  feeAccount: string,
+  received: Date,
+  flow: number,
+  opening: number,
+  closing: number,
+) {
+  const args = { accountBookId: "book-1", baseData };
+  const sources: Contribution[] = [];
+  const report = await loadPeriodOverview({
+    ...args,
+    collect: (c) => {
+      if (c.scope === "cash" && c.kind === "source") sources.push(c);
+    },
+  });
+  expect(report.stats.cashFlow).toBe(flow);
+  expect(report.cashFlowBreakdown.hierarchy).toMatchObject(
+    flow === 0 ? [] : [{ id: "account:" + feeAccount, amount: flow }],
+  );
+  expect(report.flowOfFunds.cash).toMatchObject({
+    opening,
+    closing,
+    movement: flow,
+    difference: 0,
+    allocationDifference: 0,
+    sourceDifference: 0,
+    partial: false,
+  });
+  expect(
+    sources.map((c) => [c.accountId, c.date, c.amount.toNumber(), c.estimated]),
+  ).toEqual(flow === 0 ? [] : [["Fee", received, flow, false]]);
+  for (const id of baseData.baseAssetLiabilityAccounts.map((a) => a.id)) {
+    const metrics = await loadPeriodHistoryPointMetrics({
+      ...args,
+      metricScopeFilter: { metric: "cashFlow", scope: `account:${id}` },
+    });
+    expect(metrics.cashFlow.toNumber()).toBe(flow);
+    expect(metrics.scopedMetricValue?.toNumber()).toBe(
+      id === feeAccount ? flow : 0,
+    );
+  }
+  return report.flowOfFunds.cash;
+}
+
 describe("Cash exchange fees", () => {
   it.each([{ fees: [2] }, { fees: [1, 1] }])(
     "keeps USD fees of $fees on the February settlement in Report and History",
@@ -111,6 +156,46 @@ describe("Cash exchange fees", () => {
     },
   );
 
+  it("keeps a separately paid commission on its own account and date", async () => {
+    const transactions = [
+      {
+        id: "separate-fee",
+        bookings: [
+          leg("USD", -100, new Date("2026-01-31"), null, "USD"),
+          leg("EUR", 90, date, null, "EUR"),
+          leg("CHF", -2),
+          leg("Fee", 2, date, expense),
+        ],
+      },
+    ];
+    const january = asJanuary(
+      book(transactions, {
+        USD: [100, 0, "USD"],
+        EUR: [0, 0, "EUR"],
+        CHF: [2, 2],
+      }),
+    );
+    const february = book(transactions, {
+      USD: [0, 0, "USD"],
+      EUR: [0, 90, "EUR"],
+      CHF: [2, 0],
+    });
+    for (const [baseData, flow, opening, closing] of [
+      [january, 0, 92, 82],
+      [february, -2, 82, 81],
+    ] as const) {
+      const cash = await checkFeeSettlement(
+        baseData,
+        "CHF",
+        date,
+        flow,
+        opening,
+        closing,
+      );
+      expect(cash.estimated).toBe(false);
+    }
+  });
+
   it.each([true, false])(
     "charges only the USD receipt for a two-sender exchange (January USD quote available: %s)",
     async (quoted) => {
@@ -145,42 +230,14 @@ describe("Cash exchange fees", () => {
           [january, 0, 100],
           [february, -1.8, 97.2],
         ] as const) {
-          const sources: Contribution[] = [];
-          const report = await loadPeriodOverview({
+          await checkFeeSettlement(
             baseData,
-            accountBookId: "book-1",
-            collect: (c) => {
-              if (c.scope === "cash" && c.kind === "source") sources.push(c);
-            },
-          });
-          expect(report.stats.cashFlow).toBe(flow);
-          expect(report.cashFlowBreakdown.hierarchy).toMatchObject(
-            flow === 0 ? [] : [{ id: "account:USD", amount: -1.8 }],
-          );
-          expect(report.flowOfFunds.cash).toMatchObject({
-            opening: 100,
+            "USD",
+            received,
+            flow,
+            100,
             closing,
-            movement: flow,
-            difference: 0,
-            allocationDifference: 0,
-            partial: false,
-          });
-          expect(sources).toMatchObject(
-            flow === 0
-              ? []
-              : [{ accountId: "Fee", date: received, estimated: false }],
           );
-          for (const id of ["Bank", "Savings", "USD"]) {
-            const history = await loadPeriodHistoryPointMetrics({
-              baseData,
-              accountBookId: "book-1",
-              metricScopeFilter: { metric: "cashFlow", scope: `account:${id}` },
-            });
-            expect(history.cashFlow.toNumber()).toBe(flow);
-            expect(history.scopedMetricValue?.toNumber()).toBe(
-              id === "USD" ? flow : 0,
-            );
-          }
         }
       } finally {
         restoreRates();
