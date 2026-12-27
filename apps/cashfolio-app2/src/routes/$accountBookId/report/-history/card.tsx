@@ -12,7 +12,6 @@ import { AgCharts } from "ag-charts-react";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
-import type { PeriodHistoryPoint } from "@/server/period-history";
 import {
   HISTORY_METRIC_OPTIONS,
   isHistoryMetric,
@@ -23,7 +22,9 @@ import type { UserLocale } from "@/user-locale";
 import type { ReportPageViewProps } from "../-page-view";
 import {
   MONTHLY_CHART_HEIGHT,
+  matchesReportHistory,
   monthlyHistoryOptions,
+  type ReportHistoryBatch,
   reportHistoryWindow,
 } from "./monthly-history";
 
@@ -37,7 +38,7 @@ export type LoadReportHistory = (args: {
   };
   signal: AbortSignal;
   fetch: typeof fetchWithResourceErrors;
-}) => Promise<{ points: PeriodHistoryPoint[] }>;
+}) => Promise<ReportHistoryBatch>;
 
 type HistoryProps = Pick<ReportPageViewProps, "accountBookId" | "overview"> & {
   metric: HistoryMetric;
@@ -55,8 +56,8 @@ function useMonthlyHistory({
   loadHistory,
 }: HistoryProps) {
   const load = useCallback(
-    (signal: AbortSignal) =>
-      loadHistory({
+    async (signal: AbortSignal) => {
+      const batch = await loadHistory({
         data: {
           accountBookId,
           locale,
@@ -65,7 +66,9 @@ function useMonthlyHistory({
         },
         signal,
         fetch: fetchWithResourceErrors,
-      }),
+      });
+      return matchesReportHistory(overview, batch) ? batch.points : null;
+    },
     [loadHistory, accountBookId, locale, overview],
   );
   return useGainLossRequest({
@@ -82,9 +85,9 @@ function HistoryContent(props: HistoryProps) {
   const { data, error, loading, retry } = useMonthlyHistory(props);
   const options = useMemo(
     () =>
-      data?.points.length
+      data?.length
         ? monthlyHistoryOptions({
-            points: data.points,
+            points: data,
             metric,
             colors,
             currencyFormatter,
@@ -94,6 +97,16 @@ function HistoryContent(props: HistoryProps) {
     [data, metric, colors, currencyFormatter, locale],
   );
 
+  if (data === null) {
+    return (
+      <Group>
+        <Text role="alert">Monthly history no longer matches this report.</Text>
+        <Button variant="light" onClick={() => window.location.reload()}>
+          Reload Report
+        </Button>
+      </Group>
+    );
+  }
   if (metric === "cashFlow" && !overview.hasCashAccounts) {
     return (
       <Text c="dimmed">

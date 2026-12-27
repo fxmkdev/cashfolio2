@@ -2,7 +2,11 @@ import { DEFAULT_THEME } from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { HISTORY_METRIC_OPTIONS } from "@/shared/reporting/history-metric";
-import { monthlyHistoryOptions, reportHistoryWindow } from "./monthly-history";
+import {
+  matchesReportHistory,
+  monthlyHistoryOptions,
+  reportHistoryWindow,
+} from "./monthly-history";
 
 describe("reportHistoryWindow", () => {
   it.each([
@@ -23,6 +27,53 @@ describe("reportHistoryWindow", () => {
         currentMonthValue: "2026-09",
       }),
     ).toEqual({ pageSize, before });
+  });
+});
+
+describe("matchesReportHistory", () => {
+  const overview = {
+    bookRevision: "rev",
+    referenceCurrency: "CHF",
+    periodDateRange: {
+      from: "2024-02-01T00:00:00.000Z",
+      to: "2024-03-12T00:00:00.000Z",
+    },
+    minBookingDate: "2024-02-14T00:00:00.000Z",
+  };
+  const feb = {
+    periodValue: "2024-02",
+    periodEndDate: "2024-02-29T00:00:00.000Z",
+  };
+  const mar = {
+    periodValue: "2024-03",
+    periodEndDate: overview.periodDateRange.to,
+  };
+  const batch = {
+    revision: "rev",
+    referenceCurrency: "CHF",
+    points: [feb, mar],
+  };
+  it("accepts the same book snapshot, leap month and partial final month", () => {
+    expect(matchesReportHistory(overview, batch)).toBe(true);
+  });
+  it.each([
+    { revision: "changed" },
+    { referenceCurrency: "EUR" },
+    { points: [mar] },
+    { points: [feb, feb] },
+    { points: [{ ...feb, periodEndDate: "2024-02-28" }, mar] },
+    { points: [feb, { ...mar, periodEndDate: "2024-03-13" }] },
+    { points: [] },
+  ])("rejects mismatched history %j", (change) => {
+    expect(matchesReportHistory(overview, { ...batch, ...change })).toBe(false);
+  });
+  it("permits an empty year before the book started", () => {
+    expect(
+      matchesReportHistory(
+        { ...overview, minBookingDate: "2025-01-01T00:00:00.000Z" },
+        { ...batch, points: [] },
+      ),
+    ).toBe(true);
   });
 });
 

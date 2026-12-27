@@ -11,7 +11,9 @@ const overview = {
     to: "2026-03-27T00:00:00.000Z",
   },
 };
-const loadHistory: LoadReportHistory = async () => ({
+const historyBatch = {
+  revision: "example",
+  referenceCurrency: "CHF",
   points: [
     {
       periodValue: "2026-01",
@@ -56,7 +58,8 @@ const loadHistory: LoadReportHistory = async () => ({
       netWorth: 245000,
     },
   ],
-});
+};
+const loadHistory: LoadReportHistory = async () => historyBatch;
 const meta = {
   ...reportPageStoryMeta,
   title: "Screens/Report/History",
@@ -142,3 +145,47 @@ export const Retry: Story = {
     await expect(within(card).queryByRole("alert")).toBeNull();
   },
 };
+
+function staleRetry(batch: typeof historyBatch): Story {
+  const load = fn<LoadReportHistory>(async () => batch);
+  return {
+    args: { loadHistory: load },
+    beforeEach: () => {
+      load.mockRejectedValueOnce(new Error("Offline"));
+    },
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement);
+      const card = await canvas.findByRole("region", {
+        name: "Monthly History",
+      });
+      await userEvent.click(
+        await within(card).findByRole("button", { name: "Retry" }),
+      );
+      await expect(
+        await within(card).findByRole("button", { name: "Reload Report" }),
+      ).toBeVisible();
+      await expect(within(card).getByRole("alert")).toHaveTextContent(
+        "Monthly history no longer matches this report.",
+      );
+      await expect(card.querySelector("canvas")).toBeNull();
+    },
+  };
+}
+
+export const RetryAfterBookEdit = staleRetry({
+  ...historyBatch,
+  revision: "new-revision",
+});
+
+export const RetryAfterMonthRollover = staleRetry({
+  ...historyBatch,
+  points: [
+    ...historyBatch.points.slice(1),
+    {
+      ...historyBatch.points[2],
+      periodValue: "2026-04",
+      periodLabel: "April 2026",
+      periodEndDate: "2026-04-01",
+    },
+  ],
+});

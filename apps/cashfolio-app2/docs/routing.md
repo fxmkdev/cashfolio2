@@ -238,8 +238,11 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     selection, initially Total Return. Monthly bars show flows and area charts
     show closing balances. The card loads all nine book totals in one
     independent monthly request bounded by the report dates. Changing the metric
-    reuses that response. Monthly reports keep static summaries and skip the
-    request. Scopes, zoom and rolling averages remain on the History page.
+    reuses that response. The card checks the book revision, reference currency,
+    months and closing dates on every load, including Retry. On a mismatch it
+    offers Reload Report and hides the chart. Monthly reports keep static
+    summaries and skip the request. Scopes, zoom and rolling averages remain on
+    the History page.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

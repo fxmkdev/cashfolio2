@@ -132,6 +132,7 @@ const originalOverview: Omit<Overview, "accountBreakdownsByGrouping"> &
       "hierarchy"
     >;
   } = {
+  bookRevision: "example",
   flowOfFunds: {
     all: exampleFunds(false),
     cash: exampleFunds(true),

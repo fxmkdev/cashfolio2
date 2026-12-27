@@ -1,5 +1,8 @@
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
-import type { PeriodHistoryPoint } from "@/server/period-history";
+import type {
+  PeriodHistoryBatchResponse,
+  PeriodHistoryPoint,
+} from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import {
@@ -16,25 +19,80 @@ import {
   type DashboardChartThemeColors,
 } from "@/components/charts/dashboard-chart-theme";
 
+type ReportDates = { from: string; to: string };
+
+function reportMonths(range: ReportDates) {
+  const first = toUtcPlainDate(new Date(range.from)).toPlainYearMonth();
+  const end = toUtcPlainDate(new Date(range.to));
+  const last = end.toPlainYearMonth();
+  return {
+    first,
+    last,
+    end,
+    count: first.until(last, { largestUnit: "months" }).months + 1,
+  };
+}
+
 export function reportHistoryWindow({
   periodDateRange,
   currentMonthValue,
 }: {
-  periodDateRange: { from: string; to: string };
+  periodDateRange: ReportDates;
   currentMonthValue: string;
 }) {
-  const first = toUtcPlainDate(
-    new Date(periodDateRange.from),
-  ).toPlainYearMonth();
-  const last = toUtcPlainDate(new Date(periodDateRange.to)).toPlainYearMonth();
+  const { last, count } = reportMonths(periodDateRange);
   // The cursor is exclusive and cannot point beyond the current month.
   return {
-    pageSize: first.until(last, { largestUnit: "months" }).months + 1,
+    pageSize: count,
     before:
       last.toString() === currentMonthValue
         ? undefined
         : last.add({ months: 1 }).toString(),
   };
+}
+
+export type ReportHistoryBatch = Pick<
+  PeriodHistoryBatchResponse,
+  "revision" | "referenceCurrency" | "points"
+>;
+
+export function matchesReportHistory(
+  overview: {
+    bookRevision: string | null;
+    referenceCurrency: string;
+    periodDateRange: ReportDates;
+    minBookingDate: string;
+  },
+  batch: Pick<ReportHistoryBatch, "revision" | "referenceCurrency"> & {
+    points: Pick<PeriodHistoryPoint, "periodValue" | "periodEndDate">[];
+  },
+) {
+  if (
+    !overview.bookRevision ||
+    batch.revision !== overview.bookRevision ||
+    batch.referenceCurrency !== overview.referenceCurrency
+  )
+    return false;
+
+  // A rolling window can advance without an edit to the book. Check every
+  // month and its closing date, including a partially completed last month.
+  if (!batch.points.length)
+    return overview.periodDateRange.to < overview.minBookingDate;
+  const { first, end, count } = reportMonths(overview.periodDateRange);
+  return (
+    batch.points.length === count &&
+    batch.points.every((point, index) => {
+      const month = first.add({ months: index });
+      const close =
+        index === count - 1
+          ? end
+          : month.toPlainDate({ day: month.daysInMonth });
+      return (
+        point.periodValue === month.toString() &&
+        point.periodEndDate.slice(0, 10) === close.toString()
+      );
+    })
+  );
 }
 
 export const MONTHLY_CHART_HEIGHT = 320;
