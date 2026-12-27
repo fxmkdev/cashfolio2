@@ -125,7 +125,7 @@ where appropriate. Keep actionable errors and retry controls in the page; these
 are recovery UI, not loading indicators. Local action controls may still show
 their own pending state to prevent duplicate submissions.
 
-For Securities, field skeletons distinguish pending ISIN/currency/type from
+For Security Search, field skeletons distinguish pending ISIN/currency/type from
 settled Unknown values. Switching listings clears prior enrichment immediately;
 unresolved identities use neutral details skeletons. Initial result counts stay
 pending. Results, resolution, directory, preference, metadata and history tasks

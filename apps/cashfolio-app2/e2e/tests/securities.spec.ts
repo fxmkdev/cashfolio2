@@ -13,15 +13,17 @@ test.beforeEach(async ({ e2eExternalId }) => {
     data: { securitiesExchangeMic: null },
   });
 });
-test("Securities sidebar navigation, exact exchange details and locally selected chart ranges", async ({
+test("Security Search sidebar navigation, exact exchange details and locally selected chart ranges", async ({
   page,
 }) => {
   await page.goto(`/${accountBookId}/accounts`);
-  await page.getByRole("link", { name: "Securities", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Security Search", exact: true })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/${accountBookId}/securities$`));
-  await expect(page).toHaveTitle(/Securities/);
+  await expect(page).toHaveTitle(/Security Search/);
   await expect(
-    page.getByRole("heading", { name: "Securities", exact: true }),
+    page.getByRole("heading", { name: "Security Search", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Security", exact: true })

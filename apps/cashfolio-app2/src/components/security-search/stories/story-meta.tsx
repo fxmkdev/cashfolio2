@@ -18,7 +18,7 @@ export const securitySearchStoryMeta = {
     controls: { disable: true },
     docs: {
       description: {
-        component: `Securities page presentation with a fixture-backed server-side datasource. All listings, symbol/exchange combinations and prices are illustrative local fixtures, not live Marketstack data or verified coverage.
+        component: `Security Search page presentation with a fixture-backed server-side datasource. All listings, symbol/exchange combinations and prices are illustrative local fixtures, not live Marketstack data or verified coverage.
 
 Open **Screens / Securities / Default**. Select Search with an empty query to browse all sample listings, or enter a name/symbol and optionally choose an exchange. Changes apply only on Search or Enter. Select a grid row (click, or focus a cell and press Space) to open the persistent right-side details pane. On mobile, details replace the results; Back to Results preserves the grid state. Grid pages retain selection; a submitted search resets selection and pagination. Columns are informational and have no sorting or filters. Explore price ranges and Copy Symbol.
 

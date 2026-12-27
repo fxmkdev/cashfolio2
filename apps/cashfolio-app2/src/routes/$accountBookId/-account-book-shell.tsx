@@ -21,7 +21,7 @@ import type { AuthenticatedUserProfile } from "@/auth/user-profile";
 import type { UserAccountBookOption } from "@/server/home";
 import { UserMenu } from "@/components/navigation/user-menu";
 import {
-  AccountBookAdminNavigationLinks,
+  AccountBookFooterNavigationLinks,
   AccountBookNavigationLinks,
 } from "./-account-book-navigation-links";
 import { consumePendingAccountBookSwitch } from "./-account-book-switch-notification";
@@ -189,6 +189,7 @@ export function AccountBookShell({
 
       <AppShell.Navbar
         p={{ base: "sm", sm: desktopRailCollapsed ? "xs" : "sm" }}
+        style={{ overflowY: "auto" }}
       >
         <AppShell.Section grow>
           <Stack gap="xs">
@@ -243,7 +244,7 @@ export function AccountBookShell({
 
         <AppShell.Section>
           <Stack gap="xs" pt="sm">
-            <AccountBookAdminNavigationLinks
+            <AccountBookFooterNavigationLinks
               accountBookId={accountBookId}
               activeSection={activeSection}
               accountsLinkSearch={accountsLinkSearch}
@@ -252,7 +253,6 @@ export function AccountBookShell({
               onNavigate={closeMobile}
               periodLinkSearch={periodLinkSearch}
             />
-            <Divider />
             {desktopRailCollapsed ? (
               <>
                 <Stack gap="xs" hiddenFrom="sm">
