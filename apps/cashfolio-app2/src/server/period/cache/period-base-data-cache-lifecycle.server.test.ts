@@ -131,6 +131,39 @@ describe("period base-data cache", () => {
     );
   });
 
+  it("refreshes a cached pre-start rolling link when the first month closes in UTC", async () => {
+    const { getPeriodInflightCacheKey } = await import("./period-cache.server");
+    const startDate = new Date("2026-07-15");
+    prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+      classificationSchemes: [],
+      referenceCurrency: "CHF",
+      periodCacheRevision: "0",
+      startDate,
+    });
+    const request = {
+      accountBookId: "book-1",
+      period: "12m-2026-06",
+      includeFlow: true,
+    };
+    vi.setSystemTime(new Date("2026-07-31T23:59:59Z"));
+    const julyKey = getPeriodInflightCacheKey(request.period);
+    const cold = await periodBaseCache.getOrLoadPeriodBaseData(request);
+    const warm = await periodBaseCache.getOrLoadPeriodBaseData(request);
+    expect(cold.selection.isBeforeAccountBookStart).toBe(true);
+    expect(warm.selection).toEqual(cold.selection);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(new Date("2026-08-01T00:00:00Z"));
+    const refreshed = await periodBaseCache.getOrLoadPeriodBaseData(request);
+    expect(refreshed.selection).toMatchObject({
+      isBeforeAccountBookStart: false,
+      from: startDate,
+      to: new Date("2026-07-31"),
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
+    expect(getPeriodInflightCacheKey(request.period)).not.toBe(julyKey);
+  });
+
   it("only reads the database revision for month preset cache hits", async () => {
     await periodBaseCache.getOrLoadPeriodBaseData({
       accountBookId: "book-1",

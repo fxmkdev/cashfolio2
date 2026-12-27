@@ -26,43 +26,22 @@ function isPresetPeriodValue(value: string): boolean {
   return (PERIOD_PRESET_VALUES as readonly string[]).includes(value);
 }
 
-function isCurrentExplicitPeriodValue(value: string): boolean {
-  const now = startOfUtcDay(new Date());
-  const rolling = parseRollingPeriod(value);
-  if (rolling) {
-    // A future end month is capped at the last closed month until it arrives.
-    return (
-      rolling.year * 12 + rolling.month >=
-      now.getUTCFullYear() * 12 + now.getUTCMonth()
-    );
+function getExplicitPeriodCacheKey(periodValue: string): string {
+  const utcDay = formatUtcDateKey(new Date());
+  const utcMonth = utcDay.slice(0, 7);
+  if (parseRollingPeriod(periodValue)) {
+    // Even an old link can move forward when the book's first month closes.
+    return `${periodValue}:${utcMonth}`;
   }
-  const monthMatch = /^(\d{4})-(\d{2})$/.exec(value);
-  if (monthMatch) {
-    const year = Number(monthMatch[1]);
-    const monthOneBased = Number(monthMatch[2]);
-    return (
-      year === now.getUTCFullYear() && monthOneBased === now.getUTCMonth() + 1
-    );
-  }
-
-  const yearMatch = /^(\d{4})$/.exec(value);
-  if (yearMatch) {
-    const year = Number(yearMatch[1]);
-    return year === now.getUTCFullYear();
-  }
-
-  return false;
+  return periodValue === utcMonth || periodValue === utcDay.slice(0, 4)
+    ? `${periodValue}:${utcDay}`
+    : periodValue;
 }
 
 export function getPeriodInflightCacheKey(periodValue: string): string {
-  if (
-    !isPresetPeriodValue(periodValue) &&
-    !isCurrentExplicitPeriodValue(periodValue)
-  ) {
-    return periodValue;
-  }
-
-  return `${periodValue}:${formatUtcDateKey(startOfUtcDay(new Date()))}`;
+  return isPresetPeriodValue(periodValue)
+    ? `${periodValue}:${formatUtcDateKey(new Date())}`
+    : getExplicitPeriodCacheKey(periodValue);
 }
 
 export async function resolvePeriodCachePeriodKey(args: {
@@ -70,10 +49,7 @@ export async function resolvePeriodCachePeriodKey(args: {
   periodValue: string;
 }): Promise<string> {
   if (!isPresetPeriodValue(args.periodValue)) {
-    if (isCurrentExplicitPeriodValue(args.periodValue)) {
-      return `${args.periodValue}:${formatUtcDateKey(startOfUtcDay(new Date()))}`;
-    }
-    return args.periodValue;
+    return getExplicitPeriodCacheKey(args.periodValue);
   }
 
   // Month presets are independent of the account-book start date.
