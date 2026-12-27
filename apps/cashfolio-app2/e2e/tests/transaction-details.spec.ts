@@ -863,10 +863,10 @@ test("resets booking filters and scrolling between transactions, retains column 
 
   await description.focus();
   await description.press("Control+Enter");
-  const filterInput = page.getByRole("textbox", {
-    name: "Description Filter Value",
-    exact: true,
-  });
+  // Entering a value adds a second condition with the same accessible name.
+  const filterInput = page
+    .getByRole("textbox", { name: "Description Filter Value", exact: true })
+    .first();
   await expect(
     page.getByRole("combobox", { name: "Description Filtering Operator" }),
   ).toBeFocused();
