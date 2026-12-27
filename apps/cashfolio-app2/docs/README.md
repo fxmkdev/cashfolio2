@@ -3,6 +3,7 @@
 Architecture and implementation patterns for `apps/cashfolio-app2`.
 
 - [Architecture and ownership map](architecture.md)
+- [Architecture improvement plan](architecture-improvements.md)
 - [Module ownership and import boundaries](module-boundaries.md)
 - [Routing](routing.md)
 - [Server functions](server-functions.md)
