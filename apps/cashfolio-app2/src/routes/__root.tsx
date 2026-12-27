@@ -36,8 +36,10 @@ export const Route = createRootRouteWithContext<{
 function RootComponent() {
   const { i18n: customerI18n } = Route.useRouteContext();
   const admin = useRouterState({
-    select: (state) =>
-      state.matches.some((match) => match.routeId === "/admin"),
+    // The root Outlet can render its 404 while Admin still matches a URL prefix.
+    select: ({ matches }) =>
+      !matches[0]?._notFound &&
+      matches.some((match) => match.routeId === "/admin"),
   });
   const i18n = useMemo(
     () => (admin ? createAppI18n("en") : customerI18n),

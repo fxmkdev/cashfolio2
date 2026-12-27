@@ -42,7 +42,13 @@ vi.mock("./routeTree.gen", async () => {
     path: "/admin",
     component: () => null,
   });
-  return { routeTree: root.addChildren([settings, admin]) };
+  const users = createRoute({
+    getParentRoute: () => admin,
+    path: "users",
+  });
+  return {
+    routeTree: root.addChildren([settings, admin.addChildren([users])]),
+  };
 });
 
 vi.mock("@/server/home", () => ({ getUserAccountBooks: async () => [] }));
@@ -155,5 +161,13 @@ it.each([
 it("keeps admin in English without changing the customer language", async () => {
   const router = await loadPage("de", "/admin");
   expect(await render(router)).toContain('<html lang="en"');
+  expect(await router.options.dehydrate!()).toEqual({ language: "de" });
+});
+
+it("uses the request language for a standalone 404 under an Admin path", async () => {
+  const router = await loadPage("de-CH", "/admin/users/unknown/extra");
+  const html = await render(router);
+  expect(html).toContain('<html lang="de"');
+  expect(html).toContain("Seite nicht gefunden");
   expect(await router.options.dehydrate!()).toEqual({ language: "de" });
 });
