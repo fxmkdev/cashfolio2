@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { useState } from "react";
+import { createAssetClassStoryApi } from "@/components/hierarchy-organize/asset-class-story-fixtures";
+import { select } from "@/components/hierarchy-organize/story-harness";
+import { classIssue } from "@/shared/classification/classification-errors";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { ClassificationsPageView } from "./-page-view";
 import {
   managementMeta,
@@ -128,5 +132,79 @@ export const TranslatedNameConflict: Story = {
     ).toBeVisible();
     await expect(args.onSave).not.toHaveBeenCalled();
     await expect(field).toHaveValue("Aktien");
+  },
+};
+
+const submittedParent = fn<(id: string | null) => void>();
+export const GermanMoveDestinationRefresh: Story = {
+  name: "German Move Destination Refresh Interaction Test",
+  globals: { language: "de" },
+  tags: ["regression", "!autodocs"],
+  args: {
+    nodes: [
+      defaultEquities,
+      { ...meta.args.nodes[1], parentId: null, name: "Aktien", sortOrder: 1 },
+      { ...meta.args.nodes[2], sortOrder: 2 },
+    ],
+  },
+  render: function Render(args) {
+    const [api] = useState(() => {
+      const api = createAssetClassStoryApi(
+        args.nodes.map((node) => ({
+          ...node,
+          nodeType: "assetClass" as const,
+        })),
+      );
+      const move = api.move;
+      api.move = async (change, version) => {
+        submittedParent(change.parentId);
+        if (version === "0") {
+          // A collaborator renames the custom sibling before the first move.
+          await api.save({
+            id: "swiss",
+            nameAction: "rename",
+            name: "Aktien (Equities)",
+            parentId: null,
+          });
+          throw classIssue("assetClassStale");
+        }
+        return move(change, version);
+      };
+      return api;
+    });
+    return <ClassificationsPageView {...args} organizerApi={api} />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    submittedParent.mockClear();
+    await select(canvasElement, "cash");
+    await userEvent.click(
+      within(canvas.getByRole("toolbar")).getByRole("button", {
+        name: "Verschieben nach…",
+      }),
+    );
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Verschieben nach…" }),
+    );
+    const destination = () => dialog.getByLabelText("Ziel");
+    const submit = () =>
+      userEvent.click(dialog.getByRole("button", { name: "Verschieben" }));
+    await userEvent.click(destination());
+    await userEvent.click(
+      await body.findByRole("option", { name: "Aktien (Equities)" }),
+    );
+    await expect(destination()).toHaveValue("Aktien (Equities)");
+    await submit();
+    await dialog.findByText(
+      /Die Hierarchie der Anlageklassen hat sich geändert/,
+    );
+    await waitFor(() => expect(destination()).toHaveValue("Aktien"));
+    await submit();
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await expect(submittedParent.mock.calls).toEqual([
+      ["EQUITIES"],
+      ["EQUITIES"],
+    ]);
   },
 };
