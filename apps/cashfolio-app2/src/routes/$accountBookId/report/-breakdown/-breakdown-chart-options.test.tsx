@@ -193,6 +193,7 @@ describe("report breakdown bar colors and legends", () => {
       );
       const series = getBarSeries(options);
       expect(series).toHaveLength(3);
+      expect(options.tooltip?.mode).toBe("shared");
       expect(options.legend).toMatchObject({ enabled: false });
       for (const item of series) {
         expect(item.showInLegend).toBe(false);
@@ -241,7 +242,15 @@ describe("report breakdown bar colors and legends", () => {
         expect(options.legend?.enabled).not.toBe(false);
         expect(options.data).toEqual(chartData);
         expect(options.series).toHaveLength(1);
-        expect(options.series?.[0]).toMatchObject({ type: "donut" });
+        expect(options.series?.[0]).toMatchObject({
+          type: "donut",
+          highlight: {
+            highlightedItem: { glow: { enabled: false } },
+            unhighlightedItem: { opacity: 0.2 },
+          },
+          calloutLabel: { wrapping: "never", truncate: false },
+          sectorLabel: { wrapping: "never", truncate: false },
+        });
         expect(options.series?.[0]).not.toHaveProperty("fills");
         expect(options.series?.[0]).not.toHaveProperty("strokes");
       }
