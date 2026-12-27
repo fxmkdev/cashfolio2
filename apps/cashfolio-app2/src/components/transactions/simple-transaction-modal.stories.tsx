@@ -1,6 +1,6 @@
 import { pendingStorySubmission } from "../testing/pending-submission.story-helpers";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, mocked, userEvent, waitFor, within } from "storybook/test";
 import { SimpleTransactionModal } from "./simple-transaction-modal";
 import { accountOptions } from "../testing/storybook-fixtures";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
@@ -120,11 +120,14 @@ export const EditModeWithSwitchToSplit: Story = {
 
 export const EnterSubmitPendingGuard: Story = {
   args: {
-    onSubmit: fn(
-      async () => await new Promise((resolve) => setTimeout(resolve, 150)),
-    ),
+    onSubmit: fn(async () => undefined),
   },
   play: async ({ canvasElement, args }) => {
+    let release!: () => void;
+    const submission = new Promise<undefined>((resolve) => {
+      release = () => resolve(undefined);
+    });
+    mocked(args.onSubmit).mockReturnValueOnce(submission);
     const body = within(canvasElement.ownerDocument.body);
 
     await userEvent.type(body.getByRole("textbox", { name: "Amount" }), "99");
@@ -141,6 +144,7 @@ export const EnterSubmitPendingGuard: Story = {
     await expect(submitButton).toHaveAttribute("data-loading");
     await expect(args.onSubmit).toHaveBeenCalledTimes(1);
 
+    release();
     await waitFor(() => expect(submitButton).not.toBeDisabled());
     await expect(submitButton).not.toHaveAttribute("data-loading");
   },
