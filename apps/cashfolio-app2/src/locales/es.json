@@ -1023,6 +1023,7 @@
     "restore": "Restaurar nombre predeterminado",
     "save": "Guardar",
     "shared": "Todas las personas que usen este libro verán este nombre en cualquier idioma.",
+    "spanish": "español",
     "stale": "La jerarquía de clases de activos cambió. Actualiza la página y vuelve a intentar el cambio de posición.",
     "tooLong": "El nombre no puede tener más de 255 caracteres.",
     "translatedConflict": "«{{label}}» aparece como «{{name}}» en {{language}}. Elige otro nombre u otra clase superior para evitar duplicados.",

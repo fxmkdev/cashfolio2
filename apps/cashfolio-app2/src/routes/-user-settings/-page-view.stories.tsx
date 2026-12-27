@@ -1,3 +1,4 @@
+import { displayLanguages } from "@/shared/users/display-language";
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
@@ -24,7 +25,7 @@ const meta = {
       initials: "AL",
       locale: "en-CH",
       language: null,
-      enabledLanguages: ["en", "de"],
+      enabledLanguages: displayLanguages,
     },
     onSubmit: fn<ComponentProps<typeof UserSettingsPageView>["onSubmit"]>(
       async () => {},

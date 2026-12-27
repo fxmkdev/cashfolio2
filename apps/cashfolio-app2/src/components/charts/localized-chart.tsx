@@ -1,4 +1,7 @@
-import { AG_CHARTS_LOCALE_DE_DE } from "ag-charts-locale";
+import {
+  AG_CHARTS_LOCALE_DE_DE,
+  AG_CHARTS_LOCALE_ES_ES,
+} from "ag-charts-locale";
 import { AgCharts } from "ag-charts-react";
 import { useMemo, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,22 +11,27 @@ export function LocalizedChart({
   ...props
 }: ComponentProps<typeof AgCharts>) {
   const { i18n } = useTranslation();
-  const language = i18n.language;
+  const localeText =
+    i18n.language === "de"
+      ? AG_CHARTS_LOCALE_DE_DE
+      : i18n.language === "es"
+        ? AG_CHARTS_LOCALE_ES_ES
+        : undefined;
   const localized = useMemo(
     () =>
-      language === "de"
+      localeText
         ? {
             ...options,
             locale: {
               ...options.locale,
               localeText: {
-                ...AG_CHARTS_LOCALE_DE_DE,
+                ...localeText,
                 ...options.locale?.localeText,
               },
             },
           }
         : options,
-    [options, language],
+    [options, localeText],
   );
 
   return <AgCharts options={localized} {...props} />;

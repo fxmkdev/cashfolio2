@@ -1,3 +1,4 @@
+import { displayLanguages } from "@/shared/users/display-language";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Text } from "@mantine/core";
 import { useRouterState } from "@tanstack/react-router";
@@ -69,7 +70,7 @@ function NewAccountBookStory({
           returnTarget
             ? undefined
             : {
-                enabledLanguages: ["en", "de"],
+                enabledLanguages: displayLanguages,
                 language: i18n.language,
                 onChange: async (language) => {
                   await onLanguageChange(language);

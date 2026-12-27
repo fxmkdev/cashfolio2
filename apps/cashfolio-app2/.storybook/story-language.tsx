@@ -1,3 +1,7 @@
+import {
+  displayLanguages,
+  languageNames,
+} from "../src/shared/users/display-language";
 import { LocalizedControls } from "../src/components/controls/localized-controls";
 import { useMemo, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
@@ -8,10 +12,10 @@ export const languageControl = {
   toolbar: {
     title: "Language",
     dynamicTitle: true,
-    items: [
-      { value: "en", title: "English" },
-      { value: "de", title: "Deutsch" },
-    ],
+    items: displayLanguages.map((value) => ({
+      value,
+      title: languageNames[value],
+    })),
   },
 };
 

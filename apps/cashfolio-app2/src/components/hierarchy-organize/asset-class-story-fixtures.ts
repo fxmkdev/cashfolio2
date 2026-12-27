@@ -1,3 +1,4 @@
+import { displayLanguages } from "@/shared/users/display-language";
 import { createId } from "@paralleldrive/cuid2";
 import {
   resolveClassChange,
@@ -55,7 +56,7 @@ export function createAssetClassStoryApi(
     structuredClone({
       nodes,
       version: String(version),
-      enabledLanguages: ["en", "de"],
+      enabledLanguages: displayLanguages,
       actionAvailability: Object.fromEntries(
         nodes.map((node) => {
           const hasChildren = nodes.some((child) => child.parentId === node.id);
@@ -78,10 +79,11 @@ export function createAssetClassStoryApi(
     save: async (change) => {
       const current = nodes.find((node) => node.id === change.id);
       const draft = resolveClassChange(current, change);
-      validateClassificationChange(nodes, { id: change.id, ...draft }, [
-        "en",
-        "de",
-      ]);
+      validateClassificationChange(
+        nodes,
+        { id: change.id, ...draft },
+        displayLanguages,
+      );
       const sortOrder =
         current?.parentId === draft.parentId
           ? current.sortOrder
@@ -110,7 +112,7 @@ export function createAssetClassStoryApi(
     move: async (move, expected) => {
       if (expected !== String(version))
         throw new Error("The asset class hierarchy changed.");
-      const next = planAssetClassMove(nodes, move, ["en", "de"]);
+      const next = planAssetClassMove(nodes, move, displayLanguages);
       const changed = next !== nodes;
       nodes = next;
       if (changed) version++;

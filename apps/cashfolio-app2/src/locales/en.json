@@ -988,6 +988,7 @@
     "restore": "Restore Default Name",
     "save": "Save",
     "shared": "Everyone who uses this book will see this name in every language.",
+    "spanish": "Spanish",
     "stale": "The asset class hierarchy changed. Refresh and try the move again.",
     "tooLong": "Name cannot exceed 255 characters.",
     "translatedConflict": "“{{label}}” appears as “{{name}}” in {{language}}. Choose a different name or parent to avoid a duplicate.",

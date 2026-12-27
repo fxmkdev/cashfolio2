@@ -1,3 +1,4 @@
+import { isDisplayLanguage } from "../users/display-language";
 import type { DisplayLanguage } from "@/i18n";
 
 const issueCodes = [
@@ -40,7 +41,7 @@ export function isClassNameConflict(
     "name" in value &&
     typeof value.name === "string" &&
     "language" in value &&
-    (value.language === "en" || value.language === "de") &&
+    isDisplayLanguage(value.language) &&
     (!("defaultId" in value) || typeof value.defaultId === "string")
   );
 }

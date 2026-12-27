@@ -21,10 +21,11 @@ export function classConflictMessage(
   conflict: ClassNameConflict,
   t: TFunction<"mutation">,
 ) {
-  const language =
-    conflict.language === "de"
-      ? t("assetClasses:german")
-      : t("assetClasses:english");
+  const language = {
+    en: t("assetClasses:english"),
+    de: t("assetClasses:german"),
+    es: t("assetClasses:spanish"),
+  }[conflict.language];
   const name = conflict.name;
   const label =
     conflict.defaultId && translatedDefaults(t).get(conflict.defaultId);
