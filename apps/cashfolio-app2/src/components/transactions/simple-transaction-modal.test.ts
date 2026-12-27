@@ -31,7 +31,7 @@ describe("createSimpleTransactionFormInitialValues", () => {
         date: copiedDate,
         description: "Copied transaction",
         counterAccountId: "expense-1",
-        amount: 12,
+        amount: "12",
         direction: "CREDIT",
       },
     });
@@ -40,7 +40,7 @@ describe("createSimpleTransactionFormInitialValues", () => {
       date: copiedDate,
       description: "Copied transaction",
       counterAccountId: "expense-1",
-      amount: 12,
+      amount: "12",
       direction: "CREDIT",
     });
   });

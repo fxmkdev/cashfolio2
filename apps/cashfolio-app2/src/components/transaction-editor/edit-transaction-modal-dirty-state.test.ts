@@ -14,7 +14,7 @@ function initialValues(): TransactionFormValues {
         account: "cash",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        credit: 10,
+        credit: "10",
       },
       {
         key: "two",
@@ -22,7 +22,7 @@ function initialValues(): TransactionFormValues {
         account: "expense",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 10,
+        debit: "10",
       },
     ],
   };
@@ -66,9 +66,9 @@ describe("transaction form dirty state", () => {
   test("detects booking edits, additions, removals, and reordering", () => {
     const initial = initialValues();
     const current = structuredClone(initial);
-    current.bookings[0]!.credit = 11;
+    current.bookings[0]!.credit = "11";
     expect(isTransactionFormDirty(current, initial)).toBe(true);
-    current.bookings[0]!.credit = 10;
+    current.bookings[0]!.credit = "10";
     current.bookings.reverse();
     expect(isTransactionFormDirty(current, initial)).toBe(true);
     current.bookings.reverse();

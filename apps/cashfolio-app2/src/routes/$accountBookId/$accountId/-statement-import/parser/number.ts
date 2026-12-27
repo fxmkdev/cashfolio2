@@ -1,3 +1,5 @@
+import { normalizeUnsignedDecimalText } from "@/shared/units/decimal-text";
+import { isBookingAmount } from "@/shared/transactions/booking-amount";
 import type { StatementIssue, NumberField } from "../types";
 import { type StatementImportCsvNumberFormat } from "@/shared/statement-import-csv-format";
 
@@ -25,12 +27,11 @@ export function normalizeNumberValue(args: {
     };
   }
 
-  const number = Number(normalized);
-  if (!Number.isFinite(number)) {
+  if (!isBookingAmount(normalized)) {
     return {
       value: normalized,
       errors: [
-        { code: "finite", row: args.sourceRowNumber, field: args.field },
+        { code: "precision", row: args.sourceRowNumber, field: args.field },
       ],
     };
   }
@@ -42,26 +43,15 @@ function normalizeNumberText(
   value: string,
   format: StatementImportCsvNumberFormat,
 ): string | null {
-  let normalized = value.replace(/\u00a0/g, " ").trim();
-  const thousandsSeparator = format.thousandsSeparator;
-  if (thousandsSeparator) {
-    normalized = normalized.split(thousandsSeparator).join("");
-  }
-
-  if (format.decimalSeparator === ",") {
-    if (normalized.includes(".")) {
-      return null;
-    }
-    normalized = normalized.replace(",", ".");
-  } else if ((normalized.match(/\./g) ?? []).length > 1) {
-    return null;
-  }
-
-  if ((normalized.match(/,/g) ?? []).length > 0) {
-    return null;
-  }
-
-  return normalized;
+  const negative = value.startsWith("-");
+  const unsigned = normalizeUnsignedDecimalText(
+    toAbsoluteCanonicalNumberText(value).replace(/[\u00a0\u202f]/g, " "),
+    {
+      decimalSeparator: format.decimalSeparator,
+      thousandSeparator: format.thousandsSeparator,
+    },
+  );
+  return negative && unsigned !== null ? `-${unsigned}` : unsigned;
 }
 
 export function toAbsoluteCanonicalNumberText(value: string): string {
@@ -70,7 +60,7 @@ export function toAbsoluteCanonicalNumberText(value: string): string {
 
 export function negateCanonicalNumberText(value: string): string {
   const absoluteValue = toAbsoluteCanonicalNumberText(value);
-  return Number(absoluteValue) === 0 ? "0" : `-${absoluteValue}`;
+  return !/[1-9]/.test(absoluteValue) ? "0" : `-${absoluteValue}`;
 }
 
 export function invertCanonicalNumberText(value: string): string {

@@ -70,8 +70,8 @@ function transaction(id: string): LoadedTransaction {
       cryptocurrency: undefined,
       symbol: undefined,
       tradeCurrency: undefined,
-      debit: index === 0 ? 10 : undefined,
-      credit: index === 1 ? 10 : undefined,
+      debit: index === 0 ? "10" : undefined,
+      credit: index === 1 ? "10" : undefined,
     })),
   };
 }
@@ -153,14 +153,14 @@ describe("ledger transaction workflows", () => {
     );
     expect(Render().viewProps).toMatchObject({
       simpleModalOpened: true,
-      createSimpleInitialValues: { description: "copy", amount: 10 },
+      createSimpleInitialValues: { description: "copy", amount: "10" },
     });
     Render().switchCreateToSplit(
       {
         date: "2026-02-02",
         description: "edited draft",
         counterAccountId: "counter",
-        amount: 25,
+        amount: "25",
         direction: "CREDIT",
       },
       conversion,
@@ -191,7 +191,7 @@ describe("ledger transaction workflows", () => {
         date: "2026-02-02",
         description: "draft",
         counterAccountId: "counter",
-        amount: 20,
+        amount: "20",
         direction: "DEBIT",
       },
       conversion,
@@ -214,7 +214,7 @@ describe("ledger transaction workflows", () => {
         date: "2026-02-02",
         description: "new",
         counterAccountId: "counter",
-        amount: 20,
+        amount: "20",
         direction: "DEBIT",
       },
       conversion,

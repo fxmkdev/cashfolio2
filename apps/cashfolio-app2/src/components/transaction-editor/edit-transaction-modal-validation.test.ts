@@ -42,13 +42,60 @@ function rootValidation(bookings: BookingValues[], accounts: AccountOption[]) {
 }
 
 describe("validateEditTransactionBookingsRoot", () => {
+  test("allows an empty draft while choosing accounts and requires amounts on completed rows", () => {
+    const accounts = ["cash", "other"].map((id) =>
+      account(id, AccountType.BALANCE, null),
+    );
+    const cash = {
+      key: "a",
+      account: "cash",
+      unit: Unit.CURRENCY,
+      currency: "CHF",
+    };
+    expect(rootValidation([cash, { key: "b" }], accounts)).toBeNull();
+    expect(
+      rootValidation([cash, { ...cash, key: "b", account: "other" }], accounts),
+    ).toBe(t("invalidAmount"));
+  });
+  test("identifies incomplete units before treating a split as mixed", () => {
+    const accounts = ["cash", "other"].map((id) =>
+      account(id, AccountType.BALANCE, null),
+    );
+    const cash = {
+      key: "a",
+      account: "cash",
+      unit: Unit.CURRENCY,
+      currency: "CHF",
+      debit: "100",
+    };
+    const other = { key: "b", account: "other", credit: "50" };
+    expect(
+      rootValidation(
+        [
+          cash,
+          { ...other, unit: Unit.SECURITY, symbol: "AAPL", tradeCurrency: " " },
+        ],
+        accounts,
+      ),
+    ).toBe(t("bookingIssue", { number: 2, message: t("securityRequired") }));
+    expect(
+      rootValidation(
+        [cash, { ...other, unit: Unit.CURRENCY, currency: "USD" }],
+        accounts,
+      ),
+    ).toBe(t("bookingIssue", { number: 2, message: t("accountMismatch") }));
+    expect(
+      rootValidation([cash, { ...other, unit: Unit.CRYPTOCURRENCY }], accounts),
+    ).toBe(t("bookingIssue", { number: 2, message: t("cryptoRequired") }));
+  });
+
   test("ignores missing units for unit comparison but includes their amounts", () => {
-    const incomplete = { key: "draft", credit: 9 };
+    const incomplete = { key: "draft", credit: "9" };
     const debit = {
       key: "cash",
       unit: Unit.CURRENCY,
       currency: "CHF",
-      debit: 10,
+      debit: "10",
     };
     expect(rootValidation([incomplete], [])).toBeNull();
     expect(rootValidation([debit, incomplete], [])).toBe(
@@ -67,7 +114,7 @@ describe("validateEditTransactionBookingsRoot", () => {
       {
         key: "draft",
         account: "removed",
-        debit: 10,
+        debit: "10",
         unit: Unit.CURRENCY,
         currency: "CHF",
       },
@@ -85,14 +132,14 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "gain-loss",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          credit: 100,
+          credit: "100",
         },
         {
           key: "2",
           account: "asset",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 100,
+          debit: "100",
         },
       ],
       [
@@ -116,14 +163,14 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "gain-loss",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          credit: 100,
+          credit: "100",
         },
         {
           key: "2",
           account: "equity-other",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 100,
+          debit: "100",
         },
       ],
       [
@@ -147,7 +194,7 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "income",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 50,
+          debit: "50",
         },
       ],
       [account("income", AccountType.EQUITY, EquityAccountSubtype.INCOME)],
@@ -164,14 +211,14 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "asset-1",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 100,
+          debit: "100",
         },
         {
           key: "2",
           account: "asset-2",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          credit: 90,
+          credit: "90",
         },
       ],
       [
@@ -183,6 +230,21 @@ describe("validateEditTransactionBookingsRoot", () => {
     expect(result).toContain("Transaction is not balanced");
   });
 
+  test.each(["0", "9".repeat(36), "0." + "1".repeat(31)])(
+    "rejects invalid amounts before mixed-unit handling: %s",
+    (credit) => {
+      expect(
+        rootValidation(
+          [
+            { key: "a", unit: Unit.CURRENCY, currency: "CHF", debit: "1" },
+            { key: "b", unit: Unit.CURRENCY, currency: "USD", credit },
+          ],
+          [],
+        ),
+      ).toBe(t("invalidAmount"));
+    },
+  );
+
   test("formats balance difference without floating-point artifacts", () => {
     const result = rootValidation(
       [
@@ -191,14 +253,14 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "asset-1",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 0.3,
+          debit: "0.4",
         },
         {
           key: "2",
           account: "asset-2",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          credit: 0,
+          credit: "0.1",
         },
       ],
       [
@@ -219,21 +281,21 @@ describe("validateEditTransactionBookingsRoot", () => {
           account: "asset-1",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 0.1,
+          debit: "0.1",
         },
         {
           key: "2",
           account: "asset-2",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 0.2,
+          debit: "0.2",
         },
         {
           key: "3",
           account: "asset-3",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          credit: 0.3,
+          credit: "0.3",
         },
       ],
       [
@@ -292,14 +354,14 @@ test("explains a booking imbalance in German using the selected regional format"
         account: "a",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 52.75,
+        debit: "52.75",
       },
       {
         key: "2",
         account: "b",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        credit: 10.25,
+        credit: "10.25",
       },
     ],
     thousandSeparator: "’",
@@ -308,6 +370,6 @@ test("explains a booking imbalance in German using the selected regional format"
   expect(validateEditTransactionBookingsRoot(args)).toBe(
     "Die Transaktion ist nicht ausgeglichen. Soll und Haben weichen um 42.5 voneinander ab.",
   );
-  args.bookings[1].credit = 52.75;
+  args.bookings[1].credit = "52.75";
   expect(validateEditTransactionBookingsRoot(args)).toBeNull();
 });

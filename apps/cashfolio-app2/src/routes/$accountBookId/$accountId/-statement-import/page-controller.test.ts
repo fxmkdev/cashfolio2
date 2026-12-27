@@ -39,7 +39,7 @@ function createDraft(
     currentAccountId: "account-1",
     ignored: false,
     date: "2026-02-05T00:00:00.000Z",
-    amount: 10,
+    amount: "10",
     originalAmount: undefined,
     originalCurrency: undefined,
     counterAccountId: "counter-1",
@@ -53,7 +53,7 @@ function createDraft(
           description: "",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          value: 10,
+          value: "10",
         },
         {
           date: "2026-02-05T00:00:00.000Z",
@@ -61,7 +61,7 @@ function createDraft(
           description: "",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          value: -10,
+          value: "-10",
         },
       ],
     },
@@ -98,7 +98,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 10,
+              value: "10",
             },
             {
               date: "2026-02-05T00:00:00.000Z",
@@ -106,7 +106,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -10,
+              value: "-10",
             },
           ],
         },
@@ -119,7 +119,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -20,
+              value: "-20",
             },
             {
               date: "2026-03-05T00:00:00.000Z",
@@ -127,7 +127,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 20,
+              value: "20",
             },
           ],
         },
@@ -154,7 +154,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 10,
+              value: "10",
             },
             {
               date: "2026-03-05T00:00:00.000Z",
@@ -162,7 +162,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -10,
+              value: "-10",
             },
           ],
         },
@@ -175,7 +175,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -20,
+              value: "-20",
             },
             {
               date: "2026-02-05T00:00:00.000Z",
@@ -183,7 +183,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: 20,
+              value: "20",
             },
           ],
         },
@@ -210,7 +210,7 @@ describe("statement import page controller", () => {
               description: "",
               unit: Unit.CURRENCY,
               currency: "CHF",
-              value: -20,
+              value: "-20",
             },
           ],
         },
@@ -346,7 +346,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 10,
+            value: "10",
           },
         ],
       },
@@ -362,7 +362,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -4,
+            value: "-4",
           },
         ],
       },
@@ -379,7 +379,7 @@ describe("statement import page controller", () => {
     });
 
     expect(rows.map((row) => row.id)).toEqual(["draft-1", "draft-2"]);
-    expect(rows.map((row) => row.balance)).toEqual([106, 96]);
+    expect(rows.map((row) => row.balance)).toEqual(["106", "96"]);
     expect(
       getStatementImportBalanceCarriedForwardRow({
         account: {
@@ -393,7 +393,7 @@ describe("statement import page controller", () => {
     ).toEqual({
       id: "__statement_import_balance_carried_forward__",
       rowType: "balanceCarriedForward",
-      balance: 100,
+      balance: "100",
     });
     expect(
       getStatementImportGridRows({
@@ -439,7 +439,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 10,
+            value: "10",
           },
         ],
       },
@@ -455,7 +455,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -4,
+            value: "-4",
           },
         ],
       },
@@ -471,7 +471,7 @@ describe("statement import page controller", () => {
       drafts: [ignoredDraft, includedDraft],
     });
 
-    expect(rows.map((row) => row.balance)).toEqual([96, 96]);
+    expect(rows.map((row) => row.balance)).toEqual(["96", "96"]);
   });
 
   test("sums multiple current-account bookings in edited drafts", () => {
@@ -485,7 +485,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 3,
+            value: "3",
           },
           {
             date: "2026-02-05T00:00:00.000Z",
@@ -493,7 +493,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: 4,
+            value: "4",
           },
           {
             date: "2026-02-05T00:00:00.000Z",
@@ -501,7 +501,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -7,
+            value: "-7",
           },
         ],
       },
@@ -517,12 +517,12 @@ describe("statement import page controller", () => {
       drafts: [draft],
     });
 
-    expect(rows[0]?.balance).toBe(12);
+    expect(rows[0]?.balance).toBe("12");
   });
 
   test("keeps liability debt negative like ledger display", () => {
     const draft = createDraft({
-      amount: -25,
+      amount: "-25",
       transaction: {
         description: "Liability increase",
         bookings: [
@@ -532,7 +532,7 @@ describe("statement import page controller", () => {
             description: "",
             unit: Unit.CURRENCY,
             currency: "CHF",
-            value: -25,
+            value: "-25",
           },
         ],
       },
@@ -548,7 +548,7 @@ describe("statement import page controller", () => {
       drafts: [draft],
     });
 
-    expect(rows[0]?.balance).toBe(-125);
+    expect(rows[0]?.balance).toBe("-125");
     expect(
       getStatementImportBalanceCarriedForwardRow({
         account: {
@@ -559,6 +559,6 @@ describe("statement import page controller", () => {
         existingBookings: openingBooking(-100),
         drafts: [draft],
       })?.balance,
-    ).toBe(-100);
+    ).toBe("-100");
   });
 });

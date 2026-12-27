@@ -1,3 +1,6 @@
+import { signedBookingAmount } from "@/shared/transactions/booking-amount";
+import { toMoney } from "@/shared/money";
+import type { AccountOption } from "@/shared/accounts/account-options";
 import type { TFunction } from "i18next";
 import {
   AccountType,
@@ -162,8 +165,8 @@ type EditTransactionBooking = {
   cryptocurrency?: string;
   symbol?: string;
   tradeCurrency?: string;
-  debit?: number;
-  credit?: number;
+  debit?: string;
+  credit?: string;
 };
 
 export type EditTransactionData = {
@@ -175,7 +178,7 @@ export type SimpleTransactionEditInitialValues = {
   date: Date;
   description: string;
   counterAccountId: string;
-  amount: number;
+  amount: string;
   direction: SimpleDirection;
 };
 
@@ -190,8 +193,6 @@ export type SimpleTransactionEditState =
       disabledReason: string;
       initialValues: null;
     };
-
-const TRANSACTION_BALANCE_TOLERANCE = 0.001;
 
 function ineligible(disabledReason: string): SimpleTransactionEditState {
   return {
@@ -208,12 +209,7 @@ function getBookingUnitIdentifier(
   return getUnitIdentifier({ ...booking, unit: booking.unit });
 }
 
-export function deriveSimpleTransactionEditState(args: {
-  transaction: EditTransactionData;
-  currentAccountId: string;
-}): SimpleTransactionEditState {
-  const bookings = args.transaction.bookings ?? [];
-
+function simpleBookingDate(bookings: EditTransactionBooking[]) {
   if (bookings.length !== 2) {
     return ineligible("Simple edit requires exactly two bookings.");
   }
@@ -253,6 +249,42 @@ export function deriveSimpleTransactionEditState(args: {
     );
   }
 
+  return firstDate;
+}
+
+function preservesSecurityMetadata(
+  currentBooking: EditTransactionBooking,
+  counterBooking: EditTransactionBooking,
+  accounts: AccountOption[] | undefined,
+) {
+  if (currentBooking.unit !== Unit.SECURITY) return true;
+  const current = accounts?.find(
+    (option) => option.value === currentBooking.account,
+  );
+  const counter = accounts?.find(
+    (option) => option.value === counterBooking.account,
+  );
+  const other = counter?.type === AccountType.EQUITY ? current : counter;
+  return (
+    current?.unit === Unit.SECURITY &&
+    other?.unit === Unit.SECURITY &&
+    current.symbol === currentBooking.symbol &&
+    other.symbol === counterBooking.symbol &&
+    current.tradeCurrency === currentBooking.tradeCurrency &&
+    other.tradeCurrency === counterBooking.tradeCurrency
+  );
+}
+
+export function deriveSimpleTransactionEditState(args: {
+  transaction: EditTransactionData;
+  accounts?: AccountOption[];
+  currentAccountId: string;
+}): SimpleTransactionEditState {
+  const bookings = args.transaction.bookings ?? [];
+
+  const firstDate = simpleBookingDate(bookings);
+  if (!(firstDate instanceof Date)) return firstDate;
+
   const currentBookings = bookings.filter(
     (booking) => booking.account === args.currentAccountId,
   );
@@ -270,50 +302,25 @@ export function deriveSimpleTransactionEditState(args: {
     return ineligible("Simple edit requires a distinct counter account.");
   }
 
-  const debit = currentBooking.debit ?? 0;
-  const credit = currentBooking.credit ?? 0;
-  const hasDebit = debit > 0;
-  const hasCredit = credit > 0;
-  if (hasDebit === hasCredit) {
-    return ineligible(
-      "Simple edit requires exactly one non-zero side on the current account booking.",
-    );
+  if (
+    !preservesSecurityMetadata(currentBooking, counterBooking, args.accounts)
+  ) {
+    return ineligible("Simple edit would change security booking details.");
   }
 
-  const amount = hasDebit ? debit : credit;
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return ineligible("Simple edit requires a positive amount.");
+  const currentValue = signedBookingAmount(currentBooking);
+  const counterValue = signedBookingAmount(counterBooking);
+  if (!currentValue || !counterValue) {
+    return ineligible("Simple edit requires one positive amount per booking.");
   }
-
-  const counterDebit = counterBooking.debit ?? 0;
-  const counterCredit = counterBooking.credit ?? 0;
-  const counterHasDebit = counterDebit > 0;
-  const counterHasCredit = counterCredit > 0;
-  if (counterHasDebit === counterHasCredit) {
-    return ineligible(
-      "Simple edit requires exactly one non-zero side on the counter account booking.",
-    );
-  }
-
-  const counterAmount = counterHasDebit ? counterDebit : counterCredit;
-  if (!Number.isFinite(counterAmount) || counterAmount <= 0) {
-    return ineligible("Simple edit requires a positive counter amount.");
-  }
-
-  if (Math.abs(counterAmount - amount) > TRANSACTION_BALANCE_TOLERANCE) {
+  const amount = toMoney(currentValue).abs();
+  if (!amount.equals(toMoney(counterValue).abs())) {
     return ineligible(
       "Simple edit requires matching amounts on both bookings.",
     );
   }
-
-  if (hasDebit === counterHasDebit) {
+  if (currentValue.startsWith("-") === counterValue.startsWith("-")) {
     return ineligible("Simple edit requires one debit and one credit booking.");
-  }
-
-  const currentValue = hasDebit ? amount : -amount;
-  const counterValue = counterHasDebit ? counterAmount : -counterAmount;
-  if (Math.abs(currentValue + counterValue) > TRANSACTION_BALANCE_TOLERANCE) {
-    return ineligible("Simple edit requires balanced booking values.");
   }
 
   return {
@@ -323,8 +330,8 @@ export function deriveSimpleTransactionEditState(args: {
       date: createDateInputValueFromUtcDay(firstDate) ?? firstDate,
       description: args.transaction.description ?? "",
       counterAccountId: counterBooking.account,
-      amount,
-      direction: hasDebit ? "DEBIT" : "CREDIT",
+      amount: amount.toFixed(),
+      direction: currentBooking.debit ? "DEBIT" : "CREDIT",
     },
   };
 }

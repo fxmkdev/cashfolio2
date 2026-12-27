@@ -14,12 +14,12 @@ const booking = {
   description: "",
   unit: "CURRENCY",
   currency: "CHF",
-  value: 10.25,
+  value: "10.25",
 };
 const transaction = {
   accountBookId: "book-1",
   description: "",
-  bookings: [booking, { ...booking, value: -10.25 }],
+  bookings: [booking, { ...booking, value: "-10.25" }],
 };
 const simple = {
   accountBookId: "book-1",
@@ -27,7 +27,7 @@ const simple = {
   counterAccountId: "account-2",
   date: "2026-01-01T00:00:00.000Z",
   description: "",
-  amount: 10.25,
+  amount: "10.25",
   direction: "DEBIT",
 };
 
@@ -146,7 +146,11 @@ describe("transaction mutation input contracts", () => {
     ["cryptocurrency", 1],
     ["symbol", {}],
     ["tradeCurrency", null],
-    ["value", "10.25"],
+    ["value", 10.25],
+    ["value", "1e-12"],
+    ["value", "0x10"],
+    ["value", "9".repeat(36)],
+    ["value", `0.${"0".repeat(30)}1`],
     ["value", NaN],
     ["value", Infinity],
     ["value", -Infinity],
@@ -239,7 +243,9 @@ describe("transaction mutation input contracts", () => {
     ["date", "invalid"],
     ["description", 1],
     ["amount", NaN],
-    ["amount", "10"],
+    ["amount", 10],
+    ["amount", "9".repeat(36)],
+    ["amount", "1.2.3"],
     ["direction", "OTHER"],
   ])("rejects malformed simple transaction %s", (field, value) => {
     expect(() =>

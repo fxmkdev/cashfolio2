@@ -31,14 +31,14 @@ Reconciliation calculation inputs and callbacks stay in server modules.
   must use `createServerOnlyFn`, so import protection can remove their
   server-only dependencies from the client bundle.
 - POST server functions parse unknown inputs into complete typed payloads before
-  authorization/database work. Account/group and transaction contracts live in
-  their domain's `*-input-validation.ts` module; account-book contracts live in
+  authorization/database work. Account/group and transaction readers live in
+  their domain's `*-input-validation.ts` module. Account-book readers live in
   `src/server/account-book-validation.ts`. Use `src/server/input-validation.ts`
   for reusable primitive readers. Construct the returned payload explicitly so
   unknown properties never reach operations.
-- Validate nested objects/arrays, enum values, finite monetary numbers, UTC
-  booking dates, and 32-bit integer sort orders. Descriptions may be empty
-  strings. Reuse the CSV format reader for nested import configuration.
+- Validate nested objects/arrays, enum values, monetary inputs, UTC booking
+  dates, and 32-bit integer sort orders. Descriptions may be empty strings.
+  Reuse the CSV format reader for nested import configuration.
 - Preserve omitted update fields as `undefined`; preserve supported `null`
   values for clearing group/parent IDs, opening balances, and CSV configuration.
   Database-dependent business rules (ownership, sibling names, account types,
@@ -106,11 +106,23 @@ representation; do not convert them to numbers first. Reject non-finite monetary
 inputs and persist calculated booking amounts as decimal strings. No database
 schema migration is needed.
 
-For same-unit transactions, the server and statement import review use the
-[shared booking checks](../../src/shared/transactions/booking-validation.ts) to
-compare the signed Decimal sum with zero. The split editor compares separate
-debit and credit totals. Rounding during addition can cause these checks to
-disagree. The `0.001` tolerance applies only to simple editor eligibility.
+Transaction creation, updates and statement imports share a
+[request contract](../../src/shared/transactions/transaction-input.ts) that
+requires plain decimal strings for simple `amount` and signed booking `value`.
+The edit and copy query returns decimal strings for debit and credit. Use a dot
+as the decimal separator, with no grouping or exponent. The
+[amount helpers](../../src/shared/transactions/booking-amount.ts) check the 35
+integer and 30 fractional digit limits before any write. Deploy the client and
+server together. Tabs with the previous numeric contract must reload before
+submitting. Copy unsaved edits before reloading. On rollback, revert both
+versions together and check the saved state before resubmitting.
+
+For same-unit transactions, the
+[shared booking checks](../../src/shared/transactions/booking-validation.ts)
+compare the exact signed sum with zero. The sum uses a separate Decimal
+precision of 67 digits for up to 100 bookings. Statement review reserves
+additional carry digits for larger histories. The simple editor requires equal
+amounts on opposite sides and must preserve security trade currencies.
 
 Mixed-unit transactions remain supported when each booking matches its balance
 account's unit identity. Create, update, and statement-import mutations validate
@@ -130,10 +142,10 @@ from rounded income and expenses, and total return from rounded savings and
 gains/losses. Breakdown and reconciliation rounding stages are likewise
 retained. Decimal division still rounds to the configured 40 significant digits.
 
-Request and browser-facing response amounts remain numbers, with existing field
-names, nulls, and missing-valuation behavior. `src/server/money-boundary.ts` and
-explicit `toMoneyNumber` calls convert only when constructing public responses,
-after calculations and rounding. Numeric request values and provider/Redis
-TimeSeries rates have only the precision received at those source boundaries;
-the refactor cannot recover digits already lost there. Provider and TimeSeries
-storage formats and lookup behavior remain unchanged.
+Reporting and valuation responses keep their numeric amounts, field names, nulls
+and missing-valuation behavior. `src/server/money-boundary.ts` and explicit
+`toMoneyNumber` calls convert only when constructing public responses, after
+calculations and rounding. Numeric request values and provider/Redis TimeSeries
+rates have only the precision received at those source boundaries; the refactor
+cannot recover digits already lost there. Provider and TimeSeries storage
+formats and lookup behavior remain unchanged.

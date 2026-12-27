@@ -1,3 +1,7 @@
+import {
+  isPositiveBookingAmount,
+  sumBookingAmounts,
+} from "@/shared/transactions/booking-amount";
 import type { TFunction } from "i18next";
 import type { CellClassParams, ColDef } from "ag-grid-enterprise";
 import type { CustomCellRendererProps } from "ag-grid-react";
@@ -338,7 +342,9 @@ function amountColumns(
       headerName: t("debit"),
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
-      aggFunc: "sum",
+      cellDataType: false,
+      aggFunc: ({ values }) =>
+        sumBookingAmounts(values.filter(isPositiveBookingAmount)).toFixed(),
       width: 105,
       suppressMovable: true,
       colSpan: ({ context, node }) =>
@@ -360,7 +366,9 @@ function amountColumns(
       headerName: t("credit"),
       type: FORMATTED_NUMERIC_COLUMN,
       context: { formattedNumeric: { formattedNumericMode: "entry" } },
-      aggFunc: "sum",
+      cellDataType: false,
+      aggFunc: ({ values }) =>
+        sumBookingAmounts(values.filter(isPositiveBookingAmount)).toFixed(),
       width: 105,
       suppressMovable: true,
       editable: ({ data }) => {

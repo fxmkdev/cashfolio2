@@ -75,7 +75,7 @@ function setup() {
   const selected = new Set(drafts.map((draft) => draft.id));
   const nodes = drafts.map((draft) => ({
     id: draft.id,
-    data: { ...draft, rowType: "draft" as const, balance: 0 },
+    data: { ...draft, rowType: "draft" as const, balance: "0" },
     isSelected: () => selected.has(draft.id),
   }));
   const balance = getStatementImportBalanceCarriedForwardRow({
@@ -106,9 +106,9 @@ function setup() {
       id: "__statement_import_existing_booking__manual",
       rowType: "existingBooking" as const,
       date: "2026-02-03",
-      amount: 5,
+      amount: "5",
       description: "Manual",
-      balance: 105,
+      balance: "105",
     },
     isSelected: () => false,
   };
@@ -119,7 +119,7 @@ function setup() {
       node.data = {
         ...drafts.find((draft) => draft.id === node.id)!,
         rowType: "draft",
-        balance: 0,
+        balance: "0",
       };
     });
   });

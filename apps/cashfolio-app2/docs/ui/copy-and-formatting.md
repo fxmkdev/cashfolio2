@@ -197,8 +197,13 @@ Precision behavior:
     example, COP and KRW use `0`, CHF uses `2`, KWD uses `3`, and CLF uses `4`
   - cryptocurrencies: Kraken `display_decimals` (with fallback to `8`)
   - securities: `0` decimals
-- **Data-entry contexts** do not enforce decimal caps, so users can enter and
-  review full decimal precision from the stored numeric value.
+- **Transaction entry** uses `DecimalTextInput` with the same locale separators
+  and the decimal string from `react-number-format`. Keep all digits through
+  blur, editor changes and submission. Validate against the database limit of 35
+  integer digits and 30 fractional digits. Check pasted amounts against the
+  active locale and CSV amounts against the chosen import format before removing
+  grouping separators. Statement review shows any additional digits beyond the
+  usual display precision.
 
 Currency display digits are pinned in
 `src/shared/units/unit-format-currency-decimals.ts` so browser/runtime CLDR

@@ -1,3 +1,4 @@
+import { isBookingAmount } from "@/shared/transactions/booking-amount";
 import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
 import { transactionError } from "@/shared/transactions/transaction-errors";
 import {
@@ -11,7 +12,6 @@ import {
   optionalField,
   requireArrayField,
   requireEnumField,
-  requireNumberField,
   requireStringField,
   requireTextField,
 } from "../input-validation";
@@ -23,6 +23,12 @@ import type {
   RebookBookingsInput,
   DeleteTransactionsInput,
 } from "./transactions-types";
+
+function readAmount(value: unknown, booking?: number) {
+  if (!isBookingAmount(value))
+    throw transactionError({ reason: "invalidAmount", booking });
+  return value;
+}
 
 function readBookingDate(
   data: Record<string, unknown>,
@@ -84,7 +90,7 @@ function readBooking(
     cryptocurrency: unitField("cryptocurrency", unit === Unit.CRYPTOCURRENCY),
     symbol: unitField("symbol", unit === Unit.SECURITY),
     tradeCurrency: unitField("tradeCurrency", unit === Unit.SECURITY),
-    value: requireNumberField(data, "value"),
+    value: readAmount(data.value, booking),
   };
 }
 
@@ -182,7 +188,7 @@ export function validateCreateSimpleTransactionInput(
     ),
     date: readBookingDate(data),
     description: readDescription(data),
-    amount: requireNumberField(data, "amount", "Amount is required."),
+    amount: readAmount(data.amount),
     direction: requireEnumField(
       data,
       "direction",

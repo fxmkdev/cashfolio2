@@ -45,6 +45,21 @@ function summarize(rows: ReturnType<typeof getStatementImportGridRows>) {
 }
 
 describe("statement import chronological balances", () => {
+  it("retains fractional digits across a large carry and cancellation", () => {
+    const large = "1" + "0".repeat(30);
+    const tiny = "0." + "0".repeat(29) + "1";
+    const rows = getStatementImportGridRows({
+      account,
+      existingBookings: [booking("start", "2026-01-01", large)],
+      drafts: [draft("2026-02-03", `-${large}`), draft("2026-02-02", tiny)],
+    });
+    expect(rows.map((row) => row.balance)).toEqual([
+      tiny,
+      large + tiny.slice(1),
+      large,
+    ]);
+  });
+
   it("merges a partial import and unmatched account activity without including later bookings", () => {
     const history = [
       opening,
@@ -65,16 +80,16 @@ describe("statement import chronological balances", () => {
         }),
       ),
     ).toEqual([
-      { rowType: "draft", description: "CSV 2", balance: 75 },
+      { rowType: "draft", description: "CSV 2", balance: "75" },
       {
         rowType: "existingBooking",
         description: "Existing manual",
-        balance: 95,
+        balance: "95",
       },
-      { rowType: "draft", description: "CSV 3", balance: 90 },
+      { rowType: "draft", description: "CSV 3", balance: "90" },
       {
         rowType: "balanceCarriedForward",
-        balance: 100,
+        balance: "100",
       },
     ]);
   });
@@ -96,7 +111,7 @@ describe("statement import chronological balances", () => {
     });
     expect(
       rows.filter(isStatementImportReviewDraftRow).map((row) => row.balance),
-    ).toEqual([70, 90]);
+    ).toEqual(["70", "90"]);
     expect(rows.some((row) => row.rowType === "existingBooking")).toBe(false);
   });
 
@@ -119,7 +134,13 @@ describe("statement import chronological balances", () => {
       existingBookings: history,
       drafts,
     });
-    expect(rows.map((row) => row.balance)).toEqual([77, 97, 107, 105, 100]);
+    expect(rows.map((row) => row.balance)).toEqual([
+      "77",
+      "97",
+      "107",
+      "105",
+      "100",
+    ]);
     expect(rows.slice(0, 3).map((row) => row.id)).toEqual(
       drafts.map((row) => row.id),
     );
@@ -131,7 +152,7 @@ describe("statement import chronological balances", () => {
         existingBookings: history,
         drafts: overridden,
       }).map((row) => row.balance),
-    ).toEqual([67, 87, 107, 105, 100]);
+    ).toEqual(["67", "87", "107", "105", "100"]);
   });
 
   it("includes persisted bookings even when every candidate is ignored", () => {
@@ -144,7 +165,12 @@ describe("statement import chronological balances", () => {
       existingBookings: [opening, booking("manual", "2026-02-03", "5")],
       drafts,
     });
-    expect(rows.map((row) => row.balance)).toEqual([105, 105, 100, 100]);
+    expect(rows.map((row) => row.balance)).toEqual([
+      "105",
+      "105",
+      "100",
+      "100",
+    ]);
   });
 
   it.each([
@@ -165,7 +191,7 @@ describe("statement import chronological balances", () => {
         "2026-02-02",
         "2026-02-01",
       ]);
-      expect(rows.map((row) => row.balance)).toEqual([30, 20, 10]);
+      expect(rows.map((row) => row.balance)).toEqual(["30", "20", "10"]);
       expect(drafts.map((row) => row.date.slice(0, 10))).toEqual(dates);
     },
   );
@@ -190,7 +216,12 @@ describe("statement import chronological balances", () => {
         .map((row) => row.id),
     ).toEqual([existingId("last"), existingId("z"), existingId("a")]);
     expect(rows.map((row) => row.balance)).toEqual([
-      126, 116, 113, 103, 101, 100,
+      "126",
+      "116",
+      "113",
+      "103",
+      "101",
+      "100",
     ]);
   });
 
@@ -222,16 +253,16 @@ describe("statement import chronological balances", () => {
         }),
       ),
     ).toEqual([
-      { rowType: "draft", description: "CSV 3", balance: 65 },
+      { rowType: "draft", description: "CSV 3", balance: "65" },
       {
         rowType: "existingBooking",
         description: "Existing manual",
-        balance: 75,
+        balance: "75",
       },
-      { rowType: "draft", description: "CSV 2", balance: 70 },
+      { rowType: "draft", description: "CSV 2", balance: "70" },
       {
         rowType: "balanceCarriedForward",
-        balance: 90,
+        balance: "90",
       },
     ]);
   });
@@ -243,7 +274,7 @@ describe("statement import chronological balances", () => {
       history,
     );
     const transaction = structuredClone(matched.transaction);
-    transaction.bookings[0].value = -15;
+    transaction.bookings[0].value = "-15";
     const edited = updateStatementImportDraftTransaction({
       draft: matched,
       transaction,
@@ -253,7 +284,7 @@ describe("statement import chronological balances", () => {
       existingBookings: history,
       drafts: [{ ...edited, ignored: false }],
     });
-    expect(rows.map((row) => row.balance)).toEqual([75, 90, 100]);
+    expect(rows.map((row) => row.balance)).toEqual(["75", "90", "100"]);
     expect(rows[1].id).toBe(existingId("match"));
   });
 
@@ -263,21 +294,21 @@ describe("statement import chronological balances", () => {
       {
         ...split.transaction.bookings[0],
         date: "2026-02-01T00:00:00.000Z",
-        value: 5,
+        value: "5",
       },
       {
         ...split.transaction.bookings[0],
         date: "2026-02-04T00:00:00.000Z",
-        value: 2,
+        value: "2",
       },
-      { ...split.transaction.bookings[0], currency: "USD", value: 1000 },
+      { ...split.transaction.bookings[0], currency: "USD", value: "1000" },
     );
     const rows = getStatementImportGridRows({
       account,
       existingBookings: [],
       drafts: [draft("2026-02-05", "1", 3), split],
     });
-    expect(rows.map((row) => row.balance)).toEqual([18, 15, 5]);
+    expect(rows.map((row) => row.balance)).toEqual(["18", "15", "5"]);
   });
 
   it("handles an edited candidate without a current-account booking as a balance marker", () => {
@@ -290,7 +321,7 @@ describe("statement import chronological balances", () => {
       existingBookings: [opening],
       drafts: [row],
     });
-    expect(rows.map((row) => row.balance)).toEqual([100, 100]);
+    expect(rows.map((row) => row.balance)).toEqual(["100", "100"]);
   });
 
   it("retains decimal precision and signed liability balances", () => {
@@ -302,13 +333,24 @@ describe("statement import chronological balances", () => {
       ],
       drafts: [draft("2026-02-02", "-0.3")],
     });
-    expect(rows.map((row) => row.balance)).toEqual([-0.6, -0.3, -0.1]);
-    expect(rows[1].amount).toBe(-0.2);
+    expect(rows.map((row) => row.balance)).toEqual(["-0.6", "-0.3", "-0.1"]);
+    expect(rows[1].amount).toBe("-0.2");
   });
 
   it.each([
-    { unit: Unit.CRYPTOCURRENCY, cryptocurrency: "BTC", value: 0.125 },
-    { unit: Unit.SECURITY, symbol: "AAPL", tradeCurrency: "CHF", value: 2.5 },
+    {
+      unit: Unit.CRYPTOCURRENCY,
+      cryptocurrency: "BTC",
+      value: "0.125",
+      expected: "100.125",
+    },
+    {
+      unit: Unit.SECURITY,
+      symbol: "AAPL",
+      tradeCurrency: "CHF",
+      value: "2.5",
+      expected: "102.5",
+    },
   ])("calculates balances in the account's canonical unit: %j", (unit) => {
     const row = draft("2026-02-02", "1");
     Object.assign(row.transaction.bookings[0], unit);
@@ -317,7 +359,7 @@ describe("statement import chronological balances", () => {
       existingBookings: [opening],
       drafts: [row],
     });
-    expect(rows[0].balance).toBe(100 + unit.value);
+    expect(rows[0].balance).toBe(unit.expected);
   });
 
   it("identifies only draft rows as selectable and omits zero carried balances", () => {

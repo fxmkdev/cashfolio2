@@ -153,7 +153,7 @@ describe("statement import matching", () => {
         ],
         drafts: rows,
       })[0].balance,
-    ).toBe(200);
+    ).toBe("200");
     expect(
       isStatementImportDisabled({
         drafts: rows,
@@ -183,7 +183,7 @@ describe("statement import matching", () => {
         ],
         drafts: included,
       })[0].balance,
-    ).toBe(300.25);
+    ).toBe("300.25");
     const ready = updateStatementImportDraftCounterAccount({
       draft: included[0],
       selectedAccount: accountOptions[1],
@@ -201,7 +201,7 @@ describe("statement import matching", () => {
       const transaction = structuredClone(matched.transaction);
       if (field === "date")
         transaction.bookings[0].date = "2026-02-04T00:00:00.000Z";
-      if (field === "value") transaction.bookings[0].value = 110;
+      if (field === "value") transaction.bookings[0].value = "110";
       if (field === "accountId")
         transaction.bookings[0].accountId = "asset-usd";
       if (field === "currency") transaction.bookings[0].currency = "USD";
@@ -218,7 +218,7 @@ describe("statement import matching", () => {
     const [matched] = matchStatementImportDrafts([draft()], [booking()]);
     const transaction = structuredClone(matched.transaction);
     transaction.description = "New description";
-    transaction.bookings[1].value = -80;
+    transaction.bookings[1].value = "-80";
     expect(
       updateStatementImportDraftTransaction({ draft: matched, transaction })
         .matchedExistingBooking,

@@ -80,6 +80,8 @@ export function useStatementImportColumnDefs(args: {
         width: 130,
         pinned: "left",
         type: FORMATTED_NUMERIC_COLUMN,
+        cellDataType: false,
+        context: { formattedNumeric: { preservePrecision: true } },
       },
       {
         field: "description",
@@ -139,6 +141,8 @@ export function useStatementImportColumnDefs(args: {
         headerName: t("originalAmount"),
         width: 145,
         type: FORMATTED_NUMERIC_COLUMN,
+        cellDataType: false,
+        context: { formattedNumeric: { preservePrecision: true } },
       },
       {
         field: "balance",
@@ -146,8 +150,10 @@ export function useStatementImportColumnDefs(args: {
         width: 155,
         pinned: "right",
         type: FORMATTED_NUMERIC_COLUMN,
+        cellDataType: false,
         context: {
           formattedNumeric: {
+            preservePrecision: true,
             getDisplayDecimals: () =>
               getUnitDisplayDecimals({
                 unit: account.unit,

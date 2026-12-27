@@ -12,7 +12,7 @@ import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { createTransactions } from "@/server/transactions";
 import { loadLedgerPageData } from "./-ledger/page-loader";
 import { parseLedgerSearch } from "./-ledger/page-types";
-import type { TransactionMutationValues } from "./-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { getStatementImportSuccessLedgerSearch } from "./-statement-import/page-controller";
 import {
   getStatementImportDisabledReason,

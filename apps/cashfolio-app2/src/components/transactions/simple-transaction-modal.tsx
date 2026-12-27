@@ -1,3 +1,5 @@
+import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
+import { isPositiveBookingAmount } from "@/shared/transactions/booking-amount";
 import { useTranslation } from "react-i18next";
 import { simpleTransactionError } from "./transaction-issue-message";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
@@ -32,17 +34,17 @@ import {
 import { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import { AccountTreeSelect } from "../account-tree/account-tree-select";
-import { FormattedNumberInput } from "../controls/formatted-number-input";
+import { DecimalTextInput } from "../controls/formatted-number-input";
 import { useUserLocale } from "@/user-locale-context";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
 
-export type SimpleTransactionDirection = "DEBIT" | "CREDIT";
+type SimpleTransactionDirection = SimpleTransactionValues["direction"];
 
 export type SimpleTransactionInitialValues = {
   date?: Date;
   description: string;
   counterAccountId: string;
-  amount: number;
+  amount: string;
   direction: SimpleTransactionDirection;
 };
 
@@ -50,7 +52,7 @@ export type SimpleTransactionDraftValues = {
   date: Date | string | null;
   description: string;
   counterAccountId: string;
-  amount: string | number | undefined;
+  amount: string | undefined;
   direction: SimpleTransactionDirection;
 };
 
@@ -70,8 +72,7 @@ export function createSimpleTransactionFormInitialValues(args: {
     date: args.initialValues ? args.initialValues.date : args.today,
     description: args.initialValues?.description ?? "",
     counterAccountId: args.initialValues?.counterAccountId ?? "",
-    amount:
-      args.initialValues?.amount ?? (undefined as string | number | undefined),
+    amount: args.initialValues?.amount,
     direction:
       args.initialValues?.direction ?? ("DEBIT" as SimpleTransactionDirection),
   };
@@ -103,13 +104,7 @@ type SimpleTransactionModalProps = {
   onClose: () => void;
   onRefreshConstraints?: () => Promise<void>;
   onSubmittingChange?: (isSubmitting: boolean) => void;
-  onSubmit: (values: {
-    date: string;
-    description: string;
-    counterAccountId: string;
-    amount: number;
-    direction: SimpleTransactionDirection;
-  }) => Promise<void>;
+  onSubmit: (values: SimpleTransactionValues) => Promise<void>;
 };
 
 function useSimpleTransactionForm({
@@ -158,9 +153,8 @@ function useSimpleTransactionForm({
         return isOpeningBalancesAccount(account) ? t("mutation:opening") : null;
       },
       amount: (value) => {
-        const amount = Number(value);
-        if (!Number.isFinite(amount) || amount <= 0) {
-          return t("positive");
+        if (!isPositiveBookingAmount(value)) {
+          return value && value !== "0" ? t("invalidAmount") : t("positive");
         }
         return null;
       },
@@ -245,7 +239,7 @@ export function SimpleTransactionModal({
               ),
               description: values.description,
               counterAccountId: values.counterAccountId,
-              amount: Number(values.amount),
+              amount: values.amount ?? "",
               direction: forcedDirection ?? values.direction,
             });
           }),
@@ -283,10 +277,8 @@ export function SimpleTransactionModal({
             disabled={isSubmitting}
             {...form.getInputProps("description")}
           />
-          <FormattedNumberInput
+          <DecimalTextInput
             label={t("amount")}
-            allowNegative={false}
-            hideControls
             w={220}
             disabled={isSubmitting}
             {...form.getInputProps("amount")}

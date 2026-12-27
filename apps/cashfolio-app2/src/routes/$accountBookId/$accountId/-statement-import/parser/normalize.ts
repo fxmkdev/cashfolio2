@@ -272,10 +272,8 @@ function normalizeDebitCreditAmountValue(args: {
     sourceRowNumber: args.sourceRowNumber,
   });
   const errors = [...debit.errors, ...credit.errors];
-  const debitAmount = debit.value === "" ? 0 : Number(debit.value);
-  const creditAmount = credit.value === "" ? 0 : Number(credit.value);
-  const hasDebit = Math.abs(debitAmount) > 0;
-  const hasCredit = Math.abs(creditAmount) > 0;
+  const hasDebit = /[1-9]/.test(debit.value);
+  const hasCredit = /[1-9]/.test(credit.value);
 
   if (hasDebit && hasCredit) {
     errors.push({ code: "both", row: args.sourceRowNumber });

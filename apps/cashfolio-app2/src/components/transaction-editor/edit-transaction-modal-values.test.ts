@@ -28,29 +28,29 @@ describe("createTransactionFormInitialValues", () => {
             account: "cash",
             unit: Unit.CURRENCY,
             currency: "COP",
-            debit: 1234.5678,
+            debit: "1234.5678",
           },
           {
             date: "2026-05-18T00:00:00.000Z",
             account: "bank",
             unit: Unit.CURRENCY,
             currency: "COP",
-            credit: 1234.5678,
+            credit: "1234.5678",
           },
         ],
       },
     });
 
-    expect(form.bookings[0]?.debit).toBe(1234.5678);
-    expect(form.bookings[1]?.credit).toBe(1234.5678);
+    expect(form.bookings[0]?.debit).toBe("1234.5678");
+    expect(form.bookings[1]?.credit).toBe("1234.5678");
     expect(
       toTransactionSubmitBookings(form.bookings).map((booking) => ({
         currency: booking.currency,
         value: booking.value,
       })),
     ).toEqual([
-      { currency: "COP", value: 1234.5678 },
-      { currency: "COP", value: -1234.5678 },
+      { currency: "COP", value: "1234.5678" },
+      { currency: "COP", value: "-1234.5678" },
     ]);
   });
 
@@ -121,7 +121,7 @@ describe("createCopyTransactionInitialValues", () => {
           description: "Cash leg",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 12,
+          debit: "12",
         },
         {
           date: "2026-01-11T00:00:00.000Z",
@@ -130,7 +130,7 @@ describe("createCopyTransactionInitialValues", () => {
           unit: Unit.SECURITY,
           symbol: "VT",
           tradeCurrency: "USD",
-          credit: 12,
+          credit: "12",
         },
       ],
     });
@@ -144,7 +144,7 @@ describe("createCopyTransactionInitialValues", () => {
           description: "Cash leg",
           unit: Unit.CURRENCY,
           currency: "CHF",
-          debit: 12,
+          debit: "12",
         },
         {
           date: "2026-01-11T00:00:00.000Z",
@@ -153,7 +153,7 @@ describe("createCopyTransactionInitialValues", () => {
           unit: Unit.SECURITY,
           symbol: "VT",
           tradeCurrency: "USD",
-          credit: 12,
+          credit: "12",
         },
       ],
     });
@@ -170,7 +170,7 @@ describe("toTransactionSubmitBookings", () => {
         description: "",
         unit: Unit.CURRENCY,
         currency: "CHF",
-        debit: 12,
+        debit: "12",
       },
     ]);
 

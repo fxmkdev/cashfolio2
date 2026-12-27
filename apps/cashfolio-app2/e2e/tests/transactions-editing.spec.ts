@@ -1,4 +1,9 @@
-import { agGridCellByColId, agGridRowByText } from "../support/grid";
+import { prisma } from "../support/db-client";
+import {
+  agGridCellByColId,
+  agGridRowByText,
+  setGridCellValue,
+} from "../support/grid";
 import {
   getTransactionBookingsByDescription,
   seedDatabase,
@@ -80,6 +85,41 @@ test("eligible edit opens simple editor and ineligible edit opens split editor",
     splitEditDialog.getByRole("button", { name: "Add Booking" }),
   ).toBeVisible();
   await splitEditDialog.getByRole("button", { name: "Cancel" }).click();
+});
+
+test("simple and split editors retain every decimal digit after saving and reopening", async ({
+  page,
+}) => {
+  const description = "E2E Exact Booking";
+  const amount = "42.123456789012345678901234567891";
+  await page.goto(`/${seeded.accountBookId}/${seeded.cashAccount.id}`);
+  const create = await openCreateSimpleTransaction(page);
+  await create.getByLabel("Date").fill("01/05/2026");
+  await create.getByLabel("Description").fill(description);
+  await create.getByLabel("Account or Category").click();
+  await selectAccountLeaf(page, seeded.expenseAccount.name);
+  await create.getByLabel("Amount").fill(amount);
+  await create.getByRole("button", { name: "Create" }).click();
+  await openEditTransaction(page, description);
+  const edit = page.getByRole("dialog", { name: "Edit Transaction" });
+  await expect(edit.getByLabel("Amount")).toHaveValue(amount);
+  await edit.getByRole("button", { name: "Switch to Split Editor" }).click();
+  await expect(agGridCellByColId(gridRowByIndex(edit, 0), "credit")).toHaveText(
+    amount,
+  );
+  const changed = "42.123456789012345678901234567892";
+  await setGridCellValue(edit, 0, "credit", changed);
+  await setGridCellValue(edit, 1, "debit", changed);
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  const saved = await prisma.transaction.findFirstOrThrow({
+    where: { accountBookId: seeded.accountBookId, description },
+    include: { bookings: { orderBy: { sortOrder: "asc" } } },
+  });
+  expect(saved.bookings.map((booking) => booking.value.toFixed())).toEqual([
+    `-${changed}`,
+    changed,
+  ]);
 });
 
 test("switch from simple edit to split carries over edited values", async ({

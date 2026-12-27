@@ -1,5 +1,10 @@
+import { validateGainLossSimpleTransactionInvariant } from "@/shared/transactions/gain-loss-transaction-invariant";
+import { RESOURCE_LIMITS } from "@/shared/resources/resource-limits";
+import { isBookingAmount } from "@/shared/transactions/booking-amount";
+import { toMoney } from "@/shared/money";
 import {
   getBookingUnitIssue,
+  hasBookingAccountMismatch,
   hasBookingImbalance,
 } from "@/shared/transactions/booking-validation";
 import type { AccountOption } from "@/shared/accounts/account-options";
@@ -54,11 +59,35 @@ export function getStatementImportDraftStatus(
     return error(t("ledgerRequired"), t);
   }
 
+  if (bookings.length < 2) return error(t("transactions:minimum"), t);
+  if (bookings.length > RESOURCE_LIMITS.bookingsPerTransaction)
+    return error(
+      t("transactions:bookingLimit", {
+        max: RESOURCE_LIMITS.bookingsPerTransaction.toLocaleString(args.locale),
+      }),
+      t,
+    );
+
+  const bookingAccounts: AccountOption[] = [];
   for (const [index, booking] of bookings.entries()) {
-    const issue = bookingIssue(booking, index + 1, accountBookStartDay, args);
+    if (!booking.accountId) return needsEdit(t("counter"), t);
+    const account = args.accounts.find(
+      (candidate) => candidate.value === booking.accountId,
+    );
+    if (!account) return error(t("missing", { index: index + 1 }), t);
+    bookingAccounts.push(account);
+    const issue = bookingIssue(
+      booking,
+      account,
+      index + 1,
+      accountBookStartDay,
+      args,
+    );
     if (issue) return issue;
   }
 
+  if (validateGainLossSimpleTransactionInvariant(bookingAccounts))
+    return error(t("mutation:gainLossPair"), t);
   if (hasBookingImbalance(bookings)) return error(t("sum"), t);
 
   return {
@@ -71,27 +100,21 @@ export function getStatementImportDraftStatus(
 
 function bookingIssue(
   booking: StatementImportDraft["transaction"]["bookings"][number],
+  account: AccountOption,
   index: number,
   accountBookStartDay: Date,
-  { accounts, t, locale }: DraftStatusInput,
+  { t, locale }: DraftStatusInput,
 ): StatementImportDraftStatus | null {
-  if (!booking.accountId) {
-    return needsEdit(t("counter"), t);
-  }
-
-  const account = accounts.find(
-    (candidate) => candidate.value === booking.accountId,
-  );
-  if (!account) {
-    return error(t("missing", { index }), t);
-  }
   if (isOpeningBalancesAccount(account)) {
     return error(t("mutation:opening"), t);
   }
-  if (isIncomeAccount(account) && booking.value > 0) {
+  if (!isBookingAmount(booking.value))
+    return error(t("transactions:invalidAmount"), t);
+  const amount = toMoney(booking.value);
+  if (isIncomeAccount(account) && amount.gt(0)) {
     return error(t("mutation:incomeDebit"), t);
   }
-  if (isExpenseAccount(account) && booking.value < 0) {
+  if (isExpenseAccount(account) && amount.lt(0)) {
     return error(t("mutation:expenseCredit"), t);
   }
 
@@ -120,7 +143,15 @@ function bookingIssue(
     case "securityRequired":
       return error(t("security", { index }), t);
   }
-  if (booking.value === 0) {
+  if (hasBookingAccountMismatch(booking, account))
+    return error(
+      t("transactions:bookingIssue", {
+        number: index,
+        message: t("transactions:accountMismatch"),
+      }),
+      t,
+    );
+  if (amount.isZero()) {
     return error(t("zero", { index }), t);
   }
   return null;

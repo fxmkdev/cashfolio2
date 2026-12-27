@@ -1,3 +1,4 @@
+import type { AccountOption } from "@/shared/accounts/account-options";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import { createCopyTransactionInitialValues } from "@/components/transaction-editor/edit-transaction-modal-values";
 import { deriveSimpleTransactionEditState } from "./page-data";
@@ -17,11 +18,13 @@ export function createLoadedTransactionFlow(args: {
   intent: "edit" | "copy";
   transaction: LoadedTransaction;
   simpleEnabled: boolean;
+  accounts?: AccountOption[];
 }): ActiveTransactionFlow {
   const { transaction } = args;
   const simple = deriveSimpleTransactionEditState({
     transaction,
     currentAccountId: args.accountId,
+    accounts: args.accounts,
   });
   const base = { id: args.id, opened: true, submitting: false };
   if (args.intent === "edit") {
@@ -70,7 +73,7 @@ export function createSplitTransactionFlow(
         date: new Date(),
         description: "",
         counterAccountId: "",
-        amount: 0,
+        amount: "",
         direction: "DEBIT",
       },
     }),
@@ -95,6 +98,7 @@ export function createEditSplitTransactionFlow(
         draft,
         fallback: state.initialValues,
         transactionId: state.transaction.id,
+        originalBookings: state.transaction.bookings,
       }),
     },
   };

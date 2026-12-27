@@ -88,7 +88,7 @@ export async function updateTransactionOperation(
           cryptocurrency: b.cryptocurrency,
           symbol: b.symbol,
           tradeCurrency: b.tradeCurrency,
-          value: toMoney(b.value).toString(),
+          value: b.value.toFixed(),
           sortOrder,
           accountBook: {
             connect: { id: data.accountBookId },

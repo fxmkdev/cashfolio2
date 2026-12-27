@@ -41,7 +41,7 @@ async function createTransferInput(): Promise<CreateTransactionInput> {
       description: "",
       unit: Unit.CURRENCY,
       currency: "CHF",
-      value: index === 0 ? 100 : -100,
+      value: index === 0 ? "100" : "-100",
     })),
   };
 }
@@ -257,7 +257,7 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
           counterAccountId: income.id,
           date: "2026-01-12",
           description: "Salary",
-          amount: 100,
+          amount: "100",
           direction: "DEBIT",
         },
       });

@@ -4,8 +4,7 @@ import { getUnitIdentifier } from "@/shared/accounts/account-utils";
 import type { BookingUnitFieldsSource } from "@/shared/transactions/booking-unit-fields";
 import { getBookingUnitFields } from "@/shared/transactions/booking-unit-fields";
 import { formatUtcDate } from "@/shared/date";
-import { moneyAdd, moneyIsZero, toMoney, toMoneyNumber } from "@/shared/money";
-import type { MoneyInput } from "@/shared/money";
+import { startBookingTotal } from "@/shared/transactions/booking-amount";
 import type { StatementImportDraft } from "./types";
 
 export const STATEMENT_IMPORT_BALANCE_CARRIED_FORWARD_ROW_ID =
@@ -13,7 +12,7 @@ export const STATEMENT_IMPORT_BALANCE_CARRIED_FORWARD_ROW_ID =
 
 export type StatementImportReviewDraftRow = StatementImportDraft & {
   rowType: "draft";
-  balance: number;
+  balance: string;
 };
 
 type StatementImportReadOnlyFields = {
@@ -28,9 +27,9 @@ export type StatementImportExistingBookingRow =
     id: string;
     rowType: "existingBooking";
     date: string;
-    amount: number;
+    amount: string;
     description: string;
-    balance: number;
+    balance: string;
   };
 
 export type StatementImportBalanceCarriedForwardRow =
@@ -40,7 +39,7 @@ export type StatementImportBalanceCarriedForwardRow =
     date?: undefined;
     amount?: undefined;
     description?: undefined;
-    balance: number;
+    balance: string;
   };
 
 export type StatementImportGridRow =
@@ -59,7 +58,7 @@ type BalanceEvent = {
   // Existing unmatched bookings precede the bottom-to-top CSV sequence.
   draftOrder: number;
   bookingOrder: number;
-  value: MoneyInput;
+  value: string;
   row?: StatementImportReviewDraftRow | StatementImportExistingBookingRow;
 };
 
@@ -110,9 +109,9 @@ export function getStatementImportGridRows(
                 id: `__statement_import_existing_booking__${booking.id}`,
                 rowType: "existingBooking",
                 date: booking.date,
-                amount: toMoneyNumber(booking.amount),
+                amount: booking.amount,
                 description: booking.description,
-                balance: 0,
+                balance: "0",
               }
             : undefined,
       };
@@ -141,8 +140,8 @@ export function getStatementImportGridRows(
       date: formatUtcDate(new Date(draft.date)),
       draftOrder,
       bookingOrder: Number.POSITIVE_INFINITY,
-      value: 0,
-      row: { ...draft, rowType: "draft", balance: 0 },
+      value: "0",
+      row: { ...draft, rowType: "draft", balance: "0" },
     });
   });
 
@@ -153,24 +152,24 @@ export function getStatementImportGridRows(
       left.bookingOrder - right.bookingOrder,
   );
 
-  let runningBalance = toMoney(0);
-  let balanceBeforeReview = toMoney(0);
+  let runningBalance = startBookingTotal(events.length);
+  let balanceBeforeReview = runningBalance;
   const rows: StatementImportGridRow[] = [];
   for (const event of events) {
-    runningBalance = moneyAdd(runningBalance, event.value);
+    runningBalance = runningBalance.plus(event.value);
     if (event.date < firstDate) balanceBeforeReview = runningBalance;
     if (event.row) {
-      rows.push({ ...event.row, balance: toMoneyNumber(runningBalance) });
+      rows.push({ ...event.row, balance: runningBalance.toFixed() });
     }
   }
 
   rows.reverse();
-  if (!moneyIsZero(balanceBeforeReview)) {
+  if (!balanceBeforeReview.isZero()) {
     rows.push({
       id: STATEMENT_IMPORT_BALANCE_CARRIED_FORWARD_ROW_ID,
       rowType: "balanceCarriedForward",
 
-      balance: toMoneyNumber(balanceBeforeReview),
+      balance: balanceBeforeReview.toFixed(),
     });
   }
   return rows;

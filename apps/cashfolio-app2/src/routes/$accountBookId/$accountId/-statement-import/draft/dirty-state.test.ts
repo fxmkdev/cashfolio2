@@ -29,7 +29,7 @@ describe("statement import dirty snapshot", () => {
       date: "display-only",
       description: "display-only",
       counterAccountId: "display-only",
-      balance: 100,
+      balance: "100",
     };
     expect(getStatementImportReviewSnapshot([row])).toBe(baseline);
     expect(getStatementImportReviewSnapshot([structuredClone(draft)])).toBe(
@@ -71,7 +71,7 @@ describe("statement import dirty snapshot", () => {
     ["date", "2026-06-01T00:00:00.000Z"],
     ["accountId", "other-account"],
     ["description", "booking note"],
-    ["value", 123],
+    ["value", "123"],
     ["unit", "SECURITY"],
     ["currency", "USD"],
     ["cryptocurrency", "BTC"],
@@ -86,8 +86,20 @@ describe("statement import dirty snapshot", () => {
     );
   });
 
-  test("no-op modal save does not change the snapshot", () => {
-    const draft = createDraft();
+  test.each([
+    "100.25",
+    "9007199254740993",
+    "9".repeat(35) + "." + "9".repeat(30),
+  ])("a no-op modal save preserves both amounts for %s", (amount) => {
+    const draft = createStatementImportDraft({
+      row: createRow({ amount, "original amount": amount }),
+      sourceRowNumber: 2,
+      currentAccount,
+    });
+    expect(draft.transaction.bookings.map((b) => b.value)).toEqual([
+      amount,
+      `-${amount}`,
+    ]);
     const initial = toStatementImportEditInitialValues(draft);
     const saved = updateStatementImportDraftTransaction({
       draft,

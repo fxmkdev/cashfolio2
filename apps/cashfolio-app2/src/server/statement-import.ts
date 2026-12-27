@@ -65,7 +65,7 @@ export const getStatementImportExistingBookings = createServerFn({
       id: booking.id,
       transactionId: booking.transactionId,
       date: formatUtcDate(booking.date),
-      amount: toMoney(booking.value).toString(),
+      amount: toMoney(booking.value).toFixed(),
       description: booking.description || booking.transaction.description,
     }));
   });

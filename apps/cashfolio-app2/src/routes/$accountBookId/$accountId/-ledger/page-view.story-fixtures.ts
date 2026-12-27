@@ -100,7 +100,7 @@ export const createSplitInitialValues: SplitModalInitialValues = {
       description: "",
       unit: Unit.CURRENCY,
       currency: "CHF",
-      debit: 84.5,
+      debit: "84.5",
     },
     {
       date: "2026-01-15",
@@ -108,7 +108,7 @@ export const createSplitInitialValues: SplitModalInitialValues = {
       description: "",
       unit: Unit.CURRENCY,
       currency: "CHF",
-      credit: 84.5,
+      credit: "84.5",
     },
   ],
 };

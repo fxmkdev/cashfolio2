@@ -1,3 +1,4 @@
+import { isBookingAmount } from "@/shared/transactions/booking-amount";
 import type { StatementIssue, NumberField } from "../types";
 import { parseUtcDayDate } from "@/shared/date";
 import { type StatementImportCsvRow } from "../types";
@@ -8,7 +9,7 @@ import {
   type NormalizedStatementImportCsvFormat,
 } from "./format";
 
-const STRICT_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+import { STRICT_DECIMAL_PATTERN } from "./number";
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
 export function validateCsvRowShape(args: {
@@ -101,12 +102,16 @@ export function validateCsvRow(
   );
   errors.push(...amount, ...originalAmount);
 
-  if (Number(row.amount) === 0) {
+  if (!amount.length && !/[1-9]/.test(row.amount)) {
     errors.push({ code: "zero", row: sourceRowNumber });
   }
   const hasOriginalAmount = row["original amount"].trim() !== "";
   const hasOriginalCurrency = row["original currency"].trim() !== "";
-  if (hasOriginalAmount && Number(row["original amount"]) === 0) {
+  if (
+    hasOriginalAmount &&
+    !originalAmount.length &&
+    !/[1-9]/.test(row["original amount"])
+  ) {
     errors.push({ code: "originalZero", row: sourceRowNumber });
   }
   if (!hasOriginalAmount && hasOriginalCurrency) {
@@ -140,9 +145,8 @@ function validateStrictNumber(
     return [{ code: "decimalNumber", row: sourceRowNumber, field: field }];
   }
 
-  const number = Number(trimmed);
-  if (!Number.isFinite(number)) {
-    return [{ code: "finite", row: sourceRowNumber, field: field }];
+  if (!isBookingAmount(trimmed)) {
+    return [{ code: "precision", row: sourceRowNumber, field: field }];
   }
 
   return [];

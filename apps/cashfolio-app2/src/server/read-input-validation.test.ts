@@ -1,3 +1,4 @@
+import { toMoney } from "../shared/money";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RESOURCE_LIMITS } from "../shared/resources/resource-limits";
 
@@ -124,6 +125,33 @@ describe("read endpoint boundaries", () => {
       expect(mocks.query).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    "9007199254740993",
+    "9".repeat(35) + "." + "9".repeat(30),
+    "0." + "0".repeat(29) + "1",
+  ])("loads exact decimal text for editing and copying %s", async (amount) => {
+    mocks.query.mockResolvedValueOnce({
+      id: "tx",
+      description: "Transfer",
+      bookings: [amount, `-${amount}`].map((value, index) => ({
+        date: new Date("2026-01-01T00:00:00.000Z"),
+        accountId: `asset-${index}`,
+        description: "",
+        unit: "SECURITY",
+        symbol: "AAPL",
+        tradeCurrency: index === 0 ? "USD" : "EUR",
+        value: toMoney(value),
+      })),
+    });
+    const result = await getTransaction({
+      data: { accountBookId: "book", transactionId: "tx" },
+    });
+    expect(result.bookings).toMatchObject([
+      { debit: amount, credit: undefined, tradeCurrency: "USD" },
+      { credit: amount, debit: undefined, tradeCurrency: "EUR" },
+    ]);
+  });
 
   it("preserves omitted options and strips unknown fields", () => {
     expect(

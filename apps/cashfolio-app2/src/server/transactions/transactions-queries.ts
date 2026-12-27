@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { prisma } from "../../prisma.server";
 import type { Unit } from "../../.prisma-client/enums";
 import { ensureAuthorizedForAccountBookId } from "../../account-books/functions.server";
-import { toMoneyNumber } from "../../shared/money";
+import { bookingSides } from "@/shared/transactions/booking-amount";
 
 export const getTransaction = createServerFn({ method: "GET" })
   .validator(readTransactionInput)
@@ -26,20 +26,16 @@ export const getTransaction = createServerFn({ method: "GET" })
     return {
       id: transaction.id,
       description: transaction.description,
-      bookings: transaction.bookings.map((b) => {
-        const value = toMoneyNumber(b.value);
-        return {
-          date: b.date.toISOString(),
-          account: b.accountId,
-          description: b.description,
-          unit: b.unit as Unit,
-          currency: b.currency ?? undefined,
-          cryptocurrency: b.cryptocurrency ?? undefined,
-          symbol: b.symbol ?? undefined,
-          tradeCurrency: b.tradeCurrency ?? undefined,
-          debit: value > 0 ? value : undefined,
-          credit: value < 0 ? -value : undefined,
-        };
-      }),
+      bookings: transaction.bookings.map((b) => ({
+        date: b.date.toISOString(),
+        account: b.accountId,
+        description: b.description,
+        unit: b.unit as Unit,
+        currency: b.currency ?? undefined,
+        cryptocurrency: b.cryptocurrency ?? undefined,
+        symbol: b.symbol ?? undefined,
+        tradeCurrency: b.tradeCurrency ?? undefined,
+        ...bookingSides(b.value.toFixed()),
+      })),
     };
   });

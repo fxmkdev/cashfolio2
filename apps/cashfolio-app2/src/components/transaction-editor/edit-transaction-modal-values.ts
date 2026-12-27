@@ -1,6 +1,7 @@
+import { signedBookingAmount } from "@/shared/transactions/booking-amount";
 import { createId } from "@paralleldrive/cuid2";
 import { earliestDate } from "../../shared/date";
-import type { Unit } from "../../.prisma-client/enums";
+import type { TransactionBookingInput } from "@/shared/transactions/transaction-input";
 import {
   createDateInputValueFromUtcDay,
   formatDateInputValueAsUtcDayIsoString,
@@ -72,17 +73,7 @@ export function createCopyTransactionInitialValues(args: {
 export function toTransactionSubmitBookings(
   bookings: BookingValues[],
   locale?: string,
-): {
-  date: string;
-  accountId: string;
-  description: string;
-  unit: Unit;
-  currency?: string;
-  cryptocurrency?: string;
-  symbol?: string;
-  tradeCurrency?: string;
-  value: number;
-}[] {
+): TransactionBookingInput[] {
   return bookings.map((booking) => ({
     date: formatDateInputValueAsUtcDayIsoString(booking.date, locale),
     accountId: booking.account ?? "",
@@ -92,6 +83,6 @@ export function toTransactionSubmitBookings(
     cryptocurrency: booking.cryptocurrency ?? undefined,
     symbol: booking.symbol ?? undefined,
     tradeCurrency: booking.tradeCurrency ?? undefined,
-    value: booking.debit ? booking.debit : -(booking.credit ?? 0),
+    value: signedBookingAmount(booking) ?? "",
   }));
 }

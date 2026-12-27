@@ -1,25 +1,22 @@
+import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
+import type { SimpleTransactionEditInitialValues } from "./page-data";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
-import { getBookingUnitFields } from "@/shared/transactions/booking-unit-fields";
+import {
+  getBookingUnitFields,
+  type BookingUnitFieldsSource,
+} from "@/shared/transactions/booking-unit-fields";
 import {
   buildSimpleTransactionValues,
+  type OriginalBookingUnits,
   normalizeSimpleDraft,
   toCreateSplitInitialValues,
   toEditTransactionData,
-  type SimpleTransactionEditInitialValues,
 } from "./page-transaction-utils";
-import type {
-  SimpleTransactionValues,
-  SplitModalInitialValues,
-} from "./page-view.types";
+import type { SplitModalInitialValues } from "./page-view.types";
 
-type CurrentAccountForSimpleTransaction = {
+type CurrentAccountForSimpleTransaction = BookingUnitFieldsSource & {
   id: string;
-  unit: AccountOption["unit"];
-  currency: AccountOption["currency"];
-  cryptocurrency: AccountOption["cryptocurrency"];
-  symbol: AccountOption["symbol"];
-  tradeCurrency: AccountOption["tradeCurrency"];
 };
 
 function resolveCounterAccount(
@@ -35,28 +32,6 @@ function resolveCounterAccount(
   return counterAccount;
 }
 
-function buildPayloadFromSimpleDraft(args: {
-  draft: SimpleTransactionDraftValues;
-  fallback: SimpleTransactionEditInitialValues;
-  allAccountOptions: AccountOption[];
-  currentAccount: CurrentAccountForSimpleTransaction;
-}) {
-  const normalized = normalizeSimpleDraft({
-    draft: args.draft,
-    fallback: args.fallback,
-  });
-  const counterAccount = resolveCounterAccount(
-    args.allAccountOptions,
-    normalized.counterAccountId,
-  );
-
-  return buildSimpleTransactionValues({
-    values: normalized,
-    currentAccount: args.currentAccount,
-    counterAccount,
-  });
-}
-
 export function createSplitInitialValuesFromSimpleDraft(args: {
   draft: SimpleTransactionDraftValues;
   fallback: SimpleTransactionEditInitialValues;
@@ -66,7 +41,7 @@ export function createSplitInitialValuesFromSimpleDraft(args: {
   if (!args.draft.counterAccountId) {
     const values = normalizeSimpleDraft(args);
     const debit = values.direction === "DEBIT";
-    const amount = values.amount > 0 ? values.amount : undefined;
+    const amount = values.amount || undefined;
 
     return {
       description: values.description,
@@ -90,7 +65,10 @@ export function createSplitInitialValuesFromSimpleDraft(args: {
     };
   }
 
-  const payload = buildPayloadFromSimpleDraft(args);
+  const payload = createUpdateTransactionPayloadFromSimpleValues({
+    ...args,
+    values: normalizeSimpleDraft(args),
+  });
   return toCreateSplitInitialValues(payload.description, payload.bookings);
 }
 
@@ -100,8 +78,12 @@ export function createEditTransactionPatchFromSimpleDraft(args: {
   allAccountOptions: AccountOption[];
   currentAccount: CurrentAccountForSimpleTransaction;
   transactionId: string;
+  originalBookings: OriginalBookingUnits;
 }) {
-  const payload = buildPayloadFromSimpleDraft(args);
+  const payload = createUpdateTransactionPayloadFromSimpleValues({
+    ...args,
+    values: normalizeSimpleDraft(args),
+  });
   return toEditTransactionData(
     args.transactionId,
     payload.description,
@@ -111,6 +93,7 @@ export function createEditTransactionPatchFromSimpleDraft(args: {
 
 export function createUpdateTransactionPayloadFromSimpleValues(args: {
   values: SimpleTransactionValues;
+  originalBookings?: OriginalBookingUnits;
   allAccountOptions: AccountOption[];
   currentAccount: CurrentAccountForSimpleTransaction;
 }) {
@@ -121,6 +104,7 @@ export function createUpdateTransactionPayloadFromSimpleValues(args: {
 
   return buildSimpleTransactionValues({
     values: args.values,
+    originalBookings: args.originalBookings,
     currentAccount: args.currentAccount,
     counterAccount,
   });

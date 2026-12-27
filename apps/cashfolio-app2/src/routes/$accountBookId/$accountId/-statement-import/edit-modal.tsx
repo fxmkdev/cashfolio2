@@ -4,7 +4,7 @@ import type { AccountOption } from "@/shared/accounts/account-options";
 import { EditTransactionModal } from "@/components/transaction-editor/edit-transaction-modal";
 import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
 import type { LedgerAccount } from "../-ledger/page-types";
-import type { TransactionMutationValues } from "../-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import {
   toStatementImportEditInitialValues,
   type StatementImportDraft,

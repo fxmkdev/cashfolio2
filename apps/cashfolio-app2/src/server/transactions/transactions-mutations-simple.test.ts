@@ -20,10 +20,29 @@ describe("transactions mutations", () => {
   beforeEach(resetTransactionMutation);
   afterEach(cleanupTransactionMutation);
 
+  it.each(["9007199254740993", "9".repeat(35) + "." + "9".repeat(30)])(
+    "creates exact opposite bookings for %s",
+    async (amount) => {
+      await createSimpleTransaction({ data: createSimpleInput({ amount }) });
+      expect(prisma.transaction.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            bookings: {
+              create: [
+                expect.objectContaining({ value: amount }),
+                expect.objectContaining({ value: `-${amount}` }),
+              ],
+            },
+          }),
+        }),
+      );
+    },
+  );
+
   it("rejects simple transactions with invalid amount", async () => {
     await expect(
       createSimpleTransaction({
-        data: createSimpleInput({ amount: 0 }),
+        data: createSimpleInput({ amount: "0" }),
       }),
     ).rejects.toEqual(withTransactionIssue({ reason: "positive" }));
   });

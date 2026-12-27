@@ -1,3 +1,4 @@
+import { isBookingAmount } from "@/shared/transactions/booking-amount";
 import {
   transactionError,
   type TransactionIssue,
@@ -7,11 +8,8 @@ import { prisma } from "../../prisma.server";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { isBeforeDate } from "../../shared/date";
 import {
-  getAccountUnitIdentifier,
-  isBookingUnitCompatibleWithAccount,
-} from "../../shared/accounts/account-utils";
-import {
   getBookingUnitIssue,
+  hasBookingAccountMismatch,
   hasBookingImbalance,
 } from "../../shared/transactions/booking-validation";
 import { validateGainLossSimpleTransactionInvariant } from "../../shared/transactions/gain-loss-transaction-invariant";
@@ -59,7 +57,7 @@ export function validateCreateTransaction(
       errors.push({ reason: unitIssue, booking: i + 1 });
     }
 
-    if (typeof b.value !== "number" || !Number.isFinite(b.value)) {
+    if (!isBookingAmount(b.value)) {
       errors.push({ reason: "invalidAmount", booking: i + 1 });
     } else {
       const value = toMoney(b.value);
@@ -173,11 +171,7 @@ export function validateAccountTypeBookingsWithAccounts(
       continue;
     }
 
-    if (
-      account.type === AccountType.BALANCE &&
-      (!getAccountUnitIdentifier(account) ||
-        !isBookingUnitCompatibleWithAccount(b, account))
-    ) {
+    if (hasBookingAccountMismatch(b, account)) {
       errors.push({ reason: "accountMismatch", booking: i + 1 });
     }
 
@@ -253,7 +247,7 @@ export function buildTransactionCreateData(
         cryptocurrency: booking.cryptocurrency,
         symbol: booking.symbol,
         tradeCurrency: booking.tradeCurrency,
-        value: toMoney(booking.value).toString(),
+        value: toMoney(booking.value).toFixed(),
         sortOrder,
         accountBook: {
           connect: { id: input.accountBookId },

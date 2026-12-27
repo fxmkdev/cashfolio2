@@ -83,7 +83,7 @@ export const EditModeWithSwitchToSplitView: Story = {
       date: new Date("2026-01-15T00:00:00.000Z"),
       description: "Coffee",
       counterAccountId: "account-credit-card",
-      amount: 5.5,
+      amount: "5.5",
       direction: "CREDIT",
     },
     onSwitchToSplit: fn(),
@@ -158,7 +158,7 @@ export const DescriptionLimitPreservesDraft: Story = {
       date: new Date("2026-01-15T00:00:00.000Z"),
       description: "x".repeat(RESOURCE_LIMITS.description + 1),
       counterAccountId: "account-credit-card",
-      amount: 5.5,
+      amount: "5.5",
       direction: "CREDIT",
     },
   },
@@ -230,19 +230,24 @@ export const GermanDecimalEntry: Story = {
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     const amount = body.getByRole("textbox", { name: "Betrag" });
-    await userEvent.type(amount, "10,55");
+    await userEvent.click(amount);
+    await userEvent.paste("42.35");
+    await expect(amount).toHaveValue("");
+    await userEvent.paste("10,550000000000000000000000000001");
     const create = body.getByRole("button", { name: "Erstellen" });
     await userEvent.click(create);
     await expect(
       await body.findByText("Konto oder Kategorie ist erforderlich"),
     ).toBeVisible();
-    await expect(amount).toHaveValue("10,55");
+    await expect(amount).toHaveValue("10,550000000000000000000000000001");
     await userEvent.click(body.getByLabelText("Konto oder Kategorie"));
     await userEvent.click(await body.findByText("Credit Card (CHF)"));
     await userEvent.click(create);
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({ amount: 10.55 }),
+        expect.objectContaining({
+          amount: "10.550000000000000000000000000001",
+        }),
       ),
     );
   },

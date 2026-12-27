@@ -22,10 +22,7 @@ import type {
   RebookingState,
 } from "./transaction-dialog.types";
 export type {
-  TransactionBookingInput,
-  TransactionMutationValues,
   SplitModalInitialValues,
-  SimpleTransactionValues,
   EditMode,
   RebookingState,
 } from "./transaction-dialog.types";

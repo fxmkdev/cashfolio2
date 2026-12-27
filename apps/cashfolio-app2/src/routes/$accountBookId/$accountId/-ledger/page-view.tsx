@@ -23,10 +23,7 @@ import { LedgerTransactionEditDialog } from "./transaction-edit-dialog";
 import { LedgerTransactionActionDialogs } from "./transaction-action-dialogs";
 import type { LedgerPageViewProps } from "./page-view.types";
 export type {
-  TransactionBookingInput,
-  TransactionMutationValues,
   SplitModalInitialValues,
-  SimpleTransactionValues,
   EditMode,
   RebookingState,
   LedgerPageViewProps,

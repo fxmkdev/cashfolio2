@@ -5,7 +5,7 @@ import type {
 } from "@/shared/statement-import-csv-format";
 import type { BookingUnitFieldsSource } from "@/shared/transactions/booking-unit-fields";
 import type { StatementImportCsvHeader } from "@/shared/statement-import-csv-format";
-import type { TransactionMutationValues } from "../-ledger/page-view";
+import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 
 export type StatementImportCsvRow = Record<StatementImportCsvHeader, string>;
 
@@ -20,8 +20,8 @@ export type StatementImportDraft = {
   ignored: boolean;
   matchedExistingBooking?: { id: string; transactionId: string };
   date: string;
-  amount: number;
-  originalAmount: number | undefined;
+  amount: string;
+  originalAmount: string | undefined;
   originalCurrency: string | undefined;
   counterAccountId: string;
   description: string;
@@ -81,7 +81,7 @@ export type StatementIssue =
       row: number;
     }
   | {
-      code: "decimalNumber" | "finite" | "number";
+      code: "decimalNumber" | "precision" | "number";
       row: number;
       field: NumberField;
     }

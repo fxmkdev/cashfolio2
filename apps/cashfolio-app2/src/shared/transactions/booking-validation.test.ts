@@ -13,6 +13,11 @@ describe("booking unit validation", () => {
     [{ unit: Unit.CRYPTOCURRENCY }, "cryptoRequired"],
     [{ unit: Unit.SECURITY, symbol: "AAPL" }, "securityRequired"],
     [{ unit: Unit.SECURITY, tradeCurrency: "USD" }, "securityRequired"],
+    [
+      { unit: Unit.SECURITY, symbol: "  ", tradeCurrency: "USD" },
+      "securityRequired",
+    ],
+    [{ unit: Unit.CURRENCY, currency: " " }, "currencyRequired"],
     [{ unit: Unit.CURRENCY, currency: "CHF" }, null],
     [{ unit: Unit.CRYPTOCURRENCY, cryptocurrency: "BTC" }, null],
     [{ unit: Unit.SECURITY, symbol: "AAPL", tradeCurrency: "USD" }, null],
@@ -25,6 +30,24 @@ describe("booking unit validation", () => {
     expect(
       hasSingleBookingUnit([{ unit: Unit.CURRENCY, currency: "CHF" }]),
     ).toBe(true);
+  });
+
+  test("keeps all carry digits when 100 bookings cancel", () => {
+    const max = "9".repeat(35) + "." + "9".repeat(30);
+    const next = max.slice(0, -1) + "8";
+    const booking = (value: string) => ({
+      unit: Unit.CURRENCY,
+      currency: "CHF",
+      value,
+    });
+    const entries = [
+      ...Array.from({ length: 50 }, () => booking(max)),
+      ...Array.from({ length: 50 }, () => booking("-" + max)),
+    ];
+    expect(hasBookingImbalance(entries)).toBe(false);
+    entries[0] = booking(next);
+    expect(hasBookingImbalance(entries)).toBe(true);
+    expect(hasBookingImbalance(entries.reverse())).toBe(true);
   });
 
   test("balances securities by symbol regardless of pricing currency", () => {

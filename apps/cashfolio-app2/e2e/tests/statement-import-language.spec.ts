@@ -1,9 +1,5 @@
 import { Buffer } from "node:buffer";
-import {
-  countTransactionsByDescription,
-  getTransactionBookingsByDescription,
-  seedDatabase,
-} from "../support/db";
+import { countTransactionsByDescription, seedDatabase } from "../support/db";
 import { prisma } from "../support/db-client";
 import {
   expect,
@@ -98,7 +94,8 @@ for (const language of ["en", "de"] as const) {
       .click();
     await expectRejectedRow(page, de);
     expect(await count()).toBe(0);
-    await upload(page, "-42.55");
+    const amount = "42.550000000000000000000000000001";
+    await upload(page, `-${amount}`);
     await saveDraft(page, de, expenseAccount.name);
     expect(await count()).toBe(0);
     await page
@@ -110,15 +107,25 @@ for (const language of ["en", "de"] as const) {
       (url) => url.pathname === `/${accountBookId}/${cashAccount.id}`,
     );
     expect(await savedFormat()).toEqual(before);
-    const bookings = await getTransactionBookingsByDescription({
-      accountBookId,
-      description,
+    const stored = await prisma.transaction.findFirstOrThrow({
+      where: { accountBookId, description },
+      include: { bookings: true },
     });
+    const bookings = stored.bookings.map(({ accountId, value }) => ({
+      accountId,
+      value: value.toFixed(),
+    }));
     expect(bookings).toHaveLength(2);
     expect(bookings).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ accountId: cashAccount.id, value: -42.55 }),
-        expect.objectContaining({ accountId: expenseAccount.id, value: 42.55 }),
+        expect.objectContaining({
+          accountId: cashAccount.id,
+          value: `-${amount}`,
+        }),
+        expect.objectContaining({
+          accountId: expenseAccount.id,
+          value: amount,
+        }),
       ]),
     );
   });
