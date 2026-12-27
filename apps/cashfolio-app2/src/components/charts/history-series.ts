@@ -1,3 +1,4 @@
+import { seriesHighlight } from "./series-highlight";
 import type {
   AgAreaSeriesOptions,
   AgBarSeriesOptions,
@@ -39,6 +40,7 @@ export function createHistoryBarSeries(
   } = context;
   return {
     type: "bar" as const,
+    highlight: seriesHighlight.bar,
     xKey: args.monthAxis ? "month" : "periodStart",
     yKey: selectedMetricKey,
     yName: flowSeriesLabel,
@@ -112,6 +114,7 @@ export function createHistoryAreaSeries(
   const dateFormatter = args.pointDateFormatter ?? defaultPointDateFormatter;
   return {
     type: "area",
+    highlight: seriesHighlight.marker,
     xKey: args.monthAxis ? "month" : "periodMetricDate",
     yKey: selectedMetricKey,
     yName: flowSeriesLabel,

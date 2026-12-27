@@ -1,5 +1,6 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import { useMemo } from "react";
-import type { AgPolarChartOptions } from "ag-charts-community";
+import type { AgStandaloneChartOptions } from "ag-charts-community";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import {
   buildBreakdownTooltipData,
@@ -12,7 +13,7 @@ export function useAllocationChartOptions(args: {
   colors: DashboardChartThemeColors;
   totalAmountLabel: string;
   onNodeDoubleClick: (datum: PeriodBreakdownChartDatum, event: Event) => void;
-}): AgPolarChartOptions<PeriodBreakdownChartDatum> {
+}): AgStandaloneChartOptions<PeriodBreakdownChartDatum> {
   const { chartData, colors, totalAmountLabel, onNodeDoubleClick } = args;
   return useMemo(
     () => ({
@@ -24,12 +25,18 @@ export function useAllocationChartOptions(args: {
       series: [
         {
           type: "donut",
+          highlight: seriesHighlight.donut,
+          itemPadding: 0,
           angleKey: "amount",
           calloutLabelKey: "label",
           sectorLabelKey: "percentageLabel",
           innerRadiusRatio: 0.7,
           outerRadiusRatio: 0.95,
-          calloutLabel: { minAngle: 10 },
+          // The 1px sector gap used to inset both circular edges as well.
+          innerRadiusOffset: 0.5,
+          outerRadiusOffset: -0.5,
+          calloutLabel: { minAngle: 10, wrapping: "never", truncate: false },
+          sectorLabel: { wrapping: "never", truncate: false },
           innerLabels: [
             {
               text: totalAmountLabel,

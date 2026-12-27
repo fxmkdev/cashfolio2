@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { AgStandaloneChartOptions } from "ag-charts-community";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text } from "@mantine/core";
@@ -104,6 +105,7 @@ export function SourcesChart({
     series: [
       {
         type: "sankey",
+        highlight: seriesHighlight.sankey,
         fromKey: "from",
         toKey: "to",
         sizeKey: "size",
@@ -113,6 +115,8 @@ export function SourcesChart({
             return names.get(String(value)) ?? scope;
           },
           edgePlacement: "inside",
+          wrapping: "never",
+          truncate: true,
           fontSize: 13,
           spacing: 8,
         },

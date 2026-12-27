@@ -1,7 +1,8 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import type {
   AgBarSeriesOptions,
   AgCartesianChartOptions,
-  AgPolarChartOptions,
+  AgStandaloneChartOptions,
 } from "ag-charts-community";
 import { useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -20,7 +21,7 @@ export type PeriodBreakdownChartDatum = {
 
 export type PeriodBreakdownNodeDatum = PeriodBreakdownChartDatum;
 export type PeriodBreakdownChartOptions =
-  AgPolarChartOptions<PeriodBreakdownChartDatum> | AgCartesianChartOptions;
+  AgStandaloneChartOptions<PeriodBreakdownChartDatum> | AgCartesianChartOptions;
 
 export function buildBreakdownTooltipData(
   args: {
@@ -78,9 +79,16 @@ export function usePeriodBreakdownChartOptions(args: {
       background: { visible: false },
       theme: { params: buildCommonChartThemeParams(colors) },
       legend: { enabled: !colorBySign, position: "bottom" },
+      tooltip: {
+        mode:
+          sortedData.length === 2 || sortedData.length === 3
+            ? "shared"
+            : "single",
+      },
       series: sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
         (datum) => ({
           type: "bar",
+          highlight: seriesHighlight.bar,
           data: [datum],
           direction: "horizontal",
           grouped: false,

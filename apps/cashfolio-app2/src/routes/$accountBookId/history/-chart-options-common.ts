@@ -90,7 +90,7 @@ export function createHistoryCommonOptions(
     chartData: args.chartData,
     selectedMetric: selectedMetricKey,
   });
-  const useRegularTimeAxis = isAreaHistoryMetric(selectedMetricKey);
+  const isArea = isAreaHistoryMetric(selectedMetricKey);
   const unitTimeAxisUnit =
     args.periodMode === "year"
       ? { unit: "year" as const, utc: true }
@@ -119,8 +119,9 @@ export function createHistoryCommonOptions(
       params: dashboardThemeParams(args.colors),
     },
     legend: {
-      enabled: !isAreaHistoryMetric(selectedMetricKey),
+      enabled: !isArea,
     },
+    tooltip: { mode: isArea ? "single" : "shared" },
     navigator: {
       enabled: args.isHistoryComplete !== false,
       miniChart: {
@@ -144,17 +145,17 @@ export function createHistoryCommonOptions(
         : undefined,
     axes: {
       x: {
-        type: useRegularTimeAxis ? ("time" as const) : ("unit-time" as const),
-        unit: useRegularTimeAxis ? undefined : unitTimeAxisUnit,
-        nice: useRegularTimeAxis ? false : undefined,
-        max: useRegularTimeAxis ? lastMetricDate : undefined,
+        type: isArea ? ("time" as const) : ("unit-time" as const),
+        unit: isArea ? undefined : unitTimeAxisUnit,
+        nice: isArea ? false : undefined,
+        max: isArea ? lastMetricDate : undefined,
         crossLines: currentPeriod
           ? [
               {
                 type: "range",
                 range: [
                   currentPeriod.periodStart,
-                  useRegularTimeAxis
+                  isArea
                     ? currentPeriod.periodMetricDate
                     : currentPeriod.periodEndExclusive,
                 ],

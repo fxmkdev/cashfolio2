@@ -12,7 +12,6 @@ import {
   ModuleRegistry,
   NumberAxisModule,
   TimeAxisModule,
-  PolarChartModule,
   UnitTimeAxisModule,
 } from "ag-charts-community";
 import {
@@ -38,7 +37,6 @@ const CHART_MODULES = [
   TimeAxisModule,
   UnitTimeAxisModule,
   NumberAxisModule,
-  PolarChartModule,
   DonutSeriesModule,
   SankeySeriesModule,
   WaterfallSeriesModule,

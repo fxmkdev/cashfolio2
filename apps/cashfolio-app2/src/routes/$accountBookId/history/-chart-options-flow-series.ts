@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import { createHistoryBarSeries } from "@/components/charts/history-series";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import type { HistoryChartOptionsArgs } from "./-chart-options-types";
@@ -20,6 +21,7 @@ export function createHistoryFlowSeries(
       type: "line" as const,
       xKey: "periodStart",
       yKey: "rollingAverageMetric",
+      highlight: seriesHighlight.marker,
       yName: rollingAverageMetricLabel,
       stroke: rollingAverageStrokeColor,
       strokeWidth: 2,
@@ -52,6 +54,7 @@ export function createHistoryFlowSeries(
       type: "line" as const,
       xKey: "periodStart",
       yKey: "cumulativeMetric",
+      highlight: seriesHighlight.marker,
       yName: cumulativeMetricLabel,
       visible: args.showCumulativeSeries ?? false,
       stroke: args.isDarkMode

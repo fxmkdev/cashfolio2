@@ -101,6 +101,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
       ...chartDefaults,
     });
 
+    expect(options.tooltip?.mode).toBe("shared");
     expect(options.legend).toEqual({ enabled: true });
     expect(options.navigator).toMatchObject({
       enabled: true,

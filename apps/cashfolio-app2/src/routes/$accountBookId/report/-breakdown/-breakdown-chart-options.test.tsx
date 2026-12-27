@@ -73,6 +73,7 @@ describe("report breakdown bar colors and legends", () => {
         }).chartOptions,
     );
     expectCategoryColorsAndLegend(options);
+    expect(options.tooltip?.mode).toBe("shared");
     expect(getBarSeries(options).map((series) => series.yName)).toEqual([
       "Rent",
       "Utilities",
@@ -269,6 +270,7 @@ test("horizontal bars rank amounts, allow scrolling, and retain full-name toolti
     }),
   );
   const series = getBarSeries(options);
+  expect(options.tooltip?.mode).toBe("single");
   expect(series.every((item) => item.direction === "horizontal")).toBe(true);
   expect(series.map((item) => item.data?.[0]?.amount)).toEqual(
     [...chartData].reverse().map((item) => item.amount),

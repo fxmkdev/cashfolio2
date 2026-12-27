@@ -24,7 +24,7 @@ cutoff. Build and agent-skill approvals are unchanged.
 | Day.js / temporal-polyfill / Papa Parse / its types | 1.11.23 / 1.0.9 / 5.7.2 / 5.5.3 |
 | Mantine                                             | 9.7.2                           |
 | Prisma CLI / client / PostgreSQL adapter            | 7.10.1                          |
-| AG Grid / AG Charts                                 | 36.3.0 / 14.3.0                 |
+| AG Grid / AG Charts                                 | 36.3.0 / 15.0.0                 |
 
 ### Compatibility decisions
 
@@ -231,6 +231,27 @@ validation, and migration SQL generation without a database connection. App
 typecheck, lint, formatting, all 994 unit tests, the production build, and CLI
 typecheck also passed. Database-backed migrations and application E2E tests
 remain part of the CI gate.
+
+## AG Charts 15 migration
+
+Update `ag-charts-community`, `ag-charts-enterprise`, `ag-charts-react`, and
+`ag-charts-locale` together. All four resolve to 15.0.0. Keep the locale package
+at the exact version used by Community. AG Grid stays on 36.3.0 and still
+references Charts 14.3.0 through its types and optional dependencies. Keep those
+lockfile entries separate from the app's standalone Charts packages.
+
+The
+[AG Charts 15 migration guide](https://www.ag-grid.com/charts/react/upgrade-to-ag-charts-15/)
+moves donuts to `AgStandaloneChartOptions`. Keep the individual series and
+feature modules in `src/ag-chart-modules.ts`. Donuts now use the standalone
+module already registered for Sankey, so the app no longer needs the polar
+module.
+
+When upgrading, compare Report and History in light and dark themes on both wide
+and narrow screens. Check donut percentages, long Sankey labels, hover contrast,
+and the shared tooltip for two or three Cartesian series. In History, check that
+the rolling average appears alongside the period value and that German range
+controls, legend toggles, and zoom still work.
 
 ## AG Charts 14 migration
 

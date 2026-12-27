@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import type {
   AgBarSeriesOptions,
   AgCartesianChartOptions,
@@ -78,6 +79,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
   >(
     () => ({
       type: "waterfall",
+      highlight: seriesHighlight.waterfall,
       xKey: "id",
       yKey: "totalGainLoss",
       yName: "Gain/Loss",
@@ -173,6 +175,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
   >(
     () => ({
       type: "bar",
+      highlight: seriesHighlight.bar,
       xKey: "id",
       yKey: "totalGainLoss",
       yName: "Gain/Loss",

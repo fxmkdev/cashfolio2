@@ -1,3 +1,4 @@
+import { seriesHighlight } from "@/components/charts/series-highlight";
 import { useMemo } from "react";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import type { AgChartOptions } from "ag-charts-community";
@@ -56,6 +57,7 @@ export function SecurityPriceChart({
       series: [
         {
           type: "line",
+          highlight: seriesHighlight.marker,
           xKey: "date",
           yKey: "close",
           yName: "Closing Price",
