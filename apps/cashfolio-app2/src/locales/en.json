@@ -549,6 +549,7 @@
     "revision": "History has changed. Please refresh.",
     "saving": "Saving…",
     "sourceUnit": "Source booking unit details are incomplete.",
+    "staleEdit": "This transaction may have changed or been deleted. Copy your unsaved changes before closing the editor, then reopen the transaction to review it.",
     "targetUnit": "Target account unit details are incomplete.",
     "uncertain": "We could not confirm whether your change was saved. Refresh and check the saved data before submitting again.",
     "unitMismatch": "Target account must use the same unit as the booking.",

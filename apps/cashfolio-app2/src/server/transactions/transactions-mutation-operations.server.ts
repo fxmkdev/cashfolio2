@@ -1,3 +1,8 @@
+import type { UpdateTransactionInput } from "@/shared/transactions/transaction-edit";
+import {
+  readTransactionForEdit,
+  transactionVersion,
+} from "./transaction-version.server";
 import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
 import { transactionError } from "@/shared/transactions/transaction-errors";
 import type { Prisma } from "../../.prisma-client/client";
@@ -19,10 +24,6 @@ import type {
 } from "./transactions-types";
 
 export type { AccountBookMutationResult as TransactionMutationOperationResult } from "../run-account-book-mutation.server";
-
-type UpdateTransactionInput = CreateTransactionInput & {
-  transactionId: string;
-};
 
 type DeleteTransactionInput = {
   transactionId: string;
@@ -46,6 +47,10 @@ export async function updateTransactionOperation(
   if (existingOpeningBookingCount > 0) {
     throw transactionError({ reason: "opening" });
   }
+
+  const current = await readTransactionForEdit(tx, data);
+  if (!current || transactionVersion(current) !== data.version)
+    throw transactionError({ reason: "staleEdit" });
 
   const normalizedInput = validateCreateTransaction(data);
   await validateAccountTypeBookings(

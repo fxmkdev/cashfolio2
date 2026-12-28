@@ -24,7 +24,9 @@ vi.mock("../prisma.server", () => ({
       findFirst: mocks.query,
     },
     accountGroup: { findMany: mocks.query },
-    transaction: { findUniqueOrThrow: mocks.query },
+    transaction: { findUnique: mocks.query },
+    $transaction: (read: (tx: unknown) => unknown) =>
+      read({ transaction: { findUnique: mocks.query } }),
   },
 }));
 vi.mock("@tanstack/react-start", () => ({
@@ -279,8 +281,13 @@ describe("account and transaction read boundaries", () => {
   ])("loads exact decimal text for editing and copying %s", async (amount) => {
     mocks.query.mockResolvedValueOnce({
       id: "tx",
+      accountBookId: "book",
+      createdAt: new Date("2026-01-01Z"),
+      updatedAt: new Date("2026-01-02Z"),
       description: "Transfer",
       bookings: [amount, `-${amount}`].map((value, index) => ({
+        id: `booking-${index}`,
+        sortOrder: index,
         date: new Date("2026-01-01T00:00:00.000Z"),
         accountId: `asset-${index}`,
         description: "",
@@ -293,6 +300,7 @@ describe("account and transaction read boundaries", () => {
     const result = await getTransaction({
       data: { accountBookId: "book", transactionId: "tx" },
     });
+    expect(result.version).toMatch(/^[0-9a-f]{64}$/);
     expect(result.bookings).toMatchObject([
       { debit: amount, credit: undefined, tradeCurrency: "USD" },
       { credit: amount, debit: undefined, tradeCurrency: "EUR" },

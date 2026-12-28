@@ -12,6 +12,7 @@ import {
   createTransaction,
   createTransactionInput,
   createTransactions,
+  editVersion,
   invalidatePeriodBaseDataCacheForAccountBook,
   prisma,
   resetTransactionMutation,
@@ -68,7 +69,12 @@ describe("transactions mutations", () => {
     ).rejects.toStrictEqual({ code: "statementRejected", reason: "unitLimit" });
     await expect(
       updateTransaction({
-        data: { ...invalid, accountBookId, transactionId: "tx-regular" },
+        data: {
+          ...invalid,
+          accountBookId,
+          transactionId: "tx-regular",
+          version: editVersion,
+        },
       }),
     ).rejects.toEqual(
       withTransactionIssue({ reason: "unitLimit", booking: 2 }),
@@ -92,7 +98,11 @@ describe("transactions mutations", () => {
           ? createTransaction({ data: invalid })
           : operation === "update"
             ? updateTransaction({
-                data: { ...invalid, transactionId: "tx-regular" },
+                data: {
+                  ...invalid,
+                  transactionId: "tx-regular",
+                  version: editVersion,
+                },
               })
             : createTransactions({
                 data: {

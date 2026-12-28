@@ -193,6 +193,40 @@ caches. The shared organizer uses canonical move results and read-only recovery
 after confirmed editor or lifecycle commits. Reorder-only APIs and dialogs have
 been removed.
 
+## Existing transaction edits
+
+Ledger and Transactions load the draft and its version together under Repeatable
+Read. The version hashes the persisted book and transaction IDs, description,
+timestamps and every booking in sort order with ID as a tie-breaker. It includes
+booking IDs, exact decimal amounts, dates, accounts, descriptions and all unit
+fields. A rebooking changes the version even when the parent row stays
+untouched. Rebooking back to **identical persisted state** restores the same
+version. Replacing bookings generates new IDs. Other transactions and book cache
+revisions do not affect this comparison.
+
+Every update attempt reads again after acquiring the book lock. A deleted or
+changed transaction rejects the draft before replacement. Switching to split,
+refreshing choices or retrying keeps the originally loaded version. Copy any
+unsaved changes before closing the editor and reopening the current transaction.
+Creation, copying and opening balances in account settings are unchanged.
+
+### Deployment and rollback
+
+The client and server ship together with enforcement enabled. No migration or
+feature flag is required. Drain old writers before directing edit traffic to the
+new release, pausing edits during a rolling deployment if necessary. Old servers
+ignore versions even from new clients, so a mixed writer pool cannot guarantee
+protection. A new client blocks saving a draft loaded without a valid version. A
+new server rejects missing or malformed versions from old tabs. Old clients may
+show a generic error. Preserve the draft manually and reload the application
+before reopening the transaction.
+
+If rollback is necessary, pause edits, check the committed state of outstanding
+writes and roll back the client and server together. Drain mixed instances and
+reload tabs before resuming. The old release loses stale-edit protection. Keep
+edits paused if that risk is unacceptable. Never automatically replay a save
+with an uncertain outcome.
+
 ## Bulk Transaction Mutations
 
 `rebookBookings` accepts `{ accountBookId, bookingIds, targetAccountId }` and

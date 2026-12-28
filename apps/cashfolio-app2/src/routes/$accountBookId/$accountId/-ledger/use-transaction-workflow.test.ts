@@ -60,6 +60,7 @@ function Render(scope = "book:account", commitEffects = true) {
 function transaction(id: string): LoadedTransaction {
   return {
     id,
+    version: "a".repeat(64),
     description: id,
     bookings: ["account", "counter"].map((account, index) => ({
       date: "2026-01-10T00:00:00.000Z",
@@ -143,7 +144,9 @@ describe("ledger transaction workflows", () => {
     flushEffects();
     pending.resolve(transaction("new scope"));
     await loading;
-    expect(Render("other:account").editingTransactionId).toBe("new scope");
+    expect(Render("other:account").editingTransactionData?.id).toBe(
+      "new scope",
+    );
   });
   it("preserves simple copy drafts when switching to split and completing the old exit", async () => {
     await Render().loadTransaction(
@@ -205,7 +208,11 @@ describe("ledger transaction workflows", () => {
     Render().viewProps.onEditSubmittingChange(false);
     expect(Render().viewProps).toMatchObject({
       editModalOpened: true,
-      editingTransactionData: { id: "edit", description: "draft" },
+      editingTransactionData: {
+        id: "edit",
+        description: "draft",
+        version: "a".repeat(64),
+      },
     });
 
     Render().openCreate(true);

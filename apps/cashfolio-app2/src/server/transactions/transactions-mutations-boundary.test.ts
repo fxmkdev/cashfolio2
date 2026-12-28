@@ -19,6 +19,30 @@ import {
 describe("transaction mutation boundary validation", () => {
   beforeEach(resetTransactionBoundary);
 
+  it.each([
+    undefined,
+    null,
+    3,
+    "",
+    "a".repeat(63),
+    "g".repeat(64),
+    "a".repeat(65),
+  ])(
+    "rejects an absent or invalid edit version before authorization (%j)",
+    async (version) => {
+      await expect(
+        updateTransaction({
+          data: { ...createTransactionInput(), transactionId: "tx", version },
+        }),
+      ).rejects.toEqual({
+        code: "transactionValidation",
+        issues: [{ reason: "staleEdit" }],
+      });
+      expect(ensureAuthorizedForAccountBookId).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects oversized imports before authorization or transaction creation", async () => {
     await expect(
       createTransactions({
@@ -50,7 +74,9 @@ describe("transaction mutation boundary validation", () => {
       code: "transactionValidation",
     });
     await expect(
-      updateTransaction({ data: { ...legacy, transactionId: "tx" } }),
+      updateTransaction({
+        data: { ...legacy, transactionId: "tx", version: "a".repeat(64) },
+      }),
     ).rejects.toMatchObject({ code: "transactionValidation" });
     await expect(
       createTransactions({
@@ -75,6 +101,7 @@ describe("transaction mutation boundary validation", () => {
       {
         accountBookId: "book-1",
         transactionId: "tx-1",
+        version: "a".repeat(64),
         description: "",
         bookings: [{}],
       },

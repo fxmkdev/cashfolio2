@@ -213,21 +213,20 @@ adding a new code or retry action.
 
 ### 9. Protect transaction edits from stale drafts
 
-**Medium priority · Large effort.** Start with edits to existing transactions in
-the simple and split editors. Opening balances managed through account settings
-keep their current behavior in this phase.
+**Implemented.** Ledger and Transactions keep the
+[version](../src/server/transactions/transaction-version.server.ts) from the
+original edit snapshot through simple and split edits, choice refreshes and
+retries. Every locked attempt compares the persisted transaction and all
+bookings before replacement. A conflict leaves the draft open. Opening balances
+managed through account settings keep their existing behavior.
 
-The book lock orders writes. A second tab can still
-[replace bookings](../src/server/transactions/transactions-mutation-operations.server.ts)
-from an old draft. Return a version when loading the transaction and send it
-back on save. Compare it under the book lock before replacing any rows. The
-version must reflect changes to the transaction and its bookings, including
-single and bulk rebooking. Use package 8 for the conflict message.
-
-**Verify** in two tabs. Change the amount in one, then save a description from
-the other. Reject the stale save and preserve both the newer amount and the
-unsaved draft. Repeat after single and bulk rebooking. Editing a different
-transaction in the same book must still succeed.
+The [two-tab tests](../e2e/tests/stale-transaction-edits.spec.ts) cover amount
+changes, single and bulk rebooking, switching to split after a conflict and
+saving an unrelated transaction. The
+[PostgreSQL race](../src/server/account-book-mutation-account-invariants.integration.ts)
+checks a writer waiting for the book lock. Follow the
+[deployment and rollback sequence](server/account-mutations.md#deployment-and-rollback)
+to prevent older servers from accepting unguarded edits.
 
 ### 10. Automate the most useful boundary checks
 

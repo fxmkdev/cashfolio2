@@ -549,6 +549,7 @@
     "revision": "Der Verlauf hat sich geändert. Bitte aktualisieren Sie die Seite.",
     "saving": "Wird gespeichert…",
     "sourceUnit": "Die Angaben zur Einheit der ursprünglichen Buchung sind unvollständig.",
+    "staleEdit": "Diese Transaktion wurde möglicherweise geändert oder gelöscht. Kopieren Sie Ihre ungespeicherten Änderungen, bevor Sie den Editor schließen. Öffnen Sie die Transaktion erneut, um sie zu prüfen.",
     "targetUnit": "Die Angaben zur Einheit des Zielkontos sind unvollständig.",
     "uncertain": "Wir konnten nicht bestätigen, ob Ihre Änderung gespeichert wurde. Aktualisieren Sie die Seite und prüfen Sie die gespeicherten Daten, bevor Sie die Änderung erneut senden.",
     "unitMismatch": "Das Zielkonto muss dieselbe Einheit wie die Buchung verwenden.",

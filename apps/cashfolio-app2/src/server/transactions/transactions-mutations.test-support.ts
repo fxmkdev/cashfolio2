@@ -1,3 +1,5 @@
+import { Prisma } from "../../.prisma-client/client";
+import { transactionVersion } from "./transaction-version.server";
 import { vi } from "vitest";
 
 import {
@@ -47,6 +49,7 @@ const prisma = vi.hoisted(() => ({
     update: vi.fn(),
   },
   transaction: {
+    findUnique: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -158,6 +161,30 @@ function createTransactionInput(
   };
 }
 
+export const persistedTransaction = {
+  accountBookId: "book-1",
+  id: "tx-regular",
+  createdAt: new Date(BASE_DATE),
+  updatedAt: new Date(BASE_DATE),
+  description: "Transfer",
+  bookings: ["asset-1", "counter-1"].map((accountId, sortOrder) => ({
+    id: "booking-" + sortOrder,
+    accountBookId: "book-1",
+    transactionId: "tx-regular",
+    sortOrder,
+    accountId,
+    date: new Date(BASE_DATE),
+    description: "",
+    unit: Unit.CURRENCY,
+    currency: "CHF",
+    cryptocurrency: null,
+    symbol: null,
+    tradeCurrency: null,
+    value: new Prisma.Decimal(sortOrder === 0 ? "50" : "-50"),
+  })),
+};
+export const editVersion = transactionVersion(persistedTransaction);
+
 function createBookingType(
   id: string,
   type: AccountType,
@@ -200,6 +227,7 @@ const resetTransactionMutation = () => {
   ]);
   prisma.booking.update.mockResolvedValue({ id: "booking-1" });
   prisma.booking.deleteMany.mockResolvedValue({ count: 2 });
+  prisma.transaction.findUnique.mockResolvedValue(persistedTransaction);
   prisma.transaction.create.mockResolvedValue({ id: "tx-created" });
   prisma.transaction.update.mockResolvedValue({ id: "tx-updated" });
   prisma.transaction.delete.mockResolvedValue({ id: "tx-deleted" });

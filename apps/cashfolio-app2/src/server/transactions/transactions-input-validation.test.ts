@@ -133,8 +133,16 @@ describe("transaction mutation input contracts", () => {
       }).bookings[0],
     ).not.toHaveProperty("ignored");
     expect(
-      validateUpdateTransactionInput({ ...transaction, transactionId: "tx-1" }),
-    ).toMatchObject({ ...transaction, transactionId: "tx-1" });
+      validateUpdateTransactionInput({
+        ...transaction,
+        transactionId: "tx-1",
+        version: "a".repeat(64),
+      }),
+    ).toMatchObject({
+      ...transaction,
+      transactionId: "tx-1",
+      version: "a".repeat(64),
+    });
   });
 
   it("accepts currency, crypto, and security bookings", () => {
@@ -180,7 +188,11 @@ describe("transaction mutation input contracts", () => {
       };
       expect(() => validateCreateTransactionInput(input)).toThrow();
       expect(() =>
-        validateUpdateTransactionInput({ ...input, transactionId: "tx-1" }),
+        validateUpdateTransactionInput({
+          ...input,
+          transactionId: "tx-1",
+          version: "a".repeat(64),
+        }),
       ).toThrow();
       expect(() =>
         validateCreateTransactionsInput({

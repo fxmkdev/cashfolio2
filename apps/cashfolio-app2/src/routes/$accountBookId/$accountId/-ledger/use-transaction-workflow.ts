@@ -7,8 +7,8 @@ import {
   createEditSplitTransactionFlow,
 } from "./transaction-flow-builders";
 import { getTransactionWorkflowPresentation } from "./transaction-workflow-presentation";
+import { createLatestTransactionRequest } from "@/shared/transactions/latest-transaction-request";
 import {
-  createLatestTransactionRequest,
   transactionWorkflowReducer,
   type TransactionFlow,
   type TransactionFlowEvent,

@@ -11,9 +11,11 @@ import {
   createBookingType,
   createTransactionInput,
   deleteTransaction,
+  editVersion,
   ensureAuthorizedForAccountBookId,
   ensureSameOriginRequestFromServerContext,
   invalidatePeriodBaseDataCacheForAccountBook,
+  persistedTransaction,
   prisma,
   rebookBooking,
   resetTransactionMutation,
@@ -66,6 +68,7 @@ describe("transactions mutations", () => {
       updateTransaction({
         data: {
           transactionId: "tx-opening",
+          version: editVersion,
           ...createTransactionInput(),
         },
       }),
@@ -75,10 +78,32 @@ describe("transactions mutations", () => {
     expect(prisma.transaction.update).not.toHaveBeenCalled();
   });
 
+  it.each([null, { ...persistedTransaction, description: "New description" }])(
+    "rejects deleted or changed transactions before replacement (%#)",
+    async (current) => {
+      prisma.transaction.findUnique.mockResolvedValueOnce(current);
+      await expect(
+        updateTransaction({
+          data: {
+            ...createTransactionInput(),
+            transactionId: "tx-regular",
+            version: editVersion,
+          },
+        }),
+      ).rejects.toEqual(withTransactionIssue({ reason: "staleEdit" }));
+      expect(prisma.booking.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.transaction.update).not.toHaveBeenCalled();
+      expect(
+        invalidatePeriodBaseDataCacheForAccountBook,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
   it("updates non-opening transactions by replacing bookings", async () => {
     await updateTransaction({
       data: {
         transactionId: "tx-regular",
+        version: editVersion,
         ...createTransactionInput(),
       },
     });
@@ -123,6 +148,7 @@ describe("transactions mutations", () => {
       updateTransaction({
         data: {
           transactionId: "tx-regular",
+          version: editVersion,
           ...createTransactionInput({
             bookings: [
               {
