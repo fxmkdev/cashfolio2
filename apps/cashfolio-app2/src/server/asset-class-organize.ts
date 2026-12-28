@@ -23,10 +23,7 @@ import {
   requireEnumField,
   requireStringField,
 } from "./input-validation";
-import { ensureAuthorizedAccountBookMutation } from "./mutation-guard.server";
-import { withAccountBookMutation } from "./account-book-mutation.server";
-import { withDatabaseConflictRetry } from "./database-conflict-retry.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "./period/cache/period-base-data-cache.server";
+import { runAccountBookMutation } from "./run-account-book-mutation.server";
 
 function bookInput(value: unknown) {
   assertRecord(value);
@@ -113,27 +110,23 @@ export const addDefaultAssetClasses = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
-    await ensureAuthorizedAccountBookMutation(data.accountBookId);
-    await withDatabaseConflictRetry(() =>
-      withAccountBookMutation(data.accountBookId, async (tx) => {
-        const before = await readSnapshot(tx, data.accountBookId);
-        if (data.version !== before.version)
-          throw classIssue("assetClassStale");
-        const additions = planDefaultAdditions(
-          before.nodes,
-          before.enabledLanguages,
-          data.ids,
-        );
-        await tx.classificationNode.createMany({
-          data: additions.map((node) => ({
-            ...node,
-            accountBookId: data.accountBookId,
-            schemeId: ASSET_CLASS_SCHEME_ID,
-          })),
-        });
-      }),
-    );
-    await invalidatePeriodBaseDataCacheForAccountBook(data.accountBookId);
+    return runAccountBookMutation(data.accountBookId, async (tx) => {
+      const before = await readSnapshot(tx, data.accountBookId);
+      if (data.version !== before.version) throw classIssue("assetClassStale");
+      const additions = planDefaultAdditions(
+        before.nodes,
+        before.enabledLanguages,
+        data.ids,
+      );
+      await tx.classificationNode.createMany({
+        data: additions.map((node) => ({
+          ...node,
+          accountBookId: data.accountBookId,
+          schemeId: ASSET_CLASS_SCHEME_ID,
+        })),
+      });
+      return { data: undefined, invalidatePeriodCache: true };
+    });
   });
 
 export const moveAssetClassTreeItems = createServerFn({ method: "POST" })
@@ -163,10 +156,10 @@ export const moveAssetClassTreeItems = createServerFn({ method: "POST" })
           : requireStringField(value, "anchorId"),
     };
   })
-  .handler(async ({ data }): Promise<OrganizeMoveResult> => {
-    await ensureAuthorizedAccountBookMutation(data.accountBookId);
-    const result = await withDatabaseConflictRetry(() =>
-      withAccountBookMutation(data.accountBookId, async (tx) => {
+  .handler(({ data }) =>
+    runAccountBookMutation<OrganizeMoveResult>(
+      data.accountBookId,
+      async (tx) => {
         const before = await readSnapshot(tx, data.accountBookId);
         if (data.version !== before.version)
           throw classIssue("assetClassStale");
@@ -175,7 +168,11 @@ export const moveAssetClassTreeItems = createServerFn({ method: "POST" })
           data,
           before.enabledLanguages,
         );
-        if (next === before.nodes) return { snapshot: before, changed: false };
+        if (next === before.nodes)
+          return {
+            data: { snapshot: before, changed: false },
+            invalidatePeriodCache: false,
+          };
         for (let i = 0; i < next.length; i++) {
           const node = next[i];
           if (
@@ -195,12 +192,12 @@ export const moveAssetClassTreeItems = createServerFn({ method: "POST" })
           });
         }
         return {
-          snapshot: await readSnapshot(tx, data.accountBookId),
-          changed: true,
+          data: {
+            snapshot: await readSnapshot(tx, data.accountBookId),
+            changed: true,
+          },
+          invalidatePeriodCache: true,
         };
-      }),
-    );
-    if (result.changed)
-      await invalidatePeriodBaseDataCacheForAccountBook(data.accountBookId);
-    return result;
-  });
+      },
+    ),
+  );

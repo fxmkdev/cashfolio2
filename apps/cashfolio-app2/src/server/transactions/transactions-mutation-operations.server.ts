@@ -18,10 +18,7 @@ import type {
   RebookBookingInput,
 } from "./transactions-types";
 
-export type TransactionMutationOperationResult<T = undefined> = {
-  data: T;
-  invalidatePeriodCache: boolean;
-};
+export type { AccountBookMutationResult as TransactionMutationOperationResult } from "../run-account-book-mutation.server";
 
 type UpdateTransactionInput = CreateTransactionInput & {
   transactionId: string;

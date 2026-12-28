@@ -5,7 +5,6 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import { enabledLanguages } from "../users/language.server";
 import { createId } from "@paralleldrive/cuid2";
-import type { Prisma } from "../.prisma-client/client";
 import { prisma } from "../prisma.server";
 import { ensureAuthorizedForAccountBookId } from "../account-books/functions.server";
 import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
@@ -19,10 +18,7 @@ import {
   optionalField,
   nullableOptionalField,
 } from "./input-validation";
-import { ensureAuthorizedAccountBookMutation } from "./mutation-guard.server";
-import { withAccountBookMutation } from "./account-book-mutation.server";
-import { withDatabaseConflictRetry } from "./database-conflict-retry.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "./period/cache/period-base-data-cache.server";
+import { runAccountBookMutation } from "./run-account-book-mutation.server";
 import {
   assetClassNodeSelection,
   readClassDeleteRevision,
@@ -59,16 +55,6 @@ export const getAssetClasses = createServerFn({ method: "GET" })
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     return readManagedAssetClasses(prisma, data.accountBookId);
   });
-async function mutate(
-  accountBookId: string,
-  operation: (tx: Prisma.TransactionClient) => Promise<void>,
-) {
-  await ensureAuthorizedAccountBookMutation(accountBookId);
-  await withDatabaseConflictRetry(() =>
-    withAccountBookMutation(accountBookId, operation),
-  );
-  await invalidatePeriodBaseDataCacheForAccountBook(accountBookId);
-}
 
 function saveInput(value: unknown) {
   assertRecord(value);
@@ -107,7 +93,7 @@ function saveInput(value: unknown) {
 export const saveAssetClass = createServerFn({ method: "POST" })
   .validator(saveInput)
   .handler(async ({ data }) =>
-    mutate(data.accountBookId, async (tx) => {
+    runAccountBookMutation(data.accountBookId, async (tx) => {
       const where = {
         accountBookId: data.accountBookId,
         schemeId: ASSET_CLASS_SCHEME_ID,
@@ -145,6 +131,7 @@ export const saveAssetClass = createServerFn({ method: "POST" })
             sortOrder,
           },
         });
+      return { data: undefined, invalidatePeriodCache: true };
     }),
   );
 export const deleteAssetClass = createServerFn({ method: "POST" })
@@ -158,7 +145,7 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) =>
-    mutate(data.accountBookId, async (tx) => {
+    runAccountBookMutation(data.accountBookId, async (tx) => {
       const where = {
         accountBookId: data.accountBookId,
         schemeId: ASSET_CLASS_SCHEME_ID,
@@ -188,5 +175,6 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
       await tx.classificationNode.delete({
         where: { id_schemeId_accountBookId: { ...where, id: data.id } },
       });
+      return { data: undefined, invalidatePeriodCache: true };
     }),
   );

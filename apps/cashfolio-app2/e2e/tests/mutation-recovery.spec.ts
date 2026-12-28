@@ -183,6 +183,8 @@ test("an archived counter account remains visible until the draft is corrected",
 }) => {
   const description = "Archived choice draft";
   const dialog = await fillDraft(page, description);
+  const counterAccount = dialog.getByLabel("Account or Category");
+  await expect(counterAccount).toHaveValue(seeded.expenseAccount.name);
   await prisma.account.update({
     where: {
       id_accountBookId: {
@@ -195,8 +197,9 @@ test("an archived counter account remains visible until the draft is corrected",
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(dialog.getByLabel("Description")).toHaveValue(description);
-  await expect(dialog.getByLabel("Account or Category")).toHaveValue(
-    seeded.expenseAccount.name,
+  // The rejection alert can appear before the refreshed choices arrive.
+  await expect(counterAccount).toHaveValue(
+    `${seeded.expenseAccount.name} (no longer available)`,
   );
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(
@@ -210,10 +213,16 @@ test("an archived counter account remains visible until the draft is corrected",
       description,
     }),
   ).toBe(0);
-  await dialog.getByLabel("Account or Category").click();
+  await counterAccount.click();
   await selectAccountLeaf(page, seeded.savingsAccount.name);
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(dialog).toHaveCount(0);
+  expect(
+    await countTransactionsByDescription({
+      accountBookId: seeded.accountBookId,
+      description,
+    }),
+  ).toBe(1);
 });
 
 for (const action of ["Archive", "Delete"] as const) {
