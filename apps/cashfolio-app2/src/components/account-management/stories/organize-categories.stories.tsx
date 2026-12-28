@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { BookRoleContext } from "@/components/book-role";
 import {
   createOrganizerStoryApi,
   organizeStoryNodes,
@@ -7,9 +8,9 @@ import {
 import { AccountsPageView } from "../view";
 import { AccountsPageStoryHarness } from "./harness";
 
-function categoryApi() {
+function categoryApi(categoryName = "Electricity") {
   const names: Record<string, string> = {
-    checking: "Electricity",
+    checking: categoryName,
     investments: "Housing",
     destination: "Other Expenses",
     holding: "Water",
@@ -51,6 +52,44 @@ const meta: Meta<typeof AccountsPageView> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const ViewerCategoryLedger: Story = {
+  parameters: {
+    router: {
+      initialPath:
+        "/storybook-book/settings/categories?tab=EQUITY-INCOME&showArchived=false",
+    },
+  },
+  render: () => (
+    <BookRoleContext.Provider value="VIEWER">
+      <AccountsPageStoryHarness
+        initialMode="active"
+        initialTab="EQUITY-INCOME"
+        organizerApi={categoryApi("Salary")}
+        routeSmoke
+      />
+    </BookRoleContext.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const open = await canvas.findByRole("button", {
+      name: "Open Ledger Salary",
+    });
+    const region = canvas.getByRole("region", { name: "Categories Hierarchy" });
+    for (const button of region.querySelectorAll(".actions-cell button")) {
+      await expect(button).toHaveAccessibleName(/^Open Ledger /);
+    }
+    open.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(canvas.getByTestId("router-path")).toHaveTextContent(
+        "/storybook-book/checking",
+      ),
+    );
+  },
+  name: "Viewer Category Ledger Interaction Test",
+  tags: ["regression", "!autodocs"],
+};
+
 export const CategoryActionsAndTabChange: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -64,6 +103,12 @@ export const CategoryActionsAndTabChange: Story = {
     await expect(
       canvas.queryByRole("button", { name: "Add Expense Category" }),
     ).toBeVisible();
+    await expect(
+      region.queryByRole("button", { name: "Open Ledger Housing" }),
+    ).not.toBeInTheDocument();
+    await expect(
+      region.getByRole("button", { name: "Open Ledger Electricity" }),
+    ).toBeEnabled();
     await userEvent.click(
       region.getByRole("button", { name: "Archive Electricity" }),
     );
@@ -93,6 +138,13 @@ export const CategoryActionsAndTabChange: Story = {
 };
 
 export const DirectCategoryEntry: Story = {
+  render: () => (
+    <AccountsPageStoryHarness
+      initialMode="active"
+      initialTab="EQUITY-EXPENSE"
+      routeSmoke
+    />
+  ),
   parameters: {
     router: {
       initialPath:
@@ -108,6 +160,29 @@ export const DirectCategoryEntry: Story = {
     await expect(
       canvas.getByRole("checkbox", { name: "Show Archived" }),
     ).toBeChecked();
+    await expect(await canvas.findByText("Old Category")).toBeVisible();
+  },
+};
+
+export const OpenArchivedCategoryLedger: Story = {
+  ...DirectCategoryEntry,
+  name: "Open Archived Category Ledger Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const open = await canvas.findByRole("button", {
+      name: "Open Ledger Old Category",
+    });
+    await userEvent.hover(open);
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole("tooltip"),
+    ).toHaveTextContent("Open Ledger");
+    await userEvent.click(open);
+    await waitFor(() =>
+      expect(canvas.getByTestId("router-path")).toHaveTextContent(
+        "/storybook-book/archived-category-root",
+      ),
+    );
   },
 };
 
@@ -144,6 +219,9 @@ export const CategoryMutationFailureUsesCategoryWording: Story = {
     );
     await expect(
       canvas.getByRole("button", { name: "Archive Electricity" }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: "Open Ledger Electricity" }),
     ).toBeDisabled();
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
   },

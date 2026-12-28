@@ -10,6 +10,17 @@
   overflow-wrap: anywhere;
 }
 
+.ledgerAction {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+@media (hover: none) {
+  :global(.ag-cell.actions-cell):has(.ledgerAction) {
+    opacity: 1;
+  }
+}
+
 .blocked :global(.ag-row-drag) {
   opacity: 0.4;
   pointer-events: none;
