@@ -152,8 +152,17 @@ export const RollingGerman: Story = {
 };
 
 export const SwissGermanDates: Story = {
+  name: "Swiss German Dates Interaction Test",
   tags: ["regression", "!autodocs"],
   globals: { language: "en", locale: "de-CH" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "This test pins Language to English and Regional Format to de-CH to check that the mode reads “Month” and selecting March displays “März 2026”.",
+      },
+    },
+  },
   args: { initialPeriod: "2026-10" },
   play: async ({ canvasElement }) => {
     const trigger = within(canvasElement).getByTestId("period-picker-trigger");
