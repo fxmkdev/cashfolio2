@@ -10,6 +10,7 @@ import {
   requireUtcDayDate,
   validateAccountTypeBookings,
   validateCreateTransaction,
+  validateTransactionAccounts,
 } from "./transactions-helpers.server";
 import type {
   CreateTransactionInput,
@@ -128,12 +129,7 @@ async function validateStatementTransactions(
         accountBookId: data.accountBookId,
       }),
     );
-    for (const input of inputs)
-      await validateAccountTypeBookings(
-        input.bookings,
-        input.accountBookId,
-        tx,
-      );
+    await validateTransactionAccounts(inputs, data.accountBookId, tx);
     return inputs;
   } catch (error) {
     rethrowStatementError(error);
