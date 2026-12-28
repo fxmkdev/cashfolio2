@@ -69,6 +69,7 @@ export async function updateAccountGroupOperation(
       },
     },
     select: {
+      parentGroupId: true,
       nameTranslations: true,
       type: true,
       equityAccountSubtype: true,
@@ -87,6 +88,10 @@ export async function updateAccountGroupOperation(
   const normalizedData = await resolveAccountGroupCashFlag(
     {
       ...submittedData,
+      parentGroupId:
+        submittedData.parentGroupId === undefined
+          ? existing.parentGroupId
+          : submittedData.parentGroupId,
       nameTranslations:
         submittedData.nameTranslations ??
         readNameTranslations(existing.nameTranslations),
@@ -99,7 +104,7 @@ export async function updateAccountGroupOperation(
   const [siblingGroups, groupById] = await Promise.all([
     tx.accountGroup.findMany({
       where: {
-        parentGroupId: normalizedData.parentGroupId ?? null,
+        parentGroupId: normalizedData.parentGroupId,
         accountBookId: normalizedData.accountBookId,
         id: { not: normalizedData.id },
       },

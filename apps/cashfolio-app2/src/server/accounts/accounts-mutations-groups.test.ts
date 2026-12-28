@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountType, Unit } from "../../.prisma-client/enums";
 import {
   createAccountGroup,
@@ -133,6 +133,80 @@ describe("createAccountGroup", () => {
       }),
     });
   });
+
+  it("checks translations against the current siblings when the parent is omitted", async () => {
+    const validation = await vi.importActual<
+      typeof import("../../shared/accounts/account-validation")
+    >("../../shared/accounts/account-validation");
+    validateAccountGroupInput.mockImplementationOnce(
+      validation.validateAccountGroupInput,
+    );
+    tx.accountGroup.findUniqueOrThrow.mockResolvedValueOnce({
+      type: AccountType.BALANCE,
+      equityAccountSubtype: null,
+      isActive: true,
+      isCashAccount: false,
+      parentGroupId: "parent",
+    });
+    tx.accountGroup.findMany.mockImplementationOnce(async ({ where }) =>
+      where.parentGroupId === "parent"
+        ? [{ name: "Housing", nameTranslations: { es: "Vivienda" } }]
+        : [],
+    );
+    await expect(
+      updateAccountGroup({
+        data: {
+          id: "group-1",
+          accountBookId: "book-1",
+          name: "Home",
+          type: AccountType.BALANCE,
+          nameTranslations: { es: "Vivienda" },
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: "accountConstraint",
+      issue: "duplicateGroup",
+    });
+    expect(tx.accountGroup.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [undefined, "parent"],
+    [null, null],
+  ] as const)(
+    "uses the same parent for validation and persistence when passed %s",
+    async (parentGroupId, expected) => {
+      tx.accountGroup.findUniqueOrThrow.mockResolvedValueOnce({
+        type: AccountType.BALANCE,
+        equityAccountSubtype: null,
+        isActive: true,
+        isCashAccount: false,
+        parentGroupId: "parent",
+      });
+      await updateAccountGroup({
+        data: {
+          id: "group-1",
+          accountBookId: "book-1",
+          name: "Home",
+          type: AccountType.BALANCE,
+          parentGroupId,
+        },
+      });
+      expect(tx.accountGroup.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            parentGroupId: expected,
+            id: { not: "group-1" },
+          }),
+        }),
+      );
+      expect(tx.accountGroup.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ parentGroupId: expected }),
+        }),
+      );
+    },
+  );
 
   it("cascades group cash status when updating groups", async () => {
     await updateAccountGroup({
