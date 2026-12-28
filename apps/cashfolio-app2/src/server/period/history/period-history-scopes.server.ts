@@ -6,7 +6,7 @@ import {
   moneySum,
 } from "../../../shared/money";
 import { type AccountType } from "../../../.prisma-client/enums";
-import { createGroupPathResolver } from "../../accounts/hierarchy/groups.server";
+import { createGroupPathResolver } from "../../../shared/accounts/group-path";
 import {
   round2,
   type BreakdownHierarchyAccumulatorItem,

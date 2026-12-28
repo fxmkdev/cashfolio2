@@ -26,6 +26,10 @@ layers import shared contracts directly from their owners; shared modules do not
 depend back on either layer. Server-only runtime leaves use `.server.ts`; RPC
 definitions and their public facades remain client-importable `.ts` modules.
 
+[Shared Accounts](../src/shared/accounts/group-path.ts) resolves group path
+segments and labels for selectors, Ledger and History. Accounts loads hierarchy
+rows and validates moves on the server.
+
 ## Server Domains
 
 | Domain                     | Implementation owner                                                                                                                                                                      | Guidance                                                                                                                                                                  |

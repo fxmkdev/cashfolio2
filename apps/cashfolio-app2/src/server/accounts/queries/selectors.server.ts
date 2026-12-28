@@ -2,7 +2,7 @@ import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
 import type { Unit } from "../../../.prisma-client/enums";
 import type { AccountTreeMetadata } from "./tree-data.server";
-import { createGroupPathSegmentsResolver } from "../hierarchy/groups.server";
+import { createGroupPathSegmentsResolver } from "../../../shared/accounts/group-path";
 import { filterGroupsForAccountState } from "./tree-rows.server";
 import type { AccountState, ExistingNode } from "./types";
 

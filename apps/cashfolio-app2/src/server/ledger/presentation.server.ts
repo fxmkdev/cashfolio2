@@ -1,4 +1,4 @@
-import { createGroupPathSegmentsResolver } from "../accounts/hierarchy/groups.server";
+import { createGroupPathSegmentsResolver } from "../../shared/accounts/group-path";
 import {
   projectAccountList,
   queryAccountGroups,
