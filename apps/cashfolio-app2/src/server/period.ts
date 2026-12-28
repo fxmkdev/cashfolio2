@@ -1,6 +1,8 @@
+import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import {
   readFundDetailInput,
   readPeriodOverviewInput,
+  type PeriodOverviewRequest,
 } from "./period/period-input-validation";
 import { startReadBudget } from "./resource-context.server";
 import { toNumericMoney } from "./money-boundary";
@@ -54,7 +56,7 @@ export {
 export const getPeriodOverview = createServerFn({
   method: "GET",
 })
-  .validator(readPeriodOverviewInput)
+  .validator((data: PeriodOverviewRequest) => readPeriodOverviewInput(data))
   .handler(async ({ data }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
@@ -91,7 +93,7 @@ export function computeHoldingGainLossForEventSeries(
 }
 
 export const getFundTransactions = createServerFn({ method: "GET" })
-  .validator(readFundDetailInput)
+  .validator((data: FundDetailQuery) => readFundDetailInput(data))
   .handler(async ({ data }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");

@@ -2,12 +2,13 @@ import { startReadBudget } from "../../resource-context.server";
 import { toNumericMoney } from "../../money-boundary";
 import { createServerFn } from "@tanstack/react-start";
 import { readPeriodInput } from "../period-input-validation";
+import type { PeriodReadRequest } from "../../read-input-validation";
 import { type OpeningBalanceNetWorthResult } from "./period-opening-balance-net-worth.types";
 
 export const getOpeningBalanceNetWorthForPeriod = createServerFn({
   method: "GET",
 })
-  .validator(readPeriodInput)
+  .validator((data: PeriodReadRequest) => readPeriodInput(data))
   .handler(async ({ data }): Promise<OpeningBalanceNetWorthResult> => {
     const [
       { ensureAuthorizedForAccountBookId },

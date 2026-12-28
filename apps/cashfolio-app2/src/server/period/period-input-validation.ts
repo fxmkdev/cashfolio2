@@ -10,8 +10,13 @@ import {
   requireNumberField,
   requireStringField,
 } from "../input-validation";
-import { readAccountBookInput } from "../read-input-validation";
+import {
+  readAccountBookInput,
+  type PeriodReadRequest,
+} from "../read-input-validation";
 import { VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX } from "./reconciliation/period-gain-loss-reconciliation-shared";
+
+export type PeriodOverviewRequest = PeriodReadRequest & { locale?: unknown };
 
 export function readPeriodInput(data: unknown) {
   assertRecord(data);
@@ -41,11 +46,11 @@ function readReportAccountId(data: Record<string, unknown>): string {
   // Symbols can contain colons. Only the final separator precedes the trade currency.
   const key = accountId.slice(VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX.length);
   const separator = key.lastIndexOf(":");
-  const prefix = key.slice(0, separator);
-  const code = key.slice(separator + 1);
   if (separator < 1) {
     throw new Error("Invalid transfer clearing account ID.");
   }
+  const prefix = key.slice(0, separator);
+  const code = key.slice(separator + 1);
   if (prefix === "currency") {
     requireStringField({ currency: code }, "currency");
   } else if (prefix === "crypto") {

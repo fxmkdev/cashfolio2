@@ -1,5 +1,14 @@
 import { toMoney } from "../shared/money";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import { RESOURCE_LIMITS } from "../shared/resources/resource-limits";
 
 const mocks = vi.hoisted(() => ({ authorize: vi.fn(), query: vi.fn() }));
@@ -102,19 +111,43 @@ const fund = {
   page: 0,
 };
 
+const bookReads = {
+  getAccountNavigationGroups,
+  getTransactionsData,
+  getPeriodOverview,
+  getFundTransactions,
+  getPeriodHistory,
+  getPeriodEndNetWorth,
+  getOpeningBalanceNetWorthForPeriod,
+  getPeriodGainLossReconciliation,
+  getPeriodGainLossReconciliationPageData,
+};
+
+it("requires book IDs and endpoint-specific fields from typed callers", () => {
+  type BookRead = (typeof bookReads)[keyof typeof bookReads];
+  expectTypeOf<Parameters<BookRead>[0]>().toExtend<{
+    data: { accountBookId: string };
+  }>();
+  expectTypeOf<Parameters<typeof getFundTransactions>[0]>().toExtend<{
+    data: FundDetailQuery;
+  }>();
+  expectTypeOf<Parameters<typeof getPeriodHistory>[0]>().toExtend<{
+    data: { granularity: unknown };
+  }>();
+  expectTypeOf<
+    Parameters<
+      | typeof getPeriodGainLossReconciliation
+      | typeof getPeriodGainLossReconciliationPageData
+    >[0]
+  >().toExtend<{ data: { accountId: string } }>();
+});
+
+beforeEach(() => vi.clearAllMocks());
+
 describe("read endpoint boundaries", () => {
-  beforeEach(() => vi.clearAllMocks());
   const endpoints = {
+    ...bookReads,
     getAccounts,
-    getAccountNavigationGroups,
-    getTransactionsData,
-    getPeriodOverview,
-    getFundTransactions,
-    getPeriodHistory,
-    getPeriodEndNetWorth,
-    getOpeningBalanceNetWorthForPeriod,
-    getPeriodGainLossReconciliation,
-    getPeriodGainLossReconciliationPageData,
     getAccountGroups,
     getExistingNodes,
     getActiveAccountBookUnitUsage,
@@ -146,13 +179,16 @@ describe("read endpoint boundaries", () => {
           (accountBookId) => ({ ...fund, granularity: "month", accountBookId }),
         ),
       ]) {
-        await expect(endpoint({ data })).rejects.toThrow();
+        // Raw requests can bypass the TypeScript caller contract.
+        await expect(endpoint({ data: data as never })).rejects.toThrow();
       }
       expect(mocks.authorize).not.toHaveBeenCalled();
       expect(mocks.query).not.toHaveBeenCalled();
     },
   );
+});
 
+describe("report read boundaries", () => {
   it.each([
     getFundTransactions,
     getPeriodGainLossReconciliation,
@@ -181,7 +217,7 @@ describe("read endpoint boundaries", () => {
         ].map(toVirtualTransferClearingAccountId),
       ]) {
         await expect(
-          endpoint({ data: { ...fund, accountId } }),
+          endpoint({ data: { ...fund, accountId } as never }),
         ).rejects.toThrow();
       }
       expect(mocks.authorize).not.toHaveBeenCalled();
@@ -202,13 +238,15 @@ describe("read endpoint boundaries", () => {
     "rejects invalid Flow of Funds fields %j before authorization",
     async (fields) => {
       await expect(
-        getFundTransactions({ data: { ...fund, ...fields } }),
+        getFundTransactions({ data: { ...fund, ...fields } as never }),
       ).rejects.toThrow();
       expect(mocks.authorize).not.toHaveBeenCalled();
       expect(mocks.query).not.toHaveBeenCalled();
     },
   );
+});
 
+describe("account and transaction read boundaries", () => {
   it.each([
     { type: "ASSET" },
     { accountState: "deleted" },

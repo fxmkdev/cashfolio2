@@ -58,7 +58,7 @@ export const getAccounts = createServerFn({ method: "GET" })
   });
 
 export const getAccountNavigationGroups = createServerFn({ method: "GET" })
-  .validator(readAccountBookInput)
+  .validator((data: { accountBookId: string }) => readAccountBookInput(data))
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     return prisma.accountGroup.findMany({

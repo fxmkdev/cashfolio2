@@ -9,7 +9,10 @@ import { Unit } from "../../../.prisma-client/enums";
 import { createServerFn } from "@tanstack/react-start";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { startOfUtcDay } from "../../../shared/date";
-import { readGainLossReconciliationInput } from "../period-input-validation";
+import {
+  readGainLossReconciliationInput,
+  type PeriodOverviewRequest,
+} from "../period-input-validation";
 import { buildRealAccountReconciliation } from "./period-gain-loss-reconciliation-real-account.server";
 import { VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX } from "./period-gain-loss-reconciliation-shared";
 import { buildTransferClearingReconciliation } from "./period-gain-loss-reconciliation-transfer-clearing.server";
@@ -170,10 +173,16 @@ async function loadPeriodGainLossReconciliationPageData(
   };
 }
 
+function validateReconciliation(
+  data: PeriodOverviewRequest & { accountId: string },
+) {
+  return readGainLossReconciliationInput(data);
+}
+
 export const getPeriodGainLossReconciliation = createServerFn({
   method: "GET",
 })
-  .validator(readGainLossReconciliationInput)
+  .validator(validateReconciliation)
   .handler(async ({ data }): Promise<PeriodGainLossReconciliation | null> => {
     const pageData = await loadPeriodGainLossReconciliationPageData(data);
     return pageData.reconciliation;
@@ -182,7 +191,7 @@ export const getPeriodGainLossReconciliation = createServerFn({
 export const getPeriodGainLossReconciliationPageData = createServerFn({
   method: "GET",
 })
-  .validator(readGainLossReconciliationInput)
+  .validator(validateReconciliation)
   .handler(async ({ data }): Promise<PeriodGainLossReconciliationPageData> =>
     loadPeriodGainLossReconciliationPageData(data),
   );

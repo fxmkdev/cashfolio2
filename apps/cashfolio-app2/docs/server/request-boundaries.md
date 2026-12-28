@@ -57,6 +57,11 @@ their existing defaults. Ledger flags also accept the existing
 `"true"`/`"false"` transport values. Optional account hints still fall back to
 persisted data when absent, invalid, or stale.
 
+TanStack infers the caller's request type from the validator parameter. When
+replacing a typed validator, keep that parameter type and pass the request to a
+reader that accepts `unknown`. This keeps required IDs visible to TypeScript
+while still checking raw requests at runtime.
+
 The Transactions page defaults to the current UTC month for missing or invalid
 periods. Period overview, net worth and Gain/Loss reconciliation default to last
 month. Flow of Funds details require a supported period and the report revision.

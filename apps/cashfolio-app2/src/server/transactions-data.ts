@@ -15,7 +15,10 @@ import { mapWithConcurrencyLimit } from "./concurrency.server";
 import { convertBookingValueToReference } from "./period/period-conversion.server";
 import { deriveTransactionsRows } from "./transactions-data-derivation";
 import { assertRecord } from "./input-validation";
-import { readAccountBookInput } from "./read-input-validation";
+import {
+  readAccountBookInput,
+  type PeriodReadRequest,
+} from "./read-input-validation";
 
 const TRANSACTIONS_REFERENCE_CONVERSION_CONCURRENCY = 12;
 
@@ -30,7 +33,7 @@ export function readTransactionsDataInput(data: unknown) {
 }
 
 export const getTransactionsData = createServerFn({ method: "GET" })
-  .validator(readTransactionsDataInput)
+  .validator((data: PeriodReadRequest) => readTransactionsDataInput(data))
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
