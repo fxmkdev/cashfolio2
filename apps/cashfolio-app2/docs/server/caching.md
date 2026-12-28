@@ -35,12 +35,13 @@ environment namespaces and preserves global valuation caches.
 - The base-data cache is intentionally kept even with derived History metrics:
   Period overview still consumes the base-data payload directly, and History
   misses still benefit from cached DB-derived inputs.
-- Returns, Gain/Loss and Period share the namespace and revision readers in
-  `src/server/book-cache/context.server.ts`. Required revision checks propagate
-  errors. Optional cache reads bypass Redis if the revision is unavailable.
-  Snapshot queries read the revision alongside their inputs in one transaction.
-  `src/server/book-cache/cleanup.server.ts` removes obsolete Period entries
-  after commit. The Redis generation is only a cleanup hint.
+- Returns, Gain/Loss and Period share the namespace and optional revision lookup
+  in `src/server/book-cache/context.server.ts`. Required checks use
+  `src/server/book-cache/revision.server.ts` with the caller's database client
+  and propagate errors. Optional cache reads bypass Redis if the revision is
+  unavailable. Snapshot queries read the revision alongside their inputs in one
+  transaction. `src/server/book-cache/cleanup.server.ts` removes obsolete Period
+  entries after commit. The Redis generation is only a cleanup hint.
   `PERIOD_BASE_CACHE_ENV` must be set when Redis caching is enabled; Fly
   deployments populate it from the Fly app/deployment environment so preview and
   staging apps can safely share one Redis instance.

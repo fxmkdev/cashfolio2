@@ -1,4 +1,3 @@
-import { readBookRevision } from "./book-cache/context.server";
 import { withNameTranslations } from "../shared/name-translations";
 import type { Prisma } from "../.prisma-client/client";
 import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
@@ -10,15 +9,6 @@ export const assetClassNodeSelection = {
   parentId: true,
   sortOrder: true,
 } as const;
-
-// Stable class IDs and even the full hierarchy can repeat after a restore.
-// The database advances this revision on both class and assignment writes.
-export async function readClassDeleteRevision(
-  tx: Prisma.TransactionClient,
-  accountBookId: string,
-) {
-  return readBookRevision(accountBookId, tx);
-}
 
 /** Settings and Organize use the same class metadata and assignment counts. */
 export async function readManagedAssetClasses(

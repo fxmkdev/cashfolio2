@@ -1,3 +1,4 @@
+import { readBookRevision } from "./book-cache/revision.server";
 import {
   withNameTranslations,
   readNameTranslations,
@@ -21,7 +22,6 @@ import {
 import { runAccountBookMutation } from "./run-account-book-mutation.server";
 import {
   assetClassNodeSelection,
-  readClassDeleteRevision,
   readManagedAssetClasses,
   writeAssetClass,
 } from "./classification-data.server";
@@ -151,8 +151,7 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
         schemeId: ASSET_CLASS_SCHEME_ID,
       };
       if (
-        data.deleteRevision !==
-        (await readClassDeleteRevision(tx, data.accountBookId))
+        data.deleteRevision !== (await readBookRevision(tx, data.accountBookId))
       )
         throw classIssue("assetClassDeleteStale");
       const node = await tx.classificationNode.findUnique({
