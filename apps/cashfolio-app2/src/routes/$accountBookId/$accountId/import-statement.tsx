@@ -86,7 +86,6 @@ function StatementImportAccountPage() {
   const navigate = Route.useNavigate();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isImportComplete, setIsImportComplete] = useState(false);
   const unitUsage = useMemo(
     () =>
       createAccountBookUnitUsage({
@@ -112,10 +111,6 @@ function StatementImportAccountPage() {
   );
 
   async function handleImport(transactions: TransactionMutationValues[]) {
-    if (transactions.length === 0) {
-      return;
-    }
-
     const limit = transactionLimit(transactions);
     if (limit) throw { code: "importLimit", limit };
     const createdTransactions = await createTransactions({
@@ -124,26 +119,25 @@ function StatementImportAccountPage() {
         transactions,
       },
     });
-    setIsImportComplete(true);
-    const search = getStatementImportSuccessLedgerSearch({
-      selectedPeriodValue: period,
-      transactions,
-      createdTransactions,
-    });
-
-    notifications.show({
-      title: t("imported"),
-      message: t("created", { count: transactions.length }),
-      color: "green",
-    });
-
-    await router.invalidate();
-    navigate({
-      ignoreBlocker: true,
-      to: "/$accountBookId/$accountId",
-      params: { accountBookId, accountId },
-      search,
-    });
+    return async () => {
+      const search = getStatementImportSuccessLedgerSearch({
+        selectedPeriodValue: period,
+        transactions,
+        createdTransactions,
+      });
+      await router.invalidate();
+      await navigate({
+        ignoreBlocker: true,
+        to: "/$accountBookId/$accountId",
+        params: { accountBookId, accountId },
+        search,
+      });
+      notifications.show({
+        title: t("imported"),
+        message: t("created", { count: transactions.length }),
+        color: "green",
+      });
+    };
   }
 
   return (
@@ -156,7 +150,6 @@ function StatementImportAccountPage() {
         accountOptions={accountOptions}
         unitUsage={unitUsage}
         isSubmitting={isSubmitting}
-        isImportComplete={isImportComplete}
         period={period}
         onSubmittingChange={setIsSubmitting}
         onRefreshConstraints={onRefreshConstraints}

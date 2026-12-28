@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import {
   expect,
   test,
@@ -6,8 +7,12 @@ import {
 } from "../support/fixtures";
 import { seedDatabase, countTransactionsByDescription } from "../support/db";
 import { prisma } from "../support/db-client";
-import { selectAccountTreeLeaf } from "../support/grid";
-import { openDialogFromButton } from "../support/ui";
+import {
+  selectAccountTreeLeaf,
+  agGridRowByText,
+  setGridAccountTreeCellValue,
+} from "../support/grid";
+import { openDialogFromButton, uploadStatementFile } from "../support/ui";
 
 function rejection(page: Page, description: string) {
   return page.waitForResponse(
@@ -42,6 +47,39 @@ async function expectEarlyDate(
   expect(
     await countTransactionsByDescription({ accountBookId, description }),
   ).toBe(0);
+}
+
+const importDescription = "Private statement draft";
+async function prepareImport(
+  page: Page,
+  seeded: Awaited<ReturnType<typeof seedDatabase>>,
+  german = false,
+) {
+  await page.goto(
+    `/${seeded.accountBookId}/${seeded.cashAccount.id}/import-statement`,
+  );
+  await uploadStatementFile(page, {
+    name: "draft.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "date,amount,original amount,original currency,exchange rate,description\n2026-01-04,-10,,,," +
+        importDescription,
+    ),
+  });
+  const row = agGridRowByText(page, importDescription);
+  await expect(row).toBeVisible();
+  await setGridAccountTreeCellValue({
+    root: page,
+    rowIndex: Number(await row.getAttribute("row-index")),
+    colId: "counterAccountId",
+    accountName: seeded.expenseAccount.name,
+  });
+  const button = page.getByRole("button", {
+    name: german ? "Transaktionen importieren" : "Import Transactions",
+    exact: true,
+  });
+  await expect(button).toBeEnabled();
+  return button;
 }
 
 for (const language of ["en", "de"] as const) {
@@ -94,4 +132,59 @@ for (const language of ["en", "de"] as const) {
     await expect(dialog.getByRole("alert")).toHaveText(earlyDate);
     await expect(field).toHaveValue(description);
   });
+
+  test(`statement review translates a server rejection in ${language}`, async ({
+    page,
+    context,
+  }, testInfo) => {
+    const externalId = await useIsolatedE2EUser(context, testInfo);
+    const seeded = await seedDatabase({ userExternalId: externalId });
+    await prisma.user.update({
+      where: { externalId },
+      data: { language, locale: "en-US" },
+    });
+    const button = await prepareImport(page, seeded, german);
+    await changeStart(seeded.accountBookId);
+    const response = rejection(page, importDescription);
+    await button.click();
+    await expectEarlyDate(
+      response,
+      "statementRejected",
+      seeded.accountBookId,
+      importDescription,
+    );
+    await expect(page.getByRole("alert")).toContainText(earlyDate);
+    await expect(agGridRowByText(page, importDescription)).toBeVisible();
+    await expect(button).toBeDisabled();
+  });
 }
+
+test("a lost response after import never repeats the write", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const seeded = await seedDatabase({ userExternalId: e2eExternalId });
+  const button = await prepareImport(page, seeded);
+  let writes = 0;
+  await page.route("**/_serverFn/**", async (route) => {
+    if (!route.request().postData()?.includes(importDescription))
+      return route.continue();
+    writes++;
+    if (writes === 1) await route.fetch();
+    await route.abort("failed");
+  });
+  await button.click();
+  await expect(page.getByRole("alert")).toContainText("could not confirm");
+  await expect(page.getByRole("button", { name: "Try Again" })).toHaveCount(0);
+  const refresh = page.getByRole("button", { name: "Refresh Choices" });
+  await refresh.click();
+  await expect(refresh).toBeEnabled();
+  await expect(button).toBeDisabled();
+  expect(writes).toBe(1);
+  expect(
+    await countTransactionsByDescription({
+      accountBookId: seeded.accountBookId,
+      description: importDescription,
+    }),
+  ).toBe(1);
+});
