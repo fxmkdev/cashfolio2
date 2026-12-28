@@ -1,3 +1,4 @@
+import { accountConstraint } from "../account-issues.server";
 import {
   withNameTranslations,
   readNameTranslations,
@@ -83,7 +84,7 @@ export async function updateAccountGroupOperation(
     submittedData.equityAccountSubtype !==
       (existing.equityAccountSubtype ?? undefined)
   ) {
-    throw new Error("Group type cannot be changed");
+    throw accountConstraint("groupLocked");
   }
   const normalizedData = await resolveAccountGroupCashFlag(
     {

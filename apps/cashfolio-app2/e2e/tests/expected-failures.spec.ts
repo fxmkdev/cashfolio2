@@ -1,0 +1,97 @@
+import {
+  expect,
+  test,
+  useIsolatedE2EUser,
+  type Page,
+} from "../support/fixtures";
+import { seedDatabase, countTransactionsByDescription } from "../support/db";
+import { prisma } from "../support/db-client";
+import { selectAccountTreeLeaf } from "../support/grid";
+import { openDialogFromButton } from "../support/ui";
+
+function rejection(page: Page, description: string) {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes("/_serverFn/") &&
+      response.request().method() === "POST" &&
+      !!response.request().postData()?.includes(description),
+  );
+}
+
+async function changeStart(accountBookId: string) {
+  await prisma.accountBook.update({
+    where: { id: accountBookId },
+    data: { startDate: new Date("2026-02-01") },
+  });
+}
+
+async function expectEarlyDate(
+  response: ReturnType<typeof rejection>,
+  code: string,
+  accountBookId: string,
+  description: string,
+) {
+  const payload = await (await response).text();
+  expect(payload).toContain(code);
+  expect(payload).toContain("earlyDate");
+  expect(payload).toContain("2026-02-01");
+  expect(payload).not.toMatch(
+    /Date cannot be before|Das Datum darf nicht|PrismaClient|\.server\.ts/,
+  );
+  expect(payload).not.toContain(description);
+  expect(
+    await countTransactionsByDescription({ accountBookId, description }),
+  ).toBe(0);
+}
+
+for (const language of ["en", "de"] as const) {
+  const german = language === "de";
+  const earlyDate = german
+    ? "Das Datum darf nicht vor dem Startdatum des Kontenbuchs (2/1/2026) liegen."
+    : "Date cannot be before account book start date (2/1/2026).";
+
+  test(`simple editor translates a server rejection in ${language}`, async ({
+    page,
+    context,
+  }, testInfo) => {
+    const externalId = await useIsolatedE2EUser(context, testInfo);
+    const { accountBookId, cashAccount, savingsAccount } = await seedDatabase({
+      userExternalId: externalId,
+    });
+    await prisma.user.update({
+      where: { externalId },
+      data: { language, locale: "en-US" },
+    });
+    await page.goto(`/${accountBookId}/${cashAccount.id}`);
+    const title = german ? "Transaktion hinzufügen" : "Add Transaction";
+    const dialog = await openDialogFromButton(page, {
+      buttonName: title,
+      dialogName: title,
+    });
+    const description = "Private editor draft";
+    const field = dialog.getByLabel(german ? "Beschreibung" : "Description");
+    await dialog.getByLabel(german ? "Datum" : "Date").fill("01/04/2026");
+    await field.fill(description);
+    await dialog.getByLabel(german ? "Betrag" : "Amount").fill("20");
+    await dialog
+      .getByLabel(german ? "Konto oder Kategorie" : "Account or Category")
+      .click();
+    await selectAccountTreeLeaf(page, savingsAccount.name);
+    await changeStart(accountBookId);
+    const response = rejection(page, description);
+    await dialog
+      .getByRole("button", {
+        name: german ? "Erstellen" : "Create",
+        exact: true,
+      })
+      .click();
+    await expectEarlyDate(
+      response,
+      "transactionValidation",
+      accountBookId,
+      description,
+    );
+    await expect(dialog.getByRole("alert")).toHaveText(earlyDate);
+    await expect(field).toHaveValue(description);
+  });
+}

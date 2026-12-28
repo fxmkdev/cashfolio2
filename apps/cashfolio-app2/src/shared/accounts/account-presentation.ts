@@ -106,6 +106,13 @@ const categoryIssues: Partial<Record<AccountIssue, AccountIssue>> = {
   groupLocked: "categoryGroupLocked",
 };
 
+export function contextualAccountIssue(
+  issue: AccountIssue,
+  context: AccountManagementContext,
+) {
+  return context === "categories" ? (categoryIssues[issue] ?? issue) : issue;
+}
+
 /** Preserve recognized constraints across account and category contexts. */
 export function getAccountConstraintMessage(
   message: string | null | undefined,
@@ -114,7 +121,7 @@ export function getAccountConstraintMessage(
   if (message == null) return undefined;
   if (context === "accounts") return message;
   const issue = accountIssueFor(message);
-  if (issue) return accountIssues[categoryIssues[issue] ?? issue];
+  if (issue) return accountIssues[contextualAccountIssue(issue, context)];
   // Older handlers can also supply plain text for a disabled action.
   return message
     .replace(/\bAn account(?! book)\b/g, "A category")

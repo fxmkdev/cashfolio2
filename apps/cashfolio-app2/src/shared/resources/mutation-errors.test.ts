@@ -35,11 +35,22 @@ describe("mutation error feedback", () => {
       isUncertainOutcome: false,
     });
     expect(getMutationError(new Error("Account is archived"))).toEqual({
-      message: "Account is archived",
       isBusy: false,
       isUncertainOutcome: false,
     });
-    expect(getMutationError(null).message).toBeUndefined();
+    expect(getMutationError(null)).not.toHaveProperty("message");
+  });
+  it.each([
+    { code: "bookStartAfterBooking", date: "2026-01-01T00:00:00Z" },
+    { code: "statementRejected", reason: "earlyDate", date: "2026-02-30" },
+    Object.assign(new Error("Account type cannot be changed"), {
+      code: "unknown",
+    }),
+  ])("drops malformed or conflicting constraints %j", (error) => {
+    expect(getMutationError(error)).toEqual({
+      isBusy: false,
+      isUncertainOutcome: false,
+    });
   });
   it.each([
     new TypeError("Failed to fetch"),
@@ -51,6 +62,6 @@ describe("mutation error feedback", () => {
       isBusy: false,
       isUncertainOutcome: true,
     });
-    expect(getMutationError(error).message).toBeUndefined();
+    expect(getMutationError(error)).not.toHaveProperty("message");
   });
 });

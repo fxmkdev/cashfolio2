@@ -1,3 +1,4 @@
+import { accountConstraint } from "../account-issues.server";
 import {
   withNameTranslations,
   readNameTranslations,
@@ -41,35 +42,35 @@ function assertAccountUnitIdentityUnchanged(
   existing: ExistingAccountUnitIdentity,
 ) {
   if (data.unit !== undefined && (data.unit ?? null) !== existing.unit) {
-    throw new Error("Account unit cannot be changed");
+    throw accountConstraint("unitLocked");
   }
 
   if (
     data.currency !== undefined &&
     normalizeSubmittedUnitField(data.currency) !== existing.currency
   ) {
-    throw new Error("Account unit cannot be changed");
+    throw accountConstraint("unitLocked");
   }
 
   if (
     data.cryptocurrency !== undefined &&
     normalizeSubmittedUnitField(data.cryptocurrency) !== existing.cryptocurrency
   ) {
-    throw new Error("Account unit cannot be changed");
+    throw accountConstraint("unitLocked");
   }
 
   if (
     data.symbol !== undefined &&
     normalizeSubmittedUnitField(data.symbol) !== existing.symbol
   ) {
-    throw new Error("Account unit cannot be changed");
+    throw accountConstraint("unitLocked");
   }
 
   if (
     data.tradeCurrency !== undefined &&
     normalizeSubmittedUnitField(data.tradeCurrency) !== existing.tradeCurrency
   ) {
-    throw new Error("Account unit cannot be changed");
+    throw accountConstraint("unitLocked");
   }
 }
 
@@ -233,7 +234,7 @@ export async function updateAccountOperation(
     submittedData.equityAccountSubtype !==
       (existing.equityAccountSubtype ?? undefined)
   ) {
-    throw new Error("Account type cannot be changed");
+    throw accountConstraint("typeLocked");
   }
   assertAccountUnitIdentityUnchanged(submittedData, existing);
   const submittedDataWithExistingCashFlag = {

@@ -1,3 +1,4 @@
+import type { AccountManagementContext } from "@/shared/accounts/account-presentation";
 import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "./mutation-submit-feedback";
 import { Button, Group, Modal, Text } from "@mantine/core";
@@ -13,14 +14,14 @@ export function ConfirmDeleteModal({
   description,
   onConfirm,
   onRefreshConstraints,
-  formatErrorMessage,
+  accountContext,
   onExitTransitionEnd,
   submitState: providedSubmitState,
 }: {
   opened: boolean;
   onClose: () => void;
   onRefreshConstraints?: () => Promise<void>;
-  formatErrorMessage?: (message: string) => string;
+  accountContext?: AccountManagementContext;
   title: string;
   name?: string;
   confirmDisabled?: boolean;
@@ -32,7 +33,7 @@ export function ConfirmDeleteModal({
   const { t } = useTranslation("common");
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
-    formatErrorMessage,
+    accountContext,
     onRefreshConstraints,
   });
   const submitState = providedSubmitState ?? internalSubmitState;

@@ -80,12 +80,19 @@ const messages: Record<AccountIssue, (t: TFunction<"mutation">) => string> = {
   categoryGroupLocked: (t) => t("accounts:categoryGroupLocked"),
 };
 
+export function accountIssueMessage(
+  issue: AccountIssue,
+  t: TFunction<"mutation">,
+) {
+  return messages[issue](t);
+}
+
 export function accountConstraint(
   message: string | undefined,
   t: TFunction<"mutation">,
 ) {
   const issue = message && accountIssueFor(message);
-  return issue ? messages[issue](t) : undefined;
+  return issue ? accountIssueMessage(issue, t) : undefined;
 }
 
 export function accountFieldError(

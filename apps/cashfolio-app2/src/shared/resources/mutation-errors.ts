@@ -1,5 +1,9 @@
-import { accountIssues, readAccountIssue } from "../accounts/account-issues";
 import {
+  type AccountIssue,
+  readAccountIssue,
+} from "../accounts/account-issues";
+import {
+  isBookingDay,
   transactionIssues,
   type TransactionIssue,
 } from "../transactions/transaction-errors";
@@ -7,6 +11,7 @@ import {
   statementRejection,
   type StatementRejection,
 } from "../transactions/statement-rejection";
+import { legacyMutationError } from "./legacy-mutation-error";
 import type { TransactionLimit } from "./resource-limits";
 import {
   isCsvFormatIssue,
@@ -38,8 +43,8 @@ export type MutationError = {
   latestStart?: string;
   classIssue?: ClassIssueCode;
   classConflict?: ClassNameConflict;
-  /** Untrusted legacy constraint. Never display this string directly. */
-  message?: string;
+  accountIssue?: AccountIssue;
+  legacyIssue?: "changed" | "inactive";
 };
 
 export function getMutationError(error: unknown): MutationError {
@@ -90,7 +95,7 @@ export function getMutationError(error: unknown): MutationError {
     if (
       error.code === "bookStartAfterBooking" &&
       "date" in error &&
-      typeof error.date === "string"
+      isBookingDay(error.date)
     ) {
       return {
         latestStart: error.date,
@@ -102,7 +107,7 @@ export function getMutationError(error: unknown): MutationError {
       const issue = readAccountIssue(error.issue);
       if (issue)
         return {
-          message: accountIssues[issue],
+          accountIssue: issue,
           isBusy: false,
           isUncertainOutcome: false,
         };
@@ -148,7 +153,9 @@ export function getMutationError(error: unknown): MutationError {
     return { isBusy: true, isUncertainOutcome: false };
   }
   return {
-    message: error instanceof Error ? error.message : undefined,
+    ...(error instanceof Error && !("code" in error)
+      ? legacyMutationError(error.message)
+      : {}),
     isBusy: false,
     isUncertainOutcome: false,
   };

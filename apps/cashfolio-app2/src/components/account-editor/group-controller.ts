@@ -3,10 +3,7 @@ import { useNameValidation } from "./name-validation";
 import { useBookNames } from "@/book-names-context";
 import { accountFieldError } from "@/components/account-tree/account-constraint";
 import { useTranslation } from "react-i18next";
-import {
-  isCategoryAccount,
-  getAccountConstraintMessage,
-} from "@/shared/accounts/account-presentation";
+import { isCategoryAccount } from "@/shared/accounts/account-presentation";
 import { isNotEmpty, useForm, type UseFormInput } from "@mantine/form";
 import { useEffect, useMemo, useReducer, useRef } from "react";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
@@ -181,11 +178,9 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
-    formatErrorMessage: (message) =>
-      getAccountConstraintMessage(
-        message,
-        typeDescriptor?.startsWith("EQUITY-") ? "categories" : "accounts",
-      ) ?? message,
+    accountContext: typeDescriptor?.startsWith("EQUITY-")
+      ? "categories"
+      : "accounts",
     onRefreshConstraints,
   });
   const submitState = providedSubmitState ?? internalSubmitState;

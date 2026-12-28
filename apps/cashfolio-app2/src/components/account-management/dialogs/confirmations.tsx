@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
 import { ConfirmArchiveModal } from "@/components/dialogs/confirm-archive-modal";
 import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
 import { getEntityLabel } from "../labels";
@@ -22,11 +21,9 @@ export function ArchiveConfirmation(props: ArchiveConfirmationProps) {
     onConfirmArchive,
   } = props;
   const { t } = useTranslation("common");
-  const formatErrorMessage = (message: string) =>
-    getAccountConstraintMessage(message, managementContext) ?? message;
   return (
     <ConfirmArchiveModal
-      formatErrorMessage={formatErrorMessage}
+      accountContext={managementContext}
       onRefreshConstraints={onRefreshConstraints}
       opened={!!archivingRow}
       onClose={onCloseArchive}
@@ -61,11 +58,9 @@ export function DeleteConfirmation(props: DeleteConfirmationProps) {
     onConfirmDelete,
   } = props;
   const { t } = useTranslation("common");
-  const formatErrorMessage = (message: string) =>
-    getAccountConstraintMessage(message, managementContext) ?? message;
   return (
     <ConfirmDeleteModal
-      formatErrorMessage={formatErrorMessage}
+      accountContext={managementContext}
       onRefreshConstraints={onRefreshConstraints}
       opened={!!deletingRow}
       onClose={onCloseDelete}

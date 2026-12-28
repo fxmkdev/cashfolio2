@@ -114,8 +114,8 @@ describe("management editor submissions", () => {
         throw new Error(message);
       }),
     );
-    expect(render(api).submitState.submissionError?.message).toBe(
-      "A category with this name already exists in this category group",
+    expect(render(api).submitState.submissionError?.accountIssue).toBe(
+      "duplicateCategory",
     );
   });
   it("refreshes and reveals an edited item without resetting the hierarchy", async () => {

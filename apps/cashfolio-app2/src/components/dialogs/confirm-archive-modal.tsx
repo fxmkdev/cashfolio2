@@ -1,3 +1,4 @@
+import type { AccountManagementContext } from "@/shared/accounts/account-presentation";
 import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "./mutation-submit-feedback";
 import { Button, Group, Modal, Text } from "@mantine/core";
@@ -12,13 +13,13 @@ export function ConfirmArchiveModal({
   confirmDisabled = false,
   onConfirm,
   onRefreshConstraints,
-  formatErrorMessage,
+  accountContext,
   submitState: providedSubmitState,
 }: {
   opened: boolean;
   onClose: () => void;
   onRefreshConstraints?: () => Promise<void>;
-  formatErrorMessage?: (message: string) => string;
+  accountContext?: AccountManagementContext;
   submitState?: ReturnType<typeof useDialogSubmitState>;
   title: string;
   name?: string;
@@ -28,7 +29,7 @@ export function ConfirmArchiveModal({
   const { t } = useTranslation("common");
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
-    formatErrorMessage,
+    accountContext,
     onRefreshConstraints,
   });
   const submitState = providedSubmitState ?? internalSubmitState;

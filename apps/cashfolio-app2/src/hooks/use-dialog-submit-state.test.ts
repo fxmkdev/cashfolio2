@@ -77,7 +77,7 @@ describe("contextual mutation feedback", () => {
       useDialogSubmitState({
         captureErrors: true,
         onRefreshConstraints: refresh,
-        formatErrorMessage: (message) => `Category: ${message}`,
+        accountContext: "categories",
       });
     await render(useHook).runSubmit(async () => {
       throw new Error(ACCOUNT_BOOK_BUSY_MESSAGE);
@@ -99,7 +99,10 @@ describe("direct unarchive recovery", () => {
       let eligible = true;
       const onUnarchive = vi
         .fn()
-        .mockRejectedValue(new Error("Inactive ancestor"));
+        .mockRejectedValue({
+          code: "accountConstraint",
+          issue: "parentArchived",
+        });
       const refresh = vi.fn(async () => {
         eligible = false;
       });
@@ -112,8 +115,8 @@ describe("direct unarchive recovery", () => {
         });
       await render(useHook).unarchive(target);
       expect(render(useHook).target).toEqual(target);
-      expect(render(useHook).submitState.submissionError?.message).toBe(
-        "Inactive ancestor",
+      expect(render(useHook).submitState.submissionError?.accountIssue).toBe(
+        "parentArchived",
       );
       expect(render(useHook).retryDisabled).toBe(true);
       expect(refresh).toHaveBeenCalledOnce();
@@ -268,23 +271,23 @@ describe("dialog submission lifecycle", () => {
         onRefreshConstraints: refresh,
       });
     const result = render(useHook).runSubmit(() => {
-      throw new Error("Date rejected");
+      throw { code: "accountConstraint", issue: "startInvalid" };
     });
     expect(render(useHook)).toMatchObject({
       isRefreshing: true,
-      submissionError: { message: "Date rejected" },
+      submissionError: { accountIssue: "startInvalid" },
     });
     const duplicate = vi.fn();
     await expect(render(useHook).runSubmit(duplicate)).resolves.toBe(false);
     expect(duplicate).not.toHaveBeenCalled();
     pending.reject(new Error("offline"));
     await result;
-    expect(render(useHook).submissionError?.message).toBe("Date rejected");
+    expect(render(useHook).submissionError?.accountIssue).toBe("startInvalid");
     expect(render(useHook).refreshError).toBe("constraints");
     refresh.mockResolvedValueOnce();
     await render(useHook).refreshConstraints();
     expect(render(useHook).refreshError).toBeNull();
-    expect(render(useHook).submissionError?.message).toBe("Date rejected");
+    expect(render(useHook).submissionError?.accountIssue).toBe("startInvalid");
   });
 });
 
