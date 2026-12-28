@@ -1,3 +1,4 @@
+import { pendingImport } from "./-import-arrival";
 import { getBookNames } from "@/server/accounts";
 import { BookNamesProvider } from "@/book-names-context";
 import { BookRoleContext } from "@/components/book-role";
@@ -20,6 +21,8 @@ import {
 } from "./-route-helpers";
 
 export const Route = createFileRoute("/$accountBookId")({
+  // A same-URL ledger retry would otherwise also reload this stale shell.
+  shouldReload: ({ location }) => (pendingImport(location) ? false : undefined),
   loader: async ({ params: { accountBookId } }) => {
     const [
       { loadUserAccountBooks },

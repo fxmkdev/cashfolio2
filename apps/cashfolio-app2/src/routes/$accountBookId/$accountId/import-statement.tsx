@@ -1,3 +1,4 @@
+import { trackImportArrival } from "../-import-arrival";
 import { titleNames } from "../-route-helpers";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
@@ -116,20 +117,18 @@ function StatementImportAccountPage() {
       create: () =>
         createTransactions({ data: { accountBookId, transactions } }),
       openLedger: async (search) => {
+        trackImportArrival(router, {
+          accountBookId,
+          accountId,
+          period: search.period,
+          transactionId: search.transactionId!,
+        });
         await navigate({
           ignoreBlocker: true,
           to: "/$accountBookId/$accountId",
           params: { accountBookId, accountId },
           // Publish the scroll target only once the destination has fresh rows.
           search: { period: search.period },
-          state: {
-            pendingStatementImport: {
-              accountBookId,
-              accountId,
-              period: search.period,
-              transactionId: search.transactionId!,
-            },
-          },
         });
         if (router.state.matches.some((match) => match.status === "error"))
           return;

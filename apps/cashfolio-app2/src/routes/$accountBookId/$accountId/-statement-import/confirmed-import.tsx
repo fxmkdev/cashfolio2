@@ -1,24 +1,10 @@
+import { pendingImport } from "../../-import-arrival";
 import { Button, Text } from "@mantine/core";
 import { useEffect } from "react";
-import {
-  useRouter,
-  useRouterState,
-  type ParsedLocation,
-} from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { PageShell } from "@/components/layout/page-shell";
 import { RouteErrorPage } from "@/components/navigation/route-error-page";
-
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    pendingStatementImport?: {
-      accountBookId: string;
-      accountId: string;
-      period?: string;
-      transactionId: string;
-    };
-  }
-}
 
 export function ConfirmedImport({
   retry,
@@ -43,19 +29,6 @@ export function ConfirmedImport({
   );
 }
 
-// Only the destination entry of this import owns recovery. The transactionId
-// search parameter is a separate, consumable scroll target.
-export function pendingImport(location: ParsedLocation<{ period?: string }>) {
-  const receipt = location.state.pendingStatementImport;
-  if (
-    !receipt ||
-    location.pathname !== `/${receipt.accountBookId}/${receipt.accountId}` ||
-    location.search.period !== receipt.period
-  )
-    return;
-  return receipt.transactionId;
-}
-
 // A same-period loader may publish old rows while refreshing. Don't mount the
 // ledger or let its grid consume the scroll target until the new read succeeds.
 export function ImportArrival({ loadedId }: { loadedId?: string }) {
@@ -66,7 +39,6 @@ export function ImportArrival({ loadedId }: { loadedId?: string }) {
         to: ".",
         replace: true,
         search: (prev) => ({ ...prev, transactionId: loadedId }),
-        state: (prev) => ({ ...prev, pendingStatementImport: undefined }),
       });
   }, [loadedId, router]);
   return <ConfirmedImport refreshing />;
@@ -84,7 +56,14 @@ export function LedgerLoadError() {
   return (
     <ConfirmedImport
       refreshing={refreshing}
-      retry={() => void router.invalidate({ sync: true })}
+      retry={() =>
+        void router.invalidate({
+          sync: true,
+          filter: (match) =>
+            match.routeId === "/$accountBookId/$accountId" &&
+            match.status === "error",
+        })
+      }
     />
   );
 }

@@ -215,6 +215,8 @@ for (const period of ["2026-01", "2026-02"]) {
     const button = await prepareImport(page, seeded, false, period);
     let writes = 0;
     const reads: string[] = [];
+    const outageReads: string[] = [];
+    let offline = true;
     let release!: () => void;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -226,13 +228,12 @@ for (const period of ["2026-01", "2026-02"]) {
         request.postData()?.includes(importDescription)
       )
         writes++;
-      if (
-        writes &&
-        request.method() === "GET" &&
-        request.url().includes(seeded.cashAccount.id)
-      ) {
-        reads.push(request.url().includes("2026-01") ? "January" : "other");
-        if (reads.length <= 2) {
+      if (writes && request.method() === "GET") {
+        const ledger = request.url().includes(seeded.cashAccount.id);
+        if (ledger)
+          reads.push(request.url().includes("2026-01") ? "January" : "other");
+        if (offline) {
+          outageReads.push(ledger ? "ledger" : "other");
           await held;
           return route.fulfill({
             status: 503,
@@ -271,6 +272,8 @@ for (const period of ["2026-01", "2026-02"]) {
     await retry.click();
     await expect.poll(() => reads.length).toBe(2);
     await expect(retry).toBeEnabled();
+    expect(outageReads).toEqual(["ledger", "ledger"]);
+    offline = false;
     await retry.click();
     await expect(agGridRowByText(page, importDescription)).toBeVisible();
     await expect(page).toHaveURL(/period=2026-01/);
@@ -288,3 +291,50 @@ for (const period of ["2026-01", "2026-02"]) {
     ).toBe(1);
   });
 }
+
+test("a reload after a confirmed import failure opens the fresh ledger and history cannot replay the import", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const seeded = await seedDatabase({ userExternalId: e2eExternalId });
+  const button = await prepareImport(page, seeded, false, "2026-01");
+  let writes = 0;
+  let offline = true;
+  await page.route("**/_serverFn/**", async (route) => {
+    const request = route.request();
+    if (
+      request.method() === "POST" &&
+      request.postData()?.includes(importDescription)
+    )
+      writes++;
+    if (writes && offline && request.method() === "GET")
+      return route.abort("failed");
+    return route.continue();
+  });
+  await button.click();
+  const retry = page.getByRole("button", { name: "Refresh Ledger" });
+  await expect(retry).toBeEnabled();
+  await expect(page).not.toHaveURL(/import-statement/);
+  offline = false;
+  await page.reload();
+  const row = agGridRowByText(page, importDescription);
+  await expect(row).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  expect(
+    await page.evaluate(() => window.history.state?.pendingStatementImport),
+  ).toBeUndefined();
+  await page.goBack();
+  await expect(page).toHaveURL(/import-statement/);
+  await expect(button).toHaveCount(0);
+  await page.goForward();
+  await expect(page).not.toHaveURL(/import-statement/);
+  await expect(row).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  expect(writes).toBe(1);
+  expect(
+    await countTransactionsByDescription({
+      accountBookId: seeded.accountBookId,
+      description: importDescription,
+    }),
+  ).toBe(1);
+});

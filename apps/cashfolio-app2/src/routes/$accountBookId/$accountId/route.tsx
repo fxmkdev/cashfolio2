@@ -1,6 +1,6 @@
+import { pendingImport } from "../-import-arrival";
 import {
   LedgerLoadError,
-  pendingImport,
   ImportArrival,
 } from "./-statement-import/confirmed-import";
 import { titleNames } from "../-route-helpers";

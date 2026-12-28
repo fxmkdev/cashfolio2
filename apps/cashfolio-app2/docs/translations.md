@@ -313,14 +313,17 @@ A confirmed
 requires one distinct nonempty transaction ID per submitted row. The destination
 ledger loader performs the refresh. Keep the confirmed view mounted during a
 background load, even when the previous period matches. Scope recovery to that
-history entry, book, account and period. On success, replace the pending
-confirmation with the transaction scroll target. If the loader fails, retry only
-the ledger read, never the import. If the confirmation is missing, malformed or
-replaced by an unrecognized error (including a gateway timeout), keep the review
-visible and prevent resubmission from that review. Check the ledger before
-starting a new import. History and monthly charts retain resource code, status
-and retry interval for known limits and revision changes. Translate them when
-rendering, with the report's generic failure message as fallback.
+history entry, book, account and period. Keep the confirmation in memory only. A
+full reload uses the server-rendered ledger, and leaving the entry clears
+recovery even if the user later goes Forward. On success, expose the transaction
+scroll target. On failure, retry only the ledger read. Keep the account book
+shell mounted during the retry so an ongoing outage cannot hide the action. If
+the confirmation is missing, malformed or replaced by an unrecognized error
+(including a gateway timeout), keep the review visible and prevent resubmission
+from that review. Check the ledger before starting a new import. History and
+monthly charts retain resource code, status and retry interval for known limits
+and revision changes. Translate them when rendering, with the report's generic
+failure message as fallback.
 
 ## Add a message
 
