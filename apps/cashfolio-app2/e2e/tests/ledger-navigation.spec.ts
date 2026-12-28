@@ -364,6 +364,29 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 }
 
+test.describe("category ledger on touchscreens", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("tapping Open Ledger returns to the archived expenses list", async ({
+    page,
+  }) => {
+    const source = `/${seeded.accountBookId}/settings/categories?tab=EQUITY-EXPENSE&showArchived=true`;
+    await page.goto(source);
+    const open = page.getByRole("button", {
+      name: "Open Ledger E2E Navigation Retired",
+    });
+    await expect(page.locator(".actions-cell").filter({ has: open })).toHaveCSS(
+      "opacity",
+      "1",
+    );
+    await open.tap();
+    await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
+    await page.getByRole("link", { name: "Back to Categories" }).click();
+    await expect(page).toHaveURL(source);
+    await expect(open).toBeVisible();
+  });
+});
+
 test("income category management retains its tab and fresh archive default", async ({
   page,
 }) => {

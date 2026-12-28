@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import { useAccountActionReason } from "@/components/account-tree/use-account-action-reason";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
   IconArchive,
   IconArchiveOff,
   IconArrowsMove,
+  IconBook2,
   IconTrash,
   IconPencil,
   IconPlus,
@@ -13,10 +15,43 @@ import type {
   OrganizeActionAvailability,
   OrganizeNode,
 } from "@/shared/hierarchy-organize/types";
+import styles from "./organizer.module.css";
+
+export function OpenLedgerAction({
+  name,
+  blocked,
+  onClick,
+}: {
+  name: string;
+  blocked: boolean;
+  onClick: () => void;
+}) {
+  const { t } = useTranslation("common");
+  const label = t("reports:openLedger");
+  return (
+    <Tooltip label={label}>
+      <span className={styles.ledgerAction}>
+        <ActionIcon
+          variant="subtle"
+          size="sm"
+          color="blue"
+          aria-label={t("actionFor", { action: label, name })}
+          disabled={blocked}
+          onClick={(event) => {
+            if (event.detail < 2) onClick();
+          }}
+        >
+          <IconBook2 size={16} />
+        </ActionIcon>
+      </span>
+    </Tooltip>
+  );
+}
 
 export function OrganizerRowActions({
   node,
   isCategory = false,
+  ledgerAction,
   availability,
   blocked,
   onMove,
@@ -30,6 +65,7 @@ export function OrganizerRowActions({
 }: {
   node: OrganizeNode;
   isCategory?: boolean;
+  ledgerAction: ReactNode;
   availability?: OrganizeActionAvailability;
   blocked: boolean;
   onMove: () => void;
@@ -104,6 +140,7 @@ export function OrganizerRowActions({
             </span>
           </Tooltip>
         ))}
+      {ledgerAction}
       {node.nodeType !== "assetClass" && (
         <Tooltip label={statusReason ?? statusAction}>
           <span style={{ display: "inline-flex" }}>

@@ -156,11 +156,14 @@ callers to override it when needed.
   accessible. It uses `rowActionsColumnProps` for keyboard access and grid event
   isolation, overriding width/minWidth/maxWidth to 120px.
 - Categories and Asset Classes are always hierarchy editors. Use direct
-  hover/focus icons, with no More menu. Order: Move To, Edit, applicable child
-  creation, Archive/Unarchive (categories only), Delete. Categories provide two
-  distinct child controls for a category and a group; asset classes provide Add
-  Child at every level. Keep controls pinned right with room for all icons and
-  accessible row-specific names, disabled reasons, and dialog focus restoration.
+  hover/focus icons, with no More menu. Order the icons as Move To, Edit, Open
+  Ledger or applicable child creation, Archive/Unarchive (categories only), then
+  Delete. Individual categories show Open Ledger (`IconBook2`), the only row
+  action available to Viewers. On devices without hover, keep the actions on
+  these rows visible. Category groups provide two distinct child controls for a
+  category and a group. Asset classes provide Add Child at every level. Keep
+  controls pinned right with room for all icons and accessible row-specific
+  names, disabled reasons, and dialog focus restoration.
 - Spread `rowActionsColumnProps` into menu column definitions: blank header,
   fixed 56px width, no sorting/filtering/resizing/header menu, grid event
   isolation, keyboard access to renderer buttons, and
@@ -302,9 +305,11 @@ Categories show the selected Income or Expenses hierarchy. Tabs preserve the
 URL-backed Show Archived setting and clear selection/dialogs when switching
 hierarchy. Show Archived sits beside the tabs, defaults off on fresh URLs, and
 filters real persisted rows without virtual Archived branches. Selection moves
-complete subtrees, including hidden archived descendants. Category leaf
-double-click opens its ledger. Existing lifecycle rules apply, including
-archiving nonzero-balance categories. Expansion survives visibility changes.
+complete subtrees, including hidden archived descendants. Open Ledger and
+double-click both open an individual category’s ledger, including for archived
+categories. Back to Categories restores the tab and Show Archived setting.
+Existing lifecycle rules apply, including archiving nonzero-balance categories.
+Expansion survives visibility changes.
 
 Asset Classes retains direct assignment counts and explanatory copy. Every class
 can contain children. It has no Type/Status columns, archive actions, or Show

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMemo, useRef } from "react";
 import { Badge } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
+import { useCanEditBook } from "@/components/book-role";
 import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
 import type { OrganizeDisplayRow } from "@/shared/hierarchy-organize/tree";
 import type {
@@ -10,7 +11,7 @@ import type {
   OrganizeNodeRef,
   OrganizeActionAvailability,
 } from "@/shared/hierarchy-organize/types";
-import { OrganizerRowActions } from "./organizer-row-actions";
+import { OpenLedgerAction, OrganizerRowActions } from "./organizer-row-actions";
 import type { Organizer } from "./use-organizer";
 import type { HierarchyManagement, HierarchyCreation } from "./management";
 import type { LifecycleDialog } from "./lifecycle-dialogs";
@@ -56,6 +57,7 @@ function statusColumns(
 function OrganizerActionsCell({
   node,
   kind,
+  ledgerOnly,
   availability,
   blocked,
   management,
@@ -66,10 +68,21 @@ function OrganizerActionsCell({
 }: Omit<ColumnOptions, "organizer"> & {
   node: OrganizeNode;
   kind: Organizer["kind"];
+  ledgerOnly: boolean;
   availability?: OrganizeActionAvailability;
   onUnarchive: () => void;
 }) {
   const { t } = useTranslation("common");
+  const openLedger = management?.onOpenLeaf;
+  const ledgerAction =
+    kind === "categories" && node.nodeType === "account" && openLedger ? (
+      <OpenLedgerAction
+        name={node.name}
+        blocked={blocked}
+        onClick={() => openLedger(node.id)}
+      />
+    ) : null;
+  if (ledgerOnly) return ledgerAction;
   const canAddChild =
     node.nodeType === "assetClass" ||
     (node.nodeType === "accountGroup" && node.isActive);
@@ -77,6 +90,7 @@ function OrganizerActionsCell({
     <OrganizerRowActions
       node={node}
       isCategory={kind === "categories"}
+      ledgerAction={ledgerAction}
       availability={availability}
       blocked={blocked}
       onMove={() => onMoveItems([node])}
@@ -123,21 +137,28 @@ export function useOrganizerColumns({
     onLifecycle,
   };
   const { t } = useTranslation("common");
+  // useBookColumns removes the editing column for Viewers. Keep navigation
+  // in a compact column that can only render the ledger button.
+  const canEdit = useCanEditBook();
+  const ledgerOnly =
+    !canEdit && organizer.kind === "categories" && !!management?.onOpenLeaf;
   const supportsCreation = !!creation;
-  const width = supportsCreation
-    ? 176
-    : management
-      ? organizer.kind === "categories"
-        ? 200
-        : 144
-      : 120;
+  const width = ledgerOnly
+    ? rowActionsColumnProps.width
+    : supportsCreation
+      ? 176
+      : management
+        ? organizer.kind === "categories"
+          ? 200
+          : 144
+        : 120;
   return useMemo<ColDef<OrganizeDisplayRow>[]>(
     () => [
       ...(management?.columns ?? []),
       ...statusColumns(organizer.kind, t),
       {
         ...rowActionsColumnProps,
-        colId: "actions",
+        colId: ledgerOnly ? "ledger" : "actions",
         width,
         minWidth: width,
         maxWidth: width,
@@ -147,6 +168,7 @@ export function useOrganizerColumns({
             <OrganizerActionsCell
               node={{ ...data, parentId: data.parentId ?? null }}
               kind={organizer.kind}
+              ledgerOnly={ledgerOnly}
               availability={organizer.snapshot?.actionAvailability[data.id]}
               blocked={blocked}
               management={management}
@@ -164,6 +186,7 @@ export function useOrganizerColumns({
     ],
     [
       blocked,
+      ledgerOnly,
       t,
       organizer.kind,
       organizer.snapshot?.actionAvailability,
