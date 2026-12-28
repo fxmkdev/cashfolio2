@@ -1,7 +1,10 @@
 import type { SimpleTransactionInitialValues } from "@/components/transactions/simple-transaction-modal";
 import type { SimpleTransactionEditInitialValues } from "./page-data";
 import type { LedgerTransactionApi } from "./page-mutation-actions";
-import type { SplitModalInitialValues } from "./transaction-dialog.types";
+import type {
+  RebookingState,
+  SplitModalInitialValues,
+} from "./transaction-dialog.types";
 
 export type LoadedTransaction = Awaited<
   ReturnType<LedgerTransactionApi["getTransaction"]>
@@ -25,12 +28,17 @@ export type TransactionFlow =
       transaction: LoadedTransaction;
       initialValues: SimpleTransactionEditInitialValues;
     })
-  | (ActiveBase & { kind: "editSplit"; transaction: LoadedTransaction });
+  | (ActiveBase & { kind: "editSplit"; transaction: LoadedTransaction })
+  | (ActiveBase & { kind: "rebook"; rebooking: RebookingState })
+  | (ActiveBase & {
+      kind: "delete";
+      transaction: { id: string; description: string };
+    });
 export type ActiveTransactionFlow = Exclude<
   TransactionFlow,
   { kind: "idle" | "loading" }
 >;
-type DialogKind = "createSimple" | "createSplit" | "edit";
+type DialogKind = "createSimple" | "createSplit" | "edit" | "rebook" | "delete";
 export type TransactionFlowEvent =
   | { type: "show"; flow: TransactionFlow }
   | { type: "close"; id: number; dialog: DialogKind }
@@ -52,8 +60,13 @@ export function transactionWorkflowReducer(
     event.dialog === "edit"
       ? state.kind === "editSimple" || state.kind === "editSplit"
       : event.dialog === state.kind;
-  if (event.type === "close")
-    return matches ? { ...state, opened: false } : state;
+  if (event.type === "close") {
+    if (!matches) return state;
+    // The ledger derives delete visibility directly from its target.
+    return state.kind === "delete"
+      ? { kind: "idle" }
+      : { ...state, opened: false };
+  }
   if (event.type === "submitting")
     return matches ? { ...state, submitting: event.value } : state;
   if (event.dialog === "createSimple" && state.kind === "createSplit")

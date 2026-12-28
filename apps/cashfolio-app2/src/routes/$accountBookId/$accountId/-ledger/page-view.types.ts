@@ -14,7 +14,9 @@ import type { loadLedgerPageData } from "./page-loader";
 import type { LedgerRow } from "./page-types";
 import type { LedgerAccountSwitcherProps } from "./account-switcher";
 
-type LedgerPageLoaderData = Awaited<ReturnType<typeof loadLedgerPageData>>;
+export type LedgerPageLoaderData = Awaited<
+  ReturnType<typeof loadLedgerPageData>
+>;
 
 import type {
   LedgerTransactionCreateDialogsProps,

@@ -5,40 +5,26 @@ import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useTransactionWorkflow } from "./use-transaction-workflow";
 import { useRefreshAssetClasses } from "@/classification-context";
-import { getAccountManagementContext } from "@/shared/accounts/account-presentation";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
-import { useUnarchiveMutation } from "@/hooks/use-unarchive-mutation";
 import { deleteTransactions, rebookBookings } from "@/server/transactions";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
-import {
-  createAccountInitialValues,
-  type TransformedFormValues,
-} from "@/components/account-editor/edit-account-modal";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import { createAccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
-import {
-  getSystemManagedAccountSubtypeMessage,
-  isSystemManagedEquitySubtype,
-} from "@/shared/accounts/system-managed-equity-subtypes";
+import { useLedgerAccountActions } from "./use-ledger-account-actions";
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerAccountOptions } from "./page-account-options";
 import { getUnitLabel } from "./page-data";
 import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import { loadLedgerPageData } from "./page-loader";
-import {
-  createLedgerAccountMutationActions,
-  createLedgerMutationActions,
-} from "./page-mutation-actions";
+import { createLedgerMutationActions } from "./page-mutation-actions";
 import { useLedgerRebookFlow } from "./page-rebook-flow";
 import { getStatementImportDisabledReason } from "../-statement-import";
-import {
-  type LedgerPageViewProps,
-  type RebookingState,
+import type {
+  LedgerPageLoaderData,
+  LedgerPageViewProps,
 } from "./page-view.types";
-
-type LedgerPageLoaderData = Awaited<ReturnType<typeof loadLedgerPageData>>;
 
 export function useLedgerPageController(args: {
   loaderData: LedgerPageLoaderData;
@@ -84,8 +70,7 @@ export function useLedgerPageController(args: {
       refreshNames(),
     ]);
   }, [refreshPageConstraints, refreshAssetClasses, refreshNames]);
-  const { account, accounts, accountGroups, accountTreeRow, existingNodes } =
-    loaderData;
+  const { account, accounts, accountGroups, existingNodes } = loaderData;
   const unitUsage = useMemo(
     () =>
       createAccountBookUnitUsage({
@@ -95,9 +80,6 @@ export function useLedgerPageController(args: {
     [accounts, loaderData.referenceCurrency],
   );
 
-  const [accountEditModalOpened, setAccountEditModalOpened] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  const [archivingAccount, setArchivingAccount] = useState(false);
   const workflow = useTransactionWorkflow(
     `${args.accountBookId}:${account.id}`,
     account.id,
@@ -108,12 +90,14 @@ export function useLedgerPageController(args: {
     createSplitInitialValues,
     createSimpleInitialValues,
   } = workflow;
-  const [deletingTransaction, setDeletingTransaction] = useState<
-    { id: string; description: string } | undefined
-  >();
-  const [rebooking, setRebooking] = useState<RebookingState | undefined>();
-  const [rebookModalOpened, setRebookModalOpened] = useState(false);
-  const [isRebookSubmitting, setIsRebookSubmitting] = useState(false);
+  const accountActions = useLedgerAccountActions({
+    accountBookId: args.accountBookId,
+    loaderData,
+    invalidate: args.invalidate,
+    onAccountDeleted: args.onAccountDeleted,
+    onRefreshConstraints,
+    dismissTransaction: workflow.dismiss,
+  });
 
   const {
     allAccountOptions,
@@ -163,16 +147,7 @@ export function useLedgerPageController(args: {
     setPeriodFilter: args.setPeriodFilter,
     invalidate: args.invalidate,
     pendingScrollRef: args.pendingScrollRef,
-    state: {
-      getEditingTransaction: () => editingTransactionData,
-      getDeletingTransaction: () => deletingTransaction,
-      getRebooking: () => rebooking,
-      closeSplitCreate: workflow.close,
-      closeSimpleCreate: workflow.close,
-      closeEdit: workflow.close,
-      setDeletingTransaction,
-      setRebookModalOpened,
-    },
+    state: workflow,
   });
 
   const currentAccountForSimpleTransaction = {
@@ -238,17 +213,12 @@ export function useLedgerPageController(args: {
       currentAccount: currentAccountForSimpleTransaction,
     });
 
-  const handleRebookClick = useCallback((nextRebooking: RebookingState) => {
-    setRebooking(nextRebooking);
-    setRebookModalOpened(true);
-  }, []);
-
   const handleCopyClick = (transactionId: string) =>
     loadTransaction("copy", transactionId);
 
   const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
     useLedgerRebookFlow({
-      rebooking,
+      rebooking: workflow.rebooking,
       currentAccountId: account.id,
       accounts,
       accountOptions,
@@ -265,13 +235,6 @@ export function useLedgerPageController(args: {
     account.type === AccountType.EQUITY &&
     account.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES;
 
-  const handleDeleteClick = useCallback(
-    (transactionId: string, description: string) => {
-      setDeletingTransaction({ id: transactionId, description });
-    },
-    [],
-  );
-
   const rows = loaderData.rows;
 
   const columnDefs = useLedgerColumnDefs({
@@ -284,9 +247,9 @@ export function useLedgerPageController(args: {
     isIncome,
     isExpense,
     onEditClick: handleEditClick,
-    onRebookClick: handleRebookClick,
+    onRebookClick: workflow.openRebook,
     onCopyClick: handleCopyClick,
-    onDeleteClick: handleDeleteClick,
+    onDeleteClick: workflow.openDelete,
   });
 
   const unitLabel = getUnitLabel(account);
@@ -294,79 +257,23 @@ export function useLedgerPageController(args: {
     getStatementImportDisabledReason(account);
   const accountBookStartDate = new Date(loaderData.periodBounds.minBookingDate);
 
-  const backTab = (
-    account.type === AccountType.EQUITY && account.equityAccountSubtype
-      ? `EQUITY-${account.equityAccountSubtype}`
-      : account.type
-  ) as "BALANCE" | `EQUITY-${EquityAccountSubtype}`;
-  const accountActions = createLedgerAccountMutationActions({
-    accountBookId: args.accountBookId,
-    accountId: account.id,
-    invalidate: args.invalidate,
-    onAccountDeleted: () =>
-      args.onAccountDeleted({
-        tab: backTab,
-        mode: account.isActive ? "active" : "archived",
-      }),
-    state: {
-      setAccountEditModalOpened,
-      setDeletingAccount,
-      setArchivingAccount,
-    },
-  });
-  const systemManagedAccountDisabledReason = isSystemManagedEquitySubtype(
-    account.equityAccountSubtype,
-  )
-    ? getSystemManagedAccountSubtypeMessage(account.equityAccountSubtype)
-    : undefined;
-  const accountEditInitialValues = useMemo(
-    () => createAccountInitialValues(accountTreeRow),
-    [accountTreeRow],
-  );
-  const accountArchiveDisabledReason =
-    systemManagedAccountDisabledReason ?? accountTreeRow.archiveDisabledReason;
-  const accountUnarchiveDisabledReason =
-    systemManagedAccountDisabledReason ??
-    accountTreeRow.unarchiveDisabledReason;
-  const accountDeleteDisabledReason =
-    systemManagedAccountDisabledReason ?? accountTreeRow.deleteDisabledReason;
-  const unarchiveRecovery = useUnarchiveMutation({
-    scopeKey: `${args.accountBookId}:${account.id}`,
-    onUnarchive: accountActions.handleUnarchiveAccount,
-    accountContext: getAccountManagementContext(account),
-    onRefreshConstraints,
-    isEligible: (target) =>
-      target.id === account.id &&
-      !systemManagedAccountDisabledReason &&
-      accountTreeRow.unarchivable,
-  });
-
   return {
     onRefreshConstraints,
-    unarchiveRecovery,
-    bulkActions,
-    backTab,
+    ...accountActions,
+    bulkActions: {
+      ...bulkActions,
+      onDelete: () => {
+        workflow.dismiss();
+        bulkActions.onDelete();
+      },
+      onRebook: () => {
+        workflow.dismiss();
+        bulkActions.onRebook?.();
+      },
+    },
     account,
     accountGroups,
     existingNodes,
-    accountEditModalOpened,
-    accountEditInitialValues,
-    accountEditDisabledReason: systemManagedAccountDisabledReason,
-    deletingAccount: deletingAccount
-      ? { id: account.id, name: account.name }
-      : undefined,
-    archivingAccount: archivingAccount
-      ? { id: account.id, name: account.name }
-      : undefined,
-    accountArchivable:
-      !systemManagedAccountDisabledReason && accountTreeRow.archivable,
-    accountArchiveLabel: accountArchiveDisabledReason ?? "Archive",
-    accountUnarchivable:
-      !systemManagedAccountDisabledReason && accountTreeRow.unarchivable,
-    accountUnarchiveLabel: accountUnarchiveDisabledReason ?? "Unarchive",
-    accountDeletable:
-      !systemManagedAccountDisabledReason && accountTreeRow.deletable,
-    accountDeleteLabel: accountDeleteDisabledReason ?? "Delete",
     rows,
     columnDefs,
     currentAccountLabel,
@@ -374,10 +281,6 @@ export function useLedgerPageController(args: {
     accountBookStartDate,
     simpleTransactionDisabledReason,
     ...workflow.viewProps,
-    isRebookSubmitting,
-    deletingTransaction,
-    rebooking,
-    rebookModalOpened,
     hasCompleteBookingUnit,
     unitUsage,
     accountOptions,
@@ -386,22 +289,6 @@ export function useLedgerPageController(args: {
     editSimpleCounterAccountOptions,
     rebookTargetAccountOptions,
     statementImportDisabledReason,
-    onOpenAccountEdit: () => setAccountEditModalOpened(true),
-    onCloseAccountEdit: () => setAccountEditModalOpened(false),
-    onSubmitUpdateAccount: (values: TransformedFormValues) =>
-      accountActions.handleUpdateAccount(values),
-    onOpenArchiveAccount: () => setArchivingAccount(true),
-    onCloseArchiveAccount: () => setArchivingAccount(false),
-    onConfirmArchiveAccount: accountActions.handleArchiveAccount,
-    onUnarchiveAccount: () =>
-      unarchiveRecovery.unarchive({
-        id: account.id,
-        name: account.name,
-        nodeType: "account",
-      }),
-    onOpenDeleteAccount: () => setDeletingAccount(true),
-    onCloseDeleteAccount: () => setDeletingAccount(false),
-    onConfirmDeleteAccount: accountActions.handleDeleteAccount,
     onAddTransactionClick: () =>
       workflow.openCreate(simpleTransactionDisabledReason === null),
     onSwitchCreateToSplit: handleSwitchCreateToSplit,
@@ -411,13 +298,7 @@ export function useLedgerPageController(args: {
     onSwitchToSplit: handleSwitchToSplit,
     onSubmitUpdateSimpleTransaction: handleUpdateSimpleTransaction,
     onSubmitUpdateTransaction: actions.handleUpdateTransaction,
-    onCloseRebookModal: () => setRebookModalOpened(false),
-    onRebookSubmittingChange: setIsRebookSubmitting,
-    onRebookModalExitTransitionEnd: () => {
-      setRebooking(undefined);
-    },
     onSubmitRebookBooking: actions.handleRebookBooking,
-    onCloseDeleteModal: () => setDeletingTransaction(undefined),
     onConfirmDeleteTransaction: actions.handleDeleteTransaction,
   };
 }

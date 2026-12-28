@@ -16,7 +16,10 @@ export function getTransactionWorkflowPresentation(
   const createSplit = flow.kind === "createSplit" ? flow : undefined;
   const edit =
     flow.kind === "editSimple" || flow.kind === "editSplit" ? flow : undefined;
+  const rebook = flow.kind === "rebook" ? flow : undefined;
   const data = {
+    rebooking: rebook?.rebooking,
+    deletingTransaction: flow.kind === "delete" ? flow.transaction : undefined,
     editingTransactionData: edit?.transaction,
     editingSimpleInitialValues:
       edit?.kind === "editSimple" ? edit.initialValues : undefined,
@@ -27,9 +30,9 @@ export function getTransactionWorkflowPresentation(
   const close = (dialog?: DialogKind) => {
     if (!active) return;
     const currentDialog =
-      active.kind === "createSimple" || active.kind === "createSplit"
-        ? active.kind
-        : "edit";
+      active.kind === "editSimple" || active.kind === "editSplit"
+        ? "edit"
+        : active.kind;
     dispatch({ type: "close", id: active.id, dialog: dialog ?? currentDialog });
   };
   const submitting = (dialog: DialogKind, value: boolean) => {
@@ -43,6 +46,12 @@ export function getTransactionWorkflowPresentation(
     close,
     viewProps: {
       ...data,
+      rebookModalOpened: !!rebook?.opened,
+      isRebookSubmitting: !!rebook?.submitting,
+      onCloseRebookModal: () => close("rebook"),
+      onRebookSubmittingChange: (value: boolean) => submitting("rebook", value),
+      onRebookModalExitTransitionEnd: () => exit("rebook"),
+      onCloseDeleteModal: () => close("delete"),
       simpleModalOpened: !!createSimple?.opened,
       splitModalOpened: !!createSplit?.opened,
       editModalOpened: !!edit?.opened,
