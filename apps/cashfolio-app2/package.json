@@ -98,7 +98,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "chromatic": "^19.0.3",
     "dotenv": "^18.0.10",
-    "eslint": "^10.15.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "i18next-cli": "^1.100.0",
