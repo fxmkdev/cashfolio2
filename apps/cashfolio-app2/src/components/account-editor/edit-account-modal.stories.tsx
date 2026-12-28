@@ -198,6 +198,48 @@ export const SharedNames: Story = {
   },
 };
 
+export const RenameWithTranslations: Story = {
+  ...SharedNames,
+  name: "Rename With Translations Interaction Test",
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const name = await body.findByRole("textbox", { name: /^Name/ });
+    await waitFor(() => expect(name).toHaveValue("Girokonto"));
+    await userEvent.clear(name);
+    await userEvent.type(name, "Privatkonto");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Privatkonto",
+          nameTranslations: undefined,
+        }),
+      ),
+    );
+  },
+};
+
+export const RemoveLastTranslation: Story = {
+  ...SharedNames,
+  name: "Remove Last Translation Interaction Test",
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByRole("button", { name: "Translations" }),
+    );
+    await userEvent.click(
+      await body.findByRole("button", { name: "Remove English Translation" }),
+    );
+    await expect(body.queryByText("English: Checking")).toBeNull();
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Girokonto", nameTranslations: {} }),
+      ),
+    );
+  },
+};
+
 export const Edit: Story = {
   args: {
     initialValues: editAccountInitialValues,

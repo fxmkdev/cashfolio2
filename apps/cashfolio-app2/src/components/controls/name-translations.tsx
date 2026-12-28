@@ -18,7 +18,7 @@ import {
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useBookNames } from "@/book-names-context";
 import type { DisplayLanguage } from "@/i18n";
@@ -154,84 +154,36 @@ export function TranslatableNameInput({
             {t("translationDefault", { name: value ?? draftName })}
           </Text>
           {added.map((language) => (
-            <Group key={language} gap="xs" align="start" wrap="nowrap">
-              <TextInput
-                flex={1}
-                miw={0}
-                label={labels[language]}
-                ref={(node) => {
-                  fields.current[language] = node;
-                }}
-                data-autofocus={
-                  translationError?.language === language || undefined
-                }
-                data-mantine-stop-propagation
-                error={
-                  translationError?.language === language ? error : undefined
-                }
-                value={values[language]}
-                disabled={disabled}
-                maxLength={RESOURCE_LIMITS.name}
-                onChange={(event) =>
-                  update(language, event.currentTarget.value)
-                }
-              />
-              <ActionIcon
-                mt={28}
-                variant="subtle"
-                color="gray"
-                disabled={disabled}
-                aria-label={t("removeTranslation", {
-                  language: labels[language],
-                })}
-                data-mantine-stop-propagation
-                onClick={() => {
-                  update(language);
-                  requestAnimationFrame(() => addButton.current?.focus());
-                }}
-              >
-                <IconTrash size={16} />
-              </ActionIcon>
-            </Group>
+            <TranslationRow
+              key={language}
+              language={language}
+              value={values[language]}
+              disabled={disabled}
+              error={
+                translationError?.language === language ? error : undefined
+              }
+              inputRef={(node) => {
+                fields.current[language] = node;
+              }}
+              onChange={(text) => update(language, text)}
+              onRemove={() => {
+                update(language);
+                requestAnimationFrame(() => addButton.current?.focus());
+              }}
+            />
           ))}
           {unused.length > 0 && (
-            <Menu
-              withinPortal={false}
-              opened={menuOpened}
-              onChange={setMenuOpened}
-              position="bottom-start"
-              shadow="md"
-            >
-              <Menu.Target>
-                <Button
-                  ref={addButton}
-                  variant="subtle"
-                  size="compact-sm"
-                  w="fit-content"
-                  disabled={disabled}
-                  data-mantine-stop-propagation
-                  leftSection={<IconPlus size={16} />}
-                  rightSection={<IconChevronDown size={14} />}
-                >
-                  {t("addTranslation")}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown data-mantine-stop-propagation>
-                {unused.map((language) => (
-                  <Menu.Item
-                    key={language}
-                    onClick={() => {
-                      update(language, "");
-                      requestAnimationFrame(() =>
-                        fields.current[language]?.focus(),
-                      );
-                    }}
-                  >
-                    {labels[language]}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
+            <AddTranslationMenu
+              unused={unused}
+              disabled={disabled}
+              addButton={addButton}
+              menuOpened={menuOpened}
+              setMenuOpened={setMenuOpened}
+              onAdd={(language) => {
+                setValues({ ...values, [language]: "" });
+                requestAnimationFrame(() => fields.current[language]?.focus());
+              }}
+            />
           )}
           <Text size="xs" c="dimmed">
             {t("nameFallback")}
@@ -263,5 +215,104 @@ export function TranslatableNameInput({
       descriptionProps={{ style: { overflowWrap: "anywhere" } }}
       inputWrapperOrder={["label", "input", "description", "error"]}
     />
+  );
+}
+
+function TranslationRow({
+  language,
+  value,
+  disabled,
+  error,
+  inputRef,
+  onChange,
+  onRemove,
+}: {
+  language: DisplayLanguage;
+  value?: string;
+  disabled?: boolean;
+  error?: TextInputProps["error"];
+  inputRef: Ref<HTMLInputElement>;
+  onChange: (text: string) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Group gap="xs" align="start" wrap="nowrap">
+      <TextInput
+        flex={1}
+        miw={0}
+        label={labels[language]}
+        ref={inputRef}
+        data-autofocus={error ? true : undefined}
+        data-mantine-stop-propagation
+        error={error}
+        value={value}
+        disabled={disabled}
+        maxLength={RESOURCE_LIMITS.name}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+      <ActionIcon
+        mt={28}
+        variant="subtle"
+        color="gray"
+        disabled={disabled}
+        aria-label={t("removeTranslation", {
+          language: labels[language],
+        })}
+        data-mantine-stop-propagation
+        onClick={onRemove}
+      >
+        <IconTrash size={16} />
+      </ActionIcon>
+    </Group>
+  );
+}
+
+function AddTranslationMenu({
+  unused,
+  disabled,
+  addButton,
+  menuOpened,
+  setMenuOpened,
+  onAdd,
+}: {
+  unused: DisplayLanguage[];
+  disabled?: boolean;
+  addButton: Ref<HTMLButtonElement>;
+  menuOpened: boolean;
+  setMenuOpened: (opened: boolean) => void;
+  onAdd: (language: DisplayLanguage) => void;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Menu
+      withinPortal={false}
+      opened={menuOpened}
+      onChange={setMenuOpened}
+      position="bottom-start"
+      shadow="md"
+    >
+      <Menu.Target>
+        <Button
+          ref={addButton}
+          variant="subtle"
+          size="compact-sm"
+          w="fit-content"
+          disabled={disabled}
+          data-mantine-stop-propagation
+          leftSection={<IconPlus size={16} />}
+          rightSection={<IconChevronDown size={14} />}
+        >
+          {t("addTranslation")}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown data-mantine-stop-propagation>
+        {unused.map((language) => (
+          <Menu.Item key={language} onClick={() => onAdd(language)}>
+            {labels[language]}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

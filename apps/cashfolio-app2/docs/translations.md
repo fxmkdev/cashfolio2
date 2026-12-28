@@ -103,8 +103,10 @@ required name is the fallback for any language without a translation. When your
 language has a translation, it appears below the field. Use the trash button or
 clear the text to remove a translation. Closing the popover keeps your draft.
 Save or cancel all changes in the editor. Renaming or moving an entry keeps its
-translations. Editing follows the existing book permissions. There is no
-automatic translation.
+translations. Account and group editors omit unchanged translations on save so
+an unrelated edit preserves another member's newer translations. Removing the
+last translation sends an empty object. Editing follows the existing book
+permissions. There is no automatic translation.
 
 For example, add Spanish _Alquiler_ to _Miete_. A Spanish viewer sees _Alquiler_
 in the ledger, pickers and reports. Both names find the same account in the

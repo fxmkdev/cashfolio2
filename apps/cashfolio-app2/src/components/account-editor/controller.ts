@@ -246,7 +246,13 @@ export function useEditAccountModalController({
       if (providedSubmitState?.refreshError) return;
       clearSubmissionError();
       return runSubmit(async () => {
-        await onSubmit(applyAccountGroupCashInheritance(values, accountGroups));
+        // An unrelated edit must not overwrite another member's translations.
+        await onSubmit({
+          ...applyAccountGroupCashInheritance(values, accountGroups),
+          nameTranslations: form.isDirty("nameTranslations")
+            ? values.nameTranslations
+            : undefined,
+        });
       });
     },
     (errors, values) => {

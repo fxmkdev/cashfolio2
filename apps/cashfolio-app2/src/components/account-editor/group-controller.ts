@@ -290,12 +290,15 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
     if (providedSubmitState?.refreshError) return;
     clearSubmissionError();
     return runSubmit(async () => {
-      await onSubmit(
-        applyAccountGroupParentCashInheritance(
+      await onSubmit({
+        ...applyAccountGroupParentCashInheritance(
           transformAccountGroupValues(values),
           accountGroups,
         ),
-      );
+        nameTranslations: form.isDirty("nameTranslations")
+          ? values.nameTranslations
+          : undefined,
+      });
     });
   }, onInvalid);
   return {
