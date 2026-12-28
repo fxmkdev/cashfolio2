@@ -34,6 +34,7 @@ export type FundSummary = FundAmounts & {
   allocation: Record<ReportingGrouping, FundNode[]>;
 };
 export type FlowOfFunds = Record<FundScope, FundSummary> & { revision: string };
+export const CASH_TRANSIT_ACCOUNT_PREFIX = "cash-transit:";
 export type FundDetailQuery = {
   accountBookId: string;
   period: string;

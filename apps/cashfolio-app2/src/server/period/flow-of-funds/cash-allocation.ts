@@ -1,4 +1,5 @@
 import { moneySum, toMoney, type Money } from "../../../shared/money";
+import { CASH_TRANSIT_ACCOUNT_PREFIX } from "../../../shared/reporting/flow-of-funds";
 import type { PeriodBaseAssetLiabilityAccount } from "../base-data/period-base-data-types";
 import type { CashActivity } from "../overview/period-cash-flow";
 import type { CashBooking, ConvertCash, Transfer } from "./cash-transfers";
@@ -179,7 +180,7 @@ async function allocateTransfer(
     return;
   }
   const clearing = {
-    id: "cash-transit:" + first.currency,
+    id: CASH_TRANSIT_ACCOUNT_PREFIX + first.currency,
     name: first.currency ?? "Unknown Unit",
     groupId: cashClearingGroup.id,
   };

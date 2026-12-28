@@ -229,6 +229,12 @@ describe("report read boundaries", () => {
     { period: "invalid" },
     { period: undefined },
     { revision: " " },
+    { scope: "cash", accountId: "cash-transit:" },
+    { scope: "cash", accountId: "cash-transit: " },
+    {
+      scope: "cash",
+      accountId: "cash-transit:" + "A".repeat(RESOURCE_LIMITS.unitCode + 1),
+    },
     { scope: "other" },
     { kind: "other" },
     { direction: "inflows" },
@@ -375,6 +381,13 @@ describe("read request compatibility", () => {
       locale: "en-US",
     });
     expect(input).not.toHaveProperty("unexpected");
+  });
+
+  it("checks the cash-transit currency only for cash clearing", () => {
+    const cash = { ...fund, scope: "cash", accountId: "cash-transit:USD" };
+    expect(readFundDetailInput(cash)).toEqual(cash);
+    const source = { ...cash, kind: "source", accountId: "cash-transit:" };
+    expect(readFundDetailInput(source)).toEqual(source);
   });
 
   it("preserves virtual account links and strips unrelated fields", () => {

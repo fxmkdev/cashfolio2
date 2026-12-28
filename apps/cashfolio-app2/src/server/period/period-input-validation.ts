@@ -1,4 +1,7 @@
-import type { FundDetailQuery } from "../../shared/reporting/flow-of-funds";
+import {
+  CASH_TRANSIT_ACCOUNT_PREFIX,
+  type FundDetailQuery,
+} from "../../shared/reporting/flow-of-funds";
 import {
   isSupportedPeriodValue,
   normalizePeriodValue,
@@ -91,12 +94,22 @@ export function readFundDetailInput(data: unknown): FundDetailQuery {
   ) {
     throw new Error(message);
   }
+  const scope = requireEnumField(data, "scope", ["all", "cash"], message);
+  const accountId = readReportAccountId(data);
+  if (
+    scope === "cash" &&
+    kind === "clearing" &&
+    accountId.startsWith(CASH_TRANSIT_ACCOUNT_PREFIX)
+  ) {
+    const currency = accountId.slice(CASH_TRANSIT_ACCOUNT_PREFIX.length);
+    requireStringField({ currency }, "currency");
+  }
   return {
     accountBookId,
-    accountId: readReportAccountId(data),
+    accountId,
     revision: requireStringField(data, "revision"),
     period: data.period,
-    scope: requireEnumField(data, "scope", ["all", "cash"], message),
+    scope,
     kind,
     direction:
       data.direction === undefined

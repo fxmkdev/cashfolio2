@@ -70,7 +70,9 @@ Gain/Loss reconciliation and Flow of Funds details share the
 [report readers](../../src/server/period/period-input-validation.ts). For
 transfer-clearing accounts, validate the embedded currency or cryptocurrency
 code, or the security symbol and trade currency, separately. A symbol may
-contain colons, so the last colon separates it from the trade currency.
+contain colons, so the last colon separates it from the trade currency. For
+cash-only clearing details, validate the currency after `cash-transit:` as a
+nonblank unit code of at most 64 characters.
 
 ## Native Collection APIs
 

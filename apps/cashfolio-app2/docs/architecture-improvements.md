@@ -243,8 +243,8 @@ Never replay an import to diagnose an uncertain result.
 
 ## Handoff between threads
 
-Package 5 is the next independent correctness change. Name the package, base
-revision and any parent PR in each handoff. Record what shipped, the relevant
-acceptance checks, remaining gaps and the next independent package. Follow the
+Package 2 starts the database access phase. Name the package, base revision and
+any parent PR in each handoff. Record what shipped, the relevant acceptance
+checks, remaining gaps and the next independent package. Follow the
 [verification policy](../../../CONTRIBUTING.md#verification-policy) and report
 measurements separately from estimates.
