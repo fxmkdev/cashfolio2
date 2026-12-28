@@ -11,6 +11,9 @@ import {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.lock.mockImplementation(async (_book, fn) => fn(mocks.tx));
+  mocks.tx.accountBook.findUniqueOrThrow.mockResolvedValue({
+    periodCacheRevision: "original",
+  });
   mocks.tx.classificationNode.findMany.mockResolvedValue(nodes);
   mocks.tx.classificationNode.findUnique.mockResolvedValue(nodes[0]);
 });
@@ -224,6 +227,28 @@ describe("classification endpoints", () => {
     expect(mocks.tx.classificationNode.update).not.toHaveBeenCalled();
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
+  it("checks the delete revision under the lock before changing assignments", async () => {
+    mocks.tx.accountBook.findUniqueOrThrow.mockResolvedValue({
+      periodCacheRevision: "restored",
+    });
+    await expect(
+      deleteAssetClass({
+        data: {
+          accountBookId: "book",
+          id: "PRIVATE_EQUITY",
+          replacementId: null,
+          deleteRevision: "original",
+        },
+      }),
+    ).rejects.toEqual({ code: "assetClassDeleteStale" });
+    expect(mocks.tx.accountBook.findUniqueOrThrow).toHaveBeenCalledAfter(
+      mocks.lock,
+    );
+    expect(mocks.tx.accountClassification.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.tx.accountClassification.createMany).not.toHaveBeenCalled();
+    expect(mocks.tx.classificationNode.delete).not.toHaveBeenCalled();
+    expect(mocks.invalidate).not.toHaveBeenCalled();
+  });
   it.each(["cash", null])(
     "restores and moves with one write to %s",
     async (parentId) => {
@@ -290,7 +315,12 @@ describe("classification endpoints", () => {
         assignments: [{ accountId: "active" }, { accountId: "archived" }],
       });
       await deleteAssetClass({
-        data: { accountBookId: "book", id: "equities", replacementId },
+        data: {
+          deleteRevision: "original",
+          accountBookId: "book",
+          id: "equities",
+          replacementId,
+        },
       });
       expect(mocks.tx.accountClassification.deleteMany).toHaveBeenCalledWith({
         where: {
@@ -323,7 +353,12 @@ describe("classification endpoints", () => {
     });
     await expect(
       deleteAssetClass({
-        data: { accountBookId: "book", id: "equities", replacementId: null },
+        data: {
+          deleteRevision: "original",
+          accountBookId: "book",
+          id: "equities",
+          replacementId: null,
+        },
       }),
     ).rejects.toEqual({ code: "assetClassHasChildren" });
     mocks.tx.classificationNode.findUnique
@@ -336,6 +371,7 @@ describe("classification endpoints", () => {
     await expect(
       deleteAssetClass({
         data: {
+          deleteRevision: "original",
           accountBookId: "book",
           id: "equities",
           replacementId: "deleted",
@@ -370,7 +406,11 @@ describe("classification endpoints", () => {
   it("rejects missing replacement decisions and stale node edits", async () => {
     expect(() =>
       deleteAssetClass({
-        data: { accountBookId: "book", id: "equities" } as never,
+        data: {
+          deleteRevision: "original",
+          accountBookId: "book",
+          id: "equities",
+        } as never,
       }),
     ).toThrow();
     await expect(

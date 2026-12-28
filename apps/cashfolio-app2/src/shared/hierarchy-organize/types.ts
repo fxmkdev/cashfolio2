@@ -38,6 +38,7 @@ export type OrganizeMove = {
 };
 export type OrganizeSnapshot = {
   enabledLanguages?: DisplayLanguage[];
+  deleteRevision?: string;
   nodes: OrganizeNode[];
   version: string;
   actionAvailability: Record<string, OrganizeActionAvailability>;

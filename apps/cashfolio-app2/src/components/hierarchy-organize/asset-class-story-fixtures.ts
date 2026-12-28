@@ -1,4 +1,6 @@
 import { displayLanguages } from "@/shared/users/display-language";
+import { planDefaultAdditions } from "@/shared/classification/asset-class-defaults";
+import { classIssue } from "@/shared/classification/classification-errors";
 import { createId } from "@paralleldrive/cuid2";
 import {
   resolveClassChange,
@@ -49,6 +51,7 @@ export function createAssetClassStoryApi(
   initialNodes = assetClassStoryNodes,
 ): OrganizerApi & {
   save: (draft: ClassChange) => Promise<void>;
+  addDefaults: (ids: string[], expected: string) => Promise<void>;
 } {
   let nodes = structuredClone(initialNodes);
   let version = 0;
@@ -56,6 +59,7 @@ export function createAssetClassStoryApi(
     structuredClone({
       nodes,
       version: String(version),
+      deleteRevision: String(version),
       enabledLanguages: displayLanguages,
       actionAvailability: Object.fromEntries(
         nodes.map((node) => {
@@ -76,6 +80,18 @@ export function createAssetClassStoryApi(
     });
   return {
     kind: "assetClasses",
+    addDefaults: async (ids, expected) => {
+      if (expected !== String(version)) throw classIssue("assetClassStale");
+      for (const node of planDefaultAdditions(nodes, displayLanguages, ids)) {
+        nodes.push({
+          ...node,
+          nodeType: "assetClass",
+          activeCount: 0,
+          archivedCount: 0,
+        });
+      }
+      version++;
+    },
     save: async (change) => {
       const current = nodes.find((node) => node.id === change.id);
       const draft = resolveClassChange(current, change);
@@ -118,11 +134,14 @@ export function createAssetClassStoryApi(
       if (changed) version++;
       return { snapshot: snapshot(), changed };
     },
-    delete: async (target, replacementId) => {
+    delete: async (target, confirmation) => {
+      if (confirmation?.deleteRevision !== String(version))
+        throw classIssue("assetClassDeleteStale");
+      const { replacementId } = confirmation;
       const node = nodes.find((node) => node.id === target.id);
       if (!node || nodes.some((child) => child.parentId === target.id))
         throw new Error("Move or delete child classes first");
-      if (replacementId === undefined || replacementId === target.id)
+      if (replacementId === target.id)
         throw new Error("Choose a replacement class or Unclassified.");
       if (
         replacementId !== null &&

@@ -309,7 +309,23 @@ archiving nonzero-balance categories. Expansion survives visibility changes.
 Asset Classes retains direct assignment counts and explanatory copy. Every class
 can contain children. It has no Type/Status columns, archive actions, or Show
 Archived control. Delete retains replacement class/Unclassified selection and
-child restrictions. Structural moves preserve assignments.
+child restrictions. When the book revision changes, refresh the assignment
+counts and clear the replacement choice before allowing another confirmation.
+Structural moves preserve assignments.
+
+The **Source** column identifies built-in classes by stable ID. **Default**
+means the class uses its translated name and original parent. **Customized**
+means the owner chose a custom name, changed the parent, or both. The tooltip
+explains those differences. Reordering siblings has no effect. **Custom**
+identifies a class created in the book, even if its name matches a default.
+
+Owners can use **Review Defaults** to add missing classes, including previously
+deleted ones. The preview selects all available additions and shows children
+under their parent's current path. Selecting a child includes all missing
+ancestors in the count. Clearing a parent clears its dependent selections. A
+sibling name conflict in any enabled language or the stored English name blocks
+that addition and any children that depend on it. Other additions remain
+available.
 
 Management editors optionally share the organizer submission controller. While
 an editor or confirmation is open, block conflicting actions and dragging. While

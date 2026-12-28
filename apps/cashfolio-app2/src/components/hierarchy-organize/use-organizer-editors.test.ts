@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { ACCOUNT_BOOK_BUSY_CODE } from "@/shared/resources/mutation-errors";
 vi.mock(
   "react",
   async () => (await import("./organizer-test-hook-harness")).reactHooksMock,
@@ -18,6 +19,31 @@ import {
 setupOrganizerTests();
 
 describe("asset class lifecycle recovery", () => {
+  it("does not retry a delete with the same hierarchy but a different book revision", async () => {
+    const api = createAssetClassStoryApi();
+    const organizer = await ready(api);
+    const before = organizer.snapshot!;
+    const remove = vi
+      .spyOn(api, "delete")
+      .mockRejectedValueOnce({ code: ACCOUNT_BOOK_BUSY_CODE });
+    vi.spyOn(api, "load").mockResolvedValue({
+      ...before,
+      deleteRevision: "restored",
+    });
+    await organizer.submitState.runSubmit(() =>
+      organizer.performLifecycle(
+        "delete",
+        { id: "swiss", nodeType: "assetClass" },
+        undefined,
+        { replacementId: null, deleteRevision: before.deleteRevision! },
+      ),
+    );
+    const refreshed = render(api);
+    expect(refreshed.submitState.submissionError?.isBusy).toBe(true);
+    expect(refreshed.retryDisabled).toBe(true);
+    refreshed.retry();
+    expect(remove).toHaveBeenCalledOnce();
+  });
   it("passes replacement choice through one controller and never repeats a confirmed delete after refresh failure", async () => {
     const api = createAssetClassStoryApi();
     const organizer = await ready(api);
@@ -26,17 +52,21 @@ describe("asset class lifecycle recovery", () => {
       .spyOn(api, "load")
       .mockRejectedValue(new Error("Refresh failed"));
     const close = vi.fn();
+    const confirmation = {
+      replacementId: "cash",
+      deleteRevision: organizer.snapshot!.deleteRevision!,
+    };
     await organizer.submitState.runSubmit(() =>
       organizer.performLifecycle(
         "delete",
         { id: "swiss", nodeType: "assetClass" },
         close,
-        "cash",
+        confirmation,
       ),
     );
     expect(remove).toHaveBeenCalledExactlyOnceWith(
       { id: "swiss", nodeType: "assetClass" },
-      "cash",
+      confirmation,
     );
     expect(close).toHaveBeenCalledOnce();
     expect(

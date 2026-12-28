@@ -11,6 +11,70 @@ import {
 } from "../support/grid";
 import { selectClassificationOption } from "../support/classifications";
 import { selectSegmentedControlOption } from "../support/segmented-control";
+
+test("a stale delete cannot remove a restored default or its new assignment", async ({
+  page,
+  context,
+  e2eExternalId,
+}) => {
+  const { accountBookId, cashAccount } = await seedDatabase({
+    userExternalId: e2eExternalId,
+  });
+  const url = `/${accountBookId}/settings/classifications`;
+  const key = { accountBookId, schemeId: "assetClass", id: "PRIVATE_EQUITY" };
+  const where = { id_schemeId_accountBookId: key };
+  const original = await prisma.classificationNode.findUniqueOrThrow({ where });
+  await page.goto(url);
+  await page
+    .getByRole("button", { name: "Delete Private Equity", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Delete Asset Class" });
+  await expect(dialog).toContainText("0 active and 0 archived");
+  const replacement = dialog.getByLabel("Replacement Asset Class", {
+    exact: true,
+  });
+  await replacement.click();
+  await page.getByRole("option", { name: "Unclassified", exact: true }).click();
+  const submit = dialog.getByRole("button", { name: "Delete", exact: true });
+  await expect(submit).toBeEnabled();
+
+  // Restoring the last sibling reproduces every field in the hierarchy hash.
+  await prisma.classificationNode.delete({ where });
+  const other = await context.newPage();
+  await other.goto(url);
+  await other.getByRole("button", { name: "Review Defaults" }).click();
+  const review = other.getByRole("dialog", { name: "Review Defaults" });
+  await review.getByRole("button", { name: "Add 1 Asset Class" }).click();
+  await expect(review).not.toBeVisible();
+  await other.close();
+  expect(await prisma.classificationNode.findUnique({ where })).toEqual(
+    original,
+  );
+  const account = {
+    accountBookId,
+    schemeId: key.schemeId,
+    accountId: cashAccount.id,
+  };
+  const assignment = { accountId_schemeId_accountBookId: account };
+  await prisma.accountClassification.upsert({
+    where: assignment,
+    create: { ...account, nodeId: key.id },
+    update: { nodeId: key.id },
+  });
+
+  await submit.click();
+  await expect(dialog.getByRole("alert")).toContainText("This book changed");
+  await expect(dialog).toContainText("1 active and 0 archived");
+  await expect(replacement).toHaveValue("");
+  await expect(submit).toBeDisabled();
+  expect(await prisma.classificationNode.findUnique({ where })).toEqual(
+    original,
+  );
+  expect(
+    await prisma.accountClassification.findUnique({ where: assignment }),
+  ).toMatchObject({ nodeId: key.id });
+});
+
 test("creates, assigns, reports, reparents and deletes an asset class", async ({
   page,
   e2eExternalId,

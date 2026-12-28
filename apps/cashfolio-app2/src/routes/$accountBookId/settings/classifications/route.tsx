@@ -2,6 +2,7 @@ import { classIssue } from "@/shared/classification/classification-errors";
 import { useMemo } from "react";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
 import {
+  addDefaultAssetClasses,
   getAssetClassOrganizeData,
   moveAssetClassTreeItems,
 } from "@/server/asset-class-organize";
@@ -53,11 +54,10 @@ function ClassificationsPage() {
             }),
           },
         }),
-      delete: (target, replacementId) => {
-        if (replacementId === undefined)
-          throw classIssue("assetClassReplacement");
+      delete: (target, confirmation) => {
+        if (!confirmation) throw classIssue("assetClassReplacement");
         return deleteAssetClass({
-          data: { accountBookId, id: target.id, replacementId },
+          data: { accountBookId, id: target.id, ...confirmation },
         });
       },
     }),
@@ -71,12 +71,12 @@ function ClassificationsPage() {
       accountBookId={accountBookId}
       organizerApi={organizerApi}
       nodes={nodes}
+      onAddDefaults={(ids, version) =>
+        addDefaultAssetClasses({ data: { accountBookId, ids, version } })
+      }
       onRefresh={refresh}
       onSave={async (value) => {
         await saveAssetClass({ data: { ...value, accountBookId } });
-      }}
-      onDelete={async (id, replacementId) => {
-        await deleteAssetClass({ data: { accountBookId, id, replacementId } });
       }}
     />
   );

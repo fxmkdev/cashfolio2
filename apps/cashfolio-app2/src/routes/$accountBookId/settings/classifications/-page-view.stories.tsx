@@ -91,7 +91,7 @@ export const DeleteAssignedLeaf: Story = {
   ...HierarchyView,
   name: "Delete Assigned Leaf Interaction Test",
   tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const parent = await rowActions(canvasElement, "equities");
     await expect(parent("Delete")).toBeDisabled();
@@ -109,7 +109,7 @@ export const DeleteAssignedLeaf: Story = {
     await userEvent.click(body.getByRole("option", { name: "Unclassified" }));
     await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
     await waitFor(() =>
-      expect(args.onDelete).toHaveBeenCalledWith("swiss", null),
+      expect(canvasElement.querySelector('[row-id="swiss"]')).toBeNull(),
     );
   },
 };
@@ -207,9 +207,14 @@ export const NestedParentSelection: Story = {
 
 export const NestedReplacementSelection: Story = {
   ...HierarchyView,
+  args: {
+    nodes: meta.args.nodes.map((node) =>
+      node.id === "cash" ? { ...node, activeCount: 1 } : node,
+    ),
+  },
   name: "Nested Replacement Selection Interaction Test",
   tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const actions = await rowActions(canvasElement, "cash");
     await userEvent.click(actions("Delete"));
@@ -223,7 +228,10 @@ export const NestedReplacementSelection: Story = {
     await expect(replacement).toHaveValue("Swiss Equities");
     await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
     await waitFor(() =>
-      expect(args.onDelete).toHaveBeenCalledWith("cash", "swiss"),
+      expect(canvasElement.querySelector('[row-id="cash"]')).toBeNull(),
+    );
+    await expect(await gridRow(canvasElement, "swiss")).toHaveTextContent(
+      "3 active, 1 archived",
     );
   },
 };

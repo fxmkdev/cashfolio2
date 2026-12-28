@@ -21,6 +21,7 @@ import { withDatabaseConflictRetry } from "./database-conflict-retry.server";
 import { invalidatePeriodBaseDataCacheForAccountBook } from "./period/cache/period-base-data-cache.server";
 import {
   assetClassNodeSelection,
+  readClassDeleteRevision,
   readManagedAssetClasses,
   writeAssetClass,
 } from "./classification-data.server";
@@ -141,6 +142,7 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
       ...bookInput(value),
       id: requireStringField(value, "id"),
       replacementId: nullableId(value, "replacementId"),
+      deleteRevision: requireStringField(value, "deleteRevision"),
     };
   })
   .handler(async ({ data }) =>
@@ -149,6 +151,11 @@ export const deleteAssetClass = createServerFn({ method: "POST" })
         accountBookId: data.accountBookId,
         schemeId: ASSET_CLASS_SCHEME_ID,
       };
+      if (
+        data.deleteRevision !==
+        (await readClassDeleteRevision(tx, data.accountBookId))
+      )
+        throw classIssue("assetClassDeleteStale");
       const node = await tx.classificationNode.findUnique({
         where: { id_schemeId_accountBookId: { ...where, id: data.id } },
         include: {

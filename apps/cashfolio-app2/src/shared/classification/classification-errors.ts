@@ -11,6 +11,7 @@ const issueCodes = [
   "assetClassHasChildren",
   "assetClassReplacement",
   "assetClassStale",
+  "assetClassDeleteStale",
 ] as const;
 export type ClassIssueCode = (typeof issueCodes)[number];
 

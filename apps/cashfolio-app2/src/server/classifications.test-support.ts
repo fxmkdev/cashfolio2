@@ -5,6 +5,7 @@ export const mocks = {
   invalidate: vi.fn(),
   lock: vi.fn(),
   tx: {
+    accountBook: { findUniqueOrThrow: vi.fn() },
     classificationNode: {
       findMany: vi.fn(),
       findUnique: vi.fn(),

@@ -1,11 +1,14 @@
 import type { ClassChange } from "@/shared/classification/class-change";
 import { useUserLocale } from "@/user-locale-context";
+import { assetClassSource } from "@/shared/classification/asset-class-defaults";
+import { translatedDefaults } from "@/shared/classification/asset-class-names";
+import { ReviewDefaultsDialog } from "./-review-defaults-dialog";
 import { useTranslation } from "react-i18next";
 import { useCanEditBook } from "@/components/book-role";
 import { Alert, Button, Group, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { HierarchyOrganizer } from "@/components/hierarchy-organize/organizer";
 import { useHierarchyManagement } from "@/components/hierarchy-organize/use-hierarchy-management";
 import type { OrganizerApi } from "@/components/hierarchy-organize/use-organizer";
@@ -19,7 +22,40 @@ import {
 function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
   const { t } = useTranslation("assetClasses");
   const locale = useUserLocale();
+  const defaults = translatedDefaults(t);
   return [
+    {
+      colId: "source",
+      headerName: t("source"),
+      width: 165,
+      valueGetter: ({ data }) => {
+        if (data?.nodeType !== "assetClass") return "";
+        switch (assetClassSource(data).source) {
+          case "custom":
+            return t("custom");
+          case "customized":
+            return t("customized");
+          case "default":
+            return t("default");
+        }
+      },
+      tooltipValueGetter: ({ data }) => {
+        if (data?.nodeType !== "assetClass") return;
+        const source = assetClassSource(data);
+        if (source.source === "custom") return t("customDescription");
+        const { original, renamed, moved } = source;
+        const name = defaults.get(original.id);
+        const parent = original.parentId
+          ? defaults.get(original.parentId)
+          : t("common:topLevel");
+        return [
+          renamed ? t("renamed", { name }) : t("usesDefaultName"),
+          moved ? t("moved", { parent }) : undefined,
+        ]
+          .filter(Boolean)
+          .join(" ");
+      },
+    },
     {
       colId: "accounts",
       headerName: t("accounts"),
@@ -40,7 +76,7 @@ export type ClassificationsPageProps = {
   organizerApi?: OrganizerApi;
   nodes: ManagedClass[];
   onSave: (draft: ClassChange) => Promise<void>;
-  onDelete: (id: string, replacementId: string | null) => Promise<void>;
+  onAddDefaults: (ids: string[], version: string) => Promise<void>;
   onRefresh: () => Promise<void>;
 };
 export function ClassificationsPageView(props: ClassificationsPageProps) {
@@ -57,19 +93,36 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
     refreshMetadata: props.onRefresh,
   });
   const [dialog, setDialog] = useState<ClassDraft | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   const [interactionBlocked, setInteractionBlocked] = useState(false);
-  const nodes =
-    organizer.snapshot?.nodes.filter(
-      (node) => node.nodeType === "assetClass",
-    ) ?? props.nodes;
+  const snapshot = organizer.snapshot;
+  const deleteRevision = snapshot?.deleteRevision;
+  const blocked =
+    organizer.blocked || interactionBlocked || !!dialog || reviewing;
+  const nodes = useMemo(
+    () =>
+      snapshot?.nodes.filter((node) => node.nodeType === "assetClass") ??
+      props.nodes,
+    [snapshot, props.nodes],
+  );
   return (
     <Stack flex={1} mih={0}>
       {useCanEditBook() && (
         <>
           <Group justify="end">
             <Button
+              variant="default"
+              disabled={blocked}
+              onClick={() => {
+                organizer.submitState.clearSubmissionError();
+                setReviewing(true);
+              }}
+            >
+              {t("review")}
+            </Button>
+            <Button
               leftSection={<IconPlus size={16} />}
-              disabled={organizer.blocked || interactionBlocked || !!dialog}
+              disabled={blocked}
               onClick={() => setDialog({ name: "", parentId: null })}
             >
               {t("newTitle")}
@@ -88,12 +141,12 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
           </Button>
         </Alert>
       )}
-      {organizer.snapshot && (
+      {snapshot && (
         <HierarchyOrganizer
           accountBookId={props.accountBookId ?? "storybook"}
           organizer={organizer}
           management={{
-            editorOpened: !!dialog,
+            editorOpened: !!dialog || reviewing,
             columns,
             onInteractionBlockedChange: setInteractionBlocked,
             onEdit: (node) =>
@@ -102,10 +155,11 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
           }}
           renderLifecycleDialog={(target, close) =>
             target?.action === "delete" &&
-            target.node.nodeType === "assetClass" ? (
+            target.node.nodeType === "assetClass" &&
+            deleteRevision ? (
               <ClassDialog
                 draft={target.node}
-                deleting
+                key={deleteRevision}
                 nodes={nodes}
                 onClose={close}
                 onRefresh={organizer.refresh}
@@ -119,7 +173,7 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
                     "delete",
                     { id, nodeType: "assetClass" },
                     close,
-                    replacementId,
+                    { replacementId, deleteRevision },
                   )
                 }
               />
@@ -130,14 +184,30 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
       <Text size="sm" c="dimmed">
         {t("unassigned")}
       </Text>
+      {reviewing && snapshot && (
+        <ReviewDefaultsDialog
+          key={snapshot.version}
+          nodes={nodes}
+          enabledLanguages={snapshot.enabledLanguages}
+          state={organizer.submitState}
+          onRefresh={organizer.refresh}
+          onClose={() => setReviewing(false)}
+          onAdd={(ids) =>
+            organizer.performEdit(
+              () => props.onAddDefaults(ids, snapshot.version),
+              undefined,
+              () => setReviewing(false),
+            )
+          }
+        />
+      )}
       {dialog && (
         <ClassDialog
           draft={dialog}
-          enabledLanguages={organizer.snapshot?.enabledLanguages}
+          enabledLanguages={snapshot?.enabledLanguages}
           nodes={nodes}
           onClose={() => setDialog(null)}
           onRefresh={organizer.refresh}
-          onDelete={props.onDelete}
           submitState={{
             ...organizer.submitState,
             isSubmitting: organizer.pending,

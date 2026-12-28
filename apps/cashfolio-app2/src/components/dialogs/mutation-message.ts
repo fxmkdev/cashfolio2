@@ -57,6 +57,8 @@ export function classIssueMessage(
       return t("assetClasses:invalidReplacement");
     case "assetClassStale":
       return t("assetClasses:stale");
+    case "assetClassDeleteStale":
+      return t("assetClasses:deleteStale");
   }
 }
 

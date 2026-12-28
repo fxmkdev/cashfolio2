@@ -155,7 +155,7 @@ function staleMoveRender(change: "rename" | "delete") {
           if (change === "delete") {
             await api.delete(
               { id: defaultEquities.id, nodeType: "assetClass" },
-              null,
+              { replacementId: null, deleteRevision: version },
             );
           } else {
             await api.save({

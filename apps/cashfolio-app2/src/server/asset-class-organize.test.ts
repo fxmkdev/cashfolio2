@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   read: vi.fn(),
+  revision: vi.fn(),
   write: vi.fn(),
+  insert: vi.fn(),
   transaction: vi.fn(),
   lock: vi.fn(),
   authorizeRead: vi.fn(),
@@ -45,6 +47,7 @@ vi.mock("./period/cache/period-base-data-cache.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
 }));
 import {
+  addDefaultAssetClasses,
   getAssetClassOrganizeData,
   moveAssetClassTreeItems,
 } from "./asset-class-organize";
@@ -81,6 +84,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   records = structuredClone(initial);
   mocks.read.mockImplementation(async () => structuredClone(records));
+  mocks.revision.mockResolvedValue({ periodCacheRevision: "original" });
   mocks.write.mockImplementation(async ({ where, data }) =>
     Object.assign(
       records.find((node) => node.id === where.id_schemeId_accountBookId.id)!,
@@ -88,7 +92,12 @@ beforeEach(() => {
     ),
   );
   const tx = {
-    classificationNode: { findMany: mocks.read, update: mocks.write },
+    accountBook: { findUniqueOrThrow: mocks.revision },
+    classificationNode: {
+      findMany: mocks.read,
+      update: mocks.write,
+      createMany: mocks.insert,
+    },
   };
   const transaction = async (operation: (value: unknown) => unknown) => {
     const before = structuredClone(records);
@@ -119,10 +128,82 @@ async function move(
   });
 }
 
+describe("adding default asset classes", () => {
+  const add = (version: string, ids = ["LISTED_EQUITIES", "EQUITIES"]) =>
+    addDefaultAssetClasses({ data: { accountBookId, version, ids } });
+
+  it("inserts only selected defaults in one scoped write and preserves assignments", async () => {
+    const before = await snapshot();
+    await add(before.version);
+    expect(mocks.authorizeWrite).toHaveBeenCalledWith(accountBookId);
+    expect(mocks.lock).toHaveBeenCalledWith(
+      accountBookId,
+      expect.any(Function),
+    );
+    expect(mocks.insert).toHaveBeenCalledExactlyOnceWith({
+      data: [
+        {
+          accountBookId,
+          schemeId: "assetClass",
+          id: "EQUITIES",
+          name: "Equities",
+          usesDefaultName: true,
+          parentId: null,
+          sortOrder: 2,
+        },
+        {
+          accountBookId,
+          schemeId: "assetClass",
+          id: "LISTED_EQUITIES",
+          name: "Listed Equities",
+          usesDefaultName: true,
+          parentId: "EQUITIES",
+          sortOrder: 0,
+        },
+      ],
+    });
+    expect(mocks.write).not.toHaveBeenCalled();
+    expect(records).toEqual(initial);
+    expect(mocks.invalidate).toHaveBeenCalledExactlyOnceWith(accountBookId);
+  });
+
+  it("checks write access before locking and rejects stale reviews under the lock", async () => {
+    const before = await snapshot();
+    mocks.authorizeWrite.mockRejectedValueOnce(new Error("Forbidden"));
+    await expect(add(before.version)).rejects.toThrow("Forbidden");
+    expect(mocks.lock).not.toHaveBeenCalled();
+    records[0].usesDefaultName = false;
+    await expect(add(before.version)).rejects.toMatchObject({
+      code: "assetClassStale",
+    });
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.invalidate).not.toHaveBeenCalled();
+  });
+
+  it("rechecks conflicts across enabled languages before inserting anything", async () => {
+    records[2].name = "Aktien";
+    const before = await snapshot();
+    vi.stubEnv("ENABLED_UI_LANGUAGES", "en,de");
+    try {
+      await expect(
+        add(before.version, ["REAL_ESTATE", "EQUITIES"]),
+      ).rejects.toMatchObject({
+        code: "assetClassNameConflict",
+        language: "de",
+      });
+      expect(mocks.insert).not.toHaveBeenCalled();
+      expect(mocks.invalidate).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe("asset class organization", () => {
   it("authorizes a coherent scoped snapshot with counts and fresh deletion eligibility", async () => {
     const before = await snapshot();
     expect(mocks.authorizeRead).toHaveBeenCalledWith(accountBookId);
+    expect(before.deleteRevision).toBe("original");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: "RepeatableRead",
     });
@@ -140,7 +221,11 @@ describe("asset class organization", () => {
     expect(before.actionAvailability.first.deletable).toBe(false);
     expect(before.actionAvailability.child.deletable).toBe(true);
     records[0].assignments.push({ account: { isActive: false } });
-    expect((await snapshot()).version).toBe(before.version);
+    mocks.revision.mockResolvedValue({ periodCacheRevision: "changed" });
+    expect(await snapshot()).toMatchObject({
+      version: before.version,
+      deleteRevision: "changed",
+    });
     records.reverse();
     expect((await snapshot()).version).toBe(before.version);
   });

@@ -1,6 +1,10 @@
 import { classIssue } from "../shared/classification/classification-errors";
+import { planDefaultAdditions } from "../shared/classification/asset-class-defaults";
 import { enabledLanguages } from "../users/language.server";
-import { readManagedAssetClasses } from "./classification-data.server";
+import {
+  readClassDeleteRevision,
+  readManagedAssetClasses,
+} from "./classification-data.server";
 import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import type { Prisma } from "../.prisma-client/client";
@@ -72,6 +76,7 @@ async function readSnapshot(
   return {
     nodes,
     version,
+    deleteRevision: await readClassDeleteRevision(tx, accountBookId),
     actionAvailability,
     enabledLanguages: enabledLanguages(),
   };
@@ -84,6 +89,41 @@ export const getAssetClassOrganizeData = createServerFn({ method: "GET" })
     return prisma.$transaction((tx) => readSnapshot(tx, data.accountBookId), {
       isolationLevel: "RepeatableRead",
     });
+  });
+
+export const addDefaultAssetClasses = createServerFn({ method: "POST" })
+  .validator((value: unknown) => {
+    assertRecord(value);
+    return {
+      ...bookInput(value),
+      version: requireStringField(value, "version"),
+      ids: requireArrayField(value, "ids").map((id) =>
+        requireStringField({ id }, "id"),
+      ),
+    };
+  })
+  .handler(async ({ data }) => {
+    await ensureAuthorizedAccountBookMutation(data.accountBookId);
+    await withDatabaseConflictRetry(() =>
+      withAccountBookMutation(data.accountBookId, async (tx) => {
+        const before = await readSnapshot(tx, data.accountBookId);
+        if (data.version !== before.version)
+          throw classIssue("assetClassStale");
+        const additions = planDefaultAdditions(
+          before.nodes,
+          before.enabledLanguages,
+          data.ids,
+        );
+        await tx.classificationNode.createMany({
+          data: additions.map((node) => ({
+            ...node,
+            accountBookId: data.accountBookId,
+            schemeId: ASSET_CLASS_SCHEME_ID,
+          })),
+        });
+      }),
+    );
+    await invalidatePeriodBaseDataCacheForAccountBook(data.accountBookId);
   });
 
 export const moveAssetClassTreeItems = createServerFn({ method: "POST" })

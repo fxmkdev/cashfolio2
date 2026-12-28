@@ -65,7 +65,7 @@ function Harness({
           );
         }}
         onSave={(draft) => api.save(draft)}
-        onDelete={async () => {}}
+        onAddDefaults={api.addDefaults}
       />
     </Stack>
   );

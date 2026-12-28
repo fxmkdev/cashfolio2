@@ -30,20 +30,14 @@ function ManagementHarness(
       props.nodes.map((node) => ({ ...node, nodeType: "assetClass" as const })),
     ),
   );
-  const [organizerApi] = useState(() => ({
-    ...api,
-    delete: async (
-      target: Parameters<typeof api.delete>[0],
-      replacementId?: string | null,
-    ) => {
-      await props.onDelete(target.id, replacementId ?? null);
-      await api.delete(target, replacementId);
-    },
-  }));
   return (
     <ClassificationsPageView
       {...props}
-      organizerApi={organizerApi}
+      organizerApi={api}
+      onAddDefaults={async (ids, version) => {
+        await props.onAddDefaults(ids, version);
+        await api.addDefaults(ids, version);
+      }}
       onSave={async (draft) => {
         await props.onSave(draft);
         await api.save(draft);
@@ -65,8 +59,8 @@ export const managementMeta = {
   render: (args) => <ManagementHarness {...args} />,
   args: {
     nodes: assetClassStoryNodes,
+    onAddDefaults: fn(async (_ids: string[], _version: string) => {}),
     onSave: fn(async () => {}),
-    onDelete: fn(async () => {}),
     onRefresh: fn(async () => {}),
   },
 } satisfies Meta<typeof ClassificationsPageView>;
