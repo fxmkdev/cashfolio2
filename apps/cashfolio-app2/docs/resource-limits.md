@@ -31,13 +31,29 @@ In Gain/Loss and Flow of Funds links, a virtual transfer-clearing account ID can
 exceed 128 characters. The 64-character limit applies to each embedded unit code
 separately.
 
-An import remains one account-book transaction. Oversized imports are rejected
-before business writes; users must split them explicitly. The app never
-automatically retries mutations or silently truncates input. Stored data is not
-rewritten; newly submitted writes must meet the limits.
+An import remains one account-book transaction. The server rejects oversized
+imports before business writes. Users must split them explicitly. Limits apply
+to submitted writes without truncating input or rewriting stored data.
 
 Both simple and split transaction editors validate description lengths before
 submission and retain the draft when validation fails.
+
+## Database retries and resubmission
+
+Within one request the
+[book mutation runner](../src/server/run-account-book-mutation.server.ts) can
+start a fresh transaction after a confirmed rollback for a write conflict or
+deadlock. The [retry policy](../src/server/database-conflict-retry.server.ts)
+allows three attempts in total for Prisma `P2034` or `P2010` with PostgreSQL
+`40P01`. Each attempt reacquires the book lock and repeats state-dependent
+validation. A busy lock, validation error, uncertain commit or post-commit
+cleanup failure does not trigger another attempt.
+
+The client never automatically resubmits the mutation. After a lost response,
+check saved data before deciding whether to submit again. For a confirmed
+import, retry only the ledger read. See the
+[conflict tests](../src/server/database-conflict-retry.server.test.ts) and
+[import recovery tests](../src/routes/$accountBookId/$accountId/-statement-import/use-import-submission.test.ts).
 
 ## Request-local calculation budgets
 
@@ -97,8 +113,7 @@ propagating it.
 
 There are no per-user rates, concurrency leases, shared provider quotas,
 database admission calls, or Prisma query interception. Ordinary database and
-accounting operations do not depend on an admission store. Mutations are never
-retried automatically.
+accounting operations do not depend on an admission store.
 
 ## History loading
 

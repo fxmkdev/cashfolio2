@@ -364,15 +364,18 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       from the page contracts and view.
     - Account, transaction creation, transaction editing, and rebook/delete
       dialogs have separate renderers that preserve submission-dismissal guards.
-      `use-transaction-workflow.ts` owns transaction create/copy/edit states,
-      simple-to-split draft transitions, submission flags, and exit cleanup
-      through a discriminated reducer. `transaction-flow-builders.ts` constructs
-      flow states and converts drafts; `transaction-workflow-presentation.ts`
-      adapts states and events to the dialog contracts. Request identity and
-      account/book scope tokens prevent superseded loads or callbacks from
-      replacing newer state. Closed drafts survive until their matching exit;
-      old exits cannot clear a reopened workflow. Account management and
-      rebooking remain separate.
+      `use-ledger-account-actions.ts` owns account dialogs, eligibility,
+      unarchive recovery and return navigation after deletion. It delegates
+      writes to `account-mutation-actions.ts`.
+    - `use-transaction-workflow.ts` uses one reducer for create, copy, edit,
+      rebook and delete. Opening a new dialog supersedes pending transaction
+      loads, including when the user chooses a bulk or account dialog. Bulk
+      selection stays in the shared bulk action hook.
+      `transaction-flow-builders.ts` preserves the original edit version when
+      converting simple drafts to split. `transaction-workflow-presentation.ts`
+      adapts reducer state to dialog props. Account and book scope, dialog kind
+      and instance ID guard callbacks. Closing keeps the editor draft or rebook
+      target until its matching exit. Delete clears its target on close.
     - Ledger stories share a small harness backed by fixture data, dialog-state
       helpers, and the existing explicit-period filter with fixed story bounds.
   - statement-import modules:

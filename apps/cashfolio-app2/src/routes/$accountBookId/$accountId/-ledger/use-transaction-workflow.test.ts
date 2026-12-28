@@ -113,7 +113,85 @@ beforeEach(() => {
   harness.updates = 0;
 });
 
+function startLoad(intent: "edit" | "copy") {
+  const pending = deferred();
+  const loading = Render().loadTransaction(intent, () => pending.promise, true);
+  return { pending, loading };
+}
+
+const rebooking = {
+  bookingId: "booking",
+  transactionId: "transaction",
+  bookingValue: 10,
+  bookingUnit: conversion.currentAccount,
+};
+
 describe("ledger transaction workflows", () => {
+  it("supersedes a pending edit with rebook and ignores its exit after reopening", async () => {
+    const { pending, loading } = startLoad("edit");
+    Render().openRebook(rebooking);
+    pending.resolve(transaction("stale"));
+    await loading;
+    const first = Render().viewProps;
+    expect(first).toMatchObject({
+      rebookModalOpened: true,
+      editModalOpened: false,
+      rebooking,
+    });
+    first.onCloseRebookModal();
+    expect(Render().viewProps).toMatchObject({
+      rebookDialogId: first.rebookDialogId,
+      rebookModalOpened: false,
+      rebooking,
+    });
+    Render().openRebook({ ...rebooking, bookingId: "new" });
+    const reopened = Render().viewProps.rebookDialogId;
+    expect(reopened).toBeDefined();
+    expect(reopened).not.toBe(first.rebookDialogId);
+    Render().viewProps.onRebookSubmittingChange(true);
+    first.onRebookSubmittingChange(false);
+    first.onCloseRebookModal();
+    first.onRebookModalExitTransitionEnd();
+    expect(Render().viewProps).toMatchObject({
+      rebookDialogId: reopened,
+      rebookModalOpened: true,
+      isRebookSubmitting: true,
+      rebooking: { bookingId: "new" },
+    });
+    Render().close();
+    first.onRebookModalExitTransitionEnd();
+    expect(Render().rebooking?.bookingId).toBe("new");
+    Render().viewProps.onRebookModalExitTransitionEnd();
+    expect(Render().flow.kind).toBe("idle");
+  });
+
+  it("cancels copy on delete and ignores an old delete callback after a new action", async () => {
+    const { pending, loading } = startLoad("copy");
+    Render().openDelete("first", "Old");
+    pending.resolve(transaction("stale"));
+    await loading;
+    const first = Render();
+    expect(first.viewProps).toMatchObject({
+      simpleModalOpened: false,
+      deletingTransaction: { id: "first", description: "Old" },
+    });
+    first.viewProps.onCloseDeleteModal();
+    expect(Render().flow.kind).toBe("idle");
+    Render().openDelete("second", "New");
+    first.close();
+    expect(Render().deletingTransaction?.id).toBe("second");
+    Render().openCreate(true);
+    expect(Render().deletingTransaction).toBeUndefined();
+  });
+
+  it("discards pending loads when another ledger dialog takes over", async () => {
+    const { pending, loading } = startLoad("edit");
+    Render().dismiss();
+    pending.resolve(transaction("stale"));
+    await loading;
+    expect(Render().flow.kind).toBe("idle");
+  });
+
   it.each(["success", "failure"] as const)(
     "ignores a pending %s after unmount",
     async (outcome) => {
@@ -173,6 +251,7 @@ describe("ledger transaction workflows", () => {
       simpleModalOpened: false,
       splitModalOpened: true,
       createSplitIsCopy: true,
+      createSplitDateAutoFocus: true,
       createSplitInitialValues: { description: "edited draft" },
     });
     flow.viewProps.onSimpleModalExitTransitionEnd();

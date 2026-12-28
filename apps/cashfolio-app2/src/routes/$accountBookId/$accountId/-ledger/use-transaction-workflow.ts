@@ -1,3 +1,4 @@
+import type { RebookingState } from "./transaction-dialog.types";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import { useEffect, useReducer, useRef } from "react";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
@@ -58,11 +59,26 @@ export function useTransactionWorkflow(scope: string, accountId: string) {
     dispatch({ type: "show", flow: next });
   };
 
+  const nextDialog = () => ({
+    id: ++sequence.current,
+    opened: true,
+    submitting: false,
+  });
+
   return {
     flow,
     ...getTransactionWorkflowPresentation(flow, dispatch),
+    dismiss: () => show({ kind: "idle" }),
+    openRebook: (rebooking: RebookingState) =>
+      show({ ...nextDialog(), kind: "rebook", rebooking }),
+    openDelete: (id: string, description: string) =>
+      show({
+        ...nextDialog(),
+        kind: "delete",
+        transaction: { id, description },
+      }),
     openCreate(simpleEnabled: boolean) {
-      const base = { id: ++sequence.current, opened: true, submitting: false };
+      const base = nextDialog();
       show(
         simpleEnabled
           ? { ...base, kind: "createSimple" }

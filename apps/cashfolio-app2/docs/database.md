@@ -63,7 +63,10 @@ paths are relative to that app directory.
   `type`, `equityAccountSubtype`, `isActive`, `sortOrder`
 - `Account` — belongs to a group; has `type`, `equityAccountSubtype`,
   `isActive`, `unit`, `currency`, `cryptocurrency`, `symbol`, `tradeCurrency`,
-  `sortOrder`, `assetClass`, `trackingMethod`. Tracking method defaults to
+  `sortOrder`, `trackingMethod`. The [Prisma schema](../prisma/schema.prisma)
+  links balance accounts to asset classes through `AccountClassification`. The
+  [migration tests](../src/server/classification-migration.integration.ts) cover
+  active and archived assignments. Tracking method defaults to
   `INDIVIDUAL_UNITS` for new and existing accounts; `TOTAL_PORTFOLIO_VALUE` is
   permitted only for currency balance accounts, enforced by a database CHECK. It
   is editable reporting metadata and does not change valuation or FIFO. The
