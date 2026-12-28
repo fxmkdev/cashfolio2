@@ -26,6 +26,7 @@ import {
   type ReportHistoryBatch,
 } from "./monthly-history";
 import { historySummary } from "./summary";
+import styles from "./card.module.css";
 import {
   useReportHistory,
   type HistoryRequestProps,
@@ -239,6 +240,7 @@ export function ReportHistoryCard(props: HistoryProps) {
   return (
     <Card
       component="section"
+      className={styles.card}
       aria-label={t("reports:monthlyHistory")}
       withBorder
       radius="md"

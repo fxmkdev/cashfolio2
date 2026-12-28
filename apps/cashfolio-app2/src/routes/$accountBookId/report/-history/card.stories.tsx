@@ -264,6 +264,22 @@ export const NoCashAccounts: Story = {
         "No accounts are included in cash flow for this account book.",
       ),
     ).toBeInTheDocument();
+
+    const selector = canvas.getByRole("textbox", { name: "Metric" });
+    selector.scrollIntoView({ block: "center" });
+    await userEvent.click(selector);
+    const expenses = await canvas.findByRole("option", { name: "Expenses" });
+    // A direct DOM click would succeed even if the short card clipped the menu.
+    await waitFor(() => {
+      const { x, y, width, height } = expenses.getBoundingClientRect();
+      const hit = canvasElement.ownerDocument.elementFromPoint(
+        x + width / 2,
+        y + height / 2,
+      );
+      expect(expenses.contains(hit)).toBe(true);
+    });
+    await userEvent.click(expenses);
+    await expect(selector).toHaveValue("Expenses");
   },
 };
 
