@@ -49,6 +49,7 @@ export type LedgerPageViewProps = LedgerTransactionCreateDialogsProps &
     archivingAccount?: { id: string; name: string };
     deletingTransaction?: { id: string; description: string };
     rebooking?: RebookingState;
+    rebookDialogId?: number;
     rebookModalOpened: boolean;
     hasCompleteBookingUnit: boolean;
     rebookTargetAccountOptions: RebookTargetOption[];

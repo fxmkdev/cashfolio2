@@ -46,6 +46,7 @@ export function getTransactionWorkflowPresentation(
     close,
     viewProps: {
       ...data,
+      rebookDialogId: rebook?.id,
       rebookModalOpened: !!rebook?.opened,
       isRebookSubmitting: !!rebook?.submitting,
       onCloseRebookModal: () => close("rebook"),

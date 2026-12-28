@@ -13,16 +13,18 @@ import type {
   LedgerPageLoaderData,
 } from "./page-view.types";
 
+export type OnLedgerAccountDeleted = (args: {
+  tab: LedgerPageViewProps["backTab"];
+  mode: "active" | "archived";
+}) => void | Promise<void>;
+
 export function useLedgerAccountActions(args: {
   accountBookId: string;
   loaderData: Pick<LedgerPageLoaderData, "account" | "accountTreeRow">;
   invalidate: () => void;
   onRefreshConstraints: () => Promise<void>;
   dismissTransaction: () => void;
-  onAccountDeleted: (args: {
-    tab: LedgerPageViewProps["backTab"];
-    mode: "active" | "archived";
-  }) => void | Promise<void>;
+  onAccountDeleted: OnLedgerAccountDeleted;
 }) {
   const { account, accountTreeRow } = args.loaderData;
   const [accountEditModalOpened, setAccountEditModalOpened] = useState(false);

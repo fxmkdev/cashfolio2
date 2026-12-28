@@ -140,15 +140,20 @@ describe("ledger transaction workflows", () => {
     });
     first.onCloseRebookModal();
     expect(Render().viewProps).toMatchObject({
+      rebookDialogId: first.rebookDialogId,
       rebookModalOpened: false,
       rebooking,
     });
     Render().openRebook({ ...rebooking, bookingId: "new" });
+    const reopened = Render().viewProps.rebookDialogId;
+    expect(reopened).toBeDefined();
+    expect(reopened).not.toBe(first.rebookDialogId);
     Render().viewProps.onRebookSubmittingChange(true);
     first.onRebookSubmittingChange(false);
     first.onCloseRebookModal();
     first.onRebookModalExitTransitionEnd();
     expect(Render().viewProps).toMatchObject({
+      rebookDialogId: reopened,
       rebookModalOpened: true,
       isRebookSubmitting: true,
       rebooking: { bookingId: "new" },

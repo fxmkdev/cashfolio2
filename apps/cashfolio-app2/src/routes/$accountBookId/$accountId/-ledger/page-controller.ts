@@ -12,7 +12,10 @@ import { useCallback, useMemo } from "react";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import { createAccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
-import { useLedgerAccountActions } from "./use-ledger-account-actions";
+import {
+  useLedgerAccountActions,
+  type OnLedgerAccountDeleted,
+} from "./use-ledger-account-actions";
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerAccountOptions } from "./page-account-options";
 import { getUnitLabel } from "./page-data";
@@ -26,7 +29,7 @@ import type {
   LedgerPageViewProps,
 } from "./page-view.types";
 
-export function useLedgerPageController(args: {
+type LedgerPageControllerArgs = {
   loaderData: LedgerPageLoaderData;
   accountBookId: string;
   hasPeriodFilter: boolean;
@@ -34,12 +37,11 @@ export function useLedgerPageController(args: {
   setPeriodFilter: (nextPeriodValue: string | undefined) => void;
   pendingScrollRef: { current: string | undefined };
   invalidate: () => void;
-  onAccountDeleted: (args: {
-    tab: LedgerPageViewProps["backTab"];
-    mode: "active" | "archived";
-  }) => void | Promise<void>;
+  onAccountDeleted: OnLedgerAccountDeleted;
   onOpenImportPage: () => void;
-}): Omit<LedgerPageViewProps, "onRowDataUpdated"> {
+};
+
+function useLedgerSource(args: LedgerPageControllerArgs) {
   const refreshAssetClasses = useRefreshAssetClasses();
   const refreshNames = useRefreshBookNames();
   const { data: source, refresh: refreshPageConstraints } =
@@ -70,6 +72,13 @@ export function useLedgerPageController(args: {
       refreshNames(),
     ]);
   }, [refreshPageConstraints, refreshAssetClasses, refreshNames]);
+  return { loaderData, onRefreshConstraints };
+}
+
+export function useLedgerPageController(
+  args: LedgerPageControllerArgs,
+): Omit<LedgerPageViewProps, "onRowDataUpdated"> {
+  const { loaderData, onRefreshConstraints } = useLedgerSource(args);
   const { account, accounts, accountGroups, existingNodes } = loaderData;
   const unitUsage = useMemo(
     () =>
@@ -116,28 +125,14 @@ export function useLedgerPageController(args: {
       editingSimpleInitialValues ?? createSimpleInitialValues,
   });
 
-  const bulkActions = useBulkTransactionActions({
-    scopeKey: `${args.accountBookId}:${account.id}:${args.selectedPeriodValue ?? ""}`,
-    rows: loaderData.rows,
+  const bulkActions = useLedgerBulkActions({
+    accountBookId: args.accountBookId,
+    selectedPeriodValue: args.selectedPeriodValue,
     invalidate: args.invalidate,
+    loaderData,
+    accountOptions,
     onRefreshConstraints,
-    deleteTransactions: (transactionIds) =>
-      deleteTransactions({
-        data: { accountBookId: args.accountBookId, transactionIds },
-      }),
-    rebook: {
-      submit: (bookingIds, targetAccountId) =>
-        rebookBookings({
-          data: {
-            accountBookId: args.accountBookId,
-            bookingIds,
-            targetAccountId,
-          },
-        }),
-      currentAccountId: account.id,
-      accountOptions,
-      getBooking: (row) => row,
-    },
+    dismissTransaction: workflow.dismiss,
   });
 
   const actions = createLedgerMutationActions({
@@ -260,17 +255,7 @@ export function useLedgerPageController(args: {
   return {
     onRefreshConstraints,
     ...accountActions,
-    bulkActions: {
-      ...bulkActions,
-      onDelete: () => {
-        workflow.dismiss();
-        bulkActions.onDelete();
-      },
-      onRebook: () => {
-        workflow.dismiss();
-        bulkActions.onRebook?.();
-      },
-    },
+    bulkActions,
     account,
     accountGroups,
     existingNodes,
@@ -300,5 +285,59 @@ export function useLedgerPageController(args: {
     onSubmitUpdateTransaction: actions.handleUpdateTransaction,
     onSubmitRebookBooking: actions.handleRebookBooking,
     onConfirmDeleteTransaction: actions.handleDeleteTransaction,
+  };
+}
+
+function useLedgerBulkActions(
+  args: Pick<
+    LedgerPageControllerArgs,
+    "accountBookId" | "selectedPeriodValue" | "invalidate" | "loaderData"
+  > & {
+    accountOptions: LedgerPageViewProps["accountOptions"];
+    onRefreshConstraints: () => Promise<void>;
+    dismissTransaction: () => void;
+  },
+) {
+  const {
+    loaderData,
+    accountOptions,
+    onRefreshConstraints,
+    dismissTransaction,
+  } = args;
+  const { account } = loaderData;
+  const bulkActions = useBulkTransactionActions({
+    scopeKey: `${args.accountBookId}:${account.id}:${args.selectedPeriodValue ?? ""}`,
+    rows: loaderData.rows,
+    invalidate: args.invalidate,
+    onRefreshConstraints,
+    deleteTransactions: (transactionIds) =>
+      deleteTransactions({
+        data: { accountBookId: args.accountBookId, transactionIds },
+      }),
+    rebook: {
+      submit: (bookingIds, targetAccountId) =>
+        rebookBookings({
+          data: {
+            accountBookId: args.accountBookId,
+            bookingIds,
+            targetAccountId,
+          },
+        }),
+      currentAccountId: account.id,
+      accountOptions,
+      getBooking: (row) => row,
+    },
+  });
+
+  return {
+    ...bulkActions,
+    onDelete: () => {
+      dismissTransaction();
+      bulkActions.onDelete();
+    },
+    onRebook: () => {
+      dismissTransaction();
+      bulkActions.onRebook?.();
+    },
   };
 }

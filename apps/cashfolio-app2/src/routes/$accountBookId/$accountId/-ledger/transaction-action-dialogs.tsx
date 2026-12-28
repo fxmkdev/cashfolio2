@@ -5,6 +5,7 @@ import { ConfirmDeleteModal } from "@/components/dialogs/confirm-delete-modal";
 import type { LedgerPageViewProps } from "./page-view.types";
 export type LedgerTransactionActionDialogsProps = Pick<
   LedgerPageViewProps,
+  | "rebookDialogId"
   | "rebookModalOpened"
   | "isRebookSubmitting"
   | "onCloseRebookModal"
@@ -20,6 +21,7 @@ export type LedgerTransactionActionDialogsProps = Pick<
   | "onConfirmDeleteTransaction"
 >;
 function RebookDialog({
+  rebookDialogId,
   rebookModalOpened,
   isRebookSubmitting,
   onCloseRebookModal,
@@ -32,6 +34,7 @@ function RebookDialog({
   onSubmitRebookBooking,
 }: Pick<
   LedgerPageViewProps,
+  | "rebookDialogId"
   | "rebookModalOpened"
   | "isRebookSubmitting"
   | "onCloseRebookModal"
@@ -60,6 +63,7 @@ function RebookDialog({
     >
       {rebooking && (
         <RebookBookingModal
+          key={rebookDialogId}
           onRefreshConstraints={onRefreshConstraints}
           targetAccounts={rebookTargetAccountOptions}
           disabledReason={
