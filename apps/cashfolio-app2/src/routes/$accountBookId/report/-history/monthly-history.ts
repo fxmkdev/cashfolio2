@@ -5,7 +5,10 @@ import type {
   PeriodHistoryPoint,
 } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
-import type { AgCartesianChartOptions } from "ag-charts-community";
+import type {
+  AgCartesianChartOptions,
+  AgCartesianCrossLineOptions,
+} from "ag-charts-community";
 import {
   getHistoryMetricLabel,
   isAreaHistoryMetric,
@@ -54,7 +57,11 @@ export function reportHistoryWindow({
 
 export type ReportHistoryBatch = Pick<
   PeriodHistoryBatchResponse,
-  "revision" | "referenceCurrency" | "points"
+  | "revision"
+  | "referenceCurrency"
+  | "points"
+  | "scopeOptions"
+  | "scopeSelection"
 >;
 
 export function matchesReportHistory(
@@ -98,16 +105,45 @@ export function matchesReportHistory(
 
 export const MONTHLY_CHART_HEIGHT = 320;
 
+function historyCrossLines(
+  average: number | null,
+  colors: DashboardChartThemeColors,
+): AgCartesianCrossLineOptions[] {
+  const crossLines: AgCartesianCrossLineOptions[] = [];
+  if (average !== 0) {
+    crossLines.push({
+      type: "line",
+      value: 0,
+      stroke: colors.zeroLineColor,
+      lineDash: [5, 5],
+    });
+  }
+  if (average !== null) {
+    crossLines.push({
+      type: "line",
+      value: average,
+      stroke: colors.chartTextColor,
+      strokeWidth: 2,
+      lineDash: "dot",
+    });
+  }
+  return crossLines;
+}
+
 export function monthlyHistoryOptions(
   {
     points,
     metric,
+    average,
+    seriesLabel,
     colors,
     currencyFormatter,
     locale,
   }: {
     points: PeriodHistoryPoint[];
     metric: HistoryMetric;
+    average: number | null;
+    seriesLabel?: string;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -132,7 +168,7 @@ export function monthlyHistoryOptions(
   };
   const context = {
     selectedMetricKey: metric,
-    flowSeriesLabel: getHistoryMetricLabel(metric, t),
+    flowSeriesLabel: seriesLabel ?? getHistoryMetricLabel(metric, t),
     positiveFillColor: colors.positiveMarkerColor,
     negativeFillColor: colors.negativeMarkerColor,
     neutralFillColor: colors.zeroLineColor,
@@ -155,14 +191,7 @@ export function monthlyHistoryOptions(
       y: {
         type: "number",
         label: { formatter: ({ value }) => compact.format(value) },
-        crossLines: [
-          {
-            type: "line",
-            value: 0,
-            stroke: colors.zeroLineColor,
-            lineDash: [5, 5],
-          },
-        ],
+        crossLines: historyCrossLines(average, colors),
       },
     },
     series: [

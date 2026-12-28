@@ -167,6 +167,7 @@ const originalOverview: Omit<Overview, "accountBreakdownsByGrouping"> &
     >;
   } = {
   bookRevision: "example",
+  historyScopeTotals: null,
   flowOfFunds: {
     all: exampleFunds(false),
     cash: exampleFunds(true),

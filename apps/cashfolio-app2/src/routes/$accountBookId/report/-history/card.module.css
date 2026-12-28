@@ -1,0 +1,4 @@
+.card {
+  /* The Metric menu renders inside the card, even when the chart is absent. */
+  overflow: visible;
+}

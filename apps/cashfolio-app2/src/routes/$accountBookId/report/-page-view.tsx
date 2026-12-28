@@ -14,11 +14,9 @@ import {
 import { ReportAnalysisSection } from "./-analysis-section";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  DEFAULT_HISTORY_METRIC,
-  type HistoryMetric,
-} from "@/shared/reporting/history-metric";
-import { ReportHistoryCard, type LoadReportHistory } from "./-history/card";
+import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
+import { ReportHistoryCard, type ReportHistoryView } from "./-history/card";
+import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
 import { TopPageHeader } from "@/components/layout/top-page-header";
@@ -80,7 +78,17 @@ function ReportSummary({
 }) {
   const { t } = useTranslation("reports");
 
-  const [metric, setMetric] = useState<HistoryMetric>(DEFAULT_HISTORY_METRIC);
+  const [view, setView] = useState<ReportHistoryView>({
+    metric: DEFAULT_HISTORY_METRIC,
+    scope: "total",
+  });
+  // Clear the notice even when navigating through a month without History.
+  if (
+    view.resetForPeriod &&
+    view.resetForPeriod !== overview.selectedPeriodValue
+  ) {
+    setView({ metric: view.metric, scope: "total" });
+  }
   const showHistory =
     overview.selectedGranularity !== "month" && loadHistory !== undefined;
   const savingsRateFormatter = useMemo(
@@ -105,7 +113,14 @@ function ReportSummary({
   return (
     <>
       <PeriodStatsCardsSection
-        selection={showHistory ? { metric, onChange: setMetric } : undefined}
+        selection={
+          showHistory
+            ? {
+                metric: view.metric,
+                onChange: (metric) => setView({ metric, scope: "total" }),
+              }
+            : undefined
+        }
         statCards={statCards}
         endOfPeriodStatCards={endOfPeriodStatCards}
       />
@@ -118,8 +133,8 @@ function ReportSummary({
           accountBookId={accountBookId}
           overview={overview}
           loadHistory={loadHistory}
-          metric={metric}
-          onChange={setMetric}
+          view={view}
+          onChange={setView}
           colors={colors}
           currencyFormatter={currencyFormatter}
           locale={userLocale}
@@ -232,6 +247,7 @@ export function ReportPageView({
           />
 
           <ReportSummary
+            key={accountBookId}
             accountBookId={accountBookId}
             overview={source}
             loadHistory={loadHistory}

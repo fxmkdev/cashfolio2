@@ -1,4 +1,4 @@
-import { useReportLabels } from "@/hooks/use-report-labels";
+import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import { useTranslation } from "react-i18next";
 import {
   getHistoryMetricLabel,
@@ -22,7 +22,7 @@ import {
   type HistoryViewSelection,
 } from "./-page-types";
 import { isHistoryScopedMetric } from "@/shared/reporting/history-scope";
-import { HistoryViewSelect } from "./-view-select";
+import { HistoryViewSelect } from "@/components/history/history-view-select";
 import {
   resolveHistoryAccountDrillTarget,
   type HistoryAccountDrillTarget,
@@ -63,23 +63,16 @@ export function HistoryPageView({
 }: HistoryPageViewProps) {
   const { t } = useTranslation("reports");
 
-  const labels = useReportLabels();
+  const scopeOptions = useHistoryScopeLabels(source.scopeOptions);
   const history = useMemo(
     () => ({
       ...source,
       openingBalancePoint: source.openingBalancePoint
         ? { ...source.openingBalancePoint, label: t("reports:openingBalance") }
         : null,
-      scopeOptions: {
-        ...source.scopeOptions,
-        income: labels.history(source.scopeOptions.income),
-        expenses: labels.history(source.scopeOptions.expenses),
-        gainsLosses: labels.history(source.scopeOptions.gainsLosses),
-        cashFlow: labels.history(source.scopeOptions.cashFlow),
-        netWorth: labels.history(source.scopeOptions.netWorth),
-      },
+      scopeOptions,
     }),
-    [source, t, labels],
+    [source, t, scopeOptions],
   );
   const activeReferenceCurrency = history.referenceCurrency;
   const selectedMetricSeriesLabel = useMemo(() => {

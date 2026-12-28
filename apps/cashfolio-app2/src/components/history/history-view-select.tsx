@@ -7,25 +7,29 @@ import {
 import { TreeSelect } from "@mantine/core";
 import { useMemo, useState } from "react";
 import type { PeriodHistoryResponse } from "@/server/period-history";
-import { isHistoryScopedMetric } from "@/shared/reporting/history-scope";
-import { type HistoryViewSelection } from "./-page-types";
+import {
+  isHistoryScopedMetric,
+  type HistoryViewSelection,
+} from "@/shared/reporting/history-scope";
 import {
   buildHistoryViewTreeData,
   getHistoryScopeTreeSearchLabel,
   getHistoryViewTreeSelection,
   getHistoryViewTreeValue,
   isHistoryGroupingBranch,
-} from "./-scope-tree";
+} from "./scope-tree";
 
 type HistoryViewSelectProps = {
+  label?: string;
   disabled?: boolean;
   selectedMetric: HistoryMetric;
-  scopeSelection: PeriodHistoryResponse["scopeSelection"];
+  scopeSelection: Partial<PeriodHistoryResponse["scopeSelection"]>;
   scopeOptions: PeriodHistoryResponse["scopeOptions"];
   onViewChange: (selection: HistoryViewSelection) => void;
 };
 
 export function HistoryViewSelect({
+  label,
   disabled = false,
   selectedMetric,
   scopeSelection,
@@ -39,7 +43,7 @@ export function HistoryViewSelect({
   const [query, setQuery] = useState<string>();
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
   const scope = isHistoryScopedMetric(selectedMetric)
-    ? scopeSelection[selectedMetric]
+    ? (scopeSelection[selectedMetric] ?? "total")
     : "total";
   const selectedValue = getHistoryViewTreeValue({
     metric: selectedMetric,
@@ -62,7 +66,7 @@ export function HistoryViewSelect({
 
   return (
     <TreeSelect
-      label={t("reports:view")}
+      label={label ?? t("reports:view")}
       disabled={disabled}
       data={treeData}
       value={selectedValue}
