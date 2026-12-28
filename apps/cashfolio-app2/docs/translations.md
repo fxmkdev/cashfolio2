@@ -231,11 +231,21 @@ through `localeText` for grid prompts such as **Include Row**. AG Grid reads
 these strings at creation, so changing language recreates the grid. Keep
 persistent filter keys and chart presets independent of their labels.
 
-[LocalizedControls](../src/components/controls/localized-controls.tsx) supplies
-the calendar language and accessible controls in the app and Storybook. Continue
-to pass the regional format to date input parsers and formatters. In
-**Components / Grid / Data Grid**, the language switch interaction checks that
-calendar labels and keyboard prompts change while amounts stay the same.
+**Regional Format** controls dates throughout a picker, including month and
+weekday names, the first day of the week, range previews and accessible date
+names. **Language** controls instructions and actions, including accessible
+navigation labels. With English and German (Switzerland), the calendar starts on
+Monday and shows **März 2026** alongside **Next Month**. Switching Language to
+German changes the action to **Nächster Monat** and leaves the dates alone.
+
+[UserLocaleProvider](../src/user-locale-context.tsx) applies the
+[regional calendar defaults](../src/components/controls/regional-calendar.tsx)
+in the app and Storybook.
+[LocalizedControls](../src/components/controls/localized-controls.tsx)
+translates the actions. For new pickers, follow the
+[calendar formatting pattern](ui/copy-and-formatting.md#calendar-dates-and-temporal)
+and test with different languages for the two settings. See **Components / Grid
+/ Data Grid** and **Components / Controls / Period Filter** in Storybook.
 
 For dynamic actions, pass user content as a named parameter. Translate the whole
 accessible name, including the action. For example, a row named “Rent” gets

@@ -214,6 +214,13 @@ calculation precision.
 
 ## Calendar Dates and Temporal
 
+Use **Regional Format** for the same date everywhere it appears, from the picker
+grid and screen reader name to the preview and selected value. Inherit Mantine's
+calendar defaults from `UserLocaleProvider`, including the first day of the
+week. Use `useUserLocale()` for custom date labels, input formats and parsers.
+Use **Language** for actions and instructions such as **Previous Month** and
+**Apply**. See the [mixed-language example](../translations.md#shared-controls).
+
 Import Temporal from `src/shared/temporal.ts` for calendar logic on both the
 server and browser. The explicit `temporal-polyfill` entry point uses native
 Temporal on Node 26 and supporting browsers, with a synchronous fallback for
