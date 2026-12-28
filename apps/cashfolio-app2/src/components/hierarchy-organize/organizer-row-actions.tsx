@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import type { ReactNode } from "react";
 import { useAccountActionReason } from "@/components/account-tree/use-account-action-reason";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
@@ -51,7 +50,7 @@ export function OpenLedgerAction({
 export function OrganizerRowActions({
   node,
   isCategory = false,
-  ledgerAction,
+  onOpenLedger,
   availability,
   blocked,
   onMove,
@@ -65,7 +64,7 @@ export function OrganizerRowActions({
 }: {
   node: OrganizeNode;
   isCategory?: boolean;
-  ledgerAction: ReactNode;
+  onOpenLedger?: () => void;
   availability?: OrganizeActionAvailability;
   blocked: boolean;
   onMove: () => void;
@@ -140,7 +139,13 @@ export function OrganizerRowActions({
             </span>
           </Tooltip>
         ))}
-      {ledgerAction}
+      {onOpenLedger && (
+        <OpenLedgerAction
+          name={node.name}
+          blocked={blocked}
+          onClick={onOpenLedger}
+        />
+      )}
       {node.nodeType !== "assetClass" && (
         <Tooltip label={statusReason ?? statusAction}>
           <span style={{ display: "inline-flex" }}>

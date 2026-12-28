@@ -82,22 +82,23 @@ Use the following shared icon reference for hierarchy actions:
 | ------------------ | ---------------- | ------ |
 | Create / Add Child | `IconPlus`       | Blue   |
 | Edit               | `IconPencil`     | Blue   |
+| Open Ledger        | `IconBook2`      | Blue   |
 | Archive            | `IconArchive`    | Yellow |
 | Unarchive          | `IconArchiveOff` | Blue   |
 | Delete             | `IconTrash`      | Red    |
 
-Keep row actions in **Edit → Add Child → Archive/Delete** order, showing only
-applicable actions. Outside the hierarchy management pages, multi-action rows
-use the shared `RowActionsMenu` with labelled menu items and the same icons.
-Separate Archive/Delete from the preceding actions; preserve Unarchive on
-archived rows. Use the shared grid action-cell styles so actions appear on row
-hover and keyboard focus. Disabled menu items show their reason in a multiline
-tooltip on whole-item hover and keyboard focus, using the global tooltip delay.
-A visually hidden description keeps the reason accessible while the tooltip is
-closed. Use `aria-disabled`, preserve arrow-key focus, and guard activation and
-menu closing; style disabled items with the shared CSS module. Disabled direct
-buttons retain an explanatory tooltip. Pending mutations prevent duplicate
-submission.
+Keep row actions in **Edit → Open Ledger or Add Child → Archive/Delete** order,
+showing only applicable actions. Outside the hierarchy management pages,
+multi-action rows use the shared `RowActionsMenu` with labelled menu items and
+the same icons. Separate Archive/Delete from the preceding actions; preserve
+Unarchive on archived rows. Use the shared grid action-cell styles so actions
+appear on row hover and keyboard focus. Disabled menu items show their reason in
+a multiline tooltip on whole-item hover and keyboard focus, using the global
+tooltip delay. A visually hidden description keeps the reason accessible while
+the tooltip is closed. Use `aria-disabled`, preserve arrow-key focus, and guard
+activation and menu closing; style disabled items with the shared CSS module.
+Disabled direct buttons retain an explanatory tooltip. Pending mutations prevent
+duplicate submission.
 
 ## Contextual Child Creation
 
@@ -158,12 +159,12 @@ callers to override it when needed.
 - Categories and Asset Classes are always hierarchy editors. Use direct
   hover/focus icons, with no More menu. Order the icons as Move To, Edit, Open
   Ledger or applicable child creation, Archive/Unarchive (categories only), then
-  Delete. Individual categories show Open Ledger (`IconBook2`), the only row
-  action available to Viewers. On devices without hover, keep the actions on
-  these rows visible. Category groups provide two distinct child controls for a
-  category and a group. Asset classes provide Add Child at every level. Keep
-  controls pinned right with room for all icons and accessible row-specific
-  names, disabled reasons, and dialog focus restoration.
+  Delete. Individual categories show Open Ledger, the only row action available
+  to Viewers. On devices without hover, keep the actions on these rows visible.
+  Category groups provide two distinct child controls for a category and a
+  group. Asset classes provide Add Child at every level. Keep controls pinned
+  right with room for all icons and accessible row-specific names, disabled
+  reasons, and dialog focus restoration.
 - Spread `rowActionsColumnProps` into menu column definitions: blank header,
   fixed 56px width, no sorting/filtering/resizing/header menu, grid event
   isolation, keyboard access to renderer buttons, and

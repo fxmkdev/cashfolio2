@@ -54,10 +54,28 @@ function statusColumns(
   ];
 }
 
+function viewerLedgerColumn(
+  openLedger: (id: string) => void,
+  blocked: boolean,
+): ColDef<OrganizeDisplayRow> {
+  return {
+    ...rowActionsColumnProps,
+    colId: "ledger",
+    pinned: "right",
+    cellRenderer: ({ data }: ICellRendererParams<OrganizeDisplayRow>) =>
+      data?.nodeType === "account" ? (
+        <OpenLedgerAction
+          name={data.name}
+          blocked={blocked}
+          onClick={() => openLedger(data.id)}
+        />
+      ) : null,
+  };
+}
+
 function OrganizerActionsCell({
   node,
   kind,
-  ledgerOnly,
   availability,
   blocked,
   management,
@@ -68,21 +86,11 @@ function OrganizerActionsCell({
 }: Omit<ColumnOptions, "organizer"> & {
   node: OrganizeNode;
   kind: Organizer["kind"];
-  ledgerOnly: boolean;
   availability?: OrganizeActionAvailability;
   onUnarchive: () => void;
 }) {
   const { t } = useTranslation("common");
   const openLedger = management?.onOpenLeaf;
-  const ledgerAction =
-    kind === "categories" && node.nodeType === "account" && openLedger ? (
-      <OpenLedgerAction
-        name={node.name}
-        blocked={blocked}
-        onClick={() => openLedger(node.id)}
-      />
-    ) : null;
-  if (ledgerOnly) return ledgerAction;
   const canAddChild =
     node.nodeType === "assetClass" ||
     (node.nodeType === "accountGroup" && node.isActive);
@@ -90,7 +98,11 @@ function OrganizerActionsCell({
     <OrganizerRowActions
       node={node}
       isCategory={kind === "categories"}
-      ledgerAction={ledgerAction}
+      onOpenLedger={
+        kind === "categories" && node.nodeType === "account" && openLedger
+          ? () => openLedger(node.id)
+          : undefined
+      }
       availability={availability}
       blocked={blocked}
       onMove={() => onMoveItems([node])}
@@ -115,50 +127,33 @@ function OrganizerActionsCell({
   );
 }
 
-export function useOrganizerColumns({
-  organizer,
-  blocked,
-  management,
-  creation,
-  onMoveItems,
-  onLifecycle,
-}: ColumnOptions) {
+function actionColumnWidth({ creation, management, organizer }: ColumnOptions) {
+  if (creation) return 176;
+  if (!management) return 120;
+  return organizer.kind === "categories" ? 200 : 144;
+}
+
+export function useOrganizerColumns(options: ColumnOptions) {
+  const { organizer, blocked, management } = options;
   // Read current callbacks without rebuilding columns for selection or drag hints.
-  const current = useRef({
-    organizer,
-    creation,
-    onMoveItems,
-    onLifecycle,
-  });
-  current.current = {
-    organizer,
-    creation,
-    onMoveItems,
-    onLifecycle,
-  };
+  const current = useRef(options);
+  current.current = options;
   const { t } = useTranslation("common");
-  // useBookColumns removes the editing column for Viewers. Keep navigation
-  // in a compact column that can only render the ledger button.
   const canEdit = useCanEditBook();
-  const ledgerOnly =
-    !canEdit && organizer.kind === "categories" && !!management?.onOpenLeaf;
-  const supportsCreation = !!creation;
-  const width = ledgerOnly
-    ? rowActionsColumnProps.width
-    : supportsCreation
-      ? 176
-      : management
-        ? organizer.kind === "categories"
-          ? 200
-          : 144
-        : 120;
+  const width = actionColumnWidth(options);
+  const openLedger =
+    organizer.kind === "categories" ? management?.onOpenLeaf : undefined;
   return useMemo<ColDef<OrganizeDisplayRow>[]>(
     () => [
       ...(management?.columns ?? []),
       ...statusColumns(organizer.kind, t),
+      // useBookColumns removes the editing column for Viewers.
+      ...(!canEdit && openLedger
+        ? [viewerLedgerColumn(openLedger, blocked)]
+        : []),
       {
         ...rowActionsColumnProps,
-        colId: ledgerOnly ? "ledger" : "actions",
+        colId: "actions",
         width,
         minWidth: width,
         maxWidth: width,
@@ -168,7 +163,6 @@ export function useOrganizerColumns({
             <OrganizerActionsCell
               node={{ ...data, parentId: data.parentId ?? null }}
               kind={organizer.kind}
-              ledgerOnly={ledgerOnly}
               availability={organizer.snapshot?.actionAvailability[data.id]}
               blocked={blocked}
               management={management}
@@ -186,7 +180,8 @@ export function useOrganizerColumns({
     ],
     [
       blocked,
-      ledgerOnly,
+      canEdit,
+      openLedger,
       t,
       organizer.kind,
       organizer.snapshot?.actionAvailability,

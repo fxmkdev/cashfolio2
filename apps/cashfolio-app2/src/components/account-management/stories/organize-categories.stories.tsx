@@ -8,9 +8,9 @@ import {
 import { AccountsPageView } from "../view";
 import { AccountsPageStoryHarness } from "./harness";
 
-function categoryApi() {
+function categoryApi(categoryName = "Electricity") {
   const names: Record<string, string> = {
-    checking: "Electricity",
+    checking: categoryName,
     investments: "Housing",
     destination: "Other Expenses",
     holding: "Water",
@@ -53,12 +53,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ViewerCategoryLedger: Story = {
+  parameters: {
+    router: {
+      initialPath:
+        "/storybook-book/settings/categories?tab=EQUITY-INCOME&showArchived=false",
+    },
+  },
   render: () => (
     <BookRoleContext.Provider value="VIEWER">
       <AccountsPageStoryHarness
         initialMode="active"
-        initialTab="EQUITY-EXPENSE"
-        organizerApi={categoryApi()}
+        initialTab="EQUITY-INCOME"
+        organizerApi={categoryApi("Salary")}
         routeSmoke
       />
     </BookRoleContext.Provider>
@@ -66,7 +72,7 @@ export const ViewerCategoryLedger: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const open = await canvas.findByRole("button", {
-      name: "Open Ledger Electricity",
+      name: "Open Ledger Salary",
     });
     const region = canvas.getByRole("region", { name: "Categories Hierarchy" });
     for (const button of region.querySelectorAll(".actions-cell button")) {
