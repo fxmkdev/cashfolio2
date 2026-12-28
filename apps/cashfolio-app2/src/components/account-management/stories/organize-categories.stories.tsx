@@ -160,6 +160,16 @@ export const DirectCategoryEntry: Story = {
     await expect(
       canvas.getByRole("checkbox", { name: "Show Archived" }),
     ).toBeChecked();
+    await expect(await canvas.findByText("Old Category")).toBeVisible();
+  },
+};
+
+export const OpenArchivedCategoryLedger: Story = {
+  ...DirectCategoryEntry,
+  name: "Open Archived Category Ledger Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     const open = await canvas.findByRole("button", {
       name: "Open Ledger Old Category",
     });
