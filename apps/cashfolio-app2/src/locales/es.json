@@ -579,6 +579,7 @@
     "revision": "El historial cambió. Actualiza la página.",
     "saving": "Guardando…",
     "sourceUnit": "Faltan datos de la unidad del apunte de origen.",
+    "staleEdit": "Es posible que esta transacción haya cambiado o se haya eliminado. Copia los cambios sin guardar antes de cerrar el editor y vuelve a abrir la transacción para revisarla.",
     "targetUnit": "Faltan datos de la unidad de la cuenta de destino.",
     "uncertain": "No pudimos confirmar si se guardó el cambio. Actualiza la página y revisa los datos guardados antes de volver a enviarlo.",
     "unitMismatch": "La cuenta de destino debe usar la misma unidad que el apunte.",

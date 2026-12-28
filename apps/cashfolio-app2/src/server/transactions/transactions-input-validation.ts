@@ -1,3 +1,7 @@
+import {
+  requireTransactionVersion,
+  type UpdateTransactionInput,
+} from "@/shared/transactions/transaction-edit";
 import { isBookingAmount } from "@/shared/transactions/booking-amount";
 import { rethrowStatementError } from "@/shared/transactions/statement-rejection";
 import { transactionError } from "@/shared/transactions/transaction-errors";
@@ -159,14 +163,18 @@ export function validateCreateTransactionsInput(
 
 export function validateUpdateTransactionInput(
   data: unknown,
-): CreateTransactionInput & { transactionId: string } {
+): UpdateTransactionInput {
   assertRecord(data);
   const transactionId = requireStringField(
     data,
     "transactionId",
     "Transaction id is required.",
   );
-  return { ...validateCreateTransactionInput(data), transactionId };
+  return {
+    ...validateCreateTransactionInput(data),
+    transactionId,
+    version: requireTransactionVersion(data.version),
+  };
 }
 
 export function validateCreateSimpleTransactionInput(

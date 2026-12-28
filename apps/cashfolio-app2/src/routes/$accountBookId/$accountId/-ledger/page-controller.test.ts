@@ -73,7 +73,7 @@ describe("createLedgerMutationActions", () => {
     let deletingTransaction: { id: string; description: string } | undefined;
 
     const state = {
-      getEditingTransactionId: () => undefined,
+      getEditingTransaction: () => undefined,
       getDeletingTransaction: () => deletingTransaction,
       getRebooking: () => undefined,
       closeSplitCreate: vi.fn(),
@@ -171,7 +171,7 @@ describe("createLedgerMutationActions", () => {
       current: undefined,
     };
     const state = {
-      getEditingTransactionId: () => undefined,
+      getEditingTransaction: () => undefined,
       getDeletingTransaction: () => undefined,
       getRebooking: () => undefined,
       closeSplitCreate: vi.fn(),
@@ -233,7 +233,10 @@ describe("createLedgerMutationActions", () => {
     let editingTransactionId: string | undefined = undefined;
 
     const state = {
-      getEditingTransactionId: () => editingTransactionId,
+      getEditingTransaction: () =>
+        editingTransactionId
+          ? { id: editingTransactionId, version: "a".repeat(64) }
+          : undefined,
       getDeletingTransaction: () => undefined,
       getRebooking: () => undefined,
       closeSplitCreate: vi.fn(),
@@ -290,6 +293,7 @@ describe("createLedgerMutationActions", () => {
       data: {
         accountBookId: "book-1",
         transactionId: "tx-edit",
+        version: "a".repeat(64),
         description: "Updated",
         bookings: [
           {
@@ -318,7 +322,7 @@ describe("createLedgerMutationActions", () => {
     };
 
     const state = {
-      getEditingTransactionId: () => undefined,
+      getEditingTransaction: () => undefined,
       getDeletingTransaction: () => undefined,
       getRebooking: () => undefined,
       closeSplitCreate: vi.fn(),
@@ -405,7 +409,7 @@ describe("createLedgerMutationActions", () => {
     };
 
     const state = {
-      getEditingTransactionId: () => undefined,
+      getEditingTransaction: () => undefined,
       getDeletingTransaction: () => deletingTransaction,
       getRebooking: () => rebooking,
       closeSplitCreate: vi.fn(),

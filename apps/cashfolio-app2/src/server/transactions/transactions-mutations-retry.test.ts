@@ -7,6 +7,8 @@ import {
   createTransactionInput,
   createTransactions,
   deleteTransaction,
+  editVersion,
+  persistedTransaction,
   ensureAuthorizedForAccountBookId,
   ensureSameOriginRequestFromServerContext,
   invalidatePeriodBaseDataCacheForAccountBook,
@@ -78,7 +80,11 @@ describe("transactions mutations", () => {
       }),
     );
     await updateTransaction({
-      data: { ...createTransactionInput(), transactionId: "tx-1" },
+      data: {
+        ...createTransactionInput(),
+        transactionId: "tx-regular",
+        version: editVersion,
+      },
     });
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(2);
@@ -93,6 +99,39 @@ describe("transactions mutations", () => {
     expect(
       invalidatePeriodBaseDataCacheForAccountBook,
     ).toHaveBeenCalledExactlyOnceWith("book-1");
+  });
+
+  it("checks the original edit version again after reacquiring the lock", async () => {
+    prisma.transaction.findUnique
+      .mockResolvedValueOnce(persistedTransaction)
+      .mockResolvedValueOnce({
+        ...persistedTransaction,
+        description: "Intervening edit",
+      });
+    prisma.transaction.update.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("deadlock", {
+        code: "P2034",
+        clientVersion: "test",
+      }),
+    );
+
+    await expect(
+      updateTransaction({
+        data: {
+          ...createTransactionInput(),
+          transactionId: "tx-regular",
+          version: editVersion,
+        },
+      }),
+    ).rejects.toStrictEqual({
+      code: "transactionValidation",
+      issues: [{ reason: "staleEdit" }],
+    });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.transaction.findUnique).toHaveBeenCalledTimes(2);
+    expect(prisma.booking.deleteMany).toHaveBeenCalledOnce();
+    expect(prisma.transaction.update).toHaveBeenCalledOnce();
+    expect(invalidatePeriodBaseDataCacheForAccountBook).not.toHaveBeenCalled();
   });
 
   it("does not retry a commit when post-commit cleanup fails", async () => {

@@ -96,7 +96,7 @@ let mutations: typeof import("./accounts/accounts-mutations");
 
 let organize: typeof import("./accounts/organize/handlers");
 
-let transactions: typeof import("./transactions/transactions-mutations");
+let transactions: typeof import("./transactions");
 
 let settings: typeof import("./accounts/settings/handlers");
 
@@ -244,7 +244,7 @@ async function provisionMutationDatabase(legacy?: {
   boundary = await import("./account-book-mutation.server");
   mutations = await import("./accounts/accounts-mutations");
   organize = await import("./accounts/organize/handlers");
-  transactions = await import("./transactions/transactions-mutations");
+  transactions = await import("./transactions");
   settings = await import("./accounts/settings/handlers");
 }
 const resetMutationDatabase = async () => {

@@ -46,6 +46,12 @@ async function createTransferInput(): Promise<CreateTransactionInput> {
   };
 }
 
+function loadEdit(transactionId: string) {
+  return transactions.getTransaction({
+    data: { accountBookId: bookId, transactionId },
+  });
+}
+
 describe("account-book mutation invariants against disposable PostgreSQL", () => {
   beforeAll(createMutationDatabase);
   beforeEach(resetMutationDatabase);
@@ -77,7 +83,11 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       const mutation =
         operation === "update"
           ? transactions.updateTransaction({
-              data: { ...invalid, transactionId: original.id },
+              data: {
+                ...invalid,
+                transactionId: original.id,
+                version: (await loadEdit(original.id)).version,
+              },
             })
           : transactions.createTransactions({
               data: {
@@ -109,6 +119,34 @@ describe("account-book mutation invariants against disposable PostgreSQL", () =>
       ).toBe(revision.periodCacheRevision);
     },
   );
+
+  it("rejects the second draft after waiting for a concurrent edit to commit", async () => {
+    const input = await createTransferInput();
+    const { id } = await transactions.createTransaction({ data: input });
+    const { version } = await loadEdit(id);
+    const data = { ...input, transactionId: id, version };
+    const outcomes = await race(
+      () =>
+        transactions.updateTransaction({
+          data: {
+            ...data,
+            bookings: input.bookings.map((b, i) => ({
+              ...b,
+              value: i ? "-75" : "75",
+            })),
+          },
+        }),
+      () =>
+        transactions.updateTransaction({
+          data: { ...data, description: "Stale" },
+        }),
+    );
+    expectRejected(outcomes, { reason: "staleEdit" });
+    expect(await loadEdit(id)).toMatchObject({
+      description: input.description,
+      bookings: [{ debit: "75" }, { credit: "75" }],
+    });
+  });
 
   it("rejects concurrent duplicate sibling names after the first account commits", async () => {
     const outcomes = await race(

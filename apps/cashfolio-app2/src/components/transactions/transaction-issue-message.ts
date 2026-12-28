@@ -49,6 +49,8 @@ function issueText(
       return t("mutation:expenseCredit");
     case "missingBookings":
       return t("mutation:missingBookings");
+    case "staleEdit":
+      return t("mutation:staleEdit");
     case "missingTransactions":
       return t("mutation:missingTransactions");
     case "missingTarget":

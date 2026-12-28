@@ -1,3 +1,4 @@
+import { transactionEditInput } from "@/shared/transactions/transaction-edit";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
@@ -67,9 +68,6 @@ export function useTransactionsPageController(args: {
   const [createModalOpened, setCreateModalOpened] = useState(false);
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   const [isCreateSubmitting, setIsCreateSubmitting] = useState(false);
-  const [editingTransactionId, setEditingTransactionId] = useState<
-    string | undefined
-  >();
   const [editingTransactionData, setEditingTransactionData] = useState<
     Awaited<ReturnType<typeof getTransaction>> | undefined
   >();
@@ -111,7 +109,6 @@ export function useTransactionsPageController(args: {
     async (transactionId: string) => {
       const data = await loadTransaction(transactionId);
       if (!data) return;
-      setEditingTransactionId(transactionId);
       setEditingTransactionData(data);
       setEditModalOpened(true);
     },
@@ -130,19 +127,18 @@ export function useTransactionsPageController(args: {
   };
 
   const handleUpdateTransaction = async (values: TransactionMutationValues) => {
-    const editingId = editingTransactionId;
-    if (!editingId) return;
+    if (!editingTransactionData) return;
 
     await updateTransaction({
-      data: {
-        accountBookId: args.accountBookId,
-        transactionId: editingId,
-        ...values,
-      },
+      data: transactionEditInput(
+        args.accountBookId,
+        editingTransactionData,
+        values,
+      ),
     });
 
     setEditModalOpened(false);
-    args.pendingScrollRef.current = editingId;
+    args.pendingScrollRef.current = editingTransactionData.id;
     reloadTransactionPeriod(values);
   };
 
@@ -275,7 +271,6 @@ export function useTransactionsPageController(args: {
     onCloseEditModal: () => setEditModalOpened(false),
     onEditSubmittingChange: setIsEditSubmitting,
     onEditModalExitTransitionEnd: () => {
-      setEditingTransactionId(undefined);
       setEditingTransactionData(undefined);
     },
     onSubmitUpdateTransaction: handleUpdateTransaction,

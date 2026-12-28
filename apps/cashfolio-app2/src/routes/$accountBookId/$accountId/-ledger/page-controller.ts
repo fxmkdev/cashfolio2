@@ -1,4 +1,5 @@
 import { useBookNames, useRefreshBookNames } from "@/book-names-context";
+import { transactionEditInput } from "@/shared/transactions/transaction-edit";
 import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
@@ -102,7 +103,6 @@ export function useLedgerPageController(args: {
     account.id,
   );
   const {
-    editingTransactionId,
     editingTransactionData,
     editingSimpleInitialValues,
     createSplitInitialValues,
@@ -164,7 +164,7 @@ export function useLedgerPageController(args: {
     invalidate: args.invalidate,
     pendingScrollRef: args.pendingScrollRef,
     state: {
-      getEditingTransactionId: () => editingTransactionId,
+      getEditingTransaction: () => editingTransactionData,
       getDeletingTransaction: () => deletingTransaction,
       getRebooking: () => rebooking,
       closeSplitCreate: workflow.close,
@@ -210,26 +210,25 @@ export function useLedgerPageController(args: {
   const handleUpdateSimpleTransaction = async (
     values: SimpleTransactionValues,
   ) => {
-    const editingId = editingTransactionId;
-    if (!editingId) return;
+    if (!editingTransactionData) return;
 
     const payload = createUpdateTransactionPayloadFromSimpleValues({
       values,
-      originalBookings: editingTransactionData?.bookings,
+      originalBookings: editingTransactionData.bookings,
       allAccountOptions,
       currentAccount: currentAccountForSimpleTransaction,
     });
 
     await actions.updateTransaction({
-      data: {
-        accountBookId: args.accountBookId,
-        transactionId: editingId,
-        ...payload,
-      },
+      data: transactionEditInput(
+        args.accountBookId,
+        editingTransactionData,
+        payload,
+      ),
     });
 
     workflow.close();
-    args.pendingScrollRef.current = editingId;
+    args.pendingScrollRef.current = editingTransactionData.id;
     args.invalidate();
   };
 

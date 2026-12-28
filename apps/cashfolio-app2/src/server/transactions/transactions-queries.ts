@@ -1,3 +1,8 @@
+import {
+  readTransactionForEdit,
+  transactionVersion,
+} from "./transaction-version.server";
+import { transactionError } from "@/shared/transactions/transaction-errors";
 import { readTransactionInput } from "../read-input-validation";
 import { createServerFn } from "@tanstack/react-start";
 import { prisma } from "../../prisma.server";
@@ -9,22 +14,15 @@ export const getTransaction = createServerFn({ method: "GET" })
   .validator(readTransactionInput)
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
-    const transaction = await prisma.transaction.findUniqueOrThrow({
-      where: {
-        id_accountBookId: {
-          id: data.transactionId,
-          accountBookId: data.accountBookId,
-        },
-      },
-      include: {
-        bookings: {
-          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        },
-      },
-    });
+    const transaction = await prisma.$transaction(
+      (tx) => readTransactionForEdit(tx, data),
+      { isolationLevel: "RepeatableRead" },
+    );
+    if (!transaction) throw transactionError({ reason: "missingTransactions" });
 
     return {
       id: transaction.id,
+      version: transactionVersion(transaction),
       description: transaction.description,
       bookings: transaction.bookings.map((b) => ({
         date: b.date.toISOString(),

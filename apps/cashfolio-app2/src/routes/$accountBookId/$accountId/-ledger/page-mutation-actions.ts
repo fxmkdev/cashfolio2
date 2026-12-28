@@ -1,3 +1,7 @@
+import {
+  transactionEditInput,
+  type TransactionEdit,
+} from "@/shared/transactions/transaction-edit";
 import type {
   TransactionMutationValues,
   SimpleTransactionValues,
@@ -40,7 +44,7 @@ export type LedgerAccountApi = {
 };
 
 export type LedgerMutationState = {
-  getEditingTransactionId: () => string | undefined;
+  getEditingTransaction: () => TransactionEdit | undefined;
   getDeletingTransaction: () => { id: string; description: string } | undefined;
   getRebooking: () => RebookingState | undefined;
   closeSplitCreate: () => void;
@@ -110,18 +114,14 @@ export function createLedgerMutationActions(args: {
     },
 
     async handleUpdateTransaction(values: TransactionMutationValues) {
-      const editingTransactionId = args.state.getEditingTransactionId();
-      if (!editingTransactionId) return;
+      const original = args.state.getEditingTransaction();
+      if (!original) return;
 
       await api.updateTransaction({
-        data: {
-          accountBookId: args.accountBookId,
-          transactionId: editingTransactionId,
-          ...values,
-        },
+        data: transactionEditInput(args.accountBookId, original, values),
       });
       args.state.closeEdit();
-      args.pendingScrollRef.current = editingTransactionId;
+      args.pendingScrollRef.current = original.id;
       reloadTransactionPeriod(args, values);
     },
 

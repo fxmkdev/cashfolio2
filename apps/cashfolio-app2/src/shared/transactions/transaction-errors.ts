@@ -8,6 +8,7 @@ export const transactionReasons = [
   "expenseCredit",
   "missingBookings",
   "missingTransactions",
+  "staleEdit",
   "missingTarget",
   "activeTarget",
   "differentTarget",

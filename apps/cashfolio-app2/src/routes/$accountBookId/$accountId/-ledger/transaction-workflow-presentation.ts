@@ -40,7 +40,6 @@ export function getTransactionWorkflowPresentation(
   };
   return {
     ...data,
-    editingTransactionId: edit?.transaction.id,
     close,
     viewProps: {
       ...data,
