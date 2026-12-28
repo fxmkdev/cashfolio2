@@ -250,6 +250,8 @@ exercise rebooking and deletion through their existing RPC entry points.
 
 ### 11. Simplify the ledger controller
 
+[#590](https://github.com/fxmkdev/cashfolio2/pull/590)
+
 **Implemented.** The
 [controller](../src/routes/$accountBookId/$accountId/-ledger/page-controller.ts)
 delegates account dialogs, eligibility, unarchive recovery and post-delete
@@ -265,6 +267,8 @@ package 2 snapshot.
 [Workflow tests](../src/routes/$accountBookId/$accountId/-ledger/use-transaction-workflow.test.ts)
 cover superseded loads, cancellation, old exit callbacks, draft conversion and
 version retention.
+[Controller tests](../src/routes/$accountBookId/$accountId/-ledger/page-controller-dialogs.test.ts)
+exercise account and bulk actions while edit or copy is still loading.
 [Mutation tests](../src/routes/$accountBookId/$accountId/-ledger/page-controller.test.ts)
 check period changes, scroll targets and failed rebooking. Browser coverage
 includes [copy date focus and row actions](../e2e/tests/transactions.spec.ts),
@@ -272,6 +276,8 @@ includes [copy date focus and row actions](../e2e/tests/transactions.spec.ts),
 [Viewer story](../src/routes/$accountBookId/$accountId/-ledger/page-view-actions.stories.tsx).
 
 ### 12. Reconcile the guides
+
+[#590](https://github.com/fxmkdev/cashfolio2/pull/590)
 
 **Implemented.** [Database](database.md) describes assignments through
 `AccountClassification`, matching the [schema](../prisma/schema.prisma) and
