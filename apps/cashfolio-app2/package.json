@@ -61,7 +61,7 @@
     "@paralleldrive/cuid2": "^3.3.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@tabler/icons-react": "^3.52.0",
+    "@tabler/icons-react": "^3.62.0",
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-start": "^1.170.3",
     "ag-charts-community": "^15.0.0",
@@ -78,7 +78,7 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.5",
     "react-number-format": "^5.4.5",
-    "redis": "^6.3.1",
+    "redis": "^6.4.0",
     "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
