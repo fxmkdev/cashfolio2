@@ -1,3 +1,4 @@
+import { LedgerLoadError } from "./-statement-import/confirmed-import";
 import { titleNames } from "../-route-helpers";
 import { useBookNames } from "@/book-names-context";
 import {
@@ -65,6 +66,7 @@ export const Route = createFileRoute("/$accountBookId/$accountId")({
     );
   },
   component: LedgerLayout,
+  errorComponent: LedgerLoadError,
 });
 
 function LedgerLayout() {

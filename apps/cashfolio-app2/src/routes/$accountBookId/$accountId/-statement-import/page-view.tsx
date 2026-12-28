@@ -1,14 +1,7 @@
+import { ConfirmedImport } from "./confirmed-import";
 import { importDisabledMessage } from "./draft/account-options";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Center,
-  Group,
-  Loader,
-  Stack,
-  Stepper,
-  Text,
-} from "@mantine/core";
+import { Center, Group, Loader, Stack, Stepper, Text } from "@mantine/core";
 import { IconFileUpload, IconTable } from "@tabler/icons-react";
 import { StatementReviewGrid } from "./review-grid";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
@@ -74,22 +67,14 @@ export function AccountStatementImportPageView({
 
   if (state.confirmed)
     return (
-      <PageShell>
-        <Text role="status">{t("notifications:imported")}</Text>
-        {state.submitState.refreshError === "afterCommit" && (
-          <>
-            <Text role="alert">{t("refreshAfterImport")}</Text>
-            <Button
-              loading={state.submitState.isRefreshing}
-              onClick={() =>
-                void state.submitState.refreshConstraints("afterCommit")
-              }
-            >
-              {t("refreshLedger")}
-            </Button>
-          </>
-        )}
-      </PageShell>
+      <ConfirmedImport
+        refreshing={state.submitState.isRefreshing}
+        retry={
+          state.submitState.refreshError === "afterCommit"
+            ? () => void state.submitState.refreshConstraints("afterCommit")
+            : undefined
+        }
+      />
     );
 
   return (

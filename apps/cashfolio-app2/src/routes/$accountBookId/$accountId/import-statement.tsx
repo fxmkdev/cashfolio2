@@ -136,7 +136,10 @@ function StatementImportAccountPage() {
           to: "/$accountBookId/$accountId",
           params: { accountBookId, accountId },
           search,
+          state: { confirmedImportTransactionId: search.transactionId },
         });
+        if (router.state.matches.some((match) => match.status === "error"))
+          return;
         notifications.show({
           title: t("imported"),
           message: t("created", { count: transactions.length }),

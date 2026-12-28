@@ -312,8 +312,10 @@ A confirmed
 [statement import](../src/routes/$accountBookId/$accountId/-statement-import/use-import-submission.ts)
 requires one distinct nonempty transaction ID per submitted row. Keep the
 confirmed view mounted until an explicit ledger read succeeds. Router
-invalidation alone can resolve with an errored match. Retry only the read and
-navigation, never the import. If the confirmation is missing, malformed or
+invalidation alone can resolve with an errored match. Carry the confirmed
+transaction ID in navigation state so a failed destination loader offers the
+same recovery until the ledger consumes its scroll target. Retry only the read
+and navigation, never the import. If the confirmation is missing, malformed or
 replaced by an unrecognized error (including a gateway timeout), keep the review
 visible and prevent resubmission from that review. Check the ledger before
 starting a new import. History and monthly charts retain resource code, status

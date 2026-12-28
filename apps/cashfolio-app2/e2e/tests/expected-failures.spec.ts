@@ -54,9 +54,10 @@ async function prepareImport(
   page: Page,
   seeded: Awaited<ReturnType<typeof seedDatabase>>,
   german = false,
+  period?: string,
 ) {
   await page.goto(
-    `/${seeded.accountBookId}/${seeded.cashAccount.id}/import-statement`,
+    `/${seeded.accountBookId}/${seeded.cashAccount.id}/import-statement${period ? `?period=${period}` : ""}`,
   );
   await uploadStatementFile(page, {
     name: "draft.csv",
@@ -250,6 +251,60 @@ test("confirmed import retries failed ledger reads without another POST", async 
   offline = false;
   await retry.click();
   await expect(page).not.toHaveURL(/import-statement/);
+  await expect(agGridRowByText(page, importDescription)).toBeVisible();
+  expect(writes).toBe(1);
+  expect(
+    await countTransactionsByDescription({
+      accountBookId: seeded.accountBookId,
+      description: importDescription,
+    }),
+  ).toBe(1);
+});
+
+test("a failed January destination loader retains read-only recovery after a February import", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const seeded = await seedDatabase({ userExternalId: e2eExternalId });
+  const button = await prepareImport(page, seeded, false, "2026-02");
+  let writes = 0;
+  let januaryReads = 0;
+  let failDestination = true;
+  await page.route("**/_serverFn/**", async (route) => {
+    const request = route.request();
+    if (
+      request.method() === "POST" &&
+      request.postData()?.includes(importDescription)
+    )
+      writes++;
+    if (
+      writes &&
+      request.method() === "GET" &&
+      request.url().includes(seeded.cashAccount.id) &&
+      request.url().includes("2026-01")
+    ) {
+      januaryReads++;
+      if (failDestination && januaryReads > 1)
+        return route.fulfill({
+          status: 503,
+          contentType: "text/plain",
+          body: "private ledger diagnostics",
+        });
+    }
+    return route.continue();
+  });
+  await button.click();
+  await expect(page).toHaveURL(/period=2026-01/);
+  const retry = page.getByRole("button", { name: "Refresh Ledger" });
+  await expect(retry).toBeEnabled();
+  await expect(page.getByRole("alert")).toContainText(
+    "The transactions were imported",
+  );
+  await expect(page.getByText("private ledger diagnostics")).toHaveCount(0);
+  await expect(button).toHaveCount(0);
+  expect(januaryReads).toBeGreaterThanOrEqual(2);
+  failDestination = false;
+  await retry.click();
   await expect(agGridRowByText(page, importDescription)).toBeVisible();
   expect(writes).toBe(1);
   expect(
