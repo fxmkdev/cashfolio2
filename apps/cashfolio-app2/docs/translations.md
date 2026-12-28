@@ -124,7 +124,11 @@ Anlagen** for Fixed Income and **Nicht klassifiziert** for Unclassified.
 **Standardname** follows the viewer’s language. **Eigener Name** uses the shared
 fallback and any manual translations.
 
-Keep the English seed names in storage. Map every built-in ID to a literal
+For default names (`usesDefaultName: true`), keep the English seed name in
+storage and resolve the display name from the viewer's catalog. A custom name
+uses the viewer's manual `nameTranslations` entry when present and the stored
+name otherwise. This also applies to renamed built-in classes, even when the
+custom name matches the English seed. Map every built-in ID to a literal
 `assetClasses:defaults` key in
 [the name resolver](../src/shared/classification/asset-class-names.ts). Use
 `assetClassDisplayNames` on the complete tree before filtering picker options.
@@ -136,11 +140,14 @@ enabled later. German viewers see the default as “Aktien (Equities)”. New
 conflicts are rejected before display qualifiers are added. Preview and save
 check the same enabled languages. Keep the stored name constraint too.
 
-Send `keep` on a move and `rename` for a custom name even if the text matches
-the translation. For `restore`, omit the parent to keep the current position,
-send a parent ID to move at the same time, or send `null` to move to the top
-level. Both changes must pass validation together. Restoring a default clears
-all custom translations when saved.
+The [name change rules](../src/shared/classification/class-change.ts) preserve
+the name mode and translations on a `keep` move. Send `rename` for a custom name
+or a translation-only edit. For `restore` on a built-in class, omit the parent
+to keep the current position, send a parent ID to move at the same time, or send
+`null` to move to the top level. Both changes must pass validation together.
+Restoring a default clears all custom translations when saved. See the
+[save tests](../src/server/classifications.test.ts) and
+[display tests](../src/shared/classification/asset-class-names.test.ts).
 
 ### Reports and History
 
@@ -189,8 +196,9 @@ empty groups or building filters. The
 [grid display helper](../src/components/account-management/grid/use-display-classes.ts)
 provides the names for group headings, paths, tooltips and filter options. Use
 IDs for selections and grouping. For example, switching to German changes
-“Equities / My Shares” to “Aktien / My Shares” when only the parent uses a
-default name. The **Mixed Language Path** story exercises this switch.
+“Equities / My Shares” to “Aktien / My Shares” when the parent uses its default
+name and the custom child has no German translation. The **Mixed Language Path**
+story exercises this switch.
 
 Keep the account book name used for deletion and the account editor’s CSV
 configuration unchanged. In the deletion warning, place `<bookName/>` where the

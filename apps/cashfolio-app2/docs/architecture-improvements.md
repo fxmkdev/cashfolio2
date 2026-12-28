@@ -1,37 +1,23 @@
-# Architecture improvement plan
+# Architecture improvements
 
-People should be able to trust that a transaction marked ready will balance when
-saved, that a ledger reflects one committed state of the book, and that reports
-show the correct accounting day. Contributors should be able to change each
-financial rule in one place.
+All twelve packages from the review of `cashfolio-app2` at `95e345eea` are
+implemented in the repository. The record below links the code, tests and
+measurements behind each change. It does not establish production deployment or
+the outcome of any particular CI run. See the
+[verification policy](../../../CONTRIBUTING.md#verification-policy) for the
+evidence required on each revision.
 
-## In scope
-
-This proposal covers the twelve recommendations from the review of
-`cashfolio-app2` at `95e345eea`. Keep the
-[current application layers](architecture.md), public server functions, shared
-UI, Decimal and Temporal helpers, and database guarantees. Move responsibilities
-in small steps as their callers change.
-
-The review traced source and tests. Query counts below describe code paths.
-Measure latency and lock duration on representative books before claiming a
-performance gain.
-
-## Proposed rollout
-
-Numbers preserve the review's priority order. The phases group work that can
-ship together. Each package can have its own PR.
-
-| Phase                      | Work packages | Evidence to advance                                                                                              |
-| -------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 1. Correctness             | 1, 4, 5       | Editors and server agree, malformed reads fail early, and accounting days stay stable across time zones.         |
-| 2. Database access         | 2, 3, 7       | Ledger reads stay consistent during edits. Import validation reads stay bounded. Retries preserve atomic writes. |
-| 3. Domain ownership        | 6, 8, 10      | Shared financial operations have clear owners. Errors survive transport. Automated checks catch regressions.     |
-| 4. Editing and maintenance | 9, 11, 12     | Stale transaction edits preserve drafts, ledger workflows still work, and the guides describe what shipped.      |
+The [application layers](architecture.md), public server functions, shared UI,
+Decimal and Temporal helpers and database guarantees remain in place. Query
+counts describe specific paths. Measure latency and lock duration on
+representative books before drawing performance conclusions.
 
 ## Work packages
 
 ### 1. Share transaction rules across every editor
+
+[#559](https://github.com/fxmkdev/cashfolio2/pull/559) and
+[#566](https://github.com/fxmkdev/cashfolio2/pull/566)
 
 **Implemented.** The simple and split editors, statement importer and
 transaction server functions carry amounts as plain decimal strings. Shared
@@ -64,6 +50,8 @@ Keep these acceptance cases covered.
 | Amount exceeds database precision or scale                   | Reject it before a write could round it or fail. Check the [booking column](../prisma/migrations/20250901163825_transactions/migration.sql) at its limits. |
 
 ### 2. Load the ledger from one snapshot
+
+[#582](https://github.com/fxmkdev/cashfolio2/pull/582)
 
 **Implemented.** The
 [ledger loader](../src/routes/$accountBookId/$accountId/-ledger/page-loader.ts)
@@ -103,6 +91,8 @@ and rendering. These measurements establish no general speedup.
 
 ### 3. Batch statement import validation
 
+[#581](https://github.com/fxmkdev/cashfolio2/pull/581)
+
 **Implemented.** The
 [import operation](../src/server/transactions/transactions-mutation-operations.server.ts)
 validates all transactions before the first insert. Each locked attempt loads
@@ -122,6 +112,8 @@ before changing it.
 
 ### 4. Validate read requests at runtime
 
+[#576](https://github.com/fxmkdev/cashfolio2/pull/576)
+
 **Implemented.** Account navigation, Transactions, Period overview, net worth,
 History, Gain/Loss reconciliation and Flow of Funds details use the
 [shared readers](../src/server/read-input-validation.ts) to validate requests
@@ -137,6 +129,8 @@ flags, optional hint fallback and virtual account links. See the
 
 ### 5. Keep accounting days stable across time zones
 
+[#575](https://github.com/fxmkdev/cashfolio2/pull/575)
+
 **Implemented.** [Ledger](../src/server/ledger-derivation.ts) and
 [Transactions](../src/server/transactions-data-derivation.ts) pass UTC calendar
 days (`YYYY-MM-DD`) to the [DataGrid](../src/components/grid/data-grid.tsx)
@@ -151,6 +145,8 @@ US to Swiss formatting. The carry-forward date stays blank and the adjustment
 link opens the same transaction in the same period.
 
 ### 6. Give reusable financial operations clear owners
+
+[#585](https://github.com/fxmkdev/cashfolio2/pull/585)
 
 **Implemented.** The [ownership map](architecture.md) identifies the modules
 that Report, History and account views use directly.
@@ -179,6 +175,8 @@ check the next read after a Redis outage during a write.
 
 ### 7. Share the mutation lifecycle
 
+[#583](https://github.com/fxmkdev/cashfolio2/pull/583)
+
 **Implemented.** Accounts, Transactions, bulk account actions, classifications
 and hierarchy moves use one
 [server-only runner](../src/server/run-account-book-mutation.server.ts). It
@@ -192,6 +190,8 @@ transactions and one cleanup after commit. No-ops skip cleanup. A busy book,
 lost commit response or failed cleanup never triggers automatic replay.
 
 ### 8. Return typed errors for expected failures
+
+[#586](https://github.com/fxmkdev/cashfolio2/pull/586)
 
 **Implemented for editor dialogs, statement imports and History reports.** The
 [dialog adapter](../src/components/dialogs/mutation-message.ts) renders
@@ -213,6 +213,8 @@ adding a new code or retry action.
 
 ### 9. Protect transaction edits from stale drafts
 
+[#588](https://github.com/fxmkdev/cashfolio2/pull/588)
+
 **Implemented.** Ledger and Transactions keep the
 [version](../src/server/transactions/transaction-version.server.ts) from the
 original edit snapshot through simple and split edits, choice refreshes and
@@ -230,6 +232,8 @@ to prevent older servers from accepting unguarded edits.
 
 ### 10. Automate the most useful boundary checks
 
+[#587](https://github.com/fxmkdev/cashfolio2/pull/587)
+
 **Implemented.**
 [Bulk transaction operations](../src/server/transactions/transactions-bulk-operations.server.ts)
 use a server-only filename. App lint checks direct table imports, server domain
@@ -246,41 +250,51 @@ exercise rebooking and deletion through their existing RPC entry points.
 
 ### 11. Simplify the ledger controller
 
-**Medium priority · Medium effort.** Once package 2 settles the loader contract,
-separate account actions from
-[ledger orchestration](../src/routes/$accountBookId/$accountId/-ledger/page-controller.ts).
-Reuse the transaction workflow for mutually exclusive dialog states and keep
-using the [shared input types](../src/shared/transactions/transaction-input.ts).
+**Implemented.** The
+[controller](../src/routes/$accountBookId/$accountId/-ledger/page-controller.ts)
+delegates account dialogs, eligibility, unarchive recovery and post-delete
+navigation to
+[account actions](../src/routes/$accountBookId/$accountId/-ledger/use-ledger-account-actions.ts).
+One
+[workflow](../src/routes/$accountBookId/$accountId/-ledger/use-transaction-workflow.ts)
+manages create, copy, edit, rebook and delete. Simple and split saves keep the
+[shared inputs](../src/shared/transactions/transaction-input.ts) and original
+edit version. Bulk selection remains independent. The page still reads the
+package 2 snapshot.
 
-**Verify** create, edit, copy, switch to split, rebook, delete and cancel. Check
-focus, pending scroll targets, draft recovery and read-only Viewer access.
+[Workflow tests](../src/routes/$accountBookId/$accountId/-ledger/use-transaction-workflow.test.ts)
+cover superseded loads, cancellation, old exit callbacks, draft conversion and
+version retention.
+[Mutation tests](../src/routes/$accountBookId/$accountId/-ledger/page-controller.test.ts)
+check period changes, scroll targets and failed rebooking. Browser coverage
+includes [copy date focus and row actions](../e2e/tests/transactions.spec.ts),
+[unarchive recovery](../e2e/tests/mutation-recovery-unarchive.spec.ts) and the
+[Viewer story](../src/routes/$accountBookId/$accountId/-ledger/page-view-actions.stories.tsx).
 
 ### 12. Reconcile the guides
 
-**Low priority · Small effort.** Update guidance with each package. Reconcile
-the removed `Account.assetClass` column in [Database](database.md), distinguish
-rolled-back conflict retries from resubmitting a mutation in
-[Resource limits](resource-limits.md), and align
-[translation guidance](translations.md) with default and custom asset class
-names. Check each statement against the schema, current handlers and tests
-before closing the plan.
+**Implemented.** [Database](database.md) describes assignments through
+`AccountClassification`, matching the [schema](../prisma/schema.prisma) and
+[migration tests](../src/server/classification-migration.integration.ts).
+[Resource limits](resource-limits.md#database-retries-and-resubmission)
+distinguishes a rolled-back database attempt from submitting a second request.
+[Translations](translations.md#asset-class-names) covers catalog defaults,
+custom translations and restore behavior. The guides link the corresponding
+handlers and tests.
 
-## Rollout and rollback
+## Rollback and compatibility
 
-Keep each change independently reversible. Preserve existing callers while
-migrating reads. Deploy clients that understand new error codes before removing
-legacy handling. For edit versions, describe how older clients and servers will
-behave during deployment and rollback before enabling enforcement.
-
-If a comparison shows different balances, missing bookings or a change in
-access, stop the rollout and restore the previous read path. For a write
-failure, establish whether the operation committed before attempting recovery.
-Never replay an import to diagnose an uncertain result.
-
-## Handoff between threads
-
-Package 2 starts the database access phase. Name the package, base revision and
-any parent PR in each handoff. Record what shipped, the relevant acceptance
-checks, remaining gaps and the next independent package. Follow the
-[verification policy](../../../CONTRIBUTING.md#verification-policy) and report
-measurements separately from estimates.
+- For differences in balances, missing bookings or changed access, stop the
+  rollout and restore the previous read path. Compare the same book, period and
+  role before resuming.
+- For a write failure, establish whether it committed before attempting
+  recovery. Never replay an import to diagnose an uncertain result. Preserve the
+  error codes and legacy decoder while older clients may still be active.
+- Follow the
+  [edit version rollback sequence](server/account-mutations.md#deployment-and-rollback)
+  before changing writers. Older servers can accept unguarded edits.
+- Packages 11 and 12 share a PR. After a squash merge, revert the combined
+  commit for a full rollback or restore only the affected ledger files for a
+  controller regression and reconcile the guides. Keep the snapshot loader,
+  version checks and import recovery from earlier packages. Neither final
+  package requires a database migration.
