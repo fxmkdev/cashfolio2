@@ -1,5 +1,7 @@
 import { relative, resolve, sep } from "node:path";
 import type { TSESLint } from "@typescript-eslint/utils";
+import { violatesDomainOwnership } from "./server-domains.ts";
+import { importsTable } from "./table-imports.ts";
 import {
   dependencyVisitors,
   isTestSupport,
@@ -9,7 +11,8 @@ import {
 } from "./import-paths.ts";
 
 type Options = [{ sourceRoot: string; serverFacades: string[] }];
-type MessageIds = "routePrivate" | "serverFacade" | "testSupport";
+type MessageIds =
+  "routePrivate" | "serverFacade" | "testSupport" | "table" | "serverDomain";
 
 const moduleBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
   meta: {
@@ -39,6 +42,10 @@ const moduleBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
       serverFacade:
         "Client-facing modules must import public server facades, including for types; server implementations and .server leaves are private.",
       testSupport: "Production modules must not import test or story support.",
+      table:
+        "Use the shared DataGrid for tables instead of importing a table implementation directly.",
+      serverDomain:
+        "Import reusable operations from their owning domain. Keep reporting and feature orchestration in the consuming layer.",
     },
   },
   create(context) {
@@ -53,9 +60,19 @@ const moduleBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
       isWithin(filename, resolve(sourceRoot, "routes/api")) ||
       filename === resolve(sourceRoot, "server.tsx");
     const facades = new Set(serverFacades);
+    const dataGrid =
+      filename === resolve(sourceRoot, "components/grid/data-grid.tsx");
     return dependencyVisitors((specifier, node) => {
+      if (importsTable(context.sourceCode, specifier, node, dataGrid))
+        context.report({ node, messageId: "table" });
       const target = localImportTarget(sourceRoot, filename, specifier);
       if (!target) return;
+      if (
+        isWithin(filename, server) &&
+        isWithin(target, server) &&
+        violatesDomainOwnership(server, filename, target)
+      )
+        context.report({ node, messageId: "serverDomain" });
       if (isTestSupport(target, sourceRoot))
         context.report({ node, messageId: "testSupport" });
       const owner = routePrivateOwner(sourceRoot, target);

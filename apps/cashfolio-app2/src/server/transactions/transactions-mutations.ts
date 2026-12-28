@@ -22,7 +22,7 @@ import {
 import {
   deleteTransactionsOperation,
   rebookBookingsOperation,
-} from "./transactions-bulk-operations";
+} from "./transactions-bulk-operations.server";
 
 export const updateTransaction = createServerFn({ method: "POST" })
   .validator(validateUpdateTransactionInput)

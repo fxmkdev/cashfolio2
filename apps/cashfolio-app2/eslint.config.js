@@ -6,6 +6,7 @@ import tseslint from "typescript-eslint";
 import { fileURLToPath } from "node:url";
 import noUiDependencies from "./eslint-rules/no-ui-dependencies.ts";
 import moduleBoundaries from "./eslint-rules/module-boundaries.ts";
+import serverBoundaries from "./eslint-rules/server-boundaries.ts";
 
 const sourceRoot = fileURLToPath(new URL("./src", import.meta.url));
 
@@ -77,10 +78,12 @@ export default tseslint.config(
         rules: {
           "no-ui-dependencies": noUiDependencies,
           "module-boundaries": moduleBoundaries,
+          "server-boundaries": serverBoundaries,
         },
       },
     },
     rules: {
+      "cashfolio/server-boundaries": ["error", { sourceRoot }],
       "cashfolio/module-boundaries": [
         "error",
         {

@@ -147,3 +147,98 @@ describe("configured module boundaries", () => {
     ]);
   });
 });
+
+describe("direct table imports", () => {
+  it.each([
+    'import { Table as Small } from "@mantine/core";',
+    'import * as UI from "@mantine/core"; const view = <UI.Table.Tr />;',
+    'import * as UI from "@mantine/core"; const {Table: T} = UI;',
+    'export { TableTd as Cell } from "@mantine/core";',
+    'import { AgGridReact as Grid } from "ag-grid-react";',
+    'import * as AG from "ag-grid-react"; const Grid = AG["AgGridReact"];',
+    'const {AgGridReact} = await import("ag-grid-react");',
+    'const UI = await import("@mantine/core"); const view = <UI.Table />;',
+    'const AG = require("ag-grid-react"); const Grid = AG.AgGridReact;',
+    'import UI = require("@mantine/core"); const {Table} = UI;',
+    'import {createGrid} from "ag-grid-community";',
+    'import {createGrid as build} from "ag-grid-enterprise";',
+    'export * from "ag-grid-react";',
+  ])("rejects %s", async (code) => {
+    expect(await messages(code)).toEqual(["table"]);
+  });
+  it.each([
+    [
+      'import { AgGridReact } from "ag-grid-react";',
+      "src/components/grid/data-grid.tsx",
+    ],
+    [
+      'import { Table } from "@mantine/core";',
+      "src/components/view.stories.tsx",
+    ],
+    [
+      'import * as UI from "@mantine/core"; const view = <UI.Text />;',
+      "src/components/view.tsx",
+    ],
+    [
+      'import { DataGrid } from "@/components/grid/data-grid";',
+      "src/components/view.tsx",
+    ],
+    ['import type { AgGridReact } from "ag-grid-react";', "src/hooks/grid.ts"],
+    [
+      'const UI = await import("@mantine/core"); const view = <UI.Text />;',
+      "src/components/view.tsx",
+    ],
+    [
+      'import { type TableProps, Text } from "@mantine/core";',
+      "src/components/view.tsx",
+    ],
+  ])("permits %s in %s", async (code, file) => {
+    expect(await messages(code, file)).toEqual([]);
+  });
+});
+
+describe("server domain ownership", () => {
+  it.each([
+    [
+      "accounts/gain-loss/range.server.ts",
+      "@/server/period/base-data/queries.server",
+    ],
+    ["holdings/engine.server.ts", "../accounts/gain-loss/cache.server"],
+    ["valuation/history/cache.server.ts", "../../ledger"],
+    ["book-cache/revision.server.ts", "../period-history"],
+    ["ledger.ts", "./period/overview"],
+    ["transactions-data.ts", "@/server/period"],
+    ["valuation.server.ts", "./period"],
+    ["holdings.server.ts", "@/server/accounts.server"],
+  ])("rejects reverse dependencies from %s to %s", async (file, target) => {
+    for (const code of forms(target))
+      expect(await messages(code, "src/server/" + file)).toEqual([
+        "serverDomain",
+      ]);
+  });
+  it.each([
+    [
+      "period/overview/report.server.ts",
+      "../../accounts/equity/bookings.server",
+    ],
+    ["period/history/report.ts", "@/server/holdings/types"],
+    [
+      "accounts/queries/balance.server.ts",
+      "@/server/valuation/balance-rates.server",
+    ],
+    ["accounts/returns/cache.server.ts", "../../book-cache/context.server"],
+    ["period-history.ts", "./period/history/period-history"],
+    ["period.server.ts", "./valuation.server"],
+    [
+      "holdings/engine.test-support.ts",
+      "../period/holdings/period-holding-gain-loss.server",
+    ],
+  ])("permits %s importing %s", async (file, target) => {
+    expect(
+      await messages(
+        `import { value } from "${target}";`,
+        "src/server/" + file,
+      ),
+    ).toEqual([]);
+  });
+});

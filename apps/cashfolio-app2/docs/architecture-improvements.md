@@ -231,15 +231,19 @@ transaction in the same book must still succeed.
 
 ### 10. Automate the most useful boundary checks
 
-**Medium priority · Small to medium effort.** Apply the
-[server-only filename rule](module-boundaries.md#route-privacy-and-server-facades)
-to [bulk operations](../src/server/transactions/transactions-bulk-operations.ts)
-that use an injected Prisma client. Extend the TypeScript lint rules or contract
-tests for direct table imports, database operations and unvalidated reads. Add
-domain import checks after package 6 establishes ownership.
+**Implemented.**
+[Bulk transaction operations](../src/server/transactions/transactions-bulk-operations.server.ts)
+use a server-only filename. App lint checks direct table imports, server domain
+dependencies, database operations on global and injected clients, and runtime
+validation for reads. See
+[automated protection](module-boundaries.md#automated-protection) for the checks
+and their limits.
 
-**Verify** each check against a failing example and a valid example. Keep RPC
-facades, pure helpers and test support working under the documented rules.
+The [import tests](../eslint-rules/module-boundaries.test.ts) and
+[server tests](../eslint-rules/server-boundaries.test.ts) run passing and
+failing examples through the app's ESLint configuration. The
+[bulk action tests](../src/server/transactions/transactions-bulk-operations.test.ts)
+exercise rebooking and deletion through their existing RPC entry points.
 
 ### 11. Simplify the ledger controller
 

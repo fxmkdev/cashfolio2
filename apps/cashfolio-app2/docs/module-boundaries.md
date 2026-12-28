@@ -108,6 +108,34 @@ typecheck; Node 26 loads tool sources using native type stripping.
   support. It checks imports, re-exports, literal dynamic imports (including
   templates), TypeScript import types/import-equals, and literal `require`
   calls. Both `@/` and normalized relative paths are checked.
+- Within `src/server/`, the same rule keeps Accounts, Ledger and Transactions
+  independent of Period. Holdings, Valuation and Book Cache cannot depend on
+  those four consumers. This includes type imports, root feature facades and
+  root `.server.ts` modules. Period can compose those owners directly, including
+  Accounts' equity readers.
+- For [tables](ui/grids-and-hierarchies.md#tables), import `DataGrid`. The rule
+  rejects direct Mantine table component imports and reserves `AgGridReact` and
+  `createGrid` for `components/grid/data-grid.tsx`. Named aliases, direct
+  namespace selections and re-exports are checked. Type-only imports and
+  unrelated components remain available.
+- `cashfolio/server-boundaries` requires `.server.ts` for runtime imports of the
+  global Prisma client and calls such as `client.booking.updateMany()`,
+  `client.$transaction()` and tagged raw SQL. It matches model delegates from
+  the Prisma schema regardless of the client variable's name. Literal runtime
+  dependencies include side effects, re-exports, dynamic imports, import-equals
+  and `require`. Type-only references are allowed. Type assertions and non-null
+  assertions on delegates do not hide operations. A literal key in
+  `collection.account.delete("")` distinguishes it from a Prisma options object.
+  Modules defining TanStack server functions and the standalone staging seed and
+  provider cleanup tools retain their filename conventions.
+- The same rule checks chained `createServerFn` reads, including implicit GET,
+  named import aliases and namespace imports. Handlers consuming `data` need a
+  validator. Returning the input directly, with a type assertion or as a single
+  object spread fails the check, even with a default parameter. Destructuring
+  only `context` in a parameter or local declaration needs no validator. Literal
+  POST methods, including `"POST" as const`, are outside this check. Input-free
+  local handlers can omit validation. For opaque handlers, use a validator or an
+  explicit zero-argument wrapper.
 - Tests, integration tests, stories, and deliberately named support modules may
   import across these boundaries. Support includes `testing/`, `test-support/`,
   `stories/`, `fixtures/`, `__tests__/`, `__mocks__/`, `__fixtures__/`, and
@@ -121,6 +149,12 @@ typecheck; Node 26 loads tool sources using native type stripping.
 - Build-gated E2E runtime seams under `src/e2e/` are application runtime
   modules, not blanket test-support exemptions. Their `.server` consumers and
   existing `__E2E_BUILD__` gates remain in place.
+
+These checks inspect syntax. They do not trace computed names, indirect table or
+database handles, or RPC builders split across variables. An imported validator
+or a call to a reader still needs
+[runtime tests](server/request-boundaries.md#read-request-validation) for
+malformed requests. Lint cannot establish what a reader validates.
 
 The cycle checker uses the TypeScript compiler API and app module resolution to
 check eager value imports, value re-exports, side-effect imports, import-equals,
