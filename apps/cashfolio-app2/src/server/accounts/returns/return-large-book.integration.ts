@@ -38,8 +38,6 @@ it("reads and chunks 100,000 database transactions within the existing snapshot 
         accountBookId: bookId,
         type: "EQUITY",
         equityAccountSubtype: "INCOME",
-        unit: "CURRENCY",
-        currency: "CHF",
       },
     ],
   });

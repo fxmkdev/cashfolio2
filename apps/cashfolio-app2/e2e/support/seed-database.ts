@@ -145,6 +145,29 @@ async function createSeedGroups(accountBookId: string): Promise<SeededGroups> {
   };
 }
 
+async function createSeedCategories(accountBookId: string, groupId: string) {
+  const createExpense = (name: string, sortOrder: number) =>
+    prisma.account.create({
+      data: {
+        id: createId(),
+        accountBookId,
+        name,
+        type: AccountType.EQUITY,
+        equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+        groupId,
+        sortOrder,
+      },
+      select: { id: true, name: true },
+    });
+  return {
+    expenseAccount: await createExpense("E2E Expense", 0),
+    unitlessExpenseAccount: await createExpense(
+      "E2E Unitless Expense Account",
+      1,
+    ),
+  };
+}
+
 async function createSeedAccounts(args: {
   accountBookId: string;
   assetRootId: string;
@@ -231,31 +254,10 @@ async function createSeedAccounts(args: {
     },
   });
 
-  const expenseAccount = await prisma.account.create({
-    data: {
-      id: createId(),
-      accountBookId: args.accountBookId,
-      name: "E2E Expense",
-      type: AccountType.EQUITY,
-      equityAccountSubtype: EquityAccountSubtype.EXPENSE,
-      groupId: args.expenseGroupId,
-      unit: Unit.CURRENCY,
-      currency: "CHF",
-      sortOrder: 0,
-    },
-  });
-
-  const unitlessExpenseAccount = await prisma.account.create({
-    data: {
-      id: createId(),
-      accountBookId: args.accountBookId,
-      name: "E2E Unitless Expense Account",
-      type: AccountType.EQUITY,
-      equityAccountSubtype: EquityAccountSubtype.EXPENSE,
-      groupId: args.expenseGroupId,
-      sortOrder: 1,
-    },
-  });
+  const categories = await createSeedCategories(
+    args.accountBookId,
+    args.expenseGroupId,
+  );
 
   const unitlessEquityAccount = await prisma.account.create({
     data: {
@@ -281,11 +283,7 @@ async function createSeedAccounts(args: {
       id: securityCounterAccount.id,
       name: securityCounterAccount.name,
     },
-    expenseAccount: { id: expenseAccount.id, name: expenseAccount.name },
-    unitlessExpenseAccount: {
-      id: unitlessExpenseAccount.id,
-      name: unitlessExpenseAccount.name,
-    },
+    ...categories,
     unitlessEquityAccount: {
       id: unitlessEquityAccount.id,
       name: unitlessEquityAccount.name,

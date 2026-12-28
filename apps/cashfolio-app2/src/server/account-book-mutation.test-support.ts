@@ -1,6 +1,9 @@
 import { execFile } from "node:child_process";
 
 import { randomUUID } from "node:crypto";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 
 import { promisify } from "node:util";
 
@@ -202,13 +205,40 @@ function expectRejected(
     }
   }
 }
-const createMutationDatabase = async () => {
+const createMutationDatabase = () => provisionMutationDatabase();
+
+async function provisionMutationDatabase(legacy?: {
+  beforeMigration: string;
+  seed: () => Promise<void>;
+}) {
   await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
   databaseCreated = true;
-  await run("pnpm", ["exec", "prisma", "migrate", "deploy"], {
+  const options = {
     env: { ...process.env, DATABASE_URL: databaseUrl.href },
     maxBuffer: 4 * 1024 * 1024,
-  });
+  };
+  const deploy = ["exec", "prisma", "migrate", "deploy"];
+  if (legacy) {
+    const directory = await mkdtemp(join(tmpdir(), "mutation-migration-"));
+    try {
+      await cp("prisma", directory, {
+        recursive: true,
+        filter: (source) => {
+          const entry = basename(source);
+          return !/^\d{14}_/.test(entry) || entry < legacy.beforeMigration;
+        },
+      });
+      await run(
+        "pnpm",
+        [...deploy, "--schema", join(directory, "schema.prisma")],
+        options,
+      );
+      await legacy.seed();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+  await run("pnpm", deploy, options);
   process.env.DATABASE_URL = databaseUrl.href;
   applicationDb = (await import("../prisma.server")).prisma;
   boundary = await import("./account-book-mutation.server");
@@ -216,7 +246,7 @@ const createMutationDatabase = async () => {
   organize = await import("./accounts/organize/handlers");
   transactions = await import("./transactions/transactions-mutations");
   settings = await import("./accounts/settings/handlers");
-};
+}
 const resetMutationDatabase = async () => {
   await db.accountBook.deleteMany();
   await db.accountBook.create({
@@ -265,6 +295,7 @@ export {
   groupUpdate,
   mutations,
   organize,
+  provisionMutationDatabase,
   race,
   resetMutationDatabase,
   settings,
