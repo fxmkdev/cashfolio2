@@ -1,12 +1,10 @@
+import type { HoldingTransactionInput } from "../../holdings/types";
 import { expect, vi } from "vitest";
 import { AccountType, Unit } from "../../../.prisma-client/enums";
 import { addUtcDays } from "../../../shared/date";
 import { toMoney, type MoneyInput } from "../../../shared/money";
 import { filterConvertibleHoldingAccounts } from "../../holdings/events";
-import type {
-  PeriodBaseData,
-  PeriodBaseHoldingTransaction,
-} from "../base-data/period-base-data-types";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   getPeriodEndExclusive,
   resolvePeriodSelection,
@@ -39,7 +37,7 @@ export function setAccounts(
 }
 
 export type FixtureBooking = Omit<
-  PeriodBaseHoldingTransaction["bookings"][number],
+  HoldingTransactionInput["bookings"][number],
   "value" | "accountType" | "equityAccountSubtype"
 > & {
   value: MoneyInput;
@@ -134,7 +132,7 @@ vi.mock("../../../account-books/functions.server", () => ({
 vi.mock("../../../prisma.server", () => ({
   prisma,
 }));
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
 }));

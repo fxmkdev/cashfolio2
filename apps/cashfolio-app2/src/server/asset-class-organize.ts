@@ -1,10 +1,8 @@
+import { readBookRevision } from "./book-cache/revision.server";
 import { classIssue } from "../shared/classification/classification-errors";
 import { planDefaultAdditions } from "../shared/classification/asset-class-defaults";
 import { enabledLanguages } from "../users/language.server";
-import {
-  readClassDeleteRevision,
-  readManagedAssetClasses,
-} from "./classification-data.server";
+import { readManagedAssetClasses } from "./classification-data.server";
 import { createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import type { Prisma } from "../.prisma-client/client";
@@ -83,7 +81,8 @@ async function readSnapshot(
   return {
     nodes,
     version,
-    deleteRevision: await readClassDeleteRevision(tx, accountBookId),
+    // Even identical class IDs and trees can recur after a restore.
+    deleteRevision: await readBookRevision(tx, accountBookId),
     actionAvailability,
     enabledLanguages: enabledLanguages(),
   };

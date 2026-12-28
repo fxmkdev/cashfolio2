@@ -5,7 +5,7 @@ import {
   Unit,
 } from "../../../.prisma-client/enums";
 import { prisma } from "../../../prisma.server";
-import type { PeriodReadClient } from "../base-data/period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 
 import {
   TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE,
@@ -78,7 +78,7 @@ async function loadTransferClearingBookings(
     periodEndExclusive: Date;
     crossingTransactionIds?: string[];
   },
-  db: Pick<PeriodReadClient, "booking">,
+  db: Pick<BookReadClient, "booking">,
 ): Promise<TransferClearingBooking[]> {
   const results: TransferClearingBooking[] = [];
   let nextBookingIdCursor: string | undefined;
@@ -235,7 +235,7 @@ export async function loadTransferClearingUnitBuckets(
     crossingTransactionIds?: string[];
     referenceCurrency: string;
   },
-  db: Pick<PeriodReadClient, "booking"> = prisma,
+  db: Pick<BookReadClient, "booking"> = prisma,
 ) {
   const bookings = await loadTransferClearingBookings(
     {
@@ -256,7 +256,7 @@ export async function loadTransferClearingUnitBuckets(
  * earlier and its last leg is at or after the cutoff. Find those spans once,
  * including transfers with neither leg inside the requested window. */
 export async function loadHistoryClearingBuckets(
-  db: Pick<PeriodReadClient, "booking">,
+  db: Pick<BookReadClient, "booking">,
   accountBookId: string,
   referenceCurrency: string,
   cutoffs: Date[],

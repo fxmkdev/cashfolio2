@@ -2,17 +2,17 @@ import { EquityAccountSubtype } from "../../../.prisma-client/enums";
 import { checkResourceBudget } from "../../resource-context.server";
 import type { PeriodAccounts } from "./period-base-data-accounts.server";
 import type { PeriodBaseData } from "./period-base-data-types";
-import type { PeriodReadClient } from "./period-read-client";
-import { resolveExplicitCounterpartNonEquityAccounts } from "./period-base-data-explicit-counterparts.server";
+import type { BookReadClient } from "../../book-read-client";
+import { resolveExplicitCounterpartNonEquityAccounts } from "../../accounts/equity/explicit-counterparts.server";
 import { loadPeriodCashFlowTransactionsRaw } from "./period-base-data-cash-flow-transactions.server";
-import { loadPeriodEquityBookingsRaw } from "./period-base-data-equity-bookings.server";
-import { loadPeriodHoldingTransactionsRaw } from "./period-base-data-holding-transactions.server";
+import { loadEquityBookings } from "../../accounts/equity/bookings.server";
+import { loadHoldingTransactions } from "../../holdings/transaction-inputs.server";
 import { loadPeriodExecutionResidualTransactionsRaw } from "./period-base-data-execution-residual-transactions.server";
 
 const COUNTERPART_PAGE_SIZE = 1_000;
 
 async function loadExplicitCounterparts(
-  db: PeriodReadClient,
+  db: BookReadClient,
   accountBookId: string,
   equityBookings: PeriodBaseData["equityBookings"],
 ) {
@@ -61,7 +61,7 @@ async function loadExplicitCounterparts(
 }
 
 export async function loadPeriodRangeInputs(
-  db: PeriodReadClient,
+  db: BookReadClient,
   accountBookId: string,
   accounts: PeriodAccounts,
   selections: PeriodBaseData["selection"][],
@@ -84,7 +84,7 @@ export async function loadPeriodRangeInputs(
     cashFlowTransactions,
     executionResidualTransactions,
   ] = await Promise.all([
-    loadPeriodEquityBookingsRaw(
+    loadEquityBookings(
       {
         ...range,
         equityAccountById: accounts.equityAccountById,
@@ -92,7 +92,7 @@ export async function loadPeriodRangeInputs(
       },
       db,
     ),
-    loadPeriodHoldingTransactionsRaw(
+    loadHoldingTransactions(
       {
         ...range,
         holdingAccountIds: accounts.holdingAccountIds,

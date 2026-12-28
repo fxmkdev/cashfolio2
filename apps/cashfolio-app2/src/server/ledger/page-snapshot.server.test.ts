@@ -36,7 +36,7 @@ vi.mock("../../prisma.server", () => ({
 vi.mock("../../account-books/functions.server", () => ({
   ensureAuthorizedForAccountBookId: mocks.authorize,
 }));
-vi.mock("../period/period-conversion.server", () => ({
+vi.mock("../valuation/reference-conversion.server", () => ({
   convertBookingValueToReference: mocks.convert,
 }));
 

@@ -1,4 +1,4 @@
-import type { PeriodBaseData } from "./period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   historyPeriodGeneration,
   type HistoryCacheVersions,
@@ -18,11 +18,11 @@ import { getHistoryMetricsCacheEntryKey } from "../../../shared/accounts/book-ca
 import { encodeMoneyCache } from "../../money-cache-codec";
 import { getRedisClient } from "../../../redis.server";
 import {
-  PERIOD_CACHE_TTL_SECONDS,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable,
-  getPeriodCacheGeneration,
-  resolvePeriodCachePeriodKey,
-} from "./period-cache.server";
+  BOOK_CACHE_TTL_SECONDS,
+  getBookCacheNamespace,
+  tryReadBookRevision,
+} from "../../book-cache/context.server";
+import { resolvePeriodCachePeriodKey } from "./period-cache.server";
 import {
   loadPeriodHistoryPointMetricsWithCacheability,
   type PeriodHistoryPointMetrics,
@@ -96,8 +96,8 @@ export async function getOrLoadPeriodHistoryPointMetrics(
     return result.metrics;
   }
 
-  const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
-  const generation = await getPeriodCacheGeneration({
+  const cacheEnv = getBookCacheNamespace();
+  const generation = await tryReadBookRevision({
     accountBookId: args.accountBookId,
   });
   if (generation === null) {
@@ -143,7 +143,7 @@ async function readMetrics(
     validUntil !== undefined &&
     (!Number.isSafeInteger(validUntil) ||
       validUntil <= now ||
-      validUntil > now + PERIOD_CACHE_TTL_SECONDS * 1000)
+      validUntil > now + BOOK_CACHE_TTL_SECONDS * 1000)
   )
     return;
   // Entries without an expiry are valid Redis hits but cannot seed browser reuse.
@@ -163,7 +163,7 @@ async function readBatchEntries(
   args: MetricsBatchInput,
   redis: RedisClient | null,
 ) {
-  const cacheEnv = redis ? getPeriodCacheEnvOrThrowWhenRedisAvailable() : "";
+  const cacheEnv = redis ? getBookCacheNamespace() : "";
   const keys = await Promise.all(
     args.periods.map(async (period) =>
       getHistoryMetricsCacheEntryKey({
@@ -308,7 +308,7 @@ async function loadMetricsAtRevision(
 
     // Calculation may outlive a mutation. Never publish under an older revision.
     if (
-      (await getPeriodCacheGeneration({
+      (await tryReadBookRevision({
         accountBookId: args.accountBookId,
       })) !== generation ||
       validUntil <= Date.now()
@@ -327,7 +327,7 @@ async function loadMetricsAtRevision(
         PERIOD_HISTORY_METRICS_CACHE_MAX_SERIALIZED_BYTES
       ) {
         checkResourceBudget();
-        await redis.setEx(cacheKey, PERIOD_CACHE_TTL_SECONDS, serialized);
+        await redis.setEx(cacheKey, BOOK_CACHE_TTL_SECONDS, serialized);
       }
     } catch (error) {
       reportHistoryMetricsCacheWriteFailure(error);

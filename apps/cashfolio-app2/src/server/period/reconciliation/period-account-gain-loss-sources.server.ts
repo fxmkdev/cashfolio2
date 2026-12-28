@@ -13,7 +13,7 @@ import { preparePeriodCalculationContext } from "../period-calculation-context";
 import {
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
-} from "../period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import type { Money } from "../../../shared/money";
 
 /** Replay the same contribution pipeline as overview/history, with explanation callbacks. */

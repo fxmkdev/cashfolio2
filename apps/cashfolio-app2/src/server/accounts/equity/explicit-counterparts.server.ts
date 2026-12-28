@@ -1,7 +1,8 @@
 import { AccountType } from "../../../.prisma-client/enums";
 import { unattributedAccountIds } from "../../../shared/reporting/gain-loss-reconciliation";
-import type { PeriodReadClient } from "./period-read-client";
-import type { ExplicitCounterpartAccount } from "../breakdown/period-gains-losses-contributions";
+import type { BookReadClient } from "../../book-read-client";
+
+export type ExplicitCounterpartAccount = { id: string; name: string };
 
 const EXPLICIT_UNATTRIBUTED_MISSING_COUNTERPART_ACCOUNT: ExplicitCounterpartAccount =
   {
@@ -20,7 +21,7 @@ export async function resolveExplicitCounterpartNonEquityAccounts(
     explicitTransactionIds: string[];
     byTransactionId: Map<string, ExplicitCounterpartAccount>;
   },
-  db: Pick<PeriodReadClient, "booking">,
+  db: Pick<BookReadClient, "booking">,
 ) {
   const missingTransactionIds = Array.from(
     new Set(

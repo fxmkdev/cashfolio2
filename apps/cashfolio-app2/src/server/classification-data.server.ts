@@ -10,19 +10,6 @@ export const assetClassNodeSelection = {
   sortOrder: true,
 } as const;
 
-// Stable class IDs and even the full hierarchy can repeat after a restore.
-// The database advances this revision on both class and assignment writes.
-export async function readClassDeleteRevision(
-  tx: Prisma.TransactionClient,
-  accountBookId: string,
-) {
-  const book = await tx.accountBook.findUniqueOrThrow({
-    where: { id: accountBookId },
-    select: { periodCacheRevision: true },
-  });
-  return book.periodCacheRevision;
-}
-
 /** Settings and Organize use the same class metadata and assignment counts. */
 export async function readManagedAssetClasses(
   tx: Pick<Prisma.TransactionClient, "classificationNode">,

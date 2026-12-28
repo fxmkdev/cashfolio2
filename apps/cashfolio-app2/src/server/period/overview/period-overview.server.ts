@@ -11,12 +11,10 @@ import { startOfUtcDay } from "../../../shared/date";
 import {
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
-} from "../period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
-import {
-  getOrLoadPeriodBaseData,
-  type PeriodBaseData,
-} from "../cache/period-base-data-cache.server";
+import { getOrLoadPeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import { computePeriodHoldingGainLoss } from "../holdings/period-holding-gain-loss.server";
 import { createPeriodOverviewEquityAggregation } from "./period-overview-aggregation";
 import { processPeriodEquityBookingsFromBaseData } from "./period-equity-bookings";
@@ -27,7 +25,7 @@ import {
 } from "../period-calculation-context";
 import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
-import type { BreakdownHierarchyAccumulatorItem } from "../period-helpers";
+import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
 import type { UserLocale } from "../../../user-locale";
 
 const TRANSFER_CLEARING_TRANSACTIONS_BATCH_SIZE = 200;

@@ -1,8 +1,13 @@
 import { getLegacyHoldingGainLossScope } from "../../../shared/reporting/history-scope";
-import { toMoney, type Money, moneyAdd, moneySum } from "../../../shared/money";
+import {
+  toMoney,
+  type Money,
+  moneyAdd,
+  moneySum,
+  moneyRound2,
+} from "../../../shared/money";
 import type { Unit } from "../../../.prisma-client/enums";
 
-import { round2 } from "../period-helpers";
 import {
   defaultAssetClassNodes,
   type ClassificationNode,
@@ -68,9 +73,9 @@ type GainLossStructure = {
 
 function totals(realizedGainLoss: Money, unrealizedGainLoss: Money) {
   return {
-    realizedGainLoss: round2(realizedGainLoss),
-    unrealizedGainLoss: round2(unrealizedGainLoss),
-    totalGainLoss: round2(moneyAdd(realizedGainLoss, unrealizedGainLoss)),
+    realizedGainLoss: moneyRound2(realizedGainLoss),
+    unrealizedGainLoss: moneyRound2(unrealizedGainLoss),
+    totalGainLoss: moneyRound2(moneyAdd(realizedGainLoss, unrealizedGainLoss)),
   };
 }
 
@@ -103,13 +108,13 @@ function buildAccountMetadata(
       [first.currency, first.cryptocurrency, first.symbol, first.tradeCurrency]
         .filter(Boolean)
         .join(" / "),
-    calculatedRealizedGainLoss: round2(
+    calculatedRealizedGainLoss: moneyRound2(
       moneySum(calculated.map((value) => value.realizedGainLoss)),
     ),
-    calculatedUnrealizedGainLoss: round2(
+    calculatedUnrealizedGainLoss: moneyRound2(
       moneySum(calculated.map((value) => value.unrealizedGainLoss)),
     ),
-    recordedGainLoss: round2(
+    recordedGainLoss: moneyRound2(
       moneySum(recorded.map((value) => value.realizedGainLoss)),
     ),
   };

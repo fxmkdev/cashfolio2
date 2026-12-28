@@ -1,7 +1,7 @@
 import { toMoney } from "../../shared/money";
 import { toNumericMoney } from "../money-boundary";
 import { describe, expect, it } from "vitest";
-import { buildSignedBreakdownHierarchyWithMeta } from "./period-helpers";
+import { buildSignedBreakdownHierarchyWithMeta } from "./breakdown/period-signed-breakdown-hierarchy";
 
 describe("signed breakdown hierarchy", () => {
   it.each([0, 0.004])(

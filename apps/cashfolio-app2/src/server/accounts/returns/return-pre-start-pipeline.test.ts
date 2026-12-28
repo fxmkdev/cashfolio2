@@ -30,10 +30,10 @@ vi.mock("../../../redis.server", () => ({ getRedisClient: async () => null }));
 vi.mock("./return-inputs.server", () => ({
   loadAccountReturnInputs: mocks.inputs,
 }));
-vi.mock("../../period/cache/period-cache.server", () => ({
-  getPeriodCacheGeneration: async () => "revision",
-  getPeriodCacheEnvOrThrowWhenRedisAvailable: () => "test",
-  PERIOD_CACHE_TTL_SECONDS: 86400,
+vi.mock("../../book-cache/context.server", () => ({
+  tryReadBookRevision: async () => "revision",
+  getBookCacheNamespace: () => "test",
+  BOOK_CACHE_TTL_SECONDS: 86400,
   formatUtcDateKey: (date: Date) => date.toISOString().slice(0, 10),
 }));
 vi.mock("../../valuation/history/provider.server", () => ({

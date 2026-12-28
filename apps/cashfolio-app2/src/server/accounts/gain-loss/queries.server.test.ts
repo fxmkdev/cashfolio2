@@ -26,10 +26,9 @@ vi.mock("../../../prisma.server", () => ({
     booking: { groupBy: mocks.balances, findMany: mocks.pending },
   },
 }));
-vi.mock(
-  "../../period/base-data/period-base-data-holding-transactions.server",
-  () => ({ loadPeriodHoldingTransactionsRaw: mocks.transactions }),
-);
+vi.mock("../../holdings/transaction-inputs.server", () => ({
+  loadHoldingTransactions: mocks.transactions,
+}));
 vi.mock("./calculation.server", () => ({
   calculateAccountGainLoss: mocks.calculate,
 }));
@@ -37,7 +36,7 @@ vi.mock("./basis-cache.server", async () => {
   const { loadAccountGainLossRange } = await import("./range.server");
   return { loadAccountGainLossSummaryRange: loadAccountGainLossRange };
 });
-vi.mock("../../period/period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReferenceDetails: mocks.conversion,
   getUnitToReferenceExchangeRateDetails: mocks.rate,
 }));

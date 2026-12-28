@@ -12,6 +12,8 @@ pricing, transfers, chronological replay, FIFO matching, and open-lot valuation.
 Account gain/loss, Period overview, History, and reconciliation consume its
 explicit internal entrypoints:
 
+- `transaction-inputs.server.ts` loads ordered transaction pages using the
+  caller's database snapshot.
 - `engine.server.ts`: initialize, apply transactions, replay pending executions
   without closing valuation, finalize, combined calculation, and open-lot
   inspection
@@ -28,10 +30,10 @@ explicit internal entrypoints:
 
 Pricing, transfer receipts, replay scheduling, account finalization, and
 matching helpers are private implementation modules. Consumers use the
-entrypoints above; there is no general barrel. The domain depends on shared
-money/date/contracts, Prisma enums, and server resource-budget checks, never on
-Period or Accounts. Caller-supplied converters/resolvers retain valuation
-scheduling and memoization.
+entrypoints above; there is no general barrel. The calculation engine uses
+shared money and date helpers, contracts, Prisma enums and server resource
+budgets. It stays independent of Period and Accounts. Caller-supplied
+converters/resolvers retain valuation scheduling and memoization.
 
 Calculation entrypoints sequence private stages rather than combining their
 mechanics. Execution pricing separates ordered conversion and counters, pricing
@@ -43,11 +45,17 @@ receipts separately select carried lots, close opposite positions, insert the
 remaining basis, and assemble explain events. Mixed-period transfers prepare
 conversions once before applying their dated carry legs.
 
+[Holding transaction inputs](../../src/server/holdings/transaction-inputs.server.ts)
+and [equity readers](../../src/server/accounts/equity/) run on the snapshot
+client supplied by Account Gain/Loss or Period. Account Gain/Loss selects
+recorded bookings for the account, while Period maps counterparts into report
+contributions.
+
 `period/holdings/period-holding-gain-loss.server.ts` remains the period adapter.
 It prepares opening balances and virtual transfer-clearing accounts, batches
 synthetic transactions, accumulates report contributions, and combines holding
-results with period execution-residual realization. Residual attribution,
-loaders, and report assembly stay in Period. Account gain/loss owns its
+results with period execution-residual realization. Residual attribution, period
+range loading, and report assembly stay in Period. Account gain/loss owns its
 basis/summary caches, availability propagation, diagnostic presentation, and
 private-copy revaluation.
 

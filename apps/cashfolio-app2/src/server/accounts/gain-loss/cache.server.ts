@@ -11,11 +11,11 @@ import { startOfUtcDay } from "../../../shared/date";
 import { getAccountGainLossCacheEntryKey } from "../../../shared/accounts/book-cache-keys";
 import { encodeMoneyCache } from "../../money-cache-codec";
 import {
-  PERIOD_CACHE_TTL_SECONDS,
+  BOOK_CACHE_TTL_SECONDS,
   formatUtcDateKey,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable,
-  getPeriodCacheGeneration,
-} from "../../period/cache/period-cache.server";
+  getBookCacheNamespace,
+  tryReadBookRevision,
+} from "../../book-cache/context.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import { loadAccountGainLossSummaryRange } from "./basis-cache.server";
 import {
@@ -45,8 +45,8 @@ export async function getOrLoadAccountGainLossSummaries(
   const redis = await getRedisClient();
   if (!redis) return toAccountGainLossCacheData(await load());
 
-  const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
-  const generation = await getPeriodCacheGeneration({ accountBookId });
+  const cacheEnv = getBookCacheNamespace();
+  const generation = await tryReadBookRevision({ accountBookId });
   if (generation === null) return toAccountGainLossCacheData(await load());
 
   const cacheKey = getAccountGainLossCacheEntryKey({
@@ -72,7 +72,7 @@ export async function getOrLoadAccountGainLossSummaries(
     if (
       !range.cacheableFromPermanentValuationCache ||
       range.revision !== generation ||
-      (await getPeriodCacheGeneration({ accountBookId })) !== generation ||
+      (await tryReadBookRevision({ accountBookId })) !== generation ||
       createValuationLookupContext().latestFetchableDate.getTime() !==
         latestFetchableDate.getTime()
     )
@@ -82,7 +82,7 @@ export async function getOrLoadAccountGainLossSummaries(
       const serialized = JSON.stringify(encodeMoneyCache(data));
       if (Buffer.byteLength(serialized, "utf8") <= MAX_SERIALIZED_BYTES) {
         checkResourceBudget();
-        await redis.setEx(cacheKey, PERIOD_CACHE_TTL_SECONDS, serialized);
+        await redis.setEx(cacheKey, BOOK_CACHE_TTL_SECONDS, serialized);
       }
     } catch (error) {
       reportWriteFailure(error);

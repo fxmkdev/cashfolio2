@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createId } from "@paralleldrive/cuid2";
 import { getRedisClient } from "../../../redis.server";
 import { getAccountReturnWorkKey } from "../../../shared/accounts/book-cache-keys";
-import { getPeriodCacheEnvOrThrowWhenRedisAvailable } from "../../period/cache/period-cache.server";
+import { getBookCacheNamespace } from "../../book-cache/context.server";
 import { serializeServerError } from "../../error-logging.server";
 import { checkResourceBudget } from "../../resource-context.server";
 import { rethrowResourceError } from "../../resource-error";
@@ -101,9 +101,7 @@ function remember(key: string, value: unknown, bytes: number, expires: number) {
 /** One eviction unit per logical artifact; only bounded chunks cross the Redis boundary. */
 export async function returnArtifacts(accountBookId: string) {
   const redis = await getRedisClient();
-  const cacheEnv = redis
-    ? getPeriodCacheEnvOrThrowWhenRedisAvailable()
-    : "local";
+  const cacheEnv = redis ? getBookCacheNamespace() : "local";
   const memoryKey = (id: string) => `${accountBookId}:${id}`;
   const keyFor = (id: string) =>
     getAccountReturnWorkKey({

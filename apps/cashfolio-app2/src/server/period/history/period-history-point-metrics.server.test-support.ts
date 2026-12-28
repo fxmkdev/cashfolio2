@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import type { PeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 
 const getOrLoadPeriodBaseData = vi.hoisted(() => vi.fn());
 
@@ -24,7 +24,7 @@ vi.mock("../holdings/period-holding-gain-loss.server", () => ({
   computePeriodHoldingGainLoss,
 }));
 
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
 }));

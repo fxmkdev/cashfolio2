@@ -1,7 +1,7 @@
 import { getUtcDayRange } from "../../../shared/date";
 import { HISTORICAL_DATA_AVAILABLE_AT_UTC_MINUTE } from "../../valuation/constants";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
-import { PERIOD_CACHE_TTL_SECONDS } from "../cache/period-cache.server";
+import { BOOK_CACHE_TTL_SECONDS } from "../../book-cache/context.server";
 
 // Redis can retain historical points across UTC days. Browser snapshots
 // include the current period and must stop at the next calendar change.
@@ -12,7 +12,7 @@ export function historyDeadlines(now: Date) {
   const metricExpiry =
     now.getTime() < cutoff
       ? cutoff
-      : now.getTime() + PERIOD_CACHE_TTL_SECONDS * 1000;
+      : now.getTime() + BOOK_CACHE_TTL_SECONDS * 1000;
   return {
     publication:
       createValuationLookupContext(now).latestFetchableDate.getTime(),

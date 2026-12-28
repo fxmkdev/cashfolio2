@@ -18,7 +18,7 @@ vi.mock("../account-books/functions.server", () => ({
 vi.mock("../prisma.server", () => ({
   prisma: { $transaction: mocks.transaction },
 }));
-vi.mock("./period/cache/period-base-data-cache.server", () => ({
+vi.mock("./book-cache/cleanup.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: mocks.cleanup,
 }));
 vi.mock("node:timers/promises", () => ({ setTimeout: vi.fn() }));

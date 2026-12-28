@@ -3,8 +3,8 @@ import {
   type Money,
   moneyMultiply,
   moneyIsZero,
-} from "../../../shared/money";
-import type { AccountType, Unit } from "../../../.prisma-client/enums";
+} from "../../shared/money";
+import type { AccountType, Unit } from "../../.prisma-client/enums";
 
 export async function computeRawBalanceInReferenceCurrency(args: {
   type: AccountType;

@@ -24,7 +24,7 @@ import {
   getCurrencyExchangeRate,
   getCurrencyExchangeRateDetails,
   getSecurityToCurrencyExchangeRate,
-} from "./valuation.server";
+} from "./rate-lookups.server";
 
 describe("valuation server lookup context", () => {
   beforeEach(() => {

@@ -7,10 +7,12 @@ import type {
 } from "../../../shared/accounts/account-gain-loss";
 import type { AccountGainLossSourceRow } from "../../../shared/reporting/gain-loss-reconciliation";
 import { moneyAdd, toMoney, type Money } from "../../../shared/money";
-import type { PeriodReadClient } from "../../period/base-data/period-read-client";
-import { loadPeriodEquityBookingsRaw } from "../../period/base-data/period-base-data-equity-bookings.server";
-import { resolveExplicitCounterpartNonEquityAccounts } from "../../period/base-data/period-base-data-explicit-counterparts.server";
-import type { ExplicitCounterpartAccount } from "../../period/breakdown/period-gains-losses-contributions";
+import type { BookReadClient } from "../../book-read-client";
+import { loadEquityBookings } from "../equity/bookings.server";
+import {
+  resolveExplicitCounterpartNonEquityAccounts,
+  type ExplicitCounterpartAccount,
+} from "../equity/explicit-counterparts.server";
 
 export type RecordedAccountGainLoss = {
   accountId: string;
@@ -26,12 +28,12 @@ export async function loadRecordedAccountGainLossInputs(
     queryEndExclusive: Date;
     counterpartAccountId?: string;
   },
-  db: Pick<PeriodReadClient, "booking">,
+  db: Pick<BookReadClient, "booking">,
 ) {
   const bookings =
     args.queryEndExclusive <= args.queryStart
       ? []
-      : await loadPeriodEquityBookingsRaw(
+      : await loadEquityBookings(
           {
             ...args,
             equityAccountById: new Map(),

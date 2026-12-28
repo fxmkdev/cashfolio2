@@ -7,9 +7,9 @@ import { createReturnWorkContext } from "./return-work-context.server";
 import { returnArtifactId } from "./return-artifacts.server";
 const mocks = vi.hoisted(() => ({ revision: vi.fn(), history: vi.fn() }));
 vi.mock("../../../redis.server", () => ({ getRedisClient: async () => null }));
-vi.mock("../../period/cache/period-cache.server", () => ({
-  getPeriodCacheGeneration: mocks.revision,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable: () => "test",
+vi.mock("../../book-cache/context.server", () => ({
+  tryReadBookRevision: mocks.revision,
+  getBookCacheNamespace: () => "test",
 }));
 vi.mock("../../valuation/lookup-context", async (original) => ({
   ...(await original<typeof import("../../valuation/lookup-context")>()),

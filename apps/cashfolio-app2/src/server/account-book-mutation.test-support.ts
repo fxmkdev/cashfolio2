@@ -51,7 +51,7 @@ vi.mock("../security/same-origin.server", () => ({
   ensureSameOriginRequestFromServerContext: vi.fn(),
 }));
 
-vi.mock("./period/cache/period-base-data-cache.server", () => ({
+vi.mock("./book-cache/cleanup.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: vi.fn(),
 }));
 

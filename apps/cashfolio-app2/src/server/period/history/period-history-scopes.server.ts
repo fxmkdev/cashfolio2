@@ -6,11 +6,8 @@ import {
   moneySum,
 } from "../../../shared/money";
 import { type AccountType } from "../../../.prisma-client/enums";
-import { createGroupPathResolver } from "../../accounts/hierarchy/groups.server";
-import {
-  round2,
-  type BreakdownHierarchyAccumulatorItem,
-} from "../period-helpers";
+import { createGroupPathResolver } from "../../../shared/accounts/group-path";
+import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
 
 import {
   parseHistoryScopeSelection,
@@ -122,7 +119,9 @@ function resolveScopedAmountFromMap(args: {
 
   if (args.scope.startsWith("account:")) {
     const accountId = args.scope.slice("account:".length);
-    return round2(args.amountByAccountId.get(accountId)?.amount ?? toMoney(0));
+    return moneyRound2(
+      args.amountByAccountId.get(accountId)?.amount ?? toMoney(0),
+    );
   }
 
   const groupId = args.scope.slice("group:".length);
@@ -173,7 +172,7 @@ function resolveScopedGainLossValue(args: {
     );
   }
 
-  return round2(
+  return moneyRound2(
     findGainLossNodeByScope({
       hierarchy: args.hierarchy,
       scope: args.scope,

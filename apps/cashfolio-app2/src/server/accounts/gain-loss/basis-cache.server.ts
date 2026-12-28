@@ -13,10 +13,10 @@ import { addUtcDays } from "../../../shared/date";
 import { getAccountGainLossBasisCacheEntryKey } from "../../../shared/accounts/book-cache-keys";
 import { encodeMoneyCache } from "../../money-cache-codec";
 import {
-  getPeriodCacheEnvOrThrowWhenRedisAvailable,
-  getPeriodCacheGeneration,
-} from "../../period/cache/period-cache.server";
-import { getUnitToReferenceExchangeRateDetails } from "../../period/period-conversion.server";
+  getBookCacheNamespace,
+  tryReadBookRevision,
+} from "../../book-cache/context.server";
+import { getUnitToReferenceExchangeRateDetails } from "../../valuation/reference-conversion.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import type { DecimalValuationRateLookupResult } from "../../valuation/types";
 import { valueAccountGainLossBasis } from "./calculation.server";
@@ -77,7 +77,7 @@ export async function loadAccountGainLossSummaryRange(args: {
 }): Promise<Range> {
   const redis = await getRedisClient();
   if (!redis) return loadAccountGainLossRange(args);
-  const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
+  const cacheEnv = getBookCacheNamespace();
   let scope: Awaited<ReturnType<typeof readScope>>;
   try {
     scope = await readScope(args);
@@ -145,7 +145,7 @@ export async function loadAccountGainLossSummaryRange(args: {
           !isCompleteAccountGainLossBasis(range) ||
           range.revision !== scope.revision ||
           range.watermark !== scope.watermark ||
-          (await getPeriodCacheGeneration({
+          (await tryReadBookRevision({
             accountBookId: args.accountBookId,
           })) !== scope.revision ||
           createValuationLookupContext().latestFetchableDate.getTime() !==

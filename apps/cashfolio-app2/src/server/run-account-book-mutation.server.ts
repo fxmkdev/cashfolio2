@@ -2,7 +2,7 @@ import type { Prisma } from "../.prisma-client/client";
 import { withAccountBookMutation } from "./account-book-mutation.server";
 import { withDatabaseConflictRetry } from "./database-conflict-retry.server";
 import { ensureAuthorizedAccountBookMutation } from "./mutation-guard.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "./period/cache/period-base-data-cache.server";
+import { invalidatePeriodBaseDataCacheForAccountBook } from "./book-cache/cleanup.server";
 
 export type AccountBookMutationResult<T = undefined> = {
   data: T;

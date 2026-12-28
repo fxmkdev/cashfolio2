@@ -31,7 +31,7 @@ vi.mock("../transfer-clearing/period-transfer-clearing.server", async () => {
   };
 });
 
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReferenceDetails,
 }));
 

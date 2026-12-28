@@ -49,7 +49,7 @@ vi.mock("../../../account-books/functions.server", () => ({
   ensureAuthorizedForAccountBookId,
 }));
 
-vi.mock("../../valuation.server", () => ({
+vi.mock("../../valuation/rate-lookups.server", () => ({
   getCurrencyExchangeRate,
   getCryptocurrencyToCurrencyExchangeRate,
   getSecurityToCurrencyExchangeRate,

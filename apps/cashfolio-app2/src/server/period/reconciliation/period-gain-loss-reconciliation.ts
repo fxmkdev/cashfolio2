@@ -4,7 +4,7 @@ import type { Money } from "../../../shared/money";
 import { getOrLoadPeriodBaseData } from "../cache/period-base-data-cache.server";
 import { loadAccountGainLossSources } from "./period-account-gain-loss-sources.server";
 import { toNumericMoney } from "../../money-boundary";
-import { formatUnitLabel } from "../period-unit-format";
+import { formatUnitLabel } from "../../../shared/units/unit-label";
 import { Unit } from "../../../.prisma-client/enums";
 import { createServerFn } from "@tanstack/react-start";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";

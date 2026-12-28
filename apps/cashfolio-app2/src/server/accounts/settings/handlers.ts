@@ -21,7 +21,7 @@ import {
 } from "../../account-book-validation";
 import { assertRecord, requireStringField } from "../../input-validation";
 import { ensureAuthorizedAccountBookMutation } from "../../mutation-guard.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "../../period/cache/period-base-data-cache.server";
+import { invalidatePeriodBaseDataCacheForAccountBook } from "../../book-cache/cleanup.server";
 
 type AccountBookSettings = {
   id: string;

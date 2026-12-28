@@ -1,5 +1,5 @@
-import { toMoney } from "../../../shared/money";
-import { toNumericMoney } from "../../money-boundary";
+import { toMoney } from "../../shared/money";
+import { toNumericMoney } from "../money-boundary";
 import { describe, expect, test, vi } from "vitest";
 import { computeRawBalanceInReferenceCurrency } from "./reference-balance";
 

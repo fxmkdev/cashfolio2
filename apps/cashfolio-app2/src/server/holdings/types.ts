@@ -22,9 +22,7 @@ export type HoldingRateConvertibleAccount = {
   tradeCurrency: string | null;
 };
 
-export type HoldingTransactionBooking = {
-  executionPortion?: boolean;
-  transferPeers?: { bookingId: string; quantity: Money }[];
+type HoldingBookingInput = {
   id: string;
   description?: string | null;
   transactionDescription?: string | null;
@@ -39,6 +37,16 @@ export type HoldingTransactionBooking = {
   tradeCurrency: string | null;
   accountType: AccountType;
   equityAccountSubtype: EquityAccountSubtype | null;
+};
+
+export type HoldingTransactionInput = {
+  id: string;
+  bookings: HoldingBookingInput[];
+};
+
+export type HoldingTransactionBooking = HoldingBookingInput & {
+  executionPortion?: boolean;
+  transferPeers?: { bookingId: string; quantity: Money }[];
 };
 
 export type HoldingTransaction = {

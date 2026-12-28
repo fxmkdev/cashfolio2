@@ -21,8 +21,11 @@ import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
-} from "../period-conversion.server";
-import { formatUnitLabel, normalizeUppercaseCode } from "../period-unit-format";
+} from "../../valuation/reference-conversion.server";
+import {
+  formatUnitLabel,
+  normalizeUppercaseCode,
+} from "../../../shared/units/unit-label";
 import {
   computeTransferClearingGainLossSplit,
   type TransferClearingUnitBucket,

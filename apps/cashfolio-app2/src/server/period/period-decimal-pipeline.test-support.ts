@@ -17,7 +17,7 @@ vi.mock("../../prisma.server", () => ({ prisma }));
 vi.mock("./cache/period-base-data-cache.server", () => ({
   getOrLoadPeriodBaseData,
 }));
-vi.mock("../valuation.server", () => ({
+vi.mock("../valuation/rate-lookups.server", () => ({
   getCurrencyExchangeRate: async ({ date }: { date: Date }) =>
     toMoney(date.getUTCMonth() === 0 ? "0.8" : "0.9"),
   getCurrencyExchangeRateDetails: async ({ date }: { date: Date }) => ({

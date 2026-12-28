@@ -8,7 +8,7 @@ vi.mock("../prisma.server", () => ({
   prisma: {},
 }));
 
-vi.mock("./valuation.server", () => ({
+vi.mock("./valuation/rate-lookups.server", () => ({
   getCurrencyExchangeRate: vi.fn(),
   getCryptocurrencyToCurrencyExchangeRate: vi.fn(),
   getSecurityToCurrencyExchangeRate: vi.fn(),
@@ -46,5 +46,7 @@ const {
   resolvePeriodSelection,
   shouldIncludeTransactionForPeriod,
 } = await import("./period");
-const { buildBreakdownHierarchyWithMeta, buildPeriodEndAllocationBreakdown } =
-  await import("./period/period-helpers");
+const { buildBreakdownHierarchyWithMeta } =
+  await import("./period/breakdown/period-breakdown-hierarchy");
+const { buildPeriodEndAllocationBreakdown } =
+  await import("./period/breakdown/period-allocation-breakdown");

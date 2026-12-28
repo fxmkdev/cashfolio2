@@ -25,7 +25,7 @@ function asJanuary(january: ReturnType<typeof book>) {
 }
 
 async function mockExchangeRates(quoted: boolean) {
-  const rates = await import("../../valuation.server");
+  const rates = await import("../../valuation/rate-lookups.server");
   const january = quoted ? toMoney("0.8") : null;
   const rate = (day: Date) =>
     day.getUTCMonth() === 0 ? january : toMoney("0.9");

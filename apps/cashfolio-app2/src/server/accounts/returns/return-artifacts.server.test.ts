@@ -3,8 +3,8 @@ import { toMoney } from "../../../shared/money";
 import { ResourceLimitError } from "../../resource-error";
 const mocks = vi.hoisted(() => ({ redis: vi.fn() }));
 vi.mock("../../../redis.server", () => ({ getRedisClient: mocks.redis }));
-vi.mock("../../period/cache/period-cache.server", () => ({
-  getPeriodCacheEnvOrThrowWhenRedisAvailable: () => "test",
+vi.mock("../../book-cache/context.server", () => ({
+  getBookCacheNamespace: () => "test",
 }));
 import { returnArtifacts } from "./return-artifacts.server";
 import { artifactRedis } from "./return-artifact-test-support";

@@ -1,3 +1,8 @@
+import type { EquityBooking } from "../../accounts/equity/bookings.server";
+import type {
+  HoldingRateConvertibleAccount,
+  HoldingTransactionInput,
+} from "../../holdings/types";
 import type { ClassificationNode } from "../../../shared/classification/asset-class";
 import { type Money } from "../../../shared/money";
 import type {
@@ -32,37 +37,10 @@ export type PeriodBaseAssetLiabilityAccount = {
   isCashAccount: boolean;
 };
 
-type PeriodBaseHoldingAccount = {
-  id: string;
-  unit: Unit;
-  currency: string | null;
-  cryptocurrency: string | null;
-  symbol: string | null;
-  tradeCurrency: string | null;
-};
-
 type PeriodBaseAccountGroup = {
   id: string;
   name: string;
   parentGroupId: string | null;
-};
-
-export type PeriodBaseEquityBooking = {
-  description?: string | null;
-  transactionDescription?: string | null;
-  id: string;
-  accountId: string;
-  accountName: string;
-  accountGroupId: string | null;
-  equityAccountSubtype: EquityAccountSubtype;
-  transactionId: string;
-  date: Date;
-  value: Money;
-  unit: Unit;
-  currency: string | null;
-  cryptocurrency: string | null;
-  symbol: string | null;
-  tradeCurrency: string | null;
 };
 
 type PeriodBaseExplicitCounterpart = {
@@ -74,28 +52,6 @@ type PeriodBaseExplicitCounterpart = {
 type PeriodBaseRawBalance = {
   accountId: string;
   rawBalance: Money;
-};
-
-type PeriodBaseHoldingBooking = {
-  id: string;
-  description?: string | null;
-  transactionDescription?: string | null;
-  transactionId?: string | null;
-  accountId: string;
-  date: Date;
-  value: Money;
-  unit: Unit;
-  currency: string | null;
-  cryptocurrency: string | null;
-  symbol: string | null;
-  tradeCurrency: string | null;
-  accountType: AccountType;
-  equityAccountSubtype: EquityAccountSubtype | null;
-};
-
-export type PeriodBaseHoldingTransaction = {
-  id: string;
-  bookings: PeriodBaseHoldingBooking[];
 };
 
 export type PeriodBaseCashFlowTransaction = {
@@ -155,13 +111,13 @@ export type PeriodBaseData = {
   selection: PeriodBaseSelectionData;
   allAccountGroups: PeriodBaseAccountGroup[];
   baseAssetLiabilityAccounts: PeriodBaseAssetLiabilityAccount[];
-  holdingAccountsResolved: PeriodBaseHoldingAccount[];
+  holdingAccountsResolved: HoldingRateConvertibleAccount[];
   endOfPeriodRawBalances: PeriodBaseRawBalance[];
   transferClearingUnitBuckets: TransferClearingUnitBucket[];
-  equityBookings: PeriodBaseEquityBooking[];
+  equityBookings: EquityBooking[];
   explicitCounterparts: PeriodBaseExplicitCounterpart[];
   initialHoldingBalances: PeriodBaseInitialHoldingBalance[];
-  holdingTransactions: PeriodBaseHoldingTransaction[];
+  holdingTransactions: HoldingTransactionInput[];
   executionResidualTransactions: PeriodBaseExecutionResidualTransaction[];
   cashFlowTransactions: PeriodBaseCashFlowTransaction[];
   hasCashAccounts: boolean;

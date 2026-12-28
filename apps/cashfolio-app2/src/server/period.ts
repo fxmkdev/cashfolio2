@@ -18,12 +18,12 @@ import {
   PERIOD_PRESET_YTD,
   type PeriodPresetValue,
 } from "../shared/reporting/period";
+import { buildBreakdownHierarchy as buildBreakdownHierarchyDecimal } from "./period/breakdown/period-breakdown-hierarchy";
 import {
-  buildBreakdownHierarchy as buildBreakdownHierarchyDecimal,
   buildBreakdownItems as buildBreakdownItemsDecimal,
   createBreakdownBucket,
-  shouldIncludeTransactionForPeriod,
-} from "./period/period-helpers";
+} from "./period/breakdown/period-breakdown-buckets";
+import { shouldIncludeTransactionForPeriod } from "./period/period-helpers";
 import { computeHoldingGainLossForEventSeries as computeHoldingGainLossForEventSeriesDecimal } from "./holdings/events";
 import { isMultiUnitTransaction } from "./holdings/transactions";
 import {
@@ -103,15 +103,14 @@ export const getFundTransactions = createServerFn({ method: "GET" })
       await import("./period/overview/period-overview.server");
     const { detailCollector, fundRevision } =
       await import("./period/flow-of-funds/contributions");
-    const { getPeriodCacheGeneration } =
-      await import("./period/cache/period-cache.server");
+    const { tryReadBookRevision } = await import("./book-cache/context.server");
     const details = detailCollector(data);
     const report = await loadPeriodOverview({
       accountBookId: data.accountBookId,
       period: data.period,
       collect: details.collect,
     });
-    const generation = await getPeriodCacheGeneration(data);
+    const generation = await tryReadBookRevision(data);
     if (
       report.flowOfFunds.revision !== data.revision ||
       generation === null ||

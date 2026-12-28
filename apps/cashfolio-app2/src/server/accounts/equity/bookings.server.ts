@@ -1,11 +1,28 @@
-import { toMoney } from "../../../shared/money";
+import { toMoney, type Money } from "../../../shared/money";
 import {
   AccountType,
+  type Unit,
   EquityAccountSubtype,
 } from "../../../.prisma-client/enums";
-import type { PeriodReadClient } from "./period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 
-import type { PeriodBaseEquityBooking } from "./period-base-data-types";
+export type EquityBooking = {
+  description?: string | null;
+  transactionDescription?: string | null;
+  id: string;
+  accountId: string;
+  accountName: string;
+  accountGroupId: string | null;
+  equityAccountSubtype: EquityAccountSubtype;
+  transactionId: string;
+  date: Date;
+  value: Money;
+  unit: Unit;
+  currency: string | null;
+  cryptocurrency: string | null;
+  symbol: string | null;
+  tradeCurrency: string | null;
+};
 
 const EQUITY_BOOKINGS_PAGE_SIZE = 1_000;
 
@@ -20,7 +37,7 @@ type ResolvedEquityBookingAccount = EquityAccountMetadata & {
   equityAccountSubtype: EquityAccountSubtype;
 };
 
-type LoadPeriodEquityBookingsRawArgs = {
+type LoadEquityBookingsArgs = {
   accountBookId: string;
   queryStart: Date;
   queryEndExclusive: Date;
@@ -30,15 +47,15 @@ type LoadPeriodEquityBookingsRawArgs = {
   counterpartAccountId?: string;
 };
 
-export async function loadPeriodEquityBookingsRaw(
-  args: LoadPeriodEquityBookingsRawArgs,
-  db: Pick<PeriodReadClient, "booking">,
-): Promise<PeriodBaseEquityBooking[]> {
-  const results: PeriodBaseEquityBooking[] = [];
+export async function loadEquityBookings(
+  args: LoadEquityBookingsArgs,
+  db: Pick<BookReadClient, "booking">,
+): Promise<EquityBooking[]> {
+  const results: EquityBooking[] = [];
   let nextBookingIdCursor: string | undefined;
 
   while (true) {
-    const bookingsPage = await loadPeriodEquityBookingsPage(
+    const bookingsPage = await loadEquityBookingsPage(
       {
         ...args,
         nextBookingIdCursor,
@@ -51,7 +68,7 @@ export async function loadPeriodEquityBookingsRaw(
 
     results.push(
       ...bookingsPage.map((booking) =>
-        mapPeriodEquityBooking({
+        mapEquityBooking({
           booking,
           equityAccountById: args.equityAccountById,
         }),
@@ -67,16 +84,14 @@ export async function loadPeriodEquityBookingsRaw(
   return results;
 }
 
-type PeriodEquityBookingsPage = Awaited<
-  ReturnType<typeof loadPeriodEquityBookingsPage>
->;
-type PeriodEquityBookingPageRow = PeriodEquityBookingsPage[number];
+type EquityBookingsPage = Awaited<ReturnType<typeof loadEquityBookingsPage>>;
+type EquityBookingPageRow = EquityBookingsPage[number];
 
-async function loadPeriodEquityBookingsPage(
-  args: LoadPeriodEquityBookingsRawArgs & {
+async function loadEquityBookingsPage(
+  args: LoadEquityBookingsArgs & {
     nextBookingIdCursor: string | undefined;
   },
-  db: Pick<PeriodReadClient, "booking">,
+  db: Pick<BookReadClient, "booking">,
 ) {
   const usesPreloadedEquityAccountFilter = args.equityAccountIds.length > 0;
   return db.booking.findMany({
@@ -102,7 +117,7 @@ async function loadPeriodEquityBookingsPage(
 }
 
 function getEquityBookingsWhere(
-  args: LoadPeriodEquityBookingsRawArgs & {
+  args: LoadEquityBookingsArgs & {
     usesPreloadedEquityAccountFilter: boolean;
   },
 ) {
@@ -171,10 +186,10 @@ function getEquityBookingSelect(usesPreloadedEquityAccountFilter: boolean) {
   };
 }
 
-function mapPeriodEquityBooking(args: {
-  booking: PeriodEquityBookingPageRow;
+function mapEquityBooking(args: {
+  booking: EquityBookingPageRow;
   equityAccountById: Map<string, EquityAccountMetadata>;
-}): PeriodBaseEquityBooking {
+}): EquityBooking {
   const bookingAccountId = args.booking.accountId ?? args.booking.account?.id;
   if (!bookingAccountId) {
     throw new Error(
@@ -213,7 +228,7 @@ function mapPeriodEquityBooking(args: {
 }
 
 function resolveEquityBookingAccount(args: {
-  booking: PeriodEquityBookingPageRow;
+  booking: EquityBookingPageRow;
   bookingAccountId: string;
   equityAccountById: Map<string, EquityAccountMetadata>;
 }): ResolvedEquityBookingAccount | null {

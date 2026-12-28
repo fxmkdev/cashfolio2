@@ -152,24 +152,30 @@ link opens the same transaction in the same period.
 
 ### 6. Give reusable financial operations clear owners
 
-**Medium to high priority · Large effort.**
-[Account Gain/Loss](../src/server/accounts/gain-loss/range.server.ts) uses
-Period internals.
-[History](../src/server/period/history/period-history-scopes.server.ts) reaches
-back into a Prisma module for pure group paths. Move one responsibility at a
-time and update callers directly.
+**Implemented.** The [ownership map](architecture.md) identifies the modules
+that Report, History and account views use directly.
 
-| Responsibility                                       | Proposed owner                   | Consumers to verify                       |
-| ---------------------------------------------------- | -------------------------------- | ----------------------------------------- |
-| Reference currency conversion and rate lookup keys   | Valuation                        | Ledger, Transactions, Accounts and Period |
-| Holding transaction inputs and reusable calculations | Holdings                         | Account Gain/Loss and Period              |
-| Book revision and cache namespace                    | Server book cache infrastructure | Returns, Gain/Loss and Period             |
-| Pure group paths                                     | Shared Accounts                  | Account selectors, Ledger and History     |
-| Report selection, aggregation and projections        | Period                           | Report and History                        |
+- [Valuation](../src/server/valuation/reference-conversion.server.ts) converts
+  bookings and owns rate keys for Ledger, Transactions, Gain/Loss and Period.
+  Account balances share the USD leg within a request.
+- [Holdings](../src/server/holdings/transaction-inputs.server.ts) loads ordered
+  transactions for the FIFO engine. [Accounts](../src/server/accounts/equity/)
+  resolves equity bookings and counterparts. Both use the caller's snapshot.
+- [Book cache](../src/server/book-cache/context.server.ts) owns the namespace
+  and revision reads for Returns, Gain/Loss and Period. PostgreSQL remains
+  authoritative if Redis cleanup fails.
+- [Shared Accounts](../src/shared/accounts/group-path.ts) resolves group paths
+  for selectors, Ledger and History.
+- [Period](server/reporting.md) owns report selection, aggregation and the
+  Report and History projections.
 
-**Verify** identical totals, FIFO results, missing rates and scope IDs with cold
-and warm caches. Keep database revisions authoritative when Redis fails. Update
-the [ownership map](architecture.md) with each move.
+The [basis tests](../src/server/accounts/gain-loss/basis-cache.server.test.ts)
+cover FIFO lots and missing prices. The
+[History cache tests](../src/server/period/cache/period-history-metrics-cache-failures.server.test.ts)
+compare exact totals and scope IDs on cold loads, warm hits and failed reads.
+The
+[revision tests](../src/server/period/cache/period-base-data-cache-revisions.server.test.ts)
+check the next read after a Redis outage during a write.
 
 ### 7. Share the mutation lifecycle
 

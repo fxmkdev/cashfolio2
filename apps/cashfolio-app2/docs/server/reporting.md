@@ -10,8 +10,9 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 Period implementation modules are grouped by concern under `src/server/period/`:
 
 - `base-data/`: database-derived period inputs, loaders, queries, and types
-- `cache/`: shared cache generation/key helpers, base-data cache, and History
-  metrics cache
+- `cache/` owns period-specific keys, the base-data cache and the History
+  metrics cache. [Book cache infrastructure](caching.md#period-caches) supplies
+  revision reads, the deployment namespace and post-commit cleanup.
 - `holdings/`: period adapters for real/synthetic holdings, batching, report
   contributions, and execution-residual attribution; reusable FIFO belongs to
   the independent `src/server/holdings/` domain
@@ -35,13 +36,14 @@ separately prepares base data, runs equity/valuation aggregation, and assembles
 Decimal metrics and scopes. The shared valuation context, concurrency,
 cacheability tracking, and rounding order are preserved across these boundaries.
 
-Cross-concern selection, conversion, balance statistics, unit formatting, and
-calculation-context preparation remain at the period folder root.
+Period owns selection, balance statistics, aggregation and the separate Report
+and History projections. Valuation owns reference conversion and rate lookup
+keys. Shared Units owns the unit labels used in reconciliation and Accounts.
 `period-calculation-context.ts` prepares the shared maps and virtual hierarchy
 from preloaded base data, as described in the
 [reporting data-loading boundary](#reporting-data-loading-boundary).
-`period-helpers.ts` retains selection/year helpers and rounding, and re-exports
-the extracted helpers:
+`period-helpers.ts` retains selection, year and rounding helpers. Report and
+History import breakdown operations directly from their owners.
 
 - `breakdown/period-breakdown-state.ts`: group paths, accumulator types, and
   mutable hierarchy nodes shared by breakdown builders
@@ -354,12 +356,13 @@ transaction list.
 ## Reporting data-loading boundary
 
 Period overview and History calculations consume complete database-derived
-inputs from `PeriodBaseData`. The base-data loader owns paginated transaction
-queries, opening holdings balances, and explicit gain/loss counterpart account
-resolution. Execution-residual candidate transactions include all booking legs,
-including legs before the selected period; candidate selection retains the
-income/expense, completion-period, and explicit/opening-balance exclusions.
-Periods before the account-book start contain no residual candidates.
+inputs from `PeriodBaseData`. The base-data loader selects the range and opening
+balances. It passes its snapshot client to Holdings for paginated holding
+transactions and to Accounts for equity bookings and counterpart resolution.
+Execution-residual candidate transactions include all booking legs, including
+legs before the selected period; candidate selection retains the income/expense,
+completion-period, and explicit/opening-balance exclusions. Periods before the
+account-book start contain no residual candidates.
 
 Holding and execution-residual calculation helpers require preloaded inputs and
 have no Prisma dependency or fallback queries. They keep valuation resolution
