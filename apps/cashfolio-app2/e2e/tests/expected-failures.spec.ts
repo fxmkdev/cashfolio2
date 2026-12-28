@@ -159,8 +159,8 @@ for (const language of ["en", "de"] as const) {
   });
 }
 
-for (const loss of ["connection", "gateway"] as const)
-  test(`a lost ${loss} response after import never repeats the write`, async ({
+for (const loss of ["connection", "gateway", "json"] as const)
+  test(`an unconfirmed import (${loss}) never repeats the write`, async ({
     page,
     e2eExternalId,
   }) => {
@@ -171,19 +171,23 @@ for (const loss of ["connection", "gateway"] as const)
       if (!route.request().postData()?.includes(importDescription))
         return route.continue();
       writes++;
+      if (loss === "json")
+        return route.fulfill({ status: 502, json: { message: "Bad gateway" } });
       if (writes === 1) await route.fetch();
       if (loss === "gateway")
         return route.fulfill({
           status: 504,
           contentType: "text/plain",
-          body: "Gateway Timeout: private diagnostics",
+          body: "Gateway Timeout",
         });
       await route.abort("failed");
     });
     await button.click();
     await expect(page.getByRole("alert")).toContainText("could not confirm");
     await expect(
-      page.getByText(/Gateway Timeout|private diagnostics/),
+      page.getByText(
+        /Gateway Timeout|private diagnostics|Bad gateway|Statement imported/,
+      ),
     ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Try Again" })).toHaveCount(
       0,
@@ -198,5 +202,60 @@ for (const loss of ["connection", "gateway"] as const)
         accountBookId: seeded.accountBookId,
         description: importDescription,
       }),
-    ).toBe(1);
+    ).toBe(loss === "json" ? 0 : 1);
   });
+
+test("confirmed import retries failed ledger reads without another POST", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const seeded = await seedDatabase({ userExternalId: e2eExternalId });
+  const button = await prepareImport(page, seeded);
+  let writes = 0;
+  let failures = 0;
+  let offline = true;
+  await page.route("**/_serverFn/**", async (route) => {
+    const request = route.request();
+    if (
+      request.method() === "POST" &&
+      request.postData()?.includes(importDescription)
+    )
+      writes++;
+    if (
+      offline &&
+      writes &&
+      request.method() === "GET" &&
+      request.url().includes(seeded.cashAccount.id)
+    ) {
+      failures++;
+      return route.fulfill({
+        status: 503,
+        contentType: "text/plain",
+        body: "private ledger diagnostics",
+      });
+    }
+    return route.continue();
+  });
+  await button.click();
+  const retry = page.getByRole("button", { name: "Refresh Ledger" });
+  await expect(retry).toBeEnabled();
+  await expect(page.getByRole("alert")).toContainText(
+    "The transactions were imported",
+  );
+  await expect(page.getByText("private ledger diagnostics")).toHaveCount(0);
+  await expect(button).toHaveCount(0);
+  await retry.click();
+  await expect.poll(() => failures).toBe(2);
+  await expect(retry).toBeEnabled();
+  offline = false;
+  await retry.click();
+  await expect(page).not.toHaveURL(/import-statement/);
+  await expect(agGridRowByText(page, importDescription)).toBeVisible();
+  expect(writes).toBe(1);
+  expect(
+    await countTransactionsByDescription({
+      accountBookId: seeded.accountBookId,
+      description: importDescription,
+    }),
+  ).toBe(1);
+});

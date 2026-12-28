@@ -7,13 +7,13 @@ export async function submitImport({
   transactions,
   period,
   create,
-  router,
+  refreshLedger,
   openLedger,
 }: {
   transactions: TransactionMutationValues[];
   period?: string;
   create: () => Promise<{ id: string }[]>;
-  router: { invalidate: () => Promise<void> };
+  refreshLedger: (search: LedgerSearch) => Promise<void>;
   openLedger: (search: LedgerSearch) => Promise<void>;
 }) {
   const limit = transactionLimit(transactions);
@@ -23,8 +23,10 @@ export async function submitImport({
     !Array.isArray(createdTransactions) ||
     createdTransactions.length !== transactions.length ||
     !createdTransactions.every(
-      (item) => typeof item?.id === "string" && item.id.length > 0,
-    )
+      (item) => typeof item?.id === "string" && item.id.trim().length > 0,
+    ) ||
+    new Set(createdTransactions.map((item) => item.id)).size !==
+      transactions.length
   )
     throw new Error("Missing import confirmation");
 
@@ -34,7 +36,7 @@ export async function submitImport({
       transactions,
       createdTransactions,
     });
-    await router.invalidate();
+    await refreshLedger(search);
     await openLedger(search);
   };
 }

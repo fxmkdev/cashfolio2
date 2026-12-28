@@ -47,7 +47,12 @@ it("retries only the ledger read after confirmation, including repeated refresh 
     .mockRejectedValueOnce(new TypeError("offline"))
     .mockRejectedValueOnce({ code: "account_book_busy" });
   onSubmit.mockImplementation((transactions) =>
-    submitImport({ transactions, create, router: { invalidate }, openLedger }),
+    submitImport({
+      transactions,
+      create,
+      refreshLedger: invalidate,
+      openLedger,
+    }),
   );
   const original = render();
   await original.submit(batch);
@@ -75,6 +80,7 @@ it("retries only the ledger read after confirmation, including repeated refresh 
 it.each([
   new TypeError("Failed to fetch"),
   new Error("Gateway Timeout"),
+  new SyntaxError("Unexpected end of JSON input"),
   new Error("private diagnostics"),
   { code: "unknown", message: "private diagnostics" },
   { code: "statementRejected", reason: "earlyDate", date: "bad" },
@@ -110,24 +116,38 @@ it("allows explicit retry of a known rollback", async () => {
   expect(onSubmit).toHaveBeenCalledTimes(2);
 });
 
-it("requires a complete confirmation before opening the ledger", async () => {
-  const { onSubmit, render } = setup();
-  const create = vi.fn(async () => []);
-  const invalidate = vi.fn(async () => {});
-  onSubmit.mockImplementation((transactions) =>
-    submitImport({
-      transactions,
-      create,
-      router: { invalidate },
-      openLedger: vi.fn(),
-    }),
-  );
-  await render().submit(batch);
-  await render().submit(batch);
-  expect(render()).toMatchObject({ confirmed: false, uncertain: true });
-  expect(invalidate).not.toHaveBeenCalled();
-  expect(create).toHaveBeenCalledOnce();
-});
+it.each([
+  { receipt: undefined },
+  { receipt: new Response("<html/>") },
+  { receipt: [] },
+  { receipt: [{ id: "   " }] },
+  { receipt: [{ id: 123 }] },
+  { receipt: [{ id: "tx" }, { id: "tx" }] },
+])(
+  "requires a complete confirmation before opening the ledger %j",
+  async ({ receipt }) => {
+    const { onSubmit, render } = setup();
+    const create = vi.fn(async () => receipt as { id: string }[]);
+    const invalidate = vi.fn(async () => {});
+    onSubmit.mockImplementation((transactions) =>
+      submitImport({
+        transactions,
+        create,
+        refreshLedger: invalidate,
+        openLedger: vi.fn(),
+      }),
+    );
+    const rows =
+      Array.isArray(receipt) && receipt.length === 2
+        ? [...batch, ...batch]
+        : batch;
+    await render().submit(rows);
+    await render().submit(rows);
+    expect(render()).toMatchObject({ confirmed: false, uncertain: true });
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledOnce();
+  },
+);
 it.each([
   { code: "importLimit", limit: "transactions" },
   { code: "statementRejected", reason: "sum" },
