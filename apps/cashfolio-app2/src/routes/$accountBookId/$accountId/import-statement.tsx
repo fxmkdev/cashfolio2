@@ -1,3 +1,5 @@
+import { titleNames } from "../-route-helpers";
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { getBookRole } from "@/server/book-sharing";
 import { transactionLimit } from "@/shared/resources/resource-limits";
@@ -52,14 +54,18 @@ export const Route = createFileRoute(
 
     return data;
   },
-  head: ({ loaderData, match }) =>
-    createDocumentTitleHead(
+  head: ({ loaderData, match, matches }) => {
+    const names = titleNames(matches, match.context.i18n.language);
+    return createDocumentTitleHead(
       loaderData
         ? match.context.i18n.t("statement:title", {
-            name: loaderData.account.name,
+            name:
+              names?.account(loaderData.account.id, loaderData.account.name) ??
+              loaderData.account.name,
           })
         : match.context.i18n.t("statement:import"),
-    ),
+    );
+  },
   component: StatementImportRoutePage,
 });
 
@@ -70,6 +76,7 @@ function StatementImportRoutePage() {
 
 function StatementImportAccountPage() {
   const { t } = useTranslation("notifications");
+  const names = useBookNames();
   const sourceData = Route.useLoaderData();
   const { accountBookId, accountId } = Route.useParams();
   const { period } = Route.useSearch();
@@ -93,12 +100,12 @@ function StatementImportAccountPage() {
   const accountOptions = useMemo<AccountOption[]>(
     () =>
       createAccountOptions(
-        loaderData.accounts,
+        loaderData.accounts.map(names.accountWithPath),
         (account) =>
           shouldIncludeStatementImportAccountOption(account, accountId),
         translateAccount,
       ),
-    [accountId, loaderData.accounts, translateAccount],
+    [accountId, loaderData.accounts, translateAccount, names],
   );
   const accountBookStartDate = useMemo(
     () => new Date(loaderData.periodBounds.minBookingDate),
@@ -144,7 +151,7 @@ function StatementImportAccountPage() {
     <Suspense fallback={null}>
       <AccountStatementImportPageView
         accountBookId={accountBookId}
-        account={loaderData.account}
+        account={names.accountWithPath(loaderData.account)}
         statementImportCsvFormat={loaderData.account.statementImportCsvFormat!}
         accountBookStartDate={accountBookStartDate}
         accountOptions={accountOptions}

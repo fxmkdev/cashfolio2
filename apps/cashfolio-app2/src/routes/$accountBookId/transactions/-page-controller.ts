@@ -1,9 +1,10 @@
+import { useBookNames } from "@/book-names-context";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import {
   createTransaction,
   deleteTransaction,
@@ -37,13 +38,30 @@ export function useTransactionsPageController(args: {
   TransactionsPageViewProps,
   "accountBookId" | "resolveScrollTarget" | "navigationTransactionId"
 > {
-  const { data: loaderData, refresh: onRefreshConstraints } =
+  const { data: source, refresh: onRefreshConstraints } =
     useRefreshedMutationData(args.loaderData, () =>
       loadTransactionsPageData({
         accountBookId: args.accountBookId,
         period: args.selectedPeriodValue,
       }),
     );
+  const names = useBookNames();
+  const loaderData = useMemo(
+    () => ({
+      ...source,
+      accounts: source.accounts.map(names.accountWithPath),
+      rows: source.rows.map((row) => ({
+        ...row,
+        debitAccounts: row.debitAccounts.map(names.accountLabel),
+        creditAccounts: row.creditAccounts.map(names.accountLabel),
+        bookings: row.bookings.map((booking) => ({
+          ...booking,
+          account: names.accountLabel(booking.account),
+        })),
+      })),
+    }),
+    [source, names],
+  );
   const { t } = useTranslation("transactions");
   const [editModalOpened, setEditModalOpened] = useState(false);
   const [createModalOpened, setCreateModalOpened] = useState(false);

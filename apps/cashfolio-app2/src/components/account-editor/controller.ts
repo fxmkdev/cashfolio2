@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { csvFormatMessage } from "@/components/dialogs/csv-format-message";
 import { accountFieldError } from "@/components/account-tree/account-constraint";
 import { useTranslation } from "react-i18next";
@@ -47,6 +48,8 @@ export function useEditAccountModalController({
   typeDescriptor,
 }: EditAccountModalProps) {
   const { t } = useTranslation("mutation");
+  const names = useBookNames();
+  const stored = editingId ? names.accounts.get(editingId) : undefined;
   const isEdit = !!initialValues;
   const statementImportCsvFormatInputId = useId();
   const [statementImportSettingsOpened, setStatementImportSettingsOpened] =
@@ -63,18 +66,26 @@ export function useEditAccountModalController({
   });
   const submitState = providedSubmitState ?? internalSubmitState;
   const { isSubmitting, runSubmit, clearSubmissionError } = submitState;
+  const resetInitialValues = useMemo(
+    () =>
+      initialValues
+        ? {
+            ...toFormValues(initialValues),
+            name: stored?.name ?? initialValues.name,
+            nameTranslations: stored?.nameTranslations,
+          }
+        : {
+            assetClassId: null,
+            trackingMethod: "INDIVIDUAL_UNITS" as const,
+            unit: Unit.CURRENCY,
+            typeDescriptor,
+            groupId: defaultGroupId,
+          },
+    [initialValues, stored, typeDescriptor, defaultGroupId],
+  );
   const form = useForm<FormValues, TransformedFormValues>({
     mode: "uncontrolled",
-    initialValues: initialValues
-      ? toFormValues(initialValues)
-      : {
-          assetClassId: null,
-          trackingMethod: "INDIVIDUAL_UNITS" as const,
-          unit: Unit.CURRENCY,
-          typeDescriptor,
-          groupId: defaultGroupId,
-        },
-
+    initialValues: resetInitialValues,
     validate: {
       name: (value, values) => {
         const siblingNames = existingNodes
@@ -84,10 +95,10 @@ export function useEditAccountModalController({
               n.groupId === values.groupId &&
               n.id !== editingId,
           )
-          .map((n) => n.name);
+          .map((n) => names.accounts.get(n.id) ?? n);
         return accountFieldError(
           getAccountConstraintMessage(
-            validateAccountName(value, siblingNames),
+            validateAccountName(value, siblingNames, values.nameTranslations),
             typeDescriptor.startsWith("EQUITY-") ? "categories" : "accounts",
           ),
           t,
@@ -181,19 +192,6 @@ export function useEditAccountModalController({
   });
   const formRef = useRef(form);
   formRef.current = form;
-  const resetInitialValues = useMemo(
-    () =>
-      initialValues
-        ? toFormValues(initialValues)
-        : {
-            assetClassId: null,
-            trackingMethod: "INDIVIDUAL_UNITS" as const,
-            unit: Unit.CURRENCY,
-            typeDescriptor,
-            groupId: defaultGroupId,
-          },
-    [initialValues, typeDescriptor, defaultGroupId],
-  );
 
   const initializedSession = useRef<string | null>(null);
   useEffect(() => {

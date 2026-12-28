@@ -1,3 +1,7 @@
+import {
+  withNameTranslations,
+  readNameTranslations,
+} from "../../../shared/name-translations";
 import { type AccountGroupInput } from "../accounts-types";
 import { Prisma } from "../../../.prisma-client/client";
 import {
@@ -29,13 +33,14 @@ export async function createAccountGroupOperation(
         parentGroupId: normalizedData.parentGroupId ?? null,
         accountBookId: normalizedData.accountBookId,
       },
-      select: { name: true },
+      select: { name: true, nameTranslations: true },
     })
-  ).map((g) => g.name);
+  ).map(withNameTranslations);
   validateAccountGroupInput(normalizedData, siblingNames);
   const group = await tx.accountGroup.create({
     data: {
       name: normalizedData.name,
+      nameTranslations: normalizedData.nameTranslations,
       type: normalizedData.type,
       equityAccountSubtype: normalizedData.equityAccountSubtype,
       isActive: normalizedData.isActive ?? true,
@@ -64,6 +69,7 @@ export async function updateAccountGroupOperation(
       },
     },
     select: {
+      nameTranslations: true,
       type: true,
       equityAccountSubtype: true,
       isCashAccount: true,
@@ -81,6 +87,9 @@ export async function updateAccountGroupOperation(
   const normalizedData = await resolveAccountGroupCashFlag(
     {
       ...submittedData,
+      nameTranslations:
+        submittedData.nameTranslations ??
+        readNameTranslations(existing.nameTranslations),
       isActive: existing.isActive,
       isCashAccount: submittedData.isCashAccount ?? existing.isCashAccount,
     },
@@ -94,11 +103,11 @@ export async function updateAccountGroupOperation(
         accountBookId: normalizedData.accountBookId,
         id: { not: normalizedData.id },
       },
-      select: { name: true },
+      select: { name: true, nameTranslations: true },
     }),
     getGroupHierarchy(normalizedData.accountBookId, tx),
   ]);
-  const siblingNames = siblingGroups.map((g) => g.name);
+  const siblingNames = siblingGroups.map(withNameTranslations);
   validateAccountGroupInput(normalizedData, siblingNames);
   ensureNoGroupCycle({
     groupId: normalizedData.id,
@@ -122,6 +131,7 @@ export async function updateAccountGroupOperation(
     },
     data: {
       name: normalizedData.name,
+      nameTranslations: normalizedData.nameTranslations,
       parentGroupId: normalizedData.parentGroupId,
       sortOrder:
         typeof normalizedData.sortOrder === "number"

@@ -1,3 +1,4 @@
+import { displayName } from "@/shared/name-translations";
 import {
   assetClassDisplayNames,
   translatedDefaults,
@@ -70,8 +71,8 @@ export function HierarchyOrganizer({
   ) => ReactNode;
 }) {
   const supportsArchived = organizer.kind !== "assetClasses";
-  const { t } = useTranslation("organize");
-  const message = organizerMessage(organizer.message, t);
+  const { t, i18n } = useTranslation("organize");
+  const message = organizerMessage(organizer.message, t, i18n.language);
   const region = useRef<HTMLElement>(null);
   const [api, setApi] = useState<GridApi<OrganizeDisplayRow>>();
   const [dialogItems, setDialogItems] = useState<OrganizeNodeRef[]>();
@@ -106,15 +107,15 @@ export function HierarchyOrganizer({
         ? assetClassDisplayNames(
             nodes.filter((node) => node.nodeType === "assetClass"),
             translatedDefaults(translateClass),
+            i18n.language,
           )
-        : undefined,
-    [nodes, organizer.kind, translateClass],
+        : new Map(
+            nodes.map((node) => [node.id, displayName(node, i18n.language)]),
+          ),
+    [nodes, organizer.kind, translateClass, i18n.language],
   );
   const displayRows = useMemo(
-    () =>
-      labels
-        ? rows.map((row) => ({ ...row, name: labels.get(row.id) ?? row.name }))
-        : rows,
+    () => rows.map((row) => ({ ...row, name: labels.get(row.id) ?? row.name })),
     [labels, rows],
   );
   const drag = useOrganizeDrag({

@@ -1,4 +1,8 @@
 import {
+  withNameTranslations,
+  readNameTranslations,
+} from "../../../shared/name-translations";
+import {
   assetClassSelection,
   withAssetClassId,
   writeAssetClass,
@@ -130,9 +134,9 @@ export async function createAccountOperation(
         groupId: normalizedData.groupId ?? null,
         accountBookId: normalizedData.accountBookId,
       },
-      select: { name: true },
+      select: { name: true, nameTranslations: true },
     })
-  ).map((a) => a.name);
+  ).map(withNameTranslations);
   validateAccountInput(normalizedData, siblingNames);
   await assertAssetClassExists(
     tx,
@@ -142,6 +146,7 @@ export async function createAccountOperation(
   const account = await tx.account.create({
     data: {
       name: normalizedData.name,
+      nameTranslations: normalizedData.nameTranslations,
       trackingMethod: normalizedData.trackingMethod,
 
       type: normalizedData.type,
@@ -207,6 +212,7 @@ export async function updateAccountOperation(
       select: {
         classifications: assetClassSelection,
         trackingMethod: true,
+        nameTranslations: true,
         type: true,
         equityAccountSubtype: true,
         unit: true,
@@ -232,6 +238,9 @@ export async function updateAccountOperation(
   assertAccountUnitIdentityUnchanged(submittedData, existing);
   const submittedDataWithExistingCashFlag = {
     ...submittedData,
+    nameTranslations:
+      submittedData.nameTranslations ??
+      readNameTranslations(existing.nameTranslations),
     trackingMethod: submittedData.trackingMethod ?? existing.trackingMethod,
     assetClassId:
       submittedData.assetClassId === undefined
@@ -260,9 +269,9 @@ export async function updateAccountOperation(
         accountBookId: normalizedData.accountBookId,
         id: { not: normalizedData.id },
       },
-      select: { name: true },
+      select: { name: true, nameTranslations: true },
     })
-  ).map((a) => a.name);
+  ).map(withNameTranslations);
   validateAccountInput(dataWithExistingUnitIdentity, siblingNames);
   await assertAssetClassExists(
     tx,
@@ -278,6 +287,7 @@ export async function updateAccountOperation(
     },
     data: {
       name: normalizedData.name,
+      nameTranslations: normalizedData.nameTranslations,
       trackingMethod: normalizedData.trackingMethod,
 
       groupId: normalizedData.groupId ?? null,

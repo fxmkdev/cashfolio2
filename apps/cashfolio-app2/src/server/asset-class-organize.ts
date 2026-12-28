@@ -46,13 +46,23 @@ async function readSnapshot(
       JSON.stringify(
         nodes
           .toSorted((a, b) => a.id.localeCompare(b.id))
-          .map(({ id, name, usesDefaultName, parentId, sortOrder }) => ({
-            id,
-            name,
-            usesDefaultName,
-            parentId,
-            sortOrder,
-          })),
+          .map(
+            ({
+              id,
+              name,
+              nameTranslations,
+              usesDefaultName,
+              parentId,
+              sortOrder,
+            }) => ({
+              id,
+              name,
+              nameTranslations,
+              usesDefaultName,
+              parentId,
+              sortOrder,
+            }),
+          ),
       ),
     )
     .digest("hex");

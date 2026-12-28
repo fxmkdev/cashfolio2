@@ -60,6 +60,7 @@ export function buildGainLossAccountAttribution(
       explanation: account
         ? {
             kind: "origin",
+            accountId: account.id,
             assetClassId: account.assetClassId ?? null,
             accountName: account.name,
           }

@@ -1,3 +1,4 @@
+import type { NameTranslations } from "@/shared/name-translations";
 import type { Unit } from "@/.prisma-client/enums";
 
 export type OrganizeNodeRef = {
@@ -8,6 +9,7 @@ export type OrganizeNodeRef = {
 /** Real relationships only, including archived accounts and groups. */
 export type OrganizeNode = OrganizeNodeRef & {
   name: string;
+  nameTranslations?: NameTranslations;
   parentId: string | null;
   sortOrder: number | null;
   isActive: boolean;

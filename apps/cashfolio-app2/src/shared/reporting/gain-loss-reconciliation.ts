@@ -7,7 +7,12 @@ export const unattributedAccountIds = {
 
 export type AttributionExplanation =
   | { kind: "unclassified" }
-  | { kind: "origin"; assetClassId: string | null; accountName: string };
+  | {
+      kind: "origin";
+      accountId?: string;
+      assetClassId: string | null;
+      accountName: string;
+    };
 
 export type HoldingExecutionPricingSource =
   "directConversion" | "residualAdjusted" | "marketFallback" | "transferBasis";

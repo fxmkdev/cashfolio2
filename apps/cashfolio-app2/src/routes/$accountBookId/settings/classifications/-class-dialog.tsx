@@ -1,3 +1,8 @@
+import { NameTranslationFields } from "@/components/controls/name-translations";
+import {
+  readNameTranslations,
+  type NameTranslations,
+} from "@/shared/name-translations";
 import { useUserLocale } from "@/user-locale-context";
 import { descendants } from "@/shared/hierarchy-organize/tree";
 import { classIssue } from "@/shared/classification/classification-errors";
@@ -42,6 +47,7 @@ function draftChange(
   useDefault: boolean,
   name: string,
   parentId: string | null,
+  translations: NameTranslations | undefined,
 ): ClassChange {
   const { id } = draft;
   if (id && useDefault && !original?.usesDefaultName) {
@@ -55,11 +61,21 @@ function draftChange(
   if (
     id &&
     (useDefault ||
-      (!original?.usesDefaultName && original?.name === customName))
+      (!translations &&
+        !original?.usesDefaultName &&
+        original?.name === customName))
   ) {
     return { id, nameAction: "keep", parentId };
   }
-  return { id, nameAction: "rename", name: customName, parentId };
+  return {
+    id,
+    nameAction: "rename",
+    name: customName,
+    ...(translations
+      ? { nameTranslations: readNameTranslations(translations) }
+      : {}),
+    parentId,
+  };
 }
 
 function NameFields({
@@ -157,7 +173,8 @@ export function ClassDialog(props: {
   onDelete?: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
-  const { t } = useTranslation("assetClasses");
+  const { t, i18n } = useTranslation("assetClasses");
+  const [translations, setTranslations] = useState<NameTranslations>();
   const locale = useUserLocale();
   const defaults = translatedDefaults(t);
   const current = props.nodes.find((n) => n.id === props.draft.id);
@@ -196,6 +213,7 @@ export function ClassDialog(props: {
           useDefault,
           name,
           parentId,
+          translations,
         );
         validateClassificationChange(
           props.nodes,
@@ -240,9 +258,11 @@ export function ClassDialog(props: {
               <Text>
                 {t("confirmDelete", {
                   name:
-                    assetClassDisplayNames(props.nodes, defaults).get(
-                      props.draft.id!,
-                    ) ?? props.draft.name,
+                    assetClassDisplayNames(
+                      props.nodes,
+                      defaults,
+                      i18n.language,
+                    ).get(props.draft.id!) ?? props.draft.name,
                 })}
               </Text>
               <Text size="sm">
@@ -278,6 +298,20 @@ export function ClassDialog(props: {
                 setName={setName}
                 disabled={state.isSubmitting}
               />
+              <div hidden={useDefault}>
+                <NameTranslationFields
+                  languages={props.enabledLanguages}
+                  defaultValue={original?.nameTranslations}
+                  onChange={setTranslations}
+                  disabled={state.isSubmitting}
+                />
+              </div>
+              {useDefault &&
+                !!Object.keys(original?.nameTranslations ?? {}).length && (
+                  <Text c="orange" size="sm" role="alert">
+                    {t("clearTranslations")}
+                  </Text>
+                )}
               <AssetClassTreeSelect
                 label={t("parent")}
                 allNodes={props.nodes}

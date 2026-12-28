@@ -5,7 +5,7 @@ import type { FundSummary } from "@/shared/reporting/flow-of-funds";
 type Overview = Awaited<ReturnType<typeof getPeriodOverview>>;
 export function localizedOverview(
   overview: Overview,
-  { tree, clearing }: ReturnType<typeof reportLabels>,
+  { tree, clearing, labelFor }: ReturnType<typeof reportLabels>,
 ): Overview {
   function qualifyClearing(
     node: FundSummary["sources"]["assetClass"][number],
@@ -37,27 +37,30 @@ export function localizedOverview(
   ) {
     const { assetBreakdown, liabilityBreakdown, gainsLossesBreakdown } = value;
     return {
-      assetBreakdown: {
-        ...assetBreakdown,
-        hierarchy: tree(assetBreakdown.hierarchy),
-      },
-      liabilityBreakdown: {
-        ...liabilityBreakdown,
-        hierarchy: tree(liabilityBreakdown.hierarchy),
-      },
+      assetBreakdown: localizeBreakdown(assetBreakdown),
+      liabilityBreakdown: localizeBreakdown(liabilityBreakdown),
       gainsLossesBreakdown: {
         ...gainsLossesBreakdown,
         hierarchy: tree(gainsLossesBreakdown.hierarchy),
       },
     };
   }
+  function localizeBreakdown<T extends Overview["expenseBreakdown"]>(value: T) {
+    return {
+      ...value,
+      hierarchy: tree(value.hierarchy),
+      items: value.items.map((item) => ({
+        ...item,
+        label: labelFor(item.id, item.label),
+      })),
+    };
+  }
   const { accountBreakdownsByGrouping, flowOfFunds } = overview;
   return {
     ...overview,
-    cashFlowBreakdown: {
-      ...overview.cashFlowBreakdown,
-      hierarchy: tree(overview.cashFlowBreakdown.hierarchy),
-    },
+    expenseBreakdown: localizeBreakdown(overview.expenseBreakdown),
+    incomeBreakdown: localizeBreakdown(overview.incomeBreakdown),
+    cashFlowBreakdown: localizeBreakdown(overview.cashFlowBreakdown),
     accountBreakdownsByGrouping: {
       accountStructure: breakdowns(
         accountBreakdownsByGrouping.accountStructure,

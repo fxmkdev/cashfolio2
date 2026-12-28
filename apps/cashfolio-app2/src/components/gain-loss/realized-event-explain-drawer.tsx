@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -30,6 +31,7 @@ export function RealizedEventExplainDrawer(args: {
   realizedLotMatchColumns: ColDef<RealizedEventLotMatchRow>[];
 }) {
   const { t } = useTranslation("reports");
+  const names = useBookNames();
 
   const userLocale = useUserLocale();
 
@@ -47,7 +49,11 @@ export function RealizedEventExplainDrawer(args: {
             <Stack gap="xs">
               <Group justify="space-between" align="center">
                 <Text fw={600}>
-                  {reconciliationTargetLabel(args.reconciliation.target, t)}
+                  {reconciliationTargetLabel(
+                    args.reconciliation.target,
+                    t,
+                    names,
+                  )}
                 </Text>
                 <EventSideBadge side={toEventSide(args.selectedEvent)} />
               </Group>

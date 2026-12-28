@@ -1,3 +1,5 @@
+import type { NameTranslations } from "@/shared/name-translations";
+import { useBookNames } from "@/book-names-context";
 import { accountFieldError } from "@/components/account-tree/account-constraint";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,6 +26,7 @@ import {
 
 type FormValues = {
   name?: string;
+  nameTranslations?: NameTranslations;
   typeDescriptor?: "BALANCE" | `EQUITY-${EquityAccountSubtype}`;
   parentGroupId?: string;
   sortOrder?: number;
@@ -124,6 +127,7 @@ function useGroupValidation(
   descendantGroupIds: Set<string>,
 ): NonNullable<UseFormInput<FormValues>["validate"]> {
   const { t } = useTranslation("mutation");
+  const names = useBookNames();
   return {
     name: (value, values) => {
       const siblingNames = existingNodes
@@ -133,10 +137,14 @@ function useGroupValidation(
             n.parentId === values.parentGroupId &&
             n.id !== editingId,
         )
-        .map((n) => n.name);
+        .map((n) => names.groups.get(n.id) ?? n);
       return accountFieldError(
         getAccountConstraintMessage(
-          validateAccountGroupName(value, siblingNames),
+          validateAccountGroupName(
+            value,
+            siblingNames,
+            values.nameTranslations,
+          ),
           typeDescriptor?.startsWith("EQUITY-") ? "categories" : "accounts",
         ),
         t,
@@ -194,6 +202,8 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
     typeDescriptor,
   } = props;
   const { t } = useTranslation("mutation");
+  const names = useBookNames();
+  const stored = editingId ? names.groups.get(editingId) : undefined;
   const isEdit = !!initialValues;
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const internalSubmitState = useDialogSubmitState({
@@ -213,11 +223,20 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
   );
   const validate = useGroupValidation(props, descendantGroupIds);
 
+  const resetInitialValues = useMemo(
+    () =>
+      initialValues
+        ? {
+            ...toFormValues(initialValues),
+            name: stored?.name ?? initialValues.name,
+            nameTranslations: stored?.nameTranslations,
+          }
+        : { typeDescriptor, parentGroupId: defaultParentGroupId },
+    [initialValues, stored, typeDescriptor, defaultParentGroupId],
+  );
   const form = useForm<FormValues, AccountGroupTransformedFormValues>({
     mode: "uncontrolled",
-    initialValues: initialValues
-      ? toFormValues(initialValues)
-      : { typeDescriptor, parentGroupId: defaultParentGroupId },
+    initialValues: resetInitialValues,
     validate,
     transformValues: transformAccountGroupValues,
     onValuesChange: (values: FormValues, previous: FormValues) => {
@@ -232,13 +251,6 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
   });
   const formRef = useRef(form);
   formRef.current = form;
-  const resetInitialValues = useMemo(
-    () =>
-      initialValues
-        ? toFormValues(initialValues)
-        : { typeDescriptor, parentGroupId: defaultParentGroupId },
-    [initialValues, typeDescriptor, defaultParentGroupId],
-  );
 
   const initializedSession = useRef<string | null>(null);
   useEffect(() => {

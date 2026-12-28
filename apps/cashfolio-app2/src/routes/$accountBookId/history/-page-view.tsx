@@ -72,6 +72,8 @@ export function HistoryPageView({
         : null,
       scopeOptions: {
         ...source.scopeOptions,
+        income: labels.history(source.scopeOptions.income),
+        expenses: labels.history(source.scopeOptions.expenses),
         gainsLosses: labels.history(source.scopeOptions.gainsLosses),
         cashFlow: labels.history(source.scopeOptions.cashFlow),
         netWorth: labels.history(source.scopeOptions.netWorth),

@@ -1,3 +1,5 @@
+import { enabledLanguages } from "../../users/language.server";
+import { withNameTranslations } from "../../shared/name-translations";
 import {
   readAccountBookInput,
   readAccountInput,
@@ -22,6 +24,31 @@ import { queryAccountTreeData } from "./queries/tree.server";
 import { queryLedgerAccountActionData } from "./queries/ledger-actions.server";
 import { queryAccountReferenceBalances } from "./queries/reference-balances.server";
 import { queryAccountsPageData } from "./queries/page.server";
+
+export const getBookNames = createServerFn({ method: "GET" })
+  .validator(readAccountBookInput)
+  .handler(async ({ data }) => {
+    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    const where = { accountBookId: data.accountBookId };
+    const fields = { id: true, name: true, nameTranslations: true } as const;
+    const [accounts, groups] = await Promise.all([
+      prisma.account.findMany({ where, select: { ...fields, groupId: true } }),
+      prisma.accountGroup.findMany({
+        where,
+        select: { ...fields, parentGroupId: true },
+      }),
+    ]);
+    const languages = enabledLanguages();
+    const namedAccounts = accounts.map(withNameTranslations);
+    const namedGroups = groups.map(withNameTranslations);
+    // Most books need no extra tree in the browser. When a group is translated,
+    // even untranslated accounts need its ID to resolve and search their paths.
+    const hasNames = (item: { nameTranslations: object }) =>
+      Object.keys(item.nameTranslations).length > 0;
+    if (!namedAccounts.some(hasNames) && !namedGroups.some(hasNames))
+      return { languages, accounts: [], groups: [] };
+    return { languages, accounts: namedAccounts, groups: namedGroups };
+  });
 
 export const getAccounts = createServerFn({ method: "GET" })
   .validator(readAccountBookInput)

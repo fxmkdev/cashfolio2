@@ -9,6 +9,7 @@ export type {
 } from "./accounts/accounts-types";
 
 export {
+  getBookNames,
   getAccountsPageData,
   getAccountReferenceBalances,
   getAccountGroups,

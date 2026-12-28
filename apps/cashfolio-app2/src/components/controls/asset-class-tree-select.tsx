@@ -56,10 +56,11 @@ export const AssetClassTreeSelect = forwardRef<
     finalValue: null,
     onChange,
   });
-  const { t: translateClass } = useTranslation("assetClasses");
+  const { t: translateClass, i18n } = useTranslation("assetClasses");
   const labels = assetClassDisplayNames(
     allNodes,
     translatedDefaults(translateClass),
+    i18n.language,
   );
   const previousNames = useRef(new Map<string, string>());
   for (const node of nodes)

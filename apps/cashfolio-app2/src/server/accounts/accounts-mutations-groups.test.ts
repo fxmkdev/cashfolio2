@@ -12,6 +12,25 @@ import {
 describe("createAccountGroup", () => {
   beforeEach(resetAccountGroup);
 
+  it("stores translations on a category group", async () => {
+    await createAccountGroup({
+      data: {
+        accountBookId: "book-1",
+        name: "Wohnen",
+        nameTranslations: { es: "Vivienda" },
+        type: "EQUITY",
+        equityAccountSubtype: "EXPENSE",
+      },
+    });
+    expect(tx.accountGroup.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: "Wohnen",
+          nameTranslations: { es: "Vivienda" },
+        }),
+      }),
+    );
+  });
   it("defaults new groups to active when isActive is omitted", async () => {
     await createAccountGroup({
       data: {

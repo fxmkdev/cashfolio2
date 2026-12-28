@@ -1,10 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import {
+  titleNames,
   getAccountsLinkSearch,
   getActiveSection,
   parseDesktopRailCollapsedPreference,
 } from "./-route-helpers";
+
+it("resolves a tab title from the parent book during server rendering", () => {
+  const matches = [
+    {
+      routeId: "/$accountBookId",
+      loaderData: {
+        bookNames: {
+          languages: ["en", "es"],
+          accounts: [
+            {
+              id: "r",
+              groupId: null,
+              name: "Rent",
+              nameTranslations: { es: "Alquiler" },
+            },
+          ],
+          groups: [],
+        },
+      },
+    },
+  ];
+  expect(titleNames(matches, "es")?.account("r", "Rent")).toBe("Alquiler");
+  expect(titleNames([], "es")).toBeUndefined();
+});
 
 describe("parseDesktopRailCollapsedPreference", () => {
   it("defaults to expanded unless the stored preference is explicitly collapsed", () => {

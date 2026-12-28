@@ -1,3 +1,4 @@
+import { nameAliases } from "@/shared/name-translations";
 import { isClassNameConflict } from "@/shared/classification/classification-errors";
 import type { TFunction } from "i18next";
 import type { GroupTreeOption } from "@/components/account-tree/group-tree-select";
@@ -44,13 +45,13 @@ export function moveDestinationGroups(
         const name = labels?.get(node.id) ?? node.name;
         return {
           value: node.id,
+          aliases: nameAliases(node).filter((alias) => alias !== name),
           parentGroupId: node.parentId,
           label: [...treePath, name].join(" / "),
           treePath,
           treeLabel:
             node.isActive === false
-              ? (t?.("organize:archivedName", { name: node.name }) ??
-                `${node.name} (Archived)`)
+              ? (t?.("organize:archivedName", { name }) ?? `${name} (Archived)`)
               : name,
         };
       }),

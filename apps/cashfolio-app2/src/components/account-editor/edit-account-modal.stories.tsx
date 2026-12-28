@@ -1,3 +1,4 @@
+import { BookNamesProvider } from "@/book-names-context";
 import {
   createPendingStorySubmitState,
   pendingStorySubmission,
@@ -84,6 +85,62 @@ export const IncomeCategory: Story = {
     await expect(
       body.queryByLabelText("Opening Balance"),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const SharedNames: Story = {
+  name: "Shared Names Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    initialValues: { ...editAccountInitialValues, name: "Checking" },
+    editingId: "account-checking",
+  },
+  decorators: [
+    (Story) => (
+      <BookNamesProvider
+        data={{
+          languages: ["en", "de", "es"],
+          accounts: [
+            {
+              id: "account-checking",
+              name: "Girokonto",
+              nameTranslations: { en: "Checking" },
+              groupId: "group-cash",
+            },
+          ],
+          groups: [],
+        }}
+      >
+        <Story />
+      </BookNamesProvider>
+    ),
+  ],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Edit Account" }),
+    );
+    await waitFor(() =>
+      expect(dialog.getByRole("textbox", { name: /^Name/ })).toHaveValue(
+        "Girokonto",
+      ),
+    );
+    await expect(dialog.getByRole("textbox", { name: "English" })).toHaveValue(
+      "Checking",
+    );
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: /Español/ }),
+      "Cuenta corriente",
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Girokonto",
+          nameTranslations: { en: "Checking", es: "Cuenta corriente" },
+        }),
+      ),
+    );
   },
 };
 

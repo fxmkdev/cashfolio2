@@ -1,3 +1,4 @@
+import { withNameTranslations } from "../shared/name-translations";
 import type { Prisma } from "../.prisma-client/client";
 import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
 
@@ -31,11 +32,12 @@ export async function readManagedAssetClasses(
     where: { accountBookId, schemeId: ASSET_CLASS_SCHEME_ID },
     select: {
       ...assetClassNodeSelection,
+      nameTranslations: true,
       assignments: { select: { account: { select: { isActive: true } } } },
     },
   });
   return nodes.map(({ assignments, ...node }) => ({
-    ...node,
+    ...withNameTranslations(node),
     activeCount: assignments.filter((item) => item.account.isActive).length,
     archivedCount: assignments.filter((item) => !item.account.isActive).length,
   }));

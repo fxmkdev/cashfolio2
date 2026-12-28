@@ -449,7 +449,7 @@ describe("organize input contracts", () => {
         groupId: null,
         id: { notIn: ["account", "archived"] },
       },
-      select: { name: true },
+      select: { name: true, nameTranslations: true },
     });
     expect(mocks.accountWrite).not.toHaveBeenCalled();
   });

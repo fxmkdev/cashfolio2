@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { GainLossSourceDetails } from "./-source-details";
 import { Alert, Card, Group, Stack, Text, Title } from "@mantine/core";
@@ -91,7 +92,11 @@ export function GainLossReconciliationPageView({
 }: GainLossReconciliationPageViewProps) {
   const { t } = useTranslation("reports");
 
-  const heading = getGainLossReconciliationPageTitle(reconciliation, t);
+  const heading = getGainLossReconciliationPageTitle(
+    reconciliation,
+    t,
+    useBookNames(),
+  );
   if (!reconciliation) {
     return (
       <PageShell>

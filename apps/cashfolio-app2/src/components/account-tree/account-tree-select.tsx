@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
   TreeSelect,
@@ -13,6 +14,8 @@ export type AccountTreeOption = {
   value: string;
   label: string;
   treePath?: string[];
+  treeIds?: string[];
+  aliases?: string[];
 };
 
 export type AccountTreeSelectProps = Omit<
@@ -51,8 +54,8 @@ export function buildAccountTreeData(
   const roots: TreeNodeData[] = [];
   const nodeByGroupValue = new Map<string, TreeNodeData>();
 
-  function getGroupNode(path: string[]): TreeNodeData {
-    const value = createGroupValue(path);
+  function getGroupNode(path: string[], ids?: string[]): TreeNodeData {
+    const value = createGroupValue(ids ?? path);
     const existingNode = nodeByGroupValue.get(value);
     if (existingNode) return existingNode;
 
@@ -70,7 +73,7 @@ export function buildAccountTreeData(
     if (parentPath.length === 0) {
       roots.push(node);
     } else {
-      const parentNode = getGroupNode(parentPath);
+      const parentNode = getGroupNode(parentPath, ids?.slice(0, -1));
       parentNode.children = parentNode.children ?? [];
       parentNode.children.push(node);
     }
@@ -83,7 +86,10 @@ export function buildAccountTreeData(
       value: option.value,
       label: option.label,
       nodeProps: {
-        searchLabel: createSearchLabel(option),
+        searchLabel: [
+          createSearchLabel(option),
+          ...(option.aliases ?? []),
+        ].join("\n"),
       },
     };
 
@@ -92,7 +98,7 @@ export function buildAccountTreeData(
       continue;
     }
 
-    const parentNode = getGroupNode(option.treePath);
+    const parentNode = getGroupNode(option.treePath, option.treeIds);
     parentNode.children = parentNode.children ?? [];
     parentNode.children.push(leafNode);
   }
@@ -112,7 +118,7 @@ export const AccountTreeSelect = forwardRef<
   AccountTreeSelectProps
 >(function AccountTreeSelect(
   {
-    accounts,
+    accounts: source,
     comboboxProps,
     nothingFoundMessage,
     searchable = true,
@@ -125,6 +131,24 @@ export const AccountTreeSelect = forwardRef<
 ) {
   const { t } = useTranslation("common");
 
+  const names = useBookNames();
+  const accounts = useMemo(
+    () =>
+      source.map((option) => {
+        const account = names.accounts.get(option.value);
+        if (!account) return option;
+        const path = names.accountPath(option.value);
+        const root = option.treePath?.slice(0, 1) ?? [];
+        return {
+          ...option,
+          label: names.account(option.value, option.label),
+          aliases: names.aliases([...path, account]),
+          treePath: [...root, ...names.pathLabels(path)],
+          treeIds: [...root, ...path.map((item) => item.id)],
+        };
+      }),
+    [names, source],
+  );
   const previousOptions = useRef(new Map<string, AccountTreeOption>());
   for (const account of accounts)
     previousOptions.current.set(account.value, account);

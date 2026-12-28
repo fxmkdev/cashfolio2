@@ -1,3 +1,4 @@
+import { NameTranslationFields } from "@/components/controls/name-translations";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -80,6 +81,16 @@ export function EditAccountGroupModal(props: EditAccountGroupModalProps) {
                   isCategory ? t("accounts:housing") : t("accounts:bank")
                 }
                 {...form.getInputProps("name")}
+              />
+              <NameTranslationFields
+                key={form.key("nameTranslations")}
+                disabled={isSubmitting}
+                defaultValue={form.getValues().nameTranslations}
+                onChange={(value) =>
+                  form.setFieldValue("nameTranslations", value, {
+                    forceUpdate: false,
+                  })
+                }
               />
             </Grid.Col>
             {isCategory && (

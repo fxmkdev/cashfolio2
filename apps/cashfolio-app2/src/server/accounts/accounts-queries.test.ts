@@ -71,6 +71,7 @@ vi.mock("../valuation.server", () => ({
 }));
 
 import {
+  getBookNames,
   getActiveAccountBookUnitUsage,
   getAccountNavigationGroups,
   getAccountsPageData,
@@ -78,6 +79,58 @@ import {
   getLedgerAccountActionData,
   getGainLossEquityAccountId,
 } from "./accounts-queries";
+
+describe("getBookNames", () => {
+  beforeEach(() => vi.clearAllMocks());
+  it("checks membership before loading a book's names", async () => {
+    ensureAuthorizedForAccountBookId.mockRejectedValueOnce(
+      new Error("Forbidden"),
+    );
+    await expect(
+      getBookNames({ data: { accountBookId: "other" } }),
+    ).rejects.toThrow("Forbidden");
+    expect(prisma.account.findMany).not.toHaveBeenCalled();
+    expect(prisma.accountGroup.findMany).not.toHaveBeenCalled();
+  });
+  it("omits the extra hierarchy for a book without translations", async () => {
+    prisma.account.findMany.mockResolvedValueOnce([
+      { id: "a", name: "Bank", groupId: null, nameTranslations: {} },
+    ]);
+    prisma.accountGroup.findMany.mockResolvedValueOnce([]);
+    await expect(
+      getBookNames({ data: { accountBookId: "book" } }),
+    ).resolves.toMatchObject({ accounts: [], groups: [] });
+  });
+  it("includes archived entries and does not request balances or statement formats", async () => {
+    const account = {
+      id: "a",
+      name: "Miete",
+      groupId: "g",
+      nameTranslations: { es: "Alquiler" },
+    };
+    const group = {
+      id: "g",
+      name: "Wohnen",
+      parentGroupId: null,
+      nameTranslations: {},
+    };
+    prisma.account.findMany.mockResolvedValueOnce([account]);
+    prisma.accountGroup.findMany.mockResolvedValueOnce([group]);
+    await expect(
+      getBookNames({ data: { accountBookId: "book" } }),
+    ).resolves.toMatchObject({ accounts: [account], groups: [group] });
+    expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book");
+    const fields = { name: true, id: true, nameTranslations: true };
+    expect(prisma.account.findMany).toHaveBeenCalledWith({
+      where: { accountBookId: "book" },
+      select: { ...fields, groupId: true },
+    });
+    expect(prisma.accountGroup.findMany).toHaveBeenCalledWith({
+      where: { accountBookId: "book" },
+      select: { ...fields, parentGroupId: true },
+    });
+  });
+});
 
 describe("getAccountNavigationGroups", () => {
   beforeEach(() => vi.clearAllMocks());

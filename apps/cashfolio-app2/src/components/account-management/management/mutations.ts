@@ -65,6 +65,7 @@ type MutationContext = {
 function accountDetails(values: TransformedFormValues) {
   return {
     name: values.name!,
+    nameTranslations: values.nameTranslations,
     assetClassId: values.assetClassId,
     trackingMethod: values.trackingMethod,
 
@@ -120,6 +121,7 @@ function createGroupEditorActions(args: MutationContext) {
         data: {
           accountBookId: args.accountBookId,
           name: values.name!,
+          nameTranslations: values.nameTranslations,
           type: values.type,
           equityAccountSubtype: values.equityAccountSubtype,
           parentGroupId: values.parentGroupId,
@@ -141,6 +143,7 @@ function createGroupEditorActions(args: MutationContext) {
           id: editingGroup.id,
           accountBookId: args.accountBookId,
           name: values.name!,
+          nameTranslations: values.nameTranslations,
           type: values.type,
           equityAccountSubtype: values.equityAccountSubtype,
           parentGroupId: values.parentGroupId,

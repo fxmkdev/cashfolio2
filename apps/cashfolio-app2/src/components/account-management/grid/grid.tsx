@@ -40,6 +40,10 @@ function accountNameColumn(
     minWidth: 320,
     resizable: true,
     filter: "agTextColumnFilter",
+    filterValueGetter: ({ data }) =>
+      data && "searchNames" in data && data.searchNames?.length
+        ? data.searchNames.join("\n")
+        : data?.name,
     valueGetter: ({ data }) => data?.name,
     tooltipValueGetter: ({ data }) => data?.name,
     suppressKeyboardEvent: (params) =>

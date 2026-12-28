@@ -30,9 +30,13 @@ export type LedgerPageHeaderProps = LedgerAccountActionsProps &
   >;
 
 function LedgerMetadata({ account }: Pick<LedgerPageHeaderProps, "account">) {
-  const { t } = useTranslation("transactions");
+  const { t, i18n } = useTranslation("transactions");
   const nodes = useAssetClasses();
-  const labels = assetClassDisplayNames(nodes, translatedDefaults(t));
+  const labels = assetClassDisplayNames(
+    nodes,
+    translatedDefaults(t),
+    i18n.language,
+  );
   const assetClassLabel =
     classificationOptions(nodes, labels).find(
       (node) => node.value === account.assetClassId,

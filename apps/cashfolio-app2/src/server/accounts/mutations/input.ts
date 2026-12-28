@@ -1,3 +1,4 @@
+import { readNameTranslations } from "../../../shared/name-translations";
 import {
   AccountTrackingMethod,
   AccountType,
@@ -29,6 +30,10 @@ function readCommonFields(data: Record<string, unknown>) {
       "accountBookId",
       "Account book id is required.",
     ),
+    nameTranslations:
+      data.nameTranslations === undefined
+        ? undefined
+        : readNameTranslations(data.nameTranslations),
     name: requireStringField(data, "name", "Name is required"),
     type: requireEnumField(data, "type", Object.values(AccountType)),
     equityAccountSubtype: optionalField(

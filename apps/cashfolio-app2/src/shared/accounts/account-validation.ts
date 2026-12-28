@@ -1,3 +1,8 @@
+import {
+  namesConflict,
+  type Named,
+  type NameTranslations,
+} from "../name-translations";
 import { RESOURCE_LIMITS } from "../resources/resource-limits";
 import type { AccountType, Unit } from "@/.prisma-client/enums";
 import type {
@@ -14,17 +19,13 @@ import {
 
 export function validateAccountName(
   name?: string,
-  siblingNames?: string[],
+  siblingNames?: (string | Named)[],
+  nameTranslations?: NameTranslations,
 ): string | null {
   if (!name) return "Name is required";
   if (name.length > RESOURCE_LIMITS.name)
     return "Name cannot exceed 255 characters.";
-  if (
-    siblingNames &&
-    siblingNames.some(
-      (n) => n.localeCompare(name, undefined, { sensitivity: "accent" }) === 0,
-    )
-  ) {
+  if (siblingNames?.some((n) => namesConflict({ name, nameTranslations }, n))) {
     return "An account with this name already exists in this group";
   }
   return null;
@@ -194,17 +195,13 @@ export function validateAccountGroupCashAccountFlag(
 
 export function validateAccountGroupName(
   name?: string,
-  siblingNames?: string[],
+  siblingNames?: (string | Named)[],
+  nameTranslations?: NameTranslations,
 ): string | null {
   if (!name) return "Name is required";
   if (name.length > RESOURCE_LIMITS.name)
     return "Name cannot exceed 255 characters.";
-  if (
-    siblingNames &&
-    siblingNames.some(
-      (n) => n.localeCompare(name, undefined, { sensitivity: "accent" }) === 0,
-    )
-  ) {
+  if (siblingNames?.some((n) => namesConflict({ name, nameTranslations }, n))) {
     return "A group with this name already exists";
   }
   return null;
@@ -232,10 +229,10 @@ export function validateAccountGroupParentGroupId(
 
 export function validateAccountInput(
   data: AccountInput,
-  siblingNames?: string[],
+  siblingNames?: (string | Named)[],
 ): void {
   const errors = [
-    validateAccountName(data.name, siblingNames),
+    validateAccountName(data.name, siblingNames, data.nameTranslations),
     validateEquitySubtypeTypeCombination(data.type, data.equityAccountSubtype),
     validateEquityAccountUnitMetadata(data),
     validateAccountUnit(data.unit, data.type),
@@ -262,10 +259,10 @@ export function validateAccountInput(
 
 export function validateAccountGroupInput(
   data: AccountGroupInput,
-  siblingNames?: string[],
+  siblingNames?: (string | Named)[],
 ): void {
   const errors = [
-    validateAccountGroupName(data.name, siblingNames),
+    validateAccountGroupName(data.name, siblingNames, data.nameTranslations),
     validateGroupEquitySubtypeTypeCombination(
       data.type,
       data.equityAccountSubtype,

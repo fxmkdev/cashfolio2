@@ -1,3 +1,4 @@
+import type { NameTranslations } from "@/shared/name-translations";
 import type { DisplayLanguage } from "@/i18n";
 import type { OrganizeNode as AccountNode } from "../accounts/organize/types";
 export type {
@@ -14,6 +15,7 @@ export type HierarchyNode = {
   id: string;
   nodeType: "account" | "accountGroup" | "assetClass";
   name: string;
+  nameTranslations?: NameTranslations;
   parentId: string | null;
   sortOrder: number | null;
   isActive?: boolean;

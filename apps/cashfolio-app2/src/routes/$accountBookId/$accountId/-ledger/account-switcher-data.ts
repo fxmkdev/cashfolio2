@@ -1,3 +1,4 @@
+import type { BookNames } from "@/shared/accounts/book-names";
 import type { TreeNodeData } from "@mantine/core";
 import { AccountType } from "@/.prisma-client/enums";
 import { sortAccountHierarchyNodes } from "@/shared/accounts/account-hierarchy-order";
@@ -36,7 +37,9 @@ export type LedgerAccountSwitcherData = {
 export function buildLedgerAccountSwitcherData({
   accounts,
   groups,
+  names,
 }: {
+  names?: BookNames;
   accounts: NavigationAccount[];
   groups: NavigationGroup[];
 }): LedgerAccountSwitcherData {
@@ -58,12 +61,14 @@ export function buildLedgerAccountSwitcherData({
       .filter((group) => neededGroupIds.has(group.id))
       .map((group): NavigationNode => ({
         ...group,
+        name: names?.group(group.id, group.name) ?? group.name,
         id: groupValue(group.id)!,
         parentId: groupValue(group.parentGroupId),
         nodeType: "accountGroup",
       })),
     ...financialAccounts.map((account): NavigationNode => ({
       ...account,
+      name: names?.account(account.id, account.name) ?? account.name,
       parentId: groupValue(account.groupId),
       nodeType: "account",
     })),
@@ -83,10 +88,16 @@ export function buildLedgerAccountSwitcherData({
       ancestors.unshift(parentId);
       parentId = parentIdById.get(parentId);
     }
+    const account = names?.accounts.get(node.id);
+    const aliases =
+      names && account
+        ? names.aliases([...names.accountPath(node.id), account])
+        : [];
     treeNode.nodeProps = {
-      searchLabel: [...ancestors, node.id]
-        .map((id) => treeNodeById.get(id)!.label)
-        .join(" / "),
+      searchLabel:
+        [...ancestors, node.id]
+          .map((id) => treeNodeById.get(id)!.label)
+          .join(" / ") + (aliases.length ? "\n" + aliases.join("\n") : ""),
     };
     if (node.nodeType === "account") {
       ancestorsByAccountId.set(node.id, ancestors);

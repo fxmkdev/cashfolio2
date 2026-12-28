@@ -44,6 +44,15 @@ const nodes: ClassificationNode[] = [
 ];
 
 describe("asset class tree data", () => {
+  test("matches the displayed, original and other custom translations", () => {
+    const [item] = buildAssetClassTreeData(
+      [{ ...nodes[1], nameTranslations: { de: "Bargeld", es: "Efectivo" } }],
+      new Map([["cash", "Bargeld"]]),
+    );
+    expect(item.label).toBe("Bargeld");
+    for (const query of ["cash", "BARGELD", "efectivo"])
+      expect(filterAssetClassTreeNode(query, item)).toBe(true);
+  });
   test("nests by stable IDs and preserves configured sibling order", () => {
     const tree = buildAssetClassTreeData(nodes);
     expect(tree.map((node) => node.value)).toEqual(["equities", "cash"]);
