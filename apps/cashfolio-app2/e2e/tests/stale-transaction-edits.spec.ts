@@ -3,6 +3,7 @@ import { seedDatabase, type SeededData } from "../support/db";
 import { prisma } from "../support/db-client";
 import { expect, test, type Locator, type Page } from "../support/fixtures";
 import {
+  agGridCellByColId,
   agGridRowByText,
   clickGridRowSelectionCheckbox,
   clickRowAction,
@@ -59,7 +60,18 @@ async function edit(
   scope = seeded.cashAccount.id,
 ) {
   await gotoPage(page, scope);
-  await openEditTransaction(page, description);
+  if (scope === "transactions") {
+    await agGridCellByColId(
+      agGridRowByText(page, description),
+      "description",
+    ).click();
+    await page
+      .getByRole("region", { name: `Transaction Details: ${description}` })
+      .getByRole("button", { name: "Edit", exact: true })
+      .click();
+  } else {
+    await openEditTransaction(page, description);
+  }
   return page.getByRole("dialog", { name: "Edit Transaction" });
 }
 

@@ -1,10 +1,11 @@
+import { createLatestTransactionRequest } from "@/shared/transactions/latest-transaction-request";
 import { transactionEditInput } from "@/shared/transactions/transaction-edit";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
-import { useCallback, useState, useMemo } from "react";
+import { useCallback, useState, useMemo, useEffect } from "react";
 import {
   createTransaction,
   deleteTransaction,
@@ -92,26 +93,37 @@ export function useTransactionsPageController(args: {
     rebooking,
   });
 
+  // A late response must never swap the version beneath a mounted form.
+  const [latest] = useState(createLatestTransactionRequest);
+  useEffect(
+    () => latest.cancel,
+    [latest, args.accountBookId, args.selectedPeriodValue],
+  );
   const loadTransaction = useCallback(
-    async (transactionId: string) => {
-      try {
-        return await getTransaction({
-          data: { transactionId, accountBookId: args.accountBookId },
-        });
-      } catch {
-        notifications.show({ color: "red", message: t("loadFailure") });
-      }
-    },
-    [args.accountBookId, t],
+    (
+      transactionId: string,
+      accept: (data: Awaited<ReturnType<typeof getTransaction>>) => void,
+    ) =>
+      latest
+        .load(
+          () =>
+            getTransaction({
+              data: { transactionId, accountBookId: args.accountBookId },
+            }),
+          accept,
+        )
+        .catch(() => {
+          notifications.show({ color: "red", message: t("loadFailure") });
+        }),
+    [args.accountBookId, latest, t],
   );
 
   const handleEditClick = useCallback(
-    async (transactionId: string) => {
-      const data = await loadTransaction(transactionId);
-      if (!data) return;
-      setEditingTransactionData(data);
-      setEditModalOpened(true);
-    },
+    (transactionId: string) =>
+      loadTransaction(transactionId, (data) => {
+        setEditingTransactionData(data);
+        setEditModalOpened(true);
+      }),
     [loadTransaction],
   );
 
@@ -165,14 +177,13 @@ export function useTransactionsPageController(args: {
   }, []);
 
   const handleCopyClick = useCallback(
-    async (transactionId: string) => {
-      const data = await loadTransaction(transactionId);
-      if (!data) return;
-      setCreateTransactionInitialValues(
-        createCopyTransactionInitialValues(data),
-      );
-      setCreateModalOpened(true);
-    },
+    (transactionId: string) =>
+      loadTransaction(transactionId, (data) => {
+        setCreateTransactionInitialValues(
+          createCopyTransactionInitialValues(data),
+        );
+        setCreateModalOpened(true);
+      }),
     [loadTransaction],
   );
 
@@ -259,6 +270,7 @@ export function useTransactionsPageController(args: {
     editAccountOptions,
     rebookTargetAccountOptions,
     onAddTransactionClick: () => {
+      latest.cancel();
       setCreateTransactionInitialValues(undefined);
       setCreateModalOpened(true);
     },
