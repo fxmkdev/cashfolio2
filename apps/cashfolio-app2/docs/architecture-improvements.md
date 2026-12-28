@@ -80,17 +80,18 @@ sees both updates. See [routing](routing.md#ledger-page-snapshot) for the page
 contract.
 
 Local comparison against `57f33fffc` on PostgreSQL 18.6 and Node 26.15.1. A
-disposable CHF book had 40 cash accounts, two groups and 1,200 transfers, 1,000
-in January and 200 in the selected February 2026 period. Both paths returned 200
-bookings and one carry-forward, with CHF 1,000 carried and CHF 1,200 closing.
-After `ANALYZE`, each role had five warm-ups and 30 timed loads.
+disposable CHF book had 40 synthetic balance accounts, two groups and 1,200
+transfers, 1,000 in January and 200 in the selected February 2026 period. Both
+paths returned 200 bookings and one carry-forward, with CHF 1,000 carried and
+CHF 1,200 closing. After `ANALYZE`, each role had five warm-ups and 30 timed
+loads.
 
 | Role   | Path     | Calls | SQL SELECTs | JSON bytes | Load ms median / p95 | Transaction ms median / p95 |
 | ------ | -------- | ----- | ----------- | ---------- | -------------------- | --------------------------- |
 | Owner  | Before   | 9     | 34          | 116,839    | 14.3 / 28.4          | 4 / 7                       |
-| Owner  | Snapshot | 1     | 20          | 116,966    | 14.8 / 19.7          | 13 / 18                     |
+| Owner  | Snapshot | 1     | 20          | 116,966    | 14.0 / 16.4          | 12 / 14                     |
 | Viewer | Before   | 9     | 34          | 116,839    | 13.1 / 19.5          | 4 / 5                       |
-| Viewer | Snapshot | 1     | 20          | 116,966    | 13.6 / 18.2          | 12 / 16                     |
+| Viewer | Snapshot | 1     | 20          | 116,966    | 16.2 / 36.1          | 13 / 32                     |
 
 The in-process loader harness supplied the signed-in identity and used real
 membership checks. Prisma batched some concurrent lookups. PostgreSQL logs

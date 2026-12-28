@@ -33,7 +33,7 @@ export async function queryAccountRecordedGainLossEligibility(args: {
         args,
         tx,
         book.startDate,
-        new Date(),
+        addUtcDays(resolveAccountGainLossDate(args.period), 1),
       );
     },
     { isolationLevel: "RepeatableRead", timeout: 30_000 },
@@ -41,20 +41,17 @@ export async function queryAccountRecordedGainLossEligibility(args: {
 }
 
 export async function readRecordedGainLossEligibility(
-  args: { accountBookId: string; accountId: string; period?: string },
+  args: { accountBookId: string; accountId: string },
   db: Parameters<typeof loadRecordedAccountGainLossInputs>[1],
   startDate: Date,
-  today: Date,
+  queryEndExclusive: Date,
 ) {
   const inputs = await loadRecordedAccountGainLossInputs(
     {
       accountBookId: args.accountBookId,
       counterpartAccountId: args.accountId,
       queryStart: startOfUtcDay(startDate),
-      queryEndExclusive: addUtcDays(
-        resolveAccountGainLossDate(args.period, today),
-        1,
-      ),
+      queryEndExclusive,
     },
     db,
   );

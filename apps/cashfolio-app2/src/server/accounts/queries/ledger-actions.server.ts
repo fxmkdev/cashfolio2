@@ -52,7 +52,6 @@ export function fetchLedgerAccount(
         statementImportCsvFormat: true,
         classifications: assetClassSelection,
         trackingMethod: true,
-
         isCashAccount: true,
         groupId: true,
         isActive: true,
@@ -95,21 +94,18 @@ export async function queryLedgerAccountActionData(
   });
 }
 
-export async function readLedgerActions(
+type LedgerActionContext = {
+  account: NonNullable<Awaited<ReturnType<typeof fetchLedgerAccount>>>;
+  groupById: Awaited<ReturnType<typeof getGroupHierarchy>>;
+  startDate: Date;
+  today: Date;
+};
+
+async function readActionBalances(
   data: LedgerAccountActionDataInput,
   db: Pick<Prisma.TransactionClient, "booking">,
-  {
-    account,
-    startDate,
-    groupById,
-    today,
-  }: {
-    account: NonNullable<Awaited<ReturnType<typeof fetchLedgerAccount>>>;
-    startDate: Date;
-    groupById: Awaited<ReturnType<typeof getGroupHierarchy>>;
-    today: Date;
-  },
-): Promise<AccountTreeRow> {
+  { account, startDate, today }: LedgerActionContext,
+) {
   const requiresZeroBalance = accountTypeRequiresZeroBalanceForArchive(
     account.type,
   );
@@ -143,12 +139,26 @@ export async function readLedgerActions(
         })
       : null,
   ]);
-  const rawBalance = toMoney(current._sum.value ?? toMoney(0));
-  const hasZeroBalance =
-    !requiresZeroBalance || moneyIsZero(scheduled._sum.value ?? toMoney(0));
-  const deleteAvailability = getAccountDeleteAvailability(
-    scheduled._count._all > 0,
-  );
+
+  return {
+    balance: toMoney(current._sum.value ?? toMoney(0)),
+    openingBalance:
+      opening?._sum.value == null ? null : toMoney(opening._sum.value),
+    hasZeroBalance:
+      !requiresZeroBalance || moneyIsZero(scheduled._sum.value ?? toMoney(0)),
+    hasBookings: scheduled._count._all > 0,
+  };
+}
+
+export async function readLedgerActions(
+  data: LedgerAccountActionDataInput,
+  db: Pick<Prisma.TransactionClient, "booking">,
+  context: LedgerActionContext,
+): Promise<AccountTreeRow> {
+  const { account, groupById } = context;
+  const { balance, openingBalance, hasZeroBalance, hasBookings } =
+    await readActionBalances(data, db, context);
+  const deleteAvailability = getAccountDeleteAvailability(hasBookings);
   const archiveAvailability = getAccountArchiveAvailability({
     isActive: account.isActive,
     hasZeroBalance,
@@ -158,20 +168,12 @@ export async function readLedgerActions(
     hasInactiveAncestor: hasInactiveAncestorGroup(account.groupId, groupById),
   });
 
-  const openingRawBalance =
-    opening?._sum.value == null ? null : toMoney(opening._sum.value);
-
   return toNumericMoney({
     ...account,
     nodeType: "account",
-    balance: isBalanceAccount(account) ? rawBalance : null,
+    balance: isBalanceAccount(account) ? balance : null,
     balanceInReferenceCurrency: null,
-    openingBalance:
-      openingRawBalance == null
-        ? null
-        : isBalanceAccount(account)
-          ? openingRawBalance
-          : null,
+    openingBalance: isBalanceAccount(account) ? openingBalance : null,
     parentId: account.groupId ?? undefined,
     groupId: account.groupId ?? undefined,
     deletable: deleteAvailability.enabled,

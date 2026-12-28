@@ -620,8 +620,10 @@ The [snapshot reader](../src/server/ledger/page-snapshot.server.ts) uses one
 read-only `RepeatableRead` transaction and a single UTC day for the header,
 account list and hierarchy, editor and navigation inputs, action availability,
 period bounds, first booking, carry-forward, bookings and recorded Gain/Loss
-eligibility. Supply the transaction client or captured metadata to each reader.
-The [presentation step](../src/server/ledger/presentation.server.ts) builds
+eligibility. Recorded adjustments run from book start through the earlier of
+today and the resolved period end, including the closed-month limit for rolling
+links. Supply the transaction client or captured metadata to each reader. The
+[presentation step](../src/server/ledger/presentation.server.ts) builds
 selectors from those inputs and converts equity values only after commit. The
 separate Gain/Loss summary and details still load on demand. Transactions
 continues to use `getLedgerPeriodBounds` without an account ID.

@@ -191,6 +191,14 @@ it("restricts recorded eligibility to the selected historical period end", async
   );
 });
 
+it("uses the closed-month cutoff for both rows and eligibility on future rolling links", async () => {
+  await getLedgerPageData({ data: { ...data, period: "12m-2026-08" } });
+  const cutoff = new Date("2026-04-01T00:00:00Z");
+  expect(db.booking.findMany).toHaveBeenCalledTimes(2);
+  for (const [query] of db.booking.findMany.mock.calls)
+    expect(query.where.date.lt).toEqual(cutoff);
+});
+
 it("converts equity values only after commit and ignores client-supplied flags", async () => {
   db.account.findUnique.mockResolvedValue({
     ...ledgerAccount,

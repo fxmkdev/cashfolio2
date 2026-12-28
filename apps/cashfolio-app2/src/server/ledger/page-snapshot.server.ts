@@ -3,6 +3,7 @@ import type { Prisma } from "../../.prisma-client/client";
 import { AccountType, Unit } from "../../.prisma-client/enums";
 import { prisma } from "../../prisma.server";
 import {
+  addUtcDays,
   startOfUtcDay,
   getOpeningBalancesBookingDate,
 } from "../../shared/date";
@@ -142,14 +143,17 @@ export function loadLedgerPageSnapshot(data: LedgerInput) {
     const isReferenceCurrency =
       account.unit === Unit.CURRENCY &&
       account.currency?.toUpperCase() === ledger.referenceCurrency;
+    // Direct rolling links can be clamped to an earlier closed month.
+    const tomorrow = addUtcDays(today, 1);
+    const periodEnd = ledger.periodRange?.toExclusive;
     const showGainLoss =
       isBalance &&
       (!isReferenceCurrency ||
         (await readRecordedGainLossEligibility(
-          { ...data, period: data.period?.value },
+          data,
           db,
           book.startDate,
-          today,
+          periodEnd && periodEnd < tomorrow ? periodEnd : tomorrow,
         )));
     return {
       account,

@@ -5,6 +5,7 @@ import {
   queryExistingNodes,
 } from "../accounts/queries/selectors.server";
 import type {
+  readLedgerBookings,
   loadLedgerPageSnapshot,
   requireLedgerAccount,
 } from "./page-snapshot.server";
@@ -18,7 +19,6 @@ import {
   deriveLedgerPresentationData,
   type LedgerDerivedAccount,
 } from "../ledger-derivation";
-import type { readLedgerBookings } from "./page-snapshot.server";
 
 const LEDGER_REFERENCE_CONVERSION_CONCURRENCY = 12;
 type LedgerBookings = Awaited<ReturnType<typeof readLedgerBookings>>;
@@ -144,7 +144,7 @@ export async function presentLedgerPage(
   const { account, metadata, ledger, includeReferenceValues, ...page } =
     snapshot;
   const state = account.isActive ? "active" : "inactive";
-  const [rows, accountGroups, existingNodes] = await Promise.all([
+  const [ledgerData, accountGroups, existingNodes] = await Promise.all([
     presentLedger(ledger, account, includeReferenceValues),
     queryAccountGroups(accountBookId, state, metadata),
     queryExistingNodes(accountBookId, state, metadata),
@@ -163,7 +163,7 @@ export async function presentLedgerPage(
       : [];
   return {
     ...page,
-    ...rows,
+    ...ledgerData,
     account: ledgerHeader(account, metadata.accountGroups),
     accounts: projectAccountList(metadata),
     accountGroups,
