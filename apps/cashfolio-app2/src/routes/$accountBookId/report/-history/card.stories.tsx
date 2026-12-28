@@ -6,105 +6,13 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
-import type { ReportHistoryBatch } from "./monthly-history";
+import {
+  december,
+  historyBatch,
+  loadHistory,
+  overview,
+} from "./card.story-fixtures";
 
-const overview = {
-  ...deriveOverviewFromSelectedPeriodValue("2026"),
-  historyScopeTotals: {
-    expenses: { "account:groceries": 600, "group:food": 600 },
-    cashFlow: {},
-    income: {},
-  },
-  periodDateRange: {
-    from: "2026-01-01T00:00:00.000Z",
-    to: "2026-03-27T00:00:00.000Z",
-  },
-};
-const historyBatch: ReportHistoryBatch = {
-  scopeSelection: {
-    income: "total",
-    expenses: "total",
-    cashFlow: "total",
-    gainsLosses: "total",
-    netWorth: "total",
-  },
-  scopeOptions: {
-    income: [],
-    cashFlow: [],
-    netWorth: [],
-    gainsLosses: [],
-    expenses: [
-      { value: "group:food", kind: "group", label: "Food" },
-      {
-        value: "account:groceries",
-        kind: "account",
-        label: "Food / Groceries",
-        treeLabel: "Groceries",
-        parentValue: "group:food",
-      },
-    ],
-  },
-  revision: "example",
-  referenceCurrency: "CHF",
-  points: [
-    {
-      periodValue: "2026-01",
-      periodLabel: "January 2026",
-      periodEndDate: "2026-01-31",
-      income: 2500,
-      expenses: 1500,
-      savings: 1000,
-      cashFlow: 600,
-      gainsLosses: 500,
-      totalReturn: 1500,
-      assets: 306000,
-      liabilities: 63700,
-      netWorth: 242300,
-    },
-    {
-      periodValue: "2026-02",
-      periodLabel: "February 2026",
-      periodEndDate: "2026-02-28",
-      income: 2500,
-      expenses: 2800,
-      savings: -300,
-      cashFlow: -100,
-      gainsLosses: -200,
-      totalReturn: -500,
-      assets: 306800,
-      liabilities: 65000,
-      netWorth: 241800,
-    },
-    {
-      periodValue: "2026-03",
-      periodLabel: "March 2026",
-      periodEndDate: "2026-03-27",
-      income: 3000,
-      expenses: 1200,
-      savings: 1800,
-      cashFlow: 1600,
-      gainsLosses: 1400,
-      totalReturn: 3200,
-      assets: 310000,
-      liabilities: 65000,
-      netWorth: 245000,
-    },
-  ],
-};
-const loadHistory: LoadReportHistory = async ({ data }) =>
-  data.expenseScope
-    ? {
-        ...historyBatch,
-        scopeSelection: {
-          ...historyBatch.scopeSelection,
-          expenses: data.expenseScope,
-        },
-        points: historyBatch.points.map((point, index) => ({
-          ...point,
-          expenses: [450, 0, 150][index],
-        })),
-      }
-    : historyBatch;
 const meta = {
   ...reportPageStoryMeta,
   title: "Screens/Report/History",
@@ -118,7 +26,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const Default: Story = {};
+
+async function selectGroceries(
+  history: ReturnType<typeof within>,
+  label = "Metric",
+) {
+  const selector = history.getByRole("textbox", { name: label });
+  await userEvent.click(selector);
+  await userEvent.clear(selector);
+  await userEvent.type(selector, "Groceries");
+  await userEvent.click(
+    await history.findByRole("option", { name: "Groceries" }),
+  );
+  return selector;
+}
+
 export const YearToDate: Story = {
+  name: "Year to Date Interaction Test",
+  tags: ["regression", "!autodocs"],
   args: { loadHistory: fn(loadHistory) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -145,6 +71,7 @@ export const YearToDate: Story = {
   },
 };
 export const Groceries: Story = {
+  name: "Groceries Interaction Test",
   tags: ["regression", "!autodocs"],
   args: { loadHistory: fn(loadHistory) },
   play: async ({ canvasElement, args }) => {
@@ -152,14 +79,8 @@ export const Groceries: Story = {
     const history = within(
       await canvas.findByRole("region", { name: "Monthly History" }),
     );
-    const selector = history.getByRole("textbox", { name: "Metric" });
-    await waitFor(() => expect(history.getByText("Total")).toBeVisible());
-    await userEvent.click(selector);
-    await userEvent.clear(selector);
-    await userEvent.type(selector, "Groceries");
-    await userEvent.click(
-      await history.findByRole("option", { name: "Groceries" }),
-    );
+    await history.findByText("Total");
+    const selector = await selectGroceries(history);
     await expect(
       await history.findByRole("group", {
         name: "Expenses / Food / Groceries",
@@ -190,15 +111,26 @@ export const Groceries: Story = {
   },
 };
 
-const december = {
-  ...deriveOverviewFromSelectedPeriodValue("2025"),
-  periodDateRange: { from: "2025-12-01", to: "2025-12-31" },
-  minBookingDate: "2025-12-01",
-  historyScopeTotals: {
-    ...overview.historyScopeTotals,
-    expenses: { "account:groceries": 450, "group:food": 450 },
+export const MismatchedScope: Story = {
+  name: "Mismatched Scope Interaction Test",
+  tags: ["regression", "!autodocs"],
+  // Simulate the server returning totals for a requested category.
+  args: { loadHistory: async () => historyBatch },
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole("region", {
+      name: "Monthly History",
+    });
+    const history = within(card);
+    await history.findByText("Total");
+    await selectGroceries(history);
+    await expect(
+      await history.findByRole("button", { name: "Reload Report" }),
+    ).toBeVisible();
+    await expect(history.queryByText("Total")).toBeNull();
+    await expect(card.querySelector("canvas")).toBeNull();
   },
 };
+
 function YearNavigation(props: ReportPageViewProps) {
   const [year, setYear] = useState("2026");
   return (
@@ -231,6 +163,9 @@ function changeYear(available: boolean): Story {
     };
   };
   return {
+    name: available
+      ? "Preserve Category Interaction Test"
+      : "Missing Category Interaction Test",
     tags: ["regression", "!autodocs"],
     args: { loadHistory: fn(load) },
     render: (args) => <YearNavigation {...args} />,
@@ -239,14 +174,8 @@ function changeYear(available: boolean): Story {
       const history = within(
         await canvas.findByRole("region", { name: "Monthly History" }),
       );
-      const selector = history.getByLabelText("Metric");
       await history.findByText("Total");
-      await userEvent.click(selector);
-      await userEvent.clear(selector);
-      await userEvent.type(selector, "Groceries");
-      await userEvent.click(
-        await history.findByRole("option", { name: "Groceries" }),
-      );
+      const selector = await selectGroceries(history);
       await history.findByRole("group", {
         name: "Expenses / Food / Groceries",
       });
@@ -258,10 +187,22 @@ function changeYear(available: boolean): Story {
       ).toBeVisible();
       await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
       await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 4 : 3);
-      if (!available)
+      if (!available) {
         await expect(
-          history.getByText(/That selection is unavailable/),
+          await history.findByText(/That selection is unavailable/),
         ).toBeVisible();
+        await userEvent.click(
+          canvas.getByRole("button", { name: "Next Period" }),
+        );
+        await history.findByText("Monthly Average (2 complete months)");
+        await userEvent.click(
+          canvas.getByRole("button", { name: "Previous Period" }),
+        );
+        await history.findByText("Monthly Average (1 complete month)");
+        await expect(
+          history.queryByText(/That selection is unavailable/),
+        ).toBeNull();
+      }
     },
   };
 }
@@ -269,6 +210,7 @@ export const PreserveCategory = changeYear(true);
 export const MissingCategory = changeYear(false);
 
 export const GermanMobile: Story = {
+  name: "German Mobile Interaction Test",
   tags: ["regression", "!autodocs"],
   globals: { language: "de", locale: "en-CH" },
   render: (args) => (
@@ -283,13 +225,7 @@ export const GermanMobile: Story = {
     });
     const history = within(card);
     await history.findByText("Gesamt");
-    const input = history.getByLabelText("Kennzahl");
-    await userEvent.click(input);
-    await userEvent.clear(input);
-    await userEvent.type(input, "Groceries");
-    await userEvent.click(
-      await history.findByRole("option", { name: "Groceries" }),
-    );
+    await selectGroceries(history, "Kennzahl");
     await expect(
       await history.findByRole("group", {
         name: "Ausgaben / Food / Groceries",
@@ -317,6 +253,8 @@ export const Monthly: Story = {
   },
 };
 export const NoCashAccounts: Story = {
+  name: "No Cash Accounts Interaction Test",
+  tags: ["regression", "!autodocs"],
   args: { overview: { ...overview, hasCashAccounts: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -331,6 +269,8 @@ export const NoCashAccounts: Story = {
 
 const retryHistory = fn(loadHistory);
 export const Retry: Story = {
+  name: "Retry Interaction Test",
+  tags: ["regression", "!autodocs"],
   args: { loadHistory: retryHistory },
   beforeEach: () => {
     retryHistory.mockRejectedValueOnce(new Error("Offline"));
@@ -350,9 +290,11 @@ export const Retry: Story = {
   },
 };
 
-function staleRetry(batch: typeof historyBatch): Story {
+function staleRetry(reason: string, batch: typeof historyBatch): Story {
   const load = fn<LoadReportHistory>(async () => batch);
   return {
+    name: `Retry After ${reason} Interaction Test`,
+    tags: ["regression", "!autodocs"],
     args: { loadHistory: load },
     beforeEach: () => {
       load.mockRejectedValueOnce(new Error("Offline"));
@@ -376,12 +318,12 @@ function staleRetry(batch: typeof historyBatch): Story {
   };
 }
 
-export const RetryAfterBookEdit = staleRetry({
+export const RetryAfterBookEdit = staleRetry("Book Edit", {
   ...historyBatch,
   revision: "new-revision",
 });
 
-export const RetryAfterMonthRollover = staleRetry({
+export const RetryAfterMonthRollover = staleRetry("Month Rollover", {
   ...historyBatch,
   points: [
     ...historyBatch.points.slice(1),
@@ -392,4 +334,12 @@ export const RetryAfterMonthRollover = staleRetry({
       periodEndDate: "2026-04-01",
     },
   ],
+});
+
+export const RetryAfterScopedResponse = staleRetry("Scoped Response", {
+  ...historyBatch,
+  scopeSelection: {
+    ...historyBatch.scopeSelection,
+    expenses: "account:groceries",
+  },
 });

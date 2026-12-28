@@ -82,6 +82,13 @@ function ReportSummary({
     metric: DEFAULT_HISTORY_METRIC,
     scope: "total",
   });
+  // Clear the notice even when navigating through a month without History.
+  if (
+    view.resetForPeriod &&
+    view.resetForPeriod !== overview.selectedPeriodValue
+  ) {
+    setView({ metric: view.metric, scope: "total" });
+  }
   const showHistory =
     overview.selectedGranularity !== "month" && loadHistory !== undefined;
   const savingsRateFormatter = useMemo(

@@ -72,7 +72,16 @@ export function useReportHistory(
         fetch: fetchWithResourceErrors,
       });
       if (!matchesReportHistory(overview, batch)) return null;
-      if (metric && batch.scopeSelection[metric] !== scope) return null;
+      // The totals response feeds all nine metrics. Never reuse a scoped
+      // series as a book total, even if its dates and revision match.
+      if (
+        metric
+          ? batch.scopeSelection[metric] !== scope
+          : Object.values(batch.scopeSelection).some(
+              (value) => value !== "total",
+            )
+      )
+        return null;
       return batch;
     },
     [accountBookId, locale, overview, loadHistory, metric, scope],

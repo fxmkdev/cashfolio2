@@ -42,20 +42,19 @@ type HistoryProps = HistoryRequestProps & {
   currencyFormatter: Intl.NumberFormat;
 };
 
-function HistoryContent({
+function HistoryChart({
   view: { metric },
   colors,
   currencyFormatter,
   locale,
   overview,
-  request,
+  points,
   option,
 }: HistoryProps & {
-  request: ReturnType<typeof useReportHistory>;
+  points: ReportHistoryBatch["points"];
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
-  const { data, error, loading, retry } = request;
   const path = [getHistoryMetricLabel(metric, t)];
   if (option && metric === "gainsLosses") {
     path.push(
@@ -66,16 +65,18 @@ function HistoryContent({
   }
   if (option) path.push(option.label);
   const seriesLabel = path.join(" / ");
-  const chart = useMemo(() => {
-    if (!data?.points.length) return;
-    const summary = historySummary(overview, data.points, metric, option);
-    return {
-      summary,
-      options: monthlyHistoryOptions(
+  const summary = useMemo(
+    () => historySummary(overview, points, metric, option),
+    [overview, points, metric, option],
+  );
+  const average = "average" in summary ? summary.average : null;
+  const options = useMemo(
+    () =>
+      monthlyHistoryOptions(
         {
-          points: data.points,
+          points,
           metric,
-          average: "average" in summary ? summary.average : null,
+          average,
           seriesLabel,
           colors,
           currencyFormatter,
@@ -83,19 +84,38 @@ function HistoryContent({
         },
         t,
       ),
-    };
-  }, [
-    data,
-    metric,
-    seriesLabel,
-    colors,
-    currencyFormatter,
-    locale,
-    t,
-    overview,
-    option,
-  ]);
+    [
+      points,
+      metric,
+      seriesLabel,
+      colors,
+      currencyFormatter,
+      locale,
+      t,
+      average,
+    ],
+  );
+  return (
+    <>
+      <HistoryFigures
+        summary={summary}
+        seriesLabel={seriesLabel}
+        currencyFormatter={currencyFormatter}
+      />
+      <LocalizedChart options={options} />
+    </>
+  );
+}
 
+function HistoryContent({
+  request,
+  ...props
+}: HistoryProps & {
+  request: ReturnType<typeof useReportHistory>;
+  option?: HistoryScopeOption;
+}) {
+  const { t } = useTranslation("reports");
+  const { data, error, loading, retry } = request;
   if (data === null) {
     return (
       <Group>
@@ -106,7 +126,7 @@ function HistoryContent({
       </Group>
     );
   }
-  if (metric === "cashFlow" && !overview.hasCashAccounts) {
+  if (props.view.metric === "cashFlow" && !props.overview.hasCashAccounts) {
     return <Text c="dimmed">{t("reports:noCashAccounts")}</Text>;
   }
   if (loading) {
@@ -128,36 +148,46 @@ function HistoryContent({
       </Group>
     );
   }
-  if (!chart) return <Text c="dimmed">{t("reports:emptyYear")}</Text>;
-  const { summary, options } = chart;
+  if (!data?.points.length)
+    return <Text c="dimmed">{t("reports:emptyYear")}</Text>;
+  return <HistoryChart {...props} points={data.points} />;
+}
+
+function HistoryFigures({
+  summary,
+  seriesLabel,
+  currencyFormatter,
+}: {
+  summary: ReturnType<typeof historySummary>;
+  seriesLabel: string;
+  currencyFormatter: Intl.NumberFormat;
+}) {
+  const { t } = useTranslation("reports");
   return (
-    <>
-      <Group gap="xl" role="group" aria-label={seriesLabel} aria-live="polite">
+    <Group gap="xl" role="group" aria-label={seriesLabel} aria-live="polite">
+      <div>
+        <Text size="sm" c="dimmed">
+          {"closingBalance" in summary
+            ? t("reports:closingBalance")
+            : t("reports:total")}
+        </Text>
+        <Text size="lg" fw={600}>
+          {currencyFormatter.format(summary.closingBalance ?? summary.total)}
+        </Text>
+      </div>
+      {"count" in summary && (
         <div>
           <Text size="sm" c="dimmed">
-            {"closingBalance" in summary
-              ? t("reports:closingBalance")
-              : t("reports:total")}
+            {t("reports:monthlyAverage", { count: summary.count })}
           </Text>
           <Text size="lg" fw={600}>
-            {currencyFormatter.format(summary.closingBalance ?? summary.total)}
+            {summary.average === null
+              ? "—"
+              : currencyFormatter.format(summary.average)}
           </Text>
         </div>
-        {"count" in summary && (
-          <div>
-            <Text size="sm" c="dimmed">
-              {t("reports:monthlyAverage", { count: summary.count })}
-            </Text>
-            <Text size="lg" fw={600}>
-              {summary.average === null
-                ? "—"
-                : currencyFormatter.format(summary.average)}
-            </Text>
-          </div>
-        )}
-      </Group>
-      <LocalizedChart options={options} />
-    </>
+      )}
+    </Group>
   );
 }
 
@@ -168,10 +198,9 @@ const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
   netWorth: [],
   gainsLosses: [],
 };
-export function ReportHistoryCard(props: HistoryProps) {
-  const { t } = useTranslation("reports");
+function useHistoryView(props: HistoryProps) {
   const {
-    view: { metric, scope },
+    view: { metric, scope, resetForPeriod },
     onChange,
   } = props;
   const totals = useReportHistory(props);
@@ -192,6 +221,21 @@ export function ReportHistoryCard(props: HistoryProps) {
   useEffect(() => {
     if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
   }, [missing, metric, period, onChange]);
+  return {
+    options,
+    option,
+    request: option ? scoped : totals,
+    showFallback: resetForPeriod === period,
+  };
+}
+
+export function ReportHistoryCard(props: HistoryProps) {
+  const { t } = useTranslation("reports");
+  const { options, option, request, showFallback } = useHistoryView(props);
+  const {
+    view: { metric },
+    onChange,
+  } = props;
   return (
     <Card
       component="section"
@@ -213,16 +257,12 @@ export function ReportHistoryCard(props: HistoryProps) {
             />
           </Box>
         </Group>
-        {props.view.resetForPeriod === period && (
+        {showFallback && (
           <Text role="status" c="dimmed" size="sm">
             {t("reports:monthlyFallback")}
           </Text>
         )}
-        <HistoryContent
-          {...props}
-          request={option ? scoped : totals}
-          option={option}
-        />
+        <HistoryContent {...props} request={request} option={option} />
       </Stack>
     </Card>
   );

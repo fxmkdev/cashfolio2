@@ -105,6 +105,31 @@ export function matchesReportHistory(
 
 export const MONTHLY_CHART_HEIGHT = 320;
 
+function historyCrossLines(
+  average: number | null,
+  colors: DashboardChartThemeColors,
+): AgCartesianCrossLineOptions[] {
+  const crossLines: AgCartesianCrossLineOptions[] = [];
+  if (average !== 0) {
+    crossLines.push({
+      type: "line",
+      value: 0,
+      stroke: colors.zeroLineColor,
+      lineDash: [5, 5],
+    });
+  }
+  if (average !== null) {
+    crossLines.push({
+      type: "line",
+      value: average,
+      stroke: colors.chartTextColor,
+      strokeWidth: 2,
+      lineDash: "dot",
+    });
+  }
+  return crossLines;
+}
+
 export function monthlyHistoryOptions(
   {
     points,
@@ -148,24 +173,6 @@ export function monthlyHistoryOptions(
     negativeFillColor: colors.negativeMarkerColor,
     neutralFillColor: colors.zeroLineColor,
   };
-  const crossLines: AgCartesianCrossLineOptions[] = [];
-  if (average !== 0) {
-    crossLines.push({
-      type: "line",
-      value: 0,
-      stroke: colors.zeroLineColor,
-      lineDash: [5, 5],
-    });
-  }
-  if (average !== null) {
-    crossLines.push({
-      type: "line",
-      value: average,
-      stroke: colors.chartTextColor,
-      strokeWidth: 2,
-      lineDash: "dot",
-    });
-  }
   return {
     data: points.map((point) => {
       const periodMetricDate = new Date(point.periodEndDate);
@@ -184,7 +191,7 @@ export function monthlyHistoryOptions(
       y: {
         type: "number",
         label: { formatter: ({ value }) => compact.format(value) },
-        crossLines,
+        crossLines: historyCrossLines(average, colors),
       },
     },
     series: [
