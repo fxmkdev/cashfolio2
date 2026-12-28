@@ -464,10 +464,9 @@ migration-tools stage copies `pnpm-workspace.yaml` into its minimal private
 workspace so the same release-age and patched compatible security overrides
 govern that install. Audit this payload separately from the app's lockfile.
 
-Docker pins Corepack 0.36.0, the eligible stable bootstrap checked during the
-migration, rather than downloading an unreviewed latest release. Its runtime
-requirement is satisfied by the pinned Node 26 image. Review Corepack's
-publication age and runtime compatibility when changing this bootstrap pin.
+The [Dockerfile](../Dockerfile) pins Corepack with the `COREPACK_VERSION` build
+argument. Before changing this pin, check the release's publication age and
+verify that it supports the pinned Node 26 image.
 
 ## Securities Discovery
 
