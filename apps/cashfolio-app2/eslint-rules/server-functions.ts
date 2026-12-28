@@ -38,7 +38,7 @@ export function serverFactory(
     return name;
 }
 
-function unwrap(node: TSESTree.Node | undefined) {
+export function unwrap(node: TSESTree.Node | undefined) {
   while (
     node?.type === "TSAsExpression" ||
     node?.type === "TSNonNullExpression" ||
@@ -86,7 +86,10 @@ function missingOrIdentity(
   )
     return true;
   const fn = localFunction(source, node);
-  if (!fn || fn.params[0]?.type !== "Identifier") return false;
+  if (!fn) return false;
+  const first = fn.params[0];
+  const input = first?.type === "AssignmentPattern" ? first.left : first;
+  if (input?.type !== "Identifier") return false;
   let result: TSESTree.Node = fn.body;
   if (result.type === "BlockStatement") {
     const [statement] = result.body;
@@ -105,19 +108,30 @@ function missingOrIdentity(
     value.properties[0].type === "SpreadElement"
   )
     value = unwrap(value.properties[0].argument);
-  return value?.type === "Identifier" && value.name === fn.params[0].name;
+  return value?.type === "Identifier" && value.name === input.name;
 }
 
 function isPost(options: TSESTree.Node | undefined) {
+  options = unwrap(options);
   return (
     options?.type === "ObjectExpression" &&
-    options.properties.some(
-      (prop) =>
-        prop.type === "Property" &&
-        keyName(prop.key, prop.computed) === "method" &&
-        prop.value.type === "Literal" &&
-        prop.value.value === "POST",
-    )
+    options.properties.some((prop) => {
+      if (
+        prop.type !== "Property" ||
+        keyName(prop.key, prop.computed) !== "method"
+      )
+        return false;
+      const value = unwrap(prop.value);
+      return value?.type === "Literal" && value.value === "POST";
+    })
+  );
+}
+
+function selectsData(pattern: TSESTree.ObjectPattern) {
+  return pattern.properties.some(
+    (prop) =>
+      prop.type === "RestElement" ||
+      keyName(prop.key, prop.computed) === "data",
   );
 }
 
@@ -129,18 +143,18 @@ function takesData(
   if (!fn) return true;
   const param = fn.params[0];
   if (!param) return false;
-  if (param.type === "ObjectPattern")
-    return param.properties.some(
-      (prop) =>
-        prop.type === "RestElement" ||
-        keyName(prop.key, prop.computed) === "data",
-    );
+  if (param.type === "ObjectPattern") return selectsData(param);
   if (param.type !== "Identifier") return true;
   return source.getDeclaredVariables(fn).some(
     (variable) =>
       variable.name === param.name &&
       variable.references.some(({ identifier }) => {
         const parent = identifier.parent;
+        if (
+          parent.type === "VariableDeclarator" &&
+          parent.id.type === "ObjectPattern"
+        )
+          return selectsData(parent.id);
         return (
           parent.type !== "MemberExpression" || memberName(parent) === "data"
         );

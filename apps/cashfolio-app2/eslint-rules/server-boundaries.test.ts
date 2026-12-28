@@ -21,6 +21,15 @@ describe("database operation filenames", () => {
   it.each([
     'import { prisma as db } from "@/prisma.server"; db.account.findUnique({});',
     'import * as db from "../prisma.server.ts"; load(db.prisma);',
+    'const { prisma } = await import("@/prisma.server"); readBookRevision(prisma, id);',
+    'export { prisma } from "@/prisma.server";',
+    'export * from "../prisma.server";',
+    'import "../prisma.server";',
+    'const db = require("@/prisma.server");',
+    'import db = require("@/prisma.server");',
+    "tx.booking!.findMany();",
+    '(db.booking as BookReadClient["booking"]).findMany();',
+    "tx.account.delete({where: {id}});",
     "function bulk(injected: Prisma.TransactionClient) { return injected.booking.updateMany({}); }",
     "function read(client: BookReadClient) { return client.accountGroup.groupBy({}); }",
     'ctx.db["transaction"].deleteMany({});',
@@ -38,6 +47,22 @@ describe("database operation filenames", () => {
       "src/server/client.ts",
     ],
     ["const update = () => state.rows.updateMany({});", "src/server/pure.ts"],
+    [
+      'const seen = {account: new Set(ids)}; seen.account.delete("");',
+      "src/shared/accounts/unique.ts",
+    ],
+    ['export {type prisma} from "@/prisma.server";', "src/server/types.ts"],
+    ['export type * from "@/prisma.server";', "src/server/types.ts"],
+    [
+      'type Client = typeof import("@/prisma.server").prisma;',
+      "src/server/types.ts",
+    ],
+    ['import type db = require("@/prisma.server");', "src/server/types.ts"],
+    ['import "../prisma.server";', "src/server/example.test-support.ts"],
+    [
+      named + 'rpc().handler(() => import("@/prisma.server"));',
+      "src/server/accounts.ts",
+    ],
     [
       'import { type prisma } from "@/prisma.server"; type Db = typeof prisma;',
       "src/server/client.ts",
@@ -68,6 +93,13 @@ describe("read request validation", () => {
   it.each([
     named + 'rpc({ method: "GET" }).handler(({ data: input }) => input);',
     named + "rpc().handler(ctx => ctx.data);",
+    named +
+      "rpc().validator((data: {period?: string} = {}) => data).handler(({data}) => data.period);",
+    namespace +
+      "start.createServerFn().validator((data = {}) => ({...data})).handler(load);",
+    named +
+      "rpc().handler(ctx => { const {data: value} = ctx; return value; });",
+    named + 'rpc({method: "GET" as const} as const).handler(({data}) => data);',
     named + "rpc().validator(undefined).handler(({data}) => data);",
     named +
       "rpc().validator(((data: Input) => data) satisfies Validator).handler(load);",
@@ -90,6 +122,10 @@ describe("read request validation", () => {
     named + "rpc().handler(() => getUser());",
     named + "rpc().handler(({context}) => context);",
     named + "rpc().handler(ctx => ctx.context);",
+    named + "rpc().handler(ctx => { const {context} = ctx; return context; });",
+    named +
+      'rpc({method: "POST" as const} as const).handler(({data}) => data);',
+    named + "rpc().validator((data: Input = {}) => parse(data)).handler(load);",
     named +
       "const read = createServerOnlyFn(async () => getUser()); rpc().handler(read);",
     named + "rpc().validator(readAccountInput).handler(({data}) => data);",

@@ -1,11 +1,17 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { isTestSupport, isWithin, localImportTarget } from "./import-paths.ts";
+import {
+  dependencyVisitors,
+  isTestSupport,
+  isWithin,
+  localImportTarget,
+} from "./import-paths.ts";
 import {
   isUnvalidatedRead,
   serverFactory,
   memberName,
+  unwrap,
 } from "./server-functions.ts";
 
 type Options = [{ sourceRoot: string }];
@@ -26,34 +32,62 @@ const delegates = new Set(
 const operations =
   /^(?:find(?:Unique|First)(?:OrThrow)?|findMany|(?:create|update)(?:Many(?:AndReturn)?)?|delete(?:Many)?|upsert|count|aggregate|groupBy)$/;
 
-function databaseOperation(callee: TSESTree.Node) {
-  if (callee.type !== "MemberExpression") return false;
+function databaseOperation(
+  node: TSESTree.CallExpression | TSESTree.TaggedTemplateExpression,
+) {
+  const callee = unwrap(
+    node.type === "CallExpression" ? node.callee : node.tag,
+  );
+  if (callee?.type !== "MemberExpression") return false;
   const method = memberName(callee);
   if (/^\$(?:transaction|(?:query|execute)Raw(?:Unsafe|Typed)?)$/.test(method))
     return true;
+  // Set/Map.delete(key) can share the model name, but Prisma needs an options object.
+  if (
+    method === "delete" &&
+    node.type === "CallExpression" &&
+    unwrap(node.arguments[0])?.type === "Literal"
+  )
+    return false;
+  const delegate = unwrap(callee.object);
   return (
     operations.test(method) &&
-    callee.object.type === "MemberExpression" &&
-    delegates.has(memberName(callee.object))
+    delegate?.type === "MemberExpression" &&
+    delegates.has(memberName(delegate))
   );
 }
 
-function importsPrisma(
-  node: TSESTree.ImportDeclaration,
-  sourceRoot: string,
-  filename: string,
-) {
-  if (
-    node.importKind === "type" ||
-    !node.specifiers.some(
-      (part) => part.type !== "ImportSpecifier" || part.importKind !== "type",
-    )
-  )
-    return false;
-  const target = localImportTarget(sourceRoot, filename, node.source.value);
-  return (
-    target?.replace(/\.[jt]s$/, "") === resolve(sourceRoot, "prisma.server")
-  );
+function runtimeDependency(node: TSESTree.Node) {
+  const parent = node.parent;
+  switch (parent?.type) {
+    case "ImportDeclaration":
+      return (
+        parent.importKind !== "type" &&
+        (!parent.specifiers.length ||
+          parent.specifiers.some(
+            (part) =>
+              part.type !== "ImportSpecifier" || part.importKind !== "type",
+          ))
+      );
+    case "ExportNamedDeclaration":
+      return (
+        parent.exportKind !== "type" &&
+        (!parent.specifiers.length ||
+          parent.specifiers.some((part) => part.exportKind !== "type"))
+      );
+    case "ExportAllDeclaration":
+      return parent.exportKind !== "type";
+    case "TSExternalModuleReference":
+      return (
+        parent.parent.type === "TSImportEqualsDeclaration" &&
+        parent.parent.importKind !== "type"
+      );
+    case "ImportExpression":
+    case "CallExpression":
+      return true;
+    default:
+      return false;
+  }
 }
 
 const serverBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
@@ -85,13 +119,17 @@ const serverBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
       );
     let definesRpc = false;
     let operation: TSESTree.Node | undefined;
+    const prisma = resolve(sourceRoot, "prisma.server");
+    const dependencies = dependencyVisitors((specifier, node) => {
+      if (!checkFilename || operation || !runtimeDependency(node)) return;
+      const target = localImportTarget(sourceRoot, filename, specifier);
+      if (target?.replace(/\.[cm]?[jt]s$/, "") === prisma) operation = node;
+    });
     return {
-      ImportDeclaration(node) {
-        if (checkFilename && importsPrisma(node, sourceRoot, filename))
-          operation ??= node;
-      },
+      ...dependencies,
       CallExpression(node) {
-        if (!operation && checkFilename && databaseOperation(node.callee))
+        dependencies.CallExpression?.(node);
+        if (!operation && checkFilename && databaseOperation(node))
           operation = node;
         const factory = serverFactory(context.sourceCode, node.callee);
         if (!factory) return;
@@ -103,7 +141,7 @@ const serverBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
           context.report({ node, messageId: "unvalidatedRead" });
       },
       TaggedTemplateExpression(node) {
-        if (!operation && checkFilename && databaseOperation(node.tag))
+        if (!operation && checkFilename && databaseOperation(node))
           operation = node;
       },
       "Program:exit"() {

@@ -208,6 +208,8 @@ describe("server domain ownership", () => {
     ["book-cache/revision.server.ts", "../period-history"],
     ["ledger.ts", "./period/overview"],
     ["transactions-data.ts", "@/server/period"],
+    ["valuation.server.ts", "./period"],
+    ["holdings.server.ts", "@/server/accounts.server"],
   ])("rejects reverse dependencies from %s to %s", async (file, target) => {
     for (const code of forms(target))
       expect(await messages(code, "src/server/" + file)).toEqual([
@@ -226,6 +228,7 @@ describe("server domain ownership", () => {
     ],
     ["accounts/returns/cache.server.ts", "../../book-cache/context.server"],
     ["period-history.ts", "./period/history/period-history"],
+    ["period.server.ts", "./valuation.server"],
     [
       "holdings/engine.test-support.ts",
       "../period/holdings/period-holding-gain-loss.server",

@@ -3,7 +3,8 @@ import { relative, sep } from "node:path";
 function domain(server: string, file: string) {
   const root = relative(server, file)
     .split(sep)[0]
-    .replace(/\.[cm]?[jt]sx?$/, "");
+    .replace(/\.[cm]?[jt]sx?$/, "")
+    .replace(/\.server$/, "");
   if (root === "book-cache") return root;
   if (root.startsWith("account-")) return "accounts";
   return root.split("-")[0];
