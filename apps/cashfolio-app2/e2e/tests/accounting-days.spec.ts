@@ -5,6 +5,21 @@ import {
 import { expect, test, useIsolatedE2EUser } from "../support/fixtures";
 import { agGridCellByColId, agGridRowByText } from "../support/grid";
 
+async function seedYearBoundary(userExternalId: string) {
+  const { accountBookId, cashAccount } = await seedDatabase({ userExternalId });
+  const accounts = { accountBookId, counterAccountId: cashAccount.id };
+  // Give the January ledger a balance to carry forward.
+  await seedExplicitGainLossDrilldownScenario({
+    ...accounts,
+    gainLossBookingDate: new Date("2025-12-31T00:00:00Z"),
+  });
+  const { transactionId } = await seedExplicitGainLossDrilldownScenario({
+    ...accounts,
+    gainLossBookingDate: new Date("2026-01-01T00:00:00Z"),
+  });
+  return { accountBookId, cashAccount, transactionId };
+}
+
 for (const timezoneId of ["America/Los_Angeles", "Europe/Zurich"]) {
   test.describe(timezoneId, () => {
     test.use({ timezoneId, locale: "en-US" });
@@ -13,19 +28,8 @@ for (const timezoneId of ["America/Los_Angeles", "Europe/Zurich"]) {
       page,
       context,
     }, testInfo) => {
-      const { accountBookId, cashAccount } = await seedDatabase({
-        userExternalId: await useIsolatedE2EUser(context, testInfo),
-      });
-      const accounts = { accountBookId, counterAccountId: cashAccount.id };
-      // Give the January ledger a balance to carry forward.
-      await seedExplicitGainLossDrilldownScenario({
-        ...accounts,
-        gainLossBookingDate: new Date("2025-12-31T00:00:00Z"),
-      });
-      const { transactionId } = await seedExplicitGainLossDrilldownScenario({
-        ...accounts,
-        gainLossBookingDate: new Date("2026-01-01T00:00:00Z"),
-      });
+      const { accountBookId, cashAccount, transactionId } =
+        await seedYearBoundary(await useIsolatedE2EUser(context, testInfo));
 
       async function checkAccountingDay(label: string) {
         const description = "E2E Explicit Gain/Loss Seed";

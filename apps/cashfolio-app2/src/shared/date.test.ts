@@ -1,6 +1,7 @@
 import { Temporal } from "./temporal";
 import {
   fromUtcPlainDate,
+  toLocalPlainDate,
   toUtcPlainDate,
   toTemporalInstant,
 } from "./temporal-adapters";
@@ -256,6 +257,7 @@ describe("Temporal calendar compatibility", () => {
       "2026-11-01",
     ]) {
       const date = createDateInputValueFromUtcDay(`${day}T00:00:00.000Z`)!;
+      expect(toLocalPlainDate(date).toString()).toBe(day);
       expect(formatDateInputValueAsUtcDayIsoString(date)).toBe(
         `${day}T00:00:00.000Z`,
       );
