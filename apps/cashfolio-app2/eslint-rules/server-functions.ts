@@ -1,0 +1,148 @@
+import { findVariable } from "@typescript-eslint/utils/ast-utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+
+function keyName(key: TSESTree.Node, computed: boolean) {
+  if (!computed && key.type === "Identifier") return key.name;
+  if (key.type === "Literal" && typeof key.value === "string") return key.value;
+  return "";
+}
+
+export function memberName(node: TSESTree.MemberExpression) {
+  return keyName(node.property, node.computed);
+}
+
+function definition(source: TSESLint.SourceCode, id: TSESTree.Identifier) {
+  return findVariable(source.getScope(id), id)?.defs[0]?.node;
+}
+
+export function serverFactory(
+  source: TSESLint.SourceCode,
+  callee: TSESTree.Node,
+) {
+  const id = callee.type === "MemberExpression" ? callee.object : callee;
+  if (id.type !== "Identifier") return;
+  const binding = definition(source, id);
+  let name: string;
+  if (binding?.type === "ImportSpecifier" && callee === id)
+    name = keyName(binding.imported, false);
+  else if (
+    binding?.type === "ImportNamespaceSpecifier" &&
+    callee.type === "MemberExpression"
+  )
+    name = memberName(callee);
+  else return;
+  if (
+    binding.parent.source?.value === "@tanstack/react-start" &&
+    (name === "createServerFn" || name === "createServerOnlyFn")
+  )
+    return name;
+}
+
+function localFunction(
+  source: TSESLint.SourceCode,
+  node: TSESTree.Node | undefined,
+) {
+  if (node?.type === "Identifier") {
+    const binding = definition(source, node);
+    node =
+      binding?.type === "VariableDeclarator"
+        ? (binding.init ?? undefined)
+        : binding;
+  }
+  if (
+    node?.type === "CallExpression" &&
+    serverFactory(source, node.callee) === "createServerOnlyFn"
+  )
+    node = node.arguments[0];
+  if (
+    node?.type === "ArrowFunctionExpression" ||
+    node?.type === "FunctionExpression" ||
+    node?.type === "FunctionDeclaration"
+  )
+    return node;
+}
+
+function identity(source: TSESLint.SourceCode, node: TSESTree.Node) {
+  const fn = localFunction(source, node);
+  if (!fn || fn.params[0]?.type !== "Identifier") return false;
+  let result: TSESTree.Node = fn.body;
+  if (result.type === "BlockStatement") {
+    const [statement] = result.body;
+    if (
+      result.body.length !== 1 ||
+      statement.type !== "ReturnStatement" ||
+      !statement.argument
+    )
+      return false;
+    result = statement.argument;
+  }
+  while (
+    result.type === "TSAsExpression" ||
+    result.type === "TSNonNullExpression" ||
+    result.type === "TSTypeAssertion" ||
+    result.type === "TSSatisfiesExpression"
+  )
+    result = result.expression;
+  return result.type === "Identifier" && result.name === fn.params[0].name;
+}
+
+function isPost(options: TSESTree.Node | undefined) {
+  return (
+    options?.type === "ObjectExpression" &&
+    options.properties.some(
+      (prop) =>
+        prop.type === "Property" &&
+        keyName(prop.key, prop.computed) === "method" &&
+        prop.value.type === "Literal" &&
+        prop.value.value === "POST",
+    )
+  );
+}
+
+function takesData(
+  source: TSESLint.SourceCode,
+  handler: TSESTree.Node | undefined,
+) {
+  const fn = localFunction(source, handler);
+  if (!fn) return true;
+  const param = fn.params[0];
+  if (!param) return false;
+  if (param.type === "ObjectPattern")
+    return param.properties.some(
+      (prop) =>
+        prop.type === "RestElement" ||
+        keyName(prop.key, prop.computed) === "data",
+    );
+  if (param.type !== "Identifier") return true;
+  return source.getDeclaredVariables(fn).some(
+    (variable) =>
+      variable.name === param.name &&
+      variable.references.some(({ identifier }) => {
+        const parent = identifier.parent;
+        return (
+          parent.type !== "MemberExpression" || memberName(parent) === "data"
+        );
+      }),
+  );
+}
+
+export function isUnvalidatedRead(
+  source: TSESLint.SourceCode,
+  factory: TSESTree.CallExpression,
+) {
+  if (isPost(factory.arguments[0])) return false;
+  let call = factory;
+  let validated = false;
+  while (
+    call.parent.type === "MemberExpression" &&
+    call.parent.parent.type === "CallExpression"
+  ) {
+    const method = memberName(call.parent);
+    call = call.parent.parent;
+    const arg = call.arguments[0];
+    if (method === "validator" || method === "inputValidator")
+      validated = !!arg && !identity(source, arg);
+    if (method === "handler") return !validated && takesData(source, arg);
+  }
+  return false;
+}
