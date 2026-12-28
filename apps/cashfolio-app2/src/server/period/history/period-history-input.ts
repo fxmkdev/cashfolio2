@@ -1,3 +1,5 @@
+import { assertRecord } from "../../input-validation";
+import { readAccountBookInput } from "../../read-input-validation";
 import {
   readHistoryPageSize,
   type HistoryGranularity,
@@ -53,27 +55,15 @@ function parseHistoryScopeSelectionOrDefault(
   return parseHistoryScopeSelection(value) ?? "total";
 }
 
-export function validateHistoryInput(data: {
-  accountBookId: string;
-  granularity: unknown;
-  before?: unknown;
-  pageSize?: unknown;
-  scopedMetric?: unknown;
-  cashFlowScope?: unknown;
-  incomeScope?: unknown;
-  expenseScope?: unknown;
-  gainLossScope?: unknown;
-  netWorthScope?: unknown;
-  locale?: unknown;
-}): HistoryInput {
+export function validateHistoryInput(data: unknown): HistoryInput {
+  assertRecord(data);
+  const book = readAccountBookInput(data);
+  const granularity = parseHistoryGranularity(data.granularity);
   return {
-    accountBookId: data.accountBookId,
+    ...book,
     before: readHistoryCursor(data.before),
-    granularity: parseHistoryGranularity(data.granularity),
-    pageSize: readHistoryPageSize(
-      data.pageSize,
-      parseHistoryGranularity(data.granularity),
-    ),
+    granularity,
+    pageSize: readHistoryPageSize(data.pageSize, granularity),
     scopedMetric: parseOptionalHistoryScopedMetric(data.scopedMetric),
     cashFlowScope: parseHistoryScopeSelectionOrDefault(data.cashFlowScope),
     incomeScope: parseHistoryScopeSelectionOrDefault(data.incomeScope),

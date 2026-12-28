@@ -102,19 +102,18 @@ reads. An invalid final row must leave the entire book unchanged.
 
 ### 4. Validate read requests at runtime
 
-**High priority · Small effort.** Apply the
-[request guidelines](server/request-boundaries.md) to account navigation,
-Transactions, Period overview, net worth, History and Gain/Loss reconciliation.
-Parse unknown inputs with the
-[shared readers](../src/server/read-input-validation.ts) and return only
-declared fields. Give composite
-[virtual account IDs](../src/server/period/reconciliation/period-gain-loss-reconciliation-shared.ts)
-their own validation so valid links can exceed the ordinary identifier limit.
+**Implemented.** Account navigation, Transactions, Period overview, net worth,
+History, Gain/Loss reconciliation and Flow of Funds details use the
+[shared readers](../src/server/read-input-validation.ts) to validate requests
+before authorization or queries. Only declared fields reach handlers. The
+[report readers](../src/server/period/period-input-validation.ts) check
+transfer-clearing IDs by unit component so long virtual account links still
+work.
 
-**Verify** with the
-[read boundary tests](../src/server/read-input-validation.test.ts). Reject
-malformed IDs before authorization or queries. Preserve defaults, ledger string
-flags, stale hint fallback and virtual account links.
+The [read boundary tests](../src/server/read-input-validation.test.ts) cover
+malformed IDs, period defaults, strict Flow of Funds periods, ledger string
+flags, optional hint fallback and virtual account links. See the
+[request guidelines](server/request-boundaries.md#read-request-validation).
 
 ### 5. Keep accounting days stable across time zones
 
@@ -244,7 +243,7 @@ Never replay an import to diagnose an uncertain result.
 
 ## Handoff between threads
 
-Package 4 is the next independent correctness change. Name the package, base
+Package 5 is the next independent correctness change. Name the package, base
 revision and any parent PR in each handoff. Record what shipped, the relevant
 acceptance checks, remaining gaps and the next independent package. Follow the
 [verification policy](../../../CONTRIBUTING.md#verification-policy) and report

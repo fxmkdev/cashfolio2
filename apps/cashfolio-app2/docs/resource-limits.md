@@ -27,6 +27,10 @@ Browser-safe defaults live in `src/shared/resources/resource-limits.ts`:
 | Identifier                       | 128 characters              |
 | Currency/instrument code         | 64 characters               |
 
+In Gain/Loss and Flow of Funds links, a virtual transfer-clearing account ID can
+exceed 128 characters. The 64-character limit applies to each embedded unit code
+separately.
+
 An import remains one account-book transaction. Oversized imports are rejected
 before business writes; users must split them explicitly. The app never
 automatically retries mutations or silently truncates input. Stored data is not

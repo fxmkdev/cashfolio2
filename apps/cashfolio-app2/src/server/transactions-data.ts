@@ -14,16 +14,23 @@ import { resolveBookingPeriodRange } from "../shared/transactions/transaction-pe
 import { mapWithConcurrencyLimit } from "./concurrency.server";
 import { convertBookingValueToReference } from "./period/period-conversion.server";
 import { deriveTransactionsRows } from "./transactions-data-derivation";
+import { assertRecord } from "./input-validation";
+import { readAccountBookInput } from "./read-input-validation";
 
 const TRANSACTIONS_REFERENCE_CONVERSION_CONCURRENCY = 12;
 
-export const getTransactionsData = createServerFn({ method: "GET" })
-  .validator((data: { accountBookId: string; period?: unknown }) => ({
-    accountBookId: data.accountBookId,
+export function readTransactionsDataInput(data: unknown) {
+  assertRecord(data);
+  return {
+    ...readAccountBookInput(data),
     period:
       parseExplicitTransactionsPeriodSelection(data.period) ??
       getDefaultTransactionsPeriodSelection(),
-  }))
+  };
+}
+
+export const getTransactionsData = createServerFn({ method: "GET" })
+  .validator(readTransactionsDataInput)
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();

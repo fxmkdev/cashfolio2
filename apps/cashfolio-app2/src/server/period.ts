@@ -1,4 +1,7 @@
-import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
+import {
+  readFundDetailInput,
+  readPeriodOverviewInput,
+} from "./period/period-input-validation";
 import { startReadBudget } from "./resource-context.server";
 import { toNumericMoney } from "./money-boundary";
 import { createServerFn } from "@tanstack/react-start";
@@ -27,7 +30,6 @@ import {
   type PeriodSpecifier,
 } from "./period/period-selection";
 import { computeEndOfPeriodBalanceStats as computeEndOfPeriodBalanceStatsDecimal } from "./period/period-balance-stats";
-import { normalizeUserLocaleInput } from "../user-locale";
 
 export {
   DEFAULT_PERIOD_VALUE,
@@ -52,13 +54,7 @@ export {
 export const getPeriodOverview = createServerFn({
   method: "GET",
 })
-  .validator(
-    (data: { accountBookId: string; period?: unknown; locale?: unknown }) => ({
-      accountBookId: data.accountBookId,
-      period: normalizePeriodValue(data.period),
-      locale: normalizeUserLocaleInput(data.locale),
-    }),
-  )
+  .validator(readPeriodOverviewInput)
   .handler(async ({ data }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
@@ -95,23 +91,7 @@ export function computeHoldingGainLossForEventSeries(
 }
 
 export const getFundTransactions = createServerFn({ method: "GET" })
-  .validator((data: FundDetailQuery) => {
-    if (
-      typeof data.accountBookId !== "string" ||
-      typeof data.accountId !== "string" ||
-      typeof data.revision !== "string" ||
-      !isSupportedPeriodValue(data.period) ||
-      !["all", "cash"].includes(data.scope) ||
-      !["source", "valuation", "clearing"].includes(data.kind) ||
-      (data.direction !== undefined &&
-        (data.kind !== "source" ||
-          !["inflows", "outflows"].includes(data.direction))) ||
-      !Number.isSafeInteger(data.page) ||
-      data.page < 0
-    )
-      throw new Error("Invalid flow detail request.");
-    return data;
-  })
+  .validator(readFundDetailInput)
   .handler(async ({ data }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
