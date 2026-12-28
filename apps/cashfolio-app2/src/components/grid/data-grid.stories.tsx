@@ -311,18 +311,15 @@ export const LanguageSwitch: Story = {
             name: german ? "Nächster Monat" : "Next Month",
           }),
         ).toBeVisible();
+        expect(body.getByRole("button", { name: "März 2026" })).toBeVisible();
         expect(
-          body.getByRole("button", {
-            name: german ? "März 2026" : "March 2026",
-          }),
+          body.getByRole("button", { name: "29. März 2026" }),
         ).toBeVisible();
       });
       await userEvent.keyboard("{Escape}");
       await waitFor(() =>
         expect(
-          body.queryByRole("button", {
-            name: german ? "März 2026" : "March 2026",
-          }),
+          body.queryByRole("button", { name: "März 2026" }),
         ).not.toBeInTheDocument(),
       );
     }

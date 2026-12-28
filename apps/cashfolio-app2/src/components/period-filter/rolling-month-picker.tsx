@@ -33,7 +33,7 @@ export function RollingMonthPicker({
   onCancel,
 }: RollingMonthPickerProps) {
   const locale = useUserLocale();
-  const { t, i18n } = useTranslation("calendar");
+  const { t } = useTranslation("calendar");
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const touch = useRef(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export function RollingMonthPicker({
   );
   const start = toUtcPlainDate(from).with({ day: 1 });
   const first = start.toString();
-  const monthLabel = new Intl.DateTimeFormat(i18n.language, {
+  const monthLabel = new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

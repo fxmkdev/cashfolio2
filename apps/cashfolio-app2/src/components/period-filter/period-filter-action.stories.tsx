@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Shared period-selection action for Ledger and Transactions. The supplied availability and selected period determine navigation, empty, and out-of-range states. Screen-specific routing stays in the owner. This harness fixes en-CH formatting for period navigation checks, overriding the Locale toolbar.",
+          "Shared period-selection action for Ledger and Transactions. The supplied availability and selected period determine navigation, empty, and out-of-range states. Screen-specific routing stays in the owner. Use Regional Format to change dates and Language to change the controls.",
       },
     },
   },
@@ -126,7 +126,7 @@ export const RollingTouch: Story = {
 
 export const RollingGerman: Story = {
   tags: ["regression", "!autodocs"],
-  globals: { language: "de" },
+  globals: { language: "de", locale: "en-US" },
   args: { initialPeriod: "12m-2026-06" },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
@@ -141,11 +141,30 @@ export const RollingGerman: Story = {
         body.getByRole("button", { name: "Vorheriges Jahr" }),
       ).toBeVisible(),
     );
-    const march = body.getByRole("button", { name: "März 2025" });
-    await userEvent.pointer({ keys: "[TouchA]", target: march });
+    const may = body.getByRole("button", { name: "May 2025" });
+    await expect(may).toHaveTextContent("May");
+    await userEvent.pointer({ keys: "[TouchA]", target: may });
     await expect(body.getByText("Vorschau")).toBeVisible();
+    await expect(body.getByText("Jun 2024 – May 2025")).toBeVisible();
     await expect(body.getByRole("button", { name: "Anwenden" })).toBeEnabled();
     await userEvent.click(body.getByRole("button", { name: "Abbrechen" }));
+  },
+};
+
+export const SwissGermanDates: Story = {
+  tags: ["regression", "!autodocs"],
+  globals: { language: "en", locale: "de-CH" },
+  args: { initialPeriod: "2026-10" },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByTestId("period-picker-trigger");
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(trigger).toHaveTextContent("Oktober 2026");
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("radio", { name: "Month" }),
+    ).toBeChecked();
+    await userEvent.click(body.getByRole("button", { name: /Mär/ }));
+    await expect(trigger).toHaveTextContent("März 2026");
   },
 };
 

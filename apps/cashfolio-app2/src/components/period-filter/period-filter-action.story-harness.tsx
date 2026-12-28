@@ -1,5 +1,6 @@
 import { Button, Stack, Text } from "@mantine/core";
 import { useCallback, useState } from "react";
+import { useUserLocale } from "@/user-locale-context";
 import { PeriodFilterAction } from "./period-filter-action";
 import { useExplicitPeriodFilter } from "./use-explicit-period-filter";
 import { parseLedgerExplicitPeriod } from "@/routes/$accountBookId/$accountId/-ledger/page-types";
@@ -35,7 +36,7 @@ export function PeriodFilterExample({
     available,
     period,
     defaultPeriod: transactions ? "2026-10" : undefined,
-    locale: "en-CH",
+    locale: useUserLocale(),
     parsePeriod: transactions
       ? parseTransactionsExplicitPeriod
       : parseLedgerExplicitPeriod,

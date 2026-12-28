@@ -4,14 +4,12 @@ import {
   Notification,
   TreeSelect,
 } from "@mantine/core";
-import { Calendar, DatesProvider, DateInput } from "@mantine/dates";
-import "dayjs/locale/de";
-import "dayjs/locale/es";
+import { Calendar, DateInput } from "@mantine/dates";
 import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export function LocalizedControls({ children }: { children: ReactNode }) {
-  const { t, i18n } = useTranslation("calendar");
+  const { t } = useTranslation("calendar");
   const theme = useMemo(() => {
     const closeButtonProps = { "aria-label": t("common:close") };
     return {
@@ -50,11 +48,5 @@ export function LocalizedControls({ children }: { children: ReactNode }) {
     };
   }, [t]);
 
-  return (
-    <MantineThemeProvider theme={theme}>
-      <DatesProvider settings={{ locale: i18n.language }}>
-        {children}
-      </DatesProvider>
-    </MantineThemeProvider>
-  );
+  return <MantineThemeProvider theme={theme}>{children}</MantineThemeProvider>;
 }
