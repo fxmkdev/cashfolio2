@@ -125,9 +125,9 @@ typecheck; Node 26 loads tool sources using native type stripping.
   tools retain their filename conventions.
 - The same rule checks chained `createServerFn` reads, including implicit GET,
   named import aliases and namespace imports. Handlers consuming `data` need a
-  validator. A direct return of the input, even with a type assertion, fails.
-  Input-free local handlers can omit validation. For opaque handlers, use a
-  validator or an explicit zero-argument wrapper.
+  validator. Returning the input directly, with a type assertion or as a single
+  object spread fails the check. Input-free local handlers can omit validation.
+  For opaque handlers, use a validator or an explicit zero-argument wrapper.
 - Tests, integration tests, stories, and deliberately named support modules may
   import across these boundaries. Support includes `testing/`, `test-support/`,
   `stories/`, `fixtures/`, `__tests__/`, `__mocks__/`, `__fixtures__/`, and

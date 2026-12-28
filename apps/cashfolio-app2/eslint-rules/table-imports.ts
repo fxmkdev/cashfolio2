@@ -24,6 +24,18 @@ function selectsTable(node: TSESTree.Node, table: RegExp): boolean {
   return false;
 }
 
+function namespaceUsesTable(
+  source: TSESLint.SourceCode,
+  declaration: TSESTree.Node,
+  table: RegExp,
+) {
+  return source
+    .getDeclaredVariables(declaration)
+    .some((variable) =>
+      variable.references.some((ref) => selectsTable(ref.identifier, table)),
+    );
+}
+
 export function importsTable(
   source: TSESLint.SourceCode,
   specifier: string,
@@ -51,13 +63,7 @@ export function importsTable(
             part.importKind !== "type" &&
             table.test(nameOf(part.imported) ?? "")
           );
-        return source
-          .getDeclaredVariables(part)
-          .some((variable) =>
-            variable.references.some((ref) =>
-              selectsTable(ref.identifier, table),
-            ),
-          );
+        return namespaceUsesTable(source, part, table);
       });
     case "ExportNamedDeclaration":
       return (
@@ -69,9 +75,25 @@ export function importsTable(
       );
     case "ExportAllDeclaration":
       return declaration.exportKind !== "type";
+    case "TSExternalModuleReference":
+      return (
+        declaration.parent.type === "TSImportEqualsDeclaration" &&
+        declaration.parent.importKind !== "type" &&
+        namespaceUsesTable(source, declaration.parent, table)
+      );
     case "CallExpression":
-    case "ImportExpression":
+    case "ImportExpression": {
+      const parent =
+        declaration.parent.type === "AwaitExpression"
+          ? declaration.parent.parent
+          : declaration.parent;
+      if (
+        parent.type === "VariableDeclarator" &&
+        parent.id.type === "Identifier"
+      )
+        return namespaceUsesTable(source, parent, table);
       return selectsTable(declaration, table);
+    }
     default:
       return false;
   }

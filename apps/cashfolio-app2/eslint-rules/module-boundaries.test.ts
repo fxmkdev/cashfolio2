@@ -157,6 +157,9 @@ describe("direct table imports", () => {
     'import { AgGridReact as Grid } from "ag-grid-react";',
     'import * as AG from "ag-grid-react"; const Grid = AG["AgGridReact"];',
     'const {AgGridReact} = await import("ag-grid-react");',
+    'const UI = await import("@mantine/core"); const view = <UI.Table />;',
+    'const AG = require("ag-grid-react"); const Grid = AG.AgGridReact;',
+    'import UI = require("@mantine/core"); const {Table} = UI;',
     'import {createGrid} from "ag-grid-community";',
     'import {createGrid as build} from "ag-grid-enterprise";',
     'export * from "ag-grid-react";',
@@ -181,6 +184,10 @@ describe("direct table imports", () => {
       "src/components/view.tsx",
     ],
     ['import type { AgGridReact } from "ag-grid-react";', "src/hooks/grid.ts"],
+    [
+      'const UI = await import("@mantine/core"); const view = <UI.Text />;',
+      "src/components/view.tsx",
+    ],
     [
       'import { type TableProps, Text } from "@mantine/core";',
       "src/components/view.tsx",

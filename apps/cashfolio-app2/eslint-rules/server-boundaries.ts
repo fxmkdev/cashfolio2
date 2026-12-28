@@ -38,6 +38,24 @@ function databaseOperation(callee: TSESTree.Node) {
   );
 }
 
+function importsPrisma(
+  node: TSESTree.ImportDeclaration,
+  sourceRoot: string,
+  filename: string,
+) {
+  if (
+    node.importKind === "type" ||
+    !node.specifiers.some(
+      (part) => part.type !== "ImportSpecifier" || part.importKind !== "type",
+    )
+  )
+    return false;
+  const target = localImportTarget(sourceRoot, filename, node.source.value);
+  return (
+    target?.replace(/\.[jt]s$/, "") === resolve(sourceRoot, "prisma.server")
+  );
+}
+
 const serverBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
   meta: {
     type: "problem",
@@ -69,24 +87,7 @@ const serverBoundaries: TSESLint.RuleModule<MessageIds, Options> = {
     let operation: TSESTree.Node | undefined;
     return {
       ImportDeclaration(node) {
-        if (
-          !checkFilename ||
-          node.importKind === "type" ||
-          !node.specifiers.some(
-            (part) =>
-              part.type !== "ImportSpecifier" || part.importKind !== "type",
-          )
-        )
-          return;
-        const target = localImportTarget(
-          sourceRoot,
-          filename,
-          node.source.value,
-        );
-        if (
-          target?.replace(/\.[jt]s$/, "") ===
-          resolve(sourceRoot, "prisma.server")
-        )
+        if (checkFilename && importsPrisma(node, sourceRoot, filename))
           operation ??= node;
       },
       CallExpression(node) {

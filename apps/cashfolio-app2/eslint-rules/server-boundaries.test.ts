@@ -68,6 +68,10 @@ describe("read request validation", () => {
   it.each([
     named + 'rpc({ method: "GET" }).handler(({ data: input }) => input);',
     named + "rpc().handler(ctx => ctx.data);",
+    named + "rpc().validator(undefined).handler(({data}) => data);",
+    named +
+      "rpc().validator(((data: Input) => data) satisfies Validator).handler(load);",
+    named + "rpc().validator((data: Input) => ({ ...data })).handler(load);",
     namespace +
       "start.createServerFn({}).middleware([m]).handler(({data}) => data);",
     named +

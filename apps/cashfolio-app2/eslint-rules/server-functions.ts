@@ -38,15 +38,27 @@ export function serverFactory(
     return name;
 }
 
+function unwrap(node: TSESTree.Node | undefined) {
+  while (
+    node?.type === "TSAsExpression" ||
+    node?.type === "TSNonNullExpression" ||
+    node?.type === "TSTypeAssertion" ||
+    node?.type === "TSSatisfiesExpression"
+  )
+    node = node.expression;
+  return node;
+}
+
 function localFunction(
   source: TSESLint.SourceCode,
   node: TSESTree.Node | undefined,
 ) {
+  node = unwrap(node);
   if (node?.type === "Identifier") {
     const binding = definition(source, node);
     node =
       binding?.type === "VariableDeclarator"
-        ? (binding.init ?? undefined)
+        ? unwrap(binding.init ?? undefined)
         : binding;
   }
   if (
@@ -62,7 +74,17 @@ function localFunction(
     return node;
 }
 
-function identity(source: TSESLint.SourceCode, node: TSESTree.Node) {
+function missingOrIdentity(
+  source: TSESLint.SourceCode,
+  node: TSESTree.Node | undefined,
+) {
+  node = unwrap(node);
+  if (
+    !node ||
+    node.type === "Literal" ||
+    (node.type === "Identifier" && node.name === "undefined")
+  )
+    return true;
   const fn = localFunction(source, node);
   if (!fn || fn.params[0]?.type !== "Identifier") return false;
   let result: TSESTree.Node = fn.body;
@@ -76,14 +98,14 @@ function identity(source: TSESLint.SourceCode, node: TSESTree.Node) {
       return false;
     result = statement.argument;
   }
-  while (
-    result.type === "TSAsExpression" ||
-    result.type === "TSNonNullExpression" ||
-    result.type === "TSTypeAssertion" ||
-    result.type === "TSSatisfiesExpression"
+  let value = unwrap(result);
+  if (
+    value?.type === "ObjectExpression" &&
+    value.properties.length === 1 &&
+    value.properties[0].type === "SpreadElement"
   )
-    result = result.expression;
-  return result.type === "Identifier" && result.name === fn.params[0].name;
+    value = unwrap(value.properties[0].argument);
+  return value?.type === "Identifier" && value.name === fn.params[0].name;
 }
 
 function isPost(options: TSESTree.Node | undefined) {
@@ -141,7 +163,7 @@ export function isUnvalidatedRead(
     call = call.parent.parent;
     const arg = call.arguments[0];
     if (method === "validator" || method === "inputValidator")
-      validated = !!arg && !identity(source, arg);
+      validated = !missingOrIdentity(source, arg);
     if (method === "handler") return !validated && takesData(source, arg);
   }
   return false;
