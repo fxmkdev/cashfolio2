@@ -1,109 +1,98 @@
 import { useTranslation } from "react-i18next";
 import {
+  Box,
   Button,
   Card,
   Center,
   Group,
-  Select,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
 import { LocalizedChart } from "@/components/charts/localized-chart";
-import { useCallback, useMemo } from "react";
+import { HistoryViewSelect } from "@/components/history/history-view-select";
+import { useEffect, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
+import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
+import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
 import {
-  historyMetricOptions,
-  isHistoryMetric,
-  type HistoryMetric,
-} from "@/shared/reporting/history-metric";
-import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
-import type { UserLocale } from "@/user-locale";
-import type { ReportPageViewProps } from "../-page-view";
+  isHistoryScopedMetric,
+  type HistoryViewSelection,
+  type HistoryScopeOption,
+} from "@/shared/reporting/history-scope";
 import {
   MONTHLY_CHART_HEIGHT,
-  matchesReportHistory,
   monthlyHistoryOptions,
   type ReportHistoryBatch,
-  reportHistoryWindow,
 } from "./monthly-history";
+import { historySummary } from "./summary";
+import {
+  useReportHistory,
+  type HistoryRequestProps,
+} from "./use-report-history";
 
-export type LoadReportHistory = (args: {
-  data: {
-    accountBookId: string;
-    locale: UserLocale;
-    granularity: "month";
-    pageSize: number;
-    before?: string;
-  };
-  signal: AbortSignal;
-  fetch: typeof fetchWithResourceErrors;
-}) => Promise<ReportHistoryBatch>;
-
-type HistoryProps = Pick<ReportPageViewProps, "accountBookId" | "overview"> & {
-  metric: HistoryMetric;
-  onChange: (metric: HistoryMetric) => void;
-  loadHistory: LoadReportHistory;
-  colors: DashboardChartThemeColors;
-  currencyFormatter: Intl.NumberFormat;
-  locale: UserLocale;
+export type ReportHistoryView = HistoryViewSelection & {
+  resetForPeriod?: string;
 };
 
-function useMonthlyHistory({
-  accountBookId,
-  overview,
+type HistoryProps = HistoryRequestProps & {
+  view: ReportHistoryView;
+  onChange: (selection: ReportHistoryView) => void;
+  colors: DashboardChartThemeColors;
+  currencyFormatter: Intl.NumberFormat;
+};
+
+function HistoryContent({
+  view: { metric },
+  colors,
+  currencyFormatter,
   locale,
-  loadHistory,
-}: HistoryProps) {
+  overview,
+  request,
+  option,
+}: HistoryProps & {
+  request: ReturnType<typeof useReportHistory>;
+  option?: HistoryScopeOption;
+}) {
   const { t } = useTranslation("reports");
-
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      const batch = await loadHistory({
-        data: {
-          accountBookId,
+  const { data, error, loading, retry } = request;
+  const path = [getHistoryMetricLabel(metric, t)];
+  if (option && metric === "gainsLosses") {
+    path.push(
+      option.grouping === "accountStructure"
+        ? t("reports:structureGroup")
+        : t("reports:classGroup"),
+    );
+  }
+  if (option) path.push(option.label);
+  const seriesLabel = path.join(" / ");
+  const chart = useMemo(() => {
+    if (!data?.points.length) return;
+    return {
+      options: monthlyHistoryOptions(
+        {
+          points: data.points,
+          metric,
+          seriesLabel,
+          colors,
+          currencyFormatter,
           locale,
-          granularity: "month",
-          ...reportHistoryWindow(overview),
         },
-        signal,
-        fetch: fetchWithResourceErrors,
-      });
-      return matchesReportHistory(overview, batch) ? batch.points : null;
-    },
-    [loadHistory, accountBookId, locale, overview],
-  );
-  return useGainLossRequest({
-    enabled: true,
-    scopeKey: `${accountBookId}:${overview.selectedYear}:${locale}`,
-    refreshKey: overview,
-    load,
-    errorMessage: t("reports:monthlyFailed"),
-  });
-}
-
-function HistoryContent(props: HistoryProps) {
-  const { t } = useTranslation("reports");
-
-  const { metric, colors, currencyFormatter, locale, overview } = props;
-  const { data, error, loading, retry } = useMonthlyHistory(props);
-  const options = useMemo(
-    () =>
-      data?.length
-        ? monthlyHistoryOptions(
-            {
-              points: data,
-              metric,
-              colors,
-              currencyFormatter,
-              locale,
-            },
-            t,
-          )
-        : undefined,
-    [t, data, metric, colors, currencyFormatter, locale],
-  );
+        t,
+      ),
+      summary: historySummary(overview, data.points, metric, option),
+    };
+  }, [
+    data,
+    metric,
+    seriesLabel,
+    colors,
+    currencyFormatter,
+    locale,
+    t,
+    overview,
+    option,
+  ]);
 
   if (data === null) {
     return (
@@ -137,17 +126,79 @@ function HistoryContent(props: HistoryProps) {
       </Group>
     );
   }
-  return options ? (
-    <LocalizedChart options={options} />
-  ) : (
-    <Text c="dimmed">{t("reports:emptyYear")}</Text>
+  if (!chart) return <Text c="dimmed">{t("reports:emptyYear")}</Text>;
+  const { summary, options } = chart;
+  return (
+    <>
+      <Stack gap={4} aria-live="polite">
+        {option && (
+          <Text fw={600} style={{ overflowWrap: "anywhere" }}>
+            {seriesLabel}
+          </Text>
+        )}
+        <Group gap="xl">
+          <div>
+            <Text size="sm" c="dimmed">
+              {"closingBalance" in summary
+                ? t("reports:closingBalance")
+                : t("reports:total")}
+            </Text>
+            <Text size="lg" fw={600}>
+              {currencyFormatter.format(
+                summary.closingBalance ?? summary.total,
+              )}
+            </Text>
+          </div>
+          {"count" in summary && (
+            <div>
+              <Text size="sm" c="dimmed">
+                {t("reports:monthlyAverage", { count: summary.count })}
+              </Text>
+              <Text size="lg" fw={600}>
+                {summary.average === null
+                  ? "—"
+                  : currencyFormatter.format(summary.average)}
+              </Text>
+            </div>
+          )}
+        </Group>
+      </Stack>
+      <LocalizedChart options={options} />
+    </>
   );
 }
 
+const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
+  cashFlow: [],
+  income: [],
+  expenses: [],
+  netWorth: [],
+  gainsLosses: [],
+};
 export function ReportHistoryCard(props: HistoryProps) {
   const { t } = useTranslation("reports");
-
-  const { metric, onChange } = props;
+  const {
+    view: { metric, scope },
+    onChange,
+  } = props;
+  const totals = useReportHistory(props);
+  const options = useHistoryScopeLabels(
+    totals.data?.scopeOptions ?? emptyOptions,
+  );
+  const selection =
+    isHistoryScopedMetric(metric) && scope !== "total"
+      ? { metric, scope }
+      : undefined;
+  const option =
+    selection && options[selection.metric].find((item) => item.value === scope);
+  const scoped = useReportHistory(props, selection, !!option);
+  // Bounded History batches can echo an absent scope. Check the period's
+  // options before requesting it or showing its label.
+  const missing = !!(totals.data && selection && !option);
+  const period = props.overview.selectedPeriodValue;
+  useEffect(() => {
+    if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
+  }, [missing, metric, period, onChange]);
   return (
     <Card
       component="section"
@@ -159,17 +210,26 @@ export function ReportHistoryCard(props: HistoryProps) {
       <Stack gap="sm">
         <Group justify="space-between">
           <Title order={4}>{t("reports:history")}</Title>
-          <Select
-            aria-label={t("reports:metric")}
-            data={historyMetricOptions(t)}
-            value={metric}
-            allowDeselect={false}
-            onChange={(value) => {
-              if (isHistoryMetric(value)) onChange(value);
-            }}
-          />
+          <Box w={{ base: "100%", sm: "20rem" }}>
+            <HistoryViewSelect
+              label={t("reports:metric")}
+              selectedMetric={metric}
+              scopeOptions={options}
+              scopeSelection={{ [metric]: option?.value ?? "total" }}
+              onViewChange={onChange}
+            />
+          </Box>
         </Group>
-        <HistoryContent {...props} />
+        {props.view.resetForPeriod === period && (
+          <Text role="status" c="dimmed" size="sm">
+            {t("reports:monthlyFallback")}
+          </Text>
+        )}
+        <HistoryContent
+          {...props}
+          request={option ? scoped : totals}
+          option={option}
+        />
       </Stack>
     </Card>
   );

@@ -12,10 +12,7 @@ import {
 
 export type HistoryPeriodMode = "month" | "year";
 
-export type HistoryViewSelection = {
-  metric: HistoryMetric;
-  scope: HistoryScopeSelection;
-};
+export type { HistoryViewSelection } from "@/shared/reporting/history-scope";
 
 export type HistorySearch = {
   mode?: HistoryPeriodMode;

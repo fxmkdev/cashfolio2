@@ -9,7 +9,10 @@ import {
   accumulateConvertedEquityBooking,
   createPeriodOverviewEquityAggregation,
 } from "./period-overview-aggregation";
-import { buildPeriodOverviewResponse } from "./period-overview-response";
+import {
+  buildHistoryScopeTotals,
+  buildPeriodOverviewResponse,
+} from "./period-overview-response";
 
 function createSelection() {
   return {
@@ -25,6 +28,32 @@ function createSelection() {
 }
 
 describe("period overview response", () => {
+  it("includes refunds and rounds only after grouping history amounts", () => {
+    const amounts = new Map(
+      [
+        ["a", "10.004"],
+        ["b", "10.004"],
+        ["refund", "-3"],
+      ].map(([accountId, value]) => [
+        accountId,
+        {
+          accountId,
+          accountName: accountId,
+          groupId: accountId === "refund" ? "all" : "food",
+          amount: toMoney(value),
+        },
+      ]),
+    );
+    const groups = new Map([
+      ["all", { id: "all", name: "All", parentGroupId: null }],
+      ["food", { id: "food", name: "Food", parentGroupId: "all" }],
+    ]);
+    const totals = buildHistoryScopeTotals(amounts, groups);
+    expect(totals["account:refund"].toNumber()).toBe(-3);
+    expect(totals["account:a"].toNumber()).toBe(10);
+    expect(totals["group:food"].toNumber()).toBe(20.01);
+    expect(totals["group:all"].toNumber()).toBe(17.01);
+  });
   it("keeps gains/losses zeroed before account-book start", () => {
     const equityAggregation = createPeriodOverviewEquityAggregation();
     accumulateConvertedEquityBooking({

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { HistoryViewSelect } from "./-view-select";
+import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { netWorthScopeOptions } from "./-story-fixtures";
 
 const meta = {

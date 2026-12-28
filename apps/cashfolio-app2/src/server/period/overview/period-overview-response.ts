@@ -34,6 +34,27 @@ import {
 } from "../period-selection";
 import type { UserLocale } from "../../../user-locale";
 import type { ReportingGrouping } from "../../../shared/reporting/reporting-grouping";
+import { resolveGroupPathToRoot } from "../breakdown/period-breakdown-state";
+
+// History includes refunds and offsetting accounts that the breakdown can hide.
+// Aggregate exact amounts before rounding each group independently.
+export function buildHistoryScopeTotals(
+  accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
+  groupById: Map<string, PeriodGroupNode>,
+) {
+  const totals = new Map<string, Money>();
+  for (const { accountId, groupId, amount } of accounts.values()) {
+    totals.set(`account:${accountId}`, amount);
+    if (!groupId) continue;
+    for (const group of resolveGroupPathToRoot({ groupId, groupById })) {
+      const key = `group:${group.id}`;
+      totals.set(key, moneyAdd(totals.get(key) ?? 0, amount));
+    }
+  }
+  return Object.fromEntries(
+    Array.from(totals, ([key, value]) => [key, round2(value)]),
+  );
+}
 
 type PeriodOverviewAssetLiabilityAccount = {
   id: string;
@@ -247,6 +268,23 @@ export function buildDecimalPeriodOverview(args: {
       to: args.selection.to.toISOString(),
     },
     minBookingDate: args.minPeriodDate.toISOString(),
+    historyScopeTotals:
+      args.selection.granularity === "month"
+        ? null
+        : {
+            expenses: buildHistoryScopeTotals(
+              args.equityAggregation.expenseAmountByAccountId,
+              args.groupById,
+            ),
+            income: buildHistoryScopeTotals(
+              args.equityAggregation.incomeAmountByAccountId,
+              args.groupById,
+            ),
+            cashFlow: buildHistoryScopeTotals(
+              args.cashFlowAmountByAccountId,
+              args.groupById,
+            ),
+          },
     maxDate: args.currentDay.toISOString(),
     availableYears,
     currentMonthValue: formatMonthPeriodValue(

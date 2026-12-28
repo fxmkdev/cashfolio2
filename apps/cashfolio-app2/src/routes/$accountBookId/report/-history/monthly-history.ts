@@ -54,7 +54,11 @@ export function reportHistoryWindow({
 
 export type ReportHistoryBatch = Pick<
   PeriodHistoryBatchResponse,
-  "revision" | "referenceCurrency" | "points"
+  | "revision"
+  | "referenceCurrency"
+  | "points"
+  | "scopeOptions"
+  | "scopeSelection"
 >;
 
 export function matchesReportHistory(
@@ -102,12 +106,14 @@ export function monthlyHistoryOptions(
   {
     points,
     metric,
+    seriesLabel,
     colors,
     currencyFormatter,
     locale,
   }: {
     points: PeriodHistoryPoint[];
     metric: HistoryMetric;
+    seriesLabel?: string;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -132,7 +138,7 @@ export function monthlyHistoryOptions(
   };
   const context = {
     selectedMetricKey: metric,
-    flowSeriesLabel: getHistoryMetricLabel(metric, t),
+    flowSeriesLabel: seriesLabel ?? getHistoryMetricLabel(metric, t),
     positiveFillColor: colors.positiveMarkerColor,
     negativeFillColor: colors.negativeMarkerColor,
     neutralFillColor: colors.zeroLineColor,

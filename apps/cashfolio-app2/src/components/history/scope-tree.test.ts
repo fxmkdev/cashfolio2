@@ -8,7 +8,7 @@ import {
   getHistoryViewTreeValue,
   buildHistoryScopeTreeData,
   isHistoryGroupingBranch,
-} from "./-scope-tree";
+} from "./scope-tree";
 
 describe("buildHistoryScopeTreeData", () => {
   test("keeps total first and nests groups and accounts", () => {

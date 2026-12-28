@@ -1,17 +1,49 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { useState } from "react";
+import { Box } from "@mantine/core";
+import { ReportPageView, type ReportPageViewProps } from "../-page-view";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
-import type { LoadReportHistory } from "./card";
+import type { LoadReportHistory } from "./use-report-history";
+import type { ReportHistoryBatch } from "./monthly-history";
 
 const overview = {
   ...deriveOverviewFromSelectedPeriodValue("2026"),
+  historyScopeTotals: {
+    expenses: { "account:groceries": 600, "group:food": 600 },
+    cashFlow: {},
+    income: {},
+  },
   periodDateRange: {
     from: "2026-01-01T00:00:00.000Z",
     to: "2026-03-27T00:00:00.000Z",
   },
 };
-const historyBatch = {
+const historyBatch: ReportHistoryBatch = {
+  scopeSelection: {
+    income: "total",
+    expenses: "total",
+    cashFlow: "total",
+    gainsLosses: "total",
+    netWorth: "total",
+  },
+  scopeOptions: {
+    income: [],
+    cashFlow: [],
+    netWorth: [],
+    gainsLosses: [],
+    expenses: [
+      { value: "group:food", kind: "group", label: "Food" },
+      {
+        value: "account:groceries",
+        kind: "account",
+        label: "Food / Groceries",
+        treeLabel: "Groceries",
+        parentValue: "group:food",
+      },
+    ],
+  },
   revision: "example",
   referenceCurrency: "CHF",
   points: [
@@ -59,7 +91,20 @@ const historyBatch = {
     },
   ],
 };
-const loadHistory: LoadReportHistory = async () => historyBatch;
+const loadHistory: LoadReportHistory = async ({ data }) =>
+  data.expenseScope
+    ? {
+        ...historyBatch,
+        scopeSelection: {
+          ...historyBatch.scopeSelection,
+          expenses: data.expenseScope,
+        },
+        points: historyBatch.points.map((point, index) => ({
+          ...point,
+          expenses: [450, 0, 150][index],
+        })),
+      }
+    : historyBatch;
 const meta = {
   ...reportPageStoryMeta,
   title: "Screens/Report/History",
@@ -86,7 +131,9 @@ export const YearToDate: Story = {
     await expect(selector).toHaveValue("Net Worth");
     await userEvent.click(selector);
     await userEvent.click(
-      await screen.findByRole("option", { name: "Expenses" }),
+      await canvas.findByRole("option", {
+        name: "Expenses",
+      }),
     );
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
@@ -95,6 +142,153 @@ export const YearToDate: Story = {
       canvas.getByTestId("period-stat-card-netWorth"),
     ).toHaveAttribute("aria-pressed", "false");
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+  },
+};
+export const Groceries: Story = {
+  tags: ["regression", "!autodocs"],
+  args: { loadHistory: fn(loadHistory) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const history = within(
+      await canvas.findByRole("region", { name: "Monthly History" }),
+    );
+    const selector = history.getByRole("textbox", { name: "History Metric" });
+    await waitFor(() => expect(history.getByText("Total")).toBeVisible());
+    await userEvent.click(selector);
+    await userEvent.clear(selector);
+    await userEvent.type(selector, "Groceries");
+    await userEvent.click(
+      await history.findByRole("option", { name: "Groceries" }),
+    );
+    await expect(
+      await history.findByText("Expenses / Food / Groceries"),
+    ).toBeVisible();
+    await expect(
+      history.getByText("Monthly Average (2 complete months)"),
+    ).toBeVisible();
+    await expect(history.getByText(/600\.00/)).toBeVisible();
+    await expect(history.getByText(/225\.00/)).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scopedMetric: "expenses",
+          expenseScope: "account:groceries",
+          pageSize: 3,
+        }),
+      }),
+    );
+    await userEvent.click(canvas.getByTestId("period-stat-card-expenses"));
+    await expect(selector).toHaveValue("Expenses");
+    await expect(history.queryByText("Expenses / Food / Groceries")).toBeNull();
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+  },
+};
+
+const december = {
+  ...deriveOverviewFromSelectedPeriodValue("2025"),
+  periodDateRange: { from: "2025-12-01", to: "2025-12-31" },
+  minBookingDate: "2025-12-01",
+  historyScopeTotals: {
+    ...overview.historyScopeTotals,
+    expenses: { "account:groceries": 450, "group:food": 450 },
+  },
+};
+function YearNavigation(props: ReportPageViewProps) {
+  const [year, setYear] = useState("2026");
+  return (
+    <ReportPageView
+      {...props}
+      overview={year === "2026" ? overview : december}
+      selectedPeriodValue={year}
+      onPeriodChange={setYear}
+    />
+  );
+}
+
+function changeYear(available: boolean): Story {
+  const load: LoadReportHistory = async (request) => {
+    const batch = await loadHistory(request);
+    if (request.data.before !== "2026-01") return batch;
+    return {
+      ...batch,
+      scopeOptions: available
+        ? batch.scopeOptions
+        : { ...batch.scopeOptions, expenses: [] },
+      points: [
+        {
+          ...batch.points[0],
+          periodValue: "2025-12",
+          periodLabel: "December 2025",
+          periodEndDate: "2025-12-31",
+        },
+      ],
+    };
+  };
+  return {
+    tags: ["regression", "!autodocs"],
+    args: { loadHistory: fn(load) },
+    render: (args) => <YearNavigation {...args} />,
+    play: async ({ canvasElement, args }) => {
+      const canvas = within(canvasElement);
+      const history = within(
+        await canvas.findByRole("region", { name: "Monthly History" }),
+      );
+      const selector = history.getByLabelText("History Metric");
+      await history.findByText("Total");
+      await userEvent.click(selector);
+      await userEvent.clear(selector);
+      await userEvent.type(selector, "Groceries");
+      await userEvent.click(
+        await history.findByRole("option", { name: "Groceries" }),
+      );
+      await history.findByText("Expenses / Food / Groceries");
+      await userEvent.click(
+        canvas.getByRole("button", { name: "Previous Period" }),
+      );
+      await expect(
+        await history.findByText("Monthly Average (1 complete month)"),
+      ).toBeVisible();
+      await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
+      await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 4 : 3);
+      if (!available)
+        await expect(
+          history.getByText(/That selection is unavailable/),
+        ).toBeVisible();
+    },
+  };
+}
+export const PreserveCategory = changeYear(true);
+export const MissingCategory = changeYear(false);
+
+export const GermanMobile: Story = {
+  tags: ["regression", "!autodocs"],
+  globals: { language: "de", locale: "en-CH" },
+  render: (args) => (
+    <Box maw={390}>
+      <ReportPageView {...args} />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = await canvas.findByRole("region", {
+      name: "Monatlicher Verlauf",
+    });
+    const history = within(card);
+    await history.findByText("Gesamt");
+    const input = history.getByLabelText("Kennzahl im Verlauf");
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, "Groceries");
+    await userEvent.click(
+      await history.findByRole("option", { name: "Groceries" }),
+    );
+    await expect(
+      await history.findByText("Ausgaben / Food / Groceries"),
+    ).toBeVisible();
+    await expect(
+      history.getByText("Monatsdurchschnitt (2 vollständige Monate)"),
+    ).toBeVisible();
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
   },
 };
 export const Monthly: Story = {

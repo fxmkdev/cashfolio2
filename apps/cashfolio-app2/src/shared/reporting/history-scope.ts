@@ -1,6 +1,12 @@
 import { Unit } from "@/.prisma-client/enums";
 import { unattributedAccountIds } from "./gain-loss-reconciliation";
 import type { ReportingGrouping } from "./reporting-grouping";
+import type { HistoryMetric } from "./history-metric";
+
+export type HistoryViewSelection = {
+  metric: HistoryMetric;
+  scope: HistoryScopeSelection;
+};
 
 export type HistoryScopedMetric =
   "cashFlow" | "income" | "expenses" | "gainsLosses" | "netWorth";

@@ -11,9 +11,8 @@ import {
   type HistoryScopeOption,
   type HistoryScopeSelection,
   type HistoryScopedMetric,
+  type HistoryViewSelection,
 } from "@/shared/reporting/history-scope";
-
-import { type HistoryViewSelection } from "./-page-types";
 
 type HistoryScopeOptions = Record<HistoryScopedMetric, HistoryScopeOption[]>;
 
