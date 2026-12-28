@@ -1,4 +1,4 @@
-import { NameTranslationFields } from "@/components/controls/name-translations";
+import { TranslatableNameInput } from "@/components/controls/name-translations";
 import { CategoryTypeField } from "./category-type-field";
 import { useTranslation } from "react-i18next";
 import {
@@ -43,6 +43,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
   } = props;
   const {
     form,
+    translationError,
     submitState,
     isSubmitting,
     isEdit,
@@ -86,7 +87,7 @@ export function EditAccountModal(props: EditAccountModalProps) {
         <Stack gap="xl">
           <Grid>
             <Grid.Col span={{ base: 12, sm: isCategory ? 6 : 12 }}>
-              <TextInput
+              <TranslatableNameInput
                 label={t("organize:name")}
                 name="name"
                 withAsterisk
@@ -98,16 +99,18 @@ export function EditAccountModal(props: EditAccountModalProps) {
                     : t("accounts:checking")
                 }
                 {...form.getInputProps("name")}
-              />
-              <NameTranslationFields
                 key={form.key("nameTranslations")}
                 disabled={isSubmitting}
-                defaultValue={form.getValues().nameTranslations}
-                onChange={(value) =>
+                initialTranslations={form.getValues().nameTranslations}
+                translationError={
+                  form.errors.name ? translationError : undefined
+                }
+                onTranslationsChange={(value) => {
+                  if (translationError) form.clearFieldError("name");
                   form.setFieldValue("nameTranslations", value, {
                     forceUpdate: false,
-                  })
-                }
+                  });
+                }}
               />
             </Grid.Col>
             {isCategory && (

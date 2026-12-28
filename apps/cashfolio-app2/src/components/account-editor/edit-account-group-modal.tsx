@@ -1,4 +1,4 @@
-import { NameTranslationFields } from "@/components/controls/name-translations";
+import { TranslatableNameInput } from "@/components/controls/name-translations";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -6,7 +6,6 @@ import {
   Modal,
   NumberInput,
   Stack,
-  TextInput,
   Grid,
   Checkbox,
   Tooltip,
@@ -38,6 +37,7 @@ export function EditAccountGroupModal(props: EditAccountGroupModalProps) {
     isCategory,
     isEdit,
     form,
+    translationError,
     submitState,
     isSubmitting,
     type,
@@ -73,7 +73,7 @@ export function EditAccountGroupModal(props: EditAccountGroupModalProps) {
         <Stack gap="xl">
           <Grid>
             <Grid.Col span={isCategory ? 6 : 12}>
-              <TextInput
+              <TranslatableNameInput
                 label={t("organize:name")}
                 name="name"
                 withAsterisk
@@ -81,16 +81,18 @@ export function EditAccountGroupModal(props: EditAccountGroupModalProps) {
                   isCategory ? t("accounts:housing") : t("accounts:bank")
                 }
                 {...form.getInputProps("name")}
-              />
-              <NameTranslationFields
                 key={form.key("nameTranslations")}
                 disabled={isSubmitting}
-                defaultValue={form.getValues().nameTranslations}
-                onChange={(value) =>
+                initialTranslations={form.getValues().nameTranslations}
+                translationError={
+                  form.errors.name ? translationError : undefined
+                }
+                onTranslationsChange={(value) => {
+                  if (translationError) form.clearFieldError("name");
                   form.setFieldValue("nameTranslations", value, {
                     forceUpdate: false,
-                  })
-                }
+                  });
+                }}
               />
             </Grid.Col>
             {isCategory && (

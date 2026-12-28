@@ -94,6 +94,15 @@ export const SharedNames: Story = {
   args: {
     initialValues: { ...editAccountInitialValues, name: "Checking" },
     editingId: "account-checking",
+    existingNodes: [
+      ...existingNodes,
+      {
+        id: "other",
+        nodeType: "account",
+        groupId: "group-cash",
+        name: "Ahorros",
+      },
+    ],
   },
   decorators: [
     (Story) => (
@@ -125,14 +134,59 @@ export const SharedNames: Story = {
         "Girokonto",
       ),
     );
-    await expect(dialog.getByRole("textbox", { name: "English" })).toHaveValue(
-      "Checking",
+    const trigger = dialog.getByRole("button", { name: "Translations" });
+    await expect(dialog.getByText("English: Checking")).toBeVisible();
+    await expect(trigger).toHaveTextContent("1");
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("textbox", { name: "English" }),
+    ).toHaveValue("Checking");
+    await waitFor(() =>
+      expect(body.getByText("Default Name: Girokonto")).toBeVisible(),
     );
-    await userEvent.type(
-      dialog.getByRole("textbox", { name: /Español/ }),
-      "Cuenta corriente",
+    const add = async (language: string) => {
+      await userEvent.click(
+        body.getByRole("button", { name: "Add Translation" }),
+      );
+      await userEvent.click(
+        await body.findByRole("menuitem", { name: language }),
+      );
+      const field = await body.findByRole("textbox", { name: language });
+      await waitFor(() => expect(field).toHaveFocus());
+      return field;
+    };
+    await userEvent.type(await add("Español"), "Ahorros");
+    await add("Deutsch");
+    await expect(
+      body.queryByRole("button", { name: "Add Translation" }),
+    ).toBeNull();
+    await userEvent.click(
+      body.getByRole("button", { name: "Remove Deutsch Translation" }),
     );
-    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: "Add Translation" }),
+      ).toHaveFocus(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(body.queryByRole("textbox", { name: "Español" })).toBeNull(),
+    );
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(trigger).toHaveTextContent("2");
+    const save = dialog.getByRole("button", { name: "Save" });
+    await userEvent.click(save);
+    const spanish = await body.findByRole("textbox", { name: "Español" });
+    await waitFor(() => expect(spanish).toHaveFocus());
+    await expect(spanish).toHaveValue("Ahorros");
+    await expect(spanish).toHaveAttribute("aria-invalid", "true");
+    await userEvent.clear(spanish);
+    await userEvent.type(spanish, "Cuenta corriente");
+    await userEvent.click(dialog.getByRole("textbox", { name: /^Name/ }));
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "false"),
+    );
+    await userEvent.click(save);
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({

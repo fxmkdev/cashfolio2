@@ -42,17 +42,22 @@ export function nameAliases(item: Named) {
   ];
 }
 
-export function namesConflict(candidate: Named, sibling: Named | string) {
+export function nameConflictField(candidate: Named, sibling: Named | string) {
   const other = typeof sibling === "string" ? { name: sibling } : sibling;
   const equal = (a: string, b: string) =>
     a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0;
-  return (
-    equal(candidate.name, other.name) ||
-    displayLanguages.some(
-      (language) =>
-        (candidate.nameTranslations?.[language] ||
-          other.nameTranslations?.[language]) &&
-        equal(displayName(candidate, language), displayName(other, language)),
-    )
-  );
+  if (equal(candidate.name, other.name)) return "name";
+  for (const language of displayLanguages) {
+    if (
+      (candidate.nameTranslations?.[language] ||
+        other.nameTranslations?.[language]) &&
+      equal(displayName(candidate, language), displayName(other, language))
+    ) {
+      return candidate.nameTranslations?.[language]?.trim() ? language : "name";
+    }
+  }
+}
+
+export function namesConflict(candidate: Named, sibling: Named | string) {
+  return nameConflictField(candidate, sibling) !== undefined;
 }

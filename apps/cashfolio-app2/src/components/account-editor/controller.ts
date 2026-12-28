@@ -1,3 +1,4 @@
+import { useNameValidation } from "./name-validation";
 import { useBookNames } from "@/book-names-context";
 import { csvFormatMessage } from "@/components/dialogs/csv-format-message";
 import { accountFieldError } from "@/components/account-tree/account-constraint";
@@ -17,7 +18,6 @@ import {
 } from "./values";
 import { Unit, AccountType } from "../../.prisma-client/enums";
 import {
-  validateAccountName,
   validateAccountUnit,
   validateAccountCurrency,
   validateAccountCryptocurrency,
@@ -83,27 +83,17 @@ export function useEditAccountModalController({
           },
     [initialValues, stored, typeDescriptor, defaultGroupId],
   );
+  const { validateName, onInvalid, translationError } = useNameValidation(
+    "account",
+    existingNodes,
+    editingId,
+    typeDescriptor,
+  );
   const form = useForm<FormValues, TransformedFormValues>({
     mode: "uncontrolled",
     initialValues: resetInitialValues,
     validate: {
-      name: (value, values) => {
-        const siblingNames = existingNodes
-          ?.filter(
-            (n) =>
-              n.nodeType === "account" &&
-              n.groupId === values.groupId &&
-              n.id !== editingId,
-          )
-          .map((n) => names.accounts.get(n.id) ?? n);
-        return accountFieldError(
-          getAccountConstraintMessage(
-            validateAccountName(value, siblingNames, values.nameTranslations),
-            typeDescriptor.startsWith("EQUITY-") ? "categories" : "accounts",
-          ),
-          t,
-        );
-      },
+      name: validateName,
       typeDescriptor: isNotEmpty(t("accounts:typeRequired")),
       groupId: (value, values) =>
         (value && !accountGroups.some((group) => group.value === value)
@@ -259,7 +249,8 @@ export function useEditAccountModalController({
         await onSubmit(applyAccountGroupCashInheritance(values, accountGroups));
       });
     },
-    (errors) => {
+    (errors, values) => {
+      onInvalid(errors, values);
       if (errors.statementImportCsvFormat) {
         setStatementImportSettingsOpened(true);
       }
@@ -267,6 +258,7 @@ export function useEditAccountModalController({
   );
   return {
     form,
+    translationError,
     submitState,
     isSubmitting,
     isEdit,

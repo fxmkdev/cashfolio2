@@ -3,6 +3,7 @@ import {
   readNameTranslations,
   displayName,
   namesConflict,
+  nameConflictField,
   nameAliases,
 } from "./name-translations";
 import {
@@ -36,6 +37,14 @@ describe("shared name translations", () => {
     { de: "x".repeat(256) },
   ])("rejects invalid translations %j", (value) => {
     expect(() => readNameTranslations(value)).toThrow();
+  });
+  it("points to the editable name that caused the conflict", () => {
+    expect(nameConflictField(rent, "alquiler")).toBe("es");
+    expect(nameConflictField(rent, "Miete")).toBe("name");
+    expect(
+      nameConflictField({ name: "Rent", nameTranslations: { en: "  " } }, rent),
+    ).toBe("name");
+    expect(nameConflictField(rent, "Housing")).toBeUndefined();
   });
   it("checks both the stored name and each effective sibling name", () => {
     expect(

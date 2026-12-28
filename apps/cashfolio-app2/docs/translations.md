@@ -97,11 +97,14 @@ spelling.
 
 ### Shared names
 
-Use **Name Translations** in an account, category, group or custom asset class
-editor. The required name is the fallback in any language. A book can contain
-names in different languages. Leave a translation blank to remove it. Renaming
-or moving an entry keeps its translations. Editing follows the existing book
-permissions. There is no automatic translation.
+Open **Translations** inside the Name field in an account, category, group or
+custom asset class editor. Select **Add Translation** and choose a language. The
+required name is the fallback for any language without a translation. When your
+language has a translation, it appears below the field. Use the trash button or
+clear the text to remove a translation. Closing the popover keeps your draft.
+Save or cancel all changes in the editor. Renaming or moving an entry keeps its
+translations. Editing follows the existing book permissions. There is no
+automatic translation.
 
 For example, add Spanish _Alquiler_ to _Miete_. A Spanish viewer sees _Alquiler_
 in the ledger, pickers and reports. Both names find the same account in the
