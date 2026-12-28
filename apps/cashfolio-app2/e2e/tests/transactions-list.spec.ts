@@ -72,6 +72,22 @@ async function rowIndex(row: Locator): Promise<number> {
   return Number(index);
 }
 
+async function selectBookingCurrency(row: Locator, currency: string) {
+  for (const [column, value] of [
+    ["unit", "Currency"],
+    ["ccy", currency],
+  ] as const) {
+    const cell = agGridCellByColId(row, column);
+    await cell.click();
+    const editor = cell.locator("input:not([type='hidden'])");
+    if (!(await editor.isVisible())) await cell.press("Enter");
+    await editor.fill(value);
+    await row.page().getByRole("option", { name: value, exact: true }).click();
+    await row.page().keyboard.press("Enter");
+    await expect(cell).toHaveText(value);
+  }
+}
+
 test.beforeAll(async ({ e2eExternalId }) => {
   seeded = await seedDatabase({ userExternalId: e2eExternalId });
 });
@@ -218,6 +234,13 @@ test("lists transactions with booking details, carries account link context, and
     rowIndex: 1,
     accountName: seeded.expenseAccount.name,
   });
+  // The Transactions page has no current ledger to supply a booking unit.
+  await selectBookingCurrency(
+    createDialog
+      .getByRole("row")
+      .filter({ hasText: seeded.expenseAccount.name }),
+    "CHF",
+  );
   await setGridCellValue(createDialog, 1, "debit", "88");
   await createDialog.getByRole("button", { name: "Create" }).click();
 

@@ -66,7 +66,11 @@ paths are relative to that app directory.
   `sortOrder`, `assetClass`, `trackingMethod`. Tracking method defaults to
   `INDIVIDUAL_UNITS` for new and existing accounts; `TOTAL_PORTFOLIO_VALUE` is
   permitted only for currency balance accounts, enforced by a database CHECK. It
-  is editable reporting metadata and does not change valuation or FIFO.
+  is editable reporting metadata and does not change valuation or FIFO. The
+  `Account_category_unitless_check` constraint requires all five unit fields to
+  be null on Income and Expense categories, including archived categories. The
+  migration clears legacy values on those accounts. Each booking keeps its own
+  unit, currency and amount.
 - `Transaction` — has `description`; contains one or more `Booking` rows
 - `Booking` — has `date`, `description`, `value` (Decimal), `unit`, `currency`,
   `cryptocurrency`, `symbol`, `tradeCurrency`, `sortOrder`; links to both
