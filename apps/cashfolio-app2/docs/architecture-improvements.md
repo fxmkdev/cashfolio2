@@ -118,18 +118,18 @@ flags, stale hint fallback and virtual account links.
 
 ### 5. Keep accounting days stable across time zones
 
-**High priority · Small effort.**
-[Gain/Loss source details](../src/routes/$accountBookId/report/gains-losses/$accountId/-source-details.tsx)
-format UTC bookings as local dates. Use
-[DataGrid](ui/grids-and-hierarchies.md#tables) and the shared UTC formatter with
-the viewer's regional format. Replace the fixed date labels in
-[Ledger](../src/server/ledger-derivation.ts) and
-[Transactions](../src/server/transactions-data-derivation.ts) with canonical UTC
-days and format them in the grid.
+**Implemented.** [Ledger](../src/server/ledger-derivation.ts) and
+[Transactions](../src/server/transactions-data-derivation.ts) pass UTC calendar
+days (`YYYY-MM-DD`) to the [DataGrid](../src/components/grid/data-grid.tsx)
+`dateString` column type.
+[Gain/Loss source details](../src/components/gain-loss/recorded-gain-loss.tsx)
+use the same [UTC formatter](../src/shared/date.ts) for booking timestamps. The
+viewer's Regional Format controls how the day appears.
 
-**Verify** that a 1 January booking still shows 1 January in Los Angeles and
-Zurich. Switch regional formats and check the date, carry-forward row and
-transaction links.
+The [accounting day tests](../e2e/tests/accounting-days.spec.ts) check that 1
+January stays 1 January in Los Angeles and Zurich when the viewer switches from
+US to Swiss formatting. The carry-forward date stays blank and the adjustment
+link opens the same transaction in the same period.
 
 ### 6. Give reusable financial operations clear owners
 

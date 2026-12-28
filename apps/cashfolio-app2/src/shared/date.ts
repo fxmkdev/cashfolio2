@@ -89,12 +89,6 @@ export function earliestDate(dates: Date[]): Date {
   );
 }
 
-/** Preserve the existing fixed local-calendar display used by source details. */
-export function formatLocalDate(date: Date): string {
-  const day = toLocalPlainDate(date);
-  return `${String(day.day).padStart(2, "0")}.${String(day.month).padStart(2, "0")}.${String(day.year).padStart(4, "0")}`;
-}
-
 export function formatUtcDateForLocale(
   date: Date,
   locale = DEFAULT_USER_LOCALE,

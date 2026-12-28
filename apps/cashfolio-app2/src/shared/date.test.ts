@@ -1,6 +1,7 @@
 import { Temporal } from "./temporal";
 import {
   fromUtcPlainDate,
+  toLocalPlainDate,
   toUtcPlainDate,
   toTemporalInstant,
 } from "./temporal-adapters";
@@ -10,7 +11,6 @@ import {
   isBeforeDate,
   isSameLocalDay,
   startOfLocalDay,
-  formatLocalDate,
 } from "./date";
 import { describe, expect, test } from "vitest";
 import {
@@ -257,11 +257,11 @@ describe("Temporal calendar compatibility", () => {
       "2026-11-01",
     ]) {
       const date = createDateInputValueFromUtcDay(`${day}T00:00:00.000Z`)!;
+      expect(toLocalPlainDate(date).toString()).toBe(day);
       expect(formatDateInputValueAsUtcDayIsoString(date)).toBe(
         `${day}T00:00:00.000Z`,
       );
       expect(isSameLocalDay(date, startOfLocalDay(date))).toBe(true);
-      expect(formatLocalDate(date).split(".").reverse().join("-")).toBe(day);
     }
   });
 
