@@ -27,7 +27,7 @@ describe("transaction mutation boundary validation", () => {
           transactions: Array(1001).fill(null),
         } as never,
       }),
-    ).rejects.toThrow("1'000");
+    ).rejects.toEqual({ code: "importLimit", limit: "transactions" });
     expect(ensureAuthorizedForAccountBookId).not.toHaveBeenCalled();
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.transaction.create).not.toHaveBeenCalled();

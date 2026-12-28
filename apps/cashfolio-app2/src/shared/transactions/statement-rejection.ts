@@ -1,4 +1,8 @@
-import { transactionIssues, type TransactionIssue } from "./transaction-errors";
+import {
+  isBookingDay,
+  transactionIssues,
+  type TransactionIssue,
+} from "./transaction-errors";
 
 const reasons = [
   "invalid",
@@ -55,7 +59,7 @@ export function statementRejection(
   if (
     error.reason === "earlyDate" &&
     "date" in error &&
-    typeof error.date === "string"
+    isBookingDay(error.date)
   )
     return { reason: "earlyDate", date: error.date };
   const reason = reasons.find((value) => value === error.reason);

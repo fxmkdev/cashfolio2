@@ -4,10 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useTransactionWorkflow } from "./use-transaction-workflow";
 import { useRefreshAssetClasses } from "@/classification-context";
-import {
-  getAccountConstraintMessage,
-  getAccountManagementContext,
-} from "@/shared/accounts/account-presentation";
+import { getAccountManagementContext } from "@/shared/accounts/account-presentation";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { useUnarchiveMutation } from "@/hooks/use-unarchive-mutation";
 import { deleteTransactions, rebookBookings } from "@/server/transactions";
@@ -337,11 +334,7 @@ export function useLedgerPageController(args: {
   const unarchiveRecovery = useUnarchiveMutation({
     scopeKey: `${args.accountBookId}:${account.id}`,
     onUnarchive: accountActions.handleUnarchiveAccount,
-    formatErrorMessage: (message) =>
-      getAccountConstraintMessage(
-        message,
-        getAccountManagementContext(account),
-      ) ?? message,
+    accountContext: getAccountManagementContext(account),
     onRefreshConstraints,
     isEligible: (target) =>
       target.id === account.id &&

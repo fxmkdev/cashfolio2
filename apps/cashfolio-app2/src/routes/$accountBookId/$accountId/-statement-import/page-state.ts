@@ -3,7 +3,10 @@ import {
   type StatementImportExistingBooking,
 } from "@/server/statement-import";
 import { useState } from "react";
-import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
+import {
+  useImportSubmission,
+  type SubmitImport,
+} from "./use-import-submission";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
@@ -27,9 +30,8 @@ export function useStatementImportPageState(args: {
   accountBookStartDate: Date;
   accountOptions: AccountOption[];
   isSubmitting: boolean;
-  isImportComplete: boolean;
   onSubmittingChange: (isSubmitting: boolean) => void;
-  onSubmit: (transactions: TransactionMutationValues[]) => Promise<void>;
+  onSubmit: SubmitImport;
   onRefreshConstraints?: () => Promise<void>;
 }) {
   const {
@@ -57,11 +59,12 @@ export function useStatementImportPageState(args: {
     setExistingBookings(bookings);
     setDrafts((current) => refreshStatementImportMatches(current, bookings));
   }
-  const submitState = useDialogSubmitState({
-    captureErrors: true,
-    onSubmittingChange,
-    onRefreshConstraints: refreshConstraints,
-  });
+  const { submitState, confirmed, uncertain, submit, refresh } =
+    useImportSubmission({
+      onSubmit,
+      onSubmittingChange,
+      refreshChoices: refreshConstraints,
+    });
   const [editingDraftId, setEditingDraftId] = useState<string | undefined>();
   const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   const [isEditorDirty, setIsEditorDirty] = useState(false);
@@ -70,7 +73,7 @@ export function useStatementImportPageState(args: {
     getStatementImportReviewSnapshot([]),
   );
   const guard = useUnsavedChangesGuard(
-    !args.isImportComplete &&
+    !confirmed &&
       (getStatementImportReviewSnapshot(drafts) !== reviewBaseline ||
         isEditorDirty ||
         isReviewCellDirty),
@@ -84,7 +87,7 @@ export function useStatementImportPageState(args: {
     drafts,
     existingBookings,
     setDrafts,
-    isSubmitting,
+    isSubmitting: isSubmitting || uncertain || confirmed,
     isEditSubmitting,
     onEditDraft: setEditingDraftId,
   });
@@ -93,7 +96,7 @@ export function useStatementImportPageState(args: {
     account,
     statementImportCsvFormat: args.statementImportCsvFormat,
     draftsLength: drafts.length,
-    isSubmitting,
+    isSubmitting: isSubmitting || uncertain || confirmed,
     isEditSubmitting,
     setDrafts: (nextDrafts) => {
       reviewState.resetInclusionAnchor();
@@ -111,14 +114,13 @@ export function useStatementImportPageState(args: {
 
   async function handleImport() {
     if (
-      args.isImportComplete ||
+      confirmed ||
+      uncertain ||
       reviewState.importDisabled ||
       getStatementImportDisabledReason(account)
     )
       return;
-    await submitState.runSubmit(() =>
-      onSubmit(getStatementImportTransactionsToSubmit(drafts)),
-    );
+    await submit(getStatementImportTransactionsToSubmit(drafts));
   }
 
   function handleSaveDraft(values: TransactionMutationValues) {
@@ -146,7 +148,9 @@ export function useStatementImportPageState(args: {
 
   return {
     submitState,
-    refreshConstraints,
+    refreshConstraints: refresh,
+    confirmed,
+    uncertain,
     activeStep: uploadState.activeStep,
     canReviewStatementImport: uploadState.canReviewStatementImport,
     ...reviewState,
@@ -166,7 +170,8 @@ export function useStatementImportPageState(args: {
     handleSaveDraft,
     handleStepClick: uploadState.handleStepClick,
     importDisabled:
-      args.isImportComplete ||
+      confirmed ||
+      uncertain ||
       submitState.isRefreshing ||
       reviewState.importDisabled,
     isEditSubmitting,

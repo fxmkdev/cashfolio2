@@ -1,3 +1,4 @@
+import { ConfirmedImport } from "./confirmed-import";
 import { importDisabledMessage } from "./draft/account-options";
 import { useTranslation } from "react-i18next";
 import { Center, Group, Loader, Stack, Stepper, Text } from "@mantine/core";
@@ -10,7 +11,7 @@ import { PageBreadcrumbs } from "@/components/navigation/page-breadcrumbs";
 import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { AccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
-import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
+import type { SubmitImport } from "./use-import-submission";
 import type { LedgerAccount } from "../-ledger/page-types";
 import type { StatementImportCsvFormat } from "./index";
 import { StatementImportActions } from "./actions";
@@ -30,10 +31,9 @@ type StatementImportPageViewProps = {
   accountOptions: AccountOption[];
   unitUsage: AccountBookUnitUsage;
   isSubmitting: boolean;
-  isImportComplete: boolean;
   period?: string;
   onSubmittingChange: (isSubmitting: boolean) => void;
-  onSubmit: (transactions: TransactionMutationValues[]) => Promise<void>;
+  onSubmit: SubmitImport;
   onRefreshConstraints?: () => Promise<void>;
 };
 
@@ -45,7 +45,6 @@ export function AccountStatementImportPageView({
   accountOptions,
   unitUsage,
   isSubmitting,
-  isImportComplete,
   period,
   onSubmittingChange,
   onSubmit,
@@ -59,13 +58,24 @@ export function AccountStatementImportPageView({
     accountBookStartDate,
     accountOptions,
     isSubmitting,
-    isImportComplete,
     onSubmittingChange,
     onSubmit,
     onRefreshConstraints,
   });
   const disabledReason = getStatementImportDisabledReason(account);
   const activeStep = state.activeStep === "upload" ? 0 : 1;
+
+  if (state.confirmed)
+    return (
+      <ConfirmedImport
+        refreshing={state.submitState.isRefreshing}
+        retry={
+          state.submitState.refreshError === "afterCommit"
+            ? () => void state.submitState.refreshConstraints("afterCommit")
+            : undefined
+        }
+      />
+    );
 
   return (
     <PageShell>
@@ -112,7 +122,9 @@ export function AccountStatementImportPageView({
         <Stepper.Step
           label={t("upload")}
           icon={<IconFileUpload size={18} />}
-          allowStepSelect={!isSubmitting && !state.isEditSubmitting}
+          allowStepSelect={
+            !isSubmitting && !state.isEditSubmitting && !state.uncertain
+          }
         >
           <Center flex={1} mih={240}>
             <Stack align="center" gap="md" w="100%">
@@ -152,6 +164,7 @@ export function AccountStatementImportPageView({
               onRefreshConstraints={state.refreshConstraints}
               onRetry={() => void state.handleImport()}
             />
+            {state.uncertain && <Text>{t("checkLedger")}</Text>}
             {disabledReason && (
               <Text c="red" role="alert">
                 {importDisabledMessage(disabledReason, t)}

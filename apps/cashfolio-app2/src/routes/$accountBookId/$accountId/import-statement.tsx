@@ -1,8 +1,8 @@
+import { trackImportArrival } from "../-import-arrival";
 import { titleNames } from "../-route-helpers";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { getBookRole } from "@/server/book-sharing";
-import { transactionLimit } from "@/shared/resources/resource-limits";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import { Suspense, lazy, useMemo, useState } from "react";
@@ -14,7 +14,7 @@ import { createTransactions } from "@/server/transactions";
 import { loadLedgerPageData } from "./-ledger/page-loader";
 import { parseLedgerSearch } from "./-ledger/page-types";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
-import { getStatementImportSuccessLedgerSearch } from "./-statement-import/page-controller";
+import { submitImport } from "./-statement-import/submit-import";
 import {
   getStatementImportDisabledReason,
   shouldIncludeStatementImportAccountOption,
@@ -86,7 +86,6 @@ function StatementImportAccountPage() {
   const navigate = Route.useNavigate();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isImportComplete, setIsImportComplete] = useState(false);
   const unitUsage = useMemo(
     () =>
       createAccountBookUnitUsage({
@@ -112,37 +111,33 @@ function StatementImportAccountPage() {
   );
 
   async function handleImport(transactions: TransactionMutationValues[]) {
-    if (transactions.length === 0) {
-      return;
-    }
-
-    const limit = transactionLimit(transactions);
-    if (limit) throw { code: "importLimit", limit };
-    const createdTransactions = await createTransactions({
-      data: {
-        accountBookId,
-        transactions,
-      },
-    });
-    setIsImportComplete(true);
-    const search = getStatementImportSuccessLedgerSearch({
-      selectedPeriodValue: period,
+    return submitImport({
       transactions,
-      createdTransactions,
-    });
-
-    notifications.show({
-      title: t("imported"),
-      message: t("created", { count: transactions.length }),
-      color: "green",
-    });
-
-    await router.invalidate();
-    navigate({
-      ignoreBlocker: true,
-      to: "/$accountBookId/$accountId",
-      params: { accountBookId, accountId },
-      search,
+      period,
+      create: () =>
+        createTransactions({ data: { accountBookId, transactions } }),
+      openLedger: async (search) => {
+        trackImportArrival(router, {
+          accountBookId,
+          accountId,
+          period: search.period,
+          transactionId: search.transactionId!,
+        });
+        await navigate({
+          ignoreBlocker: true,
+          to: "/$accountBookId/$accountId",
+          params: { accountBookId, accountId },
+          // Publish the scroll target only once the destination has fresh rows.
+          search: { period: search.period },
+        });
+        if (router.state.matches.some((match) => match.status === "error"))
+          return;
+        notifications.show({
+          title: t("imported"),
+          message: t("created", { count: transactions.length }),
+          color: "green",
+        });
+      },
     });
   }
 
@@ -156,7 +151,6 @@ function StatementImportAccountPage() {
         accountOptions={accountOptions}
         unitUsage={unitUsage}
         isSubmitting={isSubmitting}
-        isImportComplete={isImportComplete}
         period={period}
         onSubmittingChange={setIsSubmitting}
         onRefreshConstraints={onRefreshConstraints}

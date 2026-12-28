@@ -29,21 +29,63 @@ describe("mutation error feedback", () => {
     });
     expect(resource.retryAfter).toBe(15);
   });
+  it.each([
+    {
+      code: "transactionValidation",
+      issues: [
+        {
+          reason: "earlyDate",
+          date: "2026-01-04",
+          booking: 2,
+          message: "private",
+        },
+      ],
+    },
+    {
+      code: "statementImportFormat",
+      issue: { code: "headerDisabled", header: "Amount", message: "private" },
+    },
+    {
+      code: "assetClassNameConflict",
+      language: "es",
+      name: "Clase",
+      message: "private",
+    },
+  ])("drops extra diagnostics from recognized payloads %j", (error) => {
+    const result = getMutationError(error);
+    expect(JSON.stringify(result)).not.toContain("private");
+    expect(result).not.toEqual({ isBusy: false, isUncertainOutcome: false });
+  });
   it("only offers safe retry for a confirmed busy-book rollback", () => {
     expect(getMutationError(new Error(ACCOUNT_BOOK_BUSY_MESSAGE))).toEqual({
       isBusy: true,
       isUncertainOutcome: false,
     });
     expect(getMutationError(new Error("Account is archived"))).toEqual({
-      message: "Account is archived",
       isBusy: false,
       isUncertainOutcome: false,
     });
-    expect(getMutationError(null).message).toBeUndefined();
+    expect(getMutationError(null)).not.toHaveProperty("message");
+  });
+  it.each([
+    { code: "bookStartAfterBooking", date: "2026-01-01T00:00:00Z" },
+    { code: "statementRejected", reason: "earlyDate", date: "2026-02-30" },
+    Object.assign(new Error("Network error"), { code: "unknown" }),
+    Object.assign(new Error("Account type cannot be changed"), {
+      code: "unknown",
+    }),
+  ])("drops malformed or conflicting constraints %j", (error) => {
+    expect(getMutationError(error)).toEqual({
+      isBusy: false,
+      isUncertainOutcome: false,
+    });
   });
   it.each([
     new TypeError("Failed to fetch"),
     new TypeError(ACCOUNT_BOOK_BUSY_MESSAGE),
+    Object.assign(new TypeError("Failed to fetch"), {
+      code: "account_book_busy",
+    }),
     new Error("Network error"),
     new DOMException("Aborted", "AbortError"),
   ])("explains uncertainty after network failure: %s", (error) => {
@@ -51,6 +93,6 @@ describe("mutation error feedback", () => {
       isBusy: false,
       isUncertainOutcome: true,
     });
-    expect(getMutationError(error).message).toBeUndefined();
+    expect(getMutationError(error)).not.toHaveProperty("message");
   });
 });

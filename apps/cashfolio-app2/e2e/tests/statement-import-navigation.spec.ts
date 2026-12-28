@@ -417,9 +417,13 @@ test("failed import and an import in flight remain protected", async ({
     .getByRole("button", { name: "Keep Reviewing" })
     .click();
   release();
+  await expect(page.getByRole("alert")).toContainText("could not confirm");
+  await expect(
+    page.getByRole("button", { name: "Refresh Choices" }),
+  ).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Import Transactions" }),
-  ).toBeEnabled();
+  ).toBeDisabled();
   await (await requestNativeDeparture(page, "reload")).dismiss();
   await page.getByRole("link", { name: "Accounts", exact: true }).click();
   await expect(discardDialog(page)).toBeVisible();

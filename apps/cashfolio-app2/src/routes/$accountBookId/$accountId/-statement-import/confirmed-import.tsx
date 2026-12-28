@@ -1,0 +1,69 @@
+import { pendingImport } from "../../-import-arrival";
+import { Button, Text } from "@mantine/core";
+import { useEffect } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { PageShell } from "@/components/layout/page-shell";
+import { RouteErrorPage } from "@/components/navigation/route-error-page";
+
+export function ConfirmedImport({
+  retry,
+  refreshing,
+}: {
+  retry?: () => void;
+  refreshing: boolean;
+}) {
+  const { t } = useTranslation("statement");
+  return (
+    <PageShell>
+      <Text role="status">{t("notifications:imported")}</Text>
+      {retry && (
+        <>
+          <Text role="alert">{t("refreshAfterImport")}</Text>
+          <Button loading={refreshing} onClick={retry}>
+            {t("refreshLedger")}
+          </Button>
+        </>
+      )}
+    </PageShell>
+  );
+}
+
+// A same-period loader may publish old rows while refreshing. Don't mount the
+// ledger or let its grid consume the scroll target until the new read succeeds.
+export function ImportArrival({ loadedId }: { loadedId?: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (loadedId)
+      void router.navigate({
+        to: ".",
+        replace: true,
+        search: (prev) => ({ ...prev, transactionId: loadedId }),
+      });
+  }, [loadedId, router]);
+  return <ConfirmedImport refreshing />;
+}
+
+export function LedgerLoadError() {
+  const router = useRouter();
+  const { confirmed, refreshing } = useRouterState({
+    select: ({ location, isLoading }) => ({
+      confirmed: !!pendingImport(location),
+      refreshing: isLoading,
+    }),
+  });
+  if (!confirmed) return <RouteErrorPage />;
+  return (
+    <ConfirmedImport
+      refreshing={refreshing}
+      retry={() =>
+        void router.invalidate({
+          sync: true,
+          filter: (match) =>
+            match.routeId === "/$accountBookId/$accountId" &&
+            match.status === "error",
+        })
+      }
+    />
+  );
+}

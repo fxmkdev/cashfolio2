@@ -44,7 +44,9 @@ describe("transaction mutation input contracts", () => {
         accountBookId: "book",
         transactions: Array(1001).fill(null),
       }),
-    ).toThrow("1'000");
+    ).toThrow(
+      expect.objectContaining({ code: "importLimit", limit: "transactions" }),
+    );
   });
   it("bounds per-transaction and aggregate bookings before parsing individual bookings", () => {
     expect(() =>
@@ -67,7 +69,22 @@ describe("transaction mutation input contracts", () => {
         accountBookId: "book",
         transactions: Array(51).fill(heavy),
       }),
-    ).toThrow("5’000");
+    ).toThrow(
+      expect.objectContaining({ code: "importLimit", limit: "totalBookings" }),
+    );
+    for (const size of [101, 1001]) {
+      expect(() =>
+        validateCreateTransactionsInput({
+          accountBookId: "book",
+          transactions: [{ bookings: Array(size).fill(null) }],
+        }),
+      ).toThrow(
+        expect.objectContaining({
+          code: "importLimit",
+          limit: "bookingsPerTransaction",
+        }),
+      );
+    }
   });
   it("bounds descriptions and instrument codes without truncating accepted data", () => {
     expect(

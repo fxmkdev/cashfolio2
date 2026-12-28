@@ -1,3 +1,7 @@
+import {
+  type AccountManagementContext,
+  contextualAccountIssue,
+} from "@/shared/accounts/account-presentation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMutationError } from "../shared/resources/mutation-errors";
 
@@ -7,12 +11,12 @@ export function useDialogSubmitState({
   onSubmittingChange,
   captureErrors = false,
   onRefreshConstraints,
-  formatErrorMessage,
+  accountContext,
 }: {
   onSubmittingChange?: (isSubmitting: boolean) => void;
   captureErrors?: boolean;
   onRefreshConstraints?: () => Promise<void>;
-  formatErrorMessage?: (message: string) => string;
+  accountContext?: AccountManagementContext;
 } = {}) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isWaiting, setIsWaiting] = useState(false);
@@ -27,8 +31,8 @@ export function useDialogSubmitState({
   );
   const refreshRef = useRef(onRefreshConstraints);
   refreshRef.current = onRefreshConstraints;
-  const formatErrorMessageRef = useRef(formatErrorMessage);
-  formatErrorMessageRef.current = formatErrorMessage;
+  const accountContextRef = useRef(accountContext);
+  accountContextRef.current = accountContext;
   const isSubmittingRef = useRef(false);
   const onSubmittingChangeRef = useRef(onSubmittingChange);
 
@@ -69,7 +73,10 @@ export function useDialogSubmitState({
   );
 
   const runSubmit = useCallback(
-    async (submit: () => void | Promise<void>) => {
+    async (
+      submit: () => void | Promise<void>,
+      readError = getMutationError,
+    ) => {
       if (isSubmittingRef.current || isRefreshingRef.current) return false;
 
       setSubmissionError(null);
@@ -80,10 +87,11 @@ export function useDialogSubmitState({
         return true;
       } catch (error) {
         if (!captureErrors) throw error;
-        const mutationError = getMutationError(error);
-        if (mutationError.message && formatErrorMessageRef.current) {
-          mutationError.message = formatErrorMessageRef.current(
-            mutationError.message,
+        const mutationError = readError(error);
+        if (mutationError.accountIssue && accountContextRef.current) {
+          mutationError.accountIssue = contextualAccountIssue(
+            mutationError.accountIssue,
+            accountContextRef.current,
           );
         }
         setSubmissionError(mutationError);

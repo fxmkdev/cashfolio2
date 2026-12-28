@@ -1,6 +1,6 @@
 import { validateStatementImportCsvFormatFormValue } from "@/components/account-editor/values";
 import { csvFormatMessage } from "./csv-format-message";
-import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
+import { contextualAccountIssue } from "@/shared/accounts/account-presentation";
 import {
   transactionError,
   transactionReasons,
@@ -31,13 +31,13 @@ describe("localized mutation messages", () => {
     "preserves %s when the category editor formats a server error",
     (issue, expected) => {
       const failure = getMutationError({ code: "accountConstraint", issue });
-      failure.message = getAccountConstraintMessage(
-        failure.message,
+      failure.accountIssue = contextualAccountIssue(
+        failure.accountIssue!,
         "categories",
       );
       expect(mutationMessage(failure, t, "en-US")).toContain(expected);
-      expect(getAccountConstraintMessage(failure.message, "categories")).toBe(
-        failure.message,
+      expect(contextualAccountIssue(failure.accountIssue!, "categories")).toBe(
+        failure.accountIssue!,
       );
     },
   );

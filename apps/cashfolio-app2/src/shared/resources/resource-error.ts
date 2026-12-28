@@ -19,3 +19,15 @@ export class ResourceLimitError extends Error {
     this.name = "ResourceLimitError";
   }
 }
+
+export type ResourceFailure = Pick<
+  ResourceLimitError,
+  "code" | "status" | "retryAfter"
+>;
+
+// Keep transport metadata for recovery without retaining diagnostics in UI state.
+export function resourceFailure(error: unknown): ResourceFailure | undefined {
+  if (!(error instanceof ResourceLimitError)) return;
+  const { code, status, retryAfter } = error;
+  return { code, status, retryAfter };
+}

@@ -56,6 +56,14 @@ export function transactionError(...issues: TransactionIssue[]) {
   return { code: "transactionValidation", issues } as const;
 }
 
+export function isBookingDay(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !!parseUtcDayDate(value)
+  );
+}
+
 function validIssue(value: unknown): value is TransactionIssue {
   if (
     !value ||
@@ -75,10 +83,7 @@ function validIssue(value: unknown): value is TransactionIssue {
     return false;
   return (
     value.reason !== "earlyDate" ||
-    ("date" in value &&
-      typeof value.date === "string" &&
-      /^\d{4}-\d{2}-\d{2}$/.test(value.date) &&
-      !!parseUtcDayDate(value.date))
+    ("date" in value && isBookingDay(value.date))
   );
 }
 
@@ -95,5 +100,11 @@ export function transactionIssues(
     error.issues.length &&
     error.issues.every(validIssue)
   )
-    return error.issues;
+    return error.issues.map((issue: TransactionIssue) => {
+      const booking =
+        issue.booking === undefined ? {} : { booking: issue.booking };
+      return issue.reason === "earlyDate"
+        ? { ...booking, reason: issue.reason, date: issue.date }
+        : { ...booking, reason: issue.reason };
+    });
 }

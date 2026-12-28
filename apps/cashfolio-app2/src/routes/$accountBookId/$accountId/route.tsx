@@ -1,3 +1,8 @@
+import { pendingImport } from "../-import-arrival";
+import {
+  LedgerLoadError,
+  ImportArrival,
+} from "./-statement-import/confirmed-import";
 import { titleNames } from "../-route-helpers";
 import { useBookNames } from "@/book-names-context";
 import {
@@ -49,11 +54,17 @@ export const Route = createFileRoute("/$accountBookId/$accountId")({
   loaderDeps: ({ search }) => ({
     period: search.period,
   }),
+  shouldReload: ({ location }) => (pendingImport(location) ? true : undefined),
   loader: async ({
+    location,
     params: { accountBookId, accountId },
     deps: { period },
   }) => {
-    return loadLedgerPageData({ accountBookId, accountId, period });
+    const page = await loadLedgerPageData({ accountBookId, accountId, period });
+    const loadedImportId = pendingImport(location);
+    if (loadedImportId && page?.account?.id !== accountId)
+      throw new Error("Missing ledger response");
+    return { ...page, loadedImportId };
   },
   head: ({ loaderData, matches, match }) => {
     const account = loaderData?.account;
@@ -65,9 +76,18 @@ export const Route = createFileRoute("/$accountBookId/$accountId")({
     );
   },
   component: LedgerLayout,
+  errorComponent: LedgerLoadError,
 });
 
 function LedgerLayout() {
+  const pending = useRouterState({
+    select: (state) => pendingImport(state.location),
+  });
+  const loaded = Route.useLoaderData({
+    select: (data) => data?.loadedImportId,
+  });
+  if (pending)
+    return <ImportArrival loadedId={pending === loaded ? loaded : undefined} />;
   return <Outlet />;
 }
 

@@ -1,3 +1,7 @@
+import {
+  ResourceLimitError,
+  type ResourceFailure,
+} from "@/shared/resources/resource-error";
 import { beforeEach, expect, it, vi } from "vitest";
 const harness = vi.hoisted(() => ({
   slots: [] as unknown[],
@@ -147,4 +151,38 @@ it("does not load a scope initially disabled by a feature flag", () => {
     loading: false,
   });
   expect(load).not.toHaveBeenCalled();
+});
+
+it("preserves only resource metadata and re-translates monthly failures without a new request", async () => {
+  const load = vi
+    .fn()
+    .mockRejectedValue(
+      new ResourceLimitError(
+        "private provider diagnostics",
+        429,
+        19,
+        "provider_request_limit",
+      ),
+    );
+  const errorMessage = vi.fn((_resource?: ResourceFailure) => "Limit reached");
+  const args = {
+    enabled: true,
+    scopeKey: "book:month",
+    refreshKey: 1,
+    load,
+    errorMessage,
+  };
+  Render(args);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(Render(args).error).toBe("Limit reached");
+  expect(errorMessage).toHaveBeenCalledWith({
+    code: "provider_request_limit",
+    status: 429,
+    retryAfter: 19,
+  });
+  expect(
+    Render({ ...args, errorMessage: () => "Zu viele Anfragen" }).error,
+  ).toBe("Zu viele Anfragen");
+  expect(load).toHaveBeenCalledOnce();
 });

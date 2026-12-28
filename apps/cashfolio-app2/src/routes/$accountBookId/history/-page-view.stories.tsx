@@ -122,12 +122,7 @@ export const EarlierHistoryFailed: Story = {
   args: {
     history: { ...history, openingBalancePoint: null },
     isHistoryComplete: false,
-    loadError: (
-      <HistoryLoadError
-        error={new Error("Earlier history could not be loaded.")}
-        onRetry={fn()}
-      />
-    ),
+    loadError: <HistoryLoadError error={{}} onRetry={fn()} />,
   },
 };
 

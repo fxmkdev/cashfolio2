@@ -1,8 +1,15 @@
-import { accountIssueFor } from "@/shared/accounts/account-issues";
+import {
+  accountIssueFor,
+  type AccountIssue,
+} from "@/shared/accounts/account-issues";
+export function accountConstraint(issue: AccountIssue) {
+  return { code: "accountConstraint", issue } as const;
+}
+
 export function rethrowAccountIssue(error: unknown): never {
   if (error instanceof Error && !("code" in error)) {
     const issue = accountIssueFor(error.message);
-    if (issue) throw { code: "accountConstraint", issue };
+    if (issue) throw accountConstraint(issue);
   }
   throw error;
 }

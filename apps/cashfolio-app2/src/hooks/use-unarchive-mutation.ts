@@ -1,3 +1,4 @@
+import type { AccountManagementContext } from "@/shared/accounts/account-presentation";
 import { useEffect, useState } from "react";
 import { useDialogSubmitState } from "./use-dialog-submit-state";
 
@@ -12,10 +13,10 @@ export function useUnarchiveMutation({
   onUnarchive,
   onRefreshConstraints,
   isEligible,
-  formatErrorMessage,
+  accountContext,
 }: {
   scopeKey: string;
-  formatErrorMessage?: (message: string) => string;
+  accountContext?: AccountManagementContext;
   onUnarchive: (target: UnarchiveTarget) => Promise<void>;
   onRefreshConstraints: () => Promise<void>;
   isEligible: (target: UnarchiveTarget) => boolean;
@@ -23,7 +24,7 @@ export function useUnarchiveMutation({
   const [target, setTarget] = useState<UnarchiveTarget | null>(null);
   const submitState = useDialogSubmitState({
     captureErrors: true,
-    formatErrorMessage,
+    accountContext,
     onRefreshConstraints,
   });
   useEffect(() => setTarget(null), [scopeKey]);

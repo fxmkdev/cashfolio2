@@ -6,10 +6,7 @@ import {
 } from "@/server/accounts";
 import { useAccountsPageModalState } from "../dialogs/state";
 import type { AccountsPageViewProps } from "../view-types";
-import {
-  getAccountConstraintMessage,
-  type AccountManagementContext,
-} from "@/shared/accounts/account-presentation";
+import { type AccountManagementContext } from "@/shared/accounts/account-presentation";
 import {
   isPersistedTreeRow,
   isPersistedGroupRow,
@@ -52,11 +49,7 @@ function useAccountUnarchiveRecovery(
   const unarchiveRecovery = useUnarchiveMutation({
     scopeKey,
     onUnarchive: actions.handleUnarchiveRow,
-    formatErrorMessage: (message) =>
-      getAccountConstraintMessage(
-        message,
-        args.managementContext ?? "accounts",
-      ) ?? message,
+    accountContext: args.managementContext ?? "accounts",
     onRefreshConstraints,
     isEligible: (target) =>
       rows.some(

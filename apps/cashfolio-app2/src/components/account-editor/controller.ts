@@ -32,8 +32,6 @@ import {
   applyAccountGroupCashInheritance,
 } from "./account-cash-form-rules";
 
-import { getAccountConstraintMessage } from "@/shared/accounts/account-presentation";
-
 export function useEditAccountModalController({
   opened,
   submitState: providedSubmitState,
@@ -57,11 +55,9 @@ export function useEditAccountModalController({
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const internalSubmitState = useDialogSubmitState({
     captureErrors: true,
-    formatErrorMessage: (message) =>
-      getAccountConstraintMessage(
-        message,
-        typeDescriptor.startsWith("EQUITY-") ? "categories" : "accounts",
-      ) ?? message,
+    accountContext: typeDescriptor.startsWith("EQUITY-")
+      ? "categories"
+      : "accounts",
     onRefreshConstraints,
   });
   const submitState = providedSubmitState ?? internalSubmitState;

@@ -1,3 +1,7 @@
+import {
+  resourceFailure,
+  type ResourceFailure,
+} from "@/shared/resources/resource-error";
 import { useEffect, useState } from "react";
 
 /** Hide stale data synchronously, and ignore requests superseded by a new scope. */
@@ -6,7 +10,7 @@ export function useGainLossRequest<T>(args: {
   scopeKey: string;
   refreshKey: unknown;
   load: (signal: AbortSignal) => Promise<T>;
-  errorMessage: string;
+  errorMessage: string | ((resource?: ResourceFailure) => string);
 }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
@@ -14,7 +18,7 @@ export function useGainLossRequest<T>(args: {
     refreshKey: unknown;
     attempt: number;
     data?: T;
-    failed?: boolean;
+    failure?: { resource?: ResourceFailure };
     loading: boolean;
   }>();
   const { enabled, scopeKey, refreshKey, load, errorMessage } = args;
@@ -28,13 +32,13 @@ export function useGainLossRequest<T>(args: {
         if (active)
           setState({ scopeKey, refreshKey, attempt, data, loading: false });
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (active)
           setState({
             scopeKey,
             refreshKey,
             attempt,
-            failed: true,
+            failure: { resource: resourceFailure(cause) },
             loading: false,
           });
       });
@@ -51,7 +55,12 @@ export function useGainLossRequest<T>(args: {
       : undefined;
   return {
     data: enabled ? current?.data : undefined,
-    error: enabled && current?.failed ? errorMessage : undefined,
+    error:
+      enabled && current?.failure
+        ? typeof errorMessage === "string"
+          ? errorMessage
+          : errorMessage(current.failure.resource)
+        : undefined,
     loading: enabled && (current?.loading ?? true),
     retry: () => setAttempt((value) => value + 1),
   };

@@ -1,3 +1,4 @@
+import { resourceMessage } from "@/components/dialogs/resource-message";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
@@ -56,6 +57,7 @@ export function useReportHistory(
   enabled = true,
 ) {
   const { t } = useTranslation("reports");
+  const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
   const scope = selection?.scope;
   const load = useCallback(
@@ -91,6 +93,8 @@ export function useReportHistory(
     scopeKey: JSON.stringify([accountBookId, locale, metric, scope]),
     refreshKey: overview,
     load,
-    errorMessage: t("reports:monthlyFailed"),
+    errorMessage: (resource) =>
+      resourceMessage(resource?.code, translateResource) ??
+      t("reports:monthlyFailed"),
   });
 }

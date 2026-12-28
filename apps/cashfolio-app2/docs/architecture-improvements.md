@@ -193,16 +193,23 @@ lost commit response or failed cleanup never triggers automatic replay.
 
 ### 8. Return typed errors for expected failures
 
-**Medium priority · Medium to large effort.** Replace English message matching
-in the [dialog adapter](../src/components/dialogs/mutation-message.ts) one
-workflow at a time. Return stable codes and safe parameters, such as the
-earliest allowed booking date. Translate at display time. Follow the
-[save failure guidance](translations.md#save-failures) when migrating editors,
-imports and reports.
+**Implemented for editor dialogs, statement imports and History reports.** The
+[dialog adapter](../src/components/dialogs/mutation-message.ts) renders
+validated codes and parameters. Category wording uses account issue codes. The
+[compatibility decoder](../src/shared/resources/legacy-mutation-error.ts)
+recognizes older plain errors during rollout. Keep the existing wire codes
+through rollback. Local disabled-action reasons and remaining server validator
+adapters can migrate separately.
 
-**Verify** actual server responses in English and German. Distinguish a known
-rollback from a lost response. After a confirmed save, retry only a failed
-refresh. Give unknown failures a safe message.
+The [transport tests](../e2e/tests/expected-failures.spec.ts) inspect English
+and German editor and import responses for the same date parameter and check
+localized feedback.
+[Import recovery tests](../src/routes/$accountBookId/$accountId/-statement-import/use-import-submission.test.ts)
+distinguish rollback, lost responses and failed reads after confirmation.
+History and monthly charts translate
+[resource failures](../src/components/dialogs/resource-message.ts) without
+showing provider text. See [save failures](translations.md#save-failures) before
+adding a new code or retry action.
 
 ### 9. Protect transaction edits from stale drafts
 
