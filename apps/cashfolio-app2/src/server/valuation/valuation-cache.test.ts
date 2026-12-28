@@ -38,7 +38,7 @@ vi.mock("../../redis.server", () => ({
   getRedisClient,
 }));
 
-vi.mock("./valuation.server", () => ({
+vi.mock("./rate-lookups.server", () => ({
   getCurrencyExchangeRate,
   getCryptocurrencyToCurrencyExchangeRate,
   getSecurityToCurrencyExchangeRate,

@@ -4,7 +4,7 @@ import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-b
 import {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
-} from "../period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import type { PeriodBaseData } from "../cache/period-base-data-cache.server";
 import { computePeriodHoldingGainLoss } from "../holdings/period-holding-gain-loss.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";

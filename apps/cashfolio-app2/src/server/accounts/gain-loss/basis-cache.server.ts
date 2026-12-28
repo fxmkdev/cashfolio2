@@ -16,7 +16,7 @@ import {
   getPeriodCacheEnvOrThrowWhenRedisAvailable,
   getPeriodCacheGeneration,
 } from "../../period/cache/period-cache.server";
-import { getUnitToReferenceExchangeRateDetails } from "../../period/period-conversion.server";
+import { getUnitToReferenceExchangeRateDetails } from "../../valuation/reference-conversion.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import type { DecimalValuationRateLookupResult } from "../../valuation/types";
 import { valueAccountGainLossBasis } from "./calculation.server";

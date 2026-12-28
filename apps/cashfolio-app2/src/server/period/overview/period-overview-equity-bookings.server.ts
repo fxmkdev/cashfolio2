@@ -6,7 +6,7 @@ import {
 } from "../../../.prisma-client/enums";
 import { prisma } from "../../../prisma.server";
 
-import { convertBookingValueToReference } from "../period-conversion.server";
+import { convertBookingValueToReference } from "../../valuation/reference-conversion.server";
 import {
   accumulateConvertedEquityBooking,
   createPeriodOverviewEquityAggregation,

@@ -13,7 +13,7 @@ describe("Cash exchanges with incomplete market data", () => {
   it.each(["withdrawal", "exchange"])(
     "does not revalue withdrawn cash when the %s quote is missing",
     async (kind) => {
-      const rates = await import("../../valuation.server");
+      const rates = await import("../../valuation/rate-lookups.server");
       const lookup = vi
         .spyOn(rates, "getCurrencyExchangeRate")
         .mockImplementation(async ({ date: day }) =>
@@ -59,7 +59,7 @@ describe("Cash exchanges with incomplete market data", () => {
   it.each([true, false])(
     "preserves the separately paid USD fee account's gain (exchange-day EUR quote available: %s)",
     async (quoted) => {
-      const rates = await import("../../valuation.server");
+      const rates = await import("../../valuation/rate-lookups.server");
       const lookup = vi
         .spyOn(rates, "getCurrencyExchangeRate")
         .mockImplementation(async ({ sourceCurrency, date: day }) => {

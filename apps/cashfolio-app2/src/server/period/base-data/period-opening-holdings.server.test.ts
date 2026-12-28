@@ -16,7 +16,7 @@ vi.mock("../../../prisma.server", () => ({
     $transaction: async (read: (db: typeof tx) => Promise<unknown>) => read(tx),
   },
 }));
-vi.mock("../../valuation.server", () => {
+vi.mock("../../valuation/rate-lookups.server", () => {
   const rate = ({ date }: { date: Date }) =>
     toMoney(
       date.getTime() === new Date("2026-02-11").getTime() ? "0.8" : "0.9",

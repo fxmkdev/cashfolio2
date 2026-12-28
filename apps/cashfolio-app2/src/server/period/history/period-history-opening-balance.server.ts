@@ -10,7 +10,7 @@ import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-b
 import { round2 } from "../period-helpers";
 import type { DecimalValuationRateLookupResult } from "../../valuation/types";
 import { recordHistorySource } from "../../history-performance.server";
-import { convertBookingValueToReferenceDetails } from "../period-conversion.server";
+import { convertBookingValueToReferenceDetails } from "../../valuation/reference-conversion.server";
 import {
   buildTransferClearingVirtualHierarchy,
   loadTransferClearingUnitBuckets,

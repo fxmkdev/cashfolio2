@@ -24,7 +24,7 @@ vi.mock("../holdings/period-holding-gain-loss.server", () => ({
   computePeriodHoldingGainLoss,
 }));
 
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
 }));

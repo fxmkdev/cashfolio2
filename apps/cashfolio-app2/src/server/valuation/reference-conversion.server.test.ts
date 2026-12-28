@@ -3,7 +3,7 @@ import { toMoney } from "../../shared/money";
 import { toNumericMoney } from "../money-boundary";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Unit } from "../../.prisma-client/enums";
-import type { DecimalValuationRateLookupResult } from "../valuation/types";
+import type { DecimalValuationRateLookupResult } from "./types";
 
 const getCurrencyExchangeRate = vi.hoisted(() =>
   vi.fn<
@@ -62,7 +62,7 @@ const getSecurityToCurrencyExchangeRateDetails = vi.hoisted(() =>
   >(),
 );
 
-vi.mock("../valuation.server", () => ({
+vi.mock("./rate-lookups.server", () => ({
   getCurrencyExchangeRate,
   getCurrencyExchangeRateDetails,
   getCryptocurrencyToCurrencyExchangeRate,
@@ -76,7 +76,7 @@ import {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRate,
   getUnitToReferenceExchangeRateDetails,
-} from "./period-conversion.server";
+} from "./reference-conversion.server";
 
 const date = new Date("2026-04-05T12:34:56.000Z");
 

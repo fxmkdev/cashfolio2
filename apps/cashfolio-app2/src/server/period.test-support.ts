@@ -8,7 +8,7 @@ vi.mock("../prisma.server", () => ({
   prisma: {},
 }));
 
-vi.mock("./valuation.server", () => ({
+vi.mock("./valuation/rate-lookups.server", () => ({
   getCurrencyExchangeRate: vi.fn(),
   getCryptocurrencyToCurrencyExchangeRate: vi.fn(),
   getSecurityToCurrencyExchangeRate: vi.fn(),

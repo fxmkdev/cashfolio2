@@ -37,7 +37,7 @@ vi.mock("./basis-cache.server", async () => {
   const { loadAccountGainLossRange } = await import("./range.server");
   return { loadAccountGainLossSummaryRange: loadAccountGainLossRange };
 });
-vi.mock("../../period/period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReferenceDetails: mocks.conversion,
   getUnitToReferenceExchangeRateDetails: mocks.rate,
 }));

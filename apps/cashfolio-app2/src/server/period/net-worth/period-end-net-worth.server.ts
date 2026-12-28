@@ -1,5 +1,5 @@
 import { type Money } from "../../../shared/money";
-import { convertBookingValueToReference } from "../period-conversion.server";
+import { convertBookingValueToReference } from "../../valuation/reference-conversion.server";
 import {
   computeEndOfPeriodBalanceStatsWithConvertedBalances,
   type EndOfPeriodBalanceAccount,

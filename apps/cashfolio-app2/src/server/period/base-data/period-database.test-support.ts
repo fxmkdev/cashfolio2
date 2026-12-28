@@ -11,7 +11,7 @@ import {
 } from "../../../.prisma-client/enums";
 import { toMoney } from "../../../shared/money";
 
-vi.mock("../../valuation.server", () => {
+vi.mock("../../valuation/rate-lookups.server", () => {
   const quote = async ({ date }: { date: Date }) => ({
     rate: toMoney(date.getUTCDate() % 2 ? "1.125" : "0.98"),
     source: "timeSeries",

@@ -164,9 +164,9 @@ links preserve the selected tab and enable archived visibility.
 
 ## Valuation Providers and Caches
 
-- Reference-currency conversion and account/group reference-balance assembly are
-  implemented in `src/server/accounts/accounts-queries.ts` (re-exported via
-  `src/server/accounts.ts`), using `src/server/valuation.server.ts`.
+- Accounts assembles account and group balances. Valuation owns the conversion
+  in `src/server/valuation/reference-balance.ts` and the request-local USD leg
+  in `src/server/valuation/balance-rates.server.ts`.
 - Canonical provider/cache internals (provider responsibilities, key formats,
   logging sanitization, and cache behavior) are documented in
   [Valuation caching](valuation-caching.md), especially:

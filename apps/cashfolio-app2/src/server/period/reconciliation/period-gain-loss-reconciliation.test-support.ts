@@ -134,7 +134,7 @@ vi.mock("../../../account-books/functions.server", () => ({
 vi.mock("../../../prisma.server", () => ({
   prisma,
 }));
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
 }));

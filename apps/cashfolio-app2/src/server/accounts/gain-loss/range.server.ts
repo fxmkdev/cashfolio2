@@ -16,7 +16,7 @@ import type { PeriodReadClient } from "../../period/base-data/period-read-client
 import {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
-} from "../../period/period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import type {
   DecimalValuationRateLookupResult,

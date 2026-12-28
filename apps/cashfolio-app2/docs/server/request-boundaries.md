@@ -91,7 +91,8 @@ must continue to respect the supported browser baseline.
   `period.ts`, `period-history.ts`, `period-gain-loss-reconciliation.ts`,
   `period-end-net-worth.ts`, `period-opening-balance-net-worth.ts`,
   `valuation-cache.ts`. Server-only valuation consumers use
-  `valuation.server.ts`.
+  `valuation/reference-conversion.server.ts` or
+  `valuation/rate-lookups.server.ts`.
 - Domain modules:
   - account/account-book logic: `src/server/accounts/`
   - period overview, history, reconciliation, and cache internals:

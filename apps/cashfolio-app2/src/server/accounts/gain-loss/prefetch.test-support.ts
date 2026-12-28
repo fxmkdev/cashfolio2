@@ -18,7 +18,7 @@ export type Lookup = {
 const lookup = vi.hoisted(() =>
   vi.fn<(input: Lookup) => Promise<DecimalValuationRateLookupResult>>(),
 );
-vi.mock("../../valuation.server", () => ({
+vi.mock("../../valuation/rate-lookups.server", () => ({
   getSecurityToCurrencyExchangeRateDetails: lookup,
   getCurrencyExchangeRateDetails: lookup,
   getCryptocurrencyToCurrencyExchangeRateDetails: lookup,
@@ -130,7 +130,7 @@ const {
 const {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
-} = await import("../../period/period-conversion.server");
+} = await import("../../valuation/reference-conversion.server");
 const { initializeHoldingGainLossState } =
   await import("../../holdings/engine.server");
 const { calculateAccountGainLoss, valueAccountGainLossBasis } =

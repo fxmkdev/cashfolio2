@@ -14,7 +14,7 @@ import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { toMoney, type Money } from "../../shared/money";
 import { toNumericMoney } from "../money-boundary";
 import { mapWithConcurrencyLimit } from "../concurrency.server";
-import { convertBookingValueToReference } from "../period/period-conversion.server";
+import { convertBookingValueToReference } from "../valuation/reference-conversion.server";
 import {
   deriveLedgerPresentationData,
   type LedgerDerivedAccount,

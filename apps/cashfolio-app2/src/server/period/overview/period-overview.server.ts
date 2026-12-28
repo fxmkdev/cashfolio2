@@ -11,7 +11,7 @@ import { startOfUtcDay } from "../../../shared/date";
 import {
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
-} from "../period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import {
   getOrLoadPeriodBaseData,

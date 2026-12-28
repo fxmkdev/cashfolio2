@@ -12,12 +12,12 @@ import {
   getCurrencyExchangeRate,
   getSecurityToCurrencyExchangeRateDetails,
   getSecurityToCurrencyExchangeRate,
-} from "../valuation.server";
+} from "./rate-lookups.server";
 
 import type {
   DecimalValuationRateLookupResult as ValuationRateLookupResult,
   ValuationRateSource,
-} from "../valuation/types";
+} from "./types";
 
 type RateLookupInput = {
   unit: Unit;
@@ -52,163 +52,67 @@ const ONE_EXCHANGE_RATE_PROMISE: Promise<Money | null> = Promise.resolve(
 const ONE_EXCHANGE_RATE_DETAILS_PROMISE: Promise<ValuationRateLookupResult> =
   Promise.resolve({ rate: toMoney(1), source: "identity" });
 
-function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
+function referenceLookup(args: Omit<RateLookupInput, "exchangeRateByKey">) {
+  const { date, referenceCurrency: targetCurrency } = args;
+  const suffix = `${targetCurrency}:${date.toISOString().slice(0, 10)}`;
+
+  if (args.unit === Unit.CURRENCY) {
+    if (!args.currency) return null;
+    const sourceCurrency = args.currency.toUpperCase();
+    if (sourceCurrency === targetCurrency) return "identity";
+    const input = { sourceCurrency, targetCurrency, date };
+    return {
+      key: `currency:${sourceCurrency}:${suffix}`,
+      rate: () => getCurrencyExchangeRate(input),
+      details: () => getCurrencyExchangeRateDetails(input),
+    };
+  }
+  if (args.unit === Unit.CRYPTOCURRENCY) {
+    if (!args.cryptocurrency) return null;
+    const cryptocurrency = args.cryptocurrency.toUpperCase();
+    const input = { cryptocurrency, targetCurrency, date };
+    return {
+      key: `crypto:${cryptocurrency}:${suffix}`,
+      rate: () => getCryptocurrencyToCurrencyExchangeRate(input),
+      details: () => getCryptocurrencyToCurrencyExchangeRateDetails(input),
+    };
+  }
+  if (!args.symbol || !args.tradeCurrency) return null;
+  const symbol = args.symbol.toUpperCase();
+  const tradeCurrency = args.tradeCurrency.toUpperCase();
+  const input = { symbol, tradeCurrency, targetCurrency, date };
+  return {
+    key: `security:${symbol}:${tradeCurrency}:${suffix}`,
+    rate: () => getSecurityToCurrencyExchangeRate(input),
+    details: () => getSecurityToCurrencyExchangeRateDetails(input),
+  };
 }
 
 export async function getUnitToReferenceExchangeRate(
   args: RateLookupInput,
 ): Promise<Money | null> {
-  const { unit, referenceCurrency, exchangeRateByKey } = args;
-  const dateKey = toDateKey(args.date);
-
-  if (unit === Unit.CURRENCY) {
-    if (!args.currency) return null;
-    const sourceCurrency = args.currency.toUpperCase();
-    if (sourceCurrency === referenceCurrency) {
-      return toMoney(1);
-    }
-
-    const cacheKey = `currency:${sourceCurrency}:${referenceCurrency}:${dateKey}`;
-    const existingPromise = exchangeRateByKey.get(cacheKey);
-    const exchangeRatePromise =
-      existingPromise ??
-      getCurrencyExchangeRate({
-        sourceCurrency,
-        targetCurrency: referenceCurrency,
-        date: args.date,
-      });
-
-    if (!existingPromise) {
-      exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-    }
-
-    return exchangeRatePromise;
-  }
-
-  if (unit === Unit.CRYPTOCURRENCY) {
-    if (!args.cryptocurrency) return null;
-
-    const cryptocurrency = args.cryptocurrency.toUpperCase();
-    const cacheKey = `crypto:${cryptocurrency}:${referenceCurrency}:${dateKey}`;
-    const existingPromise = exchangeRateByKey.get(cacheKey);
-    const exchangeRatePromise =
-      existingPromise ??
-      getCryptocurrencyToCurrencyExchangeRate({
-        cryptocurrency,
-        targetCurrency: referenceCurrency,
-        date: args.date,
-      });
-
-    if (!existingPromise) {
-      exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-    }
-
-    return exchangeRatePromise;
-  }
-
-  if (!args.symbol || !args.tradeCurrency) return null;
-
-  const symbol = args.symbol.toUpperCase();
-  const tradeCurrency = args.tradeCurrency.toUpperCase();
-  const cacheKey = `security:${symbol}:${tradeCurrency}:${referenceCurrency}:${dateKey}`;
-  const existingPromise = exchangeRateByKey.get(cacheKey);
-  const exchangeRatePromise =
-    existingPromise ??
-    getSecurityToCurrencyExchangeRate({
-      symbol,
-      tradeCurrency,
-      targetCurrency: referenceCurrency,
-      date: args.date,
-    });
-
-  if (!existingPromise) {
-    exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-  }
-
-  return exchangeRatePromise;
+  const lookup = referenceLookup(args);
+  if (!lookup) return null;
+  if (lookup === "identity") return toMoney(1);
+  const existing = args.exchangeRateByKey.get(lookup.key);
+  if (existing) return existing;
+  const pending = lookup.rate();
+  args.exchangeRateByKey.set(lookup.key, pending);
+  return pending;
 }
 
 export async function getUnitToReferenceExchangeRateDetails(
   args: RateLookupDetailsInput,
 ): Promise<ValuationRateLookupResult> {
-  const { unit, referenceCurrency, exchangeRateByKey } = args;
+  const lookup = referenceLookup(args);
+  if (!lookup) return { rate: null, source: "missing" };
+  if (lookup === "identity") return { rate: toMoney(1), source: "identity" };
+  const existing = args.exchangeRateByKey.get(lookup.key);
+  if (existing) return existing;
   const scheduleLookup = args.scheduleLookup ?? runLookup;
-  const dateKey = toDateKey(args.date);
-
-  if (unit === Unit.CURRENCY) {
-    if (!args.currency) return { rate: null, source: "missing" };
-    const sourceCurrency = args.currency.toUpperCase();
-    if (sourceCurrency === referenceCurrency) {
-      return { rate: toMoney(1), source: "identity" };
-    }
-
-    const cacheKey = `currency:${sourceCurrency}:${referenceCurrency}:${dateKey}`;
-    const existingPromise = exchangeRateByKey.get(cacheKey);
-    const exchangeRatePromise =
-      existingPromise ??
-      scheduleLookup(() =>
-        getCurrencyExchangeRateDetails({
-          sourceCurrency,
-          targetCurrency: referenceCurrency,
-          date: args.date,
-        }),
-      );
-
-    if (!existingPromise) {
-      exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-    }
-
-    return exchangeRatePromise;
-  }
-
-  if (unit === Unit.CRYPTOCURRENCY) {
-    if (!args.cryptocurrency) return { rate: null, source: "missing" };
-
-    const cryptocurrency = args.cryptocurrency.toUpperCase();
-    const cacheKey = `crypto:${cryptocurrency}:${referenceCurrency}:${dateKey}`;
-    const existingPromise = exchangeRateByKey.get(cacheKey);
-    const exchangeRatePromise =
-      existingPromise ??
-      scheduleLookup(() =>
-        getCryptocurrencyToCurrencyExchangeRateDetails({
-          cryptocurrency,
-          targetCurrency: referenceCurrency,
-          date: args.date,
-        }),
-      );
-
-    if (!existingPromise) {
-      exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-    }
-
-    return exchangeRatePromise;
-  }
-
-  if (!args.symbol || !args.tradeCurrency) {
-    return { rate: null, source: "missing" };
-  }
-
-  const symbol = args.symbol.toUpperCase();
-  const tradeCurrency = args.tradeCurrency.toUpperCase();
-  const cacheKey = `security:${symbol}:${tradeCurrency}:${referenceCurrency}:${dateKey}`;
-  const existingPromise = exchangeRateByKey.get(cacheKey);
-  const exchangeRatePromise =
-    existingPromise ??
-    scheduleLookup(() =>
-      getSecurityToCurrencyExchangeRateDetails({
-        symbol,
-        tradeCurrency,
-        targetCurrency: referenceCurrency,
-        date: args.date,
-      }),
-    );
-
-  if (!existingPromise) {
-    exchangeRateByKey.set(cacheKey, exchangeRatePromise);
-  }
-
-  return exchangeRatePromise;
+  const pending = scheduleLookup(lookup.details);
+  args.exchangeRateByKey.set(lookup.key, pending);
+  return pending;
 }
 
 export async function convertBookingValueToReference(args: {

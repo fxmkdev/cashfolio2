@@ -12,7 +12,7 @@ import {
 import { resolveBookingPeriodRange } from "../shared/transactions/transaction-period";
 
 import { mapWithConcurrencyLimit } from "./concurrency.server";
-import { convertBookingValueToReference } from "./period/period-conversion.server";
+import { convertBookingValueToReference } from "./valuation/reference-conversion.server";
 import { deriveTransactionsRows } from "./transactions-data-derivation";
 import { assertRecord } from "./input-validation";
 import {

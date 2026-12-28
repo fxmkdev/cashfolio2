@@ -35,7 +35,7 @@ Primary consumers:
 
 Exchange-rate entry points:
 
-- `src/server/valuation.server.ts`
+- `src/server/valuation/rate-lookups.server.ts`
   - `getCurrencyExchangeRate`
   - `getCryptocurrencyToCurrencyExchangeRate`
   - `getSecurityToCurrencyExchangeRate`
@@ -54,7 +54,7 @@ There are five complementary layers:
 ```mermaid
 flowchart LR
   A["Accounts server functions"] --> B["Request-local Promise maps"]
-  B --> C["valuation.server.ts"]
+  B --> C["rate-lookups.server.ts"]
   C --> D["getRateWithBacktracking(...)"]
   D --> E["Redis TimeSeries daily series"]
   D --> F["Redis fallback key-value entries"]
@@ -71,7 +71,10 @@ flowchart LR
 
 This deduplicates identical lookups during a single server-function execution.
 
-- `src/server/accounts/queries/reference-balance-valuation.server.ts`
+- `src/server/valuation/reference-conversion.server.ts`
+  - Ledger, Transactions, Gain/Loss and Period reuse rates by normalized unit,
+    reference currency and UTC day. Detailed lookups retain source metadata.
+- `src/server/valuation/balance-rates.server.ts`
   - Uses per-request maps for currencies, cryptocurrencies, and securities.
   - For account reference balances, all lookups use `today`, so memoization keys
     do not need an explicit date.
@@ -94,7 +97,7 @@ and the separate job/caller limits.
 
 Implementation:
 
-- `src/server/valuation.server.ts`
+- `src/server/valuation/rate-lookups.server.ts`
 - `src/server/valuation/date-utils.ts`
 - `src/server/valuation/constants.ts`
 
@@ -399,7 +402,7 @@ notifications are not part of this retention mechanism.
 
 ## Conversion Formulas (After Cached Lookup)
 
-Implementation: `src/server/valuation.server.ts`
+Implementation: `src/server/valuation/rate-lookups.server.ts`
 
 - Currency:
   - `source -> target = (USD->target) / (USD->source)`

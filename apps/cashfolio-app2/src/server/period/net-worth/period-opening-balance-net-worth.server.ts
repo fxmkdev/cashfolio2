@@ -8,7 +8,7 @@ import {
   computeEndOfPeriodBalanceStats,
   type EndOfPeriodBalanceAccount,
 } from "../period-balance-stats";
-import { convertBookingValueToReference } from "../period-conversion.server";
+import { convertBookingValueToReference } from "../../valuation/reference-conversion.server";
 
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing.server";
 import { loadTransferClearingUnitBuckets } from "../transfer-clearing/period-transfer-clearing-buckets.server";

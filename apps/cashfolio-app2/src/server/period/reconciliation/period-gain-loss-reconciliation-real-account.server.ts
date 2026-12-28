@@ -22,7 +22,7 @@ import {
 import {
   convertBookingValueToReference,
   getUnitToReferenceExchangeRate,
-} from "../period-conversion.server";
+} from "../../valuation/reference-conversion.server";
 import { formatUnitLabel, normalizeUppercaseCode } from "../period-unit-format";
 import {
   pushDiagnostic,

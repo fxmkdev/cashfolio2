@@ -20,7 +20,7 @@ vi.mock("../../../prisma.server", () => ({
   prisma,
 }));
 
-vi.mock("../period-conversion.server", () => ({
+vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReference,
 }));
 vi.mock("../transfer-clearing/period-transfer-clearing-buckets.server", () => ({
