@@ -48,14 +48,31 @@ Reconciliation calculation inputs and callbacks stay in server modules.
 
 ### Read request validation
 
-Account, ledger, transaction, and accumulated gain/loss reads parse unknown
-request objects before authorization or query execution. Reuse the identifier
-readers in `src/server/read-input-validation.ts` and domain-specific readers for
-enums and flags; a TypeScript annotation alone is not runtime validation.
-Construct response input objects explicitly to discard unknown properties.
-Omitted options retain their existing defaults. Ledger flags also accept the
-existing `"true"`/`"false"` transport values; optional account hints still fall
-back to persisted data when absent, invalid, or stale.
+Account, ledger, transaction, History and report reads parse unknown request
+objects before authorization or query execution. Reuse the identifier readers in
+`src/server/read-input-validation.ts` and domain-specific readers for enums and
+flags. TypeScript annotations alone cannot validate incoming data. Construct
+handler inputs explicitly to discard unknown properties. Omitted options retain
+their existing defaults. Ledger flags also accept the existing
+`"true"`/`"false"` transport values. Optional account hints still fall back to
+persisted data when absent, invalid, or stale.
+
+TanStack infers the caller's request type from the validator parameter. When
+replacing a typed validator, keep that parameter type and pass the request to a
+reader that accepts `unknown`. This keeps required IDs visible to TypeScript
+while still checking raw requests at runtime.
+
+The Transactions page defaults to the current UTC month for missing or invalid
+periods. Period overview, net worth and Gain/Loss reconciliation default to last
+month. Flow of Funds details require a supported period and the report revision.
+
+Gain/Loss reconciliation and Flow of Funds details share the
+[report readers](../../src/server/period/period-input-validation.ts). For
+transfer-clearing accounts, validate the embedded currency or cryptocurrency
+code, or the security symbol and trade currency, separately. A symbol may
+contain colons, so the last colon separates it from the trade currency. For
+cash-only clearing details, validate the currency after `cash-transit:` as a
+nonblank unit code of at most 64 characters.
 
 ## Native Collection APIs
 

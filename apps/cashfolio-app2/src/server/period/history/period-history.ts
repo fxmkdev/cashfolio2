@@ -1,7 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { readAccountBookInput } from "../../read-input-validation";
 import { getHistoryWindow } from "./history-window";
-import { validateHistoryInput } from "./period-history-input";
+import {
+  validateHistoryInput,
+  type HistoryInput,
+} from "./period-history-input";
 import type {
   PeriodHistoryBatchResponse,
   PeriodHistoryGranularity,
@@ -24,8 +27,13 @@ export function buildHistoryPeriodValues(args: {
   return getHistoryWindow(args).values;
 }
 
+type HistoryRequest = {
+  accountBookId: string;
+  granularity: unknown;
+} & Partial<Record<keyof HistoryInput, unknown>>;
+
 export const getPeriodHistory = createServerFn({ method: "GET" })
-  .validator(validateHistoryInput)
+  .validator((data: HistoryRequest) => validateHistoryInput(data))
   .handler(async ({ data }): Promise<PeriodHistoryBatchResponse> => {
     const { loadHistory } = await import("./history-request.server");
     return loadHistory(data);

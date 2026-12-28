@@ -1,5 +1,14 @@
 import { toMoney } from "../shared/money";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
+import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import { RESOURCE_LIMITS } from "../shared/resources/resource-limits";
 
 const mocks = vi.hoisted(() => ({ authorize: vi.fn(), query: vi.fn() }));
@@ -8,6 +17,7 @@ vi.mock("../account-books/functions.server", () => ({
 }));
 vi.mock("../prisma.server", () => ({
   prisma: {
+    accountBook: { findUniqueOrThrow: mocks.query },
     account: {
       findMany: mocks.query,
       findUnique: mocks.query,
@@ -36,6 +46,7 @@ vi.mock("@tanstack/react-start", () => ({
 
 import {
   getAccounts,
+  getAccountNavigationGroups,
   getAccountGroups,
   getExistingNodes,
   getActiveAccountBookUnitUsage,
@@ -53,6 +64,26 @@ import {
 } from "./ledger";
 import { getTransaction } from "./transactions/transactions-queries";
 import {
+  getTransactionsData,
+  readTransactionsDataInput,
+} from "./transactions-data";
+import { getFundTransactions, getPeriodOverview } from "./period";
+import { getPeriodHistory } from "./period/history/period-history";
+import { validateHistoryInput } from "./period/history/period-history-input";
+import { getPeriodEndNetWorth } from "./period/net-worth/period-end-net-worth";
+import { getOpeningBalanceNetWorthForPeriod } from "./period/net-worth/period-opening-balance-net-worth";
+import {
+  getPeriodGainLossReconciliation,
+  getPeriodGainLossReconciliationPageData,
+} from "./period/reconciliation/period-gain-loss-reconciliation";
+import {
+  readFundDetailInput,
+  readGainLossReconciliationInput,
+  readPeriodInput,
+  readPeriodOverviewInput,
+} from "./period/period-input-validation";
+import { toVirtualTransferClearingAccountId } from "./period/reconciliation/period-gain-loss-reconciliation-shared";
+import {
   getAccountGainLoss,
   getAccountGainLossSummaries,
   getAccountRecordedGainLossEligibility,
@@ -65,11 +96,57 @@ import {
   readLedgerInput,
   readLedgerPeriodBoundsInput,
 } from "./ledger-input-validation";
-import { readTransactionInput } from "./read-input-validation";
+import {
+  readAccountBookInput,
+  readTransactionInput,
+} from "./read-input-validation";
+
+const fund = {
+  accountBookId: "book",
+  accountId: "account",
+  revision: "revision",
+  period: "2026-01",
+  scope: "all",
+  kind: "clearing",
+  page: 0,
+};
+
+const bookReads = {
+  getAccountNavigationGroups,
+  getTransactionsData,
+  getPeriodOverview,
+  getFundTransactions,
+  getPeriodHistory,
+  getPeriodEndNetWorth,
+  getOpeningBalanceNetWorthForPeriod,
+  getPeriodGainLossReconciliation,
+  getPeriodGainLossReconciliationPageData,
+};
+
+it("requires book IDs and endpoint-specific fields from typed callers", () => {
+  type BookRead = (typeof bookReads)[keyof typeof bookReads];
+  expectTypeOf<Parameters<BookRead>[0]>().toExtend<{
+    data: { accountBookId: string };
+  }>();
+  expectTypeOf<Parameters<typeof getFundTransactions>[0]>().toExtend<{
+    data: FundDetailQuery;
+  }>();
+  expectTypeOf<Parameters<typeof getPeriodHistory>[0]>().toExtend<{
+    data: { granularity: unknown };
+  }>();
+  expectTypeOf<
+    Parameters<
+      | typeof getPeriodGainLossReconciliation
+      | typeof getPeriodGainLossReconciliationPageData
+    >[0]
+  >().toExtend<{ data: { accountId: string } }>();
+});
+
+beforeEach(() => vi.clearAllMocks());
 
 describe("read endpoint boundaries", () => {
-  beforeEach(() => vi.clearAllMocks());
   const endpoints = {
+    ...bookReads,
     getAccounts,
     getAccountGroups,
     getExistingNodes,
@@ -98,17 +175,84 @@ describe("read endpoint boundaries", () => {
         1,
         "book",
         {},
-        { accountBookId: " " },
-        { accountBookId: 12 },
-        { accountBookId: "a".repeat(RESOURCE_LIMITS.identifier + 1) },
+        ...[undefined, " ", 12, "a".repeat(RESOURCE_LIMITS.identifier + 1)].map(
+          (accountBookId) => ({ ...fund, granularity: "month", accountBookId }),
+        ),
       ]) {
-        await expect(endpoint({ data })).rejects.toThrow();
+        // Raw requests can bypass the TypeScript caller contract.
+        await expect(endpoint({ data: data as never })).rejects.toThrow();
+      }
+      expect(mocks.authorize).not.toHaveBeenCalled();
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("report read boundaries", () => {
+  it.each([
+    getFundTransactions,
+    getPeriodGainLossReconciliation,
+    getPeriodGainLossReconciliationPageData,
+  ])(
+    "rejects malformed report account IDs before authorization (case %#)",
+    async (endpoint) => {
+      const tooLong = "A".repeat(RESOURCE_LIMITS.unitCode + 1);
+      for (const accountId of [
+        undefined,
+        " ",
+        1,
+        "a".repeat(RESOURCE_LIMITS.identifier + 1),
+        ...[
+          "",
+          "other:ABC",
+          "crypto: ",
+          "currency:USD:extra",
+          "security:ABC",
+          "security::USD",
+          "security:ABC:",
+          "currency",
+          `currency:${tooLong}`,
+          `security:${tooLong}:USD`,
+          `security:ABC:${tooLong}`,
+        ].map(toVirtualTransferClearingAccountId),
+      ]) {
+        await expect(
+          endpoint({ data: { ...fund, accountId } as never }),
+        ).rejects.toThrow();
       }
       expect(mocks.authorize).not.toHaveBeenCalled();
       expect(mocks.query).not.toHaveBeenCalled();
     },
   );
 
+  it.each([
+    { period: "invalid" },
+    { period: undefined },
+    { revision: " " },
+    { scope: "cash", accountId: "cash-transit:" },
+    { scope: "cash", accountId: "cash-transit: " },
+    {
+      scope: "cash",
+      accountId: "cash-transit:" + "A".repeat(RESOURCE_LIMITS.unitCode + 1),
+    },
+    { scope: "other" },
+    { kind: "other" },
+    { direction: "inflows" },
+    { page: 1.5 },
+    { page: Number.MAX_SAFE_INTEGER + 1 },
+  ])(
+    "rejects invalid Flow of Funds fields %j before authorization",
+    async (fields) => {
+      await expect(
+        getFundTransactions({ data: { ...fund, ...fields } as never }),
+      ).rejects.toThrow();
+      expect(mocks.authorize).not.toHaveBeenCalled();
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("account and transaction read boundaries", () => {
   it.each([
     { type: "ASSET" },
     { accountState: "deleted" },
@@ -189,5 +333,80 @@ describe("read endpoint boundaries", () => {
     expect(() =>
       readLedgerInput({ ...base, includeFirstBookingDate: 1 }),
     ).toThrow();
+  });
+});
+
+describe("read request compatibility", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([undefined, null, "invalid"])(
+    "preserves period defaults for %j",
+    (period) => {
+      vi.setSystemTime(new Date("2026-03-01T00:01:00Z"));
+      const data = {
+        accountBookId: "book",
+        accountId: "account",
+        period,
+        unexpected: true,
+      };
+      const book = { accountBookId: "book" };
+      const report = { ...book, period: "last-month" };
+      expect(readAccountBookInput(data)).toEqual(book);
+      expect(readTransactionsDataInput(data)).toEqual({
+        ...book,
+        period: expect.objectContaining({ value: "2026-03" }),
+      });
+      expect(readPeriodInput(data)).toEqual(report);
+      expect(readPeriodOverviewInput(data)).toEqual({
+        ...report,
+        locale: "en-US",
+      });
+      expect(readGainLossReconciliationInput(data)).toEqual({
+        ...report,
+        accountId: "account",
+        locale: "en-US",
+      });
+    },
+  );
+
+  it("preserves History defaults and discards undeclared fields", () => {
+    const input = validateHistoryInput({
+      accountBookId: "book",
+      granularity: "month",
+      unexpected: true,
+    });
+    expect(input).toMatchObject({
+      pageSize: 12,
+      netWorthScope: "total",
+      locale: "en-US",
+    });
+    expect(input).not.toHaveProperty("unexpected");
+  });
+
+  it("checks the cash-transit currency only for cash clearing", () => {
+    const cash = { ...fund, scope: "cash", accountId: "cash-transit:USD" };
+    expect(readFundDetailInput(cash)).toEqual(cash);
+    const source = { ...cash, kind: "source", accountId: "cash-transit:" };
+    expect(readFundDetailInput(source)).toEqual(source);
+  });
+
+  it("preserves virtual account links and strips unrelated fields", () => {
+    const code = "A".repeat(RESOURCE_LIMITS.unitCode);
+    for (const key of [
+      "currency:CHF",
+      "crypto:BTC",
+      "security:EXCHANGE:ABC:USD",
+      `security:${code}:${code}`,
+    ]) {
+      const accountId = toVirtualTransferClearingAccountId(key);
+      const data = { ...fund, accountId, locale: "de-CH", unexpected: true };
+      expect(readGainLossReconciliationInput(data)).toEqual({
+        accountBookId: "book",
+        accountId,
+        period: fund.period,
+        locale: "de-CH",
+      });
+      expect(readFundDetailInput(data)).toEqual({ ...fund, accountId });
+    }
   });
 });

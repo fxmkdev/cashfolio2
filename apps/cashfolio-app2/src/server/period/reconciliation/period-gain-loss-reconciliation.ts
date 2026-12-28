@@ -9,7 +9,10 @@ import { Unit } from "../../../.prisma-client/enums";
 import { createServerFn } from "@tanstack/react-start";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { startOfUtcDay } from "../../../shared/date";
-import { normalizePeriodValue } from "../../../shared/reporting/period";
+import {
+  readGainLossReconciliationInput,
+  type PeriodOverviewRequest,
+} from "../period-input-validation";
 import { buildRealAccountReconciliation } from "./period-gain-loss-reconciliation-real-account.server";
 import { VIRTUAL_TRANSFER_CLEARING_ACCOUNT_PREFIX } from "./period-gain-loss-reconciliation-shared";
 import { buildTransferClearingReconciliation } from "./period-gain-loss-reconciliation-transfer-clearing.server";
@@ -17,41 +20,12 @@ import type {
   GainLossReconciliationDiagnostic,
   PeriodGainLossReconciliation,
 } from "../../../shared/reporting/gain-loss-reconciliation";
-import {
-  normalizeUserLocaleInput,
-  type UserLocale,
-} from "../../../user-locale";
-
-type PeriodGainLossReconciliationInput = {
-  accountBookId: string;
-  accountId: string;
-  period?: unknown;
-  locale?: unknown;
-};
-
-type ValidatedPeriodGainLossReconciliationInput = {
-  accountBookId: string;
-  accountId: string;
-  period: string;
-  locale: UserLocale;
-};
 
 type PeriodGainLossReconciliationPageData = {
   reportPeriodValue: string;
   reportPeriodLabel: string | null;
   reconciliation: PeriodGainLossReconciliation | null;
 };
-
-function validatePeriodGainLossReconciliationInput(
-  data: PeriodGainLossReconciliationInput,
-): ValidatedPeriodGainLossReconciliationInput {
-  return {
-    accountBookId: data.accountBookId,
-    accountId: data.accountId,
-    period: normalizePeriodValue(data.period),
-    locale: normalizeUserLocaleInput(data.locale),
-  };
-}
 
 function sortDiagnostics(
   diagnostics: GainLossReconciliationDiagnostic[],
@@ -64,7 +38,7 @@ function sortDiagnostics(
 }
 
 async function loadPeriodGainLossReconciliationPageData(
-  data: ValidatedPeriodGainLossReconciliationInput,
+  data: ReturnType<typeof readGainLossReconciliationInput>,
 ): Promise<PeriodGainLossReconciliationPageData> {
   await ensureAuthorizedForAccountBookId(data.accountBookId);
   startReadBudget();
@@ -199,10 +173,16 @@ async function loadPeriodGainLossReconciliationPageData(
   };
 }
 
+function validateReconciliation(
+  data: PeriodOverviewRequest & { accountId: string },
+) {
+  return readGainLossReconciliationInput(data);
+}
+
 export const getPeriodGainLossReconciliation = createServerFn({
   method: "GET",
 })
-  .validator(validatePeriodGainLossReconciliationInput)
+  .validator(validateReconciliation)
   .handler(async ({ data }): Promise<PeriodGainLossReconciliation | null> => {
     const pageData = await loadPeriodGainLossReconciliationPageData(data);
     return pageData.reconciliation;
@@ -211,7 +191,7 @@ export const getPeriodGainLossReconciliation = createServerFn({
 export const getPeriodGainLossReconciliationPageData = createServerFn({
   method: "GET",
 })
-  .validator(validatePeriodGainLossReconciliationInput)
+  .validator(validateReconciliation)
   .handler(async ({ data }): Promise<PeriodGainLossReconciliationPageData> =>
     loadPeriodGainLossReconciliationPageData(data),
   );
