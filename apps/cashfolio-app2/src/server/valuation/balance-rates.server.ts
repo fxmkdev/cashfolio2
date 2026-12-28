@@ -5,20 +5,23 @@ import {
   getSecurityToCurrencyExchangeRate,
 } from "./rate-lookups.server";
 
-// Account balances share the USD leg across source currencies for one day.
-export function createBalanceRateLookups(
-  referenceCurrency: string,
-  date: Date,
-) {
+function createRateCache() {
   const rates = new Map<string, Promise<Money | null>>();
-  function lookup(key: string, load: () => Promise<Money | null>) {
+  return function lookup(key: string, load: () => Promise<Money | null>) {
     const existing = rates.get(key);
     if (existing) return existing;
     const pending = load();
     rates.set(key, pending);
     return pending;
-  }
+  };
+}
 
+// Account balances share the USD leg across source currencies for one day.
+export function createBalanceRateLookups(
+  referenceCurrency: string,
+  date: Date,
+) {
+  const lookup = createRateCache();
   const usdToReference = () =>
     lookup("currency:USD", () =>
       referenceCurrency === "USD"

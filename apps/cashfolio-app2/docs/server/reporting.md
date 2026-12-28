@@ -10,8 +10,9 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 Period implementation modules are grouped by concern under `src/server/period/`:
 
 - `base-data/`: database-derived period inputs, loaders, queries, and types
-- `cache/`: shared cache generation/key helpers, base-data cache, and History
-  metrics cache
+- `cache/` owns period-specific keys, the base-data cache and the History
+  metrics cache. [Book cache infrastructure](caching.md#period-caches) supplies
+  revision reads, the deployment namespace and post-commit cleanup.
 - `holdings/`: period adapters for real/synthetic holdings, batching, report
   contributions, and execution-residual attribution; reusable FIFO belongs to
   the independent `src/server/holdings/` domain

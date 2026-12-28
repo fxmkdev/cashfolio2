@@ -14,17 +14,19 @@ their existing boundaries. Import internal modules directly from their owners:
 
 - `queries/`: selector metadata, unit usage, tree assembly, ledger actions,
   reference balances, and page composition, each in a focused module. Database
-  tree data, valuation helpers, and the page snapshot remain separate owners.
-  `types.ts` owns server-private query inputs/state; the read-only
-  RepeatableRead page snapshot supplies metadata and tree data to
-  `page.server.ts` in one transaction. Query implementations that access Prisma
-  or valuation use `.server.ts`; input readers, contracts, and injected pure
-  balance calculations keep `.ts`.
+  tree data and the page snapshot stay in Accounts. Valuation owns conversion
+  and request-local rate lookups in `src/server/valuation/`. `types.ts` owns
+  server-private query inputs/state; the read-only RepeatableRead page snapshot
+  supplies metadata and tree data to `page.server.ts` in one transaction. Query
+  implementations that access Prisma or valuation use `.server.ts`; input
+  readers, contracts, and injected pure balance calculations keep `.ts`.
 - `mutations/`: account/group operations, atomic bulk lifecycle handlers,
   assignments, input validation, cash rules, and system-managed equity guards.
-- `hierarchy/`: group paths/ancestry/cycle helpers and group action-availability
-  sets shared by reads and writes. Cross-layer eligibility rules live in
-  `src/shared/accounts/account-tree-rules.ts` for server/browser reuse.
+- `hierarchy/` loads ancestry, checks cycles and resolves action availability.
+  Shared Accounts owns [group paths](../../src/shared/accounts/group-path.ts)
+  and [tree eligibility](../../src/shared/accounts/account-tree-rules.ts).
+- `equity/` loads bookings and resolves explicit Gain/Loss counterparts for both
+  Accounts and Period from the supplied snapshot.
 - `organize/`: versioned snapshots, move validation, availability, and handlers.
 - `settings/`: account-book settings and deletion handlers.
 - `gain-loss/`: queries, range loading, calculations, recorded adjustments,
