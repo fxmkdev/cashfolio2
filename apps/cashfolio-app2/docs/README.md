@@ -14,7 +14,6 @@ Architecture and implementation patterns for `apps/cashfolio-app2`.
 - [Deployment](deployment.md)
 - [UI patterns](ui-patterns.md)
 - [Adding and checking translations](translations.md)
-- [Multilingual UI implementation and rollout plan](multilingual-ui.md)
 - [Testing](testing.md)
 
 ## Storybook and Chromatic

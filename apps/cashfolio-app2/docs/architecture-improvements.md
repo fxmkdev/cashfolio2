@@ -171,9 +171,9 @@ cleanup must never cause an automatic replay of the write. Keep the
 **Medium priority · Medium to large effort.** Replace English message matching
 in the [dialog adapter](../src/components/dialogs/mutation-message.ts) one
 workflow at a time. Return stable codes and safe parameters, such as the
-earliest allowed booking date. Translate at display time. Coordinate editor,
-import and report changes with
-[multilingual UI packages 5 and 6](multilingual-ui.md).
+earliest allowed booking date. Translate at display time. Follow the
+[save failure guidance](translations.md#save-failures) when migrating editors,
+imports and reports.
 
 **Verify** actual server responses in English and German. Distinguish a known
 rollback from a lost response. After a confirmed save, retry only a failed
