@@ -4,10 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
-import { ensureAuthorizedAccountBookMutation } from "../../mutation-guard.server";
-import { withAccountBookMutation } from "../../account-book-mutation.server";
-import { withDatabaseConflictRetry } from "../../database-conflict-retry.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "../../period/cache/period-base-data-cache.server";
+import { runAccountBookMutation } from "../../run-account-book-mutation.server";
 import {
   organizeChanges,
   planAccountMove,
@@ -130,23 +127,10 @@ async function persistOrganize(
   return { snapshot, changed: changes.length > 0 };
 }
 
-async function mutateOrganize<T extends { changed: boolean }>(
-  accountBookId: string,
-  operation: (tx: Prisma.TransactionClient) => Promise<T>,
-) {
-  await ensureAuthorizedAccountBookMutation(accountBookId);
-  const result = await withDatabaseConflictRetry(() =>
-    withAccountBookMutation(accountBookId, operation),
-  );
-  if (result.changed)
-    await invalidatePeriodBaseDataCacheForAccountBook(accountBookId);
-  return result;
-}
-
 export const moveAccountTreeItems = createServerFn({ method: "POST" })
   .validator(validateOrganizeMove)
   .handler(async ({ data }): Promise<OrganizeMoveResult> => {
-    const result = await mutateOrganize(data.accountBookId, async (tx) => {
+    return runAccountBookMutation(data.accountBookId, async (tx) => {
       const before = await readOrganizeSnapshot(
         tx,
         data.accountBookId,
@@ -161,7 +145,6 @@ export const moveAccountTreeItems = createServerFn({ method: "POST" })
         next,
         data.scope,
       );
-      return saved;
+      return { data: saved, invalidatePeriodCache: saved.changed };
     });
-    return result;
   });

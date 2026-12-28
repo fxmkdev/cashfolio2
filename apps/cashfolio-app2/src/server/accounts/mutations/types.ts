@@ -1,9 +1,6 @@
 import { type AccountInput, type AccountGroupInput } from "../accounts-types";
 
-export type AccountMutationOperationResult<T = undefined> = {
-  data: T;
-  invalidatePeriodCache: boolean;
-};
+export type { AccountBookMutationResult as AccountMutationOperationResult } from "../../run-account-book-mutation.server";
 
 export type AccountUpdateInput = AccountInput & {
   id: string;

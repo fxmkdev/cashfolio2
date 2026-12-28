@@ -105,42 +105,53 @@ operation exports stable. Implementations live in
   validation and mutation-specific rules
 - `types.ts`: shared operation inputs and mutation results
 
-Every operation still receives the owning mutation boundary's transaction
-client. Keep authorization, book locking, conflict retry, and post-commit cache
-invalidation in the existing mutation handlers.
-
 ## Concurrent Account-Book Mutations
 
-Account/group mutations, transaction mutations (including bulk statement
-imports), and account-book settings updates/deletion use
-`src/server/account-book-mutation.server.ts` after authorization. It starts a
-Prisma transaction and locks the owning `AccountBook` row with `FOR UPDATE`
-before reading state used by business rules. Before acquiring the lock, it sets
-transaction-local PostgreSQL `lock_timeout` to 25 seconds. PostgreSQL cancels a
-statement that waits that long for a lock. Prisma retains its 30-second
-interactive-transaction timeout; it does not interrupt every running database
-query, so it is not an unconditional wall-clock deadline. All validation queries
-and writes must use the callback's transaction client, including queries in
-helper modules.
+Accounts, Transactions (including statement imports), bulk account lifecycle
+actions, classifications and hierarchy moves use
+[`runAccountBookMutation`](../../src/server/run-account-book-mutation.server.ts).
+Handlers validate input first. The runner checks same origin and Owner access
+once, then starts a fresh locked transaction for each attempt. Keep all
+state-dependent checks inside the operation, including hierarchy versions and
+import metadata. The operation returns `{ data, invalidatePeriodCache }`. Only
+`data` reaches the caller.
+
+The runner and the separate book settings and deletion handlers use
+[`withAccountBookMutation`](../../src/server/account-book-mutation.server.ts).
+It starts a Prisma transaction and locks the owning `AccountBook` row with
+`FOR UPDATE` before reading state used by business rules. Before acquiring the
+lock, it sets transaction-local PostgreSQL `lock_timeout` to 25 seconds.
+PostgreSQL cancels a statement that waits that long for a lock. Prisma retains
+its 30-second interactive-transaction timeout; it does not interrupt every
+running database query, so it is not an unconditional wall-clock deadline. All
+validation queries and writes must use the callback's transaction client,
+including queries in helper modules.
 
 PostgreSQL SQLSTATE `55P03` (including Prisma's driver-adapter representation)
 becomes a plain `{ code: "account_book_busy" }` rejection only after the
 transaction has rolled back. TanStack Start serializes only the message of an
 `Error`, so custom error properties would lose the code. The UI translates the
-code and recognizes the previous English response during a rolling deployment.
-Other errors propagate as before. A busy-book rejection is safe to retry
-explicitly and is never retried automatically. Each account, transaction,
-settings, and book-deletion mutation wraps a fresh book-locking transaction in
-one `withDatabaseConflictRetry` loop. Only fully rolled-back database conflicts
-receive main's bounded server-side retries; authorization and post-commit
-cleanup remain outside that loop.
+code and recognizes the previous English response during a rolling deployment. A
+busy-book rejection is safe to retry explicitly and is never retried
+automatically.
+
+[`withDatabaseConflictRetry`](../../src/server/database-conflict-retry.server.ts)
+allows up to three attempts for rolled-back Prisma conflicts (`P2034`) or raw
+query deadlocks (`P2010` with SQLSTATE `40P01`). The Accounts error mapper runs
+only on the final transaction failure. A lost response can leave the commit
+outcome unknown. Check the stored state before recovery and never replay an
+import to find out whether it committed.
+
+After a confirmed commit, the runner requests period cache cleanup once if the
+operation flagged a change. No-op moves and empty imports skip cleanup. The
+database revision remains authoritative if Redis fails. Cleanup errors stay
+outside transaction error mapping and cannot trigger another write.
 
 The transaction explicitly uses `ReadCommitted`: after waiting for a previous
 writer, subsequent reads see that writer's committed changes. This protects
 group cycle checks, sibling names, cash-flag inheritance, archive/unarchive
 checks, opening-balance updates, and booking start-date validation. Mutations in
-different books can proceed independently. Redis invalidation happens after
-commit.
+different books can proceed independently.
 
 This is a cooperative application-write protocol, not a database constraint on
 arbitrary SQL. New book-scoped application mutations must use the same boundary;

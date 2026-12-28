@@ -173,17 +173,17 @@ the [ownership map](architecture.md) with each move.
 
 ### 7. Share the mutation lifecycle
 
-**Medium to high priority · Medium effort.** Start with the matching
-[Accounts](../src/server/accounts/accounts-mutations.ts) and
-[Transactions](../src/server/transactions/transactions-mutations.ts) handlers.
-Use one server-only runner for same-origin and Owner checks, bounded conflict
-retries, the book lock and optional cache cleanup after commit. Adopt it for
-classification and hierarchy moves where the same rules apply.
-
-**Verify** authorization runs once, each retry takes a fresh lock, and cleanup
-runs once after a committed change. A busy book, uncertain response or failed
-cleanup must never cause an automatic replay of the write. Keep the
+**Implemented.** Accounts, Transactions, bulk account actions, classifications
+and hierarchy moves use one
+[server-only runner](../src/server/run-account-book-mutation.server.ts). It
+checks same origin and Owner access once. Each attempt takes a fresh book lock
+and repeats state-dependent validation in a new transaction under the
 [existing conflict policy](server/account-mutations.md#concurrent-account-book-mutations).
+
+The [runner tests](../src/server/run-account-book-mutation.server.test.ts)
+simulate one rolled-back conflict followed by success and verify two locked
+transactions and one cleanup after commit. No-ops skip cleanup. A busy book,
+lost commit response or failed cleanup never triggers automatic replay.
 
 ### 8. Return typed errors for expected failures
 

@@ -3,7 +3,7 @@ import {
   withAccountIssues,
 } from "./account-issues.server";
 import type { Prisma } from "../../.prisma-client/client";
-import { withAccountBookMutation } from "../account-book-mutation.server";
+import { runAccountBookMutation } from "../run-account-book-mutation.server";
 import { createServerFn } from "@tanstack/react-start";
 import {
   validateSetAccountsAssetClassInput,
@@ -14,9 +14,6 @@ import {
   validateAccountGroupUpdateInput,
   validateAccountBookNodeIdInput,
 } from "./mutations/input";
-import { ensureAuthorizedAccountBookMutation } from "../mutation-guard.server";
-import { withDatabaseConflictRetry } from "../database-conflict-retry.server";
-import { invalidatePeriodBaseDataCacheForAccountBook } from "../period/cache/period-base-data-cache.server";
 import {
   setAccountsAssetClassOperation,
   setAccountsTrackingMethodOperation,
@@ -33,20 +30,13 @@ import {
   type AccountMutationOperationResult,
 } from "./accounts-mutation-operations.server";
 
-async function runAccountMutation<T>(
+function runAccountMutation<T>(
   accountBookId: string,
   operation: (
     tx: Prisma.TransactionClient,
   ) => Promise<AccountMutationOperationResult<T>>,
 ): Promise<T> {
-  await ensureAuthorizedAccountBookMutation(accountBookId);
-  const result = await withDatabaseConflictRetry(() =>
-    withAccountBookMutation(accountBookId, operation),
-  ).catch(rethrowAccountIssue);
-  if (result.invalidatePeriodCache) {
-    await invalidatePeriodBaseDataCacheForAccountBook(accountBookId);
-  }
-  return result.data;
+  return runAccountBookMutation(accountBookId, operation, rethrowAccountIssue);
 }
 
 export const createAccount = createServerFn({ method: "POST" })
