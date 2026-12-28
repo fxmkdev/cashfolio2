@@ -52,7 +52,6 @@ export function AccountStatementImportPageView({
   accountOptions,
   unitUsage,
   isSubmitting,
-
   period,
   onSubmittingChange,
   onSubmit,
@@ -66,7 +65,6 @@ export function AccountStatementImportPageView({
     accountBookStartDate,
     accountOptions,
     isSubmitting,
-
     onSubmittingChange,
     onSubmit,
     onRefreshConstraints,

@@ -100,5 +100,11 @@ export function transactionIssues(
     error.issues.length &&
     error.issues.every(validIssue)
   )
-    return error.issues;
+    return error.issues.map((issue: TransactionIssue) => {
+      const booking =
+        issue.booking === undefined ? {} : { booking: issue.booking };
+      return issue.reason === "earlyDate"
+        ? { ...booking, reason: issue.reason, date: issue.date }
+        : { ...booking, reason: issue.reason };
+    });
 }

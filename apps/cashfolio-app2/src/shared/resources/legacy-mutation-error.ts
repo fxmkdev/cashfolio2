@@ -1,7 +1,9 @@
 import { accountIssueFor } from "../accounts/account-issues";
 import { GAIN_LOSS_SIMPLE_TRANSACTION_INVARIANT_MESSAGE } from "../transactions/gain-loss-transaction-invariant";
-import type { TransactionIssue } from "../transactions/transaction-errors";
-import { isBookingDay } from "../transactions/transaction-errors";
+import {
+  isBookingDay,
+  type TransactionIssue,
+} from "../transactions/transaction-errors";
 import type { MutationError } from "./mutation-errors";
 
 // Older servers returned plain Errors. Decode only recognized constraints and
@@ -39,7 +41,12 @@ const transactionConstraints = new Map<string, TransactionIssue>([
   ],
 ]);
 
-export function legacyMutationError(message: string): Partial<MutationError> {
+export function legacyMutationError(
+  message: string,
+): Pick<
+  MutationError,
+  "latestStart" | "transactionIssues" | "accountIssue" | "legacyIssue"
+> {
   const accountIssue = accountIssueFor(message);
   if (accountIssue) return { accountIssue };
   const issue = transactionConstraints.get(message);
