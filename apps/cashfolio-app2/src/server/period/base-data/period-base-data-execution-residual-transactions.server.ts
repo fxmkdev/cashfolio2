@@ -1,4 +1,4 @@
-import type { PeriodReadClient } from "./period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 import { toMoney } from "../../../shared/money";
 import type { PeriodBaseExecutionResidualTransaction } from "./period-base-data-types";
 
@@ -12,7 +12,7 @@ export async function loadPeriodExecutionResidualTransactionsRaw(
     periodStart: Date;
     periodEndExclusive: Date;
   },
-  db: Pick<PeriodReadClient, "transaction">,
+  db: Pick<BookReadClient, "transaction">,
 ): Promise<PeriodBaseExecutionResidualTransaction[]> {
   const results: PeriodBaseExecutionResidualTransaction[] = [];
   let nextTransactionIdCursor: string | undefined;

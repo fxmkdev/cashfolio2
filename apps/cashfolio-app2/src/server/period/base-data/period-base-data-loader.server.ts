@@ -24,9 +24,9 @@ import {
 import { loadPeriodCashFlowTransactionsRaw } from "./period-base-data-cash-flow-transactions.server";
 import { loadPeriodRangeInputs } from "./period-base-data-queries.server";
 import type { PeriodBaseData } from "./period-base-data-types";
-import type { PeriodReadClient } from "./period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 
-type SnapshotClient = PeriodReadClient &
+type SnapshotClient = BookReadClient &
   Pick<Prisma.TransactionClient, "$queryRaw">;
 export type { PeriodBaseData };
 
@@ -90,7 +90,7 @@ export async function loadPeriodBaseDataSnapshots(
   );
 }
 
-async function loadBook(db: PeriodReadClient, args: PeriodRange) {
+async function loadBook(db: BookReadClient, args: PeriodRange) {
   const accountBook = await db.accountBook.findUniqueOrThrow({
     where: { id: args.accountBookId },
     select: {
@@ -264,7 +264,7 @@ async function loadPeriodBaseDataFromClient(
 }
 
 async function loadSinglePeriodBalances(
-  db: PeriodReadClient,
+  db: BookReadClient,
   accountBookId: string,
   accountIds: string[],
   holdingIds: string[],
@@ -296,7 +296,7 @@ async function loadSinglePeriodBalances(
 // Add both cutoffs to the Report snapshot without extending the scalar
 // History path or mutating the cash transactions shared by its periods.
 async function loadFlowInputs(
-  db: PeriodReadClient,
+  db: BookReadClient,
   args: Pick<
     PeriodBaseData,
     "accountBookId" | "referenceCurrency" | "selection" | "cashFlowTransactions"
@@ -355,7 +355,7 @@ async function loadFlowInputs(
 }
 
 async function loadFlowOpening(
-  db: PeriodReadClient,
+  db: BookReadClient,
   {
     accountBookId,
     assetLiabilityAccountIds,

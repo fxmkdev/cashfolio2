@@ -1,5 +1,5 @@
 import { toMoney } from "../../../shared/money";
-import type { PeriodReadClient } from "./period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 
 import type { PeriodBaseCashFlowTransaction } from "./period-base-data-types";
 
@@ -16,7 +16,7 @@ type LoadPeriodCashFlowTransactionsRawArgs = {
 
 export async function loadPeriodCashFlowTransactionsRaw(
   args: LoadPeriodCashFlowTransactionsRawArgs,
-  db: Pick<PeriodReadClient, "transaction">,
+  db: Pick<BookReadClient, "transaction">,
 ): Promise<PeriodBaseCashFlowTransaction[]> {
   const results: PeriodBaseCashFlowTransaction[] = [];
   if (args.cashAccountIds.length === 0) {
@@ -57,7 +57,7 @@ async function loadPeriodCashFlowTransactionsPage(
   args: LoadPeriodCashFlowTransactionsRawArgs & {
     nextTransactionIdCursor: string | undefined;
   },
-  db: Pick<PeriodReadClient, "transaction">,
+  db: Pick<BookReadClient, "transaction">,
 ) {
   return db.transaction.findMany({
     where: getCashFlowTransactionsWhere(args),

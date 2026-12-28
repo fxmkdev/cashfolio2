@@ -16,11 +16,6 @@ export type GainLossContributionAccumulator = {
   unrealizedGainLoss: Money;
 };
 
-export type ExplicitCounterpartAccount = {
-  id: string;
-  name: string;
-};
-
 function normalizeGainLossCode(value: string | null): string {
   if (typeof value !== "string") {
     return "UNKNOWN";

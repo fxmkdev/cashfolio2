@@ -11,8 +11,8 @@ import {
   parseExplicitPeriodSelection,
 } from "../../../shared/reporting/period";
 import { filterConvertibleHoldingAccounts } from "../../holdings/events";
-import { loadPeriodHoldingTransactionsRaw } from "../../period/base-data/period-base-data-holding-transactions.server";
-import type { PeriodReadClient } from "../../period/base-data/period-read-client";
+import { loadHoldingTransactions } from "../../holdings/transaction-inputs.server";
+import type { BookReadClient } from "../../book-read-client";
 import {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
@@ -48,7 +48,7 @@ export function resolveAccountGainLossDate(period?: string, now = new Date()) {
 
 async function loadAccountGainLossInputs(
   args: { accountBookId: string; asOfDate: Date },
-  db: PeriodReadClient,
+  db: BookReadClient,
 ) {
   const [book, accounts, groups, openingBalanceAccounts] = await Promise.all([
     db.accountBook.findUniqueOrThrow({
@@ -111,7 +111,7 @@ async function loadAccountGainLossInputs(
       }),
       asOfDate < startDate
         ? Promise.resolve([])
-        : loadPeriodHoldingTransactionsRaw(
+        : loadHoldingTransactions(
             {
               accountBookId: args.accountBookId,
               holdingAccountIds: holdingIds,

@@ -26,10 +26,9 @@ vi.mock("../../../prisma.server", () => ({
     booking: { groupBy: mocks.balances, findMany: mocks.pending },
   },
 }));
-vi.mock(
-  "../../period/base-data/period-base-data-holding-transactions.server",
-  () => ({ loadPeriodHoldingTransactionsRaw: mocks.transactions }),
-);
+vi.mock("../../holdings/transaction-inputs.server", () => ({
+  loadHoldingTransactions: mocks.transactions,
+}));
 vi.mock("./calculation.server", () => ({
   calculateAccountGainLoss: mocks.calculate,
 }));

@@ -1,11 +1,11 @@
-import { toMoney } from "../../../shared/money";
-import type { PeriodReadClient } from "./period-read-client";
+import { toMoney } from "../../shared/money";
+import type { BookReadClient } from "../book-read-client";
 
-import type { PeriodBaseHoldingTransaction } from "./period-base-data-types";
+import type { HoldingTransactionInput } from "./types";
 
 const TRANSACTIONS_PAGE_SIZE = 200;
 
-type LoadPeriodHoldingTransactionsRawArgs = {
+type LoadHoldingTransactionsArgs = {
   accountBookId: string;
   holdingAccountIds: string[];
   openingBalanceAccountIds: string[];
@@ -13,11 +13,11 @@ type LoadPeriodHoldingTransactionsRawArgs = {
   queryEndExclusive: Date;
 };
 
-export async function loadPeriodHoldingTransactionsRaw(
-  args: LoadPeriodHoldingTransactionsRawArgs,
-  db: Pick<PeriodReadClient, "transaction">,
-): Promise<PeriodBaseHoldingTransaction[]> {
-  const results: PeriodBaseHoldingTransaction[] = [];
+export async function loadHoldingTransactions(
+  args: LoadHoldingTransactionsArgs,
+  db: Pick<BookReadClient, "transaction">,
+): Promise<HoldingTransactionInput[]> {
+  const results: HoldingTransactionInput[] = [];
   if (args.holdingAccountIds.length === 0) {
     return results;
   }
@@ -25,7 +25,7 @@ export async function loadPeriodHoldingTransactionsRaw(
   let nextTransactionIdCursor: string | undefined;
 
   while (true) {
-    const transactionsPage = await loadPeriodHoldingTransactionsPage(
+    const transactionsPage = await loadHoldingTransactionsPage(
       {
         ...args,
         nextTransactionIdCursor,
@@ -36,7 +36,7 @@ export async function loadPeriodHoldingTransactionsRaw(
       break;
     }
 
-    results.push(...transactionsPage.map(mapPeriodHoldingTransaction));
+    results.push(...transactionsPage.map(mapHoldingTransaction));
 
     nextTransactionIdCursor = transactionsPage[transactionsPage.length - 1].id;
     if (transactionsPage.length < TRANSACTIONS_PAGE_SIZE) {
@@ -47,16 +47,16 @@ export async function loadPeriodHoldingTransactionsRaw(
   return results;
 }
 
-type PeriodHoldingTransactionsPage = Awaited<
-  ReturnType<typeof loadPeriodHoldingTransactionsPage>
+type HoldingTransactionsPage = Awaited<
+  ReturnType<typeof loadHoldingTransactionsPage>
 >;
-type PeriodHoldingTransactionPageRow = PeriodHoldingTransactionsPage[number];
+type HoldingTransactionPageRow = HoldingTransactionsPage[number];
 
-async function loadPeriodHoldingTransactionsPage(
-  args: LoadPeriodHoldingTransactionsRawArgs & {
+async function loadHoldingTransactionsPage(
+  args: LoadHoldingTransactionsArgs & {
     nextTransactionIdCursor: string | undefined;
   },
-  db: Pick<PeriodReadClient, "transaction">,
+  db: Pick<BookReadClient, "transaction">,
 ) {
   return db.transaction.findMany({
     where: getHoldingTransactionsWhere(args),
@@ -101,9 +101,7 @@ async function loadPeriodHoldingTransactionsPage(
   });
 }
 
-function getHoldingTransactionsWhere(
-  args: LoadPeriodHoldingTransactionsRawArgs,
-) {
+function getHoldingTransactionsWhere(args: LoadHoldingTransactionsArgs) {
   return {
     accountBookId: args.accountBookId,
     AND: [
@@ -138,9 +136,9 @@ function getHoldingTransactionsWhere(
   };
 }
 
-function mapPeriodHoldingTransaction(
-  transaction: PeriodHoldingTransactionPageRow,
-): PeriodBaseHoldingTransaction {
+function mapHoldingTransaction(
+  transaction: HoldingTransactionPageRow,
+): HoldingTransactionInput {
   return {
     id: transaction.id,
     bookings: transaction.bookings.map((booking) => ({

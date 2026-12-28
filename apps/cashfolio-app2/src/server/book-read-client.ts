@@ -1,7 +1,7 @@
-import type { Prisma } from "../../../.prisma-client/client";
+import type { Prisma } from "../.prisma-client/client";
 
-/** Database reads that must share the owning period snapshot transaction. */
-export type PeriodReadClient = {
+/** Database reads that must share the caller's book snapshot transaction. */
+export type BookReadClient = {
   accountBook: Pick<
     Prisma.TransactionClient["accountBook"],
     "findUniqueOrThrow"

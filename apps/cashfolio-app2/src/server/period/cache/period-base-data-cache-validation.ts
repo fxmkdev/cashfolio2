@@ -1,3 +1,4 @@
+import type { HoldingTransactionInput } from "../../holdings/types";
 import {
   AccountTrackingMethod,
   AccountType,
@@ -20,7 +21,6 @@ import {
 } from "../../cache-validation";
 import type {
   PeriodBaseData,
-  PeriodBaseHoldingTransaction,
   PeriodBaseCashFlowTransaction,
   PeriodBaseExecutionResidualTransaction,
 } from "../base-data/period-base-data-types";
@@ -106,16 +106,16 @@ const equityBooking = cacheObject<PeriodBaseData["equityBookings"][number]>({
   equityAccountSubtype: equitySubtype,
   transactionId: cacheString,
 });
-const holdingBooking = cacheObject<
-  PeriodBaseHoldingTransaction["bookings"][number]
->({
-  ...booking,
-  ...descriptions,
-  transactionId: cacheOptional(nullableString),
-  accountId: cacheString,
-  accountType,
-  equityAccountSubtype: cacheNullable(equitySubtype),
-});
+const holdingBooking = cacheObject<HoldingTransactionInput["bookings"][number]>(
+  {
+    ...booking,
+    ...descriptions,
+    transactionId: cacheOptional(nullableString),
+    accountId: cacheString,
+    accountType,
+    equityAccountSubtype: cacheNullable(equitySubtype),
+  },
+);
 const cashFlowBooking = cacheObject<
   PeriodBaseCashFlowTransaction["bookings"][number]
 >({
@@ -192,7 +192,7 @@ export const isPeriodBaseDataCacheEntry = cacheObject<PeriodBaseData>({
   ),
   initialHoldingBalances: cacheArray(balance),
   holdingTransactions: cacheArray(
-    cacheObject<PeriodBaseHoldingTransaction>({
+    cacheObject<HoldingTransactionInput>({
       id: cacheString,
       bookings: cacheArray(holdingBooking),
     }),

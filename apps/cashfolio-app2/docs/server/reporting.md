@@ -354,12 +354,13 @@ transaction list.
 ## Reporting data-loading boundary
 
 Period overview and History calculations consume complete database-derived
-inputs from `PeriodBaseData`. The base-data loader owns paginated transaction
-queries, opening holdings balances, and explicit gain/loss counterpart account
-resolution. Execution-residual candidate transactions include all booking legs,
-including legs before the selected period; candidate selection retains the
-income/expense, completion-period, and explicit/opening-balance exclusions.
-Periods before the account-book start contain no residual candidates.
+inputs from `PeriodBaseData`. The base-data loader selects the range and opening
+balances. It passes its snapshot client to Holdings for paginated holding
+transactions and to Accounts for equity bookings and counterpart resolution.
+Execution-residual candidate transactions include all booking legs, including
+legs before the selected period; candidate selection retains the income/expense,
+completion-period, and explicit/opening-balance exclusions. Periods before the
+account-book start contain no residual candidates.
 
 Holding and execution-residual calculation helpers require preloaded inputs and
 have no Prisma dependency or fallback queries. They keep valuation resolution

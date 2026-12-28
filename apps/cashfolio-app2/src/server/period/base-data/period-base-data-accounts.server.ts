@@ -7,9 +7,9 @@ import {
   withAssetClassId,
 } from "../../classification-data.server";
 import { filterConvertibleHoldingAccounts } from "../../holdings/events";
-import type { PeriodReadClient } from "./period-read-client";
+import type { BookReadClient } from "../../book-read-client";
 
-function readBalanceAccounts(db: PeriodReadClient, accountBookId: string) {
+function readBalanceAccounts(db: BookReadClient, accountBookId: string) {
   return db.account.findMany({
     where: {
       accountBookId,
@@ -34,7 +34,7 @@ function readBalanceAccounts(db: PeriodReadClient, accountBookId: string) {
   });
 }
 
-function readEquityAccounts(db: PeriodReadClient, accountBookId: string) {
+function readEquityAccounts(db: BookReadClient, accountBookId: string) {
   return db.account.findMany({
     where: {
       accountBookId,
@@ -103,7 +103,7 @@ function equityFilters(
 }
 
 export async function loadPeriodAccounts(
-  db: PeriodReadClient,
+  db: BookReadClient,
   accountBookId: string,
   referenceCurrency: string,
 ) {
