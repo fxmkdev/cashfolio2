@@ -20,7 +20,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const englishInteraction = {
+  globals: { language: "en", locale: "en-US" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "This test pins Language to English and Regional Format to en-US so date and control labels match its assertions regardless of toolbar settings.",
+      },
+    },
+  },
+} satisfies Story;
+
 export const RollingKeyboard: Story = {
+  ...englishInteraction,
+  name: "Rolling Keyboard Interaction Test",
   tags: ["regression", "!autodocs"],
   args: { initialPeriod: "12m-2026-06", onPeriodChange: fn() },
   play: async ({ canvasElement, args }) => {
@@ -60,6 +74,8 @@ export const RollingKeyboard: Story = {
 };
 
 export const RollingTouch: Story = {
+  ...englishInteraction,
+  name: "Rolling Touch Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     initialPeriod: "12m-2026-06",
@@ -125,8 +141,17 @@ export const RollingTouch: Story = {
 };
 
 export const RollingGerman: Story = {
+  name: "Rolling German Interaction Test",
   tags: ["regression", "!autodocs"],
   globals: { language: "de", locale: "en-US" },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "This test pins Language to German and Regional Format to en-US to check that the month buttons and preview use English dates alongside German controls.",
+      },
+    },
+  },
   args: { initialPeriod: "12m-2026-06" },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
@@ -192,6 +217,7 @@ export const FilteredLedgerView: Story = {
 
 export const FilteredLedger: Story = {
   ...FilteredLedgerView,
+  ...englishInteraction,
   name: "Filtered Ledger Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement }) => {
@@ -265,6 +291,7 @@ export const UnfilteredLedgerView: Story = {
 
 export const UnfilteredLedger: Story = {
   ...UnfilteredLedgerView,
+  ...englishInteraction,
   name: "Unfiltered Ledger Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
@@ -306,6 +333,7 @@ export const TransactionsDefaultView: Story = {
 
 export const TransactionsDefault: Story = {
   ...TransactionsDefaultView,
+  ...englishInteraction,
   name: "Transactions Default Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
@@ -365,6 +393,7 @@ export const EmptyLedgerPeriodView: Story = {
 
 export const EmptyLedgerPeriod: Story = {
   ...EmptyLedgerPeriodView,
+  ...englishInteraction,
   name: "Empty Ledger Period Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
