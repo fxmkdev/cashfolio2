@@ -371,7 +371,13 @@ results and any exceptions in the PR. Mark missing evidence as pending.
 - Check
   [invitations, deletion and the return from English Admin](../e2e/tests/customer-language.spec.ts).
   Confirm that titles and shared controls return to the customer language.
-  Review deletion warnings for one and several viewers in Storybook.
+- On staging, sign in as the owner of two test books, one with a single viewer
+  and one with two viewers. Select the language under review and open the
+  [deletion preview](../src/routes/user/delete.tsx) at `/user/delete`. Check
+  both viewer counts and the wording of each warning. Leave without submitting
+  the form. For German, the
+  [German Shared Books story](../src/routes/user/-delete-page-view.stories.tsx)
+  also shows both counts.
 - Try an expired invitation, a 404 and an unexpected route error. Compare a
   disabled bulk action's tooltip with its accessible description. Check narrow
   dialogs, grid filter instructions and keyboard navigation.
