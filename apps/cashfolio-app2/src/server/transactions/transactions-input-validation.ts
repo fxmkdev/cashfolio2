@@ -3,7 +3,7 @@ import { rethrowStatementError } from "@/shared/transactions/statement-rejection
 import { transactionError } from "@/shared/transactions/transaction-errors";
 import {
   RESOURCE_LIMITS,
-  assertLength,
+  type TransactionLimit,
 } from "../../shared/resources/resource-limits";
 import { Unit } from "../../.prisma-client/enums";
 import { parseUtcDayDate } from "../../shared/date";
@@ -122,10 +122,16 @@ export function validateCreateTransactionInput(
   return { accountBookId, ...readTransaction(data) };
 }
 
+function checkImportLimit(count: number, limit: TransactionLimit) {
+  if (count > RESOURCE_LIMITS[limit]) throw { code: "importLimit", limit };
+}
+
 export function validateCreateTransactionsInput(
   data: unknown,
 ): CreateTransactionsInput {
   assertRecord(data);
+  if (Array.isArray(data.transactions))
+    checkImportLimit(data.transactions.length, "transactions");
   const transactions = requireArrayField(
     data,
     "transactions",
@@ -135,17 +141,10 @@ export function validateCreateTransactionsInput(
   // Check aggregate work before parsing any booking payload.
   for (const transaction of transactions) {
     assertRecord(transaction);
-    const bookings = requireArrayField(transaction, "bookings");
-    assertLength(
-      bookings,
-      RESOURCE_LIMITS.bookingsPerTransaction,
-      "Transaction bookings",
-    );
-    count += bookings.length;
-    if (count > RESOURCE_LIMITS.totalBookings)
-      throw new Error(
-        "An import cannot exceed 5’000 bookings. Split the statement and try again. No changes were saved.",
-      );
+    if (Array.isArray(transaction.bookings))
+      checkImportLimit(transaction.bookings.length, "bookingsPerTransaction");
+    count += requireArrayField(transaction, "bookings").length;
+    checkImportLimit(count, "totalBookings");
   }
   const accountBookId = requireStringField(data, "accountBookId");
   try {

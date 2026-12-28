@@ -97,12 +97,10 @@ describe("direct unarchive recovery", () => {
     "captures rejection and refreshes the target's eligibility: $nodeType",
     async (target) => {
       let eligible = true;
-      const onUnarchive = vi
-        .fn()
-        .mockRejectedValue({
-          code: "accountConstraint",
-          issue: "parentArchived",
-        });
+      const onUnarchive = vi.fn().mockRejectedValue({
+        code: "accountConstraint",
+        issue: "parentArchived",
+      });
       const refresh = vi.fn(async () => {
         eligible = false;
       });
