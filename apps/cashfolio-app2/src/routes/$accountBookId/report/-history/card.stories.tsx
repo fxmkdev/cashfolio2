@@ -122,7 +122,7 @@ export const YearToDate: Story = {
   args: { loadHistory: fn(loadHistory) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const selector = await canvas.findByLabelText("History Metric");
+    const selector = await canvas.findByLabelText("Metric");
     await expect(selector).toHaveValue("Total Return");
     await expect(
       canvas.getByTestId("period-stat-card-totalReturn"),
@@ -152,7 +152,7 @@ export const Groceries: Story = {
     const history = within(
       await canvas.findByRole("region", { name: "Monthly History" }),
     );
-    const selector = history.getByRole("textbox", { name: "History Metric" });
+    const selector = history.getByRole("textbox", { name: "Metric" });
     await waitFor(() => expect(history.getByText("Total")).toBeVisible());
     await userEvent.click(selector);
     await userEvent.clear(selector);
@@ -161,8 +161,12 @@ export const Groceries: Story = {
       await history.findByRole("option", { name: "Groceries" }),
     );
     await expect(
-      await history.findByText("Expenses / Food / Groceries"),
+      await history.findByRole("group", {
+        name: "Expenses / Food / Groceries",
+      }),
     ).toBeVisible();
+    await expect(selector).toHaveValue("Groceries");
+    await expect(history.queryByText("Expenses / Food / Groceries")).toBeNull();
     await expect(
       history.getByText("Monthly Average (2 complete months)"),
     ).toBeVisible();
@@ -179,7 +183,9 @@ export const Groceries: Story = {
     );
     await userEvent.click(canvas.getByTestId("period-stat-card-expenses"));
     await expect(selector).toHaveValue("Expenses");
-    await expect(history.queryByText("Expenses / Food / Groceries")).toBeNull();
+    await expect(
+      history.getByRole("group", { name: "Expenses" }),
+    ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
@@ -233,7 +239,7 @@ function changeYear(available: boolean): Story {
       const history = within(
         await canvas.findByRole("region", { name: "Monthly History" }),
       );
-      const selector = history.getByLabelText("History Metric");
+      const selector = history.getByLabelText("Metric");
       await history.findByText("Total");
       await userEvent.click(selector);
       await userEvent.clear(selector);
@@ -241,7 +247,9 @@ function changeYear(available: boolean): Story {
       await userEvent.click(
         await history.findByRole("option", { name: "Groceries" }),
       );
-      await history.findByText("Expenses / Food / Groceries");
+      await history.findByRole("group", {
+        name: "Expenses / Food / Groceries",
+      });
       await userEvent.click(
         canvas.getByRole("button", { name: "Previous Period" }),
       );
@@ -275,7 +283,7 @@ export const GermanMobile: Story = {
     });
     const history = within(card);
     await history.findByText("Gesamt");
-    const input = history.getByLabelText("Kennzahl im Verlauf");
+    const input = history.getByLabelText("Kennzahl");
     await userEvent.click(input);
     await userEvent.clear(input);
     await userEvent.type(input, "Groceries");
@@ -283,7 +291,9 @@ export const GermanMobile: Story = {
       await history.findByRole("option", { name: "Groceries" }),
     );
     await expect(
-      await history.findByText("Ausgaben / Food / Groceries"),
+      await history.findByRole("group", {
+        name: "Ausgaben / Food / Groceries",
+      }),
     ).toBeVisible();
     await expect(
       history.getByText("Monatsdurchschnitt (2 vollständige Monate)"),

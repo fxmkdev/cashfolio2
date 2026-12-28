@@ -82,6 +82,43 @@ describe("matchesReportHistory", () => {
 });
 
 describe("monthlyHistoryOptions", () => {
+  const chartSettings = {
+    locale: "en-US" as const,
+    currencyFormatter: new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }),
+    colors: getDashboardChartThemeColors({
+      theme: DEFAULT_THEME,
+      isDarkMode: false,
+    }),
+  };
+  const baseline = { type: "line", value: 0, lineDash: [5, 5] };
+  const dotted = { type: "line", lineDash: "dot" };
+  it.each([
+    { average: 225, lines: [baseline, { ...dotted, value: 225 }] },
+    { average: -12.5, lines: [baseline, { ...dotted, value: -12.5 }] },
+    { average: 0, lines: [{ ...dotted, value: 0 }] },
+    { average: null, lines: [baseline] },
+  ])(
+    "uses the summary average $average for the reference line",
+    ({ average, lines }) => {
+      const seriesLabel = "Expenses / Food / Groceries";
+      const options = monthlyHistoryOptions(
+        {
+          ...chartSettings,
+          points: [],
+          metric: "expenses",
+          seriesLabel,
+          average,
+        },
+        englishReportT,
+      );
+      expect(options.axes?.y?.crossLines).toMatchObject(lines);
+      expect(options.series).toMatchObject([{ yName: seriesLabel }]);
+    },
+  );
+
   it.each(historyMetricOptions(englishReportT))(
     "shows one series for $label",
     ({ value: metric, label }) => {
@@ -99,23 +136,17 @@ describe("monthlyHistoryOptions", () => {
         liabilities: 200,
         netWorth: 1100,
       };
+      const balance = ["assets", "liabilities", "netWorth"].includes(metric);
       const options = monthlyHistoryOptions(
         {
+          ...chartSettings,
           metric,
+          average: balance ? null : point[metric],
           points: [point],
-          locale: "en-US",
-          currencyFormatter: new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "USD",
-          }),
-          colors: getDashboardChartThemeColors({
-            theme: DEFAULT_THEME,
-            isDarkMode: false,
-          }),
         },
         englishReportT,
       );
-      const balance = ["assets", "liabilities", "netWorth"].includes(metric);
+      expect(options.axes?.y?.crossLines).toHaveLength(balance ? 1 : 2);
       expect(options.data).toMatchObject([{ ...point, month: "May" }]);
       expect(options.series).toMatchObject([
         {

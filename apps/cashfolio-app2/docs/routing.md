@@ -256,16 +256,20 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     gain/loss breadcrumb use the display language for **12 Months**. Actual date
     ranges follow Regional Format. The Report still defaults to Last Month.
   - Yearly reports and **12 Months** show a History card below the summary. The
-    searchable History Metric tree starts on Total Return. Expenses, Income,
+    searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
     History. Changing periods keeps an available scope. Otherwise a notice
     explains the return to the metric total. Summary cards always show book
-    totals and clicking one resets the selection to that metric's total.
+    totals and clicking one resets the selection to that metric's total. The
+    selector shows the selected name. Chart tooltips and the accessible name of
+    the summary group include the full path.
   - Monthly bars show flows. The total uses Report's full period, including
     refunds and partial months. The monthly average uses only bars covering
     complete UTC calendar months since the book started, including zero months.
-    With no complete months the average is **—**. Balance charts show the
-    closing balance. Zoom and rolling averages remain on the History page.
+    A dotted horizontal line marks this average, replacing the dashed baseline
+    when the average is zero. With no complete months the average is **—** and
+    the line is omitted. Balance charts show the closing balance without an
+    average line. Zoom and rolling averages remain on the History page.
   - One independent request loads all nine monthly book totals and scope options
     for the report dates. Selecting a scope requests that same window again.
     Switching back to a total reuses the original response. The card checks the

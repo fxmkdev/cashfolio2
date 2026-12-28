@@ -68,11 +68,14 @@ function HistoryContent({
   const seriesLabel = path.join(" / ");
   const chart = useMemo(() => {
     if (!data?.points.length) return;
+    const summary = historySummary(overview, data.points, metric, option);
     return {
+      summary,
       options: monthlyHistoryOptions(
         {
           points: data.points,
           metric,
+          average: "average" in summary ? summary.average : null,
           seriesLabel,
           colors,
           currencyFormatter,
@@ -80,7 +83,6 @@ function HistoryContent({
         },
         t,
       ),
-      summary: historySummary(overview, data.points, metric, option),
     };
   }, [
     data,
@@ -130,39 +132,30 @@ function HistoryContent({
   const { summary, options } = chart;
   return (
     <>
-      <Stack gap={4} aria-live="polite">
-        {option && (
-          <Text fw={600} style={{ overflowWrap: "anywhere" }}>
-            {seriesLabel}
+      <Group gap="xl" role="group" aria-label={seriesLabel} aria-live="polite">
+        <div>
+          <Text size="sm" c="dimmed">
+            {"closingBalance" in summary
+              ? t("reports:closingBalance")
+              : t("reports:total")}
           </Text>
-        )}
-        <Group gap="xl">
+          <Text size="lg" fw={600}>
+            {currencyFormatter.format(summary.closingBalance ?? summary.total)}
+          </Text>
+        </div>
+        {"count" in summary && (
           <div>
             <Text size="sm" c="dimmed">
-              {"closingBalance" in summary
-                ? t("reports:closingBalance")
-                : t("reports:total")}
+              {t("reports:monthlyAverage", { count: summary.count })}
             </Text>
             <Text size="lg" fw={600}>
-              {currencyFormatter.format(
-                summary.closingBalance ?? summary.total,
-              )}
+              {summary.average === null
+                ? "—"
+                : currencyFormatter.format(summary.average)}
             </Text>
           </div>
-          {"count" in summary && (
-            <div>
-              <Text size="sm" c="dimmed">
-                {t("reports:monthlyAverage", { count: summary.count })}
-              </Text>
-              <Text size="lg" fw={600}>
-                {summary.average === null
-                  ? "—"
-                  : currencyFormatter.format(summary.average)}
-              </Text>
-            </div>
-          )}
-        </Group>
-      </Stack>
+        )}
+      </Group>
       <LocalizedChart options={options} />
     </>
   );

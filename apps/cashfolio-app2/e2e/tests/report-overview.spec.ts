@@ -322,7 +322,7 @@ test("period picker opens on the selected page and shows history only for the ye
 
   await expect(history.locator("canvas").first()).toBeVisible();
   await page.getByTestId("period-stat-card-netWorth").click();
-  await expect(history.getByLabel("History Metric")).toHaveValue("Net Worth");
+  await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
 
   const yearPicker = await openPeriodPicker("period-year-picker");
   await expect(

@@ -774,7 +774,7 @@
     "matches": "Emparejamientos de lotes",
     "message": "Mensaje",
     "metadata": "Faltan metadatos de la unidad de la cuenta.",
-    "metric": "Indicador del historial",
+    "metric": "Indicador",
     "metricGrouping": "{{metric}} / Por {{grouping}}",
     "mismatch": "El patrimonio neto al cierre del período ({{current}}) no coincide con el esperado ({{expected}}), que se obtiene al sumar el resultado total del período a {{baseline}}. Diferencia: {{difference}}.",
     "missingConversion": "Falta convertir un apunte a la moneda de referencia.",

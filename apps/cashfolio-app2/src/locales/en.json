@@ -742,7 +742,7 @@
     "matches": "Lot Matches",
     "message": "Message",
     "metadata": "Account unit metadata is incomplete.",
-    "metric": "History Metric",
+    "metric": "Metric",
     "metricGrouping": "{{metric}} / By {{grouping}}",
     "mismatch": "End-of-period net worth ({{current}}) does not match expected end-of-period net worth ({{expected}}) derived from {{baseline}} plus this period's total return. Difference: {{difference}}.",
     "missingConversion": "Missing booking conversion into reference currency.",
