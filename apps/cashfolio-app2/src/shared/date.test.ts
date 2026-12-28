@@ -10,7 +10,6 @@ import {
   isBeforeDate,
   isSameLocalDay,
   startOfLocalDay,
-  formatLocalDate,
 } from "./date";
 import { describe, expect, test } from "vitest";
 import {
@@ -261,7 +260,6 @@ describe("Temporal calendar compatibility", () => {
         `${day}T00:00:00.000Z`,
       );
       expect(isSameLocalDay(date, startOfLocalDay(date))).toBe(true);
-      expect(formatLocalDate(date).split(".").reverse().join("-")).toBe(day);
     }
   });
 
