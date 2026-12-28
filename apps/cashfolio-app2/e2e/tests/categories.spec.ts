@@ -342,9 +342,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.getByRole("button", { name: "Add Expense Category", exact: true }),
       ).toBeVisible();
+      await expect(visibility).toBeEnabled();
       await capture("expenses.png");
-      await visibility.focus();
-      await page.keyboard.press("Space");
+      await visibility.press("Space");
       await expect(visibility).toBeChecked();
       await expect(page).toHaveURL(/tab=EQUITY-EXPENSE&showArchived=true$/);
       await capture("with-archived.png");
