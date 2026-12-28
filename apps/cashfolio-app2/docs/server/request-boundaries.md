@@ -134,6 +134,13 @@ server together. Tabs with the previous numeric contract must reload before
 submitting. Copy unsaved edits before reloading. On rollback, revert both
 versions together and check the saved state before resubmitting.
 
+For a statement import, normalize the entire batch before looking up accounts.
+Within each locked attempt, load the book start date and the distinct accounts
+in the authorized book once. Use that metadata to check each transaction in
+input order, keeping Gain/Loss pairs and booking errors local to each row.
+Finish validation before starting any insert. Discard the metadata on rollback
+so a conflict retry sees the current book.
+
 For same-unit transactions, the
 [shared booking checks](../../src/shared/transactions/booking-validation.ts)
 compare the exact signed sum with zero. The sum uses a separate Decimal

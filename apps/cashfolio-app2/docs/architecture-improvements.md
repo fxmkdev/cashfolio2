@@ -87,18 +87,22 @@ Owners and Viewers.
 
 ### 3. Batch statement import validation
 
-**High priority · Medium effort.** The
+**Implemented.** The
 [import operation](../src/server/transactions/transactions-mutation-operations.server.ts)
-loads accounts and the book start date for each transaction. At the
-[1,000-transaction limit](resource-limits.md), that can mean 2,000 validation
-reads while holding the book lock.
+validates all transactions before the first insert. Each locked attempt loads
+the book start date and distinct accounts once, then checks each transaction in
+order. A
+[conflict retry](../src/server/transactions/transactions-mutations-retry.test.ts)
+reloads both after taking the lock again.
 
-After package 1, load the book and all distinct accounts once per attempt. Reuse
-the account map for each transaction. Validate the whole batch before writing.
-Measure write time separately before changing how inserts work.
-
-**Verify** that one and 1,000 transactions require the same number of metadata
-reads. An invalid final row must leave the entire book unchanged.
+The
+[import tests](../src/server/transactions/transactions-mutations-import.test.ts)
+count two Prisma metadata calls for both one and 1,000 transactions, down from
+2,000 at the [import limit](resource-limits.md). An empty batch needs none. The
+[PostgreSQL test](../src/server/account-book-mutation-account-invariants.integration.ts)
+checks that an invalid final row leaves transactions, bookings and the cache
+revision unchanged. Insert behavior is unchanged. Measure write time separately
+before changing it.
 
 ### 4. Validate read requests at runtime
 

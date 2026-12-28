@@ -83,17 +83,35 @@ type AccountBookingInput = BookingUnitFields & {
   date: string | Date;
 };
 
-export async function validateAccountTypeBookings(
+type AccountValidationDb = Pick<
+  Prisma.TransactionClient,
+  "account" | "accountBook"
+>;
+
+export function validateAccountTypeBookings(
   bookings: AccountBookingInput[],
   accountBookId: string,
-  db: Pick<Prisma.TransactionClient, "account" | "accountBook"> = prisma,
+  db: AccountValidationDb = prisma,
 ) {
-  const accountIds = bookings.map((b) => b.accountId).filter(Boolean);
-  if (accountIds.length === 0) return;
+  return validateTransactionAccounts([{ bookings }], accountBookId, db);
+}
+
+export async function validateTransactionAccounts(
+  transactions: { bookings: AccountBookingInput[] }[],
+  accountBookId: string,
+  db: AccountValidationDb,
+) {
+  const accountIds = new Set<string>();
+  for (const { bookings } of transactions) {
+    for (const { accountId } of bookings) {
+      if (accountId) accountIds.add(accountId);
+    }
+  }
+  if (accountIds.size === 0) return;
 
   const [accounts, accountBook] = await Promise.all([
     db.account.findMany({
-      where: { id: { in: accountIds }, accountBookId },
+      where: { id: { in: [...accountIds] }, accountBookId },
       select: {
         id: true,
         type: true,
@@ -113,9 +131,11 @@ export async function validateAccountTypeBookings(
   const accountMap = new Map(
     accounts.map((account) => [account.id, accountTypeMeta(account)]),
   );
-  validateAccountTypeBookingsWithAccounts(bookings, accountMap, {
-    accountBookStartDate: accountBook.startDate,
-  });
+  for (const { bookings } of transactions) {
+    validateAccountTypeBookingsWithAccounts(bookings, accountMap, {
+      accountBookStartDate: accountBook.startDate,
+    });
+  }
 }
 
 export type AccountTypeMeta = BookingUnitFieldsSource & {

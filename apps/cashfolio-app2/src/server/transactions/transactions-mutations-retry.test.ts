@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Prisma } from "../../.prisma-client/client";
 import {
   cleanupTransactionMutation,
+  createAssetAccount,
+  createCounterEquityAccount,
   createTransactionInput,
+  createTransactions,
   deleteTransaction,
   ensureAuthorizedForAccountBookId,
   ensureSameOriginRequestFromServerContext,
@@ -15,6 +18,57 @@ import {
 describe("transactions mutations", () => {
   beforeEach(resetTransactionMutation);
   afterEach(cleanupTransactionMutation);
+
+  it.each(["account", "startDate"])(
+    "revalidates a statement against the new %s after a rolled-back conflict",
+    async (change) => {
+      const { accountBookId, ...row } = createTransactionInput();
+      const asset = createAssetAccount("asset-1");
+      const counter = createCounterEquityAccount();
+      prisma.account.findMany
+        .mockResolvedValueOnce([asset, counter])
+        .mockResolvedValueOnce([
+          change === "account" ? { ...asset, currency: "EUR" } : asset,
+          counter,
+        ]);
+      if (change === "startDate") {
+        prisma.accountBook.findUniqueOrThrow
+          .mockResolvedValueOnce({
+            startDate: new Date("2026-01-01T00:00:00Z"),
+          })
+          .mockResolvedValueOnce({
+            startDate: new Date("2026-01-13T00:00:00Z"),
+          });
+      }
+      prisma.transaction.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("deadlock", {
+          code: "P2034",
+          clientVersion: "test",
+        }),
+      );
+
+      await expect(
+        createTransactions({
+          data: { accountBookId, transactions: [row, row] },
+        }),
+      ).rejects.toStrictEqual(
+        change === "account"
+          ? { code: "statementRejected", reason: "unitMismatch" }
+          : {
+              code: "statementRejected",
+              reason: "earlyDate",
+              date: "2026-01-13",
+            },
+      );
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(prisma.account.findMany).toHaveBeenCalledTimes(2);
+      expect(prisma.accountBook.findUniqueOrThrow).toHaveBeenCalledTimes(2);
+      expect(prisma.transaction.create).toHaveBeenCalledTimes(2);
+      expect(
+        invalidatePeriodBaseDataCacheForAccountBook,
+      ).not.toHaveBeenCalled();
+    },
+  );
 
   it("recreates transaction edit queries after a deadlock and cleans up only after commit", async () => {
     prisma.transaction.update.mockRejectedValueOnce(
