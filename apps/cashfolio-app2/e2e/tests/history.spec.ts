@@ -306,6 +306,9 @@ test("History can restore its previous view after a persistent single-period bud
     .click();
   const retry = page.getByRole("button", { name: "Retry History" });
   await expect(retry).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Too many requests. Please try again later.",
+  );
   expect(rejected).toBe(3); // Five years, two years, then one year.
   await expect(chart).toBeVisible();
   await expect(view).toBeEnabled();

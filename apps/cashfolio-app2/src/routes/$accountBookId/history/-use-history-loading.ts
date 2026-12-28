@@ -1,3 +1,7 @@
+import {
+  resourceFailure,
+  type ResourceFailure,
+} from "@/shared/resources/resource-error";
 import { useEffect, useState } from "react";
 import {
   type HistoryLoadRequest,
@@ -12,7 +16,7 @@ if (typeof window !== "undefined")
 
 type LoadState = Partial<HistoryLoadSnapshot> & {
   key: string;
-  error?: Error;
+  error?: { resource?: ResourceFailure };
 };
 
 export function useHistoryLoading(
@@ -64,10 +68,7 @@ export function useHistoryLoading(
           setState((previous) => ({
             ...previous,
             key,
-            error:
-              cause instanceof Error
-                ? cause
-                : new Error("History could not be loaded. Please retry."),
+            error: { resource: resourceFailure(cause) },
           }));
       });
     return () => controller.abort();

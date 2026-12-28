@@ -115,11 +115,7 @@ async function fetchBoundedBatch(
         )
       )
         throw error;
-      if (pageSize === 1)
-        throw new Error(
-          "History could not be completed within the calculation limits. Please try again later.",
-          { cause: error },
-        );
+      if (pageSize === 1) throw error;
       pageSize = Math.max(1, Math.floor(pageSize / 2));
     }
   }
@@ -143,8 +139,11 @@ function validateBatch(
         previous.utcDay !== next.utcDay ||
         previous.publication !== next.publication))
   )
-    throw new Error(
-      "The account book changed while loading History. Please retry.",
+    throw new ResourceLimitError(
+      "History revision changed",
+      409,
+      0,
+      "history_revision_changed",
     );
   if (
     batch.nextBefore &&

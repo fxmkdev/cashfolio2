@@ -1,3 +1,4 @@
+import { resourceMessage } from "./resource-message";
 import { transactionLimitMessage } from "./transaction-limit-message";
 import { csvFormatMessage } from "./csv-format-message";
 import { transactionIssueMessage } from "../transactions/transaction-issue-message";
@@ -108,16 +109,8 @@ export function mutationMessage(
   }
   if (error.classIssue) return classIssueMessage(error.classIssue, t);
   if (error.classConflict) return classConflictMessage(error.classConflict, t);
-  switch (error.resourceCode) {
-    case "provider_request_limit":
-      return t("limit");
-    case "read_deadline":
-      return t("deadline");
-    case "history_revision_changed":
-      return t("revision");
-    case "unknown":
-      return t("failed");
-  }
+  if (error.resourceCode)
+    return resourceMessage(error.resourceCode, t) ?? t("failed");
 
   if (error.accountIssue) return accountIssueMessage(error.accountIssue, t);
   if (error.legacyIssue === "changed") return t("changed");

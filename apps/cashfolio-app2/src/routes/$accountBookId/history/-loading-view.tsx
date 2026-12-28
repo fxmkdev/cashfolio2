@@ -1,9 +1,11 @@
+import { resourceMessage } from "@/components/dialogs/resource-message";
+import type { ResourceFailure } from "@/shared/resources/resource-error";
 import { useTranslation } from "react-i18next";
 import { Button, Group, Stack, Text, Title } from "@mantine/core";
 import { PageShell } from "@/components/layout/page-shell";
 
 type HistoryLoadErrorProps = {
-  error?: Error;
+  error?: { resource?: ResourceFailure };
   onRetry: () => void;
   onRestore?: () => void;
 };
@@ -14,10 +16,14 @@ export function HistoryLoadError({
 }: HistoryLoadErrorProps) {
   const { t } = useTranslation("reports");
 
+  const { t: translateResource } = useTranslation("mutation");
   if (!error) return null;
   return (
     <Stack gap="xs">
-      <Text c="red">{t("reports:historyFailed")}</Text>
+      <Text role="alert" c="red">
+        {resourceMessage(error.resource?.code, translateResource) ??
+          t("reports:historyFailed")}
+      </Text>
       <Group>
         <Button onClick={onRetry}>{t("reports:retryHistory")}</Button>
         {onRestore && (

@@ -100,7 +100,11 @@ describe("automatic complete History loading", () => {
       );
       await expect(
         loadCompleteHistory(historyRequest, fetch, signal()),
-      ).rejects.toThrow("calculation limits");
+      ).rejects.toMatchObject({
+        code,
+        status: code === "read_deadline" ? 503 : 429,
+        retryAfter: 1,
+      });
       expect(fetch.mock.calls.map(([args]) => args.pageSize)).toEqual([
         12, 6, 3, 1,
       ]);
@@ -207,7 +211,11 @@ describe("automatic complete History loading", () => {
       .mockResolvedValueOnce(historyBatch(["2026-02"], undefined, "new"));
     await expect(
       loadCompleteHistory(historyRequest, fetch, signal()),
-    ).rejects.toThrow("account book changed");
+    ).rejects.toMatchObject({
+      code: "history_revision_changed",
+      status: 409,
+      retryAfter: 0,
+    });
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 

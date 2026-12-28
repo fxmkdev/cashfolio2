@@ -301,10 +301,20 @@ disabled action descriptions, tooltips and save feedback.
 
 For new validation errors, follow the onboarding example above. Return a code
 and safe parameters, then translate them at render time. The
-[dialog message adapter](../src/components/dialogs/mutation-message.ts) maps
-known legacy constraints and uses a generic message for unknown failures.
-Replace those compatibility cases with codes as each workflow migrates. Never
-render an arbitrary exception message.
+[dialog adapter](../src/components/dialogs/mutation-message.ts) translates
+account issue codes after category mapping. Transaction and statement rejection
+dates must be valid UTC accounting days in `YYYY-MM-DD` format. Keep
+[legacy decoding](../src/shared/resources/legacy-mutation-error.ts) separate
+until older servers have drained. An unknown code must never fall back to
+matching its message. Never render an arbitrary exception message.
+
+A confirmed
+[statement import](../src/routes/$accountBookId/$accountId/-statement-import/use-import-submission.ts)
+retains only a refresh action for recovery. If the response is lost, keep the
+review visible and prevent resubmission from that review. Check the ledger
+before starting a new import. History and monthly charts retain resource code,
+status and retry interval for known limits and revision changes. Translate them
+when rendering, with the report's generic failure message as fallback.
 
 ## Add a message
 
