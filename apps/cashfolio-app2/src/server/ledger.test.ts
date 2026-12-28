@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   ensureAuthorizedForAccountBookId: vi.fn(),
   convertBookingValueToReference: vi.fn(),
   prisma: {
+    $transaction: vi.fn(),
+    $executeRaw: vi.fn(),
     account: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
     accountGroup: { findMany: vi.fn() },
     accountBook: { findUniqueOrThrow: vi.fn() },
@@ -128,6 +130,7 @@ describe("getAccountForLedger not-found handling", () => {
 describe("getLedgerData reference currency", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.prisma.$transaction.mockImplementation((read) => read(mocks.prisma));
     mocks.prisma.account.findUniqueOrThrow.mockResolvedValue({
       type: AccountType.BALANCE,
       equityAccountSubtype: null,

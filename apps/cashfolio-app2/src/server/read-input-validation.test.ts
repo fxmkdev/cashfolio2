@@ -59,6 +59,7 @@ import {
 import {
   getAccountForLedger,
   getLedgerData,
+  getLedgerPageData,
   getLedgerPeriodBounds,
   getLedgerAccountPersistedBalance,
 } from "./ledger";
@@ -158,6 +159,7 @@ describe("read endpoint boundaries", () => {
     getGainLossEquityAccountId,
     getAccountForLedger,
     getLedgerData,
+    getLedgerPageData,
     getLedgerPeriodBounds,
     getLedgerAccountPersistedBalance,
     getTransaction,
@@ -319,6 +321,21 @@ describe("account and transaction read boundaries", () => {
     ).toThrow();
   });
 
+  it("rejects invalid ledger page accounts and periods before checking access", async () => {
+    for (const invalid of [
+      { accountId: " " },
+      { accountId: "x".repeat(RESOURCE_LIMITS.identifier + 1) },
+      { period: "x".repeat(RESOURCE_LIMITS.unitCode + 1) },
+      { period: "2026-13" },
+      { period: 42 },
+    ]) {
+      await expect(
+        getLedgerPageData({ data: { ...fund, ...invalid } as never }),
+      ).rejects.toThrow();
+    }
+    expect(mocks.authorize).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
   it("preserves ledger boolean transport values and optional hint fallback", () => {
     const base = { accountBookId: "book", accountId: "account" };
     for (const value of [true, "true", false, "false", undefined]) {

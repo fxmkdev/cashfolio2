@@ -65,25 +65,41 @@ Keep these acceptance cases covered.
 
 ### 2. Load the ledger from one snapshot
 
-**High priority · Medium to large effort.** The
+**Implemented.** The
 [ledger loader](../src/routes/$accountBookId/$accountId/-ledger/page-loader.ts)
-calls up to nine server functions. Even within
-[one call](../src/server/ledger.ts), the carry-forward balance and period
-bookings can see different commits.
+makes one authorized request. A
+[read-only snapshot](../src/server/ledger/page-snapshot.server.ts) keeps account
+metadata, action availability, bounds, balances, bookings and recorded Gain/Loss
+eligibility together. Valuation follows commit. Transactions still uses the
+standalone period bounds reader.
 
-Follow the
-[Accounts snapshot](../src/server/accounts/queries/page-snapshot.server.ts)
-pattern. Authorize one page request and use a read-only `RepeatableRead`
-transaction with one UTC cutoff. Pass its database client to the queries,
-including
-[recorded Gain/Loss eligibility](../src/server/accounts/gain-loss/queries.server.ts).
-Close the transaction before valuation or provider calls. Preserve readers used
-by other screens, including Transactions period bounds.
+The [PostgreSQL test](../src/server/ledger/page-snapshot.integration.ts) commits
+a move in both directions between the carry-forward and row queries. The current
+load counts the booking once and retains its original eligibility. The next load
+sees both updates. See [routing](routing.md#ledger-page-snapshot) for the page
+contract.
 
-**Verify** by moving a booking across the period boundary during a read. The
-ledger must count it exactly once, either in the carry-forward balance or in the
-rows. Compare query counts, response size and load time before and after for
-Owners and Viewers.
+Local comparison against `57f33fffc` on PostgreSQL 18.6 and Node 26.15.1. A
+disposable CHF book had 40 synthetic balance accounts, two groups and 1,200
+transfers, 1,000 in January and 200 in the selected February 2026 period. Both
+paths returned 200 bookings and one carry-forward, with CHF 1,000 carried and
+CHF 1,200 closing. After `ANALYZE`, each role had five warm-ups and 30 timed
+loads.
+
+| Role   | Path     | Calls | SQL SELECTs | JSON bytes | Load ms median / p95 | Transaction ms median / p95 |
+| ------ | -------- | ----- | ----------- | ---------- | -------------------- | --------------------------- |
+| Owner  | Before   | 9     | 34          | 116,839    | 14.3 / 28.4          | 4 / 7                       |
+| Owner  | Snapshot | 1     | 20          | 116,966    | 14.0 / 16.4          | 12 / 14                     |
+| Viewer | Before   | 9     | 34          | 116,839    | 13.1 / 19.5          | 4 / 5                       |
+| Viewer | Snapshot | 1     | 20          | 116,966    | 16.2 / 36.1          | 13 / 32                     |
+
+The in-process loader harness supplied the signed-in identity and used real
+membership checks. Prisma batched some concurrent lookups. PostgreSQL logs
+provided statement counts and BEGIN-to-COMMIT times. Each path also issued four
+transaction control statements. Before the change, only eligibility used an
+explicit transaction. The snapshot holds a connection longer. Timings include
+serializing each handler result to UTF-8 JSON and exclude HTTP, wire encoding
+and rendering. These measurements establish no general speedup.
 
 ### 3. Batch statement import validation
 

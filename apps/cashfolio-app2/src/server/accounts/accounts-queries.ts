@@ -14,8 +14,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { prisma } from "../../prisma.server";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
 import { ensureAuthorizedForAccountBookId } from "../../account-books/functions.server";
-import { createGroupPathSegmentsResolver } from "./hierarchy/groups.server";
+
 import {
+  fetchAccountList,
+  projectAccountList,
   queryAccountGroups,
   queryExistingNodes,
 } from "./queries/selectors.server";
@@ -54,34 +56,9 @@ export const getAccounts = createServerFn({ method: "GET" })
   .validator(readAccountBookInput)
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
-    const [accounts, allGroups] = await Promise.all([
-      prisma.account.findMany({
-        where: { accountBookId: data.accountBookId },
-        include: { group: true },
-        orderBy: { name: "asc" },
-      }),
-      prisma.accountGroup.findMany({
-        where: { accountBookId: data.accountBookId },
-      }),
-    ]);
-    const resolveGroupPathSegments = createGroupPathSegmentsResolver(allGroups);
-    return accounts
-      .map((a) => {
-        const groupPathSegments = a.groupId
-          ? resolveGroupPathSegments(a.groupId)
-          : [];
-
-        return {
-          ...a,
-          groupPath: groupPathSegments.join(" / "),
-          groupPathSegments,
-        };
-      })
-      .toSorted((a, b) =>
-        `${a.groupPath} / ${a.name}`.localeCompare(
-          `${b.groupPath} / ${b.name}`,
-        ),
-      );
+    return projectAccountList(
+      await fetchAccountList(data.accountBookId, prisma),
+    );
   });
 
 export const getAccountNavigationGroups = createServerFn({ method: "GET" })
