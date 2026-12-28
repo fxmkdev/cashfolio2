@@ -310,11 +310,12 @@ matching its message. Never render an arbitrary exception message.
 
 A confirmed
 [statement import](../src/routes/$accountBookId/$accountId/-statement-import/use-import-submission.ts)
-retains only a refresh action for recovery. If the response is lost, keep the
-review visible and prevent resubmission from that review. Check the ledger
-before starting a new import. History and monthly charts retain resource code,
-status and retry interval for known limits and revision changes. Translate them
-when rendering, with the report's generic failure message as fallback.
+retains only a refresh action for recovery. If the confirmation is missing,
+malformed or replaced by an unrecognized error (including a gateway timeout),
+keep the review visible and prevent resubmission from that review. Check the
+ledger before starting a new import. History and monthly charts retain resource
+code, status and retry interval for known limits and revision changes. Translate
+them when rendering, with the report's generic failure message as fallback.
 
 ## Add a message
 

@@ -2,7 +2,6 @@ import { titleNames } from "../-route-helpers";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { getBookRole } from "@/server/book-sharing";
-import { transactionLimit } from "@/shared/resources/resource-limits";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import { Suspense, lazy, useMemo, useState } from "react";
@@ -14,7 +13,7 @@ import { createTransactions } from "@/server/transactions";
 import { loadLedgerPageData } from "./-ledger/page-loader";
 import { parseLedgerSearch } from "./-ledger/page-types";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
-import { getStatementImportSuccessLedgerSearch } from "./-statement-import/page-controller";
+import { submitImport } from "./-statement-import/submit-import";
 import {
   getStatementImportDisabledReason,
   shouldIncludeStatementImportAccountOption,
@@ -111,33 +110,26 @@ function StatementImportAccountPage() {
   );
 
   async function handleImport(transactions: TransactionMutationValues[]) {
-    const limit = transactionLimit(transactions);
-    if (limit) throw { code: "importLimit", limit };
-    const createdTransactions = await createTransactions({
-      data: {
-        accountBookId,
-        transactions,
+    return submitImport({
+      transactions,
+      period,
+      router,
+      create: () =>
+        createTransactions({ data: { accountBookId, transactions } }),
+      openLedger: async (search) => {
+        await navigate({
+          ignoreBlocker: true,
+          to: "/$accountBookId/$accountId",
+          params: { accountBookId, accountId },
+          search,
+        });
+        notifications.show({
+          title: t("imported"),
+          message: t("created", { count: transactions.length }),
+          color: "green",
+        });
       },
     });
-    return async () => {
-      const search = getStatementImportSuccessLedgerSearch({
-        selectedPeriodValue: period,
-        transactions,
-        createdTransactions,
-      });
-      await router.invalidate();
-      await navigate({
-        ignoreBlocker: true,
-        to: "/$accountBookId/$accountId",
-        params: { accountBookId, accountId },
-        search,
-      });
-      notifications.show({
-        title: t("imported"),
-        message: t("created", { count: transactions.length }),
-        color: "green",
-      });
-    };
   }
 
   return (

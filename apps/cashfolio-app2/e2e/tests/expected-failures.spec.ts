@@ -159,32 +159,44 @@ for (const language of ["en", "de"] as const) {
   });
 }
 
-test("a lost response after import never repeats the write", async ({
-  page,
-  e2eExternalId,
-}) => {
-  const seeded = await seedDatabase({ userExternalId: e2eExternalId });
-  const button = await prepareImport(page, seeded);
-  let writes = 0;
-  await page.route("**/_serverFn/**", async (route) => {
-    if (!route.request().postData()?.includes(importDescription))
-      return route.continue();
-    writes++;
-    if (writes === 1) await route.fetch();
-    await route.abort("failed");
+for (const loss of ["connection", "gateway"] as const)
+  test(`a lost ${loss} response after import never repeats the write`, async ({
+    page,
+    e2eExternalId,
+  }) => {
+    const seeded = await seedDatabase({ userExternalId: e2eExternalId });
+    const button = await prepareImport(page, seeded);
+    let writes = 0;
+    await page.route("**/_serverFn/**", async (route) => {
+      if (!route.request().postData()?.includes(importDescription))
+        return route.continue();
+      writes++;
+      if (writes === 1) await route.fetch();
+      if (loss === "gateway")
+        return route.fulfill({
+          status: 504,
+          contentType: "text/plain",
+          body: "Gateway Timeout: private diagnostics",
+        });
+      await route.abort("failed");
+    });
+    await button.click();
+    await expect(page.getByRole("alert")).toContainText("could not confirm");
+    await expect(
+      page.getByText(/Gateway Timeout|private diagnostics/),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Try Again" })).toHaveCount(
+      0,
+    );
+    const refresh = page.getByRole("button", { name: "Refresh Choices" });
+    await refresh.click();
+    await expect(refresh).toBeEnabled();
+    await expect(button).toBeDisabled();
+    expect(writes).toBe(1);
+    expect(
+      await countTransactionsByDescription({
+        accountBookId: seeded.accountBookId,
+        description: importDescription,
+      }),
+    ).toBe(1);
   });
-  await button.click();
-  await expect(page.getByRole("alert")).toContainText("could not confirm");
-  await expect(page.getByRole("button", { name: "Try Again" })).toHaveCount(0);
-  const refresh = page.getByRole("button", { name: "Refresh Choices" });
-  await refresh.click();
-  await expect(refresh).toBeEnabled();
-  await expect(button).toBeDisabled();
-  expect(writes).toBe(1);
-  expect(
-    await countTransactionsByDescription({
-      accountBookId: seeded.accountBookId,
-      description: importDescription,
-    }),
-  ).toBe(1);
-});

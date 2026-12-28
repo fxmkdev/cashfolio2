@@ -73,7 +73,10 @@ export function useDialogSubmitState({
   );
 
   const runSubmit = useCallback(
-    async (submit: () => void | Promise<void>) => {
+    async (
+      submit: () => void | Promise<void>,
+      readError = getMutationError,
+    ) => {
       if (isSubmittingRef.current || isRefreshingRef.current) return false;
 
       setSubmissionError(null);
@@ -84,7 +87,7 @@ export function useDialogSubmitState({
         return true;
       } catch (error) {
         if (!captureErrors) throw error;
-        const mutationError = getMutationError(error);
+        const mutationError = readError(error);
         if (mutationError.accountIssue && accountContextRef.current) {
           mutationError.accountIssue = contextualAccountIssue(
             mutationError.accountIssue,

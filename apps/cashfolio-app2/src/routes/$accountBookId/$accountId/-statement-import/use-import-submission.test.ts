@@ -1,3 +1,4 @@
+import { submitImport } from "./submit-import";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import {
   harness,
@@ -39,11 +40,15 @@ function setup() {
 }
 it("retries only the ledger read after confirmation, including repeated refresh failures", async () => {
   const { onSubmit, refreshChoices, render } = setup();
-  const read = vi
+  const create = vi.fn(async () => [{ id: "tx-1" }]);
+  const openLedger = vi.fn(async () => {});
+  const invalidate = vi
     .fn(async () => {})
     .mockRejectedValueOnce(new TypeError("offline"))
     .mockRejectedValueOnce({ code: "account_book_busy" });
-  onSubmit.mockResolvedValue(read);
+  onSubmit.mockImplementation((transactions) =>
+    submitImport({ transactions, create, router: { invalidate }, openLedger }),
+  );
   const original = render();
   await original.submit(batch);
   expect(render()).toMatchObject({
@@ -58,22 +63,40 @@ it("retries only the ledger read after confirmation, including repeated refresh 
   await render().submit(batch);
   expect(render().confirmed).toBe(true);
   expect(render().submitState.refreshError).toBeNull();
-  expect(read).toHaveBeenCalledTimes(3);
+  expect(invalidate).toHaveBeenCalledTimes(3);
+  expect(openLedger).toHaveBeenCalledExactlyOnceWith({
+    transactionId: "tx-1",
+    period: undefined,
+  });
+  expect(create).toHaveBeenCalledOnce();
   expect(onSubmit).toHaveBeenCalledOnce();
   expect(refreshChoices).not.toHaveBeenCalled();
 });
-it("does not resubmit after losing the response, even after refreshing choices", async () => {
-  const { onSubmit, refreshChoices, render } = setup();
-  onSubmit.mockRejectedValue(new TypeError("Failed to fetch"));
-  const original = render();
-  await original.submit(batch);
-  await render().submitState.refreshConstraints();
-  await original.submit(batch);
-  await render().submit(batch);
-  expect(render()).toMatchObject({ confirmed: false, uncertain: true });
-  expect(onSubmit).toHaveBeenCalledOnce();
-  expect(refreshChoices).toHaveBeenCalledTimes(2);
-});
+it.each([
+  new TypeError("Failed to fetch"),
+  new Error("Gateway Timeout"),
+  new Error("private diagnostics"),
+  { code: "unknown", message: "private diagnostics" },
+  { code: "statementRejected", reason: "earlyDate", date: "bad" },
+])(
+  "locks the review on ambiguous failure %j even after refreshing choices",
+  async (error) => {
+    const { onSubmit, refreshChoices, render } = setup();
+    onSubmit.mockRejectedValue(error);
+    const original = render();
+    await original.submit(batch);
+    await render().submitState.refreshConstraints();
+    await original.submit(batch);
+    await render().submit(batch);
+    expect(render()).toMatchObject({ confirmed: false, uncertain: true });
+    expect(render().submitState.submissionError).toEqual({
+      isBusy: false,
+      isUncertainOutcome: true,
+    });
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(refreshChoices).toHaveBeenCalledTimes(2);
+  },
+);
 it("allows explicit retry of a known rollback", async () => {
   const { onSubmit, render } = setup();
   onSubmit
@@ -85,4 +108,34 @@ it("allows explicit retry of a known rollback", async () => {
   await render().submit(batch);
   expect(render().confirmed).toBe(true);
   expect(onSubmit).toHaveBeenCalledTimes(2);
+});
+
+it("requires a complete confirmation before opening the ledger", async () => {
+  const { onSubmit, render } = setup();
+  const create = vi.fn(async () => []);
+  const invalidate = vi.fn(async () => {});
+  onSubmit.mockImplementation((transactions) =>
+    submitImport({
+      transactions,
+      create,
+      router: { invalidate },
+      openLedger: vi.fn(),
+    }),
+  );
+  await render().submit(batch);
+  await render().submit(batch);
+  expect(render()).toMatchObject({ confirmed: false, uncertain: true });
+  expect(invalidate).not.toHaveBeenCalled();
+  expect(create).toHaveBeenCalledOnce();
+});
+it.each([
+  { code: "importLimit", limit: "transactions" },
+  { code: "statementRejected", reason: "sum" },
+])("allows correcting a known rejection %j", async (error) => {
+  const { onSubmit, render } = setup();
+  onSubmit.mockRejectedValueOnce(error).mockResolvedValueOnce(async () => {});
+  await render().submit(batch);
+  expect(render()).toMatchObject({ confirmed: false, uncertain: false });
+  await render().submit(batch);
+  expect(render().confirmed).toBe(true);
 });
