@@ -10,6 +10,15 @@ const BookNamesContext = createContext(
 );
 export const useBookNames = () => useContext(BookNamesContext);
 
+/** Retry pickers resolve refreshed account IDs against the book's names and paths. */
+export function useRefreshedBookData<T>(source: T, load: () => Promise<T>) {
+  const refreshNames = useRefreshBookNames();
+  return useRefreshedMutationData(source, async () => {
+    const [page] = await Promise.all([load(), refreshNames()]);
+    return page;
+  });
+}
+
 export function BookNamesProvider({
   data: source,
   loadNames,

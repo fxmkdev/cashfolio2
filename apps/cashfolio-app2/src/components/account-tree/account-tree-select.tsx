@@ -5,7 +5,8 @@ import {
   type TreeNodeData,
   type TreeSelectProps,
 } from "@mantine/core";
-import { forwardRef, useMemo, useRef } from "react";
+import { useUncontrolled } from "@mantine/hooks";
+import { forwardRef, useMemo, useRef, useState } from "react";
 
 export const ACCOUNT_TREE_GROUP_VALUE_PREFIX =
   "__cashfolio_account_tree_group__:";
@@ -124,6 +125,11 @@ export const AccountTreeSelect = forwardRef<
     searchable = true,
     allowDeselect = false,
     expandOnClick = true,
+    value,
+    defaultValue,
+    searchValue,
+    defaultSearchValue,
+    onSearchChange,
     onChange,
     ...props
   },
@@ -152,23 +158,28 @@ export const AccountTreeSelect = forwardRef<
   const previousOptions = useRef(new Map<string, AccountTreeOption>());
   for (const account of accounts)
     previousOptions.current.set(account.value, account);
-  const value = props.value ?? props.defaultValue;
-  const selectedValue = typeof value === "string" ? value : null;
+  const [selectedValue, setSelectedValue] = useUncontrolled<string | null>({
+    value: typeof value === "string" || value === null ? value : undefined,
+    defaultValue: typeof defaultValue === "string" ? defaultValue : null,
+    finalValue: null,
+    onChange,
+  });
+  const selected = accounts.find((account) => account.value === selectedValue);
   const missing =
-    selectedValue &&
-    !accounts.some((account) => account.value === selectedValue)
+    selectedValue && !selected
       ? (previousOptions.current.get(selectedValue) ?? {
           value: selectedValue,
           label: selectedValue,
         })
       : undefined;
+  // Mantine only synchronizes search text on ID changes. Refreshing a book
+  // can change the label of the same ID while a draft remains open.
+  const selectedLabel = missing
+    ? t("unavailable", { name: missing.label })
+    : (selected?.label ?? "");
+  const [query, setQuery] = useState(defaultSearchValue);
   const data = buildAccountTreeData(
-    missing
-      ? [
-          ...accounts,
-          { ...missing, label: t("unavailable", { name: missing.label }) },
-        ]
-      : accounts,
+    missing ? [...accounts, { ...missing, label: selectedLabel }] : accounts,
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -180,6 +191,12 @@ export const AccountTreeSelect = forwardRef<
       ref={ref}
       {...props}
       data={data}
+      value={selectedValue}
+      searchValue={searchValue ?? query ?? selectedLabel}
+      onSearchChange={(text) => {
+        setQuery(text === selectedLabel ? undefined : text);
+        onSearchChange?.(text);
+      }}
       error={props.error ?? (missing ? t("missingAccount") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
@@ -193,7 +210,7 @@ export const AccountTreeSelect = forwardRef<
       }
       onChange={(nextValue) => {
         if (nextValue === null || accountValues.has(nextValue)) {
-          onChange(nextValue);
+          setSelectedValue(nextValue);
         }
       }}
     />

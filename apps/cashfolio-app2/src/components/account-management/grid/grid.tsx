@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { DataGrid } from "@/components/grid/data-grid";
 import { handleRowSelectionSpace } from "@/components/grid/row-selection";
 import { useMemo } from "react";
+import { matchesAccountName } from "./name-filter";
 import { postSortAccountRows } from "./archived-rows";
 import { AccountNameCell, suppressAccountNameKeyboardEvent } from "./name-cell";
 import { AccountGainLossDetails } from "../gain-loss/header";
@@ -40,10 +41,7 @@ function accountNameColumn(
     minWidth: 320,
     resizable: true,
     filter: "agTextColumnFilter",
-    filterValueGetter: ({ data }) =>
-      data && "searchNames" in data && data.searchNames?.length
-        ? data.searchNames.join("\n")
-        : data?.name,
+    filterParams: { textMatcher: matchesAccountName },
     valueGetter: ({ data }) => data?.name,
     tooltipValueGetter: ({ data }) => data?.name,
     suppressKeyboardEvent: (params) =>

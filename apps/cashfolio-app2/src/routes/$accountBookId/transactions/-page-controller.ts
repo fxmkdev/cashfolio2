@@ -1,8 +1,7 @@
-import { useBookNames } from "@/book-names-context";
+import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
-import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { useCallback, useState, useMemo } from "react";
 import {
@@ -38,13 +37,14 @@ export function useTransactionsPageController(args: {
   TransactionsPageViewProps,
   "accountBookId" | "resolveScrollTarget" | "navigationTransactionId"
 > {
-  const { data: source, refresh: onRefreshConstraints } =
-    useRefreshedMutationData(args.loaderData, () =>
+  const { data: source, refresh: onRefreshConstraints } = useRefreshedBookData(
+    args.loaderData,
+    () =>
       loadTransactionsPageData({
         accountBookId: args.accountBookId,
         period: args.selectedPeriodValue,
       }),
-    );
+  );
   const names = useBookNames();
   const loaderData = useMemo(
     () => ({

@@ -1,9 +1,8 @@
 import { titleNames } from "../-route-helpers";
-import { useBookNames } from "@/book-names-context";
+import { useBookNames, useRefreshedBookData } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { getBookRole } from "@/server/book-sharing";
 import { transactionLimit } from "@/shared/resources/resource-limits";
-import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import { Suspense, lazy, useMemo, useState } from "react";
@@ -81,7 +80,7 @@ function StatementImportAccountPage() {
   const { accountBookId, accountId } = Route.useParams();
   const { period } = Route.useSearch();
   const { data: loaderData, refresh: onRefreshConstraints } =
-    useRefreshedMutationData(sourceData, () =>
+    useRefreshedBookData(sourceData, () =>
       loadLedgerPageData({ accountBookId, accountId, period }),
     );
   const navigate = Route.useNavigate();

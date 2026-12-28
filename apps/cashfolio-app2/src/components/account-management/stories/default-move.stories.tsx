@@ -94,6 +94,48 @@ export const DefaultAccountMove: Story = {
   tags: ["regression", "!autodocs"],
   play: DefaultAccountMoveConfiguration.play,
 };
+export const TranslatedRowMove: Story = {
+  ...DefaultAccountMoveView,
+  name: "Translated Row Move Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    organizerApi: createOrganizerStoryApi(
+      undefined,
+      organizeAccountNodes().map((node) => ({
+        ...node,
+        nameTranslations: { en: `Translated ${node.name}` },
+      })),
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const row = (
+      await within(canvasElement).findByText("Checking", { exact: true })
+    ).closest<HTMLElement>(".ag-row")!;
+    const menu = await openRowActionsMenu(row);
+    await userEvent.click(menu.getByRole("menuitem", { name: "Move To…" }));
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Move To…" }),
+    );
+    const destination = await dialog.findByLabelText("Destination");
+    await userEvent.click(destination);
+    await userEvent.clear(destination);
+    await userEvent.type(destination, "Translated Assets / Translated Cash");
+    await expect(
+      await body.findByRole("option", { name: /Translated Cash/ }),
+    ).toBeVisible();
+    await userEvent.clear(destination);
+    await userEvent.click(
+      await body.findByRole("option", { name: /Translated Assets/ }),
+    );
+    await userEvent.click(dialog.getByRole("radio", { name: "Before" }));
+    await userEvent.click(dialog.getByLabelText("Sibling"));
+    await expect(
+      await body.findByRole("option", { name: "Translated Wallet" }),
+    ).toBeVisible();
+  },
+};
+
 const DefaultAssetClassAccountMoveConfiguration = rowMoveStory(false, true);
 export const DefaultAssetClassAccountMoveView: Story = {
   ...DefaultAssetClassAccountMoveConfiguration,

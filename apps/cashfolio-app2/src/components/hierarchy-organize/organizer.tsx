@@ -1,4 +1,4 @@
-import { displayName } from "@/shared/name-translations";
+import { accountMoveLabels } from "./move-destinations";
 import {
   assetClassDisplayNames,
   translatedDefaults,
@@ -109,9 +109,7 @@ export function HierarchyOrganizer({
             translatedDefaults(translateClass),
             i18n.language,
           )
-        : new Map(
-            nodes.map((node) => [node.id, displayName(node, i18n.language)]),
-          ),
+        : accountMoveLabels(nodes, i18n.language),
     [nodes, organizer.kind, translateClass, i18n.language],
   );
   const displayRows = useMemo(
