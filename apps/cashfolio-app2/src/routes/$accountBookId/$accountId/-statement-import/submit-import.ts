@@ -7,13 +7,11 @@ export async function submitImport({
   transactions,
   period,
   create,
-  refreshLedger,
   openLedger,
 }: {
   transactions: TransactionMutationValues[];
   period?: string;
   create: () => Promise<{ id: string }[]>;
-  refreshLedger: (search: LedgerSearch) => Promise<void>;
   openLedger: (search: LedgerSearch) => Promise<void>;
 }) {
   const limit = transactionLimit(transactions);
@@ -36,7 +34,6 @@ export async function submitImport({
       transactions,
       createdTransactions,
     });
-    await refreshLedger(search);
     await openLedger(search);
   };
 }

@@ -115,28 +115,21 @@ function StatementImportAccountPage() {
       period,
       create: () =>
         createTransactions({ data: { accountBookId, transactions } }),
-      refreshLedger: async (search) => {
-        // Router invalidation and navigation can resolve with an errored match.
-        // Keep the confirmed review mounted until the destination read succeeds.
-        const ledger = await loadLedgerPageData({
-          accountBookId,
-          accountId,
-          period: search.period,
-        });
-        if (ledger?.account?.id !== accountId)
-          throw new Error("Missing ledger response");
-        // The checked read replaces the departing import route's own reload.
-        await router.invalidate({
-          filter: (match) => match.routeId !== Route.id,
-        });
-      },
       openLedger: async (search) => {
         await navigate({
           ignoreBlocker: true,
           to: "/$accountBookId/$accountId",
           params: { accountBookId, accountId },
-          search,
-          state: { confirmedImportTransactionId: search.transactionId },
+          // Publish the scroll target only once the destination has fresh rows.
+          search: { period: search.period },
+          state: {
+            pendingStatementImport: {
+              accountBookId,
+              accountId,
+              period: search.period,
+              transactionId: search.transactionId!,
+            },
+          },
         });
         if (router.state.matches.some((match) => match.status === "error"))
           return;

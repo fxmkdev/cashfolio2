@@ -41,8 +41,7 @@ function setup() {
 it("retries only the ledger read after confirmation, including repeated refresh failures", async () => {
   const { onSubmit, refreshChoices, render } = setup();
   const create = vi.fn(async () => [{ id: "tx-1" }]);
-  const openLedger = vi.fn(async () => {});
-  const invalidate = vi
+  const openLedger = vi
     .fn(async () => {})
     .mockRejectedValueOnce(new TypeError("offline"))
     .mockRejectedValueOnce({ code: "account_book_busy" });
@@ -50,7 +49,6 @@ it("retries only the ledger read after confirmation, including repeated refresh 
     submitImport({
       transactions,
       create,
-      refreshLedger: invalidate,
       openLedger,
     }),
   );
@@ -68,8 +66,8 @@ it("retries only the ledger read after confirmation, including repeated refresh 
   await render().submit(batch);
   expect(render().confirmed).toBe(true);
   expect(render().submitState.refreshError).toBeNull();
-  expect(invalidate).toHaveBeenCalledTimes(3);
-  expect(openLedger).toHaveBeenCalledExactlyOnceWith({
+  expect(openLedger).toHaveBeenCalledTimes(3);
+  expect(openLedger).toHaveBeenLastCalledWith({
     transactionId: "tx-1",
     period: undefined,
   });
@@ -128,13 +126,12 @@ it.each([
   async ({ receipt }) => {
     const { onSubmit, render } = setup();
     const create = vi.fn(async () => receipt as { id: string }[]);
-    const invalidate = vi.fn(async () => {});
+    const openLedger = vi.fn(async () => {});
     onSubmit.mockImplementation((transactions) =>
       submitImport({
         transactions,
         create,
-        refreshLedger: invalidate,
-        openLedger: vi.fn(),
+        openLedger,
       }),
     );
     const rows =
@@ -144,7 +141,7 @@ it.each([
     await render().submit(rows);
     await render().submit(rows);
     expect(render()).toMatchObject({ confirmed: false, uncertain: true });
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(openLedger).not.toHaveBeenCalled();
     expect(create).toHaveBeenCalledOnce();
   },
 );
