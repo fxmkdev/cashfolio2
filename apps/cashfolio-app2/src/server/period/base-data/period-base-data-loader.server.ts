@@ -28,7 +28,6 @@ import type { BookReadClient } from "../../book-read-client";
 
 type SnapshotClient = BookReadClient &
   Pick<Prisma.TransactionClient, "$queryRaw">;
-export type { PeriodBaseData };
 
 type PeriodBaseDataInput = {
   accountBookId: string;

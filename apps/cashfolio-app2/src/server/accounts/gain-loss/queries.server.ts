@@ -1,4 +1,4 @@
-import { formatUnitLabel } from "../../period/period-unit-format";
+import { formatUnitLabel } from "../../../shared/units/unit-label";
 import { projectArchivedAccountHierarchy } from "../../../shared/accounts/archived-account-hierarchy";
 import type { Money } from "../../../shared/money";
 import {

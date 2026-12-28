@@ -25,8 +25,8 @@ import { normalizePeriodValue } from "../../../shared/reporting/period";
 import {
   loadPeriodBaseDataUncached,
   loadPeriodBaseDataSnapshots,
-  type PeriodBaseData,
 } from "../base-data/period-base-data-loader.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   BOOK_CACHE_TTL_SECONDS,
   getBookCacheNamespace,
@@ -48,7 +48,6 @@ const reportPeriodBaseCacheWriteFailure = createCacheFailureReporter(
 
 const runSharedLoad = createUserScopedSharedWork<PeriodBaseData[]>();
 
-export type { PeriodBaseData };
 export async function getOrLoadPeriodBaseData(args: {
   accountBookId: string;
   period?: unknown;

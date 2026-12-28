@@ -5,10 +5,8 @@ import {
   type EndOfPeriodBalanceAccount,
 } from "../period-balance-stats";
 
-import {
-  getOrLoadPeriodBaseData,
-  type PeriodBaseData,
-} from "../cache/period-base-data-cache.server";
+import { getOrLoadPeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing.server";
 
 export async function loadPeriodEndNetWorth(args: {

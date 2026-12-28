@@ -1,4 +1,4 @@
-import type { PeriodBaseData } from "./period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   historyPeriodGeneration,
   type HistoryCacheVersions,

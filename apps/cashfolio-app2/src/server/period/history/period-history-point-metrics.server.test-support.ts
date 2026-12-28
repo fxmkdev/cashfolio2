@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import type { PeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 
 const getOrLoadPeriodBaseData = vi.hoisted(() => vi.fn());
 

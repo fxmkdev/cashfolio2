@@ -18,12 +18,12 @@ import {
   PERIOD_PRESET_YTD,
   type PeriodPresetValue,
 } from "../shared/reporting/period";
+import { buildBreakdownHierarchy as buildBreakdownHierarchyDecimal } from "./period/breakdown/period-breakdown-hierarchy";
 import {
-  buildBreakdownHierarchy as buildBreakdownHierarchyDecimal,
   buildBreakdownItems as buildBreakdownItemsDecimal,
   createBreakdownBucket,
-  shouldIncludeTransactionForPeriod,
-} from "./period/period-helpers";
+} from "./period/breakdown/period-breakdown-buckets";
+import { shouldIncludeTransactionForPeriod } from "./period/period-helpers";
 import { computeHoldingGainLossForEventSeries as computeHoldingGainLossForEventSeriesDecimal } from "./holdings/events";
 import { isMultiUnitTransaction } from "./holdings/transactions";
 import {

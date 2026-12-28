@@ -1,6 +1,6 @@
 import { toMoney, type Money, moneyAdd } from "../../../shared/money";
 import { EquityAccountSubtype } from "../../../.prisma-client/enums";
-import type { BreakdownHierarchyAccumulatorItem } from "../period-helpers";
+import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
 
 export type PeriodOverviewEquityAggregation = {
   income: Money;

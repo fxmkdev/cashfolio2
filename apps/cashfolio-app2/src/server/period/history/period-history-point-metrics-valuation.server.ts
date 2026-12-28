@@ -5,7 +5,7 @@ import {
   convertBookingValueToReferenceDetails,
   getUnitToReferenceExchangeRateDetails,
 } from "../../valuation/reference-conversion.server";
-import type { PeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import { computePeriodHoldingGainLoss } from "../holdings/period-holding-gain-loss.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";
 import { createPeriodOverviewEquityAggregation } from "../overview/period-overview-aggregation";

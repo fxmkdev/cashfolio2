@@ -2,7 +2,7 @@ import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-a
 import { prepareGainLossStructure } from "../period-calculation-context";
 import { toMoney, moneyAdd, moneySum } from "../../../shared/money";
 import { round2 } from "../period-helpers";
-import type { PeriodBaseData } from "../cache/period-base-data-cache.server";
+import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   buildNetWorthHistoryScopeAmountMap,
   buildHistoryGainLossScopeOptions,

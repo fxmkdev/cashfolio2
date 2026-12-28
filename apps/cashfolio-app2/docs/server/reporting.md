@@ -35,13 +35,14 @@ separately prepares base data, runs equity/valuation aggregation, and assembles
 Decimal metrics and scopes. The shared valuation context, concurrency,
 cacheability tracking, and rounding order are preserved across these boundaries.
 
-Cross-concern selection, conversion, balance statistics, unit formatting, and
-calculation-context preparation remain at the period folder root.
+Period owns selection, balance statistics, aggregation and the separate Report
+and History projections. Valuation owns reference conversion and rate lookup
+keys. Shared Units owns the unit labels used in reconciliation and Accounts.
 `period-calculation-context.ts` prepares the shared maps and virtual hierarchy
 from preloaded base data, as described in the
 [reporting data-loading boundary](#reporting-data-loading-boundary).
-`period-helpers.ts` retains selection/year helpers and rounding, and re-exports
-the extracted helpers:
+`period-helpers.ts` retains selection, year and rounding helpers. Report and
+History import breakdown operations directly from their owners.
 
 - `breakdown/period-breakdown-state.ts`: group paths, accumulator types, and
   mutable hierarchy nodes shared by breakdown builders

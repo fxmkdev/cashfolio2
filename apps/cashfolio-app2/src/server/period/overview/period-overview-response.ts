@@ -12,16 +12,11 @@ import {
 } from "../../../shared/money";
 import { type AccountType } from "../../../.prisma-client/enums";
 import { formatMonthPeriodValue } from "../../../shared/reporting/period";
-import {
-  buildAvailableYears,
-  buildBreakdownHierarchyWithMeta,
-  buildBreakdownItems,
-  buildPeriodEndAllocationBreakdown,
-  buildSignedBreakdownHierarchyWithMeta,
-  round2,
-  type BreakdownHierarchyAccumulatorItem,
-  type PeriodGroupNode,
-} from "../period-helpers";
+import { buildAvailableYears, round2 } from "../period-helpers";
+import { buildBreakdownHierarchyWithMeta } from "../breakdown/period-breakdown-hierarchy";
+import { buildBreakdownItems } from "../breakdown/period-breakdown-buckets";
+import { buildPeriodEndAllocationBreakdown } from "../breakdown/period-allocation-breakdown";
+import { buildSignedBreakdownHierarchyWithMeta } from "../breakdown/period-signed-breakdown-hierarchy";
 
 import type { PeriodOverviewEquityAggregation } from "./period-overview-aggregation";
 import {
@@ -34,7 +29,11 @@ import {
 } from "../period-selection";
 import type { UserLocale } from "../../../user-locale";
 import type { ReportingGrouping } from "../../../shared/reporting/reporting-grouping";
-import { resolveGroupPathToRoot } from "../breakdown/period-breakdown-state";
+import {
+  resolveGroupPathToRoot,
+  type BreakdownHierarchyAccumulatorItem,
+  type PeriodGroupNode,
+} from "../breakdown/period-breakdown-state";
 
 // History includes refunds and offsetting accounts that the breakdown can hide.
 // Aggregate exact amounts before rounding each group independently.

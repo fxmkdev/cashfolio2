@@ -1,5 +1,5 @@
 import { toMoney, type Money } from "../../../shared/money";
-import type { BreakdownHierarchyAccumulatorItem } from "../period-helpers";
+import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
 import {
   isCash,
   splitCash,
