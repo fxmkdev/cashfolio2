@@ -142,6 +142,7 @@ const cleanupBaseDataCache = () => {
 };
 export {
   cleanupBaseDataCache,
+  invalidatePeriodBaseDataCacheForAccountBook,
   getRedisClient,
   periodBaseCache,
   prisma,
@@ -152,3 +153,5 @@ export {
 
 // Register mocks before importing the tested modules and their dependencies.
 const periodBaseCache = await import("./period-base-data-cache.server");
+const { invalidatePeriodBaseDataCacheForAccountBook } =
+  await import("../../book-cache/cleanup.server");

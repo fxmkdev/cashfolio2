@@ -1,4 +1,4 @@
-import { rethrowResourceError } from "../../resource-error";
+import { formatUtcDateKey } from "../../book-cache/context.server";
 import { prisma } from "../../../prisma.server";
 import {
   parseRollingPeriod,
@@ -8,19 +8,6 @@ import {
 } from "../../../shared/reporting/period";
 import { startOfUtcDay } from "../../../shared/date";
 import { resolvePeriodSelection } from "../period-selection";
-
-export const PERIOD_CACHE_TTL_SECONDS = 24 * 60 * 60;
-export {
-  PERIOD_CACHE_GENERATION_PREFIX,
-  getPeriodCacheGenerationKey,
-} from "../../../shared/accounts/book-cache-keys";
-
-let hasWarnedPeriodCacheNamespaceFailure = false;
-let hasWarnedPeriodCacheGenerationReadFailure = false;
-
-export function formatUtcDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
 
 function isPresetPeriodValue(value: string): boolean {
   return (PERIOD_PRESET_VALUES as readonly string[]).includes(value);
@@ -80,45 +67,4 @@ export async function resolvePeriodCachePeriodKey(args: {
   });
 
   return `${selection.granularity}:${formatUtcDateKey(selection.from)}:${formatUtcDateKey(selection.to)}`;
-}
-
-export function getPeriodCacheEnvOrThrowWhenRedisAvailable(): string {
-  const rawCacheEnv = process.env.PERIOD_BASE_CACHE_ENV?.trim();
-  if (rawCacheEnv) {
-    return rawCacheEnv;
-  }
-
-  if (!hasWarnedPeriodCacheNamespaceFailure) {
-    console.error(
-      "PERIOD_BASE_CACHE_ENV must be set when Redis-backed period cache is enabled.",
-    );
-    hasWarnedPeriodCacheNamespaceFailure = true;
-  }
-
-  throw new Error(
-    "PERIOD_BASE_CACHE_ENV must be set when Redis-backed period cache is enabled.",
-  );
-}
-
-export async function getPeriodCacheGeneration(args: {
-  accountBookId: string;
-}): Promise<string | null> {
-  try {
-    const book = await prisma.accountBook.findUniqueOrThrow({
-      where: { id: args.accountBookId },
-      select: { periodCacheRevision: true },
-    });
-    return book.periodCacheRevision;
-  } catch (error) {
-    rethrowResourceError(error);
-    if (!hasWarnedPeriodCacheGenerationReadFailure) {
-      console.warn(
-        "Failed to read account-book cache revision; continuing uncached.",
-        error,
-      );
-      hasWarnedPeriodCacheGenerationReadFailure = true;
-    }
-  }
-
-  return null;
 }

@@ -3,6 +3,7 @@ import { defaultAssetClassIds } from "../../../shared/classification/asset-class
 import { toNumericMoney } from "../../money-boundary";
 import {
   cleanupBaseDataCache,
+  invalidatePeriodBaseDataCacheForAccountBook,
   periodBaseCache,
   prisma,
   redisClient,
@@ -75,7 +76,7 @@ describe("period base-data cache", () => {
       ]),
     );
 
-    await periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1");
+    await invalidatePeriodBaseDataCacheForAccountBook("book-1");
 
     expect(
       toNumericMoney(
@@ -199,7 +200,7 @@ describe("period base-data cache", () => {
       referenceCurrency: "CHF",
       startDate: new Date("2026-01-01T00:00:00Z"),
     });
-    await periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1");
+    await invalidatePeriodBaseDataCacheForAccountBook("book-1");
 
     await periodBaseCache.getOrLoadPeriodBaseData({
       accountBookId: "book-1",

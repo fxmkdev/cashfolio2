@@ -1,3 +1,4 @@
+import { readBookRevision } from "./book-cache/context.server";
 import { withNameTranslations } from "../shared/name-translations";
 import type { Prisma } from "../.prisma-client/client";
 import { ASSET_CLASS_SCHEME_ID } from "../shared/classification/asset-class";
@@ -16,11 +17,7 @@ export async function readClassDeleteRevision(
   tx: Prisma.TransactionClient,
   accountBookId: string,
 ) {
-  const book = await tx.accountBook.findUniqueOrThrow({
-    where: { id: accountBookId },
-    select: { periodCacheRevision: true },
-  });
-  return book.periodCacheRevision;
+  return readBookRevision(accountBookId, tx);
 }
 
 /** Settings and Organize use the same class metadata and assignment counts. */

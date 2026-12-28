@@ -3,6 +3,7 @@ import { AccountType, Unit } from "../../../.prisma-client/enums";
 import { toNumericMoney } from "../../money-boundary";
 import {
   cleanupBaseDataCache,
+  invalidatePeriodBaseDataCacheForAccountBook,
   getRedisClient,
   periodBaseCache,
   prisma,
@@ -98,7 +99,7 @@ describe("period base-data cache", () => {
       );
 
       await expect(
-        periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1"),
+        invalidatePeriodBaseDataCacheForAccountBook("book-1"),
       ).resolves.toBeUndefined();
       const result = await periodBaseCache.getOrLoadPeriodBaseData(args);
 
@@ -123,7 +124,7 @@ describe("period base-data cache", () => {
       accountBookId: "book-1",
       period: "2026-02",
     });
-    await periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1");
+    await invalidatePeriodBaseDataCacheForAccountBook("book-1");
     expect(result.periodValue).toBe("2026-02");
     expect(redisClient.get).not.toHaveBeenCalled();
     expect(redisClient.setEx).not.toHaveBeenCalled();
@@ -132,7 +133,7 @@ describe("period base-data cache", () => {
   it("does not fail an already committed mutation when the cleanup namespace is missing", async () => {
     delete process.env.PERIOD_BASE_CACHE_ENV;
     await expect(
-      periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1"),
+      invalidatePeriodBaseDataCacheForAccountBook("book-1"),
     ).resolves.toBeUndefined();
     expect(redisClient.set).not.toHaveBeenCalled();
   });

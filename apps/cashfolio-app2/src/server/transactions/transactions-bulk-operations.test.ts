@@ -26,7 +26,7 @@ vi.mock("../../prisma.server", () => ({
 vi.mock("../mutation-guard.server", () => ({
   ensureAuthorizedAccountBookMutation: mocks.authorize,
 }));
-vi.mock("../period/cache/period-base-data-cache.server", () => ({
+vi.mock("../book-cache/cleanup.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
 }));
 vi.mock("@tanstack/react-start", () => ({

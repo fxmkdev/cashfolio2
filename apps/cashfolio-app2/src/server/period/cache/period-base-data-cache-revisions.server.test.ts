@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultAssetClassIds } from "../../../shared/classification/asset-class";
 import {
   cleanupBaseDataCache,
+  invalidatePeriodBaseDataCacheForAccountBook,
   getRedisClient,
   periodBaseCache,
   prisma,
@@ -87,7 +88,7 @@ describe("period base-data cache", () => {
     await periodBaseCache.getOrLoadPeriodBaseData(args);
     getRedisClient.mockRejectedValueOnce(new Error("Connection failed"));
     await expect(
-      periodBaseCache.invalidatePeriodBaseDataCacheForAccountBook("book-1"),
+      invalidatePeriodBaseDataCacheForAccountBook("book-1"),
     ).resolves.toBeUndefined();
     prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
       periodCacheRevision: "after-outage",

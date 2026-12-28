@@ -1,5 +1,5 @@
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
-import { prisma } from "../../../prisma.server";
+import { readBookRevision } from "../../book-cache/context.server";
 import { normalizeGainLossScope } from "../../../shared/reporting/history-scope";
 import {
   checkResourceBudget,
@@ -30,18 +30,10 @@ function calendar(now: Date) {
   };
 }
 
-async function revision(accountBookId: string) {
-  const book = await prisma.accountBook.findUniqueOrThrow({
-    where: { id: accountBookId },
-    select: { periodCacheRevision: true },
-  });
-  return book.periodCacheRevision;
-}
-
 export async function readHistoryIdentity(accountBookId: string) {
   const { userId } = await ensureAuthorizedForAccountBookId(accountBookId);
   startReadBudget();
-  const current = await revision(accountBookId);
+  const current = await readBookRevision(accountBookId);
   checkResourceBudget();
   const now = new Date();
   if (__E2E_BUILD__ && process.env.HISTORY_BENCHMARK === "1") {
@@ -75,7 +67,9 @@ async function verifyCurrent(
   dates: ReturnType<typeof calendar>,
 ) {
   checkResourceBudget();
-  const current = await timeHistoryOperation("revision", () => revision(book));
+  const current = await timeHistoryOperation("revision", () =>
+    readBookRevision(book),
+  );
   const end = calendar(new Date());
   if (
     current !== expected ||

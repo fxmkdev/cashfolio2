@@ -1,4 +1,4 @@
-import { getPeriodCacheGeneration } from "../../period/cache/period-cache.server";
+import { tryReadBookRevision } from "../../book-cache/context.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import { resolveAccountGainLossDate } from "../gain-loss/range.server";
 import { loadAccountReturnInputs } from "./return-inputs.server";
@@ -14,7 +14,7 @@ import type {
 const day = (date: Date) => date.toISOString().slice(0, 10);
 async function readRevision(args: ReturnWorkArgs, asOfDate: string) {
   return (
-    (await getPeriodCacheGeneration({ accountBookId: args.accountBookId })) ??
+    (await tryReadBookRevision({ accountBookId: args.accountBookId })) ??
     (
       await loadAccountReturnInputs(
         args.accountBookId,

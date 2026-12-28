@@ -1,7 +1,7 @@
 import { createId } from "@paralleldrive/cuid2";
 import { getRedisClient } from "../../../redis.server";
 import { getAccountReturnWorkKey } from "../../../shared/accounts/book-cache-keys";
-import { getPeriodCacheEnvOrThrowWhenRedisAvailable } from "../../period/cache/period-cache.server";
+import { getBookCacheNamespace } from "../../book-cache/context.server";
 import { rethrowResourceError } from "../../resource-error";
 import type { HistoryFailure } from "../../valuation/history/types";
 export type ReturnWorkState = {
@@ -76,9 +76,7 @@ function prune() {
 }
 export async function returnWorkStore(accountBookId: string, userId: string) {
   const redis = await getRedisClient();
-  const cacheEnv = redis
-    ? getPeriodCacheEnvOrThrowWhenRedisAvailable()
-    : "local";
+  const cacheEnv = redis ? getBookCacheNamespace() : "local";
   const key = (id: string) =>
     getAccountReturnWorkKey({ cacheEnv, accountBookId, userId, id });
   const memoryKey = (id: string) => `${accountBookId}:${userId}:${id}`;

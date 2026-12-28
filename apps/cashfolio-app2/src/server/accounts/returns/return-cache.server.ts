@@ -16,11 +16,11 @@ import {
   createUserScopedSharedWork,
 } from "../../resource-context.server";
 import {
-  PERIOD_CACHE_TTL_SECONDS,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable,
-  getPeriodCacheGeneration,
+  BOOK_CACHE_TTL_SECONDS,
+  getBookCacheNamespace,
+  tryReadBookRevision,
   formatUtcDateKey,
-} from "../../period/cache/period-cache.server";
+} from "../../book-cache/context.server";
 import { createValuationLookupContext } from "../../valuation/lookup-context";
 import { startOfUtcDay } from "../../../shared/date";
 
@@ -124,8 +124,8 @@ async function summaryCacheContext(scope: AccountReturnScope) {
   );
   const redis = await getRedisClient();
   if (!redis) return;
-  const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
-  const generation = await getPeriodCacheGeneration({
+  const cacheEnv = getBookCacheNamespace();
+  const generation = await tryReadBookRevision({
     accountBookId: scope.accountBookId,
   });
   if (generation === null) return;
@@ -178,7 +178,7 @@ export async function getOrLoadAccountReturnSummaries(
       !result.cacheable ||
       result.revision !== generation ||
       result.data.asOfDate !== asOfDate ||
-      (await getPeriodCacheGeneration({
+      (await tryReadBookRevision({
         accountBookId: scope.accountBookId,
       })) !== generation ||
       formatUtcDateKey(createValuationLookupContext().latestFetchableDate) !==
@@ -190,10 +190,9 @@ export async function getOrLoadAccountReturnSummaries(
       if (Buffer.byteLength(serialized, "utf8") <= MAX_BYTES) {
         checkResourceBudget();
         const ttl = Math.min(
-          PERIOD_CACHE_TTL_SECONDS,
+          BOOK_CACHE_TTL_SECONDS,
           Math.floor(
-            ((result.expiresAt ??
-              Date.now() + PERIOD_CACHE_TTL_SECONDS * 1000) -
+            ((result.expiresAt ?? Date.now() + BOOK_CACHE_TTL_SECONDS * 1000) -
               Date.now()) /
               1000,
           ),

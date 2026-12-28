@@ -103,15 +103,14 @@ export const getFundTransactions = createServerFn({ method: "GET" })
       await import("./period/overview/period-overview.server");
     const { detailCollector, fundRevision } =
       await import("./period/flow-of-funds/contributions");
-    const { getPeriodCacheGeneration } =
-      await import("./period/cache/period-cache.server");
+    const { tryReadBookRevision } = await import("./book-cache/context.server");
     const details = detailCollector(data);
     const report = await loadPeriodOverview({
       accountBookId: data.accountBookId,
       period: data.period,
       collect: details.collect,
     });
-    const generation = await getPeriodCacheGeneration(data);
+    const generation = await tryReadBookRevision(data);
     if (
       report.flowOfFunds.revision !== data.revision ||
       generation === null ||

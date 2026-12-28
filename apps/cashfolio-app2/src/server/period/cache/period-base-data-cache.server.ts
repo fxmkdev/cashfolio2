@@ -17,6 +17,7 @@ import {
   PERIOD_BASE_CACHE_ENTRY_PREFIX,
   getPeriodBaseCacheEntryKey,
   getPeriodBaseCacheIndexKey,
+  getPeriodCacheGenerationKey,
 } from "../../../shared/accounts/book-cache-keys";
 import { encodeMoneyCache } from "../../money-cache-codec";
 import { getRedisClient } from "../../../redis.server";
@@ -27,10 +28,11 @@ import {
   type PeriodBaseData,
 } from "../base-data/period-base-data-loader.server";
 import {
-  PERIOD_CACHE_TTL_SECONDS,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable,
-  getPeriodCacheGeneration,
-  getPeriodCacheGenerationKey,
+  BOOK_CACHE_TTL_SECONDS,
+  getBookCacheNamespace,
+  tryReadBookRevision,
+} from "../../book-cache/context.server";
+import {
   getPeriodInflightCacheKey,
   resolvePeriodCachePeriodKey,
 } from "./period-cache.server";
@@ -42,9 +44,6 @@ const reportPeriodBaseCacheReadFailure = createCacheFailureReporter(
 );
 const reportPeriodBaseCacheWriteFailure = createCacheFailureReporter(
   "Failed to write period base-data cache entry; continuing uncached.",
-);
-const reportPeriodBaseCacheInvalidationFailure = createCacheFailureReporter(
-  "Failed to clean up obsolete period cache entries; database revision still enforces invalidation.",
 );
 
 const runSharedLoad = createUserScopedSharedWork<PeriodBaseData[]>();
@@ -68,10 +67,10 @@ export async function getOrLoadPeriodBaseData(args: {
     return loadUncached();
   }
 
-  const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
+  const cacheEnv = getBookCacheNamespace();
   // Read the committed database revision before joining an inflight load. A
   // process that missed Redis cleanup must never join a pre-mutation promise.
-  const generation = await getPeriodCacheGeneration({
+  const generation = await tryReadBookRevision({
     accountBookId: args.accountBookId,
   });
   if (generation === null) {
@@ -148,11 +147,11 @@ async function writeEntry(
         generation,
       });
       checkResourceBudget();
-      await redis.setEx(entryKey, PERIOD_CACHE_TTL_SECONDS, serialized);
+      await redis.setEx(entryKey, BOOK_CACHE_TTL_SECONDS, serialized);
       checkResourceBudget();
       await redis.sAdd(indexKey, entryKey);
       checkResourceBudget();
-      await redis.expire(indexKey, PERIOD_CACHE_TTL_SECONDS);
+      await redis.expire(indexKey, BOOK_CACHE_TTL_SECONDS);
       // This pointer is only a cleanup hint. Readers use the DB revision.
       checkResourceBudget();
       await redis.set(
@@ -189,7 +188,7 @@ export async function getOrLoadHistoryBaseData(args: {
       ...args,
       periodKeys,
       redis,
-      cacheEnv: getPeriodCacheEnvOrThrowWhenRedisAvailable(),
+      cacheEnv: getBookCacheNamespace(),
       expectedRevision: args.generation,
     });
   } catch (error) {
@@ -249,44 +248,4 @@ async function loadCachedPeriods(
     }
     return results;
   });
-}
-
-export async function invalidatePeriodBaseDataCacheForAccountBook(
-  accountBookId: string,
-): Promise<void> {
-  try {
-    const redis = await getRedisClient();
-    if (!redis) {
-      return;
-    }
-    const cacheEnv = getPeriodCacheEnvOrThrowWhenRedisAvailable();
-    const generationKey = getPeriodCacheGenerationKey({
-      cacheEnv,
-      accountBookId,
-    });
-    const previousGeneration = (await redis.get(generationKey)) ?? "0";
-    const generation = await getPeriodCacheGeneration({ accountBookId });
-    if (generation === null) {
-      return;
-    }
-    // Publish the cleanup hint before deleting obsolete entries. Even if any
-    // Redis command fails, the committed DB revision already invalidated them.
-    checkResourceBudget();
-    await redis.set(generationKey, generation);
-    const indexKey = getPeriodBaseCacheIndexKey({
-      cacheEnv,
-      accountBookId,
-      generation: previousGeneration,
-    });
-    const members = await redis.sMembers(indexKey);
-    if (members.length > 0) {
-      checkResourceBudget();
-      await redis.del([...members, indexKey]);
-    } else {
-      checkResourceBudget();
-      await redis.del(indexKey);
-    }
-  } catch (error) {
-    reportPeriodBaseCacheInvalidationFailure(error);
-  }
 }

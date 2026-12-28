@@ -14,10 +14,10 @@ const mocks = vi.hoisted(() => ({
   cutoff: vi.fn(),
 }));
 vi.mock("../../../redis.server", () => ({ getRedisClient: mocks.redis }));
-vi.mock("../../period/cache/period-cache.server", () => ({
-  PERIOD_CACHE_TTL_SECONDS: 86400,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable: () => "test",
-  getPeriodCacheGeneration: mocks.revision,
+vi.mock("../../book-cache/context.server", () => ({
+  BOOK_CACHE_TTL_SECONDS: 86400,
+  getBookCacheNamespace: () => "test",
+  tryReadBookRevision: mocks.revision,
   formatUtcDateKey: (date: Date) => date.toISOString().slice(0, 10),
 }));
 vi.mock("../../valuation/lookup-context", () => ({

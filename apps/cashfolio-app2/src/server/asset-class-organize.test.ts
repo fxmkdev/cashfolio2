@@ -43,7 +43,7 @@ vi.mock("./account-book-mutation.server", () => ({
 vi.mock("./database-conflict-retry.server", () => ({
   withDatabaseConflictRetry: (operation: () => unknown) => operation(),
 }));
-vi.mock("./period/cache/period-base-data-cache.server", () => ({
+vi.mock("./book-cache/cleanup.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
 }));
 import {

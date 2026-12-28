@@ -28,9 +28,9 @@ vi.mock("./return-inputs.server", () => ({
   loadAccountReturnInputs: mocks.inputs,
 }));
 vi.mock("../../../redis.server", () => ({ getRedisClient: mocks.redis }));
-vi.mock("../../period/cache/period-cache.server", () => ({
-  getPeriodCacheGeneration: mocks.revision,
-  getPeriodCacheEnvOrThrowWhenRedisAvailable: () => "test",
+vi.mock("../../book-cache/context.server", () => ({
+  tryReadBookRevision: mocks.revision,
+  getBookCacheNamespace: () => "test",
 }));
 vi.mock("../../valuation/lookup-context", () => ({
   createValuationLookupContext: () => ({ latestFetchableDate: mocks.cutoff() }),

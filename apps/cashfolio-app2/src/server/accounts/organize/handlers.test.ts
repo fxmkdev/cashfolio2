@@ -40,7 +40,7 @@ vi.mock("../../../account-books/functions.server", () => ({
 vi.mock("../../mutation-guard.server", () => ({
   ensureAuthorizedAccountBookMutation: mocks.authorizeWrite,
 }));
-vi.mock("../../period/cache/period-base-data-cache.server", () => ({
+vi.mock("../../book-cache/cleanup.server", () => ({
   invalidatePeriodBaseDataCacheForAccountBook: mocks.invalidate,
 }));
 vi.mock("../../database-conflict-retry.server", () => ({
