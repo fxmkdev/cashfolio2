@@ -169,7 +169,7 @@ export const isPeriodBaseDataCacheEntry = cacheObject<PeriodBaseData>({
     }),
   ),
   assetClasses: cacheArray(
-    cacheObject<ClassificationNode>({
+    cacheObject<Omit<ClassificationNode, "nameTranslations">>({
       id: cacheString,
       name: cacheString,
       usesDefaultName: cacheBoolean,

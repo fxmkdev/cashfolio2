@@ -32,14 +32,14 @@ function useDefaultReview(
   nodes: ClassificationNode[],
   enabledLanguages?: DisplayLanguage[],
 ) {
-  const { t } = useTranslation("assetClasses");
+  const { t, i18n } = useTranslation("assetClasses");
   return useMemo(() => {
     const labels = translatedDefaults(t);
     const groups = reviewGroups(
       missingAssetClasses(nodes, enabledLanguages ?? ["en"]),
     );
     const byId = new Map(nodes.map((node) => [node.id, node]));
-    const names = assetClassDisplayNames(nodes, labels);
+    const names = assetClassDisplayNames(nodes, labels, i18n.language);
     const branches = groups.map(({ id, options }) => {
       const existing = byId.get(id);
       const path = existing && classificationPath(existing, byId, names);
@@ -50,7 +50,7 @@ function useDefaultReview(
       .filter((item) => !item.conflict && !item.blockedByParent)
       .map((item) => item.node.id);
     return { labels, branches, options, available };
-  }, [nodes, enabledLanguages, t]);
+  }, [nodes, enabledLanguages, t, i18n.language]);
 }
 
 type Review = ReturnType<typeof useDefaultReview>;

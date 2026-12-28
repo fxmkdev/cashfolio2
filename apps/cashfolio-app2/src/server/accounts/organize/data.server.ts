@@ -1,3 +1,4 @@
+import { withNameTranslations } from "../../../shared/name-translations";
 import {
   accountOrganizeFilter,
   type AccountOrganizeScope,
@@ -27,6 +28,7 @@ export async function readOrganizeSnapshot(
       select: {
         id: true,
         name: true,
+        nameTranslations: true,
         groupId: true,
         sortOrder: true,
         isActive: true,
@@ -39,6 +41,7 @@ export async function readOrganizeSnapshot(
       select: {
         id: true,
         name: true,
+        nameTranslations: true,
         parentGroupId: true,
         sortOrder: true,
         isActive: true,
@@ -48,12 +51,12 @@ export async function readOrganizeSnapshot(
   ]);
   const nodes: OrganizeNode[] = [
     ...accounts.map(({ groupId, ...node }) => ({
-      ...node,
+      ...withNameTranslations(node),
       parentId: groupId,
       nodeType: "account" as const,
     })),
     ...groups.map(({ parentGroupId, ...node }) => ({
-      ...node,
+      ...withNameTranslations(node),
       parentId: parentGroupId,
       nodeType: "accountGroup" as const,
       unit: null,

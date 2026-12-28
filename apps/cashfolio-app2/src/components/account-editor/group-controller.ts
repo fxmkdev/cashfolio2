@@ -1,3 +1,6 @@
+import type { NameTranslations } from "@/shared/name-translations";
+import { useNameValidation } from "./name-validation";
+import { useBookNames } from "@/book-names-context";
 import { accountFieldError } from "@/components/account-tree/account-constraint";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,10 +10,7 @@ import {
 import { isNotEmpty, useForm, type UseFormInput } from "@mantine/form";
 import { useEffect, useMemo, useReducer, useRef } from "react";
 import { AccountType, EquityAccountSubtype } from "../../.prisma-client/enums";
-import {
-  validateAccountGroupName,
-  validateAccountGroupParentGroupId,
-} from "../../shared/accounts/account-validation";
+import { validateAccountGroupParentGroupId } from "../../shared/accounts/account-validation";
 import { useDialogSubmitState } from "../../hooks/use-dialog-submit-state";
 import {
   applyAccountGroupParentCashInheritance,
@@ -24,6 +24,7 @@ import {
 
 type FormValues = {
   name?: string;
+  nameTranslations?: NameTranslations;
   typeDescriptor?: "BALANCE" | `EQUITY-${EquityAccountSubtype}`;
   parentGroupId?: string;
   sortOrder?: number;
@@ -115,33 +116,13 @@ function getDescendantGroupIds(
 }
 
 function useGroupValidation(
-  {
-    accountGroups,
-    editingId,
-    existingNodes,
-    typeDescriptor,
-  }: EditAccountGroupModalProps,
+  { accountGroups, editingId, existingNodes }: EditAccountGroupModalProps,
   descendantGroupIds: Set<string>,
+  validateName: ReturnType<typeof useNameValidation>["validateName"],
 ): NonNullable<UseFormInput<FormValues>["validate"]> {
   const { t } = useTranslation("mutation");
   return {
-    name: (value, values) => {
-      const siblingNames = existingNodes
-        ?.filter(
-          (n) =>
-            n.nodeType === "accountGroup" &&
-            n.parentId === values.parentGroupId &&
-            n.id !== editingId,
-        )
-        .map((n) => n.name);
-      return accountFieldError(
-        getAccountConstraintMessage(
-          validateAccountGroupName(value, siblingNames),
-          typeDescriptor?.startsWith("EQUITY-") ? "categories" : "accounts",
-        ),
-        t,
-      );
-    },
+    name: validateName,
     typeDescriptor: isNotEmpty(t("accounts:typeRequired")),
     parentGroupId: (value, values) =>
       (value && !accountGroups.some((group) => group.value === value)
@@ -194,6 +175,8 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
     typeDescriptor,
   } = props;
   const { t } = useTranslation("mutation");
+  const names = useBookNames();
+  const stored = editingId ? names.groups.get(editingId) : undefined;
   const isEdit = !!initialValues;
   const [, forceUpdate] = useReducer((x) => x + 1, 0);
   const internalSubmitState = useDialogSubmitState({
@@ -211,13 +194,28 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
     () => getDescendantGroupIds(editingId, existingNodes),
     [editingId, existingNodes],
   );
-  const validate = useGroupValidation(props, descendantGroupIds);
+  const { validateName, onInvalid, translationError } = useNameValidation(
+    "accountGroup",
+    existingNodes,
+    editingId,
+    typeDescriptor,
+  );
+  const validate = useGroupValidation(props, descendantGroupIds, validateName);
 
+  const resetInitialValues = useMemo(
+    () =>
+      initialValues
+        ? {
+            ...toFormValues(initialValues),
+            name: stored?.name ?? initialValues.name,
+            nameTranslations: stored?.nameTranslations,
+          }
+        : { typeDescriptor, parentGroupId: defaultParentGroupId },
+    [initialValues, stored, typeDescriptor, defaultParentGroupId],
+  );
   const form = useForm<FormValues, AccountGroupTransformedFormValues>({
     mode: "uncontrolled",
-    initialValues: initialValues
-      ? toFormValues(initialValues)
-      : { typeDescriptor, parentGroupId: defaultParentGroupId },
+    initialValues: resetInitialValues,
     validate,
     transformValues: transformAccountGroupValues,
     onValuesChange: (values: FormValues, previous: FormValues) => {
@@ -232,13 +230,6 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
   });
   const formRef = useRef(form);
   formRef.current = form;
-  const resetInitialValues = useMemo(
-    () =>
-      initialValues
-        ? toFormValues(initialValues)
-        : { typeDescriptor, parentGroupId: defaultParentGroupId },
-    [initialValues, typeDescriptor, defaultParentGroupId],
-  );
 
   const initializedSession = useRef<string | null>(null);
   useEffect(() => {
@@ -299,15 +290,19 @@ export function useAccountGroupEditor(props: EditAccountGroupModalProps) {
     if (providedSubmitState?.refreshError) return;
     clearSubmissionError();
     return runSubmit(async () => {
-      await onSubmit(
-        applyAccountGroupParentCashInheritance(
+      await onSubmit({
+        ...applyAccountGroupParentCashInheritance(
           transformAccountGroupValues(values),
           accountGroups,
         ),
-      );
+        nameTranslations: form.isDirty("nameTranslations")
+          ? values.nameTranslations
+          : undefined,
+      });
     });
-  });
+  }, onInvalid);
   return {
+    translationError,
     isCategory,
     isEdit,
     form,

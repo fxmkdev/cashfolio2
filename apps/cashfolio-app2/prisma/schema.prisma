@@ -171,6 +171,7 @@ model AccountBook {
 model AccountGroup {
   id                   String                @default(cuid())
   name                 String
+  nameTranslations     Json                  @default("{}")
   type                 AccountType
   equityAccountSubtype EquityAccountSubtype?
   isActive             Boolean               @default(true)
@@ -197,6 +198,7 @@ model AccountGroup {
 model Account {
   id                   String                @default(cuid())
   name                 String
+  nameTranslations     Json                  @default("{}")
   type                 AccountType
   equityAccountSubtype EquityAccountSubtype?
   isActive             Boolean               @default(true)
@@ -245,6 +247,7 @@ model ClassificationNode {
   schemeId        String
   accountBookId   String
   name            String
+  nameTranslations Json @default("{}")
   usesDefaultName Boolean                 @default(false)
   parentId        String?
   sortOrder       Int

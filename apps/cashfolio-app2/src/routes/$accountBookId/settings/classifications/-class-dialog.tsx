@@ -1,3 +1,9 @@
+import { TranslatableNameInput } from "@/components/controls/name-translations";
+import {
+  readNameTranslations,
+  type NameTranslations,
+} from "@/shared/name-translations";
+import { classConflictMessage } from "@/components/dialogs/mutation-message";
 import { useUserLocale } from "@/user-locale-context";
 import { descendants } from "@/shared/hierarchy-organize/tree";
 import { classIssue } from "@/shared/classification/classification-errors";
@@ -6,6 +12,7 @@ import type { DisplayLanguage } from "@/i18n";
 import {
   assetClassDisplayNames,
   translatedDefaults,
+  nameKey,
 } from "@/shared/classification/asset-class-names";
 import {
   resolveClassChange,
@@ -20,7 +27,6 @@ import {
   Modal,
   Stack,
   Text,
-  TextInput,
   Radio,
 } from "@mantine/core";
 import { useState } from "react";
@@ -42,6 +48,7 @@ function draftChange(
   useDefault: boolean,
   name: string,
   parentId: string | null,
+  translations: NameTranslations | undefined,
 ): ClassChange {
   const { id } = draft;
   if (id && useDefault && !original?.usesDefaultName) {
@@ -55,66 +62,58 @@ function draftChange(
   if (
     id &&
     (useDefault ||
-      (!original?.usesDefaultName && original?.name === customName))
+      (!translations &&
+        !original?.usesDefaultName &&
+        original?.name === customName))
   ) {
     return { id, nameAction: "keep", parentId };
   }
-  return { id, nameAction: "rename", name: customName, parentId };
+  return {
+    id,
+    nameAction: "rename",
+    name: customName,
+    ...(translations
+      ? { nameTranslations: readNameTranslations(translations) }
+      : {}),
+    parentId,
+  };
 }
 
-function NameFields({
+function NamingOptions({
   defaultName,
   originallyDefault,
   useDefault,
   setUseDefault,
-  name,
-  setName,
   disabled,
 }: {
-  defaultName?: string;
+  defaultName: string;
   originallyDefault?: boolean;
   useDefault: boolean;
   setUseDefault: (value: boolean) => void;
-  name: string;
-  setName: (value: string) => void;
   disabled: boolean;
 }) {
   const { t } = useTranslation("assetClasses");
   return (
-    <>
-      {defaultName && (
-        <Radio.Group
-          label={t("naming")}
-          value={useDefault ? "default" : "custom"}
-          onChange={(value) => setUseDefault(value === "default")}
-        >
-          <Stack gap="xs" mt="xs">
-            <Radio
-              value="default"
-              disabled={disabled}
-              label={originallyDefault ? t("defaultName") : t("restore")}
-              description={defaultName}
-            />
-            <Radio
-              value="custom"
-              disabled={disabled}
-              label={t("customName")}
-              description={t("shared")}
-            />
-          </Stack>
-        </Radio.Group>
-      )}
-      {!useDefault && (
-        <TextInput
-          label={t("organize:name")}
-          value={name}
-          onChange={(event) => setName(event.currentTarget.value)}
+    <Radio.Group
+      label={t("naming")}
+      value={useDefault ? "default" : "custom"}
+      onChange={(value) => setUseDefault(value === "default")}
+    >
+      <Stack gap="xs" mt="xs">
+        <Radio
+          value="default"
           disabled={disabled}
-          required
-          data-autofocus
+          label={originallyDefault ? t("defaultName") : t("restore")}
+          description={defaultName}
         />
-      )}
-    </>
+        <Radio
+          value="custom"
+          disabled={disabled}
+          label={t("customName")}
+          description={t("shared")}
+        />
+      </Stack>
+    </Radio.Group>
   );
 }
 
@@ -157,7 +156,9 @@ export function ClassDialog(props: {
   onDelete?: (id: string, replacementId: string | null) => Promise<void>;
   submitState?: ReturnType<typeof useDialogSubmitState>;
 }) {
-  const { t } = useTranslation("assetClasses");
+  const { t, i18n } = useTranslation("assetClasses");
+  const [translations, setTranslations] = useState<NameTranslations>();
+  const { t: mutationT } = useTranslation("mutation");
   const locale = useUserLocale();
   const defaults = translatedDefaults(t);
   const current = props.nodes.find((n) => n.id === props.draft.id);
@@ -177,6 +178,16 @@ export function ClassDialog(props: {
     onRefreshConstraints: props.onRefresh,
   });
   const state = props.submitState ?? internalState;
+  const draftTranslations = translations ?? original?.nameTranslations;
+  const conflict = state.submissionError?.classConflict;
+  const translatedName =
+    conflict && draftTranslations?.[conflict.language]?.trim();
+  const translationError =
+    conflict &&
+    translatedName &&
+    nameKey(translatedName) === nameKey(conflict.name)
+      ? conflict
+      : undefined;
   const excluded = props.draft.id
     ? descendants(props.nodes, props.draft.id)
     : new Set<string>();
@@ -196,6 +207,7 @@ export function ClassDialog(props: {
           useDefault,
           name,
           parentId,
+          translations,
         );
         validateClassificationChange(
           props.nodes,
@@ -240,9 +252,11 @@ export function ClassDialog(props: {
               <Text>
                 {t("confirmDelete", {
                   name:
-                    assetClassDisplayNames(props.nodes, defaults).get(
-                      props.draft.id!,
-                    ) ?? props.draft.name,
+                    assetClassDisplayNames(
+                      props.nodes,
+                      defaults,
+                      i18n.language,
+                    ).get(props.draft.id!) ?? props.draft.name,
                 })}
               </Text>
               <Text size="sm">
@@ -269,15 +283,45 @@ export function ClassDialog(props: {
             </>
           ) : (
             <>
-              <NameFields
-                defaultName={defaultName}
-                originallyDefault={original?.usesDefaultName}
-                useDefault={useDefault}
-                setUseDefault={setUseDefault}
-                name={name}
-                setName={setName}
-                disabled={state.isSubmitting}
-              />
+              {defaultName && (
+                <NamingOptions
+                  defaultName={defaultName}
+                  originallyDefault={original?.usesDefaultName}
+                  useDefault={useDefault}
+                  setUseDefault={(value) => {
+                    state.clearSubmissionError();
+                    setUseDefault(value);
+                  }}
+                  disabled={state.isSubmitting}
+                />
+              )}
+              {!useDefault && (
+                <TranslatableNameInput
+                  label={t("organize:name")}
+                  value={name}
+                  onChange={(event) => setName(event.currentTarget.value)}
+                  required
+                  data-autofocus
+                  languages={props.enabledLanguages}
+                  initialTranslations={draftTranslations}
+                  translationError={translationError}
+                  error={
+                    translationError &&
+                    classConflictMessage(translationError, mutationT)
+                  }
+                  onTranslationsChange={(next) => {
+                    state.clearSubmissionError();
+                    setTranslations(next);
+                  }}
+                  disabled={state.isSubmitting}
+                />
+              )}
+              {useDefault &&
+                !!Object.keys(original?.nameTranslations ?? {}).length && (
+                  <Text c="orange" size="sm" role="alert">
+                    {t("clearTranslations")}
+                  </Text>
+                )}
               <AssetClassTreeSelect
                 label={t("parent")}
                 allNodes={props.nodes}

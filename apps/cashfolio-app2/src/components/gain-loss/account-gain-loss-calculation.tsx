@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { performanceMessage } from "@/shared/reporting/performance-diagnostic";
 import { useTranslation } from "react-i18next";
 import { Alert, Stack, Text, Title } from "@mantine/core";
@@ -28,6 +29,7 @@ export function AccountGainLossCalculation({
 }) {
   const { t } = useTranslation("reports");
 
+  const names = useBookNames();
   const locale = useUserLocale();
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const currencyFormatter = createDisplayNumberFormatter({
@@ -95,7 +97,9 @@ export function AccountGainLossCalculation({
     data.realizedEvents.find((event) => event.id === selectedEventId) ?? null;
   return (
     <Stack gap="md">
-      <Title order={4}>{data.accountName}</Title>
+      <Title order={4}>
+        {names.account(data.target.accountId, data.accountName)}
+      </Title>
       <Text size="sm" c="dimmed">
         {label}
       </Text>

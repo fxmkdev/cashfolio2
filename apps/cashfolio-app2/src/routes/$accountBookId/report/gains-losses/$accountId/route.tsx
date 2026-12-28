@@ -1,3 +1,4 @@
+import { titleNames } from "../../../-route-helpers";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
@@ -43,13 +44,16 @@ export const Route = createFileRoute(
       },
     });
   },
-  head: ({ loaderData, match }) =>
-    createDocumentTitleHead(
+  head: ({ loaderData, match, matches }) => {
+    const names = titleNames(matches, match.context.i18n.language);
+    return createDocumentTitleHead(
       getGainLossReconciliationPageTitle(
         loaderData?.reconciliation,
         match.context.i18n.t,
+        names,
       ),
-    ),
+    );
+  },
   component: GainLossReconciliationPage,
 });
 

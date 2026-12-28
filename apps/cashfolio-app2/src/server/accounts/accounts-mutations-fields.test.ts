@@ -17,6 +17,25 @@ import {
 describe("updateAccount opening balance management", () => {
   beforeEach(resetAccountMutation);
 
+  it("stores trimmed name translations without replacing the original name", async () => {
+    await updateAccount({
+      data: {
+        id: "account-1",
+        accountBookId: "book-1",
+        name: "Cash",
+        nameTranslations: { es: " Efectivo ", de: " " },
+        type: AccountType.BALANCE,
+      },
+    });
+    expect(tx.account.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: "Cash",
+          nameTranslations: { es: "Efectivo" },
+        }),
+      }),
+    );
+  });
   it.each([
     {
       type: AccountType.EQUITY,

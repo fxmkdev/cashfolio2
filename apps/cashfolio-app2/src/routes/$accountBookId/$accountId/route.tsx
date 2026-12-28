@@ -1,3 +1,5 @@
+import { titleNames } from "../-route-helpers";
+import { useBookNames } from "@/book-names-context";
 import {
   isIncomeAccount,
   isExpenseAccount,
@@ -53,7 +55,15 @@ export const Route = createFileRoute("/$accountBookId/$accountId")({
   }) => {
     return loadLedgerPageData({ accountBookId, accountId, period });
   },
-  head: ({ loaderData }) => createDocumentTitleHead(loaderData?.account.name),
+  head: ({ loaderData, matches, match }) => {
+    const account = loaderData?.account;
+    const names = titleNames(matches, match.context.i18n.language);
+    return createDocumentTitleHead(
+      account
+        ? (names?.account(account.id, account.name) ?? account.name)
+        : undefined,
+    );
+  },
   component: LedgerLayout,
 });
 
@@ -183,15 +193,17 @@ export function LedgerPageContent() {
       }),
   });
 
+  const names = useBookNames();
   const accountSwitcherTree = useMemo(
     () =>
       isBalanceAccount(loaderData.account)
         ? buildLedgerAccountSwitcherData({
             accounts: loaderData.accounts,
             groups: loaderData.navigationGroups,
+            names,
           })
         : undefined,
-    [loaderData],
+    [loaderData, names],
   );
 
   return (

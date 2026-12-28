@@ -1,3 +1,4 @@
+import { BookNamesProvider } from "@/book-names-context";
 import {
   createPendingStorySubmitState,
   pendingStorySubmission,
@@ -63,6 +64,57 @@ export const Edit: Story = {
   args: {
     initialValues: editAccountGroupInitialValues,
     editingId: "group-cash",
+  },
+};
+
+export const GroupTranslation: Story = {
+  ...Edit,
+  name: "Group Translation Interaction Test",
+  tags: ["regression", "!autodocs"],
+  decorators: [
+    (Story) => (
+      <BookNamesProvider
+        data={{ languages: ["en", "de"], accounts: [], groups: [] }}
+      >
+        <Story />
+      </BookNamesProvider>
+    ),
+  ],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const name = await body.findByRole("textbox", { name: /^Name/ });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Wallet");
+    const trigger = body.getByRole("button", { name: "Translations" });
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByText("Default Name: Wallet"),
+    ).toBeInTheDocument();
+    const add = body.getByRole("button", { name: "Add Translation" });
+    await userEvent.click(add);
+    await expect(
+      await body.findByRole("menuitem", { name: "Deutsch" }),
+    ).toBeInTheDocument();
+    await expect(body.queryByRole("menuitem", { name: "Español" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(add).toHaveFocus());
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(add);
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: "Deutsch" }),
+    );
+    const german = await body.findByRole("textbox", { name: "Deutsch" });
+    await waitFor(() => expect(german).toHaveFocus());
+    await userEvent.type(german, "Geldbörse");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("textbox", { name: "Deutsch" }),
+    ).toHaveValue("Geldbörse");
+    await userEvent.click(body.getByRole("button", { name: "Cancel" }));
+    await expect(args.onClose).toHaveBeenCalled();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
 

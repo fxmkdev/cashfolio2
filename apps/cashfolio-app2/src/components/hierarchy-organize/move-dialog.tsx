@@ -184,7 +184,9 @@ function MoveDialogContent({
       value: node.id,
       label:
         node.isActive === false
-          ? t("organize:archivedName", { name: node.name })
+          ? t("organize:archivedName", {
+              name: labels?.get(node.id) ?? node.name,
+            })
           : (labels?.get(node.id) ?? node.name),
     }));
   const { t: translateError } = useTranslation("mutation");

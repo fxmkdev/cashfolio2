@@ -1,3 +1,4 @@
+import { displayName, nameAliases } from "@/shared/name-translations";
 import { isClassNameConflict } from "@/shared/classification/classification-errors";
 import type { TFunction } from "i18next";
 import type { GroupTreeOption } from "@/components/account-tree/group-tree-select";
@@ -9,6 +10,13 @@ import type {
 } from "@/shared/hierarchy-organize/types";
 
 export const TOP_LEVEL_DESTINATION = "__top_level__";
+
+export function accountMoveLabels(
+  nodes: readonly OrganizeNode[],
+  language: string,
+) {
+  return new Map(nodes.map((node) => [node.id, displayName(node, language)]));
+}
 
 export function moveDestinationGroups(
   nodes: OrganizeNode[],
@@ -44,13 +52,13 @@ export function moveDestinationGroups(
         const name = labels?.get(node.id) ?? node.name;
         return {
           value: node.id,
+          aliases: nameAliases(node).filter((alias) => alias !== name),
           parentGroupId: node.parentId,
           label: [...treePath, name].join(" / "),
           treePath,
           treeLabel:
             node.isActive === false
-              ? (t?.("organize:archivedName", { name: node.name }) ??
-                `${node.name} (Archived)`)
+              ? (t?.("organize:archivedName", { name }) ?? `${name} (Archived)`)
               : name,
         };
       }),

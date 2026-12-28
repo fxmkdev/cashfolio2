@@ -1,3 +1,5 @@
+import { nameAliases } from "../name-translations";
+import type { BookNames } from "../accounts/book-names";
 import type { TFunction } from "i18next";
 import {
   classificationOptions,
@@ -24,6 +26,7 @@ function reportAccountName(
   accountId: string,
   name: string,
   t: TFunction<string>,
+  book?: BookNames,
 ) {
   switch (accountId) {
     case unattributedAccountIds.missingCounterpart:
@@ -31,22 +34,28 @@ function reportAccountName(
     case unattributedAccountIds.multipleCounterparts:
       return t("reports:unattributedMultipleCounterparts");
     default:
-      return name;
+      return book?.account(accountId, name) ?? name;
   }
 }
 
 export function reconciliationTargetLabel(
   { accountId, accountName, unitLabel }: GainLossReconciliationTarget,
   t: TFunction<string>,
+  book?: BookNames,
 ) {
-  return reportAccountName(accountId, accountName, t) + " · " + unitLabel;
+  return reportAccountName(accountId, accountName, t, book) + " · " + unitLabel;
 }
 
 export function reportLabels(
   nodes: readonly ClassificationNode[],
   t: TFunction<string>,
+  book?: BookNames,
 ) {
-  const names = assetClassDisplayNames(nodes, translatedDefaults(t));
+  const names = assetClassDisplayNames(
+    nodes,
+    translatedDefaults(t),
+    book?.language,
+  );
   const unclassified = t("common:unclassified");
   const clearing = t("reports:clearing");
   function className(id: string | null, fallback = unclassified) {
@@ -77,11 +86,13 @@ export function reportLabels(
       return t("common:archived");
     if (id.startsWith("__asset_class_unit__:"))
       return investment(id.split(":").at(-1)!, label);
-    return label;
+    return book?.group(id, label) ?? label;
   }
   function labelFor(id: string, label: string) {
     if (id.startsWith("account:") || id.startsWith("gain-loss-account:"))
-      return reportAccountName(id.slice(id.indexOf(":") + 1), label, t);
+      return reportAccountName(id.slice(id.indexOf(":") + 1), label, t, book);
+    if (id.startsWith("group:") && !id.startsWith("group:virtual:"))
+      return book?.group(id.slice(6), label) ?? label;
     if (id.startsWith("asset-class:"))
       return className(id.slice("asset-class:".length), label);
     if (
@@ -110,14 +121,40 @@ export function reportLabels(
         return label;
     }
   }
-  function tree<T extends { id: string; label: string; children: T[] }>(
-    rows: T[],
-  ): T[] {
-    return rows.map((row) => ({
-      ...row,
-      label: labelFor(row.id, row.label),
-      children: tree(row.children),
-    }));
+  function tree<
+    T extends {
+      id: string;
+      label: string;
+      children: T[];
+      accountGroupPath?: string[];
+    },
+  >(rows: T[]): T[] {
+    return rows.map((row) => {
+      const accountId = row.id.slice(row.id.indexOf(":") + 1);
+      const path =
+        row.accountGroupPath && book?.accounts.has(accountId)
+          ? book.pathLabels(book.accountPath(accountId))
+          : undefined;
+      return {
+        ...row,
+        label: labelFor(row.id, row.label),
+        ...(path ? { accountGroupPath: path } : {}),
+        children: tree(row.children),
+      };
+    });
+  }
+  const classes = new Map(nodes.map((node) => [node.id, node]));
+  function searchAliases(scope: string) {
+    const id = scope.slice(scope.indexOf(":") + 1);
+    const item =
+      scope.startsWith("account:") || scope.startsWith("gain-loss-account:")
+        ? book?.accounts.get(id)
+        : scope.startsWith("group:")
+          ? book?.groups.get(id)
+          : scope.startsWith("asset-class:")
+            ? classes.get(id)
+            : undefined;
+    return item?.nameTranslations ? nameAliases(item) : [];
   }
   function history(options: HistoryScopeOption[]) {
     const byId = new Map(options.map((o) => [o.value, o]));
@@ -140,5 +177,14 @@ export function reportLabels(
       return { ...option, treeLabel, label: path.join(" / ") };
     });
   }
-  return { clearing, tree, history, returnGroup, classPath };
+  return {
+    clearing,
+    tree,
+    history,
+    returnGroup,
+    classPath,
+    labelFor,
+    searchAliases,
+    account: (id: string, name: string) => reportAccountName(id, name, t, book),
+  };
 }

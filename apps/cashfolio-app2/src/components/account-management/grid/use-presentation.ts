@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { useDisplayClasses } from "./use-display-classes";
@@ -55,7 +56,7 @@ function useRowsWithGroupSummaries(projectedRows: TreeRow[], enabled: boolean) {
 
 /** Presentation only: requests and mutations stay with the production controller. */
 export function useAccountsPresentation({
-  sourceRows,
+  sourceRows: storedRows,
   grouping,
   isEquityTab,
   gainLossData,
@@ -67,6 +68,23 @@ export function useAccountsPresentation({
 }) {
   const { t } = useTranslation("common");
   const classes = useDisplayClasses();
+  const names = useBookNames();
+  const sourceRows = useMemo(
+    () =>
+      storedRows.map((row) => {
+        const item =
+          row.nodeType === "account"
+            ? names.accounts.get(row.id)
+            : names.groups.get(row.id);
+        if (!item) return row;
+        const name =
+          row.nodeType === "account"
+            ? names.account(row.id, row.name)
+            : names.group(row.id, row.name);
+        return { ...row, name, searchNames: names.aliases([item]) };
+      }),
+    [storedRows, names],
+  );
   const projectedRows = useMemo(
     () =>
       grouping === "assetClass"

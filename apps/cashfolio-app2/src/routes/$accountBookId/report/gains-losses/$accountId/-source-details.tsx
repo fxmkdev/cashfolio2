@@ -38,7 +38,10 @@ export function GainLossSourceDetails({
                 assetClass: labels.classPath(
                   sources.attributionExplanation.assetClassId,
                 ),
-                account: sources.attributionExplanation.accountName,
+                account: labels.account(
+                  sources.attributionExplanation.accountId ?? "",
+                  sources.attributionExplanation.accountName,
+                ),
               })
             : t("reports:noOrigin")}
         </Text>

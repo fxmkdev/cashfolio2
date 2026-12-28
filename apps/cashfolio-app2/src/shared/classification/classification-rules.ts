@@ -1,3 +1,4 @@
+import type { NameTranslations } from "@/shared/name-translations";
 import type { DisplayLanguage } from "@/i18n";
 import { RESOURCE_LIMITS } from "../resources/resource-limits";
 import { classIssue, type ClassNameConflict } from "./classification-errors";
@@ -12,6 +13,7 @@ import { validateAccountGroupName } from "../accounts/account-validation";
 type ClassNameInput = {
   id?: string;
   name: string;
+  nameTranslations?: NameTranslations;
   parentId: string | null;
   usesDefaultName?: boolean;
 };
@@ -61,15 +63,16 @@ export function classNameConflict(
   );
   for (const language of languages) {
     const defaults = defaultsForLanguage(language);
-    const candidate = classNameFor(data, defaults);
+    const candidate = classNameFor(data, defaults, language);
     // Existing collisions must not prevent an unrelated edit or reorder.
     if (
       current?.parentId === data.parentId &&
-      nameKey(classNameFor(current, defaults)) === nameKey(candidate)
+      nameKey(classNameFor(current, defaults, language)) === nameKey(candidate)
     )
       continue;
     const sibling = siblings.find(
-      (n) => nameKey(classNameFor(n, defaults)) === nameKey(candidate),
+      (n) =>
+        nameKey(classNameFor(n, defaults, language)) === nameKey(candidate),
     );
     if (!sibling) continue;
     const builtIn = sibling.usesDefaultName
@@ -80,8 +83,8 @@ export function classNameConflict(
     return {
       code: "assetClassNameConflict",
       name: builtIn
-        ? classNameFor(builtIn, defaults)
-        : classNameFor(sibling, defaults),
+        ? classNameFor(builtIn, defaults, language)
+        : classNameFor(sibling, defaults, language),
       language,
       ...(builtIn?.id ? { defaultId: builtIn.id } : {}),
     };

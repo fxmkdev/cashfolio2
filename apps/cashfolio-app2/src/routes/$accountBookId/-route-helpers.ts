@@ -1,9 +1,21 @@
+import { bookNames, type BookNamesData } from "@/shared/accounts/book-names";
 import { isBalanceAccount } from "@/shared/accounts/account-presentation";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import {
   type AccountsMode,
   type TabValue,
 } from "@/shared/accounts/account-tabs";
+
+// Route head callbacks run outside the React providers. Read the same parent
+// loader snapshot as BookNamesProvider without another request.
+export function titleNames(
+  matches: readonly { routeId: string; loaderData?: unknown }[],
+  language: string,
+) {
+  const parent = matches.find((m) => m.routeId === "/$accountBookId")
+    ?.loaderData as { bookNames: BookNamesData } | undefined;
+  return parent?.bookNames ? bookNames(parent.bookNames, language) : undefined;
+}
 
 export type AccountBookSection =
   | "transactions"

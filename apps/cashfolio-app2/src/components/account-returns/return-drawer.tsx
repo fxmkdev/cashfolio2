@@ -82,7 +82,9 @@ export function AccountReturnDrawer(
                 ? t("reports:total")
                 : target?.kind === "group"
                   ? labels.returnGroup(target.id, request.data.name)
-                  : request.data.name,
+                  : target?.kind === "account"
+                    ? labels.account(target.id, request.data.name)
+                    : request.data.name,
           }}
           onOpenTransaction={
             args.onOpenTransaction

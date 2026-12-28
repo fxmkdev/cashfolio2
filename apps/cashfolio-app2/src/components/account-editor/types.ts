@@ -1,3 +1,4 @@
+import type { NameTranslations } from "@/shared/name-translations";
 import type { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import {
   type AccountTrackingMethod,
@@ -20,6 +21,7 @@ export type FormValues = {
   assetClassId?: string | "" | null;
 
   name?: string;
+  nameTranslations?: NameTranslations;
   typeDescriptor?: AccountTypeDescriptor;
   groupId?: string;
   sortOrder?: number;

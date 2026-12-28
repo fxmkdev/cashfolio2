@@ -261,7 +261,7 @@ export function useOrganizer(
               (item) => item.nodeType === "assetClass",
             ),
           }
-        : { action, name: node.name },
+        : { action, name: node.name, nameTranslations: node.nameTranslations },
     );
     onSaved();
     onCommitted?.();

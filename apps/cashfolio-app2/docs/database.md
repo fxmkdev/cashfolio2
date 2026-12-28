@@ -136,6 +136,15 @@ paths are relative to that app directory.
   names have a case-insensitive unique index; cycle checks run within the
   serialized account-book mutation boundary.
 
+- `Account`, `AccountGroup` and `ClassificationNode` store optional manual
+  translations in `nameTranslations`, a JSONB object keyed by display language
+  (for example `{"es":"Alquiler"}`). The empty default keeps existing names
+  unchanged. The required `name` is the shared fallback. The server trims
+  values, removes blank translations and checks the name length for each
+  language. Account and group writes check sibling names separately by kind,
+  including archived entries and stored translations. See
+  [shared names](translations.md#shared-names).
+
 - `ClassificationNode.usesDefaultName` records the book's name choice. New books
   store the English names of all 24 built-in nodes with the flag set. New custom
   classes and explicit renames clear the flag, even when the chosen name matches

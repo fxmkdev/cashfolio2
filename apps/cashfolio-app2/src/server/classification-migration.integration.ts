@@ -120,6 +120,7 @@ it("backfills only exact built-in names and preserves all existing nodes and ass
   expect(nodes).toEqual(
     beforeNames.nodes.map((node) => ({
       ...node,
+      nameTranslations: {},
       usesDefaultName:
         node.accountBookId !== "customized" ||
         ![
@@ -131,6 +132,28 @@ it("backfills only exact built-in names and preserves all existing nodes and ass
         ].includes(node.id),
     })),
   );
+});
+it("keeps legacy account and group names as fallbacks with no translations", async () => {
+  const select = { name: true, nameTranslations: true };
+  expect(
+    await db.account.findMany({
+      where: {
+        accountBookId: "customized",
+        id: { in: ["customized-true", "customized-false"] },
+      },
+      select,
+      orderBy: { id: "asc" },
+    }),
+  ).toEqual([
+    { name: "customized-false", nameTranslations: {} },
+    { name: "customized-true", nameTranslations: {} },
+  ]);
+  expect(
+    await db.accountGroup.findFirstOrThrow({
+      where: { accountBookId: "customized", id: "cash" },
+      select,
+    }),
+  ).toEqual({ name: "Cash", nameTranslations: {} });
 });
 it("keeps defaults on old-server moves and treats old-server renames as custom until restored", async () => {
   const where = {

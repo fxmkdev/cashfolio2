@@ -1,3 +1,4 @@
+import { displayName, type Named } from "../name-translations";
 import type { TFunction } from "i18next";
 import { createAppI18n, type DisplayLanguage } from "@/i18n";
 import {
@@ -63,18 +64,20 @@ export function nameKey(name: string) {
 }
 
 export function classNameFor(
-  node: { id?: string; name: string; usesDefaultName?: boolean },
+  node: Named & { id?: string; usesDefaultName?: boolean },
   defaults: ReadonlyMap<string, string>,
+  language = "en",
 ) {
   return node.usesDefaultName && node.id
     ? (defaults.get(node.id) ?? node.name)
-    : node.name;
+    : displayName(node, language);
 }
 
 /** Resolve against the complete sibling set before filtering picker options. */
 export function assetClassDisplayNames(
   nodes: readonly ClassificationNode[],
   defaults: ReadonlyMap<string, string>,
+  language = "en",
 ) {
   const names = new Map<string, string>();
   const siblings = new Map<string | null, Set<string>>();
@@ -88,14 +91,14 @@ export function assetClassDisplayNames(
   for (const node of ordered) {
     const taken = siblings.get(node.parentId) ?? new Set<string>();
     siblings.set(node.parentId, taken);
-    const label = classNameFor(node, defaults);
-    if (node.usesDefaultName && taken.has(nameKey(label))) duplicates.add(node);
+    const label = classNameFor(node, defaults, language);
+    if (taken.has(nameKey(label))) duplicates.add(node);
     taken.add(nameKey(label));
     names.set(node.id, label);
   }
   for (const node of duplicates) {
     const taken = siblings.get(node.parentId)!;
-    const base = `${names.get(node.id)} (${assetClassLabels[node.id] ?? node.name})`;
+    const base = `${names.get(node.id)} (${node.usesDefaultName ? (assetClassLabels[node.id] ?? node.name) : node.name})`;
     let label = base;
     for (let n = 2; taken.has(nameKey(label)); n++) label = `${base} ${n}`;
     taken.add(nameKey(label));

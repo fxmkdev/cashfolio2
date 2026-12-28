@@ -95,19 +95,41 @@ spelling.
 | Reference currency    | Referenzwährung       | Keep the currency code unchanged.                                                                 |
 | Security Search       | Wertpapiersuche       | Use Sicherheit for sign-in security.                                                              |
 
+### Shared names
+
+Open **Translations** inside the Name field in an account, category, group or
+custom asset class editor. Select **Add Translation** and choose a language. The
+required name is the fallback for any language without a translation. When your
+language has a translation, it appears below the field. Use the trash button or
+clear the text to remove a translation. Closing the popover keeps your draft.
+Save or cancel all changes in the editor. Renaming or moving an entry keeps its
+translations. Account and group editors omit unchanged translations on save so
+an unrelated edit preserves another member's newer translations. Removing the
+last translation sends an empty object. Editing follows the existing book
+permissions. There is no automatic translation.
+
+For example, add Spanish _Alquiler_ to _Miete_. A Spanish viewer sees _Alquiler_
+in the ledger, pickers and reports. Both names find the same account in the
+picker. A missing translation on a parent leaves that part of the path
+unchanged. Resolve names by ID using the
+[book name index](../src/shared/accounts/book-names.ts). Keep the original name
+in the editor and use the viewer's display language for each path segment,
+independently of Regional Format. Keep financial caches, links, account book
+names, descriptions, booking notes and imported text unchanged.
+
 ### Asset class names
 
 Use **Anlageklasse** for asset class, **Aktien** for Equities, **Verzinsliche
 Anlagen** for Fixed Income and **Nicht klassifiziert** for Unclassified.
-**Standardname** follows the viewer’s language. **Eigener Name** is the same for
-everyone who uses the book.
+**Standardname** follows the viewer’s language. **Eigener Name** uses the shared
+fallback and any manual translations.
 
 Keep the English seed names in storage. Map every built-in ID to a literal
 `assetClasses:defaults` key in
 [the name resolver](../src/shared/classification/asset-class-names.ts). Use
 `assetClassDisplayNames` on the complete tree before filtering picker options.
-Pass those labels to `classificationOptions` for paths. Only translate nodes
-with `usesDefaultName`. Never copy a display qualifier into the editor.
+Pass those labels to `classificationOptions` for paths. Use the catalog only for
+nodes with `usesDefaultName`. Never copy a display qualifier into the editor.
 
 A custom “Aktien” beside the default “Equities” stays “Aktien” if German is
 enabled later. German viewers see the default as “Aktien (Equities)”. New
@@ -117,7 +139,8 @@ check the same enabled languages. Keep the stored name constraint too.
 Send `keep` on a move and `rename` for a custom name even if the text matches
 the translation. For `restore`, omit the parent to keep the current position,
 send a parent ID to move at the same time, or send `null` to move to the top
-level. Both changes must pass validation together.
+level. Both changes must pass validation together. Restoring a default clears
+all custom translations when saved.
 
 ### Reports and History
 
@@ -149,8 +172,8 @@ Use the virtual row flag for the balance carried forward. Translate an opening
 balance adjustment only on a protected opening transaction with the generated
 description prefix. Preserve the stored account name and any booking text.
 Ordinary descriptions remain unchanged even when they match a system label. In
-transaction account selectors, translate only the generated root of each path.
-Keep group and account names intact, including names like “Income”.
+transaction account selectors, use the UI catalog for the generated root and
+only explicit book translations for group and account names, including “Income”.
 
 For expected transaction failures, throw `transactionError` with typed issues.
 Supply a one-based booking position for a row error and an ISO day for a start

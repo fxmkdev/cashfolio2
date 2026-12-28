@@ -1,3 +1,4 @@
+import type { NameTranslations } from "@/shared/name-translations";
 /** Stable IDs for book initialization, name restoration and legacy History links. */
 export const defaultAssetClassIds = {
   CASH_AND_CASH_EQUIVALENTS: "CASH_AND_CASH_EQUIVALENTS",
@@ -29,6 +30,7 @@ export const ASSET_CLASS_SCHEME_ID = "assetClass";
 export type ClassificationNode = {
   id: string;
   name: string;
+  nameTranslations?: NameTranslations;
   usesDefaultName: boolean;
   parentId: string | null;
   sortOrder: number;

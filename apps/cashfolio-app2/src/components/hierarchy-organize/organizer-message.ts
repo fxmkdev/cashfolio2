@@ -1,3 +1,4 @@
+import { displayName, type Named } from "@/shared/name-translations";
 import type { ClassificationNode } from "@/shared/classification/asset-class";
 import {
   assetClassDisplayNames,
@@ -10,7 +11,7 @@ export type OrganizerMessage =
   | "moved"
   | "unchanged"
   | "saved"
-  | { action: OrganizeLifecycleAction; name: string }
+  | ({ action: OrganizeLifecycleAction } & Named)
   | {
       action: OrganizeLifecycleAction;
       id: string;
@@ -21,6 +22,7 @@ export type OrganizerMessage =
 export function organizerMessage(
   message: OrganizerMessage | undefined,
   t: TFunction<"organize">,
+  language = "en",
 ) {
   if (!message) return "";
   if (message === "moved") return t("moved");
@@ -30,11 +32,12 @@ export function organizerMessage(
     const name = assetClassDisplayNames(
       message.classes,
       translatedDefaults(t),
+      language,
     ).get(message.id);
     return t("deletedItem", { name });
   }
   if ("name" in message) {
-    const { name } = message;
+    const name = displayName(message, language);
     switch (message.action) {
       case "archive":
         return t("archivedItem", { name });

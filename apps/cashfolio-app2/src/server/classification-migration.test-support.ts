@@ -111,23 +111,17 @@ export async function customizeFlatBook(db: PrismaClient) {
       },
     },
   });
+  await db.$executeRaw`INSERT INTO "AccountGroup" ("id", "accountBookId", "name", "type", "updatedAt")
+    VALUES ('cash', 'customized', 'Cash', 'BALANCE', NOW())`;
   await assignCustomClasses(db);
 }
 
 async function assignCustomClasses(db: PrismaClient) {
   for (const isActive of [true, false]) {
     const id = `customized-${isActive}`;
-    await db.account.create({
-      data: {
-        id,
-        accountBookId: "customized",
-        name: id,
-        type: "BALANCE",
-        unit: "CURRENCY",
-        currency: "CHF",
-        isActive,
-      },
-    });
+    // The current Prisma client would reference nameTranslations before it exists.
+    await db.$executeRaw`INSERT INTO "Account" ("id", "accountBookId", "name", "type", "unit", "currency", "isActive", "updatedAt")
+      VALUES (${id}, 'customized', ${id}, 'BALANCE', 'CURRENCY', 'CHF', ${isActive}, NOW())`;
     await db.accountClassification.create({
       data: {
         accountId: id,

@@ -21,13 +21,14 @@ describe("classification endpoints", () => {
   it("loads only book-scoped node metadata for shared selectors", async () => {
     await expect(
       getAssetClassNodes({ data: { accountBookId: "book" } }),
-    ).resolves.toEqual(nodes);
+    ).resolves.toEqual(nodes.map((n) => ({ ...n, nameTranslations: {} })));
     expect(mocks.authorize).toHaveBeenCalledWith("book");
     expect(mocks.tx.classificationNode.findMany).toHaveBeenCalledWith({
       where: { accountBookId: "book", schemeId: "assetClass" },
       select: {
         id: true,
         name: true,
+        nameTranslations: true,
         usesDefaultName: true,
         parentId: true,
         sortOrder: true,
@@ -75,7 +76,9 @@ describe("classification endpoints", () => {
     ]);
     await expect(
       getAssetClasses({ data: { accountBookId: "book" } }),
-    ).resolves.toEqual([{ ...nodes[0], activeCount: 1, archivedCount: 1 }]);
+    ).resolves.toEqual([
+      { ...nodes[0], nameTranslations: {}, activeCount: 1, archivedCount: 1 },
+    ]);
     expect(mocks.authorize).toHaveBeenCalledWith("book");
     expect(mocks.tx.classificationNode.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -121,11 +124,33 @@ describe("classification endpoints", () => {
       },
       data: {
         name: "Cash Holdings",
+        nameTranslations: {},
         usesDefaultName: false,
         parentId: "equities",
         sortOrder: 0,
       },
     });
+  });
+  it("saves a translation without changing the stored name and trims blank overrides", async () => {
+    await saveAssetClass({
+      data: {
+        accountBookId: "book",
+        id: nodes[0].id,
+        nameAction: "rename",
+        name: nodes[0].name,
+        parentId: null,
+        nameTranslations: { es: "  Acciones ", de: " " },
+      },
+    });
+    expect(mocks.tx.classificationNode.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: nodes[0].name,
+          usesDefaultName: false,
+          nameTranslations: { es: "Acciones" },
+        }),
+      }),
+    );
   });
   const builtIn = { ...nodes[0], id: "EQUITIES", usesDefaultName: true };
   const target = { accountBookId: "book", id: builtIn.id };
@@ -147,6 +172,7 @@ describe("classification endpoints", () => {
           expect.objectContaining({
             data: {
               name: "Equities",
+              nameTranslations: {},
               usesDefaultName,
               parentId: "cash",
               sortOrder: 0,
@@ -170,6 +196,7 @@ describe("classification endpoints", () => {
       expect.objectContaining({
         data: {
           name: "Equities",
+          nameTranslations: {},
           usesDefaultName: false,
           parentId: null,
           sortOrder: 0,
@@ -196,6 +223,7 @@ describe("classification endpoints", () => {
         expect.objectContaining({
           data: {
             name: "Equities",
+            nameTranslations: {},
             usesDefaultName: true,
             parentId: "cash",
             sortOrder: 7,
@@ -270,6 +298,7 @@ describe("classification endpoints", () => {
         expect.objectContaining({
           data: {
             name: "Equities",
+            nameTranslations: {},
             usesDefaultName: true,
             parentId,
             sortOrder: parentId === null ? 2 : 0,

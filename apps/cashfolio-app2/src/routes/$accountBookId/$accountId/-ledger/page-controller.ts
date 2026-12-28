@@ -1,3 +1,4 @@
+import { useBookNames, useRefreshBookNames } from "@/book-names-context";
 import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
@@ -56,7 +57,8 @@ export function useLedgerPageController(args: {
   onOpenImportPage: () => void;
 }): Omit<LedgerPageViewProps, "onRowDataUpdated"> {
   const refreshAssetClasses = useRefreshAssetClasses();
-  const { data: loaderData, refresh: refreshPageConstraints } =
+  const refreshNames = useRefreshBookNames();
+  const { data: source, refresh: refreshPageConstraints } =
     useRefreshedMutationData(args.loaderData, () =>
       loadLedgerPageData({
         accountBookId: args.accountBookId,
@@ -64,9 +66,26 @@ export function useLedgerPageController(args: {
         period: args.selectedPeriodValue,
       }),
     );
+  const names = useBookNames();
+  const loaderData = useMemo(
+    () => ({
+      ...source,
+      account: names.accountWithPath(source.account),
+      accounts: source.accounts.map(names.accountWithPath),
+      rows: source.rows.map((row) => ({
+        ...row,
+        counterpartyAccounts: row.counterpartyAccounts.map(names.accountLabel),
+      })),
+    }),
+    [source, names],
+  );
   const onRefreshConstraints = useCallback(async () => {
-    await Promise.all([refreshPageConstraints(), refreshAssetClasses()]);
-  }, [refreshPageConstraints, refreshAssetClasses]);
+    await Promise.all([
+      refreshPageConstraints(),
+      refreshAssetClasses(),
+      refreshNames(),
+    ]);
+  }, [refreshPageConstraints, refreshAssetClasses, refreshNames]);
   const { account, accounts, accountGroups, accountTreeRow, existingNodes } =
     loaderData;
   const unitUsage = useMemo(

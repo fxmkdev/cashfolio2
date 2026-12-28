@@ -227,6 +227,7 @@ export function createLedgerAccountMutationActions(args: {
           id: args.accountId,
           accountBookId: args.accountBookId,
           name: values.name,
+          nameTranslations: values.nameTranslations,
           assetClassId: values.assetClassId,
           trackingMethod: values.trackingMethod,
 

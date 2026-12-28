@@ -1,3 +1,4 @@
+import { withNameTranslations } from "../../../shared/name-translations";
 import type { AccountOrganizeScope } from "../../../shared/accounts/organize/scope";
 import { createServerFn } from "@tanstack/react-start";
 import type { Prisma } from "../../../.prisma-client/client";
@@ -63,7 +64,7 @@ async function persistOrganize(
                     .map((node) => node.id),
                 },
               },
-        select: { name: true },
+        select: { name: true, nameTranslations: true },
       }),
       tx.accountGroup.findMany({
         where:
@@ -78,7 +79,7 @@ async function persistOrganize(
                     .map((node) => node.id),
                 },
               },
-        select: { name: true },
+        select: { name: true, nameTranslations: true },
       }),
     ]);
     for (const node of newRoots) {
@@ -86,11 +87,13 @@ async function persistOrganize(
         node.nodeType === "account"
           ? validateAccountName(
               node.name,
-              accounts.map((item) => item.name),
+              accounts.map(withNameTranslations),
+              node.nameTranslations,
             )
           : validateAccountGroupName(
               node.name,
-              groups.map((item) => item.name),
+              groups.map(withNameTranslations),
+              node.nameTranslations,
             );
       if (error) throw new Error(error);
     }

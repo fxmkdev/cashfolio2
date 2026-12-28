@@ -1,3 +1,4 @@
+import { BookNamesProvider } from "@/book-names-context";
 import {
   createPendingStorySubmitState,
   pendingStorySubmission,
@@ -84,6 +85,158 @@ export const IncomeCategory: Story = {
     await expect(
       body.queryByLabelText("Opening Balance"),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const SharedNames: Story = {
+  name: "Shared Names Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    initialValues: { ...editAccountInitialValues, name: "Checking" },
+    editingId: "account-checking",
+    existingNodes: [
+      ...existingNodes,
+      {
+        id: "other",
+        nodeType: "account",
+        groupId: "group-cash",
+        name: "Ahorros",
+      },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <BookNamesProvider
+        data={{
+          languages: ["en", "de", "es"],
+          accounts: [
+            {
+              id: "account-checking",
+              name: "Girokonto",
+              nameTranslations: { en: "Checking" },
+              groupId: "group-cash",
+            },
+          ],
+          groups: [],
+        }}
+      >
+        <Story />
+      </BookNamesProvider>
+    ),
+  ],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Edit Account" }),
+    );
+    await waitFor(() =>
+      expect(dialog.getByRole("textbox", { name: /^Name/ })).toHaveValue(
+        "Girokonto",
+      ),
+    );
+    const trigger = dialog.getByRole("button", { name: "Translations" });
+    await expect(dialog.getByText("English: Checking")).toBeVisible();
+    await expect(trigger).toHaveTextContent("1");
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("textbox", { name: "English" }),
+    ).toHaveValue("Checking");
+    await waitFor(() =>
+      expect(body.getByText("Default Name: Girokonto")).toBeVisible(),
+    );
+    const add = async (language: string) => {
+      await userEvent.click(
+        body.getByRole("button", { name: "Add Translation" }),
+      );
+      await userEvent.click(
+        await body.findByRole("menuitem", { name: language }),
+      );
+      const field = await body.findByRole("textbox", { name: language });
+      await waitFor(() => expect(field).toHaveFocus());
+      return field;
+    };
+    await userEvent.type(await add("Español"), "Ahorros");
+    await add("Deutsch");
+    await expect(
+      body.queryByRole("button", { name: "Add Translation" }),
+    ).toBeNull();
+    await userEvent.click(
+      body.getByRole("button", { name: "Remove Deutsch Translation" }),
+    );
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: "Add Translation" }),
+      ).toHaveFocus(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(body.queryByRole("textbox", { name: "Español" })).toBeNull(),
+    );
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(trigger).toHaveTextContent("2");
+    const save = dialog.getByRole("button", { name: "Save" });
+    await userEvent.click(save);
+    const spanish = await body.findByRole("textbox", { name: "Español" });
+    await waitFor(() => expect(spanish).toHaveFocus());
+    await expect(spanish).toHaveValue("Ahorros");
+    await expect(spanish).toHaveAttribute("aria-invalid", "true");
+    await userEvent.clear(spanish);
+    await userEvent.type(spanish, "Cuenta corriente");
+    await userEvent.click(dialog.getByRole("textbox", { name: /^Name/ }));
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "false"),
+    );
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Girokonto",
+          nameTranslations: { en: "Checking", es: "Cuenta corriente" },
+        }),
+      ),
+    );
+  },
+};
+
+export const RenameWithTranslations: Story = {
+  ...SharedNames,
+  name: "Rename With Translations Interaction Test",
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const name = await body.findByRole("textbox", { name: /^Name/ });
+    await waitFor(() => expect(name).toHaveValue("Girokonto"));
+    await userEvent.clear(name);
+    await userEvent.type(name, "Privatkonto");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "Privatkonto",
+          nameTranslations: undefined,
+        }),
+      ),
+    );
+  },
+};
+
+export const RemoveLastTranslation: Story = {
+  ...SharedNames,
+  name: "Remove Last Translation Interaction Test",
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByRole("button", { name: "Translations" }),
+    );
+    await userEvent.click(
+      await body.findByRole("button", { name: "Remove English Translation" }),
+    );
+    await expect(body.queryByText("English: Checking")).toBeNull();
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Girokonto", nameTranslations: {} }),
+      ),
+    );
   },
 };
 

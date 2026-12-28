@@ -1,3 +1,4 @@
+import { useReportLabels } from "@/hooks/use-report-labels";
 import { useTranslation } from "react-i18next";
 import {
   getHistoryMetricLabel,
@@ -33,6 +34,7 @@ export function HistoryViewSelect({
 }: HistoryViewSelectProps) {
   const { t } = useTranslation("reports");
 
+  const { searchAliases } = useReportLabels();
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState<string>();
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
@@ -99,11 +101,14 @@ export function HistoryViewSelect({
         },
       }}
       nothingFoundMessage={t("reports:nothingFound")}
-      filter={(query, node) =>
-        getHistoryScopeTreeSearchLabel(node)
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
-      }
+      filter={(query, node) => {
+        const scope = node.value.slice(node.value.indexOf(":") + 1);
+        const term = query.trim().toLowerCase();
+        return [
+          getHistoryScopeTreeSearchLabel(node),
+          ...searchAliases(scope),
+        ].some((text) => text.toLowerCase().includes(term));
+      }}
     />
   );
 }

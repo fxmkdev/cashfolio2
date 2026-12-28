@@ -12,8 +12,9 @@ import {
 export function displayClasses(
   nodes: readonly ClassificationNode[],
   t: TFunction<"common">,
+  language = "en",
 ) {
-  const labels = assetClassDisplayNames(nodes, translatedDefaults(t));
+  const labels = assetClassDisplayNames(nodes, translatedDefaults(t), language);
   return nodes.map((node) => ({
     ...node,
     name: labels.get(node.id) ?? node.name,
@@ -21,6 +22,9 @@ export function displayClasses(
 }
 export function useDisplayClasses() {
   const nodes = useAssetClasses();
-  const { t } = useTranslation("common");
-  return useMemo(() => displayClasses(nodes, t), [nodes, t]);
+  const { t, i18n } = useTranslation("common");
+  return useMemo(
+    () => displayClasses(nodes, t, i18n.language),
+    [nodes, t, i18n.language],
+  );
 }

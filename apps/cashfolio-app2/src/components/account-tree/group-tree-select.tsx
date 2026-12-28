@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
   TreeSelect,
@@ -14,6 +15,7 @@ export type GroupTreeOption = {
   isCashAccount?: boolean;
   treePath?: string[];
   treeLabel?: string;
+  aliases?: string[];
 };
 
 export type GroupTreeSelectProps = Omit<
@@ -65,7 +67,7 @@ export function buildGroupTreeData(options: GroupTreeOption[]): TreeNodeData[] {
       value: option.value,
       label: treeLabel(option, path),
       nodeProps: {
-        searchLabel: path.join(" / "),
+        searchLabel: [path.join(" / "), ...(option.aliases ?? [])].join("\n"),
       },
     });
     valueByPath.set(path.join("\0"), option.value);
@@ -101,7 +103,7 @@ export const GroupTreeSelect = forwardRef<
   GroupTreeSelectProps
 >(function GroupTreeSelect(
   {
-    groups,
+    groups: source,
     comboboxProps,
     placeholder,
     nothingFoundMessage,
@@ -119,6 +121,19 @@ export const GroupTreeSelect = forwardRef<
 ) {
   const { t } = useTranslation("common");
 
+  const names = useBookNames();
+  const groups = source.map((option) => {
+    if (!names.groups.has(option.value) || option.aliases) return option;
+    const path = names.ancestors(option.value);
+    const labels = names.pathLabels(path);
+    return {
+      ...option,
+      treeLabel: labels.at(-1),
+      treePath: labels.slice(0, -1),
+      label: labels.join(" / "),
+      aliases: names.aliases(path),
+    };
+  });
   const previousGroups = useRef(new Map<string, GroupTreeOption>());
   for (const group of groups) previousGroups.current.set(group.value, group);
   const [selectedValue, setSelectedValue] = useUncontrolled<string | null>({

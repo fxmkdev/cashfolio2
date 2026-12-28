@@ -1,3 +1,4 @@
+import type { NameTranslations } from "../name-translations";
 import type {
   AccountTrackingMethod,
   AccountType,
@@ -12,6 +13,7 @@ export type AccountInput = {
 
   accountBookId: string;
   name: string;
+  nameTranslations?: NameTranslations;
   type: AccountType;
   equityAccountSubtype?: EquityAccountSubtype;
   groupId?: string | null;
@@ -29,6 +31,7 @@ export type AccountInput = {
 export type AccountGroupInput = {
   accountBookId: string;
   name: string;
+  nameTranslations?: NameTranslations;
   type: AccountType;
   equityAccountSubtype?: EquityAccountSubtype;
   parentGroupId?: string | null;

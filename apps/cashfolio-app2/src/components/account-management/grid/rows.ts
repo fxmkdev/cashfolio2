@@ -6,6 +6,7 @@ export type GroupAssetClassSummary = string | null | "Mixed";
 export type TreeRow = AccountTreeRow & {
   presentationKind?: "assetClass" | "unclassified" | "unit" | "archived";
   accountGroupPath?: string[];
+  searchNames?: string[];
   groupAssetClass?: GroupAssetClassSummary;
   groupTrackingMethod?: AccountTrackingMethod | "Mixed";
 };

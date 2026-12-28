@@ -1,3 +1,7 @@
+import {
+  withNameTranslations,
+  readNameTranslations,
+} from "../shared/name-translations";
 import { createServerFn } from "@tanstack/react-start";
 import { enabledLanguages } from "../users/language.server";
 import { createId } from "@paralleldrive/cuid2";
@@ -38,13 +42,15 @@ export const getAssetClassNodes = createServerFn({ method: "GET" })
   .validator(bookInput)
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
-    return prisma.classificationNode.findMany({
-      where: {
-        accountBookId: data.accountBookId,
-        schemeId: ASSET_CLASS_SCHEME_ID,
-      },
-      select: assetClassNodeSelection,
-    });
+    return (
+      await prisma.classificationNode.findMany({
+        where: {
+          accountBookId: data.accountBookId,
+          schemeId: ASSET_CLASS_SCHEME_ID,
+        },
+        select: { ...assetClassNodeSelection, nameTranslations: true },
+      })
+    ).map(withNameTranslations);
   });
 
 export const getAssetClasses = createServerFn({ method: "GET" })
@@ -90,6 +96,10 @@ function saveInput(value: unknown) {
     id: optionalField(value, "id", requireStringField),
     nameAction,
     name: requireStringField(value, "name").trim(),
+    nameTranslations:
+      value.nameTranslations === undefined
+        ? undefined
+        : readNameTranslations(value.nameTranslations),
     parentId,
   };
 }
@@ -102,7 +112,9 @@ export const saveAssetClass = createServerFn({ method: "POST" })
         accountBookId: data.accountBookId,
         schemeId: ASSET_CLASS_SCHEME_ID,
       };
-      const nodes = await tx.classificationNode.findMany({ where });
+      const nodes = (await tx.classificationNode.findMany({ where })).map(
+        withNameTranslations,
+      );
       const current = nodes.find((n) => n.id === data.id);
       const change = resolveClassChange(current, data);
       validateClassificationChange(

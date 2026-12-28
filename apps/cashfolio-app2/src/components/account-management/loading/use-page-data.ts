@@ -1,3 +1,4 @@
+import { useRefreshBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { useRefreshAssetClasses } from "@/classification-context";
 import { getAccountGainLossSummaries } from "@/server/account-gain-loss";
@@ -22,6 +23,7 @@ export function useAccountsPageData(args: AccountsPageDataOptions) {
   const { mode, showArchived } = args;
   const scopeKey = `${args.accountBookId}:${args.tab}:${mode}:${showArchived}`;
   const refreshAssetClasses = useRefreshAssetClasses();
+  const refreshNames = useRefreshBookNames();
   const { data: loaderData, refresh: refreshPageConstraints } =
     useRefreshedMutationData(args.loaderData, () =>
       loadAccountsPageData({
@@ -32,8 +34,12 @@ export function useAccountsPageData(args: AccountsPageDataOptions) {
       }),
     );
   const onRefreshConstraints = useCallback(async () => {
-    await Promise.all([refreshPageConstraints(), refreshAssetClasses()]);
-  }, [refreshPageConstraints, refreshAssetClasses]);
+    await Promise.all([
+      refreshPageConstraints(),
+      refreshAssetClasses(),
+      refreshNames(),
+    ]);
+  }, [refreshPageConstraints, refreshAssetClasses, refreshNames]);
 
   const {
     isEquityTab,

@@ -49,14 +49,8 @@ export function validateOrganizeTree(nodes: OrganizeNode[]) {
     const list = siblings.get(key) ?? [];
     const error =
       node.nodeType === "account"
-        ? validateAccountName(
-            node.name,
-            list.map((n) => n.name),
-          )
-        : validateAccountGroupName(
-            node.name,
-            list.map((n) => n.name),
-          );
+        ? validateAccountName(node.name, list, node.nameTranslations)
+        : validateAccountGroupName(node.name, list, node.nameTranslations);
     if (error) throw new Error(error);
     list.push(node);
     siblings.set(key, list);

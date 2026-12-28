@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { accountMoveLabels } from "@/components/hierarchy-organize/move-destinations";
 import { MoveDialog } from "@/components/hierarchy-organize/move-dialog";
 import { useOrganizer } from "@/components/hierarchy-organize/use-organizer";
 import { useOrganizeNavigationGuard } from "@/components/hierarchy-organize/use-organize-navigation-guard";
@@ -28,10 +30,17 @@ export function AccountRowMoveDialog({
     organizer.pending,
     "accounts",
   );
-  const node = organizer.snapshot?.nodes.find((node) => node.id === target?.id);
+  const { i18n } = useTranslation();
+  const nodes = organizer.snapshot?.nodes;
+  const labels = useMemo(
+    () => accountMoveLabels(nodes ?? [], i18n.language),
+    [nodes, i18n.language],
+  );
+  const node = nodes?.find((node) => node.id === target?.id);
   return (
     <MoveDialog
-      nodes={organizer.snapshot?.nodes ?? []}
+      nodes={nodes ?? []}
+      labels={labels}
       items={target ? [target] : undefined}
       initialLoad={
         target && !organizer.snapshot

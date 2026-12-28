@@ -1,10 +1,12 @@
+import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
   TreeSelect,
   type TreeNodeData,
   type TreeSelectProps,
 } from "@mantine/core";
-import { forwardRef, useMemo, useRef } from "react";
+import { useUncontrolled } from "@mantine/hooks";
+import { forwardRef, useMemo, useRef, useState } from "react";
 
 export const ACCOUNT_TREE_GROUP_VALUE_PREFIX =
   "__cashfolio_account_tree_group__:";
@@ -13,6 +15,8 @@ export type AccountTreeOption = {
   value: string;
   label: string;
   treePath?: string[];
+  treeIds?: string[];
+  aliases?: string[];
 };
 
 export type AccountTreeSelectProps = Omit<
@@ -51,8 +55,8 @@ export function buildAccountTreeData(
   const roots: TreeNodeData[] = [];
   const nodeByGroupValue = new Map<string, TreeNodeData>();
 
-  function getGroupNode(path: string[]): TreeNodeData {
-    const value = createGroupValue(path);
+  function getGroupNode(path: string[], ids?: string[]): TreeNodeData {
+    const value = createGroupValue(ids ?? path);
     const existingNode = nodeByGroupValue.get(value);
     if (existingNode) return existingNode;
 
@@ -70,7 +74,7 @@ export function buildAccountTreeData(
     if (parentPath.length === 0) {
       roots.push(node);
     } else {
-      const parentNode = getGroupNode(parentPath);
+      const parentNode = getGroupNode(parentPath, ids?.slice(0, -1));
       parentNode.children = parentNode.children ?? [];
       parentNode.children.push(node);
     }
@@ -83,7 +87,10 @@ export function buildAccountTreeData(
       value: option.value,
       label: option.label,
       nodeProps: {
-        searchLabel: createSearchLabel(option),
+        searchLabel: [
+          createSearchLabel(option),
+          ...(option.aliases ?? []),
+        ].join("\n"),
       },
     };
 
@@ -92,7 +99,7 @@ export function buildAccountTreeData(
       continue;
     }
 
-    const parentNode = getGroupNode(option.treePath);
+    const parentNode = getGroupNode(option.treePath, option.treeIds);
     parentNode.children = parentNode.children ?? [];
     parentNode.children.push(leafNode);
   }
@@ -112,12 +119,17 @@ export const AccountTreeSelect = forwardRef<
   AccountTreeSelectProps
 >(function AccountTreeSelect(
   {
-    accounts,
+    accounts: source,
     comboboxProps,
     nothingFoundMessage,
     searchable = true,
     allowDeselect = false,
     expandOnClick = true,
+    value,
+    defaultValue,
+    searchValue,
+    defaultSearchValue,
+    onSearchChange,
     onChange,
     ...props
   },
@@ -125,26 +137,49 @@ export const AccountTreeSelect = forwardRef<
 ) {
   const { t } = useTranslation("common");
 
+  const names = useBookNames();
+  const accounts = useMemo(
+    () =>
+      source.map((option) => {
+        const account = names.accounts.get(option.value);
+        if (!account) return option;
+        const path = names.accountPath(option.value);
+        const root = option.treePath?.slice(0, 1) ?? [];
+        return {
+          ...option,
+          label: names.account(option.value, option.label),
+          aliases: names.aliases([...path, account]),
+          treePath: [...root, ...names.pathLabels(path)],
+          treeIds: [...root, ...path.map((item) => item.id)],
+        };
+      }),
+    [names, source],
+  );
   const previousOptions = useRef(new Map<string, AccountTreeOption>());
   for (const account of accounts)
     previousOptions.current.set(account.value, account);
-  const value = props.value ?? props.defaultValue;
-  const selectedValue = typeof value === "string" ? value : null;
+  const [selectedValue, setSelectedValue] = useUncontrolled<string | null>({
+    value: typeof value === "string" || value === null ? value : undefined,
+    defaultValue: typeof defaultValue === "string" ? defaultValue : null,
+    finalValue: null,
+    onChange,
+  });
+  const selected = accounts.find((account) => account.value === selectedValue);
   const missing =
-    selectedValue &&
-    !accounts.some((account) => account.value === selectedValue)
+    selectedValue && !selected
       ? (previousOptions.current.get(selectedValue) ?? {
           value: selectedValue,
           label: selectedValue,
         })
       : undefined;
+  // Mantine only synchronizes search text on ID changes. Refreshing a book
+  // can change the label of the same ID while a draft remains open.
+  const selectedLabel = missing
+    ? t("unavailable", { name: missing.label })
+    : (selected?.label ?? "");
+  const [query, setQuery] = useState(defaultSearchValue);
   const data = buildAccountTreeData(
-    missing
-      ? [
-          ...accounts,
-          { ...missing, label: t("unavailable", { name: missing.label }) },
-        ]
-      : accounts,
+    missing ? [...accounts, { ...missing, label: selectedLabel }] : accounts,
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -156,6 +191,12 @@ export const AccountTreeSelect = forwardRef<
       ref={ref}
       {...props}
       data={data}
+      value={selectedValue}
+      searchValue={searchValue ?? query ?? selectedLabel}
+      onSearchChange={(text) => {
+        setQuery(text === selectedLabel ? undefined : text);
+        onSearchChange?.(text);
+      }}
       error={props.error ?? (missing ? t("missingAccount") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
@@ -169,7 +210,7 @@ export const AccountTreeSelect = forwardRef<
       }
       onChange={(nextValue) => {
         if (nextValue === null || accountValues.has(nextValue)) {
-          onChange(nextValue);
+          setSelectedValue(nextValue);
         }
       }}
     />

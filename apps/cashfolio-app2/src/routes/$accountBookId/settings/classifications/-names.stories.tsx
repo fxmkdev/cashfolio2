@@ -81,6 +81,59 @@ export const GermanDefaultName: Story = {
   },
 };
 
+export const CustomTranslations: Story = {
+  name: "Custom Name Translations Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { nodes: [defaultEquities, meta.args.nodes[2]] },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      (await rowActions(canvasElement, "EQUITIES"))("Edit"),
+    );
+    const editor = within(
+      await body.findByRole("dialog", { name: "Edit Asset Class" }),
+    );
+    const trigger = () =>
+      editor.queryByRole("button", { name: "Translations" });
+    await expect(trigger()).toBeNull();
+    const custom = editor.getByRole("radio", { name: "Custom Name" });
+    await userEvent.click(custom);
+    await userEvent.click(editor.getByRole("button", { name: "Translations" }));
+    await userEvent.click(
+      await body.findByRole("button", { name: "Add Translation" }),
+    );
+    await userEvent.click(
+      await body.findByRole("menuitem", { name: "Deutsch" }),
+    );
+    const german = await body.findByRole("textbox", { name: "Deutsch" });
+    await waitFor(() => expect(german).toHaveFocus());
+    await userEvent.type(german, "Cash");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(german).not.toBeInTheDocument());
+    await userEvent.click(editor.getByRole("radio", { name: "Default Name" }));
+    await expect(trigger()).toBeNull();
+    await userEvent.click(custom);
+    await expect(trigger()).toHaveTextContent("1");
+    const save = editor.getByRole("button", { name: "Save" });
+    await userEvent.click(save);
+    const invalid = await body.findByRole("textbox", { name: "Deutsch" });
+    await waitFor(() => expect(invalid).toHaveFocus());
+    await expect(invalid).toHaveAttribute("aria-invalid", "true");
+    await userEvent.clear(invalid);
+    await userEvent.type(invalid, "Aktienfonds");
+    await userEvent.click(save);
+    await waitFor(() =>
+      expect(args.onSave).toHaveBeenCalledWith({
+        id: "EQUITIES",
+        nameAction: "rename",
+        name: "Equities",
+        parentId: null,
+        nameTranslations: { de: "Aktienfonds" },
+      }),
+    );
+  },
+};
+
 export const GermanReplacement: Story = {
   name: "German Replacement Interaction Test",
   globals: { language: "de" },

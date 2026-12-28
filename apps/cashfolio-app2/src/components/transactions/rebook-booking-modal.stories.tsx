@@ -1,3 +1,6 @@
+import { BookNamesProvider, useRefreshedBookData } from "@/book-names-context";
+import type { BookNamesData } from "@/shared/accounts/book-names";
+import type { ComponentProps } from "react";
 import { pendingStorySubmission } from "../testing/pending-submission.story-helpers";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -69,6 +72,96 @@ export const SubmitAndCancel: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await expect(args.onClose).toHaveBeenCalled();
+  },
+};
+
+const originalNames: BookNamesData = {
+  languages: ["en", "de"],
+  accounts: [
+    {
+      id: "account-cash",
+      name: "Bargeld",
+      nameTranslations: { en: "Cash" },
+      groupId: null,
+    },
+  ],
+  groups: [],
+};
+
+function RebookWithRefresh(props: ComponentProps<typeof RebookBookingModal>) {
+  const { data, refresh } = useRefreshedBookData(
+    props.targetAccounts,
+    async () => [
+      {
+        value: "account-cash",
+        label: "Geldbörse",
+        treePath: ["Accounts", "Vermögen"],
+      },
+    ],
+  );
+  return (
+    <RebookBookingModal
+      {...props}
+      targetAccounts={data}
+      onRefreshConstraints={refresh}
+    />
+  );
+}
+
+export const RefreshTranslatedTarget: Story = {
+  name: "Refresh Translated Target Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    targetAccounts: [
+      { value: "account-cash", label: "Bargeld", treePath: ["Accounts"] },
+    ],
+    onSubmit: fn(async () => {
+      throw new Error("Save failed");
+    }),
+  },
+  render: (args) => (
+    <BookNamesProvider
+      data={originalNames}
+      loadNames={async () => ({
+        languages: ["en", "de"],
+        accounts: [
+          {
+            id: "account-cash",
+            name: "Geldbörse",
+            nameTranslations: { en: "Wallet" },
+            groupId: "assets",
+          },
+        ],
+        groups: [
+          {
+            id: "assets",
+            name: "Vermögen",
+            nameTranslations: { en: "Assets" },
+            parentGroupId: null,
+          },
+        ],
+      })}
+    >
+      <RebookWithRefresh {...args} />
+    </BookNamesProvider>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const target = canvas.getByLabelText("Account or Category");
+    await userEvent.click(target);
+    await userEvent.type(target, "Cash");
+    await userEvent.click(await body.findByRole("option", { name: "Cash" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Rebook" }));
+    await expect(await canvas.findByRole("alert")).toBeVisible();
+    await waitFor(() => expect(target).toHaveValue("Wallet"));
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await userEvent.click(target);
+    await userEvent.clear(target);
+    await userEvent.type(target, "Assets / Wallet");
+    await expect(
+      await body.findByRole("option", { name: "Wallet" }),
+    ).toBeVisible();
   },
 };
 
