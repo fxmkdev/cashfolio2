@@ -3,6 +3,7 @@ import {
   assertRecord,
   optionalField,
   requireStringField,
+  requireTextField,
 } from "./input-validation";
 import { parseLedgerAccountContextFromInput } from "./ledger-account-context";
 import {
@@ -36,4 +37,20 @@ export function readLedgerPeriodBoundsInput(data: unknown) {
     ...readAccountBookInput(data),
     accountId: optionalField(data, "accountId", requireStringField),
   };
+}
+
+export type LedgerPageRequest = {
+  accountBookId: string;
+  accountId: string;
+  period?: string;
+};
+
+export function readLedgerPageInput(data: unknown) {
+  assertRecord(data);
+  const ids = readAccountInput(data);
+  const rawPeriod = optionalField(data, "period", requireTextField);
+  const period = parseExplicitPeriodSelectionFromUnknown(rawPeriod);
+  if (rawPeriod !== undefined && !period)
+    throw new Error("Invalid ledger period.");
+  return { ...ids, period };
 }

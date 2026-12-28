@@ -513,9 +513,8 @@ describe("getLedgerAccountActionData", () => {
     });
     prisma.booking.aggregate
       .mockResolvedValueOnce({ _sum: { value: 10 } })
-      .mockResolvedValueOnce({ _sum: { value: 10 } })
+      .mockResolvedValueOnce({ _sum: { value: 10 }, _count: { _all: 1 } })
       .mockResolvedValueOnce({ _sum: { value: 8 } });
-    prisma.booking.count.mockResolvedValue(1);
     prisma.accountGroup.findMany.mockResolvedValue([
       {
         id: "group-1",
@@ -556,7 +555,7 @@ describe("getLedgerAccountActionData", () => {
     prisma.booking.aggregate.mockReset();
     prisma.booking.aggregate
       .mockResolvedValueOnce({ _sum: { value: -120 } })
-      .mockResolvedValueOnce({ _sum: { value: -120 } })
+      .mockResolvedValueOnce({ _sum: { value: -120 }, _count: { _all: 1 } })
       .mockResolvedValueOnce({ _sum: { value: -100 } });
 
     const result = await getLedgerAccountActionData({

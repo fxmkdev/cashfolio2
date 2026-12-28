@@ -29,23 +29,37 @@ export async function queryAccountRecordedGainLossEligibility(args: {
         where: { id: args.accountBookId },
         select: { startDate: true },
       });
-      const inputs = await loadRecordedAccountGainLossInputs(
-        {
-          accountBookId: args.accountBookId,
-          counterpartAccountId: args.accountId,
-          queryStart: startOfUtcDay(book.startDate),
-          queryEndExclusive: addUtcDays(
-            resolveAccountGainLossDate(args.period),
-            1,
-          ),
-        },
+      return readRecordedGainLossEligibility(
+        args,
         tx,
-      );
-      return [...inputs.counterparts.values()].some(
-        (account) => account.id === args.accountId,
+        book.startDate,
+        new Date(),
       );
     },
     { isolationLevel: "RepeatableRead", timeout: 30_000 },
+  );
+}
+
+export async function readRecordedGainLossEligibility(
+  args: { accountBookId: string; accountId: string; period?: string },
+  db: Parameters<typeof loadRecordedAccountGainLossInputs>[1],
+  startDate: Date,
+  today: Date,
+) {
+  const inputs = await loadRecordedAccountGainLossInputs(
+    {
+      accountBookId: args.accountBookId,
+      counterpartAccountId: args.accountId,
+      queryStart: startOfUtcDay(startDate),
+      queryEndExclusive: addUtcDays(
+        resolveAccountGainLossDate(args.period, today),
+        1,
+      ),
+    },
+    db,
+  );
+  return [...inputs.counterparts.values()].some(
+    (account) => account.id === args.accountId,
   );
 }
 

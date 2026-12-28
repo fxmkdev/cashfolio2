@@ -1,3 +1,4 @@
+import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
 import type { Unit } from "../../../.prisma-client/enums";
 import type { AccountTreeMetadata } from "./tree-data.server";
@@ -5,10 +6,59 @@ import { createGroupPathSegmentsResolver } from "../hierarchy/groups.server";
 import { filterGroupsForAccountState } from "./tree-rows.server";
 import type { AccountState, ExistingNode } from "./types";
 
+type SelectorMetadata = {
+  accounts: Pick<
+    AccountTreeMetadata["accounts"][number],
+    "id" | "name" | "groupId" | "type" | "unit" | "isActive"
+  >[];
+  accountGroups: AccountTreeMetadata["accountGroups"];
+};
+
+export async function fetchAccountList(
+  accountBookId: string,
+  db: Pick<Prisma.TransactionClient, "account" | "accountGroup">,
+) {
+  const [accounts, accountGroups] = await Promise.all([
+    db.account.findMany({
+      where: { accountBookId },
+      include: { group: true },
+      orderBy: { name: "asc" },
+    }),
+    db.accountGroup.findMany({
+      where: { accountBookId },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+  ]);
+  return { accounts, accountGroups };
+}
+
+export function projectAccountList({
+  accounts,
+  accountGroups,
+}: Awaited<ReturnType<typeof fetchAccountList>>) {
+  const resolveGroupPathSegments =
+    createGroupPathSegmentsResolver(accountGroups);
+  return accounts
+    .map((a) => {
+      const groupPathSegments = a.groupId
+        ? resolveGroupPathSegments(a.groupId)
+        : [];
+
+      return {
+        ...a,
+        groupPath: groupPathSegments.join(" / "),
+        groupPathSegments,
+      };
+    })
+    .toSorted((a, b) =>
+      `${a.groupPath} / ${a.name}`.localeCompare(`${b.groupPath} / ${b.name}`),
+    );
+}
+
 export async function queryAccountGroups(
   accountBookId: string,
   accountState: AccountState = "active",
-  metadata?: AccountTreeMetadata,
+  metadata?: SelectorMetadata,
 ) {
   const groups = metadata
     ? metadata.accountGroups.filter(
@@ -66,7 +116,7 @@ export async function queryAccountGroups(
 export async function queryExistingNodes(
   accountBookId: string,
   accountState: AccountState = "active",
-  metadata?: AccountTreeMetadata,
+  metadata?: SelectorMetadata,
 ) {
   const [accounts, accountGroups] = await Promise.all([
     metadata
