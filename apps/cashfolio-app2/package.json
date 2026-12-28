@@ -100,7 +100,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.14.0",
+    "globals": "^17.15.1",
     "i18next-cli": "^1.100.0",
     "msw": "^3.0.13",
     "nitro": "3.0.26122300",
