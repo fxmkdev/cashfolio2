@@ -103,9 +103,13 @@ describe("progressive History loading", () => {
           if (failure === "cancel") controller.abort();
         },
       );
-      await expect(load).rejects.toThrow(
-        failure === "cancel" ? /abort/i : /account book changed/,
-      );
+      if (failure === "cancel") await expect(load).rejects.toThrow(/abort/i);
+      else
+        await expect(load).rejects.toMatchObject({
+          code: "history_revision_changed",
+          status: 409,
+          retryAfter: 0,
+        });
       expect(snapshots).toHaveLength(1);
       expect(snapshots[0].complete).toBe(false);
       expect(snapshots[0].revision).toBe("r1");
