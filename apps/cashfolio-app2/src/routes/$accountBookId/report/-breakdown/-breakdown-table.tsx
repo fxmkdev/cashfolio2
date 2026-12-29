@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next";
 import type { ColDef } from "ag-grid-enterprise";
 import { useMemo } from "react";
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { useUserLocale } from "@/user-locale-context";
+import { createDisplayNumberFormatter } from "@/shared/units/unit-format";
+import type { CategoryAverages } from "./-use-breakdown-averages";
 import { getReportRowLabel, ReportNameCell } from "./-account-label";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
 import {
@@ -20,6 +24,8 @@ import {
 } from "./-breakdown-table-rows";
 
 type BreakdownTableProps = {
+  averages?: CategoryAverages;
+  averageTooltip?: string;
   totalAmount?: number;
   hierarchy: BreakdownHierarchyNode[];
   valueHeaderName: string;
@@ -29,6 +35,8 @@ type BreakdownTableProps = {
 };
 
 export function BreakdownTable({
+  averages,
+  averageTooltip,
   totalAmount,
   hierarchy,
   valueHeaderName,
@@ -37,10 +45,12 @@ export function BreakdownTable({
   expandedGroupsStorageKey,
 }: BreakdownTableProps) {
   const { t } = useTranslation("reports");
+  const { labelFor } = useReportLabels();
+  const locale = useUserLocale();
 
   const rowData = useMemo(
-    () => flattenBreakdownHierarchyRows(hierarchy),
-    [hierarchy],
+    () => flattenBreakdownHierarchyRows(hierarchy, averages, labelFor),
+    [hierarchy, averages, labelFor],
   );
   const pinnedBottomRowData = useMemo<BreakdownTotalFooterRow[]>(
     () => [
@@ -49,16 +59,17 @@ export function BreakdownTable({
         rowType: "breakdownTotalFooter",
         name: t("reports:total"),
         value: totalAmount ?? sumTopLevelBreakdownHierarchyAmount(hierarchy),
+        average: averages?.total,
       },
     ],
-    [t, hierarchy, totalAmount],
+    [t, hierarchy, totalAmount, averages],
   );
   const { isGroupOpenByDefault, onRowGroupOpened } = useExpandedGroups(
     expandedGroupsStorageKey ?? "",
   );
 
-  const columnDefs = useMemo<ColDef<BreakdownGridRow>[]>(
-    () => [
+  const columnDefs = useMemo<ColDef<BreakdownGridRow>[]>(() => {
+    const columns: ColDef<BreakdownGridRow>[] = [
       {
         field: "value",
         headerName: valueHeaderName,
@@ -71,9 +82,25 @@ export function BreakdownTable({
         },
         filter: "agNumberColumnFilter",
       },
-    ],
-    [displayDecimals, valueHeaderName],
-  );
+    ];
+    if (averageTooltip) {
+      const formatter = createDisplayNumberFormatter({
+        locale,
+        decimals: displayDecimals,
+      });
+      columns.push({
+        field: "average",
+        headerName: t("reports:averageColumn"),
+        headerTooltip: averageTooltip,
+        initialWidth: 180,
+        type: FORMATTED_NUMERIC_COLUMN,
+        filter: "agNumberColumnFilter",
+        valueFormatter: ({ value }) =>
+          value == null ? "—" : formatter.format(value),
+      });
+    }
+    return columns;
+  }, [displayDecimals, valueHeaderName, averageTooltip, locale, t]);
 
   return (
     <DataGrid

@@ -255,6 +255,19 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     months yet.” In that state, the Report heading, browser title, picker and
     gain/loss breadcrumb use the display language for **12 Months**. Actual date
     ranges follow Regional Format. The Report still defaults to Last Month.
+  - On all report periods, the Income and Expenses tables show **Monthly
+    Average** next to **Amount** for categories, groups and the pinned total.
+    The column header tooltip gives the actual range and complete month count.
+    The same UTC window and rounding as History apply, including zero months and
+    **—** when there are no complete months. Categories active only in the
+    averaging window remain visible with zero in **Amount**, even when the
+    selected period is empty. Charts still show the selected period alone.
+  - Opening either table loads both sets of averages in one request independent
+    of the History selection. The server reads just income and expense bookings
+    for the window, converts at booking dates and rounds each monthly category,
+    group and book total before averaging. Switching tables reuses the result.
+    The client checks the book revision, reference currency and report dates.
+    Existing amounts remain available if the request fails.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone

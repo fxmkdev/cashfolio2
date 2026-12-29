@@ -70,7 +70,11 @@ import {
   getTransactionsData,
   readTransactionsDataInput,
 } from "./transactions-data";
-import { getFundTransactions, getPeriodOverview } from "./period";
+import {
+  getBreakdownAverages,
+  getFundTransactions,
+  getPeriodOverview,
+} from "./period";
 import { getPeriodHistory } from "./period/history/period-history";
 import { validateHistoryInput } from "./period/history/period-history-input";
 import { getPeriodEndNetWorth } from "./period/net-worth/period-end-net-worth";
@@ -118,6 +122,7 @@ const bookReads = {
   getAccountNavigationGroups,
   getTransactionsData,
   getPeriodOverview,
+  getBreakdownAverages,
   getFundTransactions,
   getPeriodHistory,
   getPeriodEndNetWorth,

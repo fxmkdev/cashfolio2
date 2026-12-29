@@ -1,10 +1,66 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { reportPageStoryMeta } from "./-page-view.story-meta";
+import { baseOverview } from "./-page-view.story-fixtures";
+import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Overview" };
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const snapshot = {
+  bookRevision: "example",
+  referenceCurrency: baseOverview.referenceCurrency,
+  periodDateRange: baseOverview.periodDateRange,
+};
+
+const loadAverages: LoadBreakdownAverages = async () => ({
+  ...snapshot,
+  averages: {
+    count: 12,
+    from: "2025-03-01T00:00:00.000Z",
+    to: baseOverview.periodDateRange.to,
+    skipped: 0,
+    expense: {
+      total: 430.5,
+      rows: [
+        {
+          id: "account:travel",
+          parentId: undefined,
+          name: "Travel",
+          kind: "account",
+          average: 30.5,
+        },
+        {
+          id: "group:food",
+          parentId: undefined,
+          name: "Food",
+          kind: "group",
+          average: 400,
+        },
+        {
+          id: "account:account-groceries",
+          parentId: "group:food",
+          name: "Groceries",
+          kind: "account",
+          average: 400,
+        },
+      ],
+    },
+    income: {
+      total: 800,
+      rows: [
+        {
+          id: "account:consulting",
+          parentId: undefined,
+          name: "Consulting",
+          kind: "account",
+          average: 800,
+        },
+      ],
+    },
+  },
+});
 
 export const BreakdownToggleSmoke: Story = {
   play: async ({ canvasElement }) => {
@@ -64,7 +120,19 @@ export const BreakdownToggleSmoke: Story = {
 };
 
 export const BreakdownTableModeSmoke: Story = {
-  play: async ({ canvasElement }) => {
+  args: {
+    loadBreakdownAverages: fn(loadAverages),
+    overview: {
+      ...baseOverview,
+      incomeBreakdown: {
+        ...baseOverview.incomeBreakdown,
+        totalAmount: 0,
+        items: [],
+        hierarchy: [],
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
 
     const breakdownChartTypeControl = await canvas.findByLabelText(
@@ -73,6 +141,7 @@ export const BreakdownTableModeSmoke: Story = {
     const tableOption = within(breakdownChartTypeControl).getByRole("radio", {
       name: "Table",
     });
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     await userEvent.click(tableOption);
     await expect(tableOption).toBeChecked();
     const breakdownTable = canvas.getByTestId("period-breakdown-table");
@@ -83,8 +152,72 @@ export const BreakdownTableModeSmoke: Story = {
     await expect(
       canvas.queryByTestId("period-breakdown-chart"),
     ).not.toBeInTheDocument();
+    const table = within(breakdownTable);
+    await expect(await table.findByText("Monthly Average")).toBeInTheDocument();
+    await expect(await table.findByText("Travel")).toBeInTheDocument();
+    await expect(await table.findByText("430.50")).toBeInTheDocument();
+    await userEvent.hover(table.getByText("Monthly Average"));
+    await expect(
+      await canvas.findByText(
+        /Mar 2025.*Feb 2026 \(12 complete months\)/,
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
+    await expect(await table.findByText("Consulting")).toBeInTheDocument();
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
+    await expect(table.queryByText("Monthly Average")).not.toBeInTheDocument();
   },
   name: "Breakdown Table Mode Smoke Interaction Test",
+  tags: ["regression", "!autodocs"],
+};
+
+export const BreakdownWithoutCompleteMonths: Story = {
+  name: "Breakdown Without Complete Months Interaction Test",
+  args: {
+    overview: { ...baseOverview, minBookingDate: "2026-02-10T00:00:00.000Z" },
+    loadBreakdownAverages: async () => ({ ...snapshot, averages: null }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = within(
+      await canvas.findByLabelText("Breakdown Chart Type"),
+    );
+    await userEvent.click(control.getByRole("radio", { name: "Table" }));
+    const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await expect(await table.findByText("Monthly Average")).toBeInTheDocument();
+    await expect((await table.findAllByText("—")).length).toBeGreaterThan(1);
+  },
+  tags: ["regression", "!autodocs"],
+};
+
+const retryAverages = fn<LoadBreakdownAverages>(async (args) => ({
+  ...(await loadAverages(args)),
+  bookRevision: "new-revision",
+}));
+export const BreakdownStaleAfterRetry: Story = {
+  args: { loadBreakdownAverages: retryAverages },
+  beforeEach: () => {
+    retryAverages.mockRejectedValueOnce(new Error("Offline"));
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = within(
+      await canvas.findByLabelText("Breakdown Chart Type"),
+    );
+    await userEvent.click(control.getByRole("radio", { name: "Table" }));
+    const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await expect(await table.findByText("Housing")).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Retry" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Reload Report" }),
+    ).toBeVisible();
+    await expect(table.getByText("Housing")).toBeInTheDocument();
+    await expect(table.queryByText("Travel")).not.toBeInTheDocument();
+  },
+  name: "Breakdown Stale After Retry Interaction Test",
   tags: ["regression", "!autodocs"],
 };
 

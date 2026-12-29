@@ -1,5 +1,6 @@
 import type { BreakdownNodeKind } from "@/shared/reporting/breakdown-hierarchy";
 import type { BreakdownHierarchyNode } from "./-breakdown-drill";
+import type { CategoryAverages } from "./-use-breakdown-averages";
 
 export const BREAKDOWN_TOTAL_FOOTER_ROW_ID = "__breakdown_total_footer__";
 
@@ -10,6 +11,7 @@ export type BreakdownTableRow = {
   accountGroupPath?: string[];
   kind: BreakdownNodeKind;
   value: number;
+  average?: number;
 };
 
 export type BreakdownTotalFooterRow = {
@@ -17,6 +19,7 @@ export type BreakdownTotalFooterRow = {
   rowType: "breakdownTotalFooter";
   name: string;
   value: number;
+  average?: number;
 };
 
 export type BreakdownGridRow = BreakdownTableRow | BreakdownTotalFooterRow;
@@ -29,6 +32,8 @@ export function isBreakdownTotalFooterRow(
 
 export function flattenBreakdownHierarchyRows(
   hierarchy: BreakdownHierarchyNode[],
+  averages?: CategoryAverages,
+  labelFor?: (id: string, name: string) => string,
 ): BreakdownTableRow[] {
   const rows: BreakdownTableRow[] = [];
 
@@ -55,6 +60,22 @@ export function flattenBreakdownHierarchyRows(
   };
 
   appendRows(hierarchy, undefined);
+  if (averages) {
+    // Preserve the selected period's order. AG Grid attaches additional rows
+    // to their parents by ID even when the entire branch was idle this period.
+    const historical = new Map(averages.rows.map((row) => [row.id, row]));
+    for (const row of rows) {
+      row.average = historical.get(row.id)?.average ?? 0;
+      historical.delete(row.id);
+    }
+    for (const row of historical.values()) {
+      rows.push({
+        ...row,
+        name: labelFor?.(row.id, row.name) ?? row.name,
+        value: 0,
+      });
+    }
+  }
   return rows;
 }
 

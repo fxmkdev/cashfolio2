@@ -4,6 +4,7 @@ import {
   sumTopLevelBreakdownHierarchyAmount,
 } from "./-breakdown-table-rows";
 import type { BreakdownHierarchyNode } from "./-breakdown-drill";
+import type { CategoryAverages } from "./-use-breakdown-averages";
 
 describe("flattenBreakdownHierarchyRows", () => {
   test("flattens hierarchy nodes with parent-child ids", () => {
@@ -88,6 +89,66 @@ describe("flattenBreakdownHierarchyRows", () => {
 
   test("returns empty array for empty hierarchy", () => {
     expect(flattenBreakdownHierarchyRows([])).toEqual([]);
+  });
+
+  test("preserves the current order and amounts and adds historical groups and children by ID", () => {
+    const averages: CategoryAverages = {
+      total: 410,
+      rows: [
+        {
+          id: "group:food",
+          kind: "group",
+          name: "Food",
+          parentId: undefined,
+          average: 400,
+        },
+        {
+          id: "account:groceries",
+          kind: "account",
+          name: "Groceries",
+          parentId: "group:food",
+          average: 400,
+        },
+        {
+          id: "account:bus",
+          kind: "account",
+          name: "Bus",
+          parentId: undefined,
+          average: 10,
+        },
+      ],
+    };
+    const rows = flattenBreakdownHierarchyRows(
+      [
+        {
+          id: "account:new",
+          kind: "account",
+          label: "New",
+          amount: 125,
+          children: [],
+        },
+        {
+          id: "account:bus",
+          kind: "account",
+          label: "Bus",
+          amount: 15,
+          children: [],
+        },
+      ],
+      averages,
+      (_id, name) => (name === "Food" ? "Essen" : name),
+    );
+    expect(
+      rows.map((row) => [row.name, row.value, row.average, row.parentId]),
+    ).toEqual([
+      ["New", 125, 0, undefined],
+      ["Bus", 15, 10, undefined],
+      ["Essen", 0, 400, undefined],
+      ["Groceries", 0, 400, "group:food"],
+    ]);
+    expect(flattenBreakdownHierarchyRows([], averages)).toEqual(
+      averages.rows.map((row) => ({ ...row, value: 0 })),
+    );
   });
 });
 

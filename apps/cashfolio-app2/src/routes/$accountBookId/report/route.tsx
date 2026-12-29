@@ -2,7 +2,11 @@ import { getPeriodHistory } from "@/server/period-history";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
-import { getFundTransactions, getPeriodOverview } from "@/server/period";
+import {
+  getBreakdownAverages,
+  getFundTransactions,
+  getPeriodOverview,
+} from "@/server/period";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { getReportPeriodLabel } from "./-selector/-period-label";
 import {
@@ -98,6 +102,7 @@ export function ReportPageContent() {
         }
         loadHistory={getPeriodHistory}
         loadFundTransactions={getFundTransactions}
+        loadBreakdownAverages={getBreakdownAverages}
         onFundTransaction={(transactionId, date) =>
           navigate({
             to: "/$accountBookId/transactions",

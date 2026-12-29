@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Flex, SegmentedControl } from "@mantine/core";
+import { Button, Flex, Group, SegmentedControl, Text } from "@mantine/core";
+import { formatRollingPeriodLabel } from "@/shared/reporting/period";
+import { useUserLocale } from "@/user-locale-context";
+import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
 import { BreakdownTable } from "./-breakdown-table";
@@ -15,6 +18,7 @@ import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
+  averages: ReturnType<typeof useBreakdownAverages>;
   selectedBreakdown: BreakdownType;
   selectedChartType: BreakdownChartType;
   tableExpandedGroupsStorageKey?: string;
@@ -41,6 +45,7 @@ function isBreakdownType(value: string): value is BreakdownType {
 }
 
 export function PeriodBreakdownCard({
+  averages,
   selectedBreakdown,
   selectedChartType,
   tableExpandedGroupsStorageKey,
@@ -61,10 +66,30 @@ export function PeriodBreakdownCard({
   onChartContainerDoubleClick,
   footer,
 }: PeriodBreakdownCardProps) {
-  const { t } = useTranslation("reports");
+  const { t } = useTranslation(["reports", "calendar"]);
+  const locale = useUserLocale();
 
   const isTableView = selectedChartType === "table";
-  const hasTableBreakdown = breakdownHierarchy.length > 0;
+  const windowData = averages?.data?.averages;
+  const categoryAverages =
+    selectedBreakdown === "cashFlow"
+      ? undefined
+      : windowData?.[selectedBreakdown];
+  const hasTableBreakdown =
+    breakdownHierarchy.length > 0 || !!categoryAverages?.rows.length;
+  const stale = averages?.data === null;
+  const averageTooltip = windowData
+    ? t("reports:averageRange", {
+        range: formatRollingPeriodLabel(
+          new Date(windowData.from),
+          new Date(windowData.to),
+          locale,
+        ),
+        count: windowData.count,
+      })
+    : averages?.data
+      ? t("calendar:noClosedMonths")
+      : undefined;
 
   const controls = (
     <Flex gap="md" wrap="wrap" justify="flex-end">
@@ -100,12 +125,16 @@ export function PeriodBreakdownCard({
       clampedPath={clampedPath}
       hasAmountDiscrepancy={hasBreakdownAmountDiscrepancy}
       hasData={isTableView ? hasTableBreakdown : hasBreakdown}
-      emptyMessage={emptyBreakdownMessage}
+      emptyMessage={
+        averages?.loading ? t("reports:loadingAverages") : emptyBreakdownMessage
+      }
       displayMode={isTableView ? "table" : "chart"}
       chartOptions={chartOptions}
       tableContent={
         isTableView ? (
           <BreakdownTable
+            averages={categoryAverages}
+            averageTooltip={averageTooltip}
             hierarchy={breakdownHierarchy}
             valueHeaderName={t("reports:amount")}
             displayDecimals={displayDecimals}
@@ -121,7 +150,36 @@ export function PeriodBreakdownCard({
       showDrillControls={!isTableView}
       drillHint={t("reports:drillHelp")}
       headerControls={controls}
-      footer={footer}
+      footer={
+        <>
+          {averages?.loading && hasTableBreakdown && (
+            <Text role="status" size="sm">
+              {t("reports:loadingAverages")}
+            </Text>
+          )}
+          {averages && (averages.error || stale) && (
+            <Group>
+              <Text role="alert">
+                {stale ? t("reports:averagesStale") : averages.error}
+              </Text>
+              <Button
+                variant="light"
+                onClick={
+                  stale ? () => window.location.reload() : averages.retry
+                }
+              >
+                {stale ? t("reports:reload") : t("reports:retry")}
+              </Button>
+            </Group>
+          )}
+          {!!windowData?.skipped && (
+            <Text role="alert" size="sm">
+              {t("reports:skippedRates", { count: windowData.skipped })}
+            </Text>
+          )}
+          {footer}
+        </>
+      }
     />
   );
 }

@@ -1,10 +1,12 @@
 import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import {
   readFundDetailInput,
+  readPeriodInput,
   readPeriodOverviewInput,
   type PeriodOverviewRequest,
 } from "./period/period-input-validation";
 import { startReadBudget } from "./resource-context.server";
+import type { PeriodReadRequest } from "./read-input-validation";
 import { toNumericMoney } from "./money-boundary";
 import { createServerFn } from "@tanstack/react-start";
 import {
@@ -66,6 +68,18 @@ export const getPeriodOverview = createServerFn({
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
     return loadPeriodOverview(data);
+  });
+
+export const getBreakdownAverages = createServerFn({ method: "GET" })
+  .validator((data: PeriodReadRequest) => readPeriodInput(data))
+  .handler(async ({ data }) => {
+    const { ensureAuthorizedForAccountBookId } =
+      await import("../account-books/functions.server");
+    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    startReadBudget();
+    const { loadBreakdownAverages } =
+      await import("./period/breakdown/monthly-averages.server");
+    return loadBreakdownAverages(data);
   });
 
 export function buildBreakdownHierarchy(
