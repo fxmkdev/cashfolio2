@@ -2,7 +2,7 @@ import type {
   TransactionMutationValues,
   SimpleTransactionValues,
 } from "@/shared/transactions/transaction-input";
-import type { Unit } from "@/.prisma-client/enums";
+import type { RebookSource } from "@/shared/transactions/rebook-targets";
 import type { BookingValues } from "@/components/transaction-editor/edit-transaction-modal";
 import type {
   SimpleTransactionDraftValues,
@@ -20,18 +20,7 @@ export type SplitModalInitialValues = {
 
 export type EditMode = "SIMPLE" | "SPLIT";
 
-export type RebookingState = {
-  bookingId: string;
-  transactionId: string;
-  bookingValue: number;
-  bookingUnit: {
-    unit: Unit | null;
-    currency: string | null;
-    cryptocurrency: string | null;
-    symbol: string | null;
-    tradeCurrency: string | null;
-  };
-};
+export type RebookingState = RebookSource;
 
 type TransactionDialogContext = {
   account: LedgerPageLoaderData["account"];

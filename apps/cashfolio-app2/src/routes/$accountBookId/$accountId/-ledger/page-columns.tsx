@@ -6,6 +6,7 @@ import type {
   ICellRendererParams,
   ValueGetterFunc,
 } from "ag-grid-enterprise";
+import type { RebookingState } from "./transaction-dialog.types";
 import { Unit } from "@/.prisma-client/enums";
 import {
   DATE_COLUMN,
@@ -99,18 +100,7 @@ export function useLedgerColumnDefs(args: {
   isIncome: boolean;
   isExpense: boolean;
   onEditClick: (transactionId: string) => void;
-  onRebookClick: (args: {
-    bookingId: string;
-    transactionId: string;
-    bookingValue: number;
-    bookingUnit: {
-      unit: Unit | null;
-      currency: string | null;
-      cryptocurrency: string | null;
-      symbol: string | null;
-      tradeCurrency: string | null;
-    };
-  }) => void;
+  onRebookClick: (args: RebookingState) => void;
   onCopyClick: (transactionId: string) => void;
   onDeleteClick: (transactionId: string, description: string) => void;
 }): ColDef<LedgerRow>[] {

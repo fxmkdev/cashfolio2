@@ -7,6 +7,7 @@ import { useTransactionWorkflow } from "./use-transaction-workflow";
 import { useRefreshAssetClasses } from "@/classification-context";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { deleteTransactions, rebookBookings } from "@/server/transactions";
+import { useRebookTargets } from "@/hooks/use-rebook-targets";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { useCallback, useMemo } from "react";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
@@ -22,7 +23,6 @@ import { getUnitLabel } from "./page-data";
 import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import { loadLedgerPageData } from "./page-loader";
 import { createLedgerMutationActions } from "./page-mutation-actions";
-import { useLedgerRebookFlow } from "./page-rebook-flow";
 import { getStatementImportDisabledReason } from "../-statement-import";
 import type {
   LedgerPageLoaderData,
@@ -211,7 +211,7 @@ export function useLedgerPageController(
     loadTransaction("copy", transactionId);
 
   const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
-    useLedgerRebookFlow({
+    useRebookTargets({
       rebooking: workflow.rebooking,
       currentAccountId: account.id,
       accountOptions: allAccountOptions,

@@ -5,12 +5,12 @@ import type { GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { notifications } from "@mantine/notifications";
 import {
-  getBulkRebookTargetOptions,
   getBulkTransactionIds,
   isBulkActionRowSelectable,
   type BulkActionRow,
   type BulkRebookBooking,
 } from "@/shared/transactions/bulk-transaction-actions";
+import { getRebookTargets } from "@/shared/transactions/rebook-targets";
 import type { AccountOption } from "@/shared/accounts/account-options";
 
 export type BulkActionDialog =
@@ -115,11 +115,11 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
   const targetAccounts = useMemo(() => {
     if (dialog?.action !== "rebook" || !accountOptions || !currentAccountId)
       return [];
-    return getBulkRebookTargetOptions({
+    return getRebookTargets({
       accountOptions,
       currentAccountId,
       bookings: dialog.bookings,
-    });
+    }).rebookTargetAccountOptions;
   }, [accountOptions, currentAccountId, dialog]);
 
   function complete(message: string) {

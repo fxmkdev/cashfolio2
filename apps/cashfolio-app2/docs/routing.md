@@ -355,7 +355,6 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - `$accountBookId/$accountId/-ledger/page-controller.ts`
     - `$accountBookId/$accountId/-ledger/page-account-options.ts`
     - `$accountBookId/$accountId/-ledger/page-edit-flow.ts`
-    - `$accountBookId/$accountId/-ledger/page-rebook-flow.ts`
     - `$accountBookId/$accountId/-ledger/page-transaction-utils.ts`
     - `$accountBookId/$accountId/-ledger/page-columns.tsx`
     - `page-view.tsx` composes the ledger layout; `page-view.types.ts` composes
@@ -371,7 +370,11 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
       rebook and delete. Opening a new dialog supersedes pending transaction
       loads, including when the user chooses a bulk or account dialog. Bulk
       selection stays in the shared bulk action hook.
-      `transaction-flow-builders.ts` preserves the original edit version when
+    - The ledger and transactions page use `src/hooks/use-rebook-targets.ts` for
+      single bookings. Both that hook and bulk rebooking use
+      `src/shared/transactions/rebook-targets.ts` to check unit completeness and
+      filter compatible destinations for every selected booking.
+    - `transaction-flow-builders.ts` preserves the original edit version when
       converting simple drafts to split. `transaction-workflow-presentation.ts`
       adapts reducer state to dialog props. Account and book scope, dialog kind
       and instance ID guard callbacks. Closing keeps the editor draft or rebook

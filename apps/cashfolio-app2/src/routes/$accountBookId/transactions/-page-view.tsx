@@ -32,22 +32,10 @@ import {
 import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { ReactNode } from "react";
-import type { Unit } from "@/.prisma-client/enums";
+import type { RebookSource } from "@/shared/transactions/rebook-targets";
 import type { TransactionsBookingRow, TransactionsRow } from "./-page-types";
 
-export type RebookingState = {
-  bookingId: string;
-  transactionId: string;
-  currentAccountId: string;
-  bookingValue: number;
-  bookingUnit: {
-    unit: Unit | null;
-    currency: string | null;
-    cryptocurrency: string | null;
-    symbol: string | null;
-    tradeCurrency: string | null;
-  };
-};
+export type RebookingState = RebookSource & { currentAccountId: string };
 
 export type TransactionsPageViewProps = TransactionActions & {
   bulkActions?: BulkTransactionActions<TransactionsRow>;

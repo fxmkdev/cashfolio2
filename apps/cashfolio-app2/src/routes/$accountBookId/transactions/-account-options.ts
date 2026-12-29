@@ -1,11 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
-import {
-  getBookingUnitIdentifier,
-  isBookingUnitCompatibleWithAccount,
-  isBookingValueCompatibleWithAccountType,
-  isOpeningBalancesAccount,
-} from "@/shared/accounts/account-utils";
+import { isOpeningBalancesAccount } from "@/shared/accounts/account-utils";
+import { useRebookTargets } from "@/hooks/use-rebook-targets";
 import {
   type AccountOption,
   createAccountOptions,
@@ -45,55 +41,12 @@ export function useTransactionsAccountOptions(args: {
     );
   }, [args.accounts, args.createTransactionInitialValues, t]);
 
-  const hasCompleteBookingUnit = useMemo(() => {
-    if (!args.rebooking || args.rebooking.bookingUnit.unit == null) {
-      return false;
-    }
-
-    return (
-      getBookingUnitIdentifier({
-        unit: args.rebooking.bookingUnit.unit,
-        currency: args.rebooking.bookingUnit.currency,
-        cryptocurrency: args.rebooking.bookingUnit.cryptocurrency,
-        symbol: args.rebooking.bookingUnit.symbol,
-        tradeCurrency: args.rebooking.bookingUnit.tradeCurrency,
-      }) != null
-    );
-  }, [args.rebooking]);
-
-  const rebookTargetAccountOptions = useMemo(() => {
-    if (
-      !args.rebooking ||
-      args.rebooking.bookingUnit.unit == null ||
-      !hasCompleteBookingUnit
-    ) {
-      return [];
-    }
-
-    const rebooking = args.rebooking;
-    const bookingUnit = {
-      ...rebooking.bookingUnit,
-      unit: rebooking.bookingUnit.unit,
-    } as {
-      unit: NonNullable<RebookingState["bookingUnit"]["unit"]>;
-      currency: string | null;
-      cryptocurrency: string | null;
-      symbol: string | null;
-      tradeCurrency: string | null;
-    };
-
-    return editAccountOptions
-      .filter(
-        (option) =>
-          option.value !== rebooking.currentAccountId &&
-          isBookingUnitCompatibleWithAccount(bookingUnit, option) &&
-          isBookingValueCompatibleWithAccountType(
-            rebooking.bookingValue,
-            option,
-          ),
-      )
-      .toSorted((a, b) => a.label.localeCompare(b.label));
-  }, [editAccountOptions, args.rebooking, hasCompleteBookingUnit]);
+  const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
+    useRebookTargets({
+      rebooking: args.rebooking,
+      currentAccountId: args.rebooking?.currentAccountId,
+      accountOptions: editAccountOptions,
+    });
 
   return {
     activeAccountOptions,
