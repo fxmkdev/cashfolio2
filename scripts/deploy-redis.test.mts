@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { deployStaging, redisVersion } from "./deploy-redis.mts";
+import {
+  deployStaging,
+  checkMount,
+  deploymentTarget,
+} from "./deploy-redis.mts";
+import { redisVersion } from "./check-redis-image.mts";
 
 const version = redisVersion(
   readFileSync("infra/cashfolio-redis/Dockerfile", "utf8"),
@@ -13,7 +18,57 @@ test("requires an exact Redis release and manifest digest", () => {
   }
 });
 
-function staging() {
+test("only main may reconcile staging and production requires a manual tag", () => {
+  const env = {
+    ENVIRONMENT: "staging",
+    FLY_APP: "staging",
+    IMAGE_APP: "staging",
+    IMAGE_TAG: "v1.0.0-example",
+    FLY_API_TOKEN: "example",
+    RECONCILE: "true",
+    GITHUB_REF: "refs/heads/main",
+  };
+  const tag = "refs/tags/v1.0.0";
+  const prod = {
+    ...env,
+    ENVIRONMENT: "prod",
+    FLY_APP: "production",
+    RECONCILE: "false",
+    GITHUB_REF: tag,
+  };
+  assert.equal(deploymentTarget(prod).production, true);
+  assert.equal(deploymentTarget(env).reconcile, true);
+  assert.equal(
+    deploymentTarget({ ...env, GITHUB_REF: tag, RECONCILE: "false" }).reconcile,
+    false,
+  );
+  for (const invalid of [
+    { ...env, RECONCILE: undefined },
+    { ...env, FLY_APP: "production" },
+    { ...env, GITHUB_REF: tag },
+    { ...env, GITHUB_REF: "refs/pull/1/merge" },
+    { ...prod, RECONCILE: "true" },
+    { ...prod, FLY_APP: env.IMAGE_APP },
+    { ...prod, GITHUB_REF: env.GITHUB_REF },
+  ])
+    assert.throws(() => deploymentTarget(invalid), /Invalid Redis/);
+});
+
+test("checks the proposed volume before deployment", () => {
+  const mount = { source: "data", destination: "/data" };
+  checkMount({ mounts: [mount] });
+  for (const mounts of [
+    [],
+    [mount, mount],
+    [{ ...mount, source: "new" }],
+    [{ ...mount, destination: "/tmp" }],
+    [{ ...mount, processes: ["worker"] }],
+  ]) {
+    assert.throws(() => checkMount({ mounts }), /data volume/);
+  }
+});
+
+function fixture() {
   const events: string[] = [];
   const mount = { path: "/data", name: "data", volume: "vol_data" };
   const vm = {
@@ -39,6 +94,8 @@ function staging() {
       "aof_enabled:1",
       "aof_last_write_status:ok",
       "aof_last_bgrewrite_status:ok",
+      "dir",
+      "/data",
       "0",
       "",
     ].join("\r\n"),
@@ -46,7 +103,12 @@ function staging() {
     vm,
     mount,
   };
-  let requested = 0;
+  return state;
+}
+
+function staging() {
+  const state = fixture();
+  const { vm, events } = state;
   const options = {
     reconcile: true,
     inputs: "desired",
@@ -63,48 +125,54 @@ function staging() {
       };
     },
     wait: async () => {},
-    api: async (path: string, body?: object) => {
-      switch (path) {
-        case "machines":
-          return state.machines;
-        case "volumes/vol_data/snapshots": {
-          if (body) {
-            requested++;
-            events.push("snapshot");
-            return;
-          }
-          const created_at = new Date().toISOString();
-          const old = { created_at, id: "vs_old", status: "created" };
-          return requested
-            ? [
-                old,
-                {
-                  created_at,
-                  id: `vs_new_${requested}`,
-                  status: state.snapshotStatus,
-                },
-              ]
-            : [old];
-        }
-        case "machines/redis/start":
-          vm.state = "started";
-          events.push("start");
-          return;
-        case "machines/redis/exec":
-          assert.match(JSON.stringify(body), /--user cashfolio-app EXISTS/);
-          events.push("probe");
-          return { exit_code: 0, stdout: state.stdout, stderr: "" };
-        case "machines/redis/metadata/cashfolio_redis_verified":
-          assert.deepEqual(body, { value: vm.image_ref.digest });
-          vm.config.metadata.cashfolio_redis_verified = vm.image_ref.digest;
-          events.push("verified");
-          return;
-        default:
-          assert.fail(path);
-      }
-    },
+    api: mockApi(state),
   };
   return { state, options };
+}
+
+function mockApi(state: ReturnType<typeof fixture>) {
+  const { vm, events } = state;
+  let requested = 0;
+  return async (path: string, body?: object) => {
+    switch (path) {
+      case "machines":
+        return state.machines;
+      case "volumes/vol_data/snapshots": {
+        if (body) {
+          requested++;
+          events.push("snapshot");
+          return;
+        }
+        const created_at = new Date().toISOString();
+        const old = { created_at, id: "vs_old", status: "created" };
+        return requested
+          ? [
+              old,
+              {
+                created_at,
+                id: `vs_new_${requested}`,
+                status: state.snapshotStatus,
+              },
+            ]
+          : [old];
+      }
+      case "machines/redis/start":
+        vm.state = "started";
+        events.push("start");
+        return;
+      case "machines/redis/exec":
+        assert.match(JSON.stringify(body), /--user cashfolio-app EXISTS/);
+        events.push("probe");
+        return { exit_code: 0, stdout: state.stdout, stderr: "" };
+      case "machines/redis/metadata/cashfolio_redis_verified":
+        assert.deepEqual(body, { value: vm.image_ref.digest });
+        vm.config.metadata.cashfolio_redis_verified = vm.image_ref.digest;
+        events.push("verified");
+        return;
+      default:
+        assert.fail(path);
+    }
+  };
 }
 
 test("catches up after missed CI and leaves a current suspended machine asleep", async () => {
@@ -206,6 +274,7 @@ test("rechecks failed probes without another deployment", async () => {
     "aof_enabled:1",
     "aof_last_write_status:ok",
     "aof_last_bgrewrite_status:ok",
+    "/data",
     "\r\n0\r\n",
   ]) {
     const { state, options } = staging();

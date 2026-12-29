@@ -1,19 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { probe, healthy, redisVersion } from "./check-redis-image.mts";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const directory = "infra/cashfolio-redis";
 const inputsLabel = "cashfolio.redis.inputs";
 const verifiedKey = "cashfolio_redis_verified";
-
-export function redisVersion(dockerfile: string) {
-  const version = /^FROM redis:(\d+\.\d+\.\d+)@sha256:[a-f0-9]{64}$/m.exec(
-    dockerfile,
-  )?.[1];
-  if (!version) throw new Error("Pin Redis to an exact version and digest.");
-  return version;
-}
 
 function fingerprint(ref: string) {
   // Include file modes (the entrypoint must be executable), not the app commit.
@@ -114,14 +107,6 @@ async function snapshot(
   throw new Error("No fresh Redis snapshot completed within five minutes.");
 }
 
-// Expand credentials only on the machine. The app ACL permits EXISTS but denies PING.
-const probe = [
-  "sh",
-  "-ec",
-  'REDISCLI_AUTH="$REDIS_ADMIN_PASS" redis-cli -e --raw --user admin INFO server persistence && ' +
-    'REDISCLI_AUTH="$REDIS_APP_PASS" redis-cli -e --raw --user cashfolio-app EXISTS cashfolio:deployment-probe',
-];
-
 async function verify(
   api: Api,
   vm: Machine,
@@ -144,17 +129,7 @@ async function verify(
       await wait(5000);
       continue;
     }
-    const lines = result.stdout.trim().split(/\r?\n/);
-    if (
-      result.exit_code === 0 &&
-      !result.stderr &&
-      lines.includes(`redis_version:${version}`) &&
-      lines.includes("loading:0") &&
-      lines.includes("aof_enabled:1") &&
-      lines.includes("aof_last_write_status:ok") &&
-      lines.includes("aof_last_bgrewrite_status:ok") &&
-      /^[01]$/.test(lines.at(-1) ?? "")
-    ) {
+    if (healthy(result, version)) {
       console.log(`Redis ${version}, AOF and authenticated app read verified.`);
       await api(`machines/${vm.id}/metadata/${verifiedKey}`, {
         value: vm.image_ref.digest,
@@ -225,7 +200,7 @@ export async function deployStaging(options: {
   await verify(api, current.vm, version, wait);
 }
 
-async function main() {
+export function deploymentTarget(env: NodeJS.ProcessEnv) {
   const {
     FLY_APP: app,
     FLY_API_TOKEN: token,
@@ -234,26 +209,50 @@ async function main() {
     ENVIRONMENT,
     RECONCILE,
     GITHUB_REF,
-  } = process.env;
+  } = env;
+  if (!app || !token || !registry || !tag) {
+    throw new Error("Missing Fly configuration for Redis.");
+  }
   const reconcile = RECONCILE === "true";
+  const manual = RECONCILE === "false";
+  const main = GITHUB_REF === "refs/heads/main";
+  const fromTag = GITHUB_REF?.startsWith("refs/tags/");
+  const staging = ENVIRONMENT === "staging" && app === registry;
+  const production = ENVIRONMENT === "prod" && app !== registry;
+  const allowed =
+    (staging && reconcile && main) ||
+    (staging && manual && (main || fromTag)) ||
+    (production && manual && fromTag);
+  if (!allowed) {
+    throw new Error("Invalid Redis deployment target or source.");
+  }
+  return { app, token, registry, tag, reconcile, production };
+}
+
+const configPath = `${directory}/fly.generated.toml`;
+
+export function checkMount(config: {
+  mounts?: { source: string; destination: string; processes?: string[] }[];
+}) {
+  const mount = config.mounts?.[0];
   if (
-    !app ||
-    !token ||
-    !registry ||
-    !tag ||
-    (ENVIRONMENT !== "staging" && ENVIRONMENT !== "prod") ||
-    (reconcile &&
-      (ENVIRONMENT !== "staging" || GITHUB_REF !== "refs/heads/main")) ||
-    (ENVIRONMENT === "staging" && app !== registry) ||
-    (ENVIRONMENT === "prod" && !GITHUB_REF?.startsWith("refs/tags/"))
+    config.mounts?.length !== 1 ||
+    mount?.source !== "data" ||
+    mount.destination !== "/data" ||
+    (mount.processes?.length && !mount.processes.includes("app"))
   ) {
     throw new Error(
-      "Invalid Redis deployment target or missing Fly configuration.",
+      "Redis deployment must keep the data volume mounted at /data.",
     );
   }
-  const inputs = fingerprint("HEAD");
-  const version = redisVersion(readFileSync(`${directory}/Dockerfile`, "utf8"));
-  const imageTag = ENVIRONMENT === "staging" ? `${tag}-staging` : tag;
+}
+
+function imageOperations(
+  target: ReturnType<typeof deploymentTarget>,
+  inputs: string,
+) {
+  const { app, registry, tag, production } = target;
+  const imageTag = production ? tag : `${tag}-staging`;
   const fly = (...args: string[]) =>
     execFileSync("flyctl", ["deploy", ...args], { stdio: "inherit" });
   const build = () =>
@@ -276,19 +275,17 @@ async function main() {
       "--app",
       app,
       "--config",
-      `${directory}/fly.generated.toml`,
+      configPath,
       "--ha=false",
       "--image",
       `registry.fly.io/${registry}:${imageTag}`,
       ...(volume ? ["--env", `CASHFOLIO_REDIS_VOLUME=${volume}`] : []),
     );
-  if (ENVIRONMENT === "prod") {
-    build();
-    deploy();
-    return;
-  }
+  return { build, deploy };
+}
 
-  const api: Api = async (path, body) => {
+function machinesApi(app: string, token: string): Api {
+  return async (path, body) => {
     const response = await fetch(
       `https://api.machines.dev/v1/apps/${encodeURIComponent(app)}/${path}`,
       {
@@ -306,12 +303,31 @@ async function main() {
     if (!body || path.endsWith("/exec")) return response.json();
     await response.body?.cancel();
   };
+}
+
+async function main() {
+  const target = deploymentTarget(process.env);
+  const inputs = fingerprint("HEAD");
+  const version = redisVersion(readFileSync(`${directory}/Dockerfile`, "utf8"));
+  const { build, deploy } = imageOperations(target, inputs);
+  if (target.production) {
+    build();
+    deploy();
+    return;
+  }
+  // Inspect the proposed mount before flyctl can replace the current one.
+  const config = execFileSync(
+    "flyctl",
+    ["config", "show", "--local", "--config", configPath],
+    { encoding: "utf8" },
+  );
+  checkMount(JSON.parse(config));
   await deployStaging({
-    reconcile,
+    reconcile: target.reconcile,
     inputs,
     version,
     mainInputs: mainFingerprint,
-    api,
+    api: machinesApi(target.app, target.token),
     build,
     deploy,
   });

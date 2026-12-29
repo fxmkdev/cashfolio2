@@ -408,6 +408,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - name: Setup
         uses: ./.github/actions/setup
       - name: Install dependencies
@@ -418,6 +420,12 @@ jobs:
           pnpm test:workflows
       - name: Run actionlint
         run: pnpm lint:workflows
+      - name: Check Redis image and deployment probe
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! git diff --quiet HEAD^ HEAD -- infra/cashfolio-redis .dockerignore scripts/check-redis-image.mts scripts/deploy-redis.mts; then
+            node scripts/check-redis-image.mts
+          fi
 
   book-cache-contracts:
     needs: changes

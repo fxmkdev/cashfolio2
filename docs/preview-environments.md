@@ -92,8 +92,10 @@ Fly machine lifecycle note:
 ### Shared staging Redis
 
 Staging and all dynamic previews share one Redis machine. A Redis deployment
-briefly interrupts cache access for all of them. PR builds never deploy Redis.
-After CI and the staging app deployment succeed on `main`,
+briefly interrupts cache access for all of them. PRs that change the Redis
+image, deployment scripts or Docker build context rules start a disposable
+container with test credentials and run the same probe as staging. PR builds
+never deploy Redis. After CI and the staging app deployment succeed on `main`,
 [Build](../.github/workflows/build.yml) checks the Redis image on Fly. It
 compares the `cashfolio.redis.inputs` image label with a fingerprint of the
 Dockerfile, entrypoint, Redis configuration and both Fly templates in
@@ -111,13 +113,14 @@ machines, create and list volume snapshots, start a suspended machine, run
 commands and set machine metadata in addition to building and deploying.
 
 1. Before replacement, the [deployment script](../scripts/deploy-redis.mts)
-   requires a single machine with the `data` volume mounted at `/data`. It waits
-   up to five minutes for a fresh snapshot and logs its ID. If that fails,
-   inspect Fly snapshots and retry after any pending snapshot finishes.
+   checks that both the proposed Fly configuration and the single staging
+   machine mount the `data` volume at `/data`. It waits up to five minutes for a
+   fresh snapshot and logs its ID. If that fails, inspect Fly snapshots and
+   retry after any pending snapshot finishes.
 2. The script checks the same volume and image inputs after deployment. It
    checks the pinned runtime version, completed loading and healthy append-only
-   persistence. The app user runs an authenticated `EXISTS` read. Its ACL denies
-   `PING`. Credentials stay on the machine.
+   persistence in `/data`. The app user runs an authenticated `EXISTS` read. Its
+   ACL denies `PING`. Credentials stay on the machine.
 3. The script records the verified image digest in `cashfolio_redis_verified`
    machine metadata. If verification fails, inspect the machine and logs. Rerun
    the failed Build job to retry verification of an applied image without
