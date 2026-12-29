@@ -263,11 +263,18 @@ test("report page persists card state, drill state, and table expansion across r
 
   await selectSegmentedControlOption(breakdownTypeControl, "Expenses");
   await expect(
-    page.getByText("Drilled expense groups in the selected period"),
+    breakdownTable.getByRole("columnheader", { name: "Monthly Average" }),
+  ).toBeVisible();
+  await expect(
+    breakdownTable.locator(".ag-group-contracted").first(),
   ).toBeVisible();
   await expect(agGridRowByText(page, seeded.expenseAccount.name)).toHaveCount(
     0,
   );
+  await selectSegmentedControlOption(breakdownChartTypeControl, "Bar");
+  await expect(
+    page.getByText("Drilled expense groups in the selected period"),
+  ).toBeVisible();
 });
 
 test("period picker opens on the selected page and shows history only for the year", async ({

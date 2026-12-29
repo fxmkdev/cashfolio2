@@ -83,6 +83,8 @@ export function BreakdownTable({
         field: "value",
         headerName: valueHeaderName,
         initialWidth: 170,
+        flex: averageTooltip ? 1 : null,
+        ...(averageTooltip && { minWidth: 114, maxWidth: 170 }),
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -105,7 +107,11 @@ export function BreakdownTable({
         field: "average",
         headerName: t("reports:averageColumn"),
         headerTooltip: averageTooltip,
-        initialWidth: 180,
+        initialFlex: 1.2,
+        minWidth: 130,
+        maxWidth: 180,
+        wrapHeaderText: true,
+        autoHeaderHeight: true,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
         valueFormatter: ({ value }) =>
@@ -131,7 +137,8 @@ export function BreakdownTable({
       autoGroupColumnDef={{
         headerName: t("reports:name"),
         field: "name",
-        initialFlex: 1,
+        initialFlex: 2,
+        minWidth: 200,
         filter: "agTextColumnFilter",
         wrapText: true,
         autoHeight: true,

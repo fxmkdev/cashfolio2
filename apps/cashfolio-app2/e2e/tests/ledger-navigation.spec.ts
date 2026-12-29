@@ -423,6 +423,9 @@ test("report category drilldown returns to the selected report period", async ({
   );
   const table = page.getByTestId("period-breakdown-table");
   await expect(table).toBeVisible();
+  await expect(
+    table.getByRole("columnheader", { name: "Monthly Average" }),
+  ).toBeVisible();
   const group = table
     .locator(".ag-row")
     .filter({ hasText: "E2E Expenses" })
