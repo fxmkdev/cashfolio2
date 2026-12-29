@@ -1,11 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "@mantine/core";
+import { useMemo, useState } from "react";
+import type { ColDef } from "ag-grid-enterprise";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Unit } from "@/.prisma-client/enums";
 import { DataGrid } from "@/components/grid/data-grid";
-import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
 import { OPENING_BALANCES_MANAGEMENT_MESSAGE } from "@/shared/accounts/opening-balances";
-import { LedgerActionsCell } from "./actions-cell";
+import {
+  LedgerActionsCell,
+  type LedgerActionsCellProps,
+  useLedgerActionsColumn,
+} from "./actions-cell";
 import type { LedgerRow } from "./page-types";
 
 const row: LedgerRow = {
@@ -29,6 +34,49 @@ const row: LedgerRow = {
   isVirtualCarryOver: false,
 };
 
+function ActionsGrid(args: LedgerActionsCellProps) {
+  const actionsColumn = useLedgerActionsColumn(args);
+  const columns = useMemo<ColDef<LedgerRow>[]>(
+    () => [
+      { field: "description", initialWidth: 600 },
+      { ...actionsColumn, pinned: "right" },
+    ],
+    [actionsColumn],
+  );
+  const rows = useMemo(
+    () => [
+      args.row,
+      {
+        ...args.row,
+        id: "opening",
+        description: "Opening Balances",
+        isOpeningBalancesTransaction: true,
+      },
+      {
+        ...args.row,
+        id: "carry",
+        description: "Carry Over",
+        isVirtualCarryOver: true,
+      },
+    ],
+    [args.row],
+  );
+  return (
+    <Box h={260} w={500}>
+      <DataGrid
+        rowData={rows}
+        getRowId={({ data }) => data.id}
+        rowSelection={{
+          mode: "singleRow",
+          checkboxes: false,
+          enableClickSelection: true,
+        }}
+        columnDefs={columns}
+      />
+    </Box>
+  );
+}
+
 const meta = {
   title: "Screens/Ledger/Actions Cell",
   parameters: { layout: "fullscreen", controls: { disable: true } },
@@ -40,47 +88,7 @@ const meta = {
     onRebookClick: fn(),
     onDeleteClick: fn(),
   },
-  render: (args) => (
-    <Box h={260} w={500}>
-      <DataGrid
-        rowData={[
-          args.row,
-          {
-            ...args.row,
-            id: "opening",
-            description: "Opening Balances",
-            isOpeningBalancesTransaction: true,
-          },
-          {
-            ...args.row,
-            id: "carry",
-            description: "Carry Over",
-            isVirtualCarryOver: true,
-          },
-        ]}
-        getRowId={({ data }) => data.id}
-        rowSelection={{
-          mode: "singleRow",
-          checkboxes: false,
-          enableClickSelection: true,
-        }}
-        columnDefs={[
-          { field: "description", width: 600 },
-          {
-            colId: "actions",
-            ...rowActionsColumnProps,
-            width: 88,
-            minWidth: 88,
-            maxWidth: 88,
-            pinned: "right",
-            cellRenderer: ({ data }: { data: LedgerRow }) => (
-              <LedgerActionsCell {...args} row={data} />
-            ),
-          },
-        ]}
-      />
-    </Box>
-  ),
+  render: (args) => <ActionsGrid {...args} />,
 } satisfies Meta<typeof LedgerActionsCell>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -89,6 +97,35 @@ export const Default: Story = {
   name: "Default",
   tags: ["!regression"],
   play: undefined,
+};
+
+function EditCounter(args: LedgerActionsCellProps) {
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <ActionsGrid {...args} onEditClick={() => setCount(count + 1)} />
+      <output>Edits: {count}</output>
+    </>
+  );
+}
+
+export const CurrentEditHandler: Story = {
+  name: "Current Edit Handler Interaction Test",
+  tags: ["regression", "!autodocs"],
+  render: (args) => <EditCounter {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const menu = await canvas.findByRole("button", {
+      name: "More Actions for Coffee",
+    });
+    const gridRow = menu.closest<HTMLElement>(".ag-row")!;
+    await userEvent.hover(gridRow);
+    const edit = within(gridRow).getByRole("button", { name: "Edit" });
+    await userEvent.click(edit);
+    await canvas.findByText("Edits: 1");
+    await userEvent.click(edit);
+    await canvas.findByText("Edits: 2");
+  },
 };
 
 export const Actions: Story = {

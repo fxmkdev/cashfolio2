@@ -1,12 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type {
   ColDef,
   ICellRendererParams,
   ValueGetterFunc,
 } from "ag-grid-enterprise";
-import type { RebookingState } from "./transaction-dialog.types";
 import { Unit } from "@/.prisma-client/enums";
 import {
   DATE_COLUMN,
@@ -23,8 +22,7 @@ import {
 } from "@/components/grid/multi-value-set-filter";
 import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import type { LedgerRow } from "./page-types";
-import { LedgerActionsCell } from "./actions-cell";
-import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
+import { useLedgerActionsColumn, type LedgerRowActions } from "./actions-cell";
 import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
 import { buildCounterpartyLedgerSearch } from "./counterparty-ledger-search";
 
@@ -90,20 +88,18 @@ export function getLedgerBookingAmountDisplayValue(args: {
   return value;
 }
 
-export function useLedgerColumnDefs(args: {
-  accountBookId: string;
-  hasPeriodFilter: boolean;
-  selectedPeriodValue?: string;
-  referenceCurrency: string | null;
-  isEquity: boolean;
-  isOpeningBalances: boolean;
-  isIncome: boolean;
-  isExpense: boolean;
-  onEditClick: (transactionId: string) => void;
-  onRebookClick: (args: RebookingState) => void;
-  onCopyClick: (transactionId: string) => void;
-  onDeleteClick: (transactionId: string, description: string) => void;
-}): ColDef<LedgerRow>[] {
+export function useLedgerColumnDefs(
+  args: LedgerRowActions & {
+    accountBookId: string;
+    hasPeriodFilter: boolean;
+    selectedPeriodValue?: string;
+    referenceCurrency: string | null;
+    isEquity: boolean;
+    isOpeningBalances: boolean;
+    isIncome: boolean;
+    isExpense: boolean;
+  },
+): ColDef<LedgerRow>[] {
   const {
     accountBookId,
     hasPeriodFilter,
@@ -115,13 +111,7 @@ export function useLedgerColumnDefs(args: {
     isExpense,
   } = args;
 
-  // Existing cells must call the latest workflow without rebuilding the grid
-  // whenever selection or a dialog changes.
-  const actions = useRef(args);
-  useLayoutEffect(() => {
-    actions.current = args;
-  }, [args]);
-
+  const actionsColumn = useLedgerActionsColumn(args);
   const { t } = useTranslation("transactions");
   const ledgerNavigationState = useLedgerNavigationState();
 
@@ -296,29 +286,12 @@ export function useLedgerColumnDefs(args: {
               filter: "agNumberColumnFilter",
             },
           ]),
-      {
-        colId: "actions",
-        ...rowActionsColumnProps,
-        width: 88,
-        minWidth: 88,
-        maxWidth: 88,
-        cellRenderer: ({ data }: ICellRendererParams<LedgerRow>) =>
-          data ? (
-            <LedgerActionsCell
-              row={data}
-              onEditClick={(id) => actions.current.onEditClick(id)}
-              onCopyClick={(id) => actions.current.onCopyClick(id)}
-              onRebookClick={(next) => actions.current.onRebookClick(next)}
-              onDeleteClick={(id, description) =>
-                actions.current.onDeleteClick(id, description)
-              }
-            />
-          ) : null,
-      },
+      actionsColumn,
     ];
   }, [
     t,
     ledgerNavigationState,
+    actionsColumn,
     accountBookId,
     hasPeriodFilter,
     selectedPeriodValue,

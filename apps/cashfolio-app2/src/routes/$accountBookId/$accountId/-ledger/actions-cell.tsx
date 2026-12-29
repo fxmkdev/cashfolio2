@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { ActionIcon, Group, Tooltip } from "@mantine/core";
 import {
   IconCopy,
@@ -6,14 +8,49 @@ import {
   IconSquareArrowRight,
   IconTrash,
 } from "@tabler/icons-react";
-import { RowActionsMenu } from "@/components/grid/row-actions-menu";
+import {
+  RowActionsMenu,
+  rowActionsColumnProps,
+} from "@/components/grid/row-actions-menu";
 import type { LedgerRow } from "./page-types";
-import type { useLedgerColumnDefs } from "./page-columns";
+import type { RebookingState } from "./transaction-dialog.types";
 
-export type LedgerActionsCellProps = Pick<
-  Parameters<typeof useLedgerColumnDefs>[0],
-  "onEditClick" | "onCopyClick" | "onRebookClick" | "onDeleteClick"
-> & { row: LedgerRow };
+export type LedgerRowActions = {
+  onEditClick: (transactionId: string) => void;
+  onRebookClick: (args: RebookingState) => void;
+  onCopyClick: (transactionId: string) => void;
+  onDeleteClick: (transactionId: string, description: string) => void;
+};
+
+export type LedgerActionsCellProps = LedgerRowActions & { row: LedgerRow };
+
+export function useLedgerActionsColumn(actions: LedgerRowActions) {
+  // Existing cells should invoke the latest committed workflow without
+  // rebuilding the columns when selection or a dialog changes.
+  const actionsRef = useRef(actions);
+  useLayoutEffect(() => {
+    actionsRef.current = actions;
+  }, [actions]);
+
+  return useMemo<ColDef<LedgerRow>>(() => {
+    const handlers: LedgerRowActions = {
+      onEditClick: (id) => actionsRef.current.onEditClick(id),
+      onCopyClick: (id) => actionsRef.current.onCopyClick(id),
+      onRebookClick: (next) => actionsRef.current.onRebookClick(next),
+      onDeleteClick: (id, description) =>
+        actionsRef.current.onDeleteClick(id, description),
+    };
+    return {
+      colId: "actions",
+      ...rowActionsColumnProps,
+      width: 88,
+      minWidth: 88,
+      maxWidth: 88,
+      cellRenderer: ({ data }: ICellRendererParams<LedgerRow>) =>
+        data ? <LedgerActionsCell row={data} {...handlers} /> : null,
+    };
+  }, []);
+}
 
 export function LedgerActionsCell({
   row,
