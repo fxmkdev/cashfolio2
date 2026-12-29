@@ -1,0 +1,136 @@
+import { expect, it } from "vitest";
+import { englishReportT } from "@/shared/reporting/report-test-support";
+import { baseOverview } from "./-page-view.story-fixtures";
+import { historyBatch } from "./-history/card.story-fixtures";
+import { matchesComparisons, priorWindows } from "./-history/yearly-history";
+import { summaryComparisons } from "./-summary-comparisons";
+
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "EUR",
+});
+const january = historyBatch.points[0];
+const december = {
+  ...january,
+  periodValue: "2025-12",
+  periodEndDate: "2025-12-31",
+  expenses: 0,
+  netWorth: 0,
+};
+
+it("uses the current book values and previous month for all nine cards", () => {
+  const comparisons = summaryComparisons(
+    baseOverview,
+    "previous",
+    [january],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.caption).toContain("Jan");
+  expect(comparisons.closingCaption).toContain("Jan 31, 2026");
+  expect(comparisons.change("totalReturn")).toBe("+€2,700.00 (+180%)");
+  expect(comparisons.change("savings")).toBe("+€1,500.00 (+150%)");
+  expect(comparisons.change("cashFlow")).toBe("+€1,500.00 (+250%)");
+  expect(comparisons.change("income")).toBe("+€5,500.00 (+220%)");
+  expect(comparisons.change("expenses")).toBe("+€4,000.00 (+266.7%)");
+  expect(comparisons.change("gainsLosses")).toBe("+€1,200.00 (+240%)");
+  expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");
+  expect(comparisons.change("assets")).toBe("+€4,000.00 (+1.3%)");
+  expect(comparisons.change("liabilities")).toBe("+€1,300.00 (+2%)");
+});
+
+it("includes covered zero months and only uses the last closing balance", () => {
+  const comparisons = summaryComparisons(
+    baseOverview,
+    "average",
+    [december, january],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.caption).toBe("Average (2 Months)");
+  expect(comparisons.change("expenses")).toBe("+€4,750.00 (+633.3%)");
+  expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");
+});
+
+it("excludes partial opening flows and still uses a valid closing balance", () => {
+  const overview = {
+    ...baseOverview,
+    minBookingDate: "2026-01-15",
+    hasCashAccounts: false,
+  };
+  for (const mode of ["previous", "average"] as const) {
+    const comparisons = summaryComparisons(
+      overview,
+      mode,
+      [january],
+      currency,
+      englishReportT,
+    );
+    expect(comparisons.caption).toMatch(/history|at least two/);
+    expect(comparisons.change("expenses")).toBe("—");
+    expect(comparisons.change("cashFlow")).toBeUndefined();
+    expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");
+  }
+  const empty = summaryComparisons(
+    overview,
+    "previous",
+    [],
+    currency,
+    englishReportT,
+  );
+  expect(empty.closingCaption).toBeUndefined();
+  expect(empty.change("assets")).toBe("—");
+});
+
+it("keeps changes in amount when a percentage would be misleading", () => {
+  const comparisons = summaryComparisons(
+    baseOverview,
+    "previous",
+    [{ ...january, savings: -100, income: 0 }],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.change("savings")).toBe("+€2,600.00");
+  expect(comparisons.change("income")).toBe("+€8,000.00");
+});
+
+it("validates the number of months, cutoff and revision before reusing a batch", () => {
+  const batch = { ...historyBatch, points: [january] };
+  expect(matchesComparisons(baseOverview, batch, 1)).toBe(true);
+  expect(matchesComparisons(baseOverview, batch, 12)).toBe(false);
+  expect(
+    matchesComparisons(baseOverview, { ...batch, revision: "old" }, 1),
+  ).toBe(false);
+  expect(
+    matchesComparisons(
+      baseOverview,
+      { ...batch, points: [{ ...january, periodEndDate: "2026-01-30" }] },
+      1,
+    ),
+  ).toBe(false);
+});
+
+it("matches elapsed days independently for each month including leap February", () => {
+  const march = {
+    ...baseOverview,
+    periodDateRange: { from: "2024-03-01", to: "2024-03-30" },
+  };
+  const months = priorWindows(march);
+  expect(months).toHaveLength(12);
+  expect(months[0].from).toBe("2023-03-01");
+  expect(months.slice(-2).map((w) => w.to)).toEqual([
+    "2024-01-30",
+    "2024-02-29",
+  ]);
+  expect(priorWindows({ ...march, minBookingDate: "2024-02-18" })).toHaveLength(
+    1,
+  );
+  expect(
+    priorWindows({
+      ...march,
+      periodDateRange: { from: "2024-03-01", to: "2024-03-15" },
+      minBookingDate: "2024-02-18",
+    }),
+  ).toHaveLength(0);
+  expect(priorWindows(baseOverview, 1)[0].to).toBe("2026-01-31");
+});

@@ -50,7 +50,7 @@ test("two viewers share report values and a History selection through rename and
       await p.goto(report);
       const card = p.getByTestId("period-stat-card-netWorth");
       await expect(card.getByText(title, { exact: true })).toBeVisible();
-      return card.getByText(/\d/).innerText();
+      return card.getByTestId("stat-value").innerText();
     };
     const expected = await amount(english, "Net Worth");
     await page.setViewportSize({ width: 390, height: 844 });

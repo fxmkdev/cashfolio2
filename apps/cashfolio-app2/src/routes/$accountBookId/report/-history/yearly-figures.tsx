@@ -1,6 +1,6 @@
 import { Group, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { difference, type yearlySummary } from "./yearly-history";
+import { createChangeFormatter, type yearlySummary } from "./yearly-history";
 
 export function YearlyFigures({
   summary: { current, range, previous, average, count },
@@ -14,22 +14,8 @@ export function YearlyFigures({
   balance: boolean;
 }) {
   const { t } = useTranslation("reports");
-  const { locale, currency, minimumFractionDigits, maximumFractionDigits } =
-    currencyFormatter.resolvedOptions();
-  const amountFormat = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits,
-    maximumFractionDigits,
-    signDisplay: "exceptZero",
-  });
-  const percentFormat = new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 1,
-    signDisplay: "exceptZero",
-  });
+  const formatChange = createChangeFormatter(currencyFormatter);
   function comparison(label: string, baseline: number | null) {
-    const delta = baseline === null ? null : difference(current, baseline);
     return (
       <div>
         <Text size="sm" c="dimmed">
@@ -38,11 +24,8 @@ export function YearlyFigures({
         <Text size="lg" fw={600}>
           {baseline === null ? "—" : currencyFormatter.format(baseline)}
         </Text>
-        {delta && (
-          <Text size="sm">
-            {amountFormat.format(delta.amount)}
-            {delta.rate !== null && ` (${percentFormat.format(delta.rate)})`}
-          </Text>
+        {baseline !== null && (
+          <Text size="sm">{formatChange(current, baseline)}</Text>
         )}
       </div>
     );

@@ -1,3 +1,4 @@
+import type { ComparisonMode } from "../-selector/-page-session-state";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -28,7 +29,7 @@ import {
   type ReportHistoryBatch,
 } from "./monthly-history";
 import { historySummary } from "./summary";
-import { yearlySummary } from "./yearly-history";
+import { priorWindows, yearlySummary } from "./yearly-history";
 import { YearlyFigures } from "./yearly-figures";
 import styles from "./card.module.css";
 import {
@@ -197,7 +198,7 @@ function HistoryContent({
       {...props}
       points={data.points}
       earlierPoints={yearly ? undefined : extra.data?.points}
-      comparisons={yearly ? extra.data?.points : undefined}
+      comparisons={yearly ? (extra.data?.points ?? []) : undefined}
     />
   );
 }
@@ -249,13 +250,26 @@ const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
   netWorth: [],
   gainsLosses: [],
 };
-function useHistoryView(props: HistoryProps, yearly: boolean) {
+export function useHistoryView(
+  props: HistoryProps,
+  comparisonMode: ComparisonMode,
+) {
+  const { overview } = props;
+  const monthly = overview.selectedGranularity === "month";
+  const showHistory = !monthly && !!props.loadHistory;
+  const [yearly, setYearly] = useState(false);
+  if (!showHistory && yearly) setYearly(false);
   const {
     view: { metric, scope, resetForPeriod },
     onChange,
   } = props;
-  const totals = useReportHistory(props, "report");
-  const average = useReportHistory(props, "average", undefined, !yearly);
+  const totals = useReportHistory(props, "report", undefined, showHistory);
+  const average = useReportHistory(
+    props,
+    "average",
+    undefined,
+    showHistory && !yearly,
+  );
   const options = useHistoryScopeLabels(
     totals.data?.scopeOptions ?? emptyOptions,
   );
@@ -276,12 +290,35 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
     !yearly && !!option,
   );
   const request = needsSeries ? scoped : totals;
-  const comparison = useReportHistory(
+  const hasPrior = useMemo(() => priorWindows(overview).length > 0, [overview]);
+  const needsYearly = yearly && showHistory && !!request.data?.points.length;
+  // Only reuse a successful average. A failed or cancelled request for
+  // twelve months must not block switching back to a single month.
+  const [expanded, setExpanded] = useState<typeof overview>();
+  const useSingleMonth =
+    monthly && comparisonMode === "previous" && expanded !== overview;
+  const bookComparison = useReportHistory(
     props,
-    "yearly",
-    option ? selection : undefined,
-    yearly && !!request.data?.points.length,
+    useSingleMonth ? "previousMonth" : "comparison",
+    undefined,
+    hasPrior && (comparisonMode !== "off" || (needsYearly && !option)),
   );
+  if (expanded && (expanded !== overview || comparisonMode === "off"))
+    setExpanded(undefined);
+  else if (
+    !expanded &&
+    monthly &&
+    comparisonMode === "average" &&
+    bookComparison.data
+  )
+    setExpanded(overview);
+  const scopedComparison = useReportHistory(
+    props,
+    "comparison",
+    selection,
+    hasPrior && needsYearly && !!option,
+  );
+  const comparison = option ? scopedComparison : bookComparison;
   // Bounded History batches can echo an absent scope. Check the period's
   // options before requesting it or showing its label.
   const missing = !!(totals.data && selection && !option);
@@ -290,6 +327,10 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
     if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
   }, [missing, metric, period, onChange]);
   return {
+    showHistory,
+    yearly,
+    setYearly,
+    bookComparison,
     options,
     option,
     request,
@@ -298,13 +339,12 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
   };
 }
 
-export function ReportHistoryCard(props: HistoryProps) {
+export function ReportHistoryCard(
+  props: HistoryProps & { history: ReturnType<typeof useHistoryView> },
+) {
   const { t } = useTranslation("reports");
-  const [yearly, setYearly] = useState(false);
-  const { options, option, request, extra, showFallback } = useHistoryView(
-    props,
-    yearly,
-  );
+  const { yearly, setYearly, options, option, request, extra, showFallback } =
+    props.history;
   const {
     view: { metric },
     onChange,

@@ -32,7 +32,14 @@ export type GroupingDrillPaths = {
   gainsLosses: string[];
 };
 
+export type ComparisonMode = "previous" | "average" | "off";
+
+export function isComparisonMode(value: unknown): value is ComparisonMode {
+  return value === "previous" || value === "average" || value === "off";
+}
+
 export type ReportPageSessionState = {
+  comparison: ComparisonMode;
   selectedGrouping: ReportingGrouping;
   drillPathsByGrouping: Record<ReportingGrouping, GroupingDrillPaths>;
   selectedBreakdown: BreakdownType;
@@ -77,6 +84,7 @@ function normalizeDrillPath(value: unknown): string[] {
 
 export function getDefaultReportPageSessionState(): ReportPageSessionState {
   return {
+    comparison: "previous",
     selectedGrouping: "accountStructure",
     drillPathsByGrouping: {
       accountStructure: {
@@ -143,6 +151,9 @@ export function parseStoredReportPageSessionState(
     };
   };
   return {
+    comparison: isComparisonMode(stored.comparison)
+      ? stored.comparison
+      : defaults.comparison,
     selectedGrouping: isReportingGrouping(stored.selectedGrouping)
       ? stored.selectedGrouping
       : defaults.selectedGrouping,
@@ -350,7 +361,14 @@ export function useReportPageSessionState(accountBookId: string) {
     [selectedGrouping],
   );
 
+  const setComparison = useCallback((comparison: ComparisonMode) => {
+    setState((previous) => ({ ...previous, comparison }));
+  }, []);
+
   return {
+    ready: hydratedStorageKey === storageKey,
+    comparison: state.comparison,
+    setComparison,
     selectedGrouping,
     setSelectedGrouping,
     selectedBreakdown: state.selectedBreakdown,

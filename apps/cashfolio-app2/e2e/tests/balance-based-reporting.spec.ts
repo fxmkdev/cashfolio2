@@ -102,25 +102,13 @@ test("Report moves overdrafts and overpayments between allocation sides and pres
     table.getByText(seeded.cashAccount.name, { exact: true }),
   ).toHaveCount(0);
   await expect(
-    page
-      .getByText("As of period end (last day)", { exact: true })
-      .locator("..")
-      .getByText("Assets", { exact: true })
-      .locator(".."),
+    page.getByTestId("period-stat-card-assets").getByTestId("stat-value"),
   ).toContainText("20.00");
   await expect(
-    page
-      .getByText("As of period end (last day)", { exact: true })
-      .locator("..")
-      .getByText("Liabilities", { exact: true })
-      .locator(".."),
+    page.getByTestId("period-stat-card-liabilities").getByTestId("stat-value"),
   ).toContainText("50.00");
   await expect(
-    page
-      .getByText("As of period end (last day)", { exact: true })
-      .locator("..")
-      .getByText("Net Worth", { exact: true })
-      .locator(".."),
+    page.getByTestId("period-stat-card-netWorth").getByTestId("stat-value"),
   ).toContainText("30.00");
   await expect(page.getByText(/excluded from allocation/)).toHaveCount(0);
   await selectSegmentedControlOption(allocationType, "Liabilities");
@@ -220,17 +208,9 @@ test("Report excludes zero balances and shows the correct side at each period en
   ).toBeVisible();
   await page.goto(`/${seeded.accountBookId}/report?period=2026-01`);
   await expect(
-    page
-      .getByText("As of period end (last day)", { exact: true })
-      .locator("..")
-      .getByText("Assets", { exact: true })
-      .locator(".."),
+    page.getByTestId("period-stat-card-assets").getByTestId("stat-value"),
   ).toContainText("100.00");
   await expect(
-    page
-      .getByText("As of period end (last day)", { exact: true })
-      .locator("..")
-      .getByText("Liabilities", { exact: true })
-      .locator(".."),
+    page.getByTestId("period-stat-card-liabilities").getByTestId("stat-value"),
   ).toContainText("40.00");
 });
