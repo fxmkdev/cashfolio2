@@ -8,6 +8,9 @@
   "accounts": {
     "accountsMissing": "Mindestens ein ausgewähltes Konto ist in diesem Kontenbuch nicht mehr verfügbar. Aktualisieren Sie die Ansicht und versuchen Sie es erneut.",
     "apply": "Anwenden",
+    "archivedBalance": "Der heutige Saldo dieses archivierten Kontos ist nicht null.",
+    "archivedBalanceCount_one": "{{count}} archiviertes Konto in dieser Gruppe hat heute einen Saldo ungleich null.",
+    "archivedBalanceCount_other": "{{count}} archivierte Konten in dieser Gruppe haben heute einen Saldo ungleich null.",
     "archivedCategories": "Archivierte Kategorien werden automatisch gruppiert. Ihre bisherigen Transaktionen bleiben erhalten.",
     "archivedGroups": "Archivierte Einträge werden automatisch gruppiert und in den Summen berücksichtigt.",
     "archivedParent": "Aktive Konten und Gruppen können keiner archivierten Gruppe angehören.",

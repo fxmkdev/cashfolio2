@@ -8,6 +8,10 @@
   "accounts": {
     "accountsMissing": "Una o más cuentas seleccionadas ya no están disponibles en este libro de cuentas. Actualiza la página y vuelve a intentarlo.",
     "apply": "Aplicar",
+    "archivedBalance": "El saldo de esta cuenta archivada es distinto de cero hoy.",
+    "archivedBalanceCount_one": "{{count}} cuenta archivada de este grupo tiene un saldo distinto de cero hoy.",
+    "archivedBalanceCount_many": "{{count}} cuentas archivadas de este grupo tienen un saldo distinto de cero hoy.",
+    "archivedBalanceCount_other": "{{count}} cuentas archivadas de este grupo tienen un saldo distinto de cero hoy.",
     "archivedCategories": "Las categorías archivadas se agrupan automáticamente. Se conserva su historial de transacciones.",
     "archivedGroups": "Los elementos archivados se agrupan automáticamente y se incluyen en los totales.",
     "archivedParent": "Las cuentas y los grupos activos no pueden pertenecer a un grupo archivado",

@@ -9,15 +9,17 @@ import { filterRows } from "./filter-fixtures";
 
 export function AccountFilterHarness({
   grouping = "accountStructure",
+  rows = filterRows,
 }: {
   grouping?: ReportingGrouping;
+  rows?: typeof filterRows;
 }) {
   const options = {
     initialMode: "active",
     initialGrouping: grouping,
     bulkAssignment: true,
     expandGroups: true,
-    rowsOverride: filterRows,
+    rowsOverride: rows,
   } as const;
   const model = useAccountsStoryModel(options);
   const [snapshot, setSnapshot] = useState("");

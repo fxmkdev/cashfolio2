@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AccountFilterHarness } from "./filter-harness";
+import { filterRows } from "./filter-fixtures";
 import {
   assignmentCheckbox,
+  expandAssignmentGroup,
   selectAssignmentAccount,
 } from "./interaction-helpers";
 
@@ -65,6 +67,76 @@ export const Default: Story = {
   name: "Default",
   tags: ["!regression"],
   play: undefined,
+};
+
+export const ArchivedBalanceWarnings: Story = {
+  args: {
+    rows: filterRows.map((item) =>
+      item.id === "child-chf"
+        ? {
+            ...item,
+            isActive: false,
+            balance: -10,
+            balanceInReferenceCurrency: -10,
+          }
+        : item,
+    ),
+  },
+  name: "Archived Balance Warnings Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const warning = (id: string) =>
+      row(canvasElement, id)?.querySelector<HTMLElement>(
+        "[data-balance-warning]",
+      );
+    const archiveId = "__archived__:group:nested";
+    const collapse = async (id: string) => {
+      await userEvent.click(
+        row(canvasElement, id)!.querySelector(".ag-group-expanded")!,
+      );
+      await waitFor(() => expect(warning(id)).toHaveTextContent("2"));
+    };
+    await waitFor(() => expect(warning("child-chf")).toBeVisible());
+    expect(warning("archived-eur")).toBeVisible();
+    expect(warning(archiveId)).toBeNull();
+    await collapse(archiveId);
+    const label = row(canvasElement, archiveId)!.querySelector<HTMLElement>(
+      "[data-virtual-archived-label]",
+    )!;
+    label.focus();
+    await userEvent.tab();
+    expect(warning(archiveId)).toHaveFocus();
+    expect(warning(archiveId)).toHaveAccessibleName(
+      "2 archived accounts in this group have a nonzero balance today.",
+    );
+    await userEvent.tab({ shift: true });
+    expect(label).toHaveFocus();
+    await collapse("nested");
+    await collapse("portfolio");
+    await userEvent.click(canvas.getByRole("button", { name: "Filter CHF" }));
+    await waitFor(() =>
+      expect(warning("portfolio")).toHaveAccessibleName(
+        "1 archived account in this group has a nonzero balance today.",
+      ),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Filter Mixed USD" }),
+    );
+    await waitFor(() => expect(warning("portfolio")).toBeNull());
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Clear Filters" }),
+    );
+    await waitFor(() => expect(warning("portfolio")).toHaveTextContent("2"));
+    for (const id of ["portfolio", "nested", archiveId]) {
+      await expandAssignmentGroup(canvasElement, id);
+      await waitFor(() => expect(warning(id)).toBeNull());
+    }
+    await waitFor(() => {
+      expect(warning("child-chf")).toBeVisible();
+      expect(warning("archived-eur")).toBeVisible();
+    });
+  },
 };
 
 export const AssetClassBranchAndDirectAssignments: Story = {
