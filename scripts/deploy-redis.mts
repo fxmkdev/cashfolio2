@@ -1,39 +1,20 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { probe, healthy, redisVersion } from "./check-redis-image.mts";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const directory = "infra/cashfolio-redis";
+import { probe, healthy, redisVersion } from "./check-redis-image.mts";
+import { directory, fingerprint, mainFingerprint } from "./redis-inputs.mts";
+
 const inputsLabel = "cashfolio.redis.inputs";
 const verifiedKey = "cashfolio_redis_verified";
-
-function fingerprint(ref: string) {
-  // Include file modes (the entrypoint must be executable), not the app commit.
-  const files = [
-    "Dockerfile",
-    "entrypoint.sh",
-    "redis.conf",
-    "fly.build.toml",
-    "fly.template.toml",
-  ];
-  const tree = execFileSync("git", [
-    "ls-tree",
-    ref,
-    "--",
-    ...files.map((file) => `${directory}/${file}`),
-  ]);
-  return createHash("sha256").update(tree).digest("hex");
-}
-
-function mainFingerprint() {
-  execFileSync("git", ["fetch", "--no-tags", "--depth=1", "origin", "main"]);
-  return fingerprint("FETCH_HEAD");
-}
 
 type Machine = {
   id: string;
   state: string;
+  version: string;
+  updated_at: string;
+  checks?: { name: string; status: string; updated_at: string }[];
+  events?: { type: string; status: string; timestamp: number }[];
   config: {
     mounts?: { path: string; name: string; volume: string }[];
     env?: Record<string, string>;
@@ -52,6 +33,7 @@ async function machine(api: Api) {
   if (
     machines.length !== 1 ||
     !vm.id ||
+    !vm.version ||
     !vm.image_ref.digest ||
     mounts?.length !== 1 ||
     mount?.path !== "/data" ||
@@ -107,6 +89,50 @@ async function snapshot(
   throw new Error("No fresh Redis snapshot completed within five minutes.");
 }
 
+// A loopback probe can pass even if Fly cannot reach the Redis listener.
+async function waitForService(
+  api: Api,
+  expected: Machine,
+  wait: (ms: number) => Promise<void>,
+) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (attempt) await wait(5000);
+    const { vm } = await machine(api);
+    if (
+      vm.id !== expected.id ||
+      vm.version !== expected.version ||
+      vm.image_ref.digest !== expected.image_ref.digest
+    ) {
+      throw new Error("Redis machine changed during verification.");
+    }
+    // Fly returns the latest events for this machine version, newest first.
+    const started = vm.events?.find(
+      (event) =>
+        event.status === "started" &&
+        (event.type === "start" || event.type === "launch"),
+    );
+    // When the start event has aged out, require a check at least as recent
+    // as the last machine event instead of accepting an undated deployment.
+    const since = started?.timestamp ?? Date.parse(vm.updated_at);
+    const checks = vm.checks?.filter((check) =>
+      /^servicecheck-\d+-tcp-6379$/.test(check.name),
+    );
+    if (
+      vm.state === "started" &&
+      checks?.length &&
+      checks.every(
+        (check) =>
+          check.status === "passing" && Date.parse(check.updated_at) >= since,
+      )
+    ) {
+      return;
+    }
+  }
+  throw new Error(
+    "Fly TCP service check on port 6379 did not pass for this Redis deployment.",
+  );
+}
+
 async function verify(
   api: Api,
   vm: Machine,
@@ -130,7 +156,10 @@ async function verify(
       continue;
     }
     if (healthy(result, version)) {
-      console.log(`Redis ${version}, AOF and authenticated app read verified.`);
+      await waitForService(api, vm, wait);
+      console.log(
+        `Redis ${version}, AOF, authenticated app read and Fly TCP service verified.`,
+      );
       await api(`machines/${vm.id}/metadata/${verifiedKey}`, {
         value: vm.image_ref.digest,
       });

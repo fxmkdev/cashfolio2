@@ -679,14 +679,33 @@ jobs:
       deploy-cashfolio-redis: false
     secrets: inherit
 
-  reconcile-redis:
-    name: Reconcile staging Redis
+  # GitHub cancels the previous pending job when another joins the same group.
+  # Filter late builds before they can displace the current staging deployment.
+  redis-inputs:
+    name: Check staging Redis inputs
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs:
       - version
       - deploy
       - cashfolio-app2-provider-usage-cleanup
       - storybook-publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      current: ${{ steps.inputs.outputs.current }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: inputs
+        run: node scripts/redis-inputs.mts
+
+  reconcile-redis:
+    name: Reconcile staging Redis
+    needs: [version, redis-inputs]
+    if: needs.redis-inputs.outputs.current == 'true'
     uses: ./.github/workflows/deploy-version.yml
     with:
       version_with_sha: ${{ needs.version.outputs.version_with_sha }}

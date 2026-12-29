@@ -104,8 +104,9 @@ build, snapshot and restart, even if the machine is suspended.
 
 The first run replaces the unlabeled image once. A later successful build
 catches up after failed CI, even if only app files changed in the meantime.
-Automatic runs check the latest Redis inputs on `main` again before deploying so
-an older build cannot roll back newer inputs.
+Automatic runs compare the Redis inputs with current `main` before joining the
+deployment queue. This keeps a late, superseded build from displacing a pending
+update. They repeat the check after acquiring the lock and before deploying.
 
 Manual and automatic staging Redis runs share the same deployment lock and
 `staging-cashfolio-redis` environment. The Fly token needs access to inspect
@@ -121,7 +122,11 @@ commands and set machine metadata in addition to building and deploying.
    checks the pinned runtime version, completed loading and healthy append-only
    persistence in `/data`. The app user runs an authenticated `EXISTS` read. Its
    ACL denies `PING`. Credentials stay on the machine.
-3. The script records the verified image digest in `cashfolio_redis_verified`
+3. After the local probe succeeds, the script polls Fly for a passing TCP
+   service check on port 6379 on the same machine version. If the check stays
+   critical or the machine changes, verification fails. Check the Fly service
+   and Redis bind address before retrying.
+4. The script records the verified image digest in `cashfolio_redis_verified`
    machine metadata. If verification fails, inspect the machine and logs. Rerun
    the failed Build job to retry verification of an applied image without
    another replacement. The workflow never restores data automatically.

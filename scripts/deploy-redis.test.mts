@@ -73,6 +73,22 @@ function fixture() {
   const mount = { path: "/data", name: "data", volume: "vol_data" };
   const vm = {
     id: "redis",
+    version: "deployment",
+    updated_at: "2026-12-29T20:30:00Z",
+    checks: [
+      {
+        name: "servicecheck-00-tcp-6379",
+        status: "passing",
+        updated_at: "2026-12-29T20:30:10Z",
+      },
+    ],
+    events: [
+      {
+        type: "start",
+        status: "started",
+        timestamp: Date.parse("2026-12-29T20:30:00Z"),
+      },
+    ],
     state: "suspended",
     config: {
       mounts: [mount],
@@ -288,4 +304,82 @@ test("rechecks failed probes without another deployment", async () => {
     await deployStaging(options);
     assert.deepEqual(state.events, ["start", "probe", "verified"]);
   }
+});
+
+test("a successful local probe waits for the Fly TCP service, including on retry", async () => {
+  const { state, options } = staging();
+  const check = state.vm.checks[0];
+  check.status = "critical";
+  let waits = 0;
+  await assert.rejects(
+    deployStaging({
+      ...options,
+      wait: async () => {
+        waits++;
+      },
+    }),
+    /TCP service check/,
+  );
+  assert.deepEqual(state.events, ["build", "snapshot", "deploy", "probe"]);
+  assert.equal(state.vm.config.metadata.cashfolio_redis_verified, "old");
+  assert.ok(waits > 1 && waits <= 13);
+
+  state.events.length = 0;
+  state.vm.state = "suspended";
+  await deployStaging({
+    ...options,
+    wait: async () => {
+      check.status = "passing";
+    },
+  });
+  assert.deepEqual(state.events, ["start", "probe", "verified"]);
+  assert.equal(state.vm.config.metadata.cashfolio_redis_verified, "new");
+});
+
+test("missing, unrelated and stale passing checks cannot authorize verification", async () => {
+  for (const checks of [
+    [],
+    [{ name: "servicecheck-00-tcp-6380" }],
+    [{ name: "servicecheck-00-http-6379" }],
+    [{ updated_at: "2026-12-29T20:29:00Z" }],
+  ]) {
+    const { state, options } = staging();
+    state.vm.checks = checks.map((check) => ({
+      ...state.vm.checks[0],
+      ...check,
+    }));
+    await assert.rejects(deployStaging(options), /TCP service check/);
+    assert.ok(!state.events.includes("verified"));
+  }
+});
+
+test("a different Fly deployment cannot satisfy a pending verification", async () => {
+  const { state, options } = staging();
+  state.vm.checks[0].status = "warning";
+  await assert.rejects(
+    deployStaging({
+      ...options,
+      wait: async () => {
+        if (state.events.includes("probe")) {
+          state.machines = [
+            {
+              ...state.vm,
+              version: "replacement",
+              checks: [{ ...state.vm.checks[0], status: "passing" }],
+            },
+          ];
+        }
+      },
+    }),
+    /machine changed/,
+  );
+  assert.ok(!state.events.includes("verified"));
+});
+
+test("a passing check must still be fresh when the start event is missing", async () => {
+  const { state, options } = staging();
+  state.vm.events = [];
+  state.vm.updated_at = "2026-12-29T20:31:00Z";
+  await assert.rejects(deployStaging(options), /TCP service check/);
+  assert.ok(!state.events.includes("verified"));
 });
