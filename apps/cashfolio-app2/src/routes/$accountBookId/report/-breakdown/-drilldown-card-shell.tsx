@@ -37,6 +37,7 @@ type DrilldownCardShellProps = {
   headerControls?: ReactNode;
   footer?: ReactNode;
   drillHint?: string;
+  chartKey?: ReactNode;
 };
 
 export function DrilldownCardShell({
@@ -58,6 +59,7 @@ export function DrilldownCardShell({
   headerControls,
   footer,
   drillHint,
+  chartKey,
 }: DrilldownCardShellProps) {
   const { t } = useTranslation("reports");
 
@@ -131,6 +133,7 @@ export function DrilldownCardShell({
                   );
                 })}
               </Breadcrumbs>
+              {chartKey}
             </Group>
 
             <Text c="dimmed" size="xs">

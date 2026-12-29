@@ -657,6 +657,7 @@
     "decrease": "Decrease",
     "description": "Description",
     "details": "Details",
+    "differenceFromAverage": "Difference from Average",
     "differences": "Reconciliation Differences",
     "differentChange": "The chart contributions differ from Total Change.",
     "differentFlow": "The chart contributions differ from Net Flow.",

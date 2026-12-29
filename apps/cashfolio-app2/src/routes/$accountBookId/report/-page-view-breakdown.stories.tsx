@@ -143,7 +143,8 @@ export const BreakdownTableModeSmoke: Story = {
     const tableOption = within(breakdownChartTypeControl).getByRole("radio", {
       name: "Table",
     });
-    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
+    await expect(await canvas.findByText("Monthly Average")).toBeVisible();
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
     await userEvent.click(tableOption);
     await expect(tableOption).toBeChecked();
     const breakdownTable = canvas.getByTestId("period-breakdown-table");

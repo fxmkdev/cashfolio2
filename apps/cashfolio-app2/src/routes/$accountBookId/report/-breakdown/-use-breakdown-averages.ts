@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import { resourceMessage } from "@/components/dialogs/resource-message";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import type { getBreakdownAverages } from "@/server/period";
@@ -30,6 +31,24 @@ function matchesBreakdownReport(
   );
 }
 
+export function isCompleteReportMonth(
+  overview: Pick<
+    ReportPageViewProps["overview"],
+    "selectedGranularity" | "periodDateRange" | "minBookingDate" | "maxDate"
+  >,
+) {
+  if (overview.selectedGranularity !== "month") return false;
+  const { from, to } = overview.periodDateRange;
+  const start = toUtcPlainDate(new Date(from));
+  const end = toUtcPlainDate(new Date(to));
+  return (
+    start.day === 1 &&
+    start.with({ day: start.daysInMonth }).equals(end) &&
+    from >= overview.minBookingDate &&
+    to < overview.maxDate
+  );
+}
+
 export function useBreakdownAverages({
   accountBookId,
   overview,
@@ -47,9 +66,14 @@ export function useBreakdownAverages({
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
   const visible =
-    session.selectedChartType === "table" &&
-    session.selectedBreakdown !== "cashFlow";
-  // Keep the same request alive across both tables and temporary chart switches.
+    session.selectedBreakdown !== "cashFlow" &&
+    (session.selectedChartType === "table" ||
+      (isCompleteReportMonth(overview) &&
+        (session.selectedBreakdown === "expense"
+          ? overview.expenseBreakdown
+          : overview.incomeBreakdown
+        ).hierarchy.length > 0));
+  // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();
   if (visible && opened !== overview) setOpened(overview);
   const load = useCallback(

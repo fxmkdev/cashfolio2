@@ -689,6 +689,7 @@
     "decrease": "Disminución",
     "description": "Descripción",
     "details": "Detalles",
+    "differenceFromAverage": "Diferencia con el promedio",
     "differences": "Diferencias de conciliación",
     "differentChange": "Las contribuciones del gráfico no coinciden con la variación total.",
     "differentFlow": "Las contribuciones del gráfico no coinciden con el flujo neto.",

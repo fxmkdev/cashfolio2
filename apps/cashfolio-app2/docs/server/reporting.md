@@ -361,13 +361,14 @@ transaction list.
 
 ## Reporting data-loading boundary
 
-The on-demand Income and Expenses table averages use a smaller read-only
-snapshot in `breakdown/monthly-averages.server.ts`. Both tables share the same
+The Income and Expenses tables and completed-month bar charts share one
+read-only snapshot in `breakdown/monthly-averages.server.ts`. Both use the same
 book settings, revision, groups and paginated category bookings. The query omits
 transaction descriptions and holdings. After the snapshot closes, the server
 shares the rate cache across both sides and rounds monthly totals at each scope
 before dividing by the number of complete months. It tracks skipped conversions
-separately for each table.
+separately for income and expenses. Chart comparisons use these same rows by
+category or group ID, including after drill-down.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

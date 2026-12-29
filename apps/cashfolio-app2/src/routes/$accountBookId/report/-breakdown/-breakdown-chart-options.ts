@@ -17,6 +17,8 @@ export type PeriodBreakdownChartDatum = {
   amount: number;
   percentage: number;
   isDrillable: boolean;
+  average?: number;
+  comparison?: { average: string; difference: string };
   amountLabel: string;
   percentageLabel: string;
 };
@@ -27,6 +29,7 @@ export type PeriodBreakdownChartOptions =
 
 export function buildBreakdownTooltipData(
   args: {
+    comparison?: PeriodBreakdownChartDatum["comparison"];
     label: string;
     amountLabel: string;
     percentageLabel: string;
@@ -39,6 +42,18 @@ export function buildBreakdownTooltipData(
     data: [
       { label: t("reports:amount"), value: args.amountLabel },
       { label: shareLabel ?? t("reports:share"), value: args.percentageLabel },
+      ...(args.comparison
+        ? [
+            {
+              label: t("reports:averageColumn"),
+              value: args.comparison.average,
+            },
+            {
+              label: t("reports:differenceFromAverage"),
+              value: args.comparison.difference,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -117,6 +132,20 @@ export function usePeriodBreakdownChartOptions(args: {
           xKey: "id",
           yKey: "amount",
           yName: datum.label,
+          // Coincident caps draw one vertical tick on the bar's own value axis.
+          // Its domain and visibility then follow the series, including legend toggles.
+          ...(datum.average != null && {
+            errorBar: {
+              yLowerKey: "average",
+              yUpperKey: "average",
+              stroke: colors.chartTextColor,
+              cap: {
+                length: 20,
+                strokeWidth: 3,
+                stroke: colors.chartTextColor,
+              },
+            },
+          }),
           showInLegend: !colorBySign,
           tooltip: {
             renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>

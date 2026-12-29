@@ -33,17 +33,20 @@ type Props = Pick<
   referenceCurrencyDisplayDecimals: number;
 };
 
-function useAnalysisModels({
-  accountBookId,
-  overview,
-  session,
-  currencyFormatter,
-  percentageFormatter,
-  colors,
-  waterfallPalette,
-  onBreakdownAccountDoubleClick,
-  onGainLossUnitAccountDoubleClick,
-}: Props) {
+function useAnalysisModels(
+  {
+    accountBookId,
+    overview,
+    session,
+    currencyFormatter,
+    percentageFormatter,
+    colors,
+    waterfallPalette,
+    onBreakdownAccountDoubleClick,
+    onGainLossUnitAccountDoubleClick,
+  }: Props,
+  averages: ReturnType<typeof useBreakdownAverages>,
+) {
   const {
     selectedGrouping,
     selectedBreakdown,
@@ -76,6 +79,10 @@ function useAnalysisModels({
     setDrillPathByGainsLosses,
   });
   const breakdown = usePeriodBreakdownViewModel({
+    averages:
+      selectedChartType === "bar" && selectedBreakdown !== "cashFlow"
+        ? averages?.data?.averages?.[selectedBreakdown]
+        : undefined,
     accountBookId,
     overview,
     selectedBreakdown,
@@ -148,14 +155,14 @@ export function ReportAnalysisSection(props: Props) {
     onGainLossUnitAccountDoubleClick,
   } = props;
   const { selectedGrouping } = session;
+  const averages = useBreakdownAverages(props);
   const {
     breakdown,
     allocationBreakdown,
     gainsLosses,
     accountBreakdowns,
     onAllocationBreakdownAccountDoubleClick,
-  } = useAnalysisModels(props);
-  const averages = useBreakdownAverages(props);
+  } = useAnalysisModels(props, averages);
   return (
     <Stack gap="lg" data-testid="period-analysis-section">
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
@@ -239,7 +246,7 @@ export function ReportAnalysisSection(props: Props) {
             }
             breakdownTitle={breakdown.breakdownTitle}
             breakdownSubtitle={
-              averages
+              averages && session.selectedChartType === "table"
                 ? t("reports:amounts", { currency: overview.referenceCurrency })
                 : breakdown.breakdownSubtitle
             }

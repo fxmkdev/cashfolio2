@@ -1,5 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { Button, Flex, Group, SegmentedControl, Text } from "@mantine/core";
+import {
+  Box,
+  Button,
+  Flex,
+  Group,
+  SegmentedControl,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useUserLocale } from "@/user-locale-context";
 import type { useBreakdownAverages } from "./-use-breakdown-averages";
@@ -156,6 +164,19 @@ export function PeriodBreakdownCard({
       onDrillPathChange={onDrillPathChange}
       onChartContainerDoubleClick={onChartContainerDoubleClick}
       showDrillControls={!isTableView}
+      chartKey={
+        averageTooltip &&
+        chartOptions.series?.some(
+          (series) => series.type === "bar" && series.errorBar,
+        ) && (
+          <Tooltip label={averageTooltip}>
+            <Group gap={6} ml="xs" wrap="nowrap">
+              <Box w={3} h={20} bg="currentColor" aria-hidden />
+              <Text size="sm">{t("reports:averageColumn")}</Text>
+            </Group>
+          </Tooltip>
+        )
+      }
       drillHint={t("reports:drillHelp")}
       headerControls={controls}
       footer={

@@ -261,19 +261,27 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     The same UTC window and rounding as History apply, including zero months and
     **—** when there are no complete months. Categories active only in the
     averaging window remain visible with zero in **Amount**, even when the
-    selected period is empty. Charts still show the selected period alone. The
+    selected period is empty. Bars show only selected-period categories. The
     table uses the full selected-period hierarchy, including amounts that the
     chart hides, and the pinned Amount comes from the report summary.
-  - Opening either table loads both sets of averages in one request independent
-    of the History selection. The server reads just income and expense bookings
-    for the window, converts at booking dates and rounds each monthly category,
-    group and book total before averaging. Switching tables reuses the result.
-    The client checks the book revision, reference currency and report dates.
-    Existing amounts remain available if the request fails. If conversion rates
-    are missing, the affected table shows a warning. Averages use the available
-    conversions, as in History. For categories and groups, **Amount** and
-    **Monthly Average** each show **—** when their own date range has activity
-    but no usable conversion. A range with no activity contributes zero.
+  - In a completed single month, each Income and Expenses bar has a vertical
+    **Monthly Average** marker for its category or group, including after
+    drill-down. The scale includes averages beyond the bars. Hovering the key
+    shows the window. The bar tooltip keeps Amount and Share and adds the
+    average and signed difference, including a percentage for positive averages.
+    Unavailable averages have no marker. Partial opening months, month-to-date,
+    yearly and rolling reports, and Cash Flow have no chart comparison.
+  - The first eligible chart or table loads both sets of averages in one request
+    independent of the History selection. The server reads just income and
+    expense bookings for the window, converts at booking dates and rounds each
+    monthly category, group and book total before averaging. Switching views
+    reuses the result. The client checks the book revision, reference currency
+    and report dates. Existing amounts remain available if the request fails. If
+    conversion rates are missing, the affected breakdown shows a warning.
+    Averages use the available conversions, as in History. For categories and
+    groups, **Amount** and **Monthly Average** each show **—** when their own
+    date range has activity but no usable conversion. A range with no activity
+    contributes zero.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
