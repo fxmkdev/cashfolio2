@@ -56,6 +56,7 @@ export async function loadPeriodHistoryPoint(args: {
       selectedPeriodValue: selection.periodValue,
       selectedPeriodLabel: selection.label,
       selectedPeriodEnd: selection.to,
+      incomplete: undefined,
       totalReturn: 0,
       savings: 0,
       cashFlow: 0,

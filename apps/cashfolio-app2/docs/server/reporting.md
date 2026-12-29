@@ -187,7 +187,7 @@ History G/L options carry `grouping` metadata. Account Structure uses
 intermediate scopes. Both leaves carry account metadata for reconciliation. The
 grouping headings exist only in the client selector. Scopes are unioned across
 periods; an absent contribution at a point evaluates to zero. History metrics
-cache v18 includes both grouping lenses and investment scopes; base-data v14
+cache v19 includes both grouping lenses and investment scopes; base-data v14
 includes tracking methods and the classification tree. Valuation cache versions
 remain compatible.
 
@@ -222,7 +222,7 @@ different month or year. Calculated-event and execution-residual links retain
 the real account's ledger and period, or Transactions for virtual accounts.
 
 Base-data v14 includes account tracking methods alongside originating-account
-IDs and recorded booking descriptions. History metrics v18 carries both grouping
+IDs and recorded booking descriptions. History metrics v19 carries both grouping
 lenses, investment scopes, and explicit account metadata; older hierarchy
 payloads are not reused. Classification and tracking-method edits advance
 
@@ -245,9 +245,16 @@ families for all periods. No changes to provider caches or FIFO keys are needed.
 ## Period Warning Surface
 
 When `skippedBookingsCount > 0`, the report page shows a partial-data warning
-below the period selector. This warning explicitly states strict
+below the summary cards. This warning explicitly states strict
 `totalReturn == netWorth delta` checks may be incomplete for the selected period
 due to unavailable valuation data.
+
+History points flag skipped flow and closing valuations separately. The same
+warning identifies incomplete comparison data if a flow used in the selected
+baseline or the prior closing balance skipped a valuation. The cards still show
+changes using available values. An inactive period with complete valuations
+counts as usual. Unused older closes and excluded opening flows do not trigger
+the warning.
 
 The report page also shows a net-worth reconciliation warning when
 `endOfPeriodNetWorth` does not match `baselineNetWorth + totalReturn` at cent
@@ -496,6 +503,6 @@ rounding. The complete real Balance Account hierarchy is loaded once per
 request, including archived accounts, zero balances, and empty Balance Account
 groups. Virtual transfer-clearing scopes are merged across period points.
 Unavailable valuations remain omitted from amounts without removing real scope
-options. History metrics v18 includes Net Worth scopes, both Gain/Loss grouping
+options. History metrics v19 includes Net Worth scopes, both Gain/Loss grouping
 lenses, and investment groups; base-data v14 includes tracking methods.
 Valuation caches remain compatible.

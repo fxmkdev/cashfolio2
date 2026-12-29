@@ -2,9 +2,11 @@ import type { Money } from "../../../shared/money";
 import type { HistoryScopeOption } from "../../../shared/reporting/history-scope";
 import type { DecimalValuationRateLookupResult as ValuationRateLookupResult } from "../../valuation/types";
 import type { PeriodBaseData } from "../base-data/period-base-data-types";
+import type { PeriodHistoryPoint } from "./period-history-types";
 import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
 
 export type PeriodHistoryPointMetrics = {
+  incomplete?: PeriodHistoryPoint["incomplete"];
   totalReturn: Money;
   savings: Money;
   cashFlow: Money;

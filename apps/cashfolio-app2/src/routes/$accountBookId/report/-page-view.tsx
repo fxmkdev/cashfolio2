@@ -162,6 +162,7 @@ function ReportSummary({
       />
       <PeriodSkippedValuationWarning
         skippedBookingsCount={overview.skippedBookingsCount}
+        incompleteComparison={comparisons?.incomplete}
       />
 
       {showHistory ? (

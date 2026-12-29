@@ -47,9 +47,34 @@ it("includes covered zero months and only uses the last closing balance", () => 
     currency,
     englishReportT,
   );
+  expect(comparisons.incomplete).toBe(false);
   expect(comparisons.caption).toBe("Average (2 Months)");
   expect(comparisons.change("expenses")).toBe("+€4,750.00 (+633.3%)");
   expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");
+});
+
+it("warns only for incomplete flows or balances used by the selected comparison", () => {
+  const flowGap = { flows: true, balances: false };
+  const closingGap = { flows: false, balances: true };
+  const incomplete = (
+    mode: "previous" | "average",
+    points: (typeof january)[],
+  ) =>
+    summaryComparisons(baseOverview, mode, points, currency, englishReportT)
+      .incomplete;
+
+  const older = { ...december, incomplete: flowGap };
+  expect(incomplete("average", [older, january])).toBe(true);
+  expect(incomplete("previous", [older, january])).toBe(false);
+  expect(
+    incomplete("average", [{ ...december, incomplete: closingGap }, january]),
+  ).toBe(false);
+  expect(incomplete("average", [{ ...january, incomplete: flowGap }])).toBe(
+    false,
+  );
+  expect(incomplete("average", [{ ...january, incomplete: closingGap }])).toBe(
+    true,
+  );
 });
 
 it("excludes partial opening flows and still uses a valid closing balance", () => {
@@ -62,10 +87,11 @@ it("excludes partial opening flows and still uses a valid closing balance", () =
     const comparisons = summaryComparisons(
       overview,
       mode,
-      [january],
+      [{ ...january, incomplete: { flows: true, balances: false } }],
       currency,
       englishReportT,
     );
+    expect(comparisons.incomplete).toBe(false);
     expect(comparisons.caption).toMatch(/history|at least two/);
     expect(comparisons.change("expenses")).toBe("—");
     expect(comparisons.change("cashFlow")).toBeUndefined();

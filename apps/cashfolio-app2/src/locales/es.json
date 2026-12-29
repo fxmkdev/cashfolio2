@@ -874,6 +874,7 @@
     "out": "Salida",
     "outflows": "Salidas",
     "outflowTitle": "{{name}} · Salidas",
+    "partialComparison": "Algunos valores de comparación están incompletos porque faltan datos de valoración. Los cambios se calculan solo con los valores disponibles.",
     "partialData": "Datos parciales",
     "partialHolding": "A esta fecha, una transacción de tenencias está registrada solo en parte. No se dispone de la base de ejecución completa.",
     "partialPosting": "A la fecha de consulta, una transacción está registrada solo en parte.",

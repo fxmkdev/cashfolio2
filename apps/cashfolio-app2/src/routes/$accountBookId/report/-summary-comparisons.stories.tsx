@@ -81,6 +81,49 @@ export const Monthly: Story = {
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
+export const IncompletePreviousMonth: Story = {
+  name: "Incomplete Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: {
+      ...meta.args.overview,
+      skippedBookingsCount: 0,
+      stats: { ...meta.args.overview.stats, expenses: 100 },
+    },
+    loadHistory: async () => ({
+      ...historyBatch,
+      points: [
+        {
+          ...historyBatch.points[0],
+          expenses: 50,
+          incomplete: { flows: true, balances: false },
+        },
+      ],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const warning = await canvas.findByTestId(
+      "period-skipped-valuations-warning",
+    );
+    await expect(warning).toHaveTextContent(
+      "Some comparison values are incomplete",
+    );
+    await expect(
+      canvas.getByTestId("period-stat-card-expenses"),
+    ).toHaveTextContent("+CHF 50.00 (+100%)");
+    await userEvent.click(
+      canvas.getByRole("combobox", { name: "Compare With" }),
+    );
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("option", {
+        name: "Off",
+      }),
+    );
+    await expect(warning).not.toBeInTheDocument();
+  },
+};
+
 export const MonthlyAverageFailure: Story = {
   name: "Monthly Comparison Failure Interaction Test",
   tags: ["regression", "!autodocs"],

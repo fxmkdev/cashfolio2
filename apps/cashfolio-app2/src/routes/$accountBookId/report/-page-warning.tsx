@@ -73,11 +73,12 @@ export function PeriodNetWorthReconciliationWarning(args: {
 
 export function PeriodSkippedValuationWarning(args: {
   skippedBookingsCount: number;
+  incompleteComparison?: boolean;
 }) {
   const { t } = useTranslation("reports");
 
   const warning = getSkippedValuationWarning(args.skippedBookingsCount, t);
-  if (!warning) {
+  if (!warning && !args.incompleteComparison) {
     return null;
   }
 
@@ -89,7 +90,8 @@ export function PeriodSkippedValuationWarning(args: {
       title={t("reports:partialData")}
       data-testid="period-skipped-valuations-warning"
     >
-      {warning}
+      {warning && <div>{warning}</div>}
+      {args.incompleteComparison && <div>{t("reports:partialComparison")}</div>}
     </Alert>
   );
 }

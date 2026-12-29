@@ -838,6 +838,7 @@
     "out": "Abgang",
     "outflows": "Abflüsse",
     "outflowTitle": "{{name}} · Abflüsse",
+    "partialComparison": "Einige Vergleichswerte sind unvollständig, weil Bewertungsdaten fehlen. Die Änderungen berücksichtigen nur verfügbare Werte.",
     "partialData": "Unvollständige Daten",
     "partialHolding": "Eine Bestandstransaktion ist an diesem Tag nur teilweise gebucht. Die vollständige Ausführungsbasis fehlt.",
     "partialPosting": "Eine Transaktion ist am Stichtag nur teilweise gebucht.",

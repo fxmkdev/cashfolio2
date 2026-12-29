@@ -46,6 +46,7 @@ describe("loadPeriodHistoryPointMetrics", () => {
           realizedGainLoss: toMoney(5),
           unrealizedGainLoss: toMoney(0),
         });
+        return { skippedCount: 0 };
       },
     );
     computePeriodHoldingGainLoss.mockImplementation(
@@ -195,6 +196,7 @@ describe("loadPeriodHistoryPointMetrics", () => {
           groupId: "grp-income-salary",
           amount: toMoney(130),
         });
+        return { skippedCount: 0 };
       },
     );
     computePeriodHoldingGainLoss.mockResolvedValue({
@@ -279,6 +281,7 @@ describe("loadPeriodHistoryPointMetrics", () => {
           groupId: "grp-cycle-a",
           amount: toMoney(50),
         });
+        return { skippedCount: 0 };
       },
     );
     computePeriodHoldingGainLoss.mockResolvedValue({

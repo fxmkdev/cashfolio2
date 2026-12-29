@@ -39,6 +39,7 @@ beforeEach(() => {
     totalReturn: 1,
     income: 1,
     expenses: 500,
+    incomplete: { flows: true, balances: false },
     savings: 1,
     cashFlow: 1,
     gainsLosses: 1,
@@ -87,6 +88,7 @@ it.each([1, 12])(
       periodValue: "2026-02",
       periodEndDate: "2026-02-17T00:00:00.000Z",
       expenses: 500,
+      incomplete: { flows: true, balances: false },
     });
     expect(
       result.points.every((p) => p.periodEndDate.slice(8, 10) === "17"),

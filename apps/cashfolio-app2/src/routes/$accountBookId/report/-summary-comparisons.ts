@@ -36,6 +36,11 @@ export function summaryComparisons(
     netWorth: stats.endOfPeriodNetWorth,
   };
   const count = flows.length;
+  const close = points.at(-1);
+  const incompleteFlows =
+    mode === "average"
+      ? count >= 2 && flows.some((point) => point.incomplete?.flows)
+      : flows.at(-1)?.incomplete?.flows;
   function caption() {
     if (mode === "average") {
       if (count < 2) return t("reports:insufficientAverage");
@@ -53,6 +58,7 @@ export function summaryComparisons(
   }
 
   return {
+    incomplete: Boolean(close?.incomplete?.balances || incompleteFlows),
     caption: caption(),
     closingCaption:
       previous && points.length
@@ -63,7 +69,6 @@ export function summaryComparisons(
     change(metric: HistoryMetric) {
       if (metric === "cashFlow" && !overview.hasCashAccounts) return undefined;
       if (isAreaHistoryMetric(metric)) {
-        const close = points.at(-1);
         return close ? formatChange(balances[metric], close[metric]) : "—";
       }
       const baseline = comparisonBaseline(flows, metric)[mode];

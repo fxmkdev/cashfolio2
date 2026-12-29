@@ -838,6 +838,7 @@
     "out": "Out",
     "outflows": "Outflows",
     "outflowTitle": "{{name}} · Outflows",
+    "partialComparison": "Some comparison values are incomplete because valuation data was unavailable. Changes use only the available values.",
     "partialData": "Partial Data",
     "partialHolding": "A holding transaction is partially posted at this date; its complete execution basis is unavailable.",
     "partialPosting": "A transaction is partially posted at the as-of date.",

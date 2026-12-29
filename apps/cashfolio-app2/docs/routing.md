@@ -297,8 +297,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     in average mode. The closing date can fall in a partial opening period.
     Cards show the signed change and, for a positive baseline, its percentage.
     Savings Rate stays separate. A dash and a shared explanation indicate
-    insufficient history. A failed request offers Retry. A report mismatch
-    offers Reload Report.
+    insufficient history. If a baseline skipped valuations, a shared warning
+    explains that changes use available values. A failed request offers Retry. A
+    report mismatch offers Reload Report.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone

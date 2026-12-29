@@ -45,7 +45,7 @@ export async function loadHistoryPointValuations(args: {
     GainLossContributionAccumulator
   >();
 
-  await processPeriodEquityBookingsFromBaseData({
+  const equityTotals = await processPeriodEquityBookingsFromBaseData({
     equityBookings: baseData.equityBookings,
     explicitCounterparts: baseData.explicitCounterparts,
     equityAggregation,
@@ -135,14 +135,21 @@ export async function loadHistoryPointValuations(args: {
       }),
     ]);
 
+  const flows =
+    equityTotals.skippedCount > 0 ||
+    holdingGainLossTotals.skippedCount > 0 ||
+    cashFlowResult.skippedCount > 0;
+  const balances = endOfPeriodBalanceStats.skippedCount > 0;
   return {
+    incomplete: flows || balances ? { flows, balances } : undefined,
     equityAggregation,
     gainsLossesContributionByKey,
     calculationContext,
     holdingGainLossTotals,
     endOfPeriodBalanceStats,
     cashFlowResult,
-    cacheableFromPermanentValuationCache,
+    cacheableFromPermanentValuationCache:
+      cacheableFromPermanentValuationCache && !flows && !balances,
   };
 }
 export type HistoryPointValuations = Awaited<

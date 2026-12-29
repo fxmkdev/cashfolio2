@@ -36,7 +36,7 @@ describe("period history metrics cache", () => {
     const metrics = createMetrics();
     const { netWorth: _netWorth, ...oldScopeOptions } = metrics.scopeOptions;
     redisState.kv.set(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
       JSON.stringify(
         encodeMoneyCache({
           ...metrics,
@@ -85,7 +85,7 @@ describe("period history metrics cache", () => {
       1,
     );
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
     expect(redisState.kv.has(oldKey)).toBe(true);
   });
@@ -121,7 +121,7 @@ describe("period history metrics cache", () => {
       loadPeriodHistoryPointMetricsWithCacheability,
     ).toHaveBeenCalledOnce();
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
   });
 
@@ -141,7 +141,7 @@ describe("period history metrics cache", () => {
       1,
     );
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
   });
 
@@ -161,7 +161,7 @@ describe("period history metrics cache", () => {
       1,
     );
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
   });
 
@@ -181,7 +181,7 @@ describe("period history metrics cache", () => {
       1,
     );
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
   });
 
@@ -201,13 +201,13 @@ describe("period history metrics cache", () => {
       1,
     );
     expect(redisClient.get).toHaveBeenCalledWith(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
     );
   });
 
   it("ignores legacy entries missing balance scope options", async () => {
     redisState.kv.set(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
       JSON.stringify({
         totalReturn: toMoney(1),
         savings: toMoney(1),
@@ -244,7 +244,7 @@ describe("period history metrics cache", () => {
     };
     delete legacyMetrics.cashFlow;
     redisState.kv.set(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
       JSON.stringify(legacyMetrics),
     );
 
@@ -261,7 +261,7 @@ describe("period history metrics cache", () => {
 
   it("ignores malformed cached scope option arrays", async () => {
     redisState.kv.set(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
       JSON.stringify(
         createMetrics({
           scopeOptions: {
@@ -292,7 +292,7 @@ describe("period history metrics cache", () => {
     "validates cached grouping metadata %s",
     async (grouping) => {
       redisState.kv.set(
-        "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+        "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
         JSON.stringify(
           encodeMoneyCache(
             createMetrics({
@@ -355,7 +355,7 @@ describe("period history metrics cache", () => {
       JSON.stringify(createMetrics()),
     );
     redisState.kv.set(
-      "period:history:metrics:v18:preview-app-123:book-1:gen-1:2026-04:total",
+      "period:history:metrics:v19:preview-app-123:book-1:gen-1:2026-04:total",
       JSON.stringify({ totalReturn: { __cashfolioDecimal: "NaN" } }),
     );
     const result = await getOrLoadPeriodHistoryPointMetrics({
