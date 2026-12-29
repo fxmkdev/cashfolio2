@@ -1,3 +1,6 @@
+import { Stack, Text } from "@mantine/core";
+import { difference } from "../-history/yearly-history";
+import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import { useTranslation } from "react-i18next";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { useMemo } from "react";
@@ -25,6 +28,7 @@ import {
 } from "./-breakdown-table-rows";
 
 type BreakdownTableProps = {
+  comparison?: BreakdownComparison;
   averages?: CategoryAverages;
   averageLabel?: string;
   averageTooltip?: string;
@@ -33,13 +37,14 @@ type BreakdownTableProps = {
   hierarchy: BreakdownHierarchyNode[];
   valueHeaderName: string;
   displayDecimals?: number;
-  onAccountDoubleClick?: (accountId: string) => void;
+  onAccountDoubleClick?: (accountId: string, period?: string) => void;
   expandedGroupsStorageKey?: string;
 };
 
 export function BreakdownTable({
   averages,
   averageLabel,
+  comparison,
   averageTooltip,
   totalAmount,
   unvaluedRows,
@@ -53,6 +58,8 @@ export function BreakdownTable({
   const { labelFor } = useReportLabels();
   const locale = useUserLocale();
 
+  const baseline = comparison?.values;
+  const comparing = !!comparison;
   const rowData = useMemo(
     () =>
       flattenBreakdownHierarchyRows(
@@ -60,8 +67,9 @@ export function BreakdownTable({
         averages,
         labelFor,
         unvaluedRows,
+        baseline,
       ),
-    [hierarchy, averages, labelFor, unvaluedRows],
+    [hierarchy, averages, labelFor, unvaluedRows, baseline],
   );
   const pinnedBottomRowData = useMemo<BreakdownTotalFooterRow[]>(
     () => [
@@ -69,11 +77,15 @@ export function BreakdownTable({
         id: BREAKDOWN_TOTAL_FOOTER_ROW_ID,
         rowType: "breakdownTotalFooter",
         name: t("reports:total"),
-        value: totalAmount ?? sumTopLevelBreakdownHierarchyAmount(hierarchy),
+        value:
+          comparing && unvaluedRows?.length && !hierarchy.length
+            ? null
+            : (totalAmount ?? sumTopLevelBreakdownHierarchyAmount(hierarchy)),
+        baseline: baseline?.total,
         average: averages?.total,
       },
     ],
-    [t, hierarchy, totalAmount, averages],
+    [t, hierarchy, totalAmount, averages, baseline, unvaluedRows, comparing],
   );
   const { isGroupOpenByDefault, onRowGroupOpened } = useExpandedGroups(
     expandedGroupsStorageKey ?? "",
@@ -100,15 +112,19 @@ export function BreakdownTable({
         filter: "agNumberColumnFilter",
       },
     ];
-    if (averageTooltip) {
+    const referenceColumn = (
+      field: "average" | "baseline",
+      headerName: string,
+      headerTooltip: string,
+    ): ColDef<BreakdownGridRow> => {
       const formatter = createDisplayNumberFormatter({
         locale,
         decimals: displayDecimals,
       });
-      columns.push({
-        field: "average",
-        headerName: averageLabel,
-        headerTooltip: averageTooltip,
+      return {
+        field,
+        headerName,
+        headerTooltip,
         initialFlex: 1.2,
         minWidth: 130,
         maxWidth: 180,
@@ -118,13 +134,81 @@ export function BreakdownTable({
         filter: "agNumberColumnFilter",
         valueFormatter: ({ value }) =>
           value == null ? "—" : formatter.format(value),
+      };
+    };
+    if (comparison) {
+      const signed = new Intl.NumberFormat(locale, {
+        minimumFractionDigits: displayDecimals,
+        maximumFractionDigits: displayDecimals,
+        signDisplay: "exceptZero",
       });
+      const percent = new Intl.NumberFormat(locale, {
+        style: "percent",
+        maximumFractionDigits: 1,
+        signDisplay: "exceptZero",
+      });
+      columns.push(
+        referenceColumn("baseline", comparison.label, comparison.caption),
+        {
+          colId: "change",
+          headerName: t("reports:categoryChange"),
+          sortable: true,
+          sortingOrder: ["desc", "asc", null],
+          comparator: (
+            a: number | null,
+            b: number | null,
+            _a,
+            _b,
+            descending,
+          ) => {
+            if (a == null || b == null)
+              return (
+                (Number(a == null) - Number(b == null)) * (descending ? -1 : 1)
+              );
+            return Math.abs(a) - Math.abs(b);
+          },
+          type: "numericColumn",
+          minWidth: 118,
+          initialFlex: 1,
+          maxWidth: 175,
+          valueGetter: ({ data }) =>
+            data?.value == null || data.baseline == null
+              ? null
+              : difference(data.value, data.baseline).amount,
+          valueFormatter: ({ value }) =>
+            value == null ? "—" : signed.format(value),
+          cellRenderer: ({
+            data,
+            valueFormatted,
+          }: ICellRendererParams<BreakdownGridRow>) => {
+            if (data?.value == null || data.baseline == null) return "—";
+            const { rate } = difference(data.value, data.baseline);
+            return (
+              <Stack gap={0} align="flex-end" justify="center" h="100%">
+                <Text size="sm" lh={1.3}>
+                  {valueFormatted}
+                </Text>
+                {rate != null && (
+                  <Text size="xs" lh={1.3} c="dimmed">
+                    {percent.format(rate)}
+                  </Text>
+                )}
+              </Stack>
+            );
+          },
+        },
+      );
     }
+    if (averageTooltip)
+      columns.push(
+        referenceColumn("average", averageLabel ?? t("reports:averageColumn"), averageTooltip),
+      );
     return columns;
   }, [
     displayDecimals,
     valueHeaderName,
     averageLabel,
+    comparison,
     averageTooltip,
     unvaluedRows,
     locale,
@@ -134,6 +218,7 @@ export function BreakdownTable({
     <DataGrid
       containerStyle={{ height: 440 }}
       rowData={rowData}
+      rowHeight={comparison ? 50 : undefined}
       columnDefs={columnDefs}
       defaultColDef={unsortableColumnDefaults}
       autoGroupColumnDef={{
@@ -168,7 +253,7 @@ export function BreakdownTable({
         expandedGroupsStorageKey ? isGroupOpenByDefault : undefined
       }
       onRowGroupOpened={expandedGroupsStorageKey ? onRowGroupOpened : undefined}
-      onRowDoubleClicked={(event) => {
+      onCellDoubleClicked={(event) => {
         if (!onAccountDoubleClick || !event.data) {
           return;
         }
@@ -185,6 +270,11 @@ export function BreakdownTable({
           return;
         }
 
+        if (event.column.getColId() === "baseline") {
+          if (comparison?.previousPeriod && event.data.baseline != null)
+            onAccountDoubleClick(accountId, comparison.previousPeriod);
+          return;
+        }
         onAccountDoubleClick(accountId);
       }}
     />

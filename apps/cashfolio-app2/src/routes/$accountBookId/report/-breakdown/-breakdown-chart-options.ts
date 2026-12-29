@@ -15,6 +15,10 @@ export type PeriodBreakdownChartDatum = {
   label: string;
   kind: "group" | "account" | "other";
   amount: number;
+  current?: number | null;
+  baseline?: number | null;
+  baselineLabel?: string;
+  changeLabel?: string;
   percentage: number;
   isDrillable: boolean;
   average?: number;
@@ -73,12 +77,23 @@ export function buildCommonChartThemeParams(colors: DashboardChartThemeColors) {
 export function usePeriodBreakdownChartOptions(args: {
   chartData: PeriodBreakdownChartDatum[];
   colorBySign?: boolean;
+  comparisonLabel?: string;
   colors: DashboardChartThemeColors;
-  onNodeDoubleClick: (datum: PeriodBreakdownNodeDatum, event: Event) => void;
+  onNodeDoubleClick: (
+    datum: PeriodBreakdownNodeDatum,
+    event: Event,
+    previous?: boolean,
+  ) => void;
 }): AgCartesianChartOptions {
   const { t } = useTranslation("reports");
 
-  const { chartData, colorBySign = false, colors, onNodeDoubleClick } = args;
+  const {
+    chartData,
+    colorBySign = false,
+    colors,
+    onNodeDoubleClick,
+    comparisonLabel,
+  } = args;
   const userLocale = useUserLocale();
   const amountCompactFormatter = useMemo(
     () =>
@@ -94,73 +109,118 @@ export function usePeriodBreakdownChartOptions(args: {
     const labelById = new Map(
       sortedData.map((datum) => [datum.id, datum.label]),
     );
+    const marker: AgBarSeriesOptions<PeriodBreakdownChartDatum>["errorBar"] = {
+      yLowerKey: "average",
+      yUpperKey: "average",
+      stroke: colors.chartTextColor,
+      cap: {
+        length: comparisonLabel ? 14 : 20,
+        strokeWidth: 3,
+        stroke: colors.chartTextColor,
+      },
+    };
+    const paired = (
+      previous: boolean,
+    ): AgBarSeriesOptions<PeriodBreakdownChartDatum> => ({
+      type: "bar",
+      direction: "horizontal",
+      grouped: true,
+      data: sortedData,
+      highlight: seriesHighlight.bar,
+      xKey: "id",
+      yKey: previous ? "baseline" : "current",
+      yName: previous ? comparisonLabel : t("reports:currentPeriod"),
+      ...(previous
+        ? { fill: colors.zeroLineColor, fillOpacity: 0.65 }
+        : sortedData.some((d) => d.average != null)
+          ? { errorBar: marker }
+          : {}),
+      tooltip: {
+        renderer: ({ datum }) => {
+          const result = buildBreakdownTooltipData(datum, undefined, t);
+          result.data.splice(
+            1,
+            0,
+            { label: comparisonLabel ?? "", value: datum.baselineLabel ?? "—" },
+            {
+              label: t("reports:categoryChange"),
+              value: datum.changeLabel ?? "—",
+            },
+          );
+          return result;
+        },
+      },
+      listeners: {
+        seriesNodeDoubleClick: ({ datum, event }) =>
+          onNodeDoubleClick(datum, event, previous),
+      },
+    });
     return {
-      height: Math.max(440, sortedData.length * 40 + 140),
+      height: Math.max(
+        440,
+        sortedData.length * (comparisonLabel ? 56 : 40) + 140,
+      ),
       background: { visible: false },
       theme: { params: buildCommonChartThemeParams(colors) },
       legend: { enabled: !colorBySign, position: "bottom" },
       tooltip: {
         mode:
-          sortedData.length === 2 || sortedData.length === 3
+          !comparisonLabel &&
+          (sortedData.length === 2 || sortedData.length === 3)
             ? "shared"
             : "single",
       },
-      series: sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
-        (datum) => ({
-          type: "bar",
-          highlight: seriesHighlight.bar,
-          data: [datum],
-          direction: "horizontal",
-          grouped: false,
-          ...(colorBySign
-            ? {
-                fill:
-                  datum.amount > 0
-                    ? colors.positiveMarkerColor
-                    : datum.amount < 0
-                      ? colors.negativeMarkerColor
-                      : colors.zeroLineColor,
-                stroke:
-                  datum.amount > 0
-                    ? colors.positiveMarkerColor
-                    : datum.amount < 0
-                      ? colors.negativeMarkerColor
-                      : colors.zeroLineColor,
-              }
-            : {}),
-          widthRatio: 0.72,
-          xKey: "id",
-          yKey: "amount",
-          yName: datum.label,
-          // Coincident caps draw one vertical tick on the bar's own value axis.
-          // Its domain and visibility then follow the series, including legend toggles.
-          ...(datum.average != null && {
-            errorBar: {
-              yLowerKey: "average",
-              yUpperKey: "average",
-              stroke: colors.chartTextColor,
-              cap: {
-                length: 20,
-                strokeWidth: 3,
-                stroke: colors.chartTextColor,
+      series: comparisonLabel
+        ? [paired(false), paired(true)]
+        : sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
+            (datum) => ({
+              type: "bar",
+              highlight: seriesHighlight.bar,
+              data: [datum],
+              direction: "horizontal",
+              grouped: false,
+              ...(colorBySign
+                ? {
+                    fill:
+                      datum.amount > 0
+                        ? colors.positiveMarkerColor
+                        : datum.amount < 0
+                          ? colors.negativeMarkerColor
+                          : colors.zeroLineColor,
+                    stroke:
+                      datum.amount > 0
+                        ? colors.positiveMarkerColor
+                        : datum.amount < 0
+                          ? colors.negativeMarkerColor
+                          : colors.zeroLineColor,
+                  }
+                : {}),
+              widthRatio: 0.72,
+              xKey: "id",
+              yKey: "amount",
+              yName: datum.label,
+              // Coincident caps draw one vertical tick on the bar's own value axis.
+              // Its domain and visibility then follow the series, including legend toggles.
+              ...(datum.average != null && {
+                errorBar: marker,
+              }),
+              showInLegend: !colorBySign,
+              tooltip: {
+                renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>
+                  buildBreakdownTooltipData(
+                    datum,
+                    colorBySign
+                      ? t("reports:absoluteShare")
+                      : t("reports:share"),
+                    t,
+                  ),
               },
-            },
-          }),
-          showInLegend: !colorBySign,
-          tooltip: {
-            renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>
-              buildBreakdownTooltipData(
-                datum,
-                colorBySign ? t("reports:absoluteShare") : t("reports:share"),
-                t,
-              ),
-          },
-          listeners: {
-            seriesNodeDoubleClick: ({ datum, event }) =>
-              onNodeDoubleClick(datum as PeriodBreakdownChartDatum, event),
-          },
-        }),
-      ),
+              listeners: {
+                seriesNodeDoubleClick: ({ datum, event }) =>
+                  onNodeDoubleClick(datum as PeriodBreakdownChartDatum, event),
+              },
+            }),
+          ),
       axes: {
         y: {
           type: "category",
@@ -189,6 +249,7 @@ export function usePeriodBreakdownChartOptions(args: {
     };
   }, [
     t,
+    comparisonLabel,
     amountCompactFormatter,
     chartData,
     colorBySign,

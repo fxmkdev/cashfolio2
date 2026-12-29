@@ -12,16 +12,21 @@ export type BreakdownTableRow = {
   kind: BreakdownNodeKind;
   value: number | null;
   average?: number | null;
+  baseline?: number | null;
 };
 
-export type UnvaluedRow = Omit<BreakdownTableRow, "value" | "average">;
+export type UnvaluedRow = Omit<
+  BreakdownTableRow,
+  "value" | "average" | "baseline"
+>;
 
 export type BreakdownTotalFooterRow = {
   id: typeof BREAKDOWN_TOTAL_FOOTER_ROW_ID;
   rowType: "breakdownTotalFooter";
   name: string;
-  value: number;
+  value: number | null;
   average?: number | null;
+  baseline?: number | null;
 };
 
 export type BreakdownGridRow = BreakdownTableRow | BreakdownTotalFooterRow;
@@ -37,6 +42,7 @@ export function flattenBreakdownHierarchyRows(
   averages?: CategoryAverages,
   labelFor?: (id: string, name: string) => string,
   unvaluedRows: UnvaluedRow[] = [],
+  comparison?: CategoryAverages,
 ): BreakdownTableRow[] {
   const rows: BreakdownTableRow[] = [];
 
@@ -70,25 +76,63 @@ export function flattenBreakdownHierarchyRows(
       value: null,
     });
   }
-  if (averages) {
-    // The table hierarchy includes signed amounts that the chart prunes.
-    // Preserve the selected period's order. AG Grid attaches additional rows
-    // to their parents by ID even when the entire branch was idle this period.
-    const historical = new Map(averages.rows.map((row) => [row.id, row]));
+  // Add prior-only rows before merging the independent monthly averages.
+  function merge(data: CategoryAverages, key: "baseline" | "average") {
+    const prior = new Map(data.rows.map((row) => [row.id, row]));
     for (const row of rows) {
-      const activity = historical.get(row.id);
-      row.average = activity ? activity.average : 0;
-      historical.delete(row.id);
+      const activity = prior.get(row.id);
+      row[key] = activity ? activity.average : 0;
+      prior.delete(row.id);
     }
-    for (const row of historical.values()) {
+    for (const { average, ...row } of prior.values()) {
       rows.push({
         ...row,
         name: labelFor?.(row.id, row.name) ?? row.name,
         value: 0,
+        ...(comparison && { baseline: 0 }),
+        [key]: average,
       });
     }
   }
+  if (comparison) merge(comparison, "baseline");
+  if (averages) merge(averages, "average");
   return rows;
+}
+
+export function comparisonTree(
+  current: {
+    hierarchy: BreakdownHierarchyNode[];
+    tableHierarchy?: BreakdownHierarchyNode[];
+    unvaluedRows?: UnvaluedRow[];
+  },
+  comparison: CategoryAverages | undefined,
+  labelFor: (id: string, name: string) => string,
+) {
+  if (!comparison) return { hierarchy: current.hierarchy };
+  const rows = flattenBreakdownHierarchyRows(
+    current.tableHierarchy ?? current.hierarchy,
+    undefined,
+    labelFor,
+    current.unvaluedRows,
+    comparison,
+  );
+  const nodes = new Map<string, BreakdownHierarchyNode>();
+  for (const row of rows)
+    nodes.set(row.id, {
+      id: row.id,
+      label: row.name,
+      kind: row.kind,
+      amount: row.value ?? 0,
+      children: [],
+    });
+  const hierarchy: BreakdownHierarchyNode[] = [];
+  for (const { id, parentId } of rows) {
+    const node = nodes.get(id);
+    if (!node) continue;
+    const parent = parentId ? nodes.get(parentId) : undefined;
+    (parent?.children ?? hierarchy).push(node);
+  }
+  return { hierarchy, byId: new Map(rows.map((row) => [row.id, row])) };
 }
 
 export function sumTopLevelBreakdownHierarchyAmount(

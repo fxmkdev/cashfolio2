@@ -113,6 +113,7 @@ export function getSyncedReportDrillPaths(
 
 export function useSyncedReportDrillPaths(
   args: ReportDrillPathSyncInput & {
+    pendingComparison?: boolean;
     setDrillPathByBreakdown: (nextValue: DrillPathByBreakdownUpdater) => void;
     setDrillPathByAllocationBreakdown: (
       nextValue: DrillPathByAllocationBreakdownUpdater,
@@ -132,6 +133,7 @@ export function useSyncedReportDrillPaths(
     assetBreakdownHierarchy,
     liabilityBreakdownHierarchy,
     gainsLossesBreakdownHierarchy,
+    pendingComparison,
     setDrillPathByBreakdown,
     setDrillPathByAllocationBreakdown,
     setDrillPathByGainsLosses,
@@ -150,7 +152,8 @@ export function useSyncedReportDrillPaths(
       gainsLossesBreakdownHierarchy,
     });
 
-    if (syncedPaths.hasBreakdownChanges) {
+    // A previous-only group may still arrive with the comparison batch.
+    if (!pendingComparison && syncedPaths.hasBreakdownChanges) {
       setDrillPathByBreakdown(syncedPaths.drillPathByBreakdown);
     }
     if (syncedPaths.hasAllocationBreakdownChanges) {
@@ -162,6 +165,7 @@ export function useSyncedReportDrillPaths(
       setDrillPathByGainsLosses(syncedPaths.drillPathByGainsLosses);
     }
   }, [
+    pendingComparison,
     assetBreakdownHierarchy,
     cashFlowBreakdownHierarchy,
     drillPathByAllocationBreakdown,

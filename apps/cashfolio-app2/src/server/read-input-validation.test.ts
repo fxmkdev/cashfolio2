@@ -72,6 +72,7 @@ import {
 } from "./transactions-data";
 import {
   getBreakdownAverages,
+  getBreakdownComparisons,
   getFundTransactions,
   getPeriodOverview,
 } from "./period";
@@ -123,6 +124,7 @@ const bookReads = {
   getTransactionsData,
   getPeriodOverview,
   getBreakdownAverages,
+  getBreakdownComparisons,
   getFundTransactions,
   getPeriodHistory,
   getPeriodEndNetWorth,

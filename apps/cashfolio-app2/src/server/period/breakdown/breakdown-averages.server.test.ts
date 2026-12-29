@@ -102,6 +102,88 @@ describe("breakdown averages snapshot", () => {
     ]);
   });
 
+  it("uses only the previous window and preserves unavailable activity", async () => {
+    db.booking.findMany.mockResolvedValue([
+      booking("salary", "-200"),
+      booking("groceries", "12", "GBP"),
+    ]);
+    const previous = await loadBreakdownAverages({
+      ...request,
+      mode: "previous",
+    });
+    expect(previous.periods).toEqual([
+      { periodValue: "2024-02", from: "2024-02-01", to: "2024-02-29" },
+    ]);
+    expect(previous.averages).toMatchObject({
+      count: 1,
+      income: { total: 200 },
+      expense: { total: null, skipped: 1 },
+    });
+    const insufficient = await loadBreakdownAverages({
+      ...request,
+      mode: "average",
+    });
+    expect(insufficient.averages).toBeNull();
+    expect(db.booking.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("matches elapsed dates, ignores gaps and includes quiet windows in both sides", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2024-05-16T15:00:00Z"));
+      db.booking.findMany.mockResolvedValue([
+        booking("groceries", "30"),
+        booking("salary", "-300", "USD", "2024-03-15"),
+        booking("dining", "120", "GBP", "2024-02-16"),
+        booking("groceries", "3", "USD", "2024-03-29"),
+      ]);
+      const result = await loadBreakdownAverages({
+        ...request,
+        period: "mtd",
+        mode: "average",
+      });
+      expect(result.periods?.map((p) => p.to)).toEqual([
+        "2024-02-15",
+        "2024-03-15",
+        "2024-04-15",
+      ]);
+      expect(result.averages).toMatchObject({
+        count: 3,
+        income: { total: 100 },
+        expense: { total: 10, skipped: 0 },
+      });
+      expect(result.averages?.expense.rows.map((row) => row.id)).not.toContain(
+        "account:dining",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rounds each year's totals independently before taking the historical average", async () => {
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      ...book,
+      startDate: new Date("2021-01-01"),
+    });
+    db.booking.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        booking("groceries", "1.004", "USD", "2022-02-03"),
+        booking("dining", "2.004", "USD", "2022-06-11"),
+      ])
+      .mockResolvedValueOnce([booking("groceries", "3.004", "USD", "2023-04-01")]);
+    const result = await loadBreakdownAverages({
+      ...request,
+      period: "2024",
+      mode: "average",
+    });
+    expect(result.averages?.expense.total).toBeCloseTo(6.01 / 3);
+    expect(
+      result.averages?.expense.rows.find((row) => row.id === "group:food")
+        ?.average,
+    ).toBeCloseTo(6.01 / 3);
+  });
+
   it("loads both sides once, excludes balance accounts and counts inactive months", async () => {
     db.booking.findMany.mockResolvedValue([
       booking("groceries", "450"),

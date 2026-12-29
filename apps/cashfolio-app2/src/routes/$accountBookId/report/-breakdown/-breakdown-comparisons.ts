@@ -63,7 +63,7 @@ function withBreakdownComparisons(
     // indicates activity that could not be converted.
     const average =
       includeInactive && !byId.has(datum.id) ? 0 : byId.get(datum.id);
-    if (average == null) return datum;
+    if (datum.current === null || average == null) return datum;
     return {
       ...datum,
       average,

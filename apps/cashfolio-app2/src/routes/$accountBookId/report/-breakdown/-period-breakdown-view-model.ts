@@ -1,3 +1,6 @@
+import type { BreakdownComparison } from "./-use-breakdown-comparisons";
+import type { comparisonTree } from "./-breakdown-table-rows";
+import { createChangeFormatter } from "../-history/yearly-history";
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -41,6 +44,8 @@ export type PeriodBreakdownViewModel = {
 
 export function usePeriodBreakdownViewModel(args: {
   averages?: BreakdownAverages | null;
+  tree?: ReturnType<typeof comparisonTree>;
+  comparison?: BreakdownComparison;
   accountBookId: string;
   overview: PeriodOverview;
   selectedBreakdown: BreakdownType;
@@ -50,7 +55,7 @@ export function usePeriodBreakdownViewModel(args: {
   currencyFormatter: Intl.NumberFormat;
   percentageFormatter: Intl.NumberFormat;
   colors: DashboardChartThemeColors;
-  onBreakdownAccountDoubleClick: (accountId: string) => void;
+  onBreakdownAccountDoubleClick: (accountId: string, period?: string) => void;
 }): PeriodBreakdownViewModel {
   const { t } = useTranslation("reports");
 
@@ -67,6 +72,7 @@ export function usePeriodBreakdownViewModel(args: {
     onBreakdownAccountDoubleClick,
   } = args;
 
+  const { tree, comparison } = args;
   const activeBreakdown = useMemo(() => {
     if (selectedBreakdown === "expense") {
       return overview.expenseBreakdown;
@@ -96,19 +102,15 @@ export function usePeriodBreakdownViewModel(args: {
       : selectedBreakdown === "income"
         ? t("reports:allIncome")
         : t("reports:allCash");
+  const hierarchy = tree?.hierarchy ?? activeBreakdown.hierarchy;
   const drillState = useMemo(
     () =>
       getBreakdownDrillState({
-        hierarchy: activeBreakdown.hierarchy,
+        hierarchy,
         path: drillPathByBreakdown[selectedBreakdown],
         rootLabel: breakdownRootLabel,
       }),
-    [
-      activeBreakdown.hierarchy,
-      breakdownRootLabel,
-      drillPathByBreakdown,
-      selectedBreakdown,
-    ],
+    [hierarchy, breakdownRootLabel, drillPathByBreakdown, selectedBreakdown],
   );
 
   const breakdownSubtitle = useMemo(() => {
@@ -150,6 +152,10 @@ export function usePeriodBreakdownViewModel(args: {
     [drillState.currentNodes],
   );
 
+  const change = useMemo(
+    () => createChangeFormatter(currencyFormatter),
+    [currencyFormatter],
+  );
   const chartData = useMemo<PeriodBreakdownChartDatum[]>(
     () =>
       drillState.currentNodes.map((item) => {
@@ -166,18 +172,37 @@ export function usePeriodBreakdownViewModel(args: {
                 percentageTotal) *
               100;
 
+        const row = tree?.byId?.get(item.id);
+        const unavailable = row?.value === null;
+        const baseline = row?.baseline;
         return {
           id: item.id,
+          ...(row && {
+            current: row.value,
+            baseline,
+            baselineLabel:
+              baseline == null ? "—" : currencyFormatter.format(baseline),
+            changeLabel:
+              baseline == null || unavailable
+                ? "—"
+                : change(item.amount, baseline),
+          }),
           label: item.label,
           kind: item.kind,
           amount: item.amount,
           percentage,
           isDrillable: isBreakdownNodeDrillable(item),
-          amountLabel: currencyFormatter.format(item.amount),
-          percentageLabel: `${percentageFormatter.format(percentage)}%`,
+          amountLabel: unavailable
+            ? "—"
+            : currencyFormatter.format(item.amount),
+          percentageLabel: unavailable
+            ? "—"
+            : `${percentageFormatter.format(percentage)}%`,
         };
       }),
     [
+      tree,
+      change,
       currentBreakdownLevelAbsoluteAmount,
       currentBreakdownLevelTotalAmount,
       currencyFormatter,
@@ -217,7 +242,7 @@ export function usePeriodBreakdownViewModel(args: {
   );
 
   const handleNodeDoubleClick = useCallback(
-    (datum: PeriodBreakdownNodeDatum) => {
+    (datum: PeriodBreakdownNodeDatum, _event?: Event, previous = false) => {
       if (datum.kind === "group") {
         if (!datum.isDrillable || drillState.clampedPath.includes(datum.id)) {
           return;
@@ -232,9 +257,13 @@ export function usePeriodBreakdownViewModel(args: {
         return;
       }
 
-      onBreakdownAccountDoubleClick(accountId);
+      if (previous) {
+        if (comparison?.previousPeriod)
+          onBreakdownAccountDoubleClick(accountId, comparison.previousPeriod);
+      } else onBreakdownAccountDoubleClick(accountId);
     },
     [
+      comparison?.previousPeriod,
       drillState.clampedPath,
       onBreakdownAccountDoubleClick,
       updateSelectedBreakdownPath,
@@ -251,13 +280,17 @@ export function usePeriodBreakdownViewModel(args: {
   });
   const chartOptions = usePeriodBreakdownChartOptions({
     chartData: comparedData,
+    comparisonLabel: comparison?.values ? comparison.label : undefined,
     colorBySign: selectedBreakdown === "cashFlow",
     colors,
     onNodeDoubleClick: handleNodeDoubleClick,
   });
 
   const handleChartContainerDoubleClick = useMemo(() => {
-    if (chartData.length !== 1) {
+    if (
+      chartData.length !== 1 ||
+      (comparison?.values && chartData[0].kind !== "group")
+    ) {
       return null;
     }
 
@@ -267,7 +300,7 @@ export function usePeriodBreakdownViewModel(args: {
         handleNodeDoubleClick(onlyNode);
       }
     };
-  }, [chartData, handleNodeDoubleClick]);
+  }, [chartData, handleNodeDoubleClick, comparison?.values]);
 
   const emptyBreakdownMessage =
     selectedBreakdown === "expense"

@@ -292,6 +292,21 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     remembers the choice for each book. The History card keeps its own controls
     and comparison figures in all three modes. The Income and Expenses
     breakdowns keep their own averages in all three modes.
+  - Income and Expenses use the same flow windows and change rules as their
+    summary cards. A separate request loads both category trees for the
+    selected comparison. Category and group IDs match across windows. The
+    server excludes days outside each elapsed period before converting
+    bookings, then rounds each category, group and book total per period.
+    A missing category counts as zero. Unavailable valuations show **—** and
+    suppress changes, even if the summary has a numeric total. Partial
+    conversions show the available amounts with a warning.
+  - Paired bars show the current and comparison amounts at each drill level.
+    Tables retain the existing order and show both amounts alongside **Change**
+    and **Monthly Average**. Sorting **Change** ranks siblings by the size of
+    the monetary change. The pinned total stays independent of expanded rows.
+    Double-clicking a category's **Previous Period** bar or cell opens the
+    previous ledger period. A partial comparison shows the matched dates but
+    opens the full month or year. Historical averages have no ledger target.
   - The six flow cards compare totals with the preceding period or the
     **Historical Average** of up to three earlier years or rolling windows, or
     12 earlier months. Averages require at least two fully covered windows and

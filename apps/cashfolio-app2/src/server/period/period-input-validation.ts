@@ -29,6 +29,14 @@ export function readPeriodInput(data: unknown) {
   };
 }
 
+export function readBreakdownComparisonInput(data: unknown) {
+  assertRecord(data);
+  return {
+    ...readPeriodInput(data),
+    mode: requireEnumField(data, "mode", ["previous", "average"]),
+  };
+}
+
 export function readPeriodOverviewInput(data: unknown) {
   assertRecord(data);
   return {

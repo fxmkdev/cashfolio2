@@ -2,6 +2,10 @@ import { useTranslation } from "react-i18next";
 import { Button, Flex, Group, SegmentedControl, Text } from "@mantine/core";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useUserLocale } from "@/user-locale-context";
+import type {
+  BreakdownComparison,
+  useBreakdownComparisons,
+} from "./-use-breakdown-comparisons";
 import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
@@ -19,6 +23,8 @@ import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
+  comparison?: BreakdownComparison;
+  comparisonRequest: ReturnType<typeof useBreakdownComparisons>["request"];
   averages: ReturnType<typeof useBreakdownAverages>;
   averageLabel: string;
   selectedBreakdown: BreakdownType;
@@ -39,7 +45,7 @@ type PeriodBreakdownCardProps = {
   onSelectedBreakdownChange: (value: BreakdownType) => void;
   onSelectedChartTypeChange: (value: BreakdownChartType) => void;
   onDrillPathChange: (nextPath: string[]) => void;
-  onBreakdownAccountDoubleClick: (accountId: string) => void;
+  onBreakdownAccountDoubleClick: (accountId: string, period?: string) => void;
   onChartContainerDoubleClick?: (() => void) | null;
   footer?: ReactNode;
 };
@@ -51,6 +57,8 @@ function isBreakdownType(value: string): value is BreakdownType {
 export function PeriodBreakdownCard({
   averages,
   averageLabel,
+  comparison,
+  comparisonRequest,
   selectedBreakdown,
   selectedChartType,
   tableExpandedGroupsStorageKey,
@@ -85,7 +93,8 @@ export function PeriodBreakdownCard({
   const hasTableBreakdown =
     breakdownHierarchy.length > 0 ||
     !!unvaluedRows?.length ||
-    !!categoryAverages?.rows.length;
+    !!categoryAverages?.rows.length ||
+    !!comparison?.values?.rows.length;
   function formatAverageTooltip() {
     if (!averages?.data) return undefined;
     if (!windowData)
@@ -139,19 +148,28 @@ export function PeriodBreakdownCard({
   return (
     <DrilldownCardShell
       title={breakdownTitle}
-      subtitle={breakdownSubtitle}
+      subtitle={
+        comparison
+          ? [breakdownSubtitle, comparison.caption].join(" · ")
+          : breakdownSubtitle
+      }
       breadcrumbs={breadcrumbs}
       clampedPath={clampedPath}
       hasAmountDiscrepancy={hasBreakdownAmountDiscrepancy}
       hasData={isTableView ? hasTableBreakdown : hasBreakdown}
       emptyMessage={
-        averages?.loading ? t("reports:loadingAverages") : emptyBreakdownMessage
+        comparisonRequest.loading
+          ? t("reports:loadingComparison")
+          : averages?.loading
+            ? t("reports:loadingAverages")
+            : emptyBreakdownMessage
       }
       displayMode={isTableView ? "table" : "chart"}
       chartOptions={chartOptions}
       tableContent={
         isTableView ? (
           <BreakdownTable
+            comparison={comparison}
             totalAmount={tableTotal}
             unvaluedRows={unvaluedRows}
             averages={categoryAverages}
@@ -174,8 +192,16 @@ export function PeriodBreakdownCard({
       headerControls={controls}
       footer={
         <>
+          {comparison && (
+            <BreakdownStatus
+              comparison
+              request={comparisonRequest}
+              skipped={comparison.values?.skipped ?? 0}
+              hasRows={isTableView ? hasTableBreakdown : hasBreakdown}
+            />
+          )}
           {averages && (
-            <AverageStatus
+            <BreakdownStatus
               request={averages}
               skipped={categoryAverages?.skipped ?? 0}
               hasRows={hasTableBreakdown}
@@ -188,11 +214,13 @@ export function PeriodBreakdownCard({
   );
 }
 
-function AverageStatus({
+function BreakdownStatus({
+  comparison,
   request,
   skipped,
   hasRows,
 }: {
+  comparison?: boolean;
   request: NonNullable<PeriodBreakdownCardProps["averages"]>;
   skipped: number;
   hasRows: boolean;
@@ -202,14 +230,20 @@ function AverageStatus({
   if (request.loading && hasRows)
     return (
       <Text role="status" size="sm">
-        {t("reports:loadingAverages")}
+        {comparison
+          ? t("reports:loadingComparison")
+          : t("reports:loadingAverages")}
       </Text>
     );
   if (request.error || stale)
     return (
       <Group>
         <Text role="alert">
-          {stale ? t("reports:averagesStale") : request.error}
+          {stale
+            ? comparison
+              ? t("reports:comparisonStale")
+              : t("reports:averagesStale")
+            : request.error}
         </Text>
         <Button
           variant="light"

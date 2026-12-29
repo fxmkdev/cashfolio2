@@ -1,0 +1,140 @@
+import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
+import { useReportLabels } from "@/hooks/use-report-labels";
+import type { getBreakdownComparisons } from "@/server/period";
+import {
+  flowComparisonPeriods,
+  type FlowComparisonMode,
+} from "@/shared/reporting/comparison-periods";
+import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
+import { resourceMessage } from "@/components/dialogs/resource-message";
+import { priorWindows } from "../-history/yearly-history";
+import { flowCaption } from "../-summary-comparisons";
+import type { ReportPageViewProps } from "../-page-view";
+import type { ComparisonMode } from "../-selector/-page-session-state";
+import {
+  matchesBreakdownReport,
+  type CategoryAverages,
+} from "./-use-breakdown-averages";
+import type { BreakdownType } from "./-breakdown-types";
+import { comparisonTree } from "./-breakdown-table-rows";
+
+type Batch = Awaited<ReturnType<typeof getBreakdownComparisons>>;
+export type LoadBreakdownComparisons = (args: {
+  data: { accountBookId: string; period: string; mode: FlowComparisonMode };
+  signal: AbortSignal;
+  fetch: typeof fetchWithResourceErrors;
+}) => Promise<Batch>;
+
+export type BreakdownComparison = {
+  label: string;
+  caption: string;
+  previousPeriod?: string;
+  values?: CategoryAverages;
+};
+
+export function useBreakdownComparisons({
+  accountBookId,
+  overview,
+  loadBreakdownComparisons,
+  session,
+  userLocale,
+}: Pick<
+  ReportPageViewProps,
+  "accountBookId" | "overview" | "loadBreakdownComparisons"
+> & {
+  session: {
+    ready: boolean;
+    comparison: ComparisonMode;
+    selectedBreakdown: BreakdownType;
+  };
+  userLocale: string;
+}) {
+  const { t } = useTranslation("reports");
+  const { t: translateResource } = useTranslation("mutation");
+  const { labelFor } = useReportLabels();
+  const mode = session.ready ? session.comparison : "off";
+  const side = session.selectedBreakdown;
+  const periods = useMemo(
+    () =>
+      mode === "off"
+        ? []
+        : flowComparisonPeriods(
+            priorWindows(overview),
+            overview.minBookingDate,
+            mode,
+          ),
+    [overview, mode],
+  );
+  const active = mode !== "off" && !!loadBreakdownComparisons;
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      if (!loadBreakdownComparisons || mode === "off") return null;
+      const batch = await loadBreakdownComparisons({
+        data: { accountBookId, period: overview.selectedPeriodValue, mode },
+        signal,
+        fetch: fetchWithResourceErrors,
+      });
+      if (
+        !matchesBreakdownReport(overview, batch) ||
+        batch.mode !== mode ||
+        batch.averages?.count !== periods.length ||
+        batch.periods?.length !== periods.length ||
+        !batch.periods.every(
+          ({ from, to, periodValue }, i) =>
+            from === periods[i].from &&
+            to === periods[i].to &&
+            periodValue === periods[i].periodValue,
+        )
+      )
+        return null;
+      return batch;
+    },
+    [loadBreakdownComparisons, mode, overview, periods, accountBookId],
+  );
+  const request = useGainLossRequest({
+    enabled: active && side !== "cashFlow" && periods.length > 0,
+    scopeKey: JSON.stringify([accountBookId, mode]),
+    refreshKey: overview,
+    load,
+    errorMessage: (resource) =>
+      resourceMessage(resource?.code, translateResource) ??
+      t("reports:historyFailed"),
+  });
+  const batch = request.data?.averages;
+  const trees = useMemo(
+    () => ({
+      expense: comparisonTree(
+        overview.expenseBreakdown,
+        batch?.expense,
+        labelFor,
+      ),
+      income: comparisonTree(overview.incomeBreakdown, batch?.income, labelFor),
+    }),
+    [overview, batch, labelFor],
+  );
+  const comparison: BreakdownComparison | undefined =
+    active && side !== "cashFlow"
+      ? {
+          label:
+            mode === "previous"
+              ? t("calendar:previousPeriod")
+              : t("reports:historicalAverage"),
+          caption: flowCaption(
+            mode,
+            periods,
+            overview.selectedGranularity === "month",
+            new Intl.DateTimeFormat(userLocale, {
+              timeZone: "UTC",
+              dateStyle: "medium",
+            }),
+            t,
+          ),
+          previousPeriod:
+            mode === "previous" ? periods.at(-1)?.periodValue : undefined,
+          values: batch?.[side],
+        }
+      : undefined;
+  return { comparison, trees, request };
+}
