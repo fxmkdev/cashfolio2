@@ -2,7 +2,10 @@ import { pendingStorySubmission } from "../testing/pending-submission.story-help
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, mocked, userEvent, waitFor, within } from "storybook/test";
 import { SimpleTransactionModal } from "./simple-transaction-modal";
-import { accountOptions } from "../testing/storybook-fixtures";
+import {
+  accountOptions,
+  archivedBalanceAccount,
+} from "../testing/storybook-fixtures";
 import { RESOURCE_LIMITS } from "../../shared/resources/resource-limits";
 
 const meta = {
@@ -113,6 +116,48 @@ export const EditModeWithSwitchToSplit: Story = {
       expect.objectContaining({
         counterAccountId: "account-credit-card",
         direction: "CREDIT",
+      }),
+    );
+  },
+};
+
+export const HiddenCounterAccount: Story = {
+  args: {
+    ...EditModeWithSwitchToSplitView.args,
+    accounts: [...accountOptions, archivedBalanceAccount],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const description = body.getByLabelText("Description");
+    await userEvent.clear(description);
+    await userEvent.type(description, "Coffee and cake");
+    const input = body.getByLabelText("Account or Category");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Former");
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}");
+    await expect(
+      body.getByRole("option", { name: /Former Savings/ }),
+    ).toHaveAttribute("data-combobox-selected");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      body.queryByRole("option", { name: /Former Savings/ }),
+    ).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await expect(description).toHaveValue("Coffee and cake");
+    await expect(input).toHaveValue("Former");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}{Enter}");
+    await expect(input).toHaveValue("Former Savings");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Coffee and cake",
+        counterAccountId: archivedBalanceAccount.value,
       }),
     );
   },

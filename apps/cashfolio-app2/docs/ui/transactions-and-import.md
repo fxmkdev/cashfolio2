@@ -97,12 +97,15 @@ panel. Account links and bulk-selection checkboxes do not open details.
   eligible archived choices exist, **Show Archived** (Alt+A) in the selector
   reveals them in place. Clicking the checkbox or its label keeps the picker
   open and preserves the search. The count follows the search. Enter selects the
-  highlighted choice only if it remains visible after the toggle. Archived
-  groups, choices and selections carry an **Archived** badge. Active groups keep
-  their usual appearance even when all matching children are archived. Choosing
-  an archived balance account warns that the balance may change. Opening a new
-  dialog resets the toggle. Creation, copies, and navigation do not offer
-  additional archived destinations.
+  highlighted choice only if it remains visible after the toggle. With the
+  picker open, pressing Enter during a search or after hiding the highlighted
+  choice leaves the draft open. Archived groups, choices and selections carry an
+  **Archived** badge. Active groups keep their usual appearance even when all
+  matching children are archived. Choosing an archived balance account warns
+  that the balance may change. In the split editor, choosing an account updates
+  the draft and warning immediately. Opening a new dialog resets the toggle.
+  Creation, copies, and navigation do not offer additional archived
+  destinations.
 
 - **Details layout**: The desktop panel has a fixed 320px height, including its
   header and bookings grid, capped at 50% of the available list area on short

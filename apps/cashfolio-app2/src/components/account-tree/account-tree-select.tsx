@@ -262,15 +262,23 @@ export const AccountTreeSelect = forwardRef<
           rightSectionWidth: 92,
         })}
       onKeyDown={(event) => {
-        if (
-          archived.length &&
-          event.altKey &&
-          event.code === "KeyA" &&
-          event.currentTarget.hasAttribute("aria-controls")
-        ) {
-          event.preventDefault();
-          toggleArchived();
-          return;
+        const input = event.currentTarget;
+        if (input.hasAttribute("aria-controls")) {
+          if (archived.length && event.altKey && event.code === "KeyA") {
+            event.preventDefault();
+            toggleArchived();
+            return;
+          }
+          // Mantine handles selection next. A hidden highlight or unfinished
+          // search must not submit the form with the previous account.
+          if (
+            event.key === "Enter" &&
+            (input.hasAttribute("aria-activedescendant") ||
+              input.value !== selected?.label)
+          ) {
+            event.preventDefault();
+            return;
+          }
         }
         props.onKeyDown?.(event);
       }}

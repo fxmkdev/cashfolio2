@@ -154,6 +154,15 @@ export const accountOptions: AccountOption[] = [
   },
 ];
 
+export const archivedBalanceAccount: AccountOption = {
+  value: "former-savings",
+  label: "Former Savings",
+  type: AccountType.BALANCE,
+  unit: Unit.CURRENCY,
+  currency: "CHF",
+  archived: "account",
+};
+
 export const editTransactionInitialValues = {
   description: "Grocery shopping",
   bookings: [

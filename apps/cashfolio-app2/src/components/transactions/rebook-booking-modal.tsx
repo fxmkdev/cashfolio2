@@ -102,14 +102,7 @@ export function RebookBookingModal({
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
 
-            // Mantine handles the highlighted option after this handler.
             event.preventDefault();
-            if (
-              event.currentTarget.hasAttribute("aria-controls") &&
-              (event.currentTarget.hasAttribute("aria-activedescendant") ||
-                event.currentTarget.value !== target?.label)
-            )
-              return;
             formRef.current?.requestSubmit();
           }}
           disabled={isSubmitting || !!noEligibleAccountReason}

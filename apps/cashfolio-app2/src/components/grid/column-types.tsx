@@ -232,7 +232,9 @@ function AccountTreeSelectCellEditor({
   initialValue,
   context,
   onValueChange,
-}: CustomCellEditorProps) {
+  stopEditing,
+  commitOnSelect,
+}: CustomCellEditorProps & { commitOnSelect?: boolean }) {
   useCellEditorDirtyState({ value, initialValue, context });
   const options = colDef.context?.options ?? [];
   const ref = useRef<HTMLInputElement>(null);
@@ -250,7 +252,10 @@ function AccountTreeSelectCellEditor({
       accounts={options}
       {...dropdownKeyboard}
       value={value ?? null}
-      onChange={(nextValue) => onValueChange(nextValue)}
+      onChange={(nextValue) => {
+        onValueChange(nextValue);
+        if (commitOnSelect) stopEditing();
+      }}
     />
   );
 }

@@ -6,6 +6,7 @@ import { EditTransactionModal } from "./edit-transaction-modal";
 import { Unit } from "../../.prisma-client/enums";
 import {
   accountOptions,
+  archivedBalanceAccount,
   editTransactionInitialValues,
 } from "../testing/storybook-fixtures";
 
@@ -50,6 +51,43 @@ export const Edit: Story = {
   },
 };
 
+export const ArchivedBalanceWarning: Story = {
+  args: {
+    initialValues: editTransactionInitialValues,
+    accounts: [...accountOptions, archivedBalanceAccount],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByText("Groceries (Expense)"));
+    const input = await canvas.findByDisplayValue("Groceries (Expense)");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Former");
+    await userEvent.click(
+      await body.findByRole("checkbox", { name: /Show Archived/ }),
+    );
+    await userEvent.click(
+      await body.findByRole("option", { name: /Former Savings/ }),
+    );
+    await expect(
+      await canvas.findByText(/account will stay archived/),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bookings: expect.arrayContaining([
+            expect.objectContaining({
+              accountId: archivedBalanceAccount.value,
+            }),
+          ]),
+        }),
+      ),
+    );
+  },
+};
+
 export const ArchivedCategory: Story = {
   args: {
     initialValues: editTransactionInitialValues,
@@ -79,8 +117,8 @@ export const ArchivedCategory: Story = {
     await userEvent.click(
       await body.findByRole("option", { name: /Former Category/ }),
     );
-    await userEvent.click(canvas.getByLabelText("Description"));
     await expect(await canvas.findByText("Archived")).toBeVisible();
+    await expect(canvas.queryByText(/account will stay archived/)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(
