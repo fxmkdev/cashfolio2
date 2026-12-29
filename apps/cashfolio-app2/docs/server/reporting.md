@@ -303,6 +303,11 @@ computations use Decimal and the existing request-local exchange-rate map.
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
   allocations use proportional estimates, labelled in the card and transaction
   details.
+- For a Cash counterpart that is a balance account with activity in both
+  directions, both hierarchies include the exact signed movement as `netWeight`.
+  The Sankey splits it by sign before summing each side up the tree. Zero nets
+  have no link. Gross amounts remain available for the table and reconciliation.
+  Categories keep separate weights for each direction.
 - Sources & Uses returns both reporting hierarchies. The Asset Class view groups
   balance accounts by class and investment, including accounts under
   Unclassified. It keeps income and expense categories in their original
@@ -343,8 +348,9 @@ differences caused by independent rounding.
 `getFundTransactions` accepts an optional direction for source details. Filter
 by the sign of each contribution before grouping by transaction, sorting and
 paging. A payment and refund in the same transaction can appear on opposite
-sides with different attributed amounts. The table omits this filter. Valuation
-and clearing requests keep their existing meaning and reject a direction.
+sides with different attributed amounts. The table and net account links omit
+this filter so details explain the full movement. Valuation and clearing
+requests keep their existing meaning and reject a direction.
 
 The endpoint checks book access, uses the same contribution pipeline, and checks
 both the current book revision and the resolved reporting dates before returning

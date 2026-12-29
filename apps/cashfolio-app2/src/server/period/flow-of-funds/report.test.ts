@@ -54,9 +54,9 @@ describe("Flow of Funds", () => {
         difference: 0,
         allocationDifference: 0,
       });
-      expect(
-        scope.sources.accountStructure.find((n) => n.label === "Tax"),
-      ).toMatchObject({
+      const tax = scope.sources.accountStructure.find((n) => n.label === "Tax");
+      expect(tax?.netWeight).toBeUndefined();
+      expect(tax).toMatchObject({
         inflows: 20,
         outflows: 200,
         movement: -180,

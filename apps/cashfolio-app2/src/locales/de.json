@@ -767,6 +767,7 @@
     "nearest": "Der nächstgelegene verfügbare Zeitraum wird angezeigt.",
     "negative": "Wenn der investierte Wert negativ wird, kann keine Rendite berechnet werden.",
     "net": "Netto",
+    "netAccounts": "Das Diagramm zeigt den Nettomittelfluss pro Konto. Konten mit einem Nettomittelfluss von null erscheinen nur in der Tabelle. Dort sehen Sie Zuflüsse und Abflüsse getrennt.",
     "netAmount": "Netto {{amount}}",
     "netFlow": "Nettomittelfluss",
     "netGain": "Nettogewinn",

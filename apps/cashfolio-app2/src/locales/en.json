@@ -767,6 +767,7 @@
     "nearest": "Showing nearest supported period for the requested value.",
     "negative": "Returns are unavailable when invested value becomes negative.",
     "net": "Net",
+    "netAccounts": "The chart shows the net flow for each account. Accounts with zero net flow appear only in the table, which shows both inflows and outflows.",
     "netAmount": "Net {{amount}}",
     "netFlow": "Net Flow",
     "netGain": "Net Gain",

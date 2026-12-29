@@ -47,8 +47,14 @@ full width of the card for the selected breakdown.
 - AG Charts uses center alignment and data order. The chart keeps original links
   first, then adds the outer columns. Native layout can move nodes as space
   changes. Height depends on the busiest column.
-- Select a transaction leaf to open the payments or receipts behind that side of
-  the chart. The Sources & Uses table keeps both directions together.
+- In Cash, the chart and Explore Flows show the net flow for each financial
+  account before grouping. For example, receiving 3,000 from a reserve and
+  returning 2,000 shows a single inflow of 1,000. Select it to see both
+  transactions. Separate accounts in the same group never cancel each other.
+  Accounts with equal inflows and outflows remain available in the table.
+- Income and expense categories keep payments and refunds on separate sides.
+  Select a category to see transactions for that direction. The Sources & Uses
+  table and balance reconciliation retain gross inflows and outflows.
 - **Group Accounts By** applies to financial accounts in Sources & Uses,
   including Cash counterparts and Gains/Losses in both scopes. Income and
   expenses keep their category paths. For example, buying shares can show up

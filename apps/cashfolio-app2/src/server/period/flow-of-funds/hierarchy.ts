@@ -75,13 +75,22 @@ type Context = {
   assetClasses: PeriodBaseData["assetClasses"];
   attribution: Map<string, GainLossAccountAttribution>;
 };
-function leafWeights(entry: Entry | undefined) {
-  if (!entry || entry.target?.kind === "ledger") return;
-  const { inflows, outflows, valuation } = entry.amounts;
+function leafWeights(entry: Entry, context: Context) {
+  const { inflows, outflows, valuation, movement } = entry.amounts;
+  if (
+    entry.target?.kind === "source" &&
+    inflows.gt(0) &&
+    outflows.gt(0) &&
+    context.attribution.get(entry.id)?.kind === "account"
+  ) {
+    return { netWeight: movement.toString() };
+  }
   const positive = inflows.plus(valuation.gt(0) ? valuation : 0);
   const negative = outflows.minus(valuation.lt(0) ? valuation : 0);
   if (positive.decimalPlaces() > 2 || negative.decimalPlaces() > 2)
-    return { inflows: positive.toString(), outflows: negative.toString() };
+    return {
+      weights: { inflows: positive.toString(), outflows: negative.toString() },
+    };
 }
 
 function hierarchy(
@@ -133,7 +142,7 @@ function hierarchy(
         label: node.label,
         accountGroupPath: node.accountGroupPath,
         target: entry?.target,
-        ...(sources && entry ? { weights: leafWeights(entry) } : {}),
+        ...(sources && entry && leafWeights(entry, context)),
         children: children.map((c) => c.node),
         ...display(exact),
       },

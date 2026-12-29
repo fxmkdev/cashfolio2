@@ -1,4 +1,5 @@
 import type { FundNode, FundSummary } from "@/shared/reporting/flow-of-funds";
+import { moneyRound2, moneySubtract, moneySum } from "@/shared/money";
 
 function node(id: string, label: string, values: Partial<FundNode>): FundNode {
   return {
@@ -22,6 +23,7 @@ function group(id: string, label: string, child: FundNode): FundNode {
     id,
     label,
     accountGroupPath: undefined,
+    netWeight: undefined,
     target: undefined,
     children: [child],
   };
@@ -75,7 +77,12 @@ function exampleSources(
   valuation: number,
 ): FundSummary["sources"] {
   const transactions = categories();
-  const investment = source("Investments", -400);
+  const investment = {
+    ...source("Investments", -400),
+    inflows: 200,
+    outflows: 600,
+    netWeight: "-400",
+  };
   const equities = group(
     "equities",
     "Equities",
@@ -112,10 +119,73 @@ function exampleSources(
 }
 
 export function exampleFunds(cash: boolean): FundSummary {
-  const outflows = cash ? 5900 : 5500;
+  const inflows = cash ? 8200 : 8000;
+  const outflows = cash ? 6100 : 5500;
   const opening = cash ? 11000 : 240800;
-  const movement = 8000 - outflows;
   const valuation = cash ? 40 : 1700;
+  return summary({
+    inflows,
+    outflows,
+    opening,
+    valuation,
+    movement: inflows - outflows,
+    sources: exampleSources(cash, valuation),
+  });
+}
+
+export function reserveFunds(
+  reserves: { name: string; inflows: number; outflows: number }[],
+) {
+  const children = reserves.map(({ name, inflows, outflows }) => {
+    const net = moneySubtract(inflows, outflows);
+    return {
+      ...source(name, moneyRound2(net).toNumber()),
+      inflows: moneyRound2(inflows).toNumber(),
+      outflows: moneyRound2(outflows).toNumber(),
+      netWeight: net.toString(),
+    };
+  });
+  const received = moneySum(reserves.map((r) => r.inflows));
+  const paid = moneySum(reserves.map((r) => r.outflows));
+  const movement = moneyRound2(received.minus(paid)).toNumber();
+  const amounts = {
+    inflows: moneyRound2(received).toNumber(),
+    outflows: moneyRound2(paid).toNumber(),
+    movement,
+  };
+  const accounts = node("reserves", "Reserves", {
+    ...amounts,
+    change: movement,
+    children,
+  });
+  return summary({
+    ...amounts,
+    opening: 11000,
+    valuation: 0,
+    sources: {
+      accountStructure: [accounts],
+      assetClass: [
+        group("unclassified", "Unclassified", {
+          ...accounts,
+          id: "chf",
+          label: "CHF",
+        }),
+      ],
+    },
+  });
+}
+
+function summary({
+  inflows,
+  outflows,
+  opening,
+  movement,
+  valuation,
+  sources,
+}: Pick<
+  FundSummary,
+  "inflows" | "outflows" | "opening" | "movement" | "valuation" | "sources"
+>): FundSummary {
   const change = movement + valuation;
   const account = node("bank", "Bank", {
     opening,
@@ -132,7 +202,7 @@ export function exampleFunds(cash: boolean): FundSummary {
     valuation,
     movement,
     change,
-    inflows: 8000,
+    inflows,
     outflows,
     partial: false,
     estimated: false,
@@ -143,7 +213,7 @@ export function exampleFunds(cash: boolean): FundSummary {
       accountStructure: [group("banking", "Banking", account)],
       assetClass: [group("cash", "Cash & Cash Equivalents", account)],
     },
-    sources: exampleSources(cash, valuation),
+    sources,
   };
 }
 
