@@ -10,6 +10,8 @@ import {
 } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { csvFormatMessage } from "@/components/dialogs/csv-format-message";
 import type { StatementImportCsvFormat } from "@/shared/statement-import-csv-format";
 import { PageShell } from "../layout/page-shell";
 import { TopPageHeader } from "../layout/top-page-header";
@@ -38,6 +40,7 @@ export function StatementImportSettingsPage({
   onCancel,
   onSave,
 }: StatementImportSettingsPageProps) {
+  const { t } = useTranslation("mutation");
   const titleId = useId();
   const [draft, setDraft] = useState(() => createSettingsDraft(initialFormat));
   const [source, setSource] = useState<SampleSource | null>(null);
@@ -125,8 +128,17 @@ export function StatementImportSettingsPage({
                     <Alert color="red" title="Check File Format" role="alert">
                       <Stack gap={4}>
                         {validation.errors.map((error) => (
-                          <Text size="sm" key={error}>
-                            {error}
+                          <Text
+                            size="sm"
+                            key={
+                              typeof error === "string"
+                                ? error
+                                : JSON.stringify(error)
+                            }
+                          >
+                            {typeof error === "string"
+                              ? error
+                              : csvFormatMessage(error, t)}
                           </Text>
                         ))}
                       </Stack>

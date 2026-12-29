@@ -3,6 +3,7 @@ import {
   isMultiColumnDescriptionMapping,
   normalizeStatementImportCsvFormat,
   readStatementImportCsvFormat,
+  type CsvFormatIssue,
   type StatementImportCsvColumnRef,
   type StatementImportCsvFormat,
   type StatementImportCsvDateFormat,
@@ -112,7 +113,7 @@ export function createSettingsDraft(
 export function validateSettings(draft: SettingsDraft): {
   format: StatementImportCsvFormat | null;
   fieldErrors: Record<string, string>;
-  errors: string[];
+  errors: (string | CsvFormatIssue)[];
 } {
   if (!draft.enabled) return { format: null, fieldErrors: {}, errors: [] };
   const fieldErrors: Record<string, string> = {};
