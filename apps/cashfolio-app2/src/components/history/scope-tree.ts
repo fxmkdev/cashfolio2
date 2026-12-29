@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { sortAccountHierarchyNodes } from "@/shared/accounts/account-hierarchy-order";
 import {
   historyMetricOptions,
   isHistoryMetric,
@@ -54,6 +55,7 @@ export function getHistoryViewTreeSelection(
 export function buildHistoryViewTreeData(
   scopeOptions: HistoryScopeOptions,
   t: TFunction<string>,
+  hierarchyOrder: Readonly<Record<string, number>> = {},
 ): TreeNodeData[] {
   return historyMetricOptions(t).map(({ value: metric, label }) => {
     function namespaceNode(
@@ -76,14 +78,12 @@ export function buildHistoryViewTreeData(
       };
     }
 
-    const children = isHistoryScopedMetric(metric)
-      ? buildHistoryScopeTreeData(
-          scopeOptions[metric].filter((option) => option.value !== "total"),
-        ).map((node) => namespaceNode(node))
+    const options = isHistoryScopedMetric(metric)
+      ? scopeOptions[metric].filter((option) => option.value !== "total")
       : [];
 
     const groupedChildren =
-      metric === "gainsLosses" && children.length > 0
+      metric === "gainsLosses" && options.length > 0
         ? reportingGroupingOptions(t).map(
             ({ value: grouping, label: groupingLabel }) => ({
               value: `gainsLosses:grouping:${grouping}`,
@@ -95,11 +95,10 @@ export function buildHistoryViewTreeData(
                 }),
               },
               children: buildHistoryScopeTreeData(
-                scopeOptions.gainsLosses.filter(
-                  (option) =>
-                    option.value !== "total" &&
-                    (option.grouping ?? "assetClass") === grouping,
+                options.filter(
+                  (option) => (option.grouping ?? "assetClass") === grouping,
                 ),
+                grouping === "accountStructure" ? hierarchyOrder : undefined,
               ).map((node) =>
                 namespaceNode(
                   node,
@@ -108,7 +107,9 @@ export function buildHistoryViewTreeData(
               ),
             }),
           )
-        : children;
+        : buildHistoryScopeTreeData(options, hierarchyOrder).map((node) =>
+            namespaceNode(node),
+          );
 
     return {
       value: getHistoryViewTreeValue({ metric, scope: "total" }),
@@ -149,8 +150,35 @@ function resolveSafeParentValue(
   return option.parentValue;
 }
 
+function orderSiblings(
+  siblings: TreeNodeData[],
+  hierarchyOrder: Readonly<Record<string, number>>,
+) {
+  if (siblings.length < 2) return;
+  // Keep generated entries (e.g. transfer clearing) in their original slots.
+  const positions: number[] = [];
+  const entries = siblings.flatMap((node, index) => {
+    if (
+      !/^(account|group):(?!(virtual|explicit-unattributed):)/.test(node.value)
+    )
+      return [];
+    positions.push(index);
+    return [
+      {
+        node,
+        name: String(node.label),
+        sortOrder: hierarchyOrder[node.value] ?? null,
+      },
+    ];
+  });
+  sortAccountHierarchyNodes(entries).forEach(({ node }, index) => {
+    siblings[positions[index]] = node;
+  });
+}
+
 export function buildHistoryScopeTreeData(
   options: HistoryScopeOption[],
+  hierarchyOrder?: Readonly<Record<string, number>>,
 ): TreeNodeData[] {
   const optionByValue = new Map(
     options.map((option) => [option.value, option]),
@@ -185,5 +213,11 @@ export function buildHistoryScopeTreeData(
     parentNode.children.push(node);
   }
 
+  if (hierarchyOrder) {
+    orderSiblings(roots, hierarchyOrder);
+    for (const node of nodeByValue.values()) {
+      if (node.children) orderSiblings(node.children, hierarchyOrder);
+    }
+  }
   return roots;
 }

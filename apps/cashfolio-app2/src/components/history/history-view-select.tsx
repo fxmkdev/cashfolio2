@@ -1,3 +1,4 @@
+import { useBookNames } from "@/book-names-context";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,6 +40,7 @@ export function HistoryViewSelect({
   const { t } = useTranslation("reports");
 
   const { searchAliases } = useReportLabels();
+  const { hierarchyOrder } = useBookNames();
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState<string>();
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
@@ -60,8 +62,8 @@ export function HistoryViewSelect({
       ? getHistoryMetricLabel(selectedMetric, t)
       : (option?.treeLabel ?? option?.label ?? "");
   const treeData = useMemo(
-    () => buildHistoryViewTreeData(scopeOptions, t),
-    [t, scopeOptions],
+    () => buildHistoryViewTreeData(scopeOptions, t, hierarchyOrder),
+    [t, scopeOptions, hierarchyOrder],
   );
 
   return (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { BookNamesProvider } from "@/book-names-context";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { netWorthScopeOptions } from "./-story-fixtures";
 
@@ -104,13 +105,34 @@ export const NetWorthHierarchy: Story = {
   ...NetWorthHierarchyView,
   name: "Net Worth Hierarchy Interaction Test",
   tags: ["regression", "!autodocs"],
+  render: (args) => (
+    <BookNamesProvider
+      data={{
+        languages: ["en"],
+        accounts: [],
+        groups: [],
+        hierarchyOrder: { "account:archived": 0, "account:card": 1 },
+      }}
+    >
+      <HistoryViewSelect {...args} />
+    </BookNamesProvider>
+  ),
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const input = canvas.getByRole("textbox", { name: "View" });
     await expect(input).toHaveValue("Checking");
     await userEvent.click(input);
     await userEvent.clear(input);
-    await userEvent.type(input, "Net Worth / Banking / Credit Card");
+    await userEvent.type(input, "Net Worth / Banking / ");
+    const matches = canvas.getAllByRole("option", {
+      name: /^(Old Savings|Credit Card)$/,
+    });
+    await expect(matches.map((option) => option.textContent)).toEqual([
+      "Old Savings",
+      "Credit Card",
+    ]);
+    await expect(args.onViewChange).not.toHaveBeenCalled();
+    await userEvent.type(input, "Credit Card");
     await userEvent.click(canvas.getByRole("option", { name: "Credit Card" }));
     await expect(args.onViewChange).toHaveBeenCalledWith({
       metric: "netWorth",
