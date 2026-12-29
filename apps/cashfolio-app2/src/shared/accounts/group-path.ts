@@ -2,34 +2,25 @@ type GroupPathNode = {
   id: string;
   name: string;
   parentGroupId: string | null;
+  sortOrder?: number | null;
 };
 
-type GroupPathSegmentsResolver = (groupId: string) => string[];
-
-function createUnknownGroupPath(groupId: string): string[] {
-  return [`Unknown group ${groupId}`];
-}
-
-export function createGroupPathSegmentsResolver(
-  groups: GroupPathNode[],
-): GroupPathSegmentsResolver {
+export function createGroupPathNodesResolver(groups: GroupPathNode[]) {
   const groupById = new Map(groups.map((group) => [group.id, group]));
-  const pathSegmentsByGroupId = new Map<string, string[]>();
+  const pathSegmentsByGroupId = new Map<string, GroupPathNode[]>();
   const resolvingGroupIds = new Set<string>();
 
-  const resolveSegments: GroupPathSegmentsResolver = (groupId) => {
+  const resolveSegments = (groupId: string): GroupPathNode[] => {
     const cachedSegments = pathSegmentsByGroupId.get(groupId);
     if (cachedSegments) {
       return [...cachedSegments];
     }
 
-    if (resolvingGroupIds.has(groupId)) {
-      return createUnknownGroupPath(groupId);
-    }
-
     const group = groupById.get(groupId);
-    if (!group) {
-      return createUnknownGroupPath(groupId);
+    if (!group || resolvingGroupIds.has(groupId)) {
+      return [
+        { id: groupId, name: `Unknown group ${groupId}`, parentGroupId: null },
+      ];
     }
 
     resolvingGroupIds.add(groupId);
@@ -38,12 +29,17 @@ export function createGroupPathSegmentsResolver(
       : [];
     resolvingGroupIds.delete(groupId);
 
-    const segments = [...parentSegments, group.name];
+    const segments = [...parentSegments, group];
     pathSegmentsByGroupId.set(groupId, segments);
     return [...segments];
   };
 
   return resolveSegments;
+}
+
+export function createGroupPathSegmentsResolver(groups: GroupPathNode[]) {
+  const resolveNodes = createGroupPathNodesResolver(groups);
+  return (groupId: string) => resolveNodes(groupId).map((group) => group.name);
 }
 
 export function createGroupPathResolver(groups: GroupPathNode[]) {

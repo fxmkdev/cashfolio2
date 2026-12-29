@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import type { AccountOption } from "@/shared/accounts/account-options";
+import { sortAccountHierarchyNodes } from "@/shared/accounts/account-hierarchy-order";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,7 +23,8 @@ export type AccountTreeOption = {
   value: string;
   label: string;
   treePath?: string[];
-  treeIds?: string[];
+  treeGroups?: AccountOption["treeGroups"];
+  sortOrder?: number | null;
   aliases?: string[];
   archived?: AccountOption["archived"];
 };
@@ -54,25 +56,55 @@ export function getAccountTreeSearchLabel(node: TreeNodeData): string {
     : String(node.label);
 }
 
+export function filterAccountTreeNode(query: string, node: TreeNodeData) {
+  return getAccountTreeSearchLabel(node)
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
+}
+
+type AccountTreeNode = {
+  name: string;
+  sortOrder: number | null;
+  data: TreeNodeData;
+  children?: AccountTreeNode[];
+};
+
+function toTreeData(node: AccountTreeNode): TreeNodeData {
+  if (node.children) {
+    node.data.children = sortAccountHierarchyNodes(node.children).map(
+      toTreeData,
+    );
+  }
+  return node.data;
+}
+
 export function buildAccountTreeData(
   options: AccountTreeOption[],
   renderGroupLabel?: (label: string, id: string) => ReactNode,
 ): TreeNodeData[] {
-  const roots: TreeNodeData[] = [];
-  const nodeByGroupValue = new Map<string, TreeNodeData>();
+  const roots: AccountTreeNode[] = [];
+  const nodeByGroupValue = new Map<string, AccountTreeNode>();
 
-  function getGroupNode(path: string[], ids?: string[]): TreeNodeData {
-    const value = createGroupValue(ids ?? path);
+  function getGroupNode(
+    path: string[],
+    groups?: AccountOption["treeGroups"],
+  ): AccountTreeNode {
+    const value = createGroupValue(groups?.map((group) => group.id) ?? path);
     const existingNode = nodeByGroupValue.get(value);
     if (existingNode) return existingNode;
 
     const label = path.at(-1) ?? "";
-    const id = ids?.at(-1);
-    const node: TreeNodeData = {
-      value,
-      label: id && renderGroupLabel ? renderGroupLabel(label, id) : label,
-      nodeProps: {
-        searchLabel: path.join(" / "),
+    const group = groups?.at(-1);
+    const node: AccountTreeNode = {
+      name: label,
+      sortOrder: group?.sortOrder ?? null,
+      data: {
+        value,
+        label:
+          group && renderGroupLabel ? renderGroupLabel(label, group.id) : label,
+        nodeProps: {
+          searchLabel: path.join(" / "),
+        },
       },
     };
 
@@ -82,7 +114,7 @@ export function buildAccountTreeData(
     if (parentPath.length === 0) {
       roots.push(node);
     } else {
-      const parentNode = getGroupNode(parentPath, ids?.slice(0, -1));
+      const parentNode = getGroupNode(parentPath, groups?.slice(0, -1));
       parentNode.children = parentNode.children ?? [];
       parentNode.children.push(node);
     }
@@ -91,12 +123,16 @@ export function buildAccountTreeData(
   }
 
   for (const option of options) {
-    const leafNode: TreeNodeData = {
-      value: option.value,
-      label: option.label,
-      nodeProps: {
-        searchLabel: searchLabel(option),
-        ...(option.archived && { archived: true }),
+    const leafNode: AccountTreeNode = {
+      name: option.label,
+      sortOrder: option.sortOrder ?? null,
+      data: {
+        value: option.value,
+        label: option.label,
+        nodeProps: {
+          searchLabel: searchLabel(option),
+          ...(option.archived && { archived: true }),
+        },
       },
     };
 
@@ -105,12 +141,19 @@ export function buildAccountTreeData(
       continue;
     }
 
-    const parentNode = getGroupNode(option.treePath, option.treeIds);
+    const parentNode = getGroupNode(option.treePath, option.treeGroups);
     parentNode.children = parentNode.children ?? [];
     parentNode.children.push(leafNode);
   }
 
-  return roots;
+  // Preserve the order of generated headings and plain lists without sort metadata.
+  if (
+    !nodeByGroupValue.size &&
+    options.some((option) => option.sortOrder !== undefined)
+  ) {
+    return sortAccountHierarchyNodes(roots).map(toTreeData);
+  }
+  return roots.map(toTreeData);
 }
 
 export function isAccountTreeSelectableValue(
@@ -156,7 +199,15 @@ export const AccountTreeSelect = forwardRef<
           label: names.account(option.value, option.label),
           aliases: names.aliases([...path, account]),
           treePath: [...root, ...names.pathLabels(path)],
-          treeIds: [...root, ...path.map((item) => item.id)],
+          treeGroups: [
+            ...root.map((id) => ({ id, sortOrder: null })),
+            ...path.map(({ id }) => ({
+              id,
+              sortOrder:
+                option.treeGroups?.find((group) => group.id === id)
+                  ?.sortOrder ?? null,
+            })),
+          ],
         };
       }),
     [names, source],
@@ -292,11 +343,7 @@ export const AccountTreeSelect = forwardRef<
       expandOnClick={expandOnClick}
       comboboxProps={{ withinPortal: true, ...comboboxProps }}
       nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
-      filter={(query, node) =>
-        getAccountTreeSearchLabel(node)
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
-      }
+      filter={filterAccountTreeNode}
       onChange={(nextValue) => {
         if (nextValue === null || accountValues.has(nextValue)) {
           setSelectedValue(nextValue);

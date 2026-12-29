@@ -11,6 +11,11 @@ const account: AccountOptionSource = {
   id: "checking",
   name: "Expense",
   groupPathSegments: ["Income", "Accounts"],
+  groupPathOrder: [
+    { id: "income", sortOrder: 3 },
+    { id: "accounts", sortOrder: 1 },
+  ],
+  sortOrder: 2,
   type: AccountType.BALANCE,
   equityAccountSubtype: null,
   unit: null,
@@ -76,6 +81,8 @@ it("translates only generated roots and leaves account names and groups intact",
   expect(options[0]).toMatchObject({
     label: "Expense",
     treePath: ["Konten", "Income", "Accounts"],
+    treeGroups: [{ id: "Konten", sortOrder: null }, ...account.groupPathOrder],
+    sortOrder: 2,
   });
   expect(
     createAccountOptions(

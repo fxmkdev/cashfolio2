@@ -50,6 +50,7 @@ const ledgerAccount = {
   unit: Unit.CURRENCY,
   currency: "CHF",
   groupId: "active",
+  sortOrder: 2,
   classifications: [],
 };
 const group = {
@@ -152,6 +153,12 @@ it.each([true, false])(
       "inactive",
     ]);
     expect(page.accounts).toHaveLength(2);
+    expect(
+      page.accounts.find((account) => account.id === data.accountId),
+    ).toMatchObject({
+      sortOrder: 2,
+      groupPathOrder: [{ id: "active", sortOrder: 1 }],
+    });
     expect(page.accountTreeRow).toMatchObject({
       groupId,
       isActive,

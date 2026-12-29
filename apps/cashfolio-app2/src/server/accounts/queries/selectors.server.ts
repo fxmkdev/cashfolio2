@@ -2,7 +2,10 @@ import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
 import type { Unit } from "../../../.prisma-client/enums";
 import type { AccountTreeMetadata } from "./tree-data.server";
-import { createGroupPathSegmentsResolver } from "../../../shared/accounts/group-path";
+import {
+  createGroupPathNodesResolver,
+  createGroupPathSegmentsResolver,
+} from "../../../shared/accounts/group-path";
 import { filterGroupsForAccountState } from "./tree-rows.server";
 import type { AccountState, ExistingNode } from "./types";
 
@@ -36,18 +39,20 @@ export function projectAccountList({
   accounts,
   accountGroups,
 }: Awaited<ReturnType<typeof fetchAccountList>>) {
-  const resolveGroupPathSegments =
-    createGroupPathSegmentsResolver(accountGroups);
+  const resolveGroupPath = createGroupPathNodesResolver(accountGroups);
   return accounts
     .map((a) => {
-      const groupPathSegments = a.groupId
-        ? resolveGroupPathSegments(a.groupId)
-        : [];
+      const groups = a.groupId ? resolveGroupPath(a.groupId) : [];
+      const groupPathSegments = groups.map((group) => group.name);
 
       return {
         ...a,
         groupPath: groupPathSegments.join(" / "),
         groupPathSegments,
+        groupPathOrder: groups.map(({ id, sortOrder }) => ({
+          id,
+          sortOrder: sortOrder ?? null,
+        })),
       };
     })
     .toSorted((a, b) =>
