@@ -15,15 +15,11 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { ReportAnalysisSection } from "./-analysis-section";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
+import { useHistoryView } from "./-history/use-history-view";
 import { summaryComparisons } from "./-summary-comparisons";
-import {
-  ReportHistoryCard,
-  useHistoryView,
-  type ReportHistoryView,
-} from "./-history/card";
+import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
@@ -93,29 +89,11 @@ function ReportSummary({
 }) {
   const { t } = useTranslation("reports");
 
-  const [view, setView] = useState<ReportHistoryView>({
-    metric: DEFAULT_HISTORY_METRIC,
-    scope: "total",
-  });
-  // Clear the notice even when navigating through a month without History.
-  if (
-    view.resetForPeriod &&
-    view.resetForPeriod !== overview.selectedPeriodValue
-  ) {
-    setView({ metric: view.metric, scope: "total" });
-  }
-  const historyProps = {
-    accountBookId,
-    overview,
-    loadHistory,
-    view,
-    onChange: setView,
-    colors,
-    currencyFormatter,
-    locale: userLocale,
-  };
-  const history = useHistoryView(historyProps, comparison);
-  const { showHistory, bookComparison } = history;
+  const history = useHistoryView(
+    { accountBookId, overview, loadHistory, locale: userLocale },
+    comparison,
+  );
+  const { showHistory, bookComparison, view, onChange: setView } = history;
   const { loading, error, data, retry } = bookComparison;
   const showComparison = comparison !== "off" && !!loadHistory;
   const stale = data === null;
@@ -187,7 +165,13 @@ function ReportSummary({
       />
 
       {showHistory ? (
-        <ReportHistoryCard {...historyProps} history={history} />
+        <ReportHistoryCard
+          overview={overview}
+          colors={colors}
+          currencyFormatter={currencyFormatter}
+          locale={userLocale}
+          history={history}
+        />
       ) : null}
     </>
   );

@@ -474,6 +474,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - Report overview modules
     - `$accountBookId/report/-page-view.tsx` composes the header, summary,
       analysis and Flow of Funds card.
+    - `$accountBookId/report/-history/use-history-view.ts` coordinates chart
+      requests and book comparisons. `-summary-comparisons.ts` selects the
+      baseline and formats changes for the summary cards.
     - `$accountBookId/report/-analysis-section.tsx` owns the analysis cards and
       synchronizes their drill paths with the active hierarchies.
     - `$accountBookId/report/-flow-of-funds/` owns the reconciliation, chart

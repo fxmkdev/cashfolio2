@@ -1,4 +1,3 @@
-import type { ComparisonMode } from "../-selector/-page-session-state";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -13,12 +12,11 @@ import {
 } from "@mantine/core";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
+import type { useHistoryView } from "./use-history-view";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
 import {
-  isHistoryScopedMetric,
   type HistoryViewSelection,
   type HistoryScopeOption,
 } from "@/shared/reporting/history-scope";
@@ -29,21 +27,16 @@ import {
   type ReportHistoryBatch,
 } from "./monthly-history";
 import { historySummary } from "./summary";
-import { priorWindows, yearlySummary } from "./yearly-history";
+import { yearlySummary } from "./yearly-history";
 import { YearlyFigures } from "./yearly-figures";
 import styles from "./card.module.css";
-import {
+import type {
   useReportHistory,
-  type HistoryRequestProps,
+  HistoryRequestProps,
 } from "./use-report-history";
 
-export type ReportHistoryView = HistoryViewSelection & {
-  resetForPeriod?: string;
-};
-
-type HistoryProps = HistoryRequestProps & {
-  view: ReportHistoryView;
-  onChange: (selection: ReportHistoryView) => void;
+type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
+  view: HistoryViewSelection;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
 };
@@ -243,112 +236,16 @@ function HistoryFigures({
   );
 }
 
-const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
-  cashFlow: [],
-  income: [],
-  expenses: [],
-  netWorth: [],
-  gainsLosses: [],
-};
-export function useHistoryView(
-  props: HistoryProps,
-  comparisonMode: ComparisonMode,
-) {
-  const { overview } = props;
-  const monthly = overview.selectedGranularity === "month";
-  const showHistory = !monthly && !!props.loadHistory;
-  const [yearly, setYearly] = useState(false);
-  if (!showHistory && yearly) setYearly(false);
-  const {
-    view: { metric, scope, resetForPeriod },
-    onChange,
-  } = props;
-  const totals = useReportHistory(props, "report", undefined, showHistory);
-  const average = useReportHistory(
-    props,
-    "average",
-    undefined,
-    showHistory && !yearly,
-  );
-  const options = useHistoryScopeLabels(
-    totals.data?.scopeOptions ?? emptyOptions,
-  );
-  const selection =
-    isHistoryScopedMetric(metric) && scope !== "total"
-      ? { metric, scope }
-      : undefined;
-  const option =
-    selection && options[selection.metric].find((item) => item.value === scope);
-  // Yearly flow totals come from the report. Only scoped closing balances
-  // need the selected period's monthly series while Yearly is open.
-  const needsSeries = !!option && (!yearly || metric === "netWorth");
-  const scoped = useReportHistory(props, "report", selection, needsSeries);
-  const scopedAverage = useReportHistory(
-    props,
-    "average",
-    selection,
-    !yearly && !!option,
-  );
-  const request = needsSeries ? scoped : totals;
-  const hasPrior = useMemo(() => priorWindows(overview).length > 0, [overview]);
-  const needsYearly = yearly && showHistory && !!request.data?.points.length;
-  // Only reuse a successful average. A failed or cancelled request for
-  // twelve months must not block switching back to a single month.
-  const [expanded, setExpanded] = useState<typeof overview>();
-  const useSingleMonth =
-    monthly && comparisonMode === "previous" && expanded !== overview;
-  const bookComparison = useReportHistory(
-    props,
-    useSingleMonth ? "previousMonth" : "comparison",
-    undefined,
-    hasPrior && (comparisonMode !== "off" || (needsYearly && !option)),
-  );
-  if (expanded && (expanded !== overview || comparisonMode === "off"))
-    setExpanded(undefined);
-  else if (
-    !expanded &&
-    monthly &&
-    comparisonMode === "average" &&
-    bookComparison.data
-  )
-    setExpanded(overview);
-  const scopedComparison = useReportHistory(
-    props,
-    "comparison",
-    selection,
-    hasPrior && needsYearly && !!option,
-  );
-  const comparison = option ? scopedComparison : bookComparison;
-  // Bounded History batches can echo an absent scope. Check the period's
-  // options before requesting it or showing its label.
-  const missing = !!(totals.data && selection && !option);
-  const period = props.overview.selectedPeriodValue;
-  useEffect(() => {
-    if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
-  }, [missing, metric, period, onChange]);
-  return {
-    showHistory,
-    yearly,
-    setYearly,
-    bookComparison,
-    options,
-    option,
-    request,
-    extra: yearly ? comparison : option ? scopedAverage : average,
-    showFallback: resetForPeriod === period,
-  };
-}
-
 export function ReportHistoryCard(
-  props: HistoryProps & { history: ReturnType<typeof useHistoryView> },
+  props: Omit<HistoryProps, "view"> & {
+    history: ReturnType<typeof useHistoryView>;
+  },
 ) {
   const { t } = useTranslation("reports");
   const { yearly, setYearly, options, option, request, extra, showFallback } =
     props.history;
-  const {
-    view: { metric },
-    onChange,
-  } = props;
+  const { view, onChange } = props.history;
+  const { metric } = view;
   return (
     <Card
       component="section"
@@ -391,6 +288,7 @@ export function ReportHistoryCard(
         )}
         <HistoryContent
           {...props}
+          view={view}
           request={request}
           extra={extra}
           yearly={yearly}

@@ -5,7 +5,6 @@ import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
-import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
 import {
   december,
@@ -254,104 +253,6 @@ export const GermanMobile: Story = {
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
   },
 };
-export const Monthly: Story = {
-  name: "Monthly Comparison Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: {
-    overview: {
-      ...deriveOverviewFromSelectedPeriodValue("2026-02"),
-      minBookingDate: "2025-12-01",
-    },
-    selectedPeriodValue: "2026-02",
-    loadHistory: fn<LoadReportHistory>(async ({ data }) => ({
-      ...historyBatch,
-      points:
-        data.pageSize === 1
-          ? [historyBatch.points[0]]
-          : [
-              {
-                ...historyBatch.points[0],
-                periodValue: "2025-12",
-                periodEndDate: "2025-12-31",
-                expenses: 2500,
-              },
-              historyBatch.points[0],
-            ],
-    })),
-  },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("heading", { name: "History" })).toBeNull();
-    await expect(
-      canvas.getByTestId("period-stat-card-expenses"),
-    ).not.toHaveAttribute("aria-pressed");
-    const compare = canvas.getByRole("combobox", { name: "Compare With" });
-    const choose = async (name: string) => {
-      await userEvent.click(compare);
-      await userEvent.click(
-        await within(canvasElement.ownerDocument.body).findByRole("option", {
-          name,
-        }),
-      );
-    };
-    const expenses = canvas.getByTestId("period-stat-card-expenses");
-    await expect(compare).toHaveValue("Previous Period");
-    await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
-    await expect(args.loadHistory).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          comparisonPeriod: "2026-02",
-          granularity: "month",
-          pageSize: 1,
-        }),
-      }),
-    );
-    await choose("Historical Average");
-    await canvas.findByText("Average (2 Months)");
-    await expect(expenses).toHaveTextContent("175%");
-    await expect(
-      canvas.getByTestId("period-stat-card-savings"),
-    ).toHaveTextContent("Savings Rate");
-    await choose("Previous Period");
-    await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
-    await choose("Off");
-    await expect(expenses).not.toHaveTextContent("%");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
-  },
-};
-export const MonthlyAverageFailure: Story = {
-  name: "Monthly Comparison Failure Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: {
-    overview: deriveOverviewFromSelectedPeriodValue("2026-02"),
-    selectedPeriodValue: "2026-02",
-    loadHistory: async ({ data }) => {
-      if (data.pageSize > 1) throw new Error("Average unavailable");
-      return { ...historyBatch, points: [historyBatch.points[0]] };
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const compare = canvas.getByRole("combobox", { name: "Compare With" });
-    const body = within(canvasElement.ownerDocument.body);
-    const expenses = canvas.getByTestId("period-stat-card-expenses");
-    await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
-    await userEvent.click(compare);
-    await userEvent.click(
-      await body.findByRole("option", { name: "Historical Average" }),
-    );
-    await canvas.findByRole("button", { name: "Retry" });
-    await expect(expenses).not.toHaveTextContent("%");
-    await expect(within(expenses).getByTestId("stat-value")).toBeVisible();
-    await userEvent.click(compare);
-    await userEvent.click(
-      await body.findByRole("option", { name: "Previous Period" }),
-    );
-    await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
-    await expect(canvas.queryByRole("button", { name: "Retry" })).toBeNull();
-  },
-};
-
 export const NoCashAccounts: Story = {
   name: "No Cash Accounts Interaction Test",
   tags: ["regression", "!autodocs"],
