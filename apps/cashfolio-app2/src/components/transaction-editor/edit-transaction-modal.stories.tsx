@@ -50,6 +50,50 @@ export const Edit: Story = {
   },
 };
 
+export const ArchivedCategory: Story = {
+  args: {
+    initialValues: editTransactionInitialValues,
+    accounts: [
+      ...accountOptions,
+      {
+        ...accountOptions.find(
+          (option) => option.value === "account-groceries",
+        )!,
+        value: "old",
+        label: "Former Category",
+        archived: "category",
+      },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByText("Groceries (Expense)"));
+    const input = await canvas.findByDisplayValue("Groceries (Expense)");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Former");
+    await userEvent.click(
+      await body.findByRole("checkbox", { name: /Show Archived/ }),
+    );
+    await userEvent.click(
+      await body.findByRole("option", { name: /Former Category/ }),
+    );
+    await userEvent.click(canvas.getByLabelText("Description"));
+    await expect(await canvas.findByText("Archived")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bookings: expect.arrayContaining([
+            expect.objectContaining({ accountId: "old" }),
+          ]),
+        }),
+      ),
+    );
+  },
+};
+
 const editCategoryUnitAndCurrency: Story["play"] = async ({
   canvasElement,
   args,

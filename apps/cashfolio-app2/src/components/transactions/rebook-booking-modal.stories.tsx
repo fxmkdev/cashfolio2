@@ -224,3 +224,65 @@ export const Pending: Story = {
     await expect(submit).toHaveAttribute("data-loading");
   },
 };
+
+export const ArchivedDestination: Story = {
+  args: {
+    targetAccounts: [
+      ...targetAccounts,
+      {
+        value: "travel",
+        label: "Travel Card",
+        treePath: ["Accounts"],
+        archived: "account",
+      },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Travel");
+    await expect(
+      body.queryByRole("option", { name: /Travel Card/ }),
+    ).toBeNull();
+    const toggle = await body.findByRole("checkbox", { name: /Show Archived/ });
+    await expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("Travel");
+    await userEvent.click(
+      await body.findByRole("option", { name: /Travel Card.*Archived/i }),
+    );
+    await expect(canvas.getByText(/account will stay archived/)).toBeVisible();
+    await expect(input).toHaveValue("Travel Card");
+    await userEvent.click(canvas.getByRole("button", { name: "Rebook" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      targetAccountId: "travel",
+      allowArchivedTarget: true,
+    });
+  },
+};
+
+export const OnlyArchivedCategory: Story = {
+  args: {
+    targetAccounts: [
+      { value: "old", label: "Business Travel", archived: "category" },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.click(input);
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      await body.findByRole("option", { name: /Business Travel/ }),
+    ).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(input).toHaveValue("Business Travel");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await expect(canvas.getByText(/category will stay archived/)).toBeVisible();
+  },
+};

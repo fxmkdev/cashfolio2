@@ -55,6 +55,20 @@ describe("validateRebookBookingTarget", () => {
     ).toThrow(withTransactionIssue({ reason: "activeTarget" }));
   });
 
+  test("archive opt-in preserves unit checks", () => {
+    expect(() =>
+      validateRebookBookingTarget({
+        booking: createBooking(),
+        targetAccount: createTargetAccount({
+          isActive: false,
+          currency: "USD",
+        }),
+        allowArchivedTarget: true,
+        accountBookStartDate: new Date("2026-01-01T00:00:00.000Z"),
+      }),
+    ).toThrow(withTransactionIssue({ reason: "unitMismatch" }));
+  });
+
   test("rejects incompatible units", () => {
     expect(() =>
       validateRebookBookingTarget({

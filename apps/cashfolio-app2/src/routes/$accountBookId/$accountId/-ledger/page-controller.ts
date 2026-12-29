@@ -95,7 +95,6 @@ export function useLedgerPageController(
   );
   const {
     editingTransactionData,
-    editingSimpleInitialValues,
     createSplitInitialValues,
     createSimpleInitialValues,
   } = workflow;
@@ -120,9 +119,9 @@ export function useLedgerPageController(
   } = useLedgerAccountOptions({
     account,
     accounts,
-    editingTransactionData: editingTransactionData ?? createSplitInitialValues,
-    editingSimpleInitialValues:
-      editingSimpleInitialValues ?? createSimpleInitialValues,
+    isEditing: !!editingTransactionData,
+    createSplitInitialValues,
+    createSimpleInitialValues,
   });
 
   const bulkActions = useLedgerBulkActions({
@@ -130,7 +129,7 @@ export function useLedgerPageController(
     selectedPeriodValue: args.selectedPeriodValue,
     invalidate: args.invalidate,
     loaderData,
-    accountOptions,
+    accountOptions: allAccountOptions,
     onRefreshConstraints,
     dismissTransaction: workflow.dismiss,
   });
@@ -215,8 +214,7 @@ export function useLedgerPageController(
     useLedgerRebookFlow({
       rebooking: workflow.rebooking,
       currentAccountId: account.id,
-      accounts,
-      accountOptions,
+      accountOptions: allAccountOptions,
     });
 
   const isEquity = account.type === AccountType.EQUITY;
@@ -315,12 +313,12 @@ function useLedgerBulkActions(
         data: { accountBookId: args.accountBookId, transactionIds },
       }),
     rebook: {
-      submit: (bookingIds, targetAccountId) =>
+      submit: (bookingIds, target) =>
         rebookBookings({
           data: {
             accountBookId: args.accountBookId,
             bookingIds,
-            targetAccountId,
+            ...target,
           },
         }),
       currentAccountId: account.id,

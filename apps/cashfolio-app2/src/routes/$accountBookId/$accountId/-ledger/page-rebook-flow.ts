@@ -5,13 +5,11 @@ import {
   isBookingUnitCompatibleWithAccount,
   isBookingValueCompatibleWithAccountType,
 } from "@/shared/accounts/account-utils";
-import type { LedgerAccountOptionSource } from "./page-types";
 import type { RebookingState } from "./page-view.types";
 
 export function useLedgerRebookFlow(args: {
   rebooking: RebookingState | undefined;
   currentAccountId: string;
-  accounts: LedgerAccountOptionSource[];
   accountOptions: AccountOption[];
 }) {
   const hasCompleteBookingUnit = useMemo(() => {
@@ -44,27 +42,19 @@ export function useLedgerRebookFlow(args: {
       unit: rebooking.bookingUnit.unit!,
     };
 
-    const eligibleAccountIds = new Set(
-      args.accounts
-        .filter(
-          (candidate) =>
-            candidate.isActive &&
-            candidate.id !== args.currentAccountId &&
-            isBookingUnitCompatibleWithAccount(bookingUnit, candidate) &&
-            isBookingValueCompatibleWithAccountType(
-              rebooking.bookingValue,
-              candidate,
-            ),
-        )
-        .map((candidate) => candidate.id),
-    );
-
     return args.accountOptions
-      .filter((option) => eligibleAccountIds.has(option.value))
+      .filter(
+        (option) =>
+          option.value !== args.currentAccountId &&
+          isBookingUnitCompatibleWithAccount(bookingUnit, option) &&
+          isBookingValueCompatibleWithAccountType(
+            rebooking.bookingValue,
+            option,
+          ),
+      )
       .toSorted((a, b) => a.label.localeCompare(b.label));
   }, [
     args.accountOptions,
-    args.accounts,
     args.currentAccountId,
     args.rebooking,
     hasCompleteBookingUnit,

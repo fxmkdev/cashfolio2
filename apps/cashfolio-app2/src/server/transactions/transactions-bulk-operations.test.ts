@@ -124,6 +124,7 @@ describe("bulk input contracts", () => {
     expect(() => validateDeleteTransactionsInput(data)).toThrow();
   });
   it.each([
+    { ...rebookInput, allowArchivedTarget: "true" },
     { ...rebookInput, bookingIds: [] },
     { ...rebookInput, bookingIds: [42] },
     { ...rebookInput, targetAccountId: "" },
@@ -146,6 +147,16 @@ describe("bulk input contracts", () => {
 });
 
 describe("atomic bulk mutations", () => {
+  it("moves bookings to an archived target with explicit opt-in", async () => {
+    tx.account.findUnique.mockResolvedValue({ ...target, isActive: false });
+    await rebookBookings({
+      data: { ...rebookInput, allowArchivedTarget: true },
+    });
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { accountBookId: "book", id: { in: rebookInput.bookingIds } },
+      data: { accountId: "target" },
+    });
+  });
   it("rebooks all bookings using the locked transaction client and invalidates once", async () => {
     const result = await rebookBookings({ data: rebookInput });
     expect(result).toEqual({ transactionIds: deleteInput.transactionIds });

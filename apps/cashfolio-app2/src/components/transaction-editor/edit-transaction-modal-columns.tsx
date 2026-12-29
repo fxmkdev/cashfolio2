@@ -5,7 +5,15 @@ import {
 import type { TFunction } from "i18next";
 import type { CellClassParams, ColDef, IAggFunc } from "ag-grid-enterprise";
 import type { CustomCellRendererProps } from "ag-grid-react";
-import { ActionIcon, Box, Group, ThemeIcon, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Group,
+  Text,
+  ThemeIcon,
+  Tooltip,
+} from "@mantine/core";
 import { IconTrash, IconX } from "@tabler/icons-react";
 import { Unit } from "../../.prisma-client/enums";
 import type { AccountBookUnitUsage } from "../../shared/accounts/account-book-unit-usage";
@@ -188,6 +196,19 @@ export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
       field: "account",
       headerName: t("account"),
       type: ACCOUNT_TREE_SELECT_COLUMN,
+      cellRenderer: ({ value, valueFormatted }: CustomCellRendererProps) =>
+        accounts.find((account) => account.value === value)?.archived ? (
+          <Group gap="xs" wrap="nowrap" h="100%">
+            <Text inherit truncate>
+              {valueFormatted}
+            </Text>
+            <Badge size="xs" color="gray" variant="light">
+              {t("common:archived")}
+            </Badge>
+          </Group>
+        ) : (
+          valueFormatted
+        ),
       context: {
         options: accounts,
         unavailable: (name: string) => t("common:unavailable", { name }),

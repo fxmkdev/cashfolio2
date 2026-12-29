@@ -223,6 +223,7 @@ export async function rebookBookingOperation(
   });
 
   validateRebookBookingTarget({
+    allowArchivedTarget: data.allowArchivedTarget,
     booking: {
       accountId: booking.accountId,
       date: booking.date,

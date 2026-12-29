@@ -1,4 +1,7 @@
-import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
+import type {
+  RebookTarget,
+  TransactionMutationValues,
+} from "@/shared/transactions/transaction-input";
 import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { useTransactionRows } from "@/components/transactions/use-transaction-rows";
 import { useTranslation } from "react-i18next";
@@ -96,7 +99,7 @@ export type TransactionsPageViewProps = TransactionActions & {
   onCloseRebookModal: () => void;
   onRebookSubmittingChange: (isSubmitting: boolean) => void;
   onRebookModalExitTransitionEnd: () => void;
-  onSubmitRebookBooking: (values: { targetAccountId: string }) => Promise<void>;
+  onSubmitRebookBooking: (values: RebookTarget) => Promise<void>;
   onCloseDeleteModal: () => void;
   onConfirmDeleteTransaction: () => Promise<void>;
 };

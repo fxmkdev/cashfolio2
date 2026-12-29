@@ -439,7 +439,6 @@ describe("localized mutation messages", () => {
       "Target account must use the same unit as the booking.",
       "Das Zielkonto muss dieselbe",
     ],
-    ["Target account must be active.", "Das Zielkonto muss aktiv"],
     ["Target account was not found.", "Das Zielkonto wurde nicht"],
     [
       "Target account must be different from the current account.",
@@ -479,6 +478,23 @@ describe("localized mutation messages", () => {
       ).toBe(message);
     },
   );
+  it("explains how to reselect a target archived since the dialog opened", () => {
+    const failure = getMutationError(
+      new Error("Target account must be active."),
+    );
+    expect(failure.isBusy).toBe(false);
+    expect(mutationMessage(failure, t, "en-US")).toContain(
+      "Das Ziel wurde archiviert",
+    );
+    expect(
+      mutationMessage(
+        failure,
+        createAppI18n("en").getFixedT(null, "mutation"),
+        "en-US",
+      ),
+    ).toContain("Show Archived");
+  });
+
   it("falls back safely when no message is available", () => {
     expect(mutationMessage(getMutationError(null), t, "en-US")).toBe(
       t("failed"),

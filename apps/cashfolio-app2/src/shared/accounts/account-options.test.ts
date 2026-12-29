@@ -3,6 +3,7 @@ import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import { createAppI18n } from "@/i18n";
 import {
   createAccountOptions,
+  createCorrectionAccountOptions,
   type AccountOptionSource,
 } from "./account-options";
 
@@ -18,6 +19,32 @@ const account: AccountOptionSource = {
   symbol: null,
   tradeCurrency: null,
 };
+
+it("marks archived correction targets and excludes opening balances", () => {
+  const archived = { ...account, isActive: false };
+  const category = {
+    ...archived,
+    type: AccountType.EQUITY,
+    equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+  };
+  const options = createCorrectionAccountOptions(
+    [
+      { ...account, isActive: true },
+      archived,
+      category,
+      {
+        ...category,
+        equityAccountSubtype: EquityAccountSubtype.OPENING_BALANCES,
+      },
+    ],
+    createAppI18n("en").getFixedT(null, "transactions"),
+  );
+  expect(options.map((option) => option.archived)).toEqual([
+    undefined,
+    "account",
+    "category",
+  ]);
+});
 
 it("translates only generated roots and leaves account names and groups intact", () => {
   const roots = [

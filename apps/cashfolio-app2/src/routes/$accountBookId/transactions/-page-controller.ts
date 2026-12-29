@@ -1,7 +1,10 @@
 import { createLatestTransactionRequest } from "@/shared/transactions/latest-transaction-request";
 import { transactionEditInput } from "@/shared/transactions/transaction-edit";
 import { useBookNames, useRefreshedBookData } from "@/book-names-context";
-import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
+import type {
+  RebookTarget,
+  TransactionMutationValues,
+} from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
@@ -88,8 +91,7 @@ export function useTransactionsPageController(args: {
     rebookTargetAccountOptions,
   } = useTransactionsAccountOptions({
     accounts: loaderData.accounts,
-    editingTransactionData:
-      editingTransactionData ?? createTransactionInitialValues,
+    createTransactionInitialValues,
     rebooking,
   });
 
@@ -187,14 +189,14 @@ export function useTransactionsPageController(args: {
     [loadTransaction],
   );
 
-  const handleRebookBooking = async (values: { targetAccountId: string }) => {
+  const handleRebookBooking = async (values: RebookTarget) => {
     if (!rebooking) return;
 
     await rebookBooking({
       data: {
         accountBookId: args.accountBookId,
         bookingId: rebooking.bookingId,
-        targetAccountId: values.targetAccountId,
+        ...values,
       },
     });
 
@@ -264,9 +266,7 @@ export function useTransactionsPageController(args: {
     rebooking,
     rebookModalOpened,
     hasCompleteBookingUnit,
-    accountOptions: createTransactionInitialValues
-      ? editAccountOptions
-      : activeAccountOptions,
+    accountOptions: activeAccountOptions,
     editAccountOptions,
     rebookTargetAccountOptions,
     onAddTransactionClick: () => {

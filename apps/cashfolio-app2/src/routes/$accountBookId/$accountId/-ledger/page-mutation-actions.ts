@@ -3,6 +3,7 @@ import {
   type TransactionEdit,
 } from "@/shared/transactions/transaction-edit";
 import type {
+  RebookTarget,
   TransactionMutationValues,
   SimpleTransactionValues,
 } from "@/shared/transactions/transaction-input";
@@ -106,7 +107,7 @@ export function createLedgerMutationActions(args: {
       args.invalidate();
     },
 
-    async handleRebookBooking(values: { targetAccountId: string }) {
+    async handleRebookBooking(values: RebookTarget) {
       const rebooking = args.state.rebooking;
       if (!rebooking) return;
 
@@ -114,7 +115,7 @@ export function createLedgerMutationActions(args: {
         data: {
           accountBookId: args.accountBookId,
           bookingId: rebooking.bookingId,
-          targetAccountId: values.targetAccountId,
+          ...values,
         },
       });
 

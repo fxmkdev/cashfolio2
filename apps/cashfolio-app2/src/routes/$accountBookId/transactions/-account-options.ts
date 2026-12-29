@@ -1,17 +1,20 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
-import type { AccountOption } from "@/shared/accounts/account-options";
 import {
   getBookingUnitIdentifier,
   isBookingUnitCompatibleWithAccount,
   isBookingValueCompatibleWithAccountType,
   isOpeningBalancesAccount,
 } from "@/shared/accounts/account-utils";
-import { createAccountOptions } from "@/shared/accounts/account-options";
+import {
+  type AccountOption,
+  createAccountOptions,
+  createCorrectionAccountOptions,
+} from "@/shared/accounts/account-options";
 import type { RebookingState } from "./-page-view";
 import type { TransactionsAccountOptionSource } from "./-page-types";
 
-type EditingTransactionData =
+type CreateTransactionInitialValues =
   | {
       bookings?: { account?: string | null }[];
     }
@@ -19,29 +22,20 @@ type EditingTransactionData =
 
 export function useTransactionsAccountOptions(args: {
   accounts: TransactionsAccountOptionSource[];
-  editingTransactionData: EditingTransactionData;
+  createTransactionInitialValues: CreateTransactionInitialValues;
   rebooking: RebookingState | undefined;
 }) {
   const { t } = useTranslation("transactions");
-  const activeAccountOptions = useMemo<AccountOption[]>(
-    () =>
-      createAccountOptions(
-        args.accounts,
-        (account) => account.isActive && !isOpeningBalancesAccount(account),
-        t,
-      ),
+  const editAccountOptions = useMemo(
+    () => createCorrectionAccountOptions(args.accounts, t),
     [args.accounts, t],
   );
-
-  const editAccountOptions = useMemo<AccountOption[]>(() => {
-    if (!args.editingTransactionData) return activeAccountOptions;
-
+  const activeAccountOptions = useMemo<AccountOption[]>(() => {
     const selectedAccountIds = new Set(
-      (args.editingTransactionData.bookings ?? [])
-        .map((booking) => booking.account)
-        .filter((id): id is string => Boolean(id)),
+      args.createTransactionInitialValues?.bookings?.map(
+        (booking) => booking.account,
+      ),
     );
-
     return createAccountOptions(
       args.accounts,
       (account) =>
@@ -49,7 +43,7 @@ export function useTransactionsAccountOptions(args: {
         (account.isActive || selectedAccountIds.has(account.id)),
       t,
     );
-  }, [activeAccountOptions, args.accounts, args.editingTransactionData, t]);
+  }, [args.accounts, args.createTransactionInitialValues, t]);
 
   const hasCompleteBookingUnit = useMemo(() => {
     if (!args.rebooking || args.rebooking.bookingUnit.unit == null) {
@@ -88,30 +82,18 @@ export function useTransactionsAccountOptions(args: {
       tradeCurrency: string | null;
     };
 
-    const eligibleAccountIds = new Set(
-      args.accounts
-        .filter(
-          (candidate) =>
-            candidate.isActive &&
-            candidate.id !== rebooking.currentAccountId &&
-            isBookingUnitCompatibleWithAccount(bookingUnit, candidate) &&
-            isBookingValueCompatibleWithAccountType(
-              rebooking.bookingValue,
-              candidate,
-            ),
-        )
-        .map((candidate) => candidate.id),
-    );
-
-    return activeAccountOptions
-      .filter((option) => eligibleAccountIds.has(option.value))
+    return editAccountOptions
+      .filter(
+        (option) =>
+          option.value !== rebooking.currentAccountId &&
+          isBookingUnitCompatibleWithAccount(bookingUnit, option) &&
+          isBookingValueCompatibleWithAccountType(
+            rebooking.bookingValue,
+            option,
+          ),
+      )
       .toSorted((a, b) => a.label.localeCompare(b.label));
-  }, [
-    activeAccountOptions,
-    args.accounts,
-    args.rebooking,
-    hasCompleteBookingUnit,
-  ]);
+  }, [editAccountOptions, args.rebooking, hasCompleteBookingUnit]);
 
   return {
     activeAccountOptions,

@@ -92,6 +92,15 @@ panel. Account links and bulk-selection checkboxes do not open details.
   action in the details panel and excludes the clicked booking's current
   account.
 
+- **Archived destinations**. Single and bulk Rebook and existing transaction
+  editors start with active choices and retain the current selection. When
+  eligible archived choices exist, **Show Archived** (Alt+A) in the selector
+  reveals them in place without clearing the search. The count follows the
+  search. Archived choices and selections carry an **Archived** badge. Choosing
+  an archived balance account warns that the balance may change. Opening a new
+  dialog resets the toggle. Creation, copies, and navigation do not offer
+  additional archived destinations.
+
 - **Details layout**: The desktop panel has a fixed 320px height, including its
   header and bookings grid, capped at 50% of the available list area on short
   windows. A separate 10px (`xs`) gap divides it from the transaction list,

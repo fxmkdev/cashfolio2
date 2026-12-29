@@ -1,6 +1,14 @@
+import { createPortal } from "react-dom";
+import type { AccountOption } from "@/shared/accounts/account-options";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
+  Badge,
+  Checkbox,
+  Divider,
+  Group,
+  Text,
+  Kbd,
   TreeSelect,
   type TreeNodeData,
   type TreeSelectProps,
@@ -17,6 +25,7 @@ export type AccountTreeOption = {
   treePath?: string[];
   treeIds?: string[];
   aliases?: string[];
+  archived?: AccountOption["archived"];
 };
 
 export type AccountTreeSelectProps = Omit<
@@ -35,12 +44,9 @@ function createGroupValue(path: string[]): string {
   return `${ACCOUNT_TREE_GROUP_VALUE_PREFIX}${encodeGroupPath(path)}`;
 }
 
-function createSearchLabel(option: AccountTreeOption): string {
-  if (option.treePath?.length) {
-    return [...option.treePath, option.label].join(" / ");
-  }
-
-  return option.label;
+function searchLabel(option: AccountTreeOption) {
+  const path = [...(option.treePath ?? []), option.label].join(" / ");
+  return [path, ...(option.aliases ?? [])].join("\n");
 }
 
 export function getAccountTreeSearchLabel(node: TreeNodeData): string {
@@ -87,10 +93,8 @@ export function buildAccountTreeData(
       value: option.value,
       label: option.label,
       nodeProps: {
-        searchLabel: [
-          createSearchLabel(option),
-          ...(option.aliases ?? []),
-        ].join("\n"),
+        searchLabel: searchLabel(option),
+        ...(option.archived && { archived: true }),
       },
     };
 
@@ -178,8 +182,30 @@ export const AccountTreeSelect = forwardRef<
     ? t("unavailable", { name: missing.label })
     : (selected?.label ?? "");
   const [query, setQuery] = useState(defaultSearchValue);
+  const [showArchived, setShowArchived] = useState(false);
+  const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
+  const archived = useMemo(
+    () => accounts.filter((option) => option.archived),
+    [accounts],
+  );
+  const visible =
+    showArchived || !archived.length
+      ? accounts
+      : accounts.filter((option) => !option.archived || option === selected);
   const data = buildAccountTreeData(
-    missing ? [...accounts, { ...missing, label: selectedLabel }] : accounts,
+    missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
+  );
+  const text = searchValue ?? query ?? selectedLabel;
+  const filterText = text === selectedLabel ? "" : text.trim().toLowerCase();
+  const matchCount = filterText
+    ? archived.filter((option) =>
+        searchLabel(option).toLowerCase().includes(filterText),
+      ).length
+    : archived.length;
+  const badge = (
+    <Badge size="xs" color="gray" variant="light">
+      {t("archived")}
+    </Badge>
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -187,32 +213,101 @@ export const AccountTreeSelect = forwardRef<
   );
 
   return (
-    <TreeSelect
-      ref={ref}
-      {...props}
-      data={data}
-      value={selectedValue}
-      searchValue={searchValue ?? query ?? selectedLabel}
-      onSearchChange={(text) => {
-        setQuery(text === selectedLabel ? undefined : text);
-        onSearchChange?.(text);
-      }}
-      error={props.error ?? (missing ? t("missingAccount") : undefined)}
-      searchable={searchable}
-      allowDeselect={allowDeselect}
-      expandOnClick={expandOnClick}
-      comboboxProps={{ withinPortal: true, ...comboboxProps }}
-      nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
-      filter={(query, node) =>
-        getAccountTreeSearchLabel(node)
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())
-      }
-      onChange={(nextValue) => {
-        if (nextValue === null || accountValues.has(nextValue)) {
-          setSelectedValue(nextValue);
+    <>
+      <TreeSelect
+        ref={ref}
+        {...props}
+        data={data}
+        value={selectedValue}
+        searchValue={text}
+        attributes={
+          archived.length
+            ? {
+                ...props.attributes,
+                dropdown: { ...props.attributes?.dropdown, ref: setDropdown },
+              }
+            : props.attributes
         }
-      }}
-    />
+        renderNode={
+          props.renderNode ??
+          (archived.length
+            ? ({ node }) =>
+                node.nodeProps?.archived ? (
+                  <Group
+                    gap="xs"
+                    wrap="nowrap"
+                    justify="space-between"
+                    w="100%"
+                  >
+                    <Text size="sm" c="dimmed">
+                      {node.label}
+                    </Text>
+                    {badge}
+                  </Group>
+                ) : null
+            : undefined)
+        }
+        {...(selected?.archived &&
+          text === selectedLabel && {
+            rightSection: badge,
+            rightSectionWidth: 92,
+          })}
+        onKeyDown={(event) => {
+          if (
+            archived.length &&
+            event.altKey &&
+            event.code === "KeyA" &&
+            event.currentTarget.hasAttribute("aria-controls")
+          ) {
+            event.preventDefault();
+            setShowArchived((value) => !value);
+            return;
+          }
+          props.onKeyDown?.(event);
+        }}
+        onSearchChange={(text) => {
+          setQuery(text === selectedLabel ? undefined : text);
+          onSearchChange?.(text);
+        }}
+        error={props.error ?? (missing ? t("missingAccount") : undefined)}
+        searchable={searchable}
+        allowDeselect={allowDeselect}
+        expandOnClick={expandOnClick}
+        comboboxProps={{ withinPortal: true, ...comboboxProps }}
+        nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
+        filter={(query, node) =>
+          getAccountTreeSearchLabel(node)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())
+        }
+        onChange={(nextValue) => {
+          if (nextValue === null || accountValues.has(nextValue)) {
+            setSelectedValue(nextValue);
+          }
+        }}
+      />
+      {/* TreeSelect has no footer slot. Keep the toggle outside the scrolling list
+        and preserve input focus, including when used as a grid cell editor. */}
+      {archived.length > 0 &&
+        dropdown &&
+        createPortal(
+          <div onMouseDown={(event) => event.preventDefault()}>
+            <Divider mt={4} />
+            <Group px="xs" py="xs" gap="xs" justify="space-between">
+              <Checkbox
+                size="xs"
+                aria-keyshortcuts="Alt+A"
+                label={`${t("showArchived")} (${matchCount})`}
+                checked={showArchived}
+                onChange={(event) =>
+                  setShowArchived(event.currentTarget.checked)
+                }
+              />
+              <Kbd size="xs">Alt+A</Kbd>
+            </Group>
+          </div>,
+          dropdown,
+        )}
+    </>
   );
 });
