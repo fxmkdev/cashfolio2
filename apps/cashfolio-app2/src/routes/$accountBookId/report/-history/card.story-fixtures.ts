@@ -87,8 +87,8 @@ export const historyBatch: ReportHistoryBatch = {
     },
   ],
 };
-export const loadHistory: LoadReportHistory = async ({ data }) =>
-  data.expenseScope
+export const loadHistory: LoadReportHistory = async ({ data }) => {
+  const batch = data.expenseScope
     ? {
         ...historyBatch,
         scopeSelection: {
@@ -101,9 +101,24 @@ export const loadHistory: LoadReportHistory = async ({ data }) =>
         })),
       }
     : historyBatch;
+  return data.comparisonPeriod ? { ...batch, points: [] } : batch;
+};
 export const olderBook = { ...overview, minBookingDate: "2021-03-01" };
 export const loadWithPriorMonths: LoadReportHistory = async (request) => {
   const batch = await loadHistory(request);
+  if (request.data.comparisonPeriod) {
+    return {
+      ...batch,
+      points: historyBatch.points.map((point, index) => ({
+        ...point,
+        periodValue: String(2023 + index),
+        periodEndDate: `${2023 + index}-03-27`,
+        expenses: request.data.expenseScope
+          ? [300, 400, 500][index]
+          : point.expenses,
+      })),
+    };
+  }
   if (request.data.before !== "2026-01") return batch;
   return {
     ...batch,

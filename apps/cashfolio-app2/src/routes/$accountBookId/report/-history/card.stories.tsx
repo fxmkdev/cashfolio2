@@ -147,6 +147,68 @@ export const TrailingAverage: Story = {
   },
 };
 
+export const Yearly: Story = {
+  name: "Yearly Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await history.findByText("Total");
+    const selector = await selectGroceries(history);
+    await history.findByText(/600\.00/);
+    await expect(args.loadHistory).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ granularity: "year" }),
+      }),
+    );
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Average (3 Years)");
+    await expect(selector).toHaveValue("Groceries");
+    await expect(history.getByText(/600\.00/)).toBeVisible();
+    await expect(history.getByText(/100\.00.*\+20%/)).toBeVisible();
+    await expect(history.getByText(/200\.00.*\+50%/)).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          granularity: "year",
+          comparisonPeriod: "2026",
+          pageSize: 3,
+          scopedMetric: "expenses",
+          expenseScope: "account:groceries",
+        }),
+      }),
+    );
+    await userEvent.click(history.getByText("Monthly"));
+    await expect(
+      await history.findByText("Monthly Average (Last 12 Complete Months)"),
+    ).toBeVisible();
+    await expect(selector).toHaveValue("Groceries");
+  },
+};
+
+export const YearlyBalance: Story = {
+  name: "Yearly Balance Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { overview: olderBook, loadHistory: loadWithPriorMonths },
+  render: (args) => (
+    <Box maw={390}>
+      <ReportPageView {...args} />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Previous Year");
+    await expect(history.getByText("Closing Balance")).toBeVisible();
+    await expect(history.queryByText(/Average/)).toBeNull();
+    const card = canvas.getByRole("region", { name: "Yearly History" });
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
+  },
+};
+
 export const StaleEarlierMonths: Story = {
   name: "Stale Earlier Months Interaction Test",
   tags: ["regression", "!autodocs"],

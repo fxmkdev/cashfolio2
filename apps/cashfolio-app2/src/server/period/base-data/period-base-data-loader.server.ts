@@ -61,6 +61,7 @@ export async function loadPeriodBaseDataSnapshot(
 export const HISTORY_SNAPSHOT_LIMIT = 4;
 
 type PeriodRange = {
+  comparisonEnd?: Date;
   accountBookId: string;
   periods: string[];
   expectedRevision?: string;
@@ -121,7 +122,11 @@ async function loadBook(db: BookReadClient, args: PeriodRange) {
   return accountBook;
 }
 
-function resolveSelections(periods: string[], accountBookStartDate: Date) {
+function resolveSelections(
+  periods: string[],
+  accountBookStartDate: Date,
+  comparisonEnd?: Date,
+) {
   const now = new Date();
   const selections = periods.map((periodValue) => {
     const selection = resolvePeriodSelection({
@@ -129,6 +134,15 @@ function resolveSelections(periods: string[], accountBookStartDate: Date) {
       now,
       firstBookingDate: accountBookStartDate,
     });
+    if (comparisonEnd) {
+      if (
+        periods.length !== 1 ||
+        comparisonEnd < selection.from ||
+        comparisonEnd > selection.to
+      )
+        throw new Error("Invalid comparison cutoff.");
+      selection.to = comparisonEnd;
+    }
     const bounds = { ...selection, minPeriodDate: accountBookStartDate };
     return {
       ...bounds,
@@ -212,6 +226,7 @@ async function loadPeriodBaseDataFromClient(
   const selections = resolveSelections(
     periods,
     startOfUtcDay(accountBook.startDate),
+    args.comparisonEnd,
   );
   const holdingIds = new Set(accounts.holdingAccountIds);
   const cashIds = new Set(accounts.cashAccountIds);

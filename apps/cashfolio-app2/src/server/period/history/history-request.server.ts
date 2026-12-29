@@ -14,6 +14,8 @@ import {
   withHistoryDiagnostics,
 } from "../../history-performance.server";
 import { getHistoryWindow } from "./history-window";
+import { yearlyComparisons } from "../../../shared/reporting/yearly-comparisons";
+import { resolvePeriodSelection } from "../period-selection";
 import {
   getHistoryMetricScopeFilter,
   loadHistoryBatchPoints,
@@ -89,6 +91,31 @@ async function reportBatch(stats: Record<string, unknown>) {
     console.info("History batch performance", stats);
 }
 
+function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
+  if (!data.comparisonPeriod)
+    return {
+      ...getHistoryWindow({ ...data, minDate, maxDate: now }),
+      cutoffs: undefined,
+    };
+
+  const selected = resolvePeriodSelection({
+    periodValue: data.comparisonPeriod,
+    firstBookingDate: minDate,
+    now,
+  });
+  const rolling = selected.granularity === "rolling";
+  const end = selected.to.toISOString();
+  const windows = yearlyComparisons(end, rolling, minDate.toISOString());
+  return {
+    values: windows.map((w) => w.periodValue),
+    nextBefore: undefined,
+    cutoffs:
+      !rolling && !end.startsWith(`${selected.year}-12-31`)
+        ? windows.map((w) => new Date(w.to))
+        : undefined,
+  };
+}
+
 export function loadHistory(data: HistoryInput) {
   return withHistoryDiagnostics(async (diagnostics) => {
     const started = performance.now();
@@ -102,17 +129,12 @@ export function loadHistory(data: HistoryInput) {
       loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
     );
     normalizeScope(data, context);
-    const window = getHistoryWindow({
-      granularity: data.granularity,
-      minDate: context.accountBookStartDate,
-      maxDate: now,
-      before: data.before,
-      pageSize: data.pageSize,
-    });
+    const window = requestWindow(data, context.accountBookStartDate, now);
     const loaded = await loadHistoryBatchPoints({
       data,
       context,
       periodValues: window.values,
+      cutoffs: window.cutoffs,
       nextBefore: window.nextBefore,
       activeMetricScopeFilter: getHistoryMetricScopeFilter(data),
     });

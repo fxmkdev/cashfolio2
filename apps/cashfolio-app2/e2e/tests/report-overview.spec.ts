@@ -323,6 +323,15 @@ test("period picker opens on the selected page and shows history only for the ye
   await expect(history.locator("canvas").first()).toBeVisible();
   await page.getByTestId("period-stat-card-netWorth").click();
   await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
+  await history.getByText("Yearly", { exact: true }).click();
+  const yearly = page.getByRole("region", { name: "Yearly History" });
+  await expect(
+    yearly.getByText("Previous Year", { exact: true }),
+  ).toBeVisible();
+  await expect(yearly.getByLabel("Metric")).toHaveValue("Net Worth");
+  await expect(yearly.locator("canvas").first()).toBeVisible();
+  await yearly.getByText("Monthly", { exact: true }).click();
+  await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
 
   const yearPicker = await openPeriodPicker("period-year-picker");
   await expect(

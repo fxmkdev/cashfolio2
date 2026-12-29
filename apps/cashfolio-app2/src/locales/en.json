@@ -734,6 +734,7 @@
     "loadingGainLoss": "Loading gain/loss",
     "loadingMonthly": "Loading monthly history…",
     "loadingReturn": "Loading return",
+    "loadingYearly": "Loading yearly history…",
     "loss": "Loss",
     "lossAmount": "Losses {{amount}}",
     "losses": "Losses",
@@ -826,6 +827,7 @@
     "periodCurrency": "{{period}} · Amounts shown in {{currency}}",
     "periodEndRate": "Period-End Rate",
     "previousNetWorth": "previous period net worth",
+    "previousYear": "Previous Year",
     "pricing": "Execution pricing is incomplete.",
     "purpose": "Purpose",
     "quantity": "Quantity",
@@ -924,7 +926,11 @@
     "virtualLedger": "Virtual accounts have no ledger",
     "waterfall": "Waterfall",
     "withdrawal": "Money-weighted return requires invested capital and a withdrawal or terminal value.",
-    "yearly": "Yearly"
+    "yearly": "Yearly",
+    "yearlyAverage_one": "Average ({{count}} Year)",
+    "yearlyAverage_other": "Average ({{count}} Years)",
+    "yearlyHistory": "Yearly History",
+    "yearlyStale": "Yearly history no longer matches this report."
   },
   "navigation": {
     "accounts": "Accounts",

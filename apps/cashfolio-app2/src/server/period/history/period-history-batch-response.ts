@@ -77,7 +77,7 @@ function selectScopes(
     gainsLosses: data.gainLossScope,
     netWorth: data.netWorthScope,
   };
-  if (!nextBefore && !data.before)
+  if (!nextBefore && !data.before && !data.comparisonPeriod)
     for (const metric of metrics)
       selection[metric] = clampHistoryScopeSelection({
         requested: selection[metric],

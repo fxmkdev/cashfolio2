@@ -156,12 +156,13 @@ function historyCrossLines(
   return crossLines;
 }
 
-export function monthlyHistoryOptions(
+export function reportHistoryOptions(
   {
     points,
     metric,
     average,
     seriesLabel,
+    yearly = false,
     colors,
     currencyFormatter,
     locale,
@@ -170,14 +171,19 @@ export function monthlyHistoryOptions(
     metric: HistoryMetric;
     average: number | null;
     seriesLabel?: string;
+    yearly?: boolean;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
   },
   t: TFunction<string>,
 ): AgCartesianChartOptions {
-  const month = new Intl.DateTimeFormat(locale, {
-    month: "short",
+  const category = new Intl.DateTimeFormat(locale, {
+    month:
+      !yearly || points.at(-1)?.periodValue.startsWith("12m-")
+        ? "short"
+        : undefined,
+    year: yearly ? "numeric" : undefined,
     timeZone: "UTC",
   });
   const compact = new Intl.NumberFormat(locale, {
@@ -190,7 +196,8 @@ export function monthlyHistoryOptions(
       dateStyle: "medium",
       timeZone: "UTC",
     }),
-    monthAxis: true,
+    categoryKey: yearly ? ("year" as const) : ("month" as const),
+    selectedPeriod: yearly ? points.at(-1)?.periodValue : undefined,
   };
   const context = {
     selectedMetricKey: metric,
@@ -205,7 +212,7 @@ export function monthlyHistoryOptions(
       return {
         ...point,
         periodMetricDate,
-        month: month.format(periodMetricDate),
+        [args.categoryKey]: category.format(periodMetricDate),
       };
     }),
     height: MONTHLY_CHART_HEIGHT,

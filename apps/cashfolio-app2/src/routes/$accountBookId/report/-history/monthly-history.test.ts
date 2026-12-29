@@ -6,7 +6,7 @@ import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import {
   earlierAverageRange,
   matchesReportHistory,
-  monthlyHistoryOptions,
+  reportHistoryOptions,
   reportHistoryWindow,
 } from "./monthly-history";
 
@@ -131,7 +131,7 @@ describe("matchesReportHistory", () => {
   });
 });
 
-describe("monthlyHistoryOptions", () => {
+describe("reportHistoryOptions", () => {
   const chartSettings = {
     locale: "en-US" as const,
     currencyFormatter: new Intl.NumberFormat("en-US", {
@@ -145,6 +145,61 @@ describe("monthlyHistoryOptions", () => {
   };
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
   const dotted = { type: "line", lineDash: "dot" };
+  it("highlights the selected year for bars and balance markers", () => {
+    const points = ["2024", "2025"].map((periodValue) => ({
+      periodValue,
+      periodLabel: periodValue,
+      periodEndDate: `${periodValue}-12-31`,
+      totalReturn: 10,
+      savings: 5,
+      cashFlow: 0,
+      income: 10,
+      expenses: 5,
+      gainsLosses: 5,
+      assets: 200,
+      liabilities: 100,
+      netWorth: 100,
+    }));
+    const settings = { ...chartSettings, yearly: true, points };
+    const bars = reportHistoryOptions(
+      { ...settings, average: 5, metric: "expenses" },
+      englishReportT,
+    );
+    expect(bars.axes?.y?.crossLines).toContainEqual(
+      expect.objectContaining({ ...dotted, value: 5 }),
+    );
+    expect(bars.data?.map((p) => p.year)).toEqual(["2024", "2025"]);
+    type Style = (p: { datum: unknown }) => {
+      fillOpacity?: number;
+      size?: number;
+    };
+    const bar = bars.series![0] as unknown as { itemStyler: Style };
+    expect(bar.itemStyler({ datum: points[0] }).fillOpacity).toBe(0.45);
+    expect(bar.itemStyler({ datum: points[1] }).fillOpacity).toBeUndefined();
+    const area = reportHistoryOptions(
+      { ...settings, average: null, metric: "assets" },
+      englishReportT,
+    );
+    expect(area.axes?.y?.crossLines).toHaveLength(1);
+    const { marker } = area.series![0] as unknown as {
+      marker: { itemStyler: Style };
+    };
+    expect(marker.itemStyler({ datum: points[1] }).size).toBe(10);
+    expect(marker.itemStyler({ datum: points[0] }).size).toBeUndefined();
+    const rolling = reportHistoryOptions(
+      {
+        ...settings,
+        points: points.map((p) => ({
+          ...p,
+          periodValue: `12m-${p.periodValue}-12`,
+        })),
+        average: null,
+        metric: "netWorth",
+      },
+      englishReportT,
+    );
+    expect(rolling.data?.map((p) => p.year)).toEqual(["Dec 2024", "Dec 2025"]);
+  });
   it.each([
     {
       average: 225,
@@ -162,7 +217,7 @@ describe("monthlyHistoryOptions", () => {
     "uses the summary average $average for the reference line",
     ({ average, bounds, lines }) => {
       const seriesLabel = "Expenses / Food / Groceries";
-      const options = monthlyHistoryOptions(
+      const options = reportHistoryOptions(
         {
           ...chartSettings,
           points: [],
@@ -195,7 +250,7 @@ describe("monthlyHistoryOptions", () => {
         netWorth: 1100,
       };
       const balance = ["assets", "liabilities", "netWorth"].includes(metric);
-      const options = monthlyHistoryOptions(
+      const options = reportHistoryOptions(
         {
           ...chartSettings,
           metric,

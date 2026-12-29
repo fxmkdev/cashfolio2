@@ -335,6 +335,33 @@ describe("period database snapshot boundary", () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
+  it("cuts off both bookings and closing balances at the comparison date", async () => {
+    tx.accountBook.findUniqueOrThrow.mockResolvedValueOnce({
+      classificationSchemes: [],
+      referenceCurrency: "CHF",
+      startDate: new Date("2020-01-01"),
+      periodCacheRevision: "snapshot-revision",
+    });
+    const [{ data }] = await loadPeriodBaseDataSnapshots({
+      accountBookId: "book",
+      periods: ["2024"],
+      comparisonEnd: new Date("2024-06-15"),
+      expectedRevision: "snapshot-revision",
+    });
+    const end = new Date("2024-06-16");
+    expect(data.selection).toMatchObject({
+      from: new Date("2024-01-01"),
+      to: new Date("2024-06-15"),
+      queryEndExclusive: end,
+    });
+    expect(tx.booking.groupBy.mock.calls[0][0].where.date).toEqual({ lt: end });
+    expect(
+      tx.booking.findMany.mock.calls.some(
+        ([query]) => query.where.date?.lt?.getTime() === end.getTime(),
+      ),
+    ).toBe(true);
+  });
+
   it("loads report opening balances at the book start in its first partial month", async () => {
     tx.accountBook.findUniqueOrThrow.mockResolvedValue({
       classificationSchemes: [],

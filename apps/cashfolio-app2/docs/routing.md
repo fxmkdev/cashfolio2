@@ -263,6 +263,25 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     totals and clicking one resets the selection to that metric's total. The
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
+  - The card starts in **Monthly**. Switching to **Yearly** preserves the
+    selected metric or category and report amount. The chart highlights the
+    selected period alongside up to three earlier years. Completed years use
+    full calendar years. Year-to-date comparisons end on the same month and day
+    in each year (February 28 for a February 29 cutoff in a non-leap year). **12
+    Months** compares consecutive 12-month windows ending in the same month,
+    including the last day of each ending month.
+  - Yearly bars show flows. The previous year and the average each show the
+    signed change from that value, including a percentage for positive
+    baselines. The average and its dotted line use two or three prior periods
+    fully covered by the book, including zero activity. The selected period
+    never counts. Balance charts compare closing values on available dates,
+    including in the opening year, without an average. An unavailable previous
+    value displays **—**.
+  - **Yearly** requests earlier periods on demand. The server derives the
+    comparison dates from the selected report. Partial years use separate
+    snapshots with the cutoff applied before querying bookings and balances,
+    bypassing the full-year caches. The monthly report data remains the source
+    of picker options and the selected period's closing balances.
   - Monthly bars show flows. The total uses Report's full period, including
     refunds and partial months. **Monthly Average (Last 12 Complete Months)**
     excludes the month in progress. It uses the last 12 complete UTC calendar

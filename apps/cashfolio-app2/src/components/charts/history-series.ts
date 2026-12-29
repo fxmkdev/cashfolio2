@@ -7,13 +7,15 @@ import type { HistoryMetric } from "@/shared/reporting/history-metric";
 import { DEFAULT_USER_LOCALE } from "@/user-locale";
 
 type HistoryChartDatum = Record<HistoryMetric, number> & {
+  periodValue: string;
   periodLabel: string;
   periodMetricDate: Date;
 };
 type HistorySeriesOptions = {
   currencyFormatter: Intl.NumberFormat;
   pointDateFormatter?: Intl.DateTimeFormat;
-  monthAxis?: boolean;
+  categoryKey?: "month" | "year";
+  selectedPeriod?: string;
 };
 type HistorySeriesContext = {
   positiveFillColor: string;
@@ -41,30 +43,28 @@ export function createHistoryBarSeries(
   return {
     type: "bar" as const,
     highlight: seriesHighlight.bar,
-    xKey: args.monthAxis ? "month" : "periodStart",
+    xKey: args.categoryKey ?? "periodStart",
     yKey: selectedMetricKey,
     yName: flowSeriesLabel,
     widthRatio: 0.72,
     listeners: periodListeners,
     itemStyler: ({ datum }: { datum: unknown }) => {
-      if (selectedMetricKey === "expenses") {
-        return {
-          fill: negativeFillColor,
-          stroke: negativeFillColor,
-        };
-      }
-
-      const metricValue = (datum as HistoryChartDatum)[selectedMetricKey] ?? 0;
+      const point = datum as HistoryChartDatum;
+      const metricValue = point[selectedMetricKey] ?? 0;
       const fill =
-        metricValue > 0
-          ? positiveFillColor
-          : metricValue < 0
-            ? negativeFillColor
-            : neutralFillColor;
+        selectedMetricKey === "expenses"
+          ? negativeFillColor
+          : metricValue > 0
+            ? positiveFillColor
+            : metricValue < 0
+              ? negativeFillColor
+              : neutralFillColor;
 
       return {
         fill,
         stroke: fill,
+        ...(args.selectedPeriod &&
+          point.periodValue !== args.selectedPeriod && { fillOpacity: 0.45 }),
       };
     },
     tooltip: {
@@ -115,7 +115,7 @@ export function createHistoryAreaSeries(
   return {
     type: "area",
     highlight: seriesHighlight.marker,
-    xKey: args.monthAxis ? "month" : "periodMetricDate",
+    xKey: args.categoryKey ?? "periodMetricDate",
     yKey: selectedMetricKey,
     yName: flowSeriesLabel,
     listeners: periodListeners,
@@ -131,12 +131,17 @@ export function createHistoryAreaSeries(
         }
       : undefined,
     marker: {
-      enabled: args.monthAxis ?? false,
+      enabled: !!args.categoryKey,
       size: 5,
       ...balanceStyle(baseColor),
-      itemStyler: netWorth
-        ? ({ datum }) => balanceStyle(pointColor(datum))
-        : undefined,
+      itemStyler:
+        netWorth || args.selectedPeriod
+          ? ({ datum }) => ({
+              ...balanceStyle(pointColor(datum)),
+              ...(args.selectedPeriod &&
+                datum.periodValue === args.selectedPeriod && { size: 10 }),
+            })
+          : undefined,
     },
     tooltip: {
       renderer: ({ datum }) => {

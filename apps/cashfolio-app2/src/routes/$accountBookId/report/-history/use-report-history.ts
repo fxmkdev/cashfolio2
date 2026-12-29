@@ -3,6 +3,9 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
+import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
+import { COMPARISON_YEARS } from "@/shared/reporting/yearly-comparisons";
+import { matchesComparisons } from "./yearly-history";
 import type {
   HistoryScopedMetric,
   HistoryScopeSelection,
@@ -33,7 +36,8 @@ export type LoadReportHistory = (args: {
   data: ScopeParams & {
     accountBookId: string;
     locale: UserLocale;
-    granularity: "month";
+    granularity: "month" | "year";
+    comparisonPeriod?: string;
     pageSize: number;
     before?: string;
     scopedMetric?: HistoryScopedMetric;
@@ -56,7 +60,9 @@ export function useReportHistory(
   { accountBookId, overview, locale, loadHistory }: HistoryRequestProps,
   selection?: HistoryViewSelection & { metric: HistoryScopedMetric },
   enabled = true,
+  mode: "monthly" | "yearly" = "monthly",
 ) {
+  const yearly = mode === "yearly";
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
@@ -71,14 +77,27 @@ export function useReportHistory(
           data: {
             accountBookId,
             locale,
-            granularity: "month",
-            ...reportHistoryWindow(range),
+            ...(yearly
+              ? {
+                  granularity: "year" as const,
+                  comparisonPeriod: getSelectedExplicitPeriodValue(overview),
+                  pageSize: COMPARISON_YEARS,
+                }
+              : {
+                  granularity: "month" as const,
+                  ...reportHistoryWindow(range),
+                }),
             ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
           },
           signal,
           fetch: fetchWithResourceErrors,
         });
-        if (!matchesReportHistory(range, batch)) return null;
+        if (
+          !(yearly
+            ? matchesComparisons(overview, batch)
+            : matchesReportHistory(range, batch))
+        )
+          return null;
         // The totals response feeds all nine metrics. Never reuse a scoped
         // series as a book total, even if its dates and revision match.
         if (
@@ -94,7 +113,8 @@ export function useReportHistory(
 
       // The server merges scope options across each request. Keep the picker
       // tied to the report, even when the average includes the previous year.
-      const prior = metric !== "netWorth" && earlierAverageRange(overview);
+      const prior =
+        !yearly && metric !== "netWorth" && earlierAverageRange(overview);
       const [batch, earlier] = await Promise.all([
         loadRange(overview.periodDateRange),
         prior ? loadRange(prior) : undefined,
@@ -102,15 +122,15 @@ export function useReportHistory(
       if (!batch || earlier === null) return null;
       return { ...batch, earlierPoints: earlier?.points ?? [] };
     },
-    [accountBookId, locale, overview, loadHistory, metric, scope],
+    [accountBookId, locale, overview, loadHistory, metric, scope, yearly],
   );
   return useGainLossRequest({
     enabled,
-    scopeKey: JSON.stringify([accountBookId, locale, metric, scope]),
+    scopeKey: JSON.stringify([accountBookId, locale, metric, scope, yearly]),
     refreshKey: overview,
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      t("reports:monthlyFailed"),
+      (yearly ? t("reports:historyFailed") : t("reports:monthlyFailed")),
   });
 }
