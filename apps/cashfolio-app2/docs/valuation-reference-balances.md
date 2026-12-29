@@ -148,6 +148,17 @@ Accounts retains balance/G/L columns. Legacy asset/liability and archive links
 redirect to `tab=BALANCE&mode=active`. Both sides contribute once to the signed
 footer total, and groups may contain accounts with either balance sign.
 
+In both groupings, the Name column flags archived balance accounts whose balance
+in their own unit is nonzero through today (UTC). Future bookings count from
+their booking date, even when they will clear the balance. Opening balances,
+display rounding and missing conversion rates do not affect the warning. The
+archive action still checks bookings across all dates.
+
+Collapsed groups show the number of affected accounts matching the current
+filters. Opposite balances count separately even if the group total is zero.
+Expanding a group moves the warnings to its visible accounts and collapsed
+subgroups. Income and expense categories never show balance warnings.
+
 Income and expense categories remain unitless. Under Account Book Settings,
 **Show Archived** defaults off and selects active-only tree data; enabling it
 loads both states and uses the same virtual Archived hierarchy. Categories have

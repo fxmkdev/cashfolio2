@@ -8,6 +8,9 @@
   "accounts": {
     "accountsMissing": "One or more selected accounts are no longer available in this account book. Refresh and try again.",
     "apply": "Apply",
+    "archivedBalance": "This archived account has a nonzero balance today.",
+    "archivedBalanceCount_one": "{{count}} archived account in this group has a nonzero balance today.",
+    "archivedBalanceCount_other": "{{count}} archived accounts in this group have a nonzero balance today.",
     "archivedCategories": "Archived categories grouped automatically. Their transaction history is preserved.",
     "archivedGroups": "Archived items grouped automatically. Included in totals.",
     "archivedParent": "Active accounts and groups cannot belong to an archived group",

@@ -1,8 +1,13 @@
+import { useState } from "react";
+import { Button } from "@mantine/core";
 import { openRowActionsMenu } from "@/components/grid/row-actions-menu.story-helpers";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
 import { createGroupRow, createAccountRow } from "./fixtures";
-import { findVisibleDialog } from "./interaction-helpers";
+import {
+  expandAssignmentGroup,
+  findVisibleDialog,
+} from "./interaction-helpers";
 import { AccountsPageStoryHarness } from "./harness";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AccountsPageView } from "../view";
@@ -126,6 +131,63 @@ export const VirtualArchivedAppearanceView: Story = {
   name: "Virtual Archived Appearance Playground",
   tags: ["!regression"],
   play: undefined,
+};
+
+function ArchivedBalanceRefresh() {
+  const [balance, setBalance] = useState(0);
+  const account = createAccountRow({
+    id: "former-savings",
+    name: "Former savings account with a name wider than the Name column",
+    type: AccountType.BALANCE,
+    isActive: false,
+    currency: "CHF",
+    sortOrder: 0,
+    balance,
+    balanceInReferenceCurrency: balance,
+  });
+  return (
+    <>
+      <Button onClick={() => setBalance(balance ? 0 : 50)}>
+        Toggle Balance
+      </Button>
+      <AccountsPageStoryHarness
+        initialMode="active"
+        rowsOverride={[{ ...account, openingBalance: 50 }]}
+      />
+    </>
+  );
+}
+
+export const RefreshArchivedBalance: Story = {
+  render: () => <ArchivedBalanceRefresh />,
+  name: "Refresh Archived Balance Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("button", { name: "Toggle Balance" });
+    const warning = () =>
+      canvas.queryByRole("img", { name: /nonzero balance today/ });
+    await canvas.findByText("Archived");
+    expect(warning()).toBeNull();
+    await userEvent.click(toggle);
+    await waitFor(() => expect(warning()).toHaveTextContent("1"));
+    await expandAssignmentGroup(canvasElement, "__archived__:root");
+    const message = "This archived account has a nonzero balance today.";
+    const icon = await canvas.findByRole("img", { name: message });
+    const cell = icon.closest<HTMLElement>(".ag-cell")!;
+    expect(icon.getBoundingClientRect().right).toBeLessThanOrEqual(
+      cell.getBoundingClientRect().right,
+    );
+    cell.focus();
+    await userEvent.tab();
+    expect(icon).toHaveFocus();
+    const body = within(canvasElement.ownerDocument.body);
+    expect(await body.findByRole("tooltip")).toHaveTextContent(message);
+    await userEvent.click(toggle);
+    await waitFor(() => expect(warning()).toBeNull());
+    await userEvent.click(toggle);
+    expect(await canvas.findByRole("img", { name: message })).toBeVisible();
+  },
 };
 
 export const VirtualArchivedAppearance: Story = {
