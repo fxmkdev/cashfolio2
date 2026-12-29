@@ -100,12 +100,7 @@ export function EditTransactionModalView({
           grandTotalRow="pinnedBottom"
           context={grid.context}
         />
-        {grid.bookingRows.some((row) =>
-          props.accounts.some(
-            (option) =>
-              option.value === row.account && option.archived === "account",
-          ),
-        ) && (
+        {grid.hasArchivedBalanceAccount && (
           <Text size="sm" role="status">
             {t("rebook:archivedAccount")}
           </Text>

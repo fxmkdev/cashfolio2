@@ -189,8 +189,6 @@ export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
       field: "account",
       headerName: t("account"),
       type: ACCOUNT_TREE_SELECT_COLUMN,
-      // Apply the account and its balance warning before the user clicks Save.
-      cellEditorParams: { commitOnSelect: true },
       cellRenderer: ({ value, valueFormatted }: CustomCellRendererProps) =>
         accounts.find((account) => account.value === value)?.archived ? (
           <ArchivedAccountLabel>{valueFormatted}</ArchivedAccountLabel>

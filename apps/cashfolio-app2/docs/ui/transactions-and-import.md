@@ -102,10 +102,10 @@ panel. Account links and bulk-selection checkboxes do not open details.
   choice leaves the draft open. Archived groups, choices and selections carry an
   **Archived** badge. Active groups keep their usual appearance even when all
   matching children are archived. Choosing an archived balance account warns
-  that the balance may change. In the split editor, choosing an account updates
-  the draft and warning immediately. Opening a new dialog resets the toggle.
-  Creation, copies, and navigation do not offer additional archived
-  destinations.
+  that the balance may change. In the split editor, the warning reflects the
+  pending account selection and updates if the edit is cancelled with Escape.
+  Opening a new dialog resets the toggle. Creation, copies, and navigation do
+  not offer additional archived destinations.
 
 - **Details layout**: The desktop panel has a fixed 320px height, including its
   header and bookings grid, capped at 50% of the available list area on short

@@ -51,6 +51,23 @@ export const Edit: Story = {
   },
 };
 
+async function selectArchivedDestination(
+  canvasElement: HTMLElement,
+  name: RegExp,
+) {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  await userEvent.click(await canvas.findByText("Groceries (Expense)"));
+  const input = await canvas.findByDisplayValue("Groceries (Expense)");
+  await userEvent.clear(input);
+  await userEvent.type(input, "Former");
+  await userEvent.click(
+    await body.findByRole("checkbox", { name: /Show Archived/ }),
+  );
+  await userEvent.click(await body.findByRole("option", { name: name }));
+  return input;
+}
+
 export const ArchivedBalanceWarning: Story = {
   args: {
     initialValues: editTransactionInitialValues,
@@ -59,20 +76,14 @@ export const ArchivedBalanceWarning: Story = {
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByText("Groceries (Expense)"));
-    const input = await canvas.findByDisplayValue("Groceries (Expense)");
-    await userEvent.clear(input);
-    await userEvent.type(input, "Former");
-    await userEvent.click(
-      await body.findByRole("checkbox", { name: /Show Archived/ }),
-    );
-    await userEvent.click(
-      await body.findByRole("option", { name: /Former Savings/ }),
+    const input = await selectArchivedDestination(
+      canvasElement,
+      /Former Savings/,
     );
     await expect(
       await canvas.findByText(/account will stay archived/),
     ).toBeVisible();
+    await expect(input).toHaveValue("Former Savings");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(
@@ -85,6 +96,22 @@ export const ArchivedBalanceWarning: Story = {
         }),
       ),
     );
+  },
+};
+
+export const CancelArchivedBalanceEdit: Story = {
+  args: ArchivedBalanceWarning.args,
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await selectArchivedDestination(canvasElement, /Former Savings/);
+    await expect(
+      await canvas.findByText(/account will stay archived/),
+    ).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect(await canvas.findByText("Groceries (Expense)")).toBeVisible();
+    await expect(canvas.queryByText(/account will stay archived/)).toBeNull();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
 
@@ -106,17 +133,8 @@ export const ArchivedCategory: Story = {
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByText("Groceries (Expense)"));
-    const input = await canvas.findByDisplayValue("Groceries (Expense)");
-    await userEvent.clear(input);
-    await userEvent.type(input, "Former");
-    await userEvent.click(
-      await body.findByRole("checkbox", { name: /Show Archived/ }),
-    );
-    await userEvent.click(
-      await body.findByRole("option", { name: /Former Category/ }),
-    );
+    await selectArchivedDestination(canvasElement, /Former Category/);
+    await userEvent.keyboard("{Enter}");
     await expect(await canvas.findByText("Archived")).toBeVisible();
     await expect(canvas.queryByText(/account will stay archived/)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
