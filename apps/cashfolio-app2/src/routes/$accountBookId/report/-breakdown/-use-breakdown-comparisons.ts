@@ -114,27 +114,39 @@ export function useBreakdownComparisons({
     }),
     [overview, batch, labelFor],
   );
-  const comparison: BreakdownComparison | undefined =
-    active && side !== "cashFlow"
-      ? {
-          label:
-            mode === "previous"
-              ? t("calendar:previousPeriod")
-              : t("reports:historicalAverage"),
-          caption: flowCaption(
-            mode,
-            periods,
-            overview.selectedGranularity === "month",
-            new Intl.DateTimeFormat(userLocale, {
-              timeZone: "UTC",
-              dateStyle: "medium",
-            }),
-            t,
-          ),
-          previousPeriod:
-            mode === "previous" ? periods.at(-1)?.periodValue : undefined,
-          values: batch?.[side],
-        }
-      : undefined;
+  const comparison = useMemo<BreakdownComparison | undefined>(
+    () =>
+      active && side !== "cashFlow"
+        ? {
+            label:
+              mode === "previous"
+                ? t("calendar:previousPeriod")
+                : t("reports:historicalAverage"),
+            caption: flowCaption(
+              mode,
+              periods,
+              overview.selectedGranularity === "month",
+              new Intl.DateTimeFormat(userLocale, {
+                timeZone: "UTC",
+                dateStyle: "medium",
+              }),
+              t,
+            ),
+            previousPeriod:
+              mode === "previous" ? periods.at(-1)?.periodValue : undefined,
+            values: batch?.[side],
+          }
+        : undefined,
+    [
+      active,
+      side,
+      mode,
+      periods,
+      overview.selectedGranularity,
+      userLocale,
+      t,
+      batch,
+    ],
+  );
   return { comparison, trees, request };
 }

@@ -97,8 +97,11 @@ export function BreakdownTable({
         field: "value",
         headerName: valueHeaderName,
         initialWidth: 170,
-        flex: averageTooltip ? 1 : null,
-        ...(averageTooltip && { minWidth: 114, maxWidth: 170 }),
+        flex: averageTooltip || comparison ? 1 : null,
+        ...((averageTooltip || comparison) && {
+          minWidth: comparison ? 100 : 114,
+          maxWidth: 170,
+        }),
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -126,7 +129,7 @@ export function BreakdownTable({
         headerName,
         headerTooltip,
         initialFlex: 1.2,
-        minWidth: 130,
+        minWidth: comparison ? 110 : 130,
         maxWidth: 180,
         wrapHeaderText: true,
         autoHeaderHeight: true,
@@ -152,6 +155,7 @@ export function BreakdownTable({
         {
           colId: "change",
           headerName: t("reports:categoryChange"),
+          headerTooltip: t("reports:sortChangeHelp"),
           sortable: true,
           sortingOrder: ["desc", "asc", null],
           comparator: (
@@ -168,7 +172,7 @@ export function BreakdownTable({
             return Math.abs(a) - Math.abs(b);
           },
           type: "numericColumn",
-          minWidth: 118,
+          minWidth: 110,
           initialFlex: 1,
           maxWidth: 175,
           valueGetter: ({ data }) =>
@@ -225,7 +229,7 @@ export function BreakdownTable({
         headerName: t("reports:name"),
         field: "name",
         initialFlex: 2,
-        minWidth: 200,
+        minWidth: comparison ? 160 : 200,
         filter: "agTextColumnFilter",
         wrapText: true,
         autoHeight: true,

@@ -380,6 +380,15 @@ scope for each period before averaging, counting empty periods as zero. It
 tracks skipped conversions separately for income and expenses. Chart comparisons
 use these same rows by category or group ID, including after drill-down.
 
+When Compare With is enabled, `getBreakdownComparisons` uses the same snapshot
+reader independently. The server derives eligible windows from the selected
+report and book start using the summary flow rules. It reads the span once and
+excludes bookings in gaps between partial windows before tracking activity or
+looking up rates. A previous period is one window. Historical averages divide by
+all eligible windows, including quiet ones. Each window rounds each scope
+independently. The client verifies the revision, currency, mode, report range
+and individual window dates before showing either side.
+
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening
 balances. It passes its snapshot client to Holdings for paginated holding

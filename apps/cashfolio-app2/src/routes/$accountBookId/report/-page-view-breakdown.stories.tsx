@@ -1,6 +1,6 @@
 import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
@@ -125,7 +125,9 @@ export const PeriodBreakdownComparison: Story = {
     const change = await table.findByText("Change");
     await userEvent.click(change);
     const travel = await table.findByText("-100%");
-    const row = within(travel.closest<HTMLElement>('[role="row"]')!);
+    const travelRow = travel.closest<HTMLElement>('[role="row"]')!;
+    await waitFor(() => expect(travelRow).toHaveAttribute("row-index", "0"));
+    const row = within(travelRow);
     await expect(row.getByText("Travel")).toBeVisible();
     await expect(row.getByText("30.50")).toBeVisible();
     await userEvent.dblClick(row.getByText("3,000.00"));
@@ -149,6 +151,11 @@ export const PeriodBreakdownComparison: Story = {
     };
     await choose("Historical Average");
     await table.findByText("-1,500.00");
+    await userEvent.dblClick(row.getByText("1,500.00"));
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(2);
+    await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
+    await table.findByText("Consulting");
+    await expect(table.getByText("Historical Average")).toBeVisible();
     await choose("Off");
     await expect(table.queryByText("Change")).toBeNull();
     await expect(table.getByText("Monthly Average")).toBeVisible();

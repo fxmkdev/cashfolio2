@@ -904,6 +904,7 @@
     "skippedRates_other": "{{count}} Einträge wurden wegen fehlender Umrechnungs- oder Kursdaten übersprungen.",
     "skippedValuations_one": "Für {{count}} Eintrag fehlten Bewertungsdaten. Der Abgleich zwischen Gesamtergebnis und Nettovermögensänderung kann für diesen Zeitraum unvollständig sein.",
     "skippedValuations_other": "Für {{count}} Einträge fehlten Bewertungsdaten. Der Abgleich zwischen Gesamtergebnis und Nettovermögensänderung kann für diesen Zeitraum unvollständig sein.",
+    "sortChangeHelp": "Nach dem Betrag der Änderung sortieren, einschließlich Rückgängen.",
     "sources": "Herkunft",
     "sourcesUses": "Mittelherkunft und -verwendung",
     "structure": "Kontenstruktur",

@@ -943,6 +943,7 @@
     "skippedValuations_one": "Se omitió {{count}} elemento de valoración por falta de datos. La conciliación exacta del resultado total con las variaciones del patrimonio neto puede estar incompleta en este período.",
     "skippedValuations_many": "Se omitieron {{count}} elementos de valoración por falta de datos. La conciliación exacta del resultado total con las variaciones del patrimonio neto puede estar incompleta en este período.",
     "skippedValuations_other": "Se omitieron {{count}} elementos de valoración por falta de datos. La conciliación exacta del resultado total con las variaciones del patrimonio neto puede estar incompleta en este período.",
+    "sortChangeHelp": "Ordenar por la magnitud de la variación, incluidas las disminuciones.",
     "sources": "Orígenes",
     "sourcesUses": "Orígenes y usos",
     "structure": "Estructura de cuentas",

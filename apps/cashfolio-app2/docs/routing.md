@@ -293,13 +293,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     and comparison figures in all three modes. The Income and Expenses
     breakdowns keep their own averages in all three modes.
   - Income and Expenses use the same flow windows and change rules as their
-    summary cards. A separate request loads both category trees for the
-    selected comparison. Category and group IDs match across windows. The
-    server excludes days outside each elapsed period before converting
-    bookings, then rounds each category, group and book total per period.
-    A missing category counts as zero. Unavailable valuations show **—** and
-    suppress changes, even if the summary has a numeric total. Partial
-    conversions show the available amounts with a warning.
+    summary cards. A separate request loads both category trees for the selected
+    comparison. Category and group IDs match across windows. The server excludes
+    days outside each elapsed period before converting bookings, then rounds
+    each category, group and book total per period. A missing category counts as
+    zero. Unavailable valuations show **—** and suppress changes, even if the
+    summary has a numeric total. Partial conversions show the available amounts
+    with a warning.
   - Paired bars show the current and comparison amounts at each drill level.
     Tables retain the existing order and show both amounts alongside **Change**
     and **Monthly Average**. Sorting **Change** ranks siblings by the size of

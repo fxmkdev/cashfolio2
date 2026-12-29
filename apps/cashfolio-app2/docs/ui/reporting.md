@@ -81,10 +81,16 @@ full width of the card for the selected breakdown.
 
 ## Period Breakdown Drill-Down Pattern
 
-- Income and expense bars and allocation donut sectors use the automatic
-  category palette, with a bottom legend naming the categories at the current
-  drill level. Only Cash Flow bars opt into sign-based colors: green for
-  positive amounts, red for negative amounts, and gray for zero; they do not
+- With Compare With enabled, Income and Expenses use paired horizontal bars. The
+  legend distinguishes the current amount from the muted comparison. Hovering
+  either bar shows both figures and the change in a single tooltip. Completed
+  months retain the monthly average marker on the current bar. Either bar drills
+  into a group. A previous-period category bar or cell opens that full ledger
+  period. A historical average has no ledger destination.
+- With comparisons off, income and expense bars and allocation donut sectors use
+  the automatic category palette, with a bottom legend naming the categories at
+  the current drill level. Only Cash Flow bars opt into sign-based colors: green
+  for positive amounts, red for negative amounts, and gray for zero; they do not
   show a category legend.
 - Use each bar series' `yName` for its category legend text. Reserve
   `legendItemName` for intentionally linked series: AG Charts groups legend
@@ -100,7 +106,7 @@ full width of the card for the selected breakdown.
   `StandaloneChartModule` for allocation donuts and Flow of Funds Sankey charts.
   Keep the individual series modules and `CrossLinesModule` for zero lines and
   current-period bands.
-- Keep shared tooltips for Cartesian charts with two or three series. For
+- Keep shared tooltips for other Cartesian charts with two or three series. For
   example, hovering over a History period shows its value, rolling average, and
   cumulative value when enabled. Balance charts show a single value.
 

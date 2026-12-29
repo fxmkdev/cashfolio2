@@ -904,6 +904,7 @@
     "skippedRates_other": "{{count}} items were skipped because conversion or rate data was unavailable.",
     "skippedValuations_one": "{{count}} valuation-related item was skipped because valuation data was unavailable. Strict total-return reconciliation versus net-worth deltas may be incomplete for this period.",
     "skippedValuations_other": "{{count}} valuation-related items were skipped because valuation data was unavailable. Strict total-return reconciliation versus net-worth deltas may be incomplete for this period.",
+    "sortChangeHelp": "Sort by the size of the change, including decreases.",
     "sources": "Sources",
     "sourcesUses": "Sources & Uses",
     "structure": "Account Structure",
