@@ -23,6 +23,12 @@ requesting one and never force a pending release past the age check.
 
 ### Review compatibility before merging
 
+- Keep the [Redis base image](../infra/cashfolio-redis/Dockerfile) pinned to an
+  exact release and its multi-platform digest. The Dockerfile manager tracks
+  `redis` under the existing 24-hour release age and manual review policy. The
+  disabled `cashfolio-redis` rule covers the locally built Compose image. Check
+  persistence and ACL compatibility before merging. A successful build on `main`
+  updates [shared staging Redis](preview-environments.md#shared-staging-redis).
 - Check the lockfile even for grouped PRs. Match Router to the version Start
   requires. Keep each AG locale package aligned with its own family and leave
   Grid's nested Charts dependencies separate. Check Storybook and Vitest peers.

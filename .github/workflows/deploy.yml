@@ -19,56 +19,12 @@ on:
         description: "Deploy cashfolio-redis"
         default: true
 
-env:
-  NODE_VERSION: 26
-  FLYCTL_VERSION: 0.4.115
-
 jobs:
   version:
     name: "Generate version"
     uses: ./.github/workflows/version.yml
     with:
       require_published_release: ${{ inputs.environment == 'prod' }}
-
-  cashfolio-redis-build-push:
-    name: "cashfolio-redis: Build and Push"
-    runs-on: ubuntu-latest
-    if: ${{ inputs.deploy-cashfolio-redis }}
-    needs:
-      - version
-    steps:
-      - name: Ensure redis deploy is only triggered from main or tags
-        run: |
-          if [ "$GITHUB_REF" != "refs/heads/main" ] && [ "$GITHUB_REF_TYPE" != "tag" ]; then
-            echo "cashfolio-redis deploys are allowed only from main or tags."
-            exit 1
-          fi
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Set up flyctl
-        uses: superfly/flyctl-actions/setup-flyctl@master
-        with:
-          version: ${{ env.FLYCTL_VERSION }}
-      - name: Get cashfolio-redis image name
-        id: image-name
-        run: |
-          IMAGE_NAME=${{ vars.FLY_CASHFOLIO_REDIS_STAGING_APP }}
-          IMAGE_TAG=v${{ needs.version.outputs.version_with_sha }}
-          {
-            echo "image_name=$IMAGE_NAME"
-            echo "image_tag=$IMAGE_TAG"
-          } >> "$GITHUB_OUTPUT"
-      - name: Build and push cashfolio-redis Docker image
-        run: |
-          flyctl deploy \
-            --app ${{ steps.image-name.outputs.image_name }} \
-            --config infra/cashfolio-redis/fly.build.toml \
-            --build-only \
-            --image-label ${{ steps.image-name.outputs.image_tag }} \
-            --label org.opencontainers.image.version=${{ steps.image-name.outputs.image_tag }} \
-            --push \
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
   deploy-app:
     name: "cashfolio-app2: Deploy"
@@ -86,12 +42,8 @@ jobs:
 
   deploy-redis:
     name: "cashfolio-redis: Deploy"
-    if:
-      ${{ inputs.deploy-cashfolio-redis &&
-      needs.cashfolio-redis-build-push.result == 'success' }}
-    needs:
-      - version
-      - cashfolio-redis-build-push
+    if: ${{ inputs.deploy-cashfolio-redis }}
+    needs: version
     uses: ./.github/workflows/deploy-version.yml
     with:
       version_with_sha: ${{ needs.version.outputs.version_with_sha }}

@@ -89,13 +89,48 @@ Fly machine lifecycle note:
 - Operational impact is mainly preview/staging because production typically
   keeps machines running, and `FLY_MIN_MACHINES_RUNNING` is still honored.
 
-Dynamic PR previews share staging Redis. To deploy Redis manually, run
-[`deploy.yml`](../.github/workflows/deploy.yml) from `main` or a tag for
-staging. [Production deployments](production-deployments.md) require a published
-stable release tag. Redis uses the `<environment>-cashfolio-redis` environment.
-App-only deployments skip the Redis build and deployment.
+### Shared staging Redis
 
-Neon branch lifecycle notes:
+Staging and all dynamic previews share one Redis machine. A Redis deployment
+briefly interrupts cache access for all of them. PR builds never deploy Redis.
+After CI and the staging app deployment succeed on `main`,
+[Build](../.github/workflows/build.yml) checks the Redis image on Fly. It
+compares the `cashfolio.redis.inputs` image label with a fingerprint of the
+Dockerfile, entrypoint, Redis configuration and both Fly templates in
+[`infra/cashfolio-redis`](../infra/cashfolio-redis). A verified match skips the
+build, snapshot and restart, even if the machine is suspended.
+
+The first run replaces the unlabeled image once. A later successful build
+catches up after failed CI, even if only app files changed in the meantime.
+Automatic runs check the latest Redis inputs on `main` again before deploying so
+an older build cannot roll back newer inputs.
+
+Manual and automatic staging Redis runs share the same deployment lock and
+`staging-cashfolio-redis` environment. The Fly token needs access to inspect
+machines, create and list volume snapshots, start a suspended machine, run
+commands and set machine metadata in addition to building and deploying.
+
+1. Before replacement, the [deployment script](../scripts/deploy-redis.mts)
+   requires a single machine with the `data` volume mounted at `/data`. It waits
+   up to five minutes for a fresh snapshot and logs its ID. If that fails,
+   inspect Fly snapshots and retry after any pending snapshot finishes.
+2. The script checks the same volume and image inputs after deployment. It
+   checks the pinned runtime version, completed loading and healthy append-only
+   persistence. The app user runs an authenticated `EXISTS` read. Its ACL denies
+   `PING`. Credentials stay on the machine.
+3. The script records the verified image digest in `cashfolio_redis_verified`
+   machine metadata. If verification fails, inspect the machine and logs. Rerun
+   the failed Build job to retry verification of an applied image without
+   another replacement. The workflow never restores data automatically.
+
+For a forced staging deployment, run [Deploy](../.github/workflows/deploy.yml)
+from `main` or a tag with only Redis selected. A manual rollback lasts until the
+next successful build of `main`. Revert the Redis change on `main` for a lasting
+rollback. Older tags run their original workflows, so check the snapshot and
+avoid overlapping deployments manually. App-only dispatches skip Redis.
+[Production deployments](production-deployments.md) remain manual.
+
+### Neon branch lifecycle
 
 1. CI sets `expires_at` to 14 days in the create-branch step.
 2. Newly created branches run

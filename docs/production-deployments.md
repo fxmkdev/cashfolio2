@@ -12,8 +12,11 @@
 The production check runs during version generation, before the app deployment
 or Redis build. It rejects branches (even `main` at a tagged commit), drafts,
 prereleases, and tags without a published stable GitHub release. It also stops
-if GitHub cannot verify the release or the tag no longer matches the build.
-Staging and preview deployments keep their existing rules.
+if GitHub cannot verify the release or the tag no longer matches the build. The
+[automatic Redis check](preview-environments.md#shared-staging-redis) targets
+staging only. Production Redis still builds and deploys from the selected
+release when Redis is enabled in **Deploy**. Its deployment lock is separate
+from staging.
 
 ## Rollback
 

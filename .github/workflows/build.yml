@@ -671,6 +671,24 @@ jobs:
       deploy-cashfolio-redis: false
     secrets: inherit
 
+  reconcile-redis:
+    name: Reconcile staging Redis
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs:
+      - version
+      - deploy
+      - cashfolio-app2-provider-usage-cleanup
+      - storybook-publish
+    uses: ./.github/workflows/deploy-version.yml
+    with:
+      version_with_sha: ${{ needs.version.outputs.version_with_sha }}
+      sha: ${{ needs.version.outputs.sha }}
+      environment: staging
+      deploy-cashfolio-app2: false
+      deploy-cashfolio-redis: true
+      reconcile-redis: true
+    secrets: inherit
+
   release:
     name: Release
     runs-on: ubuntu-latest
