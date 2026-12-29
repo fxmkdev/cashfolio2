@@ -42,3 +42,14 @@ export async function chooseFlow(
     expect(menu.queryByRole("menuitem", { name })).toBeNull(),
   );
 }
+
+export async function selectGrouping(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(
+    within(canvasElement).getByRole("combobox", { name: "Group Accounts By" }),
+  );
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole("option", {
+      name,
+    }),
+  );
+}

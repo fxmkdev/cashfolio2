@@ -122,67 +122,6 @@ describe("Sources & Uses", () => {
     ).toEqual(["income"]);
   });
 
-  it("nets each account before rolling up either side of a shared group", () => {
-    const data = exampleFunds(true);
-    const leaf = data.sources.accountStructure[2]!;
-    const account = (
-      id: string,
-      inflows: number,
-      outflows: number,
-      netWeight: string,
-    ) => ({
-      ...leaf,
-      id,
-      label: id,
-      inflows,
-      outflows,
-      netWeight,
-      target: { kind: "source" as const, accountId: id },
-    });
-    const reserves = {
-      ...data.sources.accountStructure[0]!,
-      id: "reserves",
-      label: "Reserves",
-      inflows: 4000,
-      outflows: 5400,
-      children: [
-        account("A", 3000, 2000, "1000"),
-        account("B", 500, 2900, "-2400"),
-        account("C", 500, 500, "0"),
-      ],
-    };
-    const paths = { inflows: ["reserves"], outflows: ["reserves"] };
-    data.sources.accountStructure = [reserves];
-    const graph = buildRibbons(data, "exclude", paths, englishReportT);
-    expect(
-      graph.links.map(({ item, size }) => [
-        item.label,
-        item.direction,
-        item.amount,
-        size,
-      ]),
-    ).toEqual([
-      ["Reserves", "inflows", 1000, 1000],
-      ["Decrease", "inflows", 1400, 1400],
-      ["Reserves", "outflows", 2400, 2400],
-      ["A", "inflows", 1000, 1000],
-      ["B", "outflows", 2400, 2400],
-    ]);
-    checkConservation(graph);
-    data.sources.accountStructure = [account("D", 1, 1, "-0.001")];
-    const small = buildRibbons(data, "exclude", empty, englishReportT);
-    expect(small.links.find((l) => l.item.label === "D")).toMatchObject({
-      size: 0.001,
-      item: { amount: 0, direction: "outflows" },
-    });
-    data.sources.accountStructure = [account("C", 500, 500, "0")];
-    expect(buildRibbons(data, "exclude", empty, englishReportT)).toMatchObject({
-      links: [],
-      netted: true,
-      displayedChange: 0,
-    });
-  });
-
   it("keeps payments and refunds distinct and balances negative and zero changes", () => {
     const data = exampleFunds(false);
     const refund = {

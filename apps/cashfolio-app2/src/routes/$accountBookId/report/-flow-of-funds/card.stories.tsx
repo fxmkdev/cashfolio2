@@ -10,22 +10,11 @@ import {
   baseOverview,
   STORYBOOK_ACCOUNT_BOOK_ID,
 } from "../-page-view.story-fixtures";
-import { clickFlow, chooseFlow } from "./flow.story-support";
+import { clickFlow, chooseFlow, selectGrouping } from "./flow.story-support";
 
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-async function selectGrouping(canvasElement: HTMLElement, name: string) {
-  await userEvent.click(
-    within(canvasElement).getByRole("combobox", { name: "Group Accounts By" }),
-  );
-  await userEvent.click(
-    await within(canvasElement.ownerDocument.body).findByRole("option", {
-      name,
-    }),
-  );
-}
 
 export const Explore: Story = {
   play: async ({ canvasElement }) => {
@@ -72,73 +61,6 @@ export const Explore: Story = {
     await userEvent.click(card.getByText("Chart"));
     await expect(card.getByRole("radio", { name: "Exclude" })).toBeChecked();
     await expect(card.getByText("Closing Balance")).toBeVisible();
-  },
-};
-const loadInvestments = fn(async () => ({ total: 0, rows: [] }));
-export const CashGrouping: Story = {
-  args: {
-    onFundTransaction: fn(),
-    loadFundTransactions: loadInvestments,
-  },
-  play: async ({ args, canvasElement, mount }) => {
-    const i18n = createAppI18n("en");
-    await mount(
-      <I18nextProvider i18n={i18n}>
-        <ReportPageView {...args} />
-      </I18nextProvider>,
-    );
-    const canvas = within(canvasElement);
-    const card = within(await canvas.findByTestId("flow-of-funds"));
-    await userEvent.click(card.getByText("Cash"));
-    for (const [language, hint] of [
-      ["de", /Nettomittelfluss pro Konto/],
-      ["es", /flujo neto de cada cuenta/],
-      ["en", /net flow for each account/],
-    ] as const) {
-      await i18n.changeLanguage(language);
-      await expect(await card.findByText(hint)).toBeVisible();
-    }
-    await selectGrouping(canvasElement, "Asset Class");
-    await chooseFlow(canvasElement, /Expand Equities Uses/);
-    await expect(
-      await card.findByText(/Expanded Equities|Showing Equities/),
-    ).toBeVisible();
-    await userEvent.click(card.getByText("Table"));
-    await expect(await card.findByText("Equities")).toBeVisible();
-    const housing = card.getByText("Housing").closest('[role="row"]')!;
-    await userEvent.click(housing.querySelector(".ag-group-expanded")!);
-    await waitFor(() => expect(card.queryByText("Rent")).toBeNull());
-    await selectGrouping(canvasElement, "Account Structure");
-    await expect(await card.findByText("Rent")).toBeVisible();
-    await expect(await card.findByText("Investments")).toBeVisible();
-    await expect(card.queryByText("Equities")).toBeNull();
-    await userEvent.click(card.getByText("Chart"));
-    await expect(
-      card.getByRole("button", { name: "Collapse All" }),
-    ).toBeDisabled();
-    await selectGrouping(canvasElement, "Asset Class");
-    await expect(
-      await card.findByText(/Expanded Equities|Showing Equities/),
-    ).toBeVisible();
-    await userEvent.click(card.getByText("Table"));
-    await expect(await card.findByText("Equities")).toBeVisible();
-    await expect(card.queryByText("Rent")).toBeNull();
-    await userEvent.click(card.getByText("Chart"));
-    await chooseFlow(canvasElement, /Expand ETF Uses/);
-    await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses .*400/);
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-        name: "Brokerage / Investments",
-      }),
-    ).toBeVisible();
-    await expect(loadInvestments).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          accountId: "Investments",
-          direction: undefined,
-        }),
-      }),
-    );
   },
 };
 

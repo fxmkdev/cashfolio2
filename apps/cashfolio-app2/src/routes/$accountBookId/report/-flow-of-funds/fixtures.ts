@@ -1,4 +1,5 @@
 import type { FundNode, FundSummary } from "@/shared/reporting/flow-of-funds";
+import { moneyRound2, moneySubtract, moneySum } from "@/shared/money";
 
 function node(id: string, label: string, values: Partial<FundNode>): FundNode {
   return {
@@ -121,8 +122,70 @@ export function exampleFunds(cash: boolean): FundSummary {
   const inflows = cash ? 8200 : 8000;
   const outflows = cash ? 6100 : 5500;
   const opening = cash ? 11000 : 240800;
-  const movement = inflows - outflows;
   const valuation = cash ? 40 : 1700;
+  return summary({
+    inflows,
+    outflows,
+    opening,
+    valuation,
+    movement: inflows - outflows,
+    sources: exampleSources(cash, valuation),
+  });
+}
+
+export function reserveFunds(
+  reserves: { name: string; inflows: number; outflows: number }[],
+) {
+  const children = reserves.map(({ name, inflows, outflows }) => {
+    const net = moneySubtract(inflows, outflows);
+    return {
+      ...source(name, moneyRound2(net).toNumber()),
+      inflows: moneyRound2(inflows).toNumber(),
+      outflows: moneyRound2(outflows).toNumber(),
+      netWeight: net.toString(),
+    };
+  });
+  const received = moneySum(reserves.map((r) => r.inflows));
+  const paid = moneySum(reserves.map((r) => r.outflows));
+  const movement = moneyRound2(received.minus(paid)).toNumber();
+  const amounts = {
+    inflows: moneyRound2(received).toNumber(),
+    outflows: moneyRound2(paid).toNumber(),
+    movement,
+  };
+  const accounts = node("reserves", "Reserves", {
+    ...amounts,
+    change: movement,
+    children,
+  });
+  return summary({
+    ...amounts,
+    opening: 11000,
+    valuation: 0,
+    sources: {
+      accountStructure: [accounts],
+      assetClass: [
+        group("unclassified", "Unclassified", {
+          ...accounts,
+          id: "chf",
+          label: "CHF",
+        }),
+      ],
+    },
+  });
+}
+
+function summary({
+  inflows,
+  outflows,
+  opening,
+  movement,
+  valuation,
+  sources,
+}: Pick<
+  FundSummary,
+  "inflows" | "outflows" | "opening" | "movement" | "valuation" | "sources"
+>): FundSummary {
   const change = movement + valuation;
   const account = node("bank", "Bank", {
     opening,
@@ -150,7 +213,7 @@ export function exampleFunds(cash: boolean): FundSummary {
       accountStructure: [group("banking", "Banking", account)],
       assetClass: [group("cash", "Cash & Cash Equivalents", account)],
     },
-    sources: exampleSources(cash, valuation),
+    sources,
   };
 }
 
