@@ -20,8 +20,8 @@ const loadAverages: LoadBreakdownAverages = async () => ({
     count: 12,
     from: "2025-03-01T00:00:00.000Z",
     to: baseOverview.periodDateRange.to,
-    skipped: 0,
     expense: {
+      skipped: 1,
       total: 430.5,
       rows: [
         {
@@ -48,6 +48,7 @@ const loadAverages: LoadBreakdownAverages = async () => ({
       ],
     },
     income: {
+      skipped: 0,
       total: 800,
       rows: [
         {
@@ -156,6 +157,9 @@ export const BreakdownTableModeSmoke: Story = {
     await expect(await table.findByText("Monthly Average")).toBeInTheDocument();
     await expect(await table.findByText("Travel")).toBeInTheDocument();
     await expect(await table.findByText("430.50")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(/1 item was skipped because conversion/),
+    ).toBeVisible();
     await userEvent.hover(table.getByText("Monthly Average"));
     await expect(
       await canvas.findByText(
@@ -166,6 +170,9 @@ export const BreakdownTableModeSmoke: Story = {
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     await expect(await table.findByText("Consulting")).toBeInTheDocument();
+    await expect(
+      canvas.queryByText(/1 item was skipped because conversion/),
+    ).not.toBeInTheDocument();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
     await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
     await expect(table.queryByText("Monthly Average")).not.toBeInTheDocument();

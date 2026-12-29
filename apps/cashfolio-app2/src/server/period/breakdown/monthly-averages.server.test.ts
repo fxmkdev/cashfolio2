@@ -137,14 +137,19 @@ describe("breakdown averages snapshot", () => {
         count: 2,
         from: "2024-02-01T00:00:00.000Z",
         to: "2024-03-31T00:00:00.000Z",
-        skipped: 1,
-        income: { total: 25, rows: [{ id: "account:salary", average: 25 }] },
+        income: {
+          skipped: 0,
+          total: 25,
+          rows: [{ id: "account:salary", average: 25 }],
+        },
         expense: {
+          skipped: 1,
           total: 225,
           rows: [
             { id: "group:food", parentId: "group:home", average: 225 },
             { id: "account:groceries", parentId: "group:food", average: 225 },
             { id: "group:home", average: 225 },
+            { id: "account:dining", parentId: "group:food", average: null },
           ],
         },
       },
@@ -177,7 +182,22 @@ describe("breakdown averages snapshot", () => {
     expect(db.account.findMany).not.toHaveBeenCalled();
     db.account.findMany.mockResolvedValue([]);
     const quiet = await loadBreakdownAverages(request);
-    expect(quiet.averages?.income).toEqual({ total: 0, rows: [] });
+    expect(quiet.averages?.income).toEqual({ total: 0, rows: [], skipped: 0 });
     expect(db.booking.findMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps historical rows and shows unavailable averages when no booking can be valued", async () => {
+    db.booking.findMany.mockResolvedValue([booking("groceries", "45", "GBP")]);
+    const { averages } = await loadBreakdownAverages(request);
+    expect(averages?.expense).toMatchObject({
+      total: null,
+      skipped: 1,
+      rows: [
+        { id: "group:food", average: null },
+        { id: "account:groceries", average: null },
+        { id: "group:home", average: null },
+      ],
+    });
+    expect(averages?.income).toEqual({ total: 0, skipped: 0, rows: [] });
   });
 });

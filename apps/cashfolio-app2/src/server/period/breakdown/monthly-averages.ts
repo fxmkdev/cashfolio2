@@ -14,9 +14,9 @@ import type { EquityBooking } from "../../accounts/equity/bookings.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";
 import { createPeriodOverviewEquityAggregation } from "../overview/period-overview-aggregation";
 import { buildHistoryScopeTotals } from "../overview/period-overview-response";
-import type {
-  BreakdownHierarchyAccumulatorItem,
-  PeriodGroupNode,
+import {
+  resolveGroupPathToRoot,
+  type PeriodGroupNode,
 } from "./period-breakdown-state";
 
 export function averageWindow(bookStart: Date, reportEnd: Date) {
@@ -36,8 +36,19 @@ export function averageWindow(bookStart: Date, reportEnd: Date) {
   };
 }
 
-function monthlyTotals(groupById: Map<string, PeriodGroupNode>) {
-  let total = toMoney(0);
+type AverageInputs = {
+  bookings: EquityBooking[];
+  groups: PeriodGroupNode[];
+  count: number;
+  convert: Parameters<
+    typeof processPeriodEquityBookingsFromBaseData
+  >[0]["convertBookingToReference"];
+};
+
+function activeRows(
+  bookings: EquityBooking[],
+  groupById: Map<string, PeriodGroupNode>,
+) {
   const rows = new Map<
     string,
     {
@@ -45,71 +56,49 @@ function monthlyTotals(groupById: Map<string, PeriodGroupNode>) {
       name: string;
       kind: BreakdownNodeKind;
       parentId: string | undefined;
-      amount: Money;
     }
   >();
-  return {
-    add(
-      accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
-      amount: Money,
-    ) {
-      // History rounds each month's category, group and total independently.
-      total = moneyAdd(total, moneyRound2(amount));
-      for (const [id, value] of Object.entries(
-        buildHistoryScopeTotals(accounts, groupById),
-      )) {
-        const row = rows.get(id);
-        if (row) {
-          row.amount = moneyAdd(row.amount, value);
-          continue;
-        }
-        const source = id.startsWith("group:")
-          ? groupById.get(id.slice("group:".length))
-          : accounts.get(id.slice("account:".length));
-        if (!source)
-          throw new Error("Missing category or group for monthly average.");
-        const parent =
-          "parentGroupId" in source ? source.parentGroupId : source.groupId;
-        rows.set(id, {
-          id,
-          name: "name" in source ? source.name : source.accountName,
-          kind: "name" in source ? "group" : "account",
-          parentId: parent ? `group:${parent}` : undefined,
-          amount: value,
-        });
-      }
-    },
-    average(count: number) {
-      return {
-        total: moneyDivide(total, count),
-        rows: Array.from(rows.values(), ({ amount, ...row }) => ({
-          ...row,
-          average: moneyDivide(amount, count),
-        })).sort(
-          (a, b) =>
-            b.average.comparedTo(a.average) ||
-            a.name.localeCompare(b.name, "en") ||
-            a.id.localeCompare(b.id),
-        ),
-      };
-    },
-  };
+  // Activity is independent of whether a rate was available for the booking.
+  for (const { accountId, accountName, accountGroupId } of bookings) {
+    const id = `account:${accountId}`;
+    if (rows.has(id)) continue;
+    rows.set(id, {
+      id,
+      name: accountName,
+      kind: "account",
+      parentId: accountGroupId ? `group:${accountGroupId}` : undefined,
+    });
+    if (!accountGroupId) continue;
+    for (const group of resolveGroupPathToRoot({
+      groupId: accountGroupId,
+      groupById,
+    })) {
+      const groupId = `group:${group.id}`;
+      if (rows.has(groupId)) break;
+      rows.set(groupId, {
+        id: groupId,
+        name: group.name,
+        kind: "group",
+        parentId: group.parentGroupId
+          ? `group:${group.parentGroupId}`
+          : undefined,
+      });
+    }
+  }
+  return rows.values();
 }
 
-export async function calculateBreakdownAverages(args: {
-  bookings: EquityBooking[];
-  groups: PeriodGroupNode[];
-  count: number;
-  convert: Parameters<
-    typeof processPeriodEquityBookingsFromBaseData
-  >[0]["convertBookingToReference"];
-}) {
-  const groupById = new Map(args.groups.map((group) => [group.id, group]));
-  const income = monthlyTotals(groupById);
-  const expense = monthlyTotals(groupById);
+async function categoryAverages(
+  bookings: EquityBooking[],
+  side: "income" | "expense",
+  groupById: Map<string, PeriodGroupNode>,
+  { count, convert }: AverageInputs,
+) {
+  let total = toMoney(0);
+  const amounts = new Map<string, Money>();
   let skipped = 0;
-  // Only convert months with bookings. Empty months still count in the divisor.
-  const months = Map.groupBy(args.bookings, (booking) =>
+  // Empty months still count in the divisor.
+  const months = Map.groupBy(bookings, (booking) =>
     toUtcPlainDate(booking.date).toPlainYearMonth().toString(),
   );
   for (const equityBookings of months.values()) {
@@ -119,21 +108,72 @@ export async function calculateBreakdownAverages(args: {
       equityAggregation,
       explicitCounterparts: [],
       gainsLossesContributionByKey: new Map(),
-      convertBookingToReference: args.convert,
+      convertBookingToReference: convert,
     });
     skipped += skippedCount;
-    income.add(
-      equityAggregation.incomeAmountByAccountId,
-      equityAggregation.income,
+    // History rounds each month's category, group and total independently.
+    total = moneyAdd(
+      total,
+      moneyRound2(
+        side === "income"
+          ? equityAggregation.income
+          : equityAggregation.expenses,
+      ),
     );
-    expense.add(
-      equityAggregation.expenseAmountByAccountId,
-      equityAggregation.expenses,
-    );
+    const accounts =
+      side === "income"
+        ? equityAggregation.incomeAmountByAccountId
+        : equityAggregation.expenseAmountByAccountId;
+    for (const [id, value] of Object.entries(
+      buildHistoryScopeTotals(accounts, groupById),
+    )) {
+      amounts.set(id, moneyAdd(amounts.get(id) ?? 0, value));
+    }
   }
+  const rows = Array.from(activeRows(bookings, groupById), (row) => {
+    const amount = amounts.get(row.id);
+    return {
+      ...row,
+      average: amount === undefined ? null : moneyDivide(amount, count),
+    };
+  });
+  rows.sort((a, b) => {
+    if (a.average === null && b.average !== null) return 1;
+    if (b.average === null && a.average !== null) return -1;
+    return (
+      a.average?.comparedTo(b.average ?? 0) ||
+      a.name.localeCompare(b.name, "en") ||
+      a.id.localeCompare(b.id)
+    );
+  });
   return {
-    income: income.average(args.count),
-    expense: expense.average(args.count),
+    total:
+      skipped > 0 && skipped === bookings.length
+        ? null
+        : moneyDivide(total, count),
+    rows,
     skipped,
+  };
+}
+
+export async function calculateBreakdownAverages(args: AverageInputs) {
+  const groupById = new Map(args.groups.map((group) => [group.id, group]));
+  const sides = Map.groupBy(
+    args.bookings,
+    (booking) => booking.equityAccountSubtype,
+  );
+  return {
+    income: await categoryAverages(
+      sides.get("INCOME") ?? [],
+      "income",
+      groupById,
+      args,
+    ),
+    expense: await categoryAverages(
+      sides.get("EXPENSE") ?? [],
+      "expense",
+      groupById,
+      args,
+    ),
   };
 }

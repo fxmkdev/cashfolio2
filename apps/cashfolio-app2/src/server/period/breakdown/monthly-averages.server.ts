@@ -8,15 +8,11 @@ import { convertBookingValueToReference } from "../../valuation/reference-conver
 import { resolvePeriodSelection } from "../period-selection";
 import { averageWindow, calculateBreakdownAverages } from "./monthly-averages";
 
-export async function loadBreakdownAverages({
-  accountBookId,
-  period,
-}: {
-  accountBookId: string;
-  period: string;
-}) {
+type Request = { accountBookId: string; period: string };
+
+async function readSnapshot({ accountBookId, period }: Request) {
   checkResourceBudget();
-  const { report, snapshot } = await prisma.$transaction(
+  return prisma.$transaction(
     async (tx) => {
       await tx.$executeRaw`SET TRANSACTION READ ONLY`;
       const book = await tx.accountBook.findUniqueOrThrow({
@@ -75,7 +71,10 @@ export async function loadBreakdownAverages({
     },
     { isolationLevel: "RepeatableRead", timeout: 30_000 },
   );
+}
 
+export async function loadBreakdownAverages(request: Request) {
+  const { report, snapshot } = await readSnapshot(request);
   if (!snapshot) return { ...report, averages: null };
   checkResourceBudget();
   const { groups, bookings, window } = snapshot;

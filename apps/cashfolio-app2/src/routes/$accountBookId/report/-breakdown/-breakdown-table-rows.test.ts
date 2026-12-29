@@ -93,6 +93,7 @@ describe("flattenBreakdownHierarchyRows", () => {
 
   test("preserves the current order and amounts and adds historical groups and children by ID", () => {
     const averages: CategoryAverages = {
+      skipped: 0,
       total: 410,
       rows: [
         {
@@ -149,6 +150,20 @@ describe("flattenBreakdownHierarchyRows", () => {
     expect(flattenBreakdownHierarchyRows([], averages)).toEqual(
       averages.rows.map((row) => ({ ...row, value: 0 })),
     );
+  });
+
+  test("distinguishes unvalued activity from an inactive category", () => {
+    const item = { id: "account:bus", kind: "account" as const };
+    const [row] = flattenBreakdownHierarchyRows(
+      [{ ...item, label: "Bus", amount: 15, children: [] }],
+      {
+        skipped: 1,
+        total: null,
+        rows: [{ ...item, name: "Bus", parentId: undefined, average: null }],
+      },
+    );
+    expect(row.average).toBeNull();
+    expect(row.value).toBe(15);
   });
 });
 

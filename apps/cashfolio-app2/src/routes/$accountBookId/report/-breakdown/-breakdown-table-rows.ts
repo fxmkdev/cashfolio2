@@ -11,7 +11,7 @@ export type BreakdownTableRow = {
   accountGroupPath?: string[];
   kind: BreakdownNodeKind;
   value: number;
-  average?: number;
+  average?: number | null;
 };
 
 export type BreakdownTotalFooterRow = {
@@ -19,7 +19,7 @@ export type BreakdownTotalFooterRow = {
   rowType: "breakdownTotalFooter";
   name: string;
   value: number;
-  average?: number;
+  average?: number | null;
 };
 
 export type BreakdownGridRow = BreakdownTableRow | BreakdownTotalFooterRow;
@@ -65,7 +65,8 @@ export function flattenBreakdownHierarchyRows(
     // to their parents by ID even when the entire branch was idle this period.
     const historical = new Map(averages.rows.map((row) => [row.id, row]));
     for (const row of rows) {
-      row.average = historical.get(row.id)?.average ?? 0;
+      const activity = historical.get(row.id);
+      row.average = activity ? activity.average : 0;
       historical.delete(row.id);
     }
     for (const row of historical.values()) {

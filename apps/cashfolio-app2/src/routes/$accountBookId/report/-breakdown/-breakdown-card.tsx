@@ -77,7 +77,6 @@ export function PeriodBreakdownCard({
       : windowData?.[selectedBreakdown];
   const hasTableBreakdown =
     breakdownHierarchy.length > 0 || !!categoryAverages?.rows.length;
-  const stale = averages?.data === null;
   const averageTooltip = windowData
     ? t("reports:averageRange", {
         range: formatRollingPeriodLabel(
@@ -152,34 +151,55 @@ export function PeriodBreakdownCard({
       headerControls={controls}
       footer={
         <>
-          {averages?.loading && hasTableBreakdown && (
-            <Text role="status" size="sm">
-              {t("reports:loadingAverages")}
-            </Text>
-          )}
-          {averages && (averages.error || stale) && (
-            <Group>
-              <Text role="alert">
-                {stale ? t("reports:averagesStale") : averages.error}
-              </Text>
-              <Button
-                variant="light"
-                onClick={
-                  stale ? () => window.location.reload() : averages.retry
-                }
-              >
-                {stale ? t("reports:reload") : t("reports:retry")}
-              </Button>
-            </Group>
-          )}
-          {!!windowData?.skipped && (
-            <Text role="alert" size="sm">
-              {t("reports:skippedRates", { count: windowData.skipped })}
-            </Text>
+          {averages && (
+            <AverageStatus
+              request={averages}
+              skipped={categoryAverages?.skipped ?? 0}
+              hasRows={hasTableBreakdown}
+            />
           )}
           {footer}
         </>
       }
     />
+  );
+}
+
+function AverageStatus({
+  request,
+  skipped,
+  hasRows,
+}: {
+  request: NonNullable<PeriodBreakdownCardProps["averages"]>;
+  skipped: number;
+  hasRows: boolean;
+}) {
+  const { t } = useTranslation("reports");
+  const stale = request.data === null;
+  if (request.loading && hasRows)
+    return (
+      <Text role="status" size="sm">
+        {t("reports:loadingAverages")}
+      </Text>
+    );
+  if (request.error || stale)
+    return (
+      <Group>
+        <Text role="alert">
+          {stale ? t("reports:averagesStale") : request.error}
+        </Text>
+        <Button
+          variant="light"
+          onClick={stale ? () => window.location.reload() : request.retry}
+        >
+          {stale ? t("reports:reload") : t("reports:retry")}
+        </Button>
+      </Group>
+    );
+  if (!skipped) return null;
+  return (
+    <Text role="alert" size="sm">
+      {t("reports:skippedRates", { count: skipped })}
+    </Text>
   );
 }
