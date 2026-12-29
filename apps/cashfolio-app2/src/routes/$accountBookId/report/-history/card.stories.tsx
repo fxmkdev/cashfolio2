@@ -10,9 +10,12 @@ import {
   december,
   historyBatch,
   loadHistory,
+  loadWithDecember,
   loadWithPriorMonths,
+  loadWithStalePriorMonths,
   olderBook,
   overview,
+  yearToDate,
 } from "./card.story-fixtures";
 
 const meta = {
@@ -30,6 +33,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+async function monthlyHistory(canvas: ReturnType<typeof within>) {
+  return within(await canvas.findByRole("region", { name: "Monthly History" }));
+}
+
 async function selectGroceries(
   history: ReturnType<typeof within>,
   label = "Metric",
@@ -38,9 +45,12 @@ async function selectGroceries(
   await userEvent.click(selector);
   await userEvent.clear(selector);
   await userEvent.type(selector, "Groceries");
-  await userEvent.click(
-    await history.findByRole("option", { name: "Groceries" }),
-  );
+  const option = await history.findByRole("option", { name: "Groceries" });
+  // A category used only before the report must stay out of the picker.
+  await expect(
+    history.queryByRole("option", { name: "Old Groceries" }),
+  ).toBeNull();
+  await userEvent.click(option);
   return selector;
 }
 
@@ -78,9 +88,7 @@ export const Groceries: Story = {
   args: { loadHistory: fn(loadHistory) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const history = within(
-      await canvas.findByRole("region", { name: "Monthly History" }),
-    );
+    const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     const selector = await selectGroceries(history);
     await expect(
@@ -118,11 +126,7 @@ export const TrailingAverage: Story = {
   tags: ["regression", "!autodocs"],
   args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
   play: async ({ canvasElement, args }) => {
-    const history = within(
-      await within(canvasElement).findByRole("region", {
-        name: "Monthly History",
-      }),
-    );
+    const history = await monthlyHistory(within(canvasElement));
     await history.findByText("Monthly Average (Last 12 Months)");
     await expect(history.getByText(/250\.00/)).toBeVisible();
     await selectGroceries(history);
@@ -146,13 +150,7 @@ export const TrailingAverage: Story = {
 export const StaleEarlierMonths: Story = {
   name: "Stale Earlier Months Interaction Test",
   tags: ["regression", "!autodocs"],
-  args: {
-    overview: olderBook,
-    loadHistory: async (request) => {
-      const batch = await loadWithPriorMonths(request);
-      return request.data.before ? { ...batch, revision: "outdated" } : batch;
-    },
-  },
+  args: { overview: olderBook, loadHistory: loadWithStalePriorMonths },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -189,7 +187,7 @@ function YearNavigation(props: ReportPageViewProps) {
   return (
     <ReportPageView
       {...props}
-      overview={year === "2026" ? overview : december}
+      overview={year === "2026" ? yearToDate : december}
       selectedPeriodValue={year}
       onPeriodChange={setYear}
     />
@@ -197,41 +195,27 @@ function YearNavigation(props: ReportPageViewProps) {
 }
 
 function changeYear(available: boolean): Story {
-  const load: LoadReportHistory = async (request) => {
-    const batch = await loadHistory(request);
-    if (request.data.before !== "2026-01") return batch;
-    return {
-      ...batch,
-      scopeOptions: available
-        ? batch.scopeOptions
-        : { ...batch.scopeOptions, expenses: [] },
-      points: [
-        {
-          ...batch.points[0],
-          periodValue: "2025-12",
-          periodLabel: "December 2025",
-          periodEndDate: "2025-12-31",
-        },
-      ],
-    };
-  };
   return {
     name: available
       ? "Preserve Category Interaction Test"
       : "Missing Category Interaction Test",
     tags: ["regression", "!autodocs"],
-    args: { loadHistory: fn(load) },
+    args: { loadHistory: fn(loadWithDecember(available)) },
     render: (args) => <YearNavigation {...args} />,
     play: async ({ canvasElement, args }) => {
       const canvas = within(canvasElement);
-      const history = within(
-        await canvas.findByRole("region", { name: "Monthly History" }),
-      );
+      const history = await monthlyHistory(canvas);
       await history.findByText("Total");
       const selector = await selectGroceries(history);
       await history.findByRole("group", {
         name: "Expenses / Food / Groceries",
       });
+      await expect(
+        history.getByText("Monthly Average (3 complete months)"),
+      ).toBeVisible();
+      await expect(
+        history.getByText(available ? /300\.00/ : /150\.00/),
+      ).toBeVisible();
       await userEvent.click(
         canvas.getByRole("button", { name: "Previous Period" }),
       );
@@ -239,7 +223,7 @@ function changeYear(available: boolean): Story {
         await history.findByText("Monthly Average (1 complete month)"),
       ).toBeVisible();
       await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
-      await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 4 : 3);
+      await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 6 : 5);
       if (!available) {
         await expect(
           await history.findByText(/That selection is unavailable/),
@@ -247,7 +231,7 @@ function changeYear(available: boolean): Story {
         await userEvent.click(
           canvas.getByRole("button", { name: "Next Period" }),
         );
-        await history.findByText("Monthly Average (2 complete months)");
+        await history.findByText("Monthly Average (3 complete months)");
         await userEvent.click(
           canvas.getByRole("button", { name: "Previous Period" }),
         );
