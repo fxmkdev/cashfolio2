@@ -92,22 +92,36 @@ describe("getBookNames", () => {
     expect(prisma.account.findMany).not.toHaveBeenCalled();
     expect(prisma.accountGroup.findMany).not.toHaveBeenCalled();
   });
-  it("omits the extra hierarchy without translations or archived groups", async () => {
+  it("keeps saved positions when untranslated names and paths are omitted", async () => {
     prisma.account.findMany.mockResolvedValueOnce([
-      { id: "a", name: "Bank", groupId: null, nameTranslations: {} },
+      {
+        id: "a",
+        name: "Bank",
+        groupId: null,
+        nameTranslations: {},
+        sortOrder: 0,
+      },
+      {
+        id: "b",
+        name: "Cash",
+        groupId: null,
+        nameTranslations: {},
+        sortOrder: null,
+      },
     ]);
     prisma.accountGroup.findMany.mockResolvedValueOnce([
       {
         id: "g",
         name: "Cards",
+        sortOrder: 2,
         parentGroupId: null,
         isActive: true,
         nameTranslations: {},
       },
     ]);
-    await expect(
-      getBookNames({ data: { accountBookId: "book" } }),
-    ).resolves.toMatchObject({ accounts: [], groups: [] });
+    const names = await getBookNames({ data: { accountBookId: "book" } });
+    expect(names).toMatchObject({ accounts: [], groups: [] });
+    expect(names.hierarchyOrder).toEqual({ "account:a": 0, "group:g": 2 });
   });
   it("keeps archived group paths even without translations", async () => {
     const account = {
@@ -146,13 +160,26 @@ describe("getBookNames", () => {
       isActive: false,
       nameTranslations: {},
     };
-    prisma.account.findMany.mockResolvedValueOnce([account]);
-    prisma.accountGroup.findMany.mockResolvedValueOnce([group]);
+    prisma.account.findMany.mockResolvedValueOnce([
+      { ...account, sortOrder: 3 },
+    ]);
+    prisma.accountGroup.findMany.mockResolvedValueOnce([
+      { ...group, sortOrder: 1 },
+    ]);
     await expect(
       getBookNames({ data: { accountBookId: "book" } }),
-    ).resolves.toMatchObject({ accounts: [account], groups: [group] });
+    ).resolves.toMatchObject({
+      accounts: [account],
+      groups: [group],
+      hierarchyOrder: { "account:a": 3, "group:g": 1 },
+    });
     expect(ensureAuthorizedForAccountBookId).toHaveBeenCalledWith("book");
-    const fields = { name: true, id: true, nameTranslations: true };
+    const fields = {
+      name: true,
+      id: true,
+      nameTranslations: true,
+      sortOrder: true,
+    };
     expect(prisma.account.findMany).toHaveBeenCalledWith({
       where: { accountBookId: "book" },
       select: { ...fields, groupId: true },

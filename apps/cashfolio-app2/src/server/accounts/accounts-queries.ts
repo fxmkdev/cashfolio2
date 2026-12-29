@@ -32,7 +32,12 @@ export const getBookNames = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     const where = { accountBookId: data.accountBookId };
-    const fields = { id: true, name: true, nameTranslations: true } as const;
+    const fields = {
+      id: true,
+      name: true,
+      nameTranslations: true,
+      sortOrder: true,
+    } as const;
     const [accounts, groups] = await Promise.all([
       prisma.account.findMany({ where, select: { ...fields, groupId: true } }),
       prisma.accountGroup.findMany({
@@ -41,8 +46,17 @@ export const getBookNames = createServerFn({ method: "GET" })
       }),
     ]);
     const languages = enabledLanguages();
-    const namedAccounts = accounts.map(withNameTranslations);
-    const namedGroups = groups.map(withNameTranslations);
+    // History selectors need saved positions even when we can omit the names.
+    const hierarchyOrder: Record<string, number> = {};
+    const namedAccounts = accounts.map(({ sortOrder, ...account }) => {
+      if (sortOrder != null)
+        hierarchyOrder[`account:${account.id}`] = sortOrder;
+      return withNameTranslations(account);
+    });
+    const namedGroups = groups.map(({ sortOrder, ...group }) => {
+      if (sortOrder != null) hierarchyOrder[`group:${group.id}`] = sortOrder;
+      return withNameTranslations(group);
+    });
     // Even untranslated accounts need their group IDs when a path contains
     // a translated name or an archived group.
     const hasNames = (item: { nameTranslations: object }) =>
@@ -51,8 +65,13 @@ export const getBookNames = createServerFn({ method: "GET" })
       !namedAccounts.some(hasNames) &&
       !namedGroups.some((group) => hasNames(group) || !group.isActive)
     )
-      return { languages, accounts: [], groups: [] };
-    return { languages, accounts: namedAccounts, groups: namedGroups };
+      return { languages, hierarchyOrder, accounts: [], groups: [] };
+    return {
+      languages,
+      hierarchyOrder,
+      accounts: namedAccounts,
+      groups: namedGroups,
+    };
   });
 
 export const getAccounts = createServerFn({ method: "GET" })

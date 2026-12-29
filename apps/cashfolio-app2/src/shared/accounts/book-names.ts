@@ -4,6 +4,7 @@ import type { DisplayLanguage } from "@/i18n";
 type Entry = Named & { id: string };
 export type BookNamesData = {
   languages: DisplayLanguage[];
+  hierarchyOrder?: Record<string, number>;
   accounts: (Entry & { groupId: string | null })[];
   groups: (Entry & { parentGroupId: string | null; isActive?: boolean })[];
 };
@@ -57,6 +58,7 @@ export function bookNames(data: BookNamesData, language: string) {
     accountWithPath,
     language,
     languages: data.languages,
+    hierarchyOrder: data.hierarchyOrder,
     accounts,
     groups,
     account,

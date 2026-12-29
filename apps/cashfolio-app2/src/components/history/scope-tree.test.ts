@@ -1,4 +1,7 @@
 import { englishReportT } from "@/shared/reporting/report-test-support";
+import { bookNames } from "@/shared/accounts/book-names";
+import { reportLabels } from "@/shared/reporting/report-labels";
+import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import { describe, expect, test } from "vitest";
 import {
@@ -219,6 +222,132 @@ const emptyScopeOptions = {
 };
 
 describe("unified history view tree", () => {
+  test("orders siblings by saved position then displayed name without moving generated headings", () => {
+    const book = bookNames(
+      {
+        languages: ["de"],
+        accounts: [
+          {
+            id: "rent",
+            name: "Rent",
+            groupId: "home",
+            nameTranslations: { de: "Miete" },
+          },
+        ],
+        groups: [],
+        hierarchyOrder: {
+          "group:home": 0,
+          "account:travel": 1,
+          "group:office": 1,
+          "account:rent": 1,
+          "account:water": 0,
+        },
+      },
+      "de",
+    );
+    const expenses = reportLabels([], englishReportT, book).history([
+      { value: "account:travel", label: "Travel", kind: "account" },
+      {
+        value: "group:virtual:transfer-clearing",
+        label: "Clearing",
+        kind: "group",
+      },
+      { value: "group:home", label: "Home", kind: "group" },
+      {
+        value: "account:bills",
+        label: "Bills",
+        kind: "account",
+        parentValue: "group:home",
+      },
+      {
+        value: "group:office",
+        label: "Office",
+        kind: "group",
+        parentValue: "group:home",
+      },
+      {
+        value: "account:rent",
+        label: "Home / Rent",
+        treeLabel: "Rent",
+        kind: "account",
+        parentValue: "group:home",
+      },
+      {
+        value: "account:water",
+        label: "Water",
+        kind: "account",
+        parentValue: "group:home",
+      },
+    ]);
+    const options = { ...emptyScopeOptions, expenses };
+    const root = buildHistoryViewTreeData(
+      options,
+      englishReportT,
+      book.hierarchyOrder,
+    ).find((node) => node.value === "expenses:total")!;
+    expect(root.children?.map((node) => node.label)).toEqual([
+      "Home",
+      "Transfer Clearing",
+      "Travel",
+    ]);
+    const children = root.children![0].children!;
+    expect(children.map((node) => node.label)).toEqual([
+      "Water",
+      "Miete",
+      "Office",
+      "Bills",
+    ]);
+    expect(getHistoryScopeTreeSearchLabel(children[1])).toBe(
+      "Expenses / Home / Miete",
+    );
+    expect(getHistoryViewTreeSelection(children[1].value, options)).toEqual({
+      metric: "expenses",
+      scope: "account:rent",
+    });
+  });
+
+  test("applies account positions only to the account structure branch of Gain/Loss", () => {
+    const gainsLosses: HistoryScopeOption[] = [
+      {
+        value: "group:bank",
+        label: "Bank",
+        kind: "gainLoss",
+        grouping: "accountStructure",
+      },
+      {
+        value: "account:fund",
+        label: "Fund",
+        kind: "gainLoss",
+        grouping: "accountStructure",
+      },
+      {
+        value: "asset-class:stocks",
+        label: "Stocks",
+        kind: "gainLoss",
+        grouping: "assetClass",
+      },
+      {
+        value: "asset-class:bonds",
+        label: "Bonds",
+        kind: "gainLoss",
+        grouping: "assetClass",
+      },
+    ];
+    const root = buildHistoryViewTreeData(
+      { ...emptyScopeOptions, gainsLosses },
+      englishReportT,
+      { "account:fund": 0, "group:bank": 1 },
+    ).find((node) => node.value === "gainsLosses:total")!;
+    expect(
+      root.children?.map((branch) =>
+        branch.children?.map((node) => node.label),
+      ),
+    ).toEqual([
+      ["Fund", "Bank"],
+      ["Stocks", "Bonds"],
+    ]);
+  });
+
   test("separates G/L lenses with navigation-only branches and searchable grouping paths", () => {
     const options = {
       ...emptyScopeOptions,
