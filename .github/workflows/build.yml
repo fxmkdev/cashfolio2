@@ -555,6 +555,7 @@ jobs:
     permissions:
       contents: read
       deployments: write
+      pull-requests: read
     concurrency:
       group: preview-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: true

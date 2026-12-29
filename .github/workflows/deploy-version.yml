@@ -56,9 +56,11 @@ jobs:
     timeout-minutes: 50
     if: ${{ inputs.deploy-cashfolio-app2 }}
     concurrency:
-      group:
-        cashfolio-app2-deploy-${{ inputs.environment }}-${{ inputs.fly_app ||
-        'shared' }}
+      group: >-
+        ${{ inputs.prepare_preview_environment &&
+        format('cashfolio-preview-pr-{0}', github.event.pull_request.number) ||
+        format('cashfolio-app2-deploy-{0}-{1}', inputs.environment,
+        inputs.fly_app || 'shared') }}
       cancel-in-progress: false
     environment:
       name:
@@ -70,6 +72,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Setup preview guard runtime
+        if: ${{ inputs.prepare_preview_environment }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Require a live open PR before provisioning
+        if: ${{ inputs.prepare_preview_environment }}
+        run: node scripts/cleanup-preview.mts assert-open
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIEW_PR_NUMBER: ${{ github.event.pull_request.number }}
       - name: Set up flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:

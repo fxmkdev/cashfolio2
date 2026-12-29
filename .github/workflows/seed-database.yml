@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       environment: ${{ steps.target.outputs.environment }}
+      pr_number: ${{ steps.target.outputs.pr_number }}
       fly_app: ${{ steps.names.outputs.fly_app }}
       preview_url: ${{ steps.names.outputs.preview_url }}
       neon_branch_name: ${{ steps.names.outputs.neon_branch_name }}
@@ -50,9 +51,12 @@ jobs:
     environment:
       name: ${{ format('{0}-cashfolio-app', needs.target.outputs.environment) }}
     concurrency:
-      group:
-        cashfolio-app2-deploy-${{ needs.target.outputs.environment }}-${{
-        needs.target.outputs.fly_app || 'shared' }}
+      group: >-
+        ${{ needs.target.outputs.environment == 'preview' &&
+        format('cashfolio-preview-pr-{0}', needs.target.outputs.pr_number) ||
+        format('cashfolio-app2-deploy-{0}-{1}',
+        needs.target.outputs.environment, needs.target.outputs.fly_app ||
+        'shared') }}
       cancel-in-progress: false
     steps:
       - name: Checkout
