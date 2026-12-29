@@ -47,7 +47,7 @@ function buildBalanceColumn(
   return {
     field: "balance",
     headerName: t("accounts:balance"),
-    width: 130,
+    initialWidth: 130,
     type: FORMATTED_NUMERIC_COLUMN,
     filter: "agNumberColumnFilter",
     valueGetter: ({ data }) =>
@@ -85,7 +85,7 @@ function buildReferenceBalanceColumn(
     headerName: options.t("accounts:referenceBalance", {
       currency: options.referenceCurrency,
     }),
-    width: 170,
+    initialWidth: 170,
     type: FORMATTED_NUMERIC_COLUMN,
     context: { formattedNumeric: { getDisplayDecimals: () => decimals } },
     filter: "agNumberColumnFilter",

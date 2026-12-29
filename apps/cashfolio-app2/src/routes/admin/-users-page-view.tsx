@@ -27,6 +27,12 @@ import type { AdminUserListItem } from "@/server/admin-users";
 import { DeleteUserModal } from "./-users-delete-controls";
 import { getIdentityStatusLabel } from "./-users-page-utils";
 
+const defaultColDef = {
+  sortable: true,
+  filter: true,
+  suppressHeaderMenuButton: true,
+};
+
 export type AdminUsersPageViewProps = {
   users: AdminUserListItem[];
   onSubmitRoles: (args: { userId: string; roles: UserRole[] }) => Promise<void>;
@@ -217,7 +223,7 @@ export function AdminUsersPageView({
         field: "displayName",
         headerName: "Name",
         minWidth: 280,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
         cellRenderer: ({ data }: ICellRendererParams<AdminUserListItem>) =>
           data ? <UserNameCell user={data} /> : null,
@@ -226,7 +232,7 @@ export function AdminUsersPageView({
         field: "email",
         headerName: "Email",
         minWidth: 240,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
         cellRenderer: ({
           value,
@@ -237,7 +243,7 @@ export function AdminUsersPageView({
       {
         field: "roles",
         headerName: "Roles",
-        width: 160,
+        initialWidth: 160,
         filter: false,
         sortable: false,
         cellRenderer: ({
@@ -253,20 +259,20 @@ export function AdminUsersPageView({
       {
         field: "accountBookCount",
         headerName: "Account Books",
-        width: 150,
+        initialWidth: 150,
         filter: "agNumberColumnFilter",
       },
       {
         field: "createdAt",
         headerName: "Created",
-        width: 190,
+        initialWidth: 190,
         valueFormatter: ({ context, value }) =>
           formatAdminTimestamp(value, context),
       },
       {
         field: "updatedAt",
         headerName: "Updated",
-        width: 190,
+        initialWidth: 190,
         valueFormatter: ({ context, value }) =>
           formatAdminTimestamp(value, context),
       },
@@ -308,11 +314,7 @@ export function AdminUsersPageView({
         containerStyle={{ flex: 1, minHeight: 0 }}
         rowData={users}
         columnDefs={columnDefs}
-        defaultColDef={{
-          sortable: true,
-          filter: true,
-          suppressHeaderMenuButton: true,
-        }}
+        defaultColDef={defaultColDef}
         getRowId={({ data }) => data.id}
       />
 

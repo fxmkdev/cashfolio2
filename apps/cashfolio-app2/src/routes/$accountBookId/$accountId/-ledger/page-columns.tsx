@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import type {
   ColDef,
   ICellRendererParams,
@@ -113,11 +113,14 @@ export function useLedgerColumnDefs(args: {
     isOpeningBalances,
     isIncome,
     isExpense,
-    onEditClick,
-    onRebookClick,
-    onCopyClick,
-    onDeleteClick,
   } = args;
+
+  // Existing cells must call the latest workflow without rebuilding the grid
+  // whenever selection or a dialog changes.
+  const actions = useRef(args);
+  useLayoutEffect(() => {
+    actions.current = args;
+  }, [args]);
 
   const { t } = useTranslation("transactions");
   const ledgerNavigationState = useLedgerNavigationState();
@@ -130,14 +133,14 @@ export function useLedgerColumnDefs(args: {
       {
         field: "date",
         headerName: t("date"),
-        width: 130,
+        initialWidth: 130,
         type: DATE_COLUMN,
         cellDataType: "dateString",
       },
       {
         field: "counterpartyAccounts",
         headerName: t("accountColumn"),
-        width: 240,
+        initialWidth: 240,
         ...multiValueSetFilterColumn,
         filterValueGetter: counterpartyFilterValueGetter,
         cellRenderer: ({
@@ -171,7 +174,7 @@ export function useLedgerColumnDefs(args: {
         field: "description",
         headerName: t("description"),
         minWidth: 260,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
       },
       ...(isEquity
@@ -179,7 +182,7 @@ export function useLedgerColumnDefs(args: {
             {
               colId: "unitIdentifier",
               headerName: t("unitSymbol"),
-              width: 130,
+              initialWidth: 130,
               filter: "agSetColumnFilter",
               filterValueGetter: unitFilterValueGetter,
               valueGetter: ({ data }: { data?: LedgerRow }) => {
@@ -197,7 +200,7 @@ export function useLedgerColumnDefs(args: {
             {
               field: "debit" as const,
               headerName: t("debit"),
-              width: 130,
+              initialWidth: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
@@ -215,7 +218,7 @@ export function useLedgerColumnDefs(args: {
             {
               field: "credit" as const,
               headerName: t("credit"),
-              width: 130,
+              initialWidth: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
@@ -234,7 +237,7 @@ export function useLedgerColumnDefs(args: {
               headerName: referenceCurrency
                 ? t("debitCurrency", { currency: referenceCurrency })
                 : t("debitRef"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -252,7 +255,7 @@ export function useLedgerColumnDefs(args: {
               headerName: referenceCurrency
                 ? t("creditCurrency", { currency: referenceCurrency })
                 : t("creditRef"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -272,7 +275,7 @@ export function useLedgerColumnDefs(args: {
                 isEquity && hasPeriodFilter && referenceCurrency
                   ? t("balanceCurrency", { currency: referenceCurrency })
                   : t("balance"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -303,10 +306,12 @@ export function useLedgerColumnDefs(args: {
           data ? (
             <LedgerActionsCell
               row={data}
-              onEditClick={onEditClick}
-              onCopyClick={onCopyClick}
-              onRebookClick={onRebookClick}
-              onDeleteClick={onDeleteClick}
+              onEditClick={(id) => actions.current.onEditClick(id)}
+              onCopyClick={(id) => actions.current.onCopyClick(id)}
+              onRebookClick={(next) => actions.current.onRebookClick(next)}
+              onDeleteClick={(id, description) =>
+                actions.current.onDeleteClick(id, description)
+              }
             />
           ) : null,
       },
@@ -322,9 +327,5 @@ export function useLedgerColumnDefs(args: {
     isOpeningBalances,
     isIncome,
     isExpense,
-    onCopyClick,
-    onEditClick,
-    onRebookClick,
-    onDeleteClick,
   ]);
 }

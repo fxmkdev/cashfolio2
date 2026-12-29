@@ -37,7 +37,7 @@ export function GainLossSourceGrid({
       {
         field: "date",
         headerName: t("reports:date"),
-        width: 140,
+        initialWidth: 140,
         valueFormatter: ({ value }) =>
           formatUtcDateForLocale(new Date(value), locale),
       },
@@ -47,7 +47,7 @@ export function GainLossSourceGrid({
         wrapText: true,
         autoHeight: true,
         valueFormatter: ({ value }) => value ?? fallbackDescription,
-        flex: 1,
+        initialFlex: 1,
         minWidth: 160,
       },
       {
@@ -55,13 +55,13 @@ export function GainLossSourceGrid({
         headerName: t("reports:amountCurrency", {
           currency: referenceCurrency,
         }),
-        width: 180,
+        initialWidth: 180,
         valueFormatter: ({ value }) => formatter.format(value),
       },
       {
         colId: "transaction",
         headerName: t("reports:transaction"),
-        width: 200,
+        initialWidth: 200,
         cellRenderer: ({ data }: { data?: AccountGainLossSourceRow }) =>
           data ? (
             <Button

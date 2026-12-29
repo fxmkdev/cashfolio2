@@ -63,7 +63,7 @@ export function ReturnCalculation({
       field: "description",
       valueFormatter: ({ value }) => value || t("reports:capitalFallback"),
       headerName: t("reports:description"),
-      flex: 1,
+      initialFlex: 1,
       minWidth: 200,
     },
     {

@@ -40,7 +40,7 @@ export function useStatementImportColumnDefs(args: {
       {
         colId: "status",
         headerName: t("common:status"),
-        width: 235,
+        initialWidth: 235,
         pinned: "left",
         cellRenderer: ({
           data,
@@ -69,7 +69,7 @@ export function useStatementImportColumnDefs(args: {
       {
         field: "date",
         headerName: t("transactions:date"),
-        width: 130,
+        initialWidth: 130,
         pinned: "left",
         type: DATE_COLUMN,
         cellDataType: "dateString",
@@ -77,7 +77,7 @@ export function useStatementImportColumnDefs(args: {
       {
         field: "amount",
         headerName: t("amount"),
-        width: 130,
+        initialWidth: 130,
         pinned: "left",
         type: FORMATTED_NUMERIC_COLUMN,
         cellDataType: false,
@@ -91,7 +91,7 @@ export function useStatementImportColumnDefs(args: {
             ? t("carried")
             : data?.description,
         minWidth: 190,
-        flex: 1,
+        initialFlex: 1,
         editable: ({ data }) =>
           !isSubmitting &&
           isStatementImportReviewDraftRow(data) &&
@@ -101,7 +101,7 @@ export function useStatementImportColumnDefs(args: {
       {
         field: "counterAccountId",
         headerName: t("transactions:account"),
-        width: 215,
+        initialWidth: 215,
         editable: ({ data }) =>
           !isSubmitting &&
           isStatementImportReviewDraftRow(data) &&
@@ -134,12 +134,12 @@ export function useStatementImportColumnDefs(args: {
         field: "originalCurrency",
         headerName: t("originalCurrency"),
         filter: "agSetColumnFilter",
-        width: 165,
+        initialWidth: 165,
       },
       {
         field: "originalAmount",
         headerName: t("originalAmount"),
-        width: 145,
+        initialWidth: 145,
         type: FORMATTED_NUMERIC_COLUMN,
         cellDataType: false,
         context: { formattedNumeric: { preservePrecision: true } },
@@ -147,7 +147,7 @@ export function useStatementImportColumnDefs(args: {
       {
         field: "balance",
         headerName: t("balance"),
-        width: 155,
+        initialWidth: 155,
         pinned: "right",
         type: FORMATTED_NUMERIC_COLUMN,
         cellDataType: false,

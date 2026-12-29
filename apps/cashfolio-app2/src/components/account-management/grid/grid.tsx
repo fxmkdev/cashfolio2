@@ -36,7 +36,7 @@ function accountNameColumn(
     headerName,
     field: "name",
     pinned: isCategories ? null : "left",
-    flex: isCategories ? 1 : 0,
+    initialFlex: isCategories ? 1 : 0,
     initialWidth: 320,
     minWidth: 320,
     resizable: true,

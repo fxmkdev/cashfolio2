@@ -10,7 +10,10 @@ import {
   Text,
 } from "@mantine/core";
 import type { ColDef } from "ag-grid-enterprise";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { reconciliationTargetLabel } from "@/shared/reporting/report-labels";
 import type { PeriodGainLossReconciliation } from "@/shared/reporting/gain-loss-reconciliation";
 import { useUserLocale } from "@/user-locale-context";
@@ -139,10 +142,7 @@ export function RealizedEventExplainDrawer(args: {
                   <DataGrid
                     rowData={args.selectedEvent.lotMatches}
                     columnDefs={args.realizedLotMatchColumns}
-                    defaultColDef={{
-                      sortable: false,
-                      suppressHeaderMenuButton: true,
-                    }}
+                    defaultColDef={unsortableColumnDefaults}
                   />
                 </div>
               )}

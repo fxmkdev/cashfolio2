@@ -14,7 +14,10 @@ import {
   BulkTransactionToolbar,
   BulkTransactionDialogs,
 } from "@/components/transactions/bulk-transaction-actions";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { PageShell } from "@/components/layout/page-shell";
 import { LedgerPageHeader } from "./page-header";
 import { LedgerAccountDialogs } from "./account-dialogs";
@@ -104,7 +107,7 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         containerStyle={{ flex: 1, minHeight: 0 }}
         rowData={rows}
         columnDefs={useBookColumns(columnDefs)}
-        defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
+        defaultColDef={unsortableColumnDefaults}
         getRowId={({ data }) => data.id}
         onRowDataUpdated={(event) => {
           // A counterparty link reverses the accounts. Clear the old ledger's
