@@ -226,6 +226,26 @@ export const Pending: Story = {
 };
 
 export const ArchivedDestination: Story = {
+  render: (args) => (
+    <BookNamesProvider
+      data={{
+        languages: ["en", "de"],
+        accounts: [{ id: "travel", name: "Travel Card", groupId: "cards" }],
+        groups: [
+          { id: "bank", name: "Bank", parentGroupId: null, isActive: true },
+          {
+            id: "cards",
+            name: "Karten",
+            nameTranslations: { en: "Cards" },
+            parentGroupId: "bank",
+            isActive: false,
+          },
+        ],
+      }}
+    >
+      <RebookBookingModal {...args} />
+    </BookNamesProvider>
+  ),
   args: {
     targetAccounts: [
       ...targetAccounts,
@@ -248,9 +268,21 @@ export const ArchivedDestination: Story = {
     ).toBeNull();
     const toggle = await body.findByRole("checkbox", { name: /Show Archived/ });
     await expect(toggle).not.toBeChecked();
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("Travel");
+    await expect(toggle).toBeChecked();
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(toggle).not.toBeChecked();
     await userEvent.click(toggle);
     await expect(input).toHaveFocus();
     await expect(input).toHaveValue("Travel");
+    await expect(
+      body.getByRole("option", { name: /Bank/ }),
+    ).not.toHaveTextContent("Archived");
+    const group = body.getByRole("option", { name: /Cards.*Archived/i });
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(within(group).getByRole("button")).toBeVisible();
     await userEvent.click(
       await body.findByRole("option", { name: /Travel Card.*Archived/i }),
     );

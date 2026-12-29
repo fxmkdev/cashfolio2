@@ -95,9 +95,11 @@ panel. Account links and bulk-selection checkboxes do not open details.
 - **Archived destinations**. Single and bulk Rebook and existing transaction
   editors start with active choices and retain the current selection. When
   eligible archived choices exist, **Show Archived** (Alt+A) in the selector
-  reveals them in place without clearing the search. The count follows the
-  search. Archived choices and selections carry an **Archived** badge. Choosing
-  an archived balance account warns that the balance may change. Opening a new
+  reveals them in place. Clicking the checkbox or its label keeps the picker
+  open and preserves the search. The count follows the search. Archived groups,
+  choices and selections carry an **Archived** badge. Active groups keep their
+  usual appearance even when all matching children are archived. Choosing an
+  archived balance account warns that the balance may change. Opening a new
   dialog resets the toggle. Creation, copies, and navigation do not offer
   additional archived destinations.
 

@@ -14,7 +14,14 @@ import {
   type TreeSelectProps,
 } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
-import { forwardRef, useMemo, useRef, useState } from "react";
+import {
+  forwardRef,
+  type MouseEvent,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 export const ACCOUNT_TREE_GROUP_VALUE_PREFIX =
   "__cashfolio_account_tree_group__:";
@@ -57,6 +64,7 @@ export function getAccountTreeSearchLabel(node: TreeNodeData): string {
 
 export function buildAccountTreeData(
   options: AccountTreeOption[],
+  renderGroupLabel?: (label: string, id: string) => ReactNode,
 ): TreeNodeData[] {
   const roots: TreeNodeData[] = [];
   const nodeByGroupValue = new Map<string, TreeNodeData>();
@@ -66,9 +74,11 @@ export function buildAccountTreeData(
     const existingNode = nodeByGroupValue.get(value);
     if (existingNode) return existingNode;
 
+    const label = path.at(-1) ?? "";
+    const id = ids?.at(-1);
     const node: TreeNodeData = {
       value,
-      label: path.at(-1) ?? "",
+      label: id && renderGroupLabel ? renderGroupLabel(label, id) : label,
       nodeProps: {
         searchLabel: path.join(" / "),
       },
@@ -192,9 +202,6 @@ export const AccountTreeSelect = forwardRef<
     showArchived || !archived.length
       ? accounts
       : accounts.filter((option) => !option.archived || option === selected);
-  const data = buildAccountTreeData(
-    missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
-  );
   const text = searchValue ?? query ?? selectedLabel;
   const filterText = text === selectedLabel ? "" : text.trim().toLowerCase();
   const matchCount = filterText
@@ -206,6 +213,28 @@ export const AccountTreeSelect = forwardRef<
     <Badge size="xs" color="gray" variant="light">
       {t("archived")}
     </Badge>
+  );
+  function archivedLabel(label: ReactNode) {
+    return (
+      <Group
+        component="span"
+        gap="xs"
+        wrap="nowrap"
+        justify="space-between"
+        w="100%"
+      >
+        <Text component="span" size="sm" c="dimmed" truncate>
+          {label}
+        </Text>
+        {badge}
+      </Group>
+    );
+  }
+  // Keep Mantine's built-in expand/collapse controls on group rows.
+  const data = buildAccountTreeData(
+    missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
+    (label, id) =>
+      names.groups.get(id)?.isActive === false ? archivedLabel(label) : label,
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -230,22 +259,8 @@ export const AccountTreeSelect = forwardRef<
         }
         renderNode={
           props.renderNode ??
-          (archived.length
-            ? ({ node }) =>
-                node.nodeProps?.archived ? (
-                  <Group
-                    gap="xs"
-                    wrap="nowrap"
-                    justify="space-between"
-                    w="100%"
-                  >
-                    <Text size="sm" c="dimmed">
-                      {node.label}
-                    </Text>
-                    {badge}
-                  </Group>
-                ) : null
-            : undefined)
+          (({ node }) =>
+            node.nodeProps?.archived ? archivedLabel(node.label) : null)
         }
         {...(selected?.archived &&
           text === selectedLabel && {
@@ -298,6 +313,15 @@ export const AccountTreeSelect = forwardRef<
                 size="xs"
                 aria-keyshortcuts="Alt+A"
                 label={`${t("showArchived")} (${matchCount})`}
+                attributes={{
+                  label: {
+                    onClick: (event: MouseEvent<HTMLLabelElement>) => {
+                      // Native label activation focuses the checkbox and closes the picker.
+                      event.preventDefault();
+                      setShowArchived((value) => !value);
+                    },
+                  },
+                }}
                 checked={showArchived}
                 onChange={(event) =>
                   setShowArchived(event.currentTarget.checked)
