@@ -261,7 +261,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     The same UTC window and rounding as History apply, including zero months and
     **—** when there are no complete months. Categories active only in the
     averaging window remain visible with zero in **Amount**, even when the
-    selected period is empty. Charts still show the selected period alone.
+    selected period is empty. Charts still show the selected period alone. The
+    table uses the full selected-period hierarchy, including amounts that the
+    chart hides, and the pinned Amount comes from the report summary.
   - Opening either table loads both sets of averages in one request independent
     of the History selection. The server reads just income and expense bookings
     for the window, converts at booking dates and rounds each monthly category,

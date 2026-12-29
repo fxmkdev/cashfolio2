@@ -61,6 +61,7 @@ export function flattenBreakdownHierarchyRows(
 
   appendRows(hierarchy, undefined);
   if (averages) {
+    // The table hierarchy includes signed amounts that the chart prunes.
     // Preserve the selected period's order. AG Grid attaches additional rows
     // to their parents by ID even when the entire branch was idle this period.
     const historical = new Map(averages.rows.map((row) => [row.id, row]));

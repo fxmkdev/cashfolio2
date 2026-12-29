@@ -17,7 +17,7 @@ import {
 
 function finalizeBreakdownHierarchyNodes(
   childrenById: Map<string, MutableBreakdownHierarchyNode>,
-  retainSubcentAmounts: boolean,
+  visibility: "positive" | "positiveBeforeRounding" | "all",
 ): {
   hierarchy: BreakdownHierarchyNode<Money>[];
   hasHiddenAmountDiscrepancy: boolean;
@@ -32,9 +32,14 @@ function finalizeBreakdownHierarchyNodes(
 
   for (const node of childrenById.values()) {
     const roundedAmount = round2(node.amount);
-    const positive = (retainSubcentAmounts ? node.amount : roundedAmount).gt(0);
+    const visible =
+      visibility === "all" ||
+      (visibility === "positiveBeforeRounding"
+        ? node.amount
+        : roundedAmount
+      ).gt(0);
     if (node.kind === "account") {
-      if (!positive) {
+      if (!visible) {
         prunedNodeCount += 1;
         continue;
       }
@@ -56,15 +61,12 @@ function finalizeBreakdownHierarchyNodes(
       hiddenAmountDiscrepancyNodeIdsInSubtree: childDiscrepancyNodeIds,
       rawDisplayedAmount: rawDisplayedChildrenAmount,
       prunedNodeCount: prunedChildNodeCount,
-    } = finalizeBreakdownHierarchyNodes(
-      node.childrenById,
-      retainSubcentAmounts,
-    );
+    } = finalizeBreakdownHierarchyNodes(node.childrenById, visibility);
     prunedNodeCount += prunedChildNodeCount;
 
     const roundedDisplayedChildrenAmount = round2(rawDisplayedChildrenAmount);
 
-    if (!positive) {
+    if (!visible) {
       prunedNodeCount += 1;
       continue;
     }
@@ -116,17 +118,19 @@ function finalizeBreakdownHierarchyNodes(
 
 export function buildBreakdownHierarchyWithMeta(args: {
   retainSubcentAmounts?: boolean;
+  includeTableHierarchy?: boolean;
   items: BreakdownHierarchyAccumulatorItem[];
   groupById: Map<string, PeriodGroupNode>;
 }): {
   hierarchy: BreakdownHierarchyNode<Money>[];
+  tableHierarchy?: BreakdownHierarchyNode<Money>[];
   hasHiddenAmountDiscrepancy: boolean;
   hiddenAmountDiscrepancyNodeIds: string[];
 } {
   const rootChildrenById = new Map<string, MutableBreakdownHierarchyNode>();
 
   for (const item of args.items) {
-    if (moneyIsZero(item.amount)) {
+    if (!args.includeTableHierarchy && moneyIsZero(item.amount)) {
       continue;
     }
 
@@ -163,13 +167,20 @@ export function buildBreakdownHierarchyWithMeta(args: {
     hierarchy,
     hasHiddenAmountDiscrepancy,
     hiddenAmountDiscrepancyNodeIdsInSubtree,
+    prunedNodeCount,
   } = finalizeBreakdownHierarchyNodes(
     rootChildrenById,
-    args.retainSubcentAmounts ?? false,
+    args.retainSubcentAmounts ? "positiveBeforeRounding" : "positive",
   );
 
   return {
     hierarchy,
+    // Reuse the chart hierarchy unless pruning actually hid period activity.
+    ...(args.includeTableHierarchy &&
+      prunedNodeCount > 0 && {
+        tableHierarchy: finalizeBreakdownHierarchyNodes(rootChildrenById, "all")
+          .hierarchy,
+      }),
     hasHiddenAmountDiscrepancy,
     hiddenAmountDiscrepancyNodeIds: Array.from(
       hiddenAmountDiscrepancyNodeIdsInSubtree,

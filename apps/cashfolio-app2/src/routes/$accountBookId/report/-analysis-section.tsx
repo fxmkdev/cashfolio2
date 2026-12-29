@@ -246,12 +246,28 @@ export function ReportAnalysisSection(props: Props) {
             breadcrumbs={breakdown.drillState.breadcrumbs}
             clampedPath={breakdown.drillState.clampedPath}
             hasBreakdownAmountDiscrepancy={
-              breakdown.hasBreakdownAmountDiscrepancy
+              breakdown.hasBreakdownAmountDiscrepancy &&
+              !(
+                session.selectedChartType === "table" &&
+                breakdown.activeBreakdown.tableHierarchy
+              )
             }
             hasBreakdown={breakdown.hasBreakdown}
             displayDecimals={referenceCurrencyDisplayDecimals}
             emptyBreakdownMessage={breakdown.emptyBreakdownMessage}
-            breakdownHierarchy={breakdown.activeBreakdown.hierarchy}
+            breakdownHierarchy={
+              breakdown.activeBreakdown.tableHierarchy ??
+              breakdown.activeBreakdown.hierarchy
+            }
+            tableTotal={
+              session.selectedBreakdown === "cashFlow"
+                ? undefined
+                : overview.stats[
+                    session.selectedBreakdown === "expense"
+                      ? "expenses"
+                      : "income"
+                  ]
+            }
             chartOptions={breakdown.chartOptions}
             onSelectedBreakdownChange={session.setSelectedBreakdown}
             onSelectedChartTypeChange={session.setSelectedChartType}

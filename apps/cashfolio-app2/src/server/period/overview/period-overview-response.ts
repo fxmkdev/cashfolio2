@@ -55,6 +55,26 @@ export function buildHistoryScopeTotals(
   );
 }
 
+function categoryBreakdown(
+  accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
+  groupById: Map<string, PeriodGroupNode>,
+) {
+  const breakdown = buildBreakdownHierarchyWithMeta({
+    items: Array.from(accounts.values()),
+    groupById,
+    includeTableHierarchy: true,
+  });
+  const chart = buildBreakdownItems(
+    breakdown.hierarchy.map(({ id, label, kind, amount }) => ({
+      id,
+      label,
+      kind,
+      amount,
+    })),
+  );
+  return { ...chart, ...breakdown };
+}
+
 type PeriodOverviewAssetLiabilityAccount = {
   id: string;
   name: string;
@@ -148,37 +168,13 @@ export function buildDecimalPeriodOverview(args: {
     }),
   );
 
-  const {
-    hierarchy: expenseBreakdownHierarchy,
-    hasHiddenAmountDiscrepancy: expenseBreakdownHasHiddenAmountDiscrepancy,
-    hiddenAmountDiscrepancyNodeIds: expenseBreakdownDiscrepancyNodeIds,
-  } = buildBreakdownHierarchyWithMeta({
-    items: Array.from(args.equityAggregation.expenseAmountByAccountId.values()),
-    groupById: args.groupById,
-  });
-  const {
-    hierarchy: incomeBreakdownHierarchy,
-    hasHiddenAmountDiscrepancy: incomeBreakdownHasHiddenAmountDiscrepancy,
-    hiddenAmountDiscrepancyNodeIds: incomeBreakdownDiscrepancyNodeIds,
-  } = buildBreakdownHierarchyWithMeta({
-    items: Array.from(args.equityAggregation.incomeAmountByAccountId.values()),
-    groupById: args.groupById,
-  });
-  const expenseBreakdown = buildBreakdownItems(
-    expenseBreakdownHierarchy.map((node) => ({
-      id: node.id,
-      label: node.label,
-      kind: node.kind,
-      amount: node.amount,
-    })),
+  const expenseBreakdown = categoryBreakdown(
+    args.equityAggregation.expenseAmountByAccountId,
+    args.groupById,
   );
-  const incomeBreakdown = buildBreakdownItems(
-    incomeBreakdownHierarchy.map((node) => ({
-      id: node.id,
-      label: node.label,
-      kind: node.kind,
-      amount: node.amount,
-    })),
+  const incomeBreakdown = categoryBreakdown(
+    args.equityAggregation.incomeAmountByAccountId,
+    args.groupById,
   );
   const {
     hierarchy: cashFlowBreakdownHierarchy,
@@ -310,20 +306,8 @@ export function buildDecimalPeriodOverview(args: {
       realizedGainLoss: round2(realizedGainLoss),
       unrealizedGainLoss: round2(unrealizedGainLoss),
     },
-    expenseBreakdown: {
-      totalAmount: expenseBreakdown.totalAmount,
-      items: expenseBreakdown.items,
-      hierarchy: expenseBreakdownHierarchy,
-      hasHiddenAmountDiscrepancy: expenseBreakdownHasHiddenAmountDiscrepancy,
-      hiddenAmountDiscrepancyNodeIds: expenseBreakdownDiscrepancyNodeIds,
-    },
-    incomeBreakdown: {
-      totalAmount: incomeBreakdown.totalAmount,
-      items: incomeBreakdown.items,
-      hierarchy: incomeBreakdownHierarchy,
-      hasHiddenAmountDiscrepancy: incomeBreakdownHasHiddenAmountDiscrepancy,
-      hiddenAmountDiscrepancyNodeIds: incomeBreakdownDiscrepancyNodeIds,
-    },
+    expenseBreakdown,
+    incomeBreakdown,
     cashFlowBreakdown: {
       totalAmount: cashFlowBreakdownTotalAmount,
       items: cashFlowBreakdownItems,

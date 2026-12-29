@@ -125,6 +125,7 @@ export const BreakdownTableModeSmoke: Story = {
     loadBreakdownAverages: fn(loadAverages),
     overview: {
       ...baseOverview,
+      stats: { ...baseOverview.stats, income: 0 },
       incomeBreakdown: {
         ...baseOverview.incomeBreakdown,
         totalAmount: 0,
@@ -178,6 +179,75 @@ export const BreakdownTableModeSmoke: Story = {
     await expect(table.queryByText("Monthly Average")).not.toBeInTheDocument();
   },
   name: "Breakdown Table Mode Smoke Interaction Test",
+  tags: ["regression", "!autodocs"],
+};
+
+export const SignedBreakdownAmounts: Story = {
+  name: "Signed Breakdown Amounts Interaction Test",
+  args: {
+    overview: {
+      ...baseOverview,
+      stats: { ...baseOverview.stats, expenses: -20 },
+      expenseBreakdown: {
+        ...baseOverview.expenseBreakdown,
+        items: [],
+        hierarchy: [],
+        totalAmount: 0,
+        tableHierarchy: [
+          {
+            id: "account:refund",
+            label: "Refund",
+            kind: "account",
+            amount: -20,
+            children: [],
+          },
+        ],
+      },
+    },
+    loadBreakdownAverages: async () => ({
+      ...snapshot,
+      averages: {
+        count: 2,
+        from: "2026-01-01T00:00:00.000Z",
+        to: snapshot.periodDateRange.to,
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: {
+          total: 5,
+          skipped: 0,
+          rows: [
+            {
+              id: "account:refund",
+              kind: "account",
+              name: "Refund",
+              parentId: undefined,
+              average: -10,
+            },
+            {
+              id: "account:travel",
+              kind: "account",
+              name: "Travel",
+              parentId: undefined,
+              average: 15,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const control = within(
+      await canvas.findByLabelText("Breakdown Chart Type"),
+    );
+    await userEvent.click(control.getByRole("radio", { name: "Table" }));
+    const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await expect(await table.findByText("Travel")).toBeVisible();
+    await expect(table.getByText("Refund")).toBeVisible();
+    await expect(table.getAllByText("-20.00")).toHaveLength(2);
+    await expect(table.getByText("0.00")).toBeVisible();
+    await expect(table.getByText("-10.00")).toBeVisible();
+    await expect(table.getByText("5.00")).toBeVisible();
+  },
   tags: ["regression", "!autodocs"],
 };
 

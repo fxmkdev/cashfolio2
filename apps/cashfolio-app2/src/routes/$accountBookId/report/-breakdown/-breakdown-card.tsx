@@ -31,6 +31,7 @@ type PeriodBreakdownCardProps = {
   displayDecimals: number;
   emptyBreakdownMessage: string;
   breakdownHierarchy: BreakdownHierarchyNode[];
+  tableTotal?: number;
   chartOptions: PeriodBreakdownChartOptions;
   onSelectedBreakdownChange: (value: BreakdownType) => void;
   onSelectedChartTypeChange: (value: BreakdownChartType) => void;
@@ -58,6 +59,7 @@ export function PeriodBreakdownCard({
   displayDecimals,
   emptyBreakdownMessage,
   breakdownHierarchy,
+  tableTotal,
   chartOptions,
   onSelectedBreakdownChange,
   onSelectedChartTypeChange,
@@ -132,6 +134,7 @@ export function PeriodBreakdownCard({
       tableContent={
         isTableView ? (
           <BreakdownTable
+            totalAmount={tableTotal}
             averages={categoryAverages}
             averageTooltip={averageTooltip}
             hierarchy={breakdownHierarchy}
