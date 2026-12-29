@@ -1,5 +1,5 @@
 import { resourceMessage } from "@/components/dialogs/resource-message";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
@@ -54,83 +54,75 @@ export type HistoryRequestProps = Pick<
   loadHistory: LoadReportHistory;
 };
 
-// Keep the original batch for the picker and all totals. A scoped response
-// replaces the selected metric in every point, so it cannot serve as a total.
+type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
+type BatchKind = "report" | "average" | "yearly";
+
+function matchesScope(
+  batch: ReportHistoryBatch,
+  metric?: HistoryScopedMetric,
+  scope?: HistoryScopeSelection,
+) {
+  // The totals response feeds all nine metrics. Never reuse a scoped
+  // series as a book total, even if its dates and revision match.
+  return metric
+    ? batch.scopeSelection[metric] === scope
+    : Object.values(batch.scopeSelection).every((value) => value === "total");
+}
+
 export function useReportHistory(
   { accountBookId, overview, locale, loadHistory }: HistoryRequestProps,
-  selection?: HistoryViewSelection & { metric: HistoryScopedMetric },
+  kind: BatchKind,
+  selection?: Selection,
   enabled = true,
-  mode: "monthly" | "yearly" = "monthly",
 ) {
-  const yearly = mode === "yearly";
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
   const scope = selection?.scope;
+  const range = useMemo(() => {
+    if (kind !== "average") return overview;
+    const periodDateRange =
+      metric !== "netWorth" && earlierAverageRange(overview);
+    return periodDateRange ? { ...overview, periodDateRange } : undefined;
+  }, [overview, kind, metric]);
   const load = useCallback(
     async (signal: AbortSignal) => {
-      async function loadRange(
-        periodDateRange: typeof overview.periodDateRange,
-      ) {
-        const range = { ...overview, periodDateRange };
-        const batch = await loadHistory({
-          data: {
-            accountBookId,
-            locale,
-            ...(yearly
-              ? {
-                  granularity: "year" as const,
-                  comparisonPeriod: getSelectedExplicitPeriodValue(overview),
-                  pageSize: COMPARISON_YEARS,
-                }
-              : {
-                  granularity: "month" as const,
-                  ...reportHistoryWindow(range),
-                }),
-            ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
-          },
-          signal,
-          fetch: fetchWithResourceErrors,
-        });
-        if (
-          !(yearly
-            ? matchesComparisons(overview, batch)
-            : matchesReportHistory(range, batch))
-        )
-          return null;
-        // The totals response feeds all nine metrics. Never reuse a scoped
-        // series as a book total, even if its dates and revision match.
-        if (
-          metric
-            ? batch.scopeSelection[metric] !== scope
-            : Object.values(batch.scopeSelection).some(
-                (value) => value !== "total",
-              )
-        )
-          return null;
-        return batch;
-      }
-
-      // The server merges scope options across each request. Keep the picker
-      // tied to the report, even when the average includes the previous year.
-      const prior =
-        !yearly && metric !== "netWorth" && earlierAverageRange(overview);
-      const [batch, earlier] = await Promise.all([
-        loadRange(overview.periodDateRange),
-        prior ? loadRange(prior) : undefined,
-      ]);
-      if (!batch || earlier === null) return null;
-      return { ...batch, earlierPoints: earlier?.points ?? [] };
+      if (!range) return null;
+      const window =
+        kind === "yearly"
+          ? {
+              granularity: "year" as const,
+              comparisonPeriod: getSelectedExplicitPeriodValue(range),
+              pageSize: COMPARISON_YEARS,
+            }
+          : { granularity: "month" as const, ...reportHistoryWindow(range) };
+      const batch = await loadHistory({
+        data: {
+          accountBookId,
+          locale,
+          ...window,
+          ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
+        },
+        signal,
+        fetch: fetchWithResourceErrors,
+      });
+      const matches =
+        kind === "yearly"
+          ? matchesComparisons(range, batch)
+          : matchesReportHistory(range, batch);
+      return matches && matchesScope(batch, metric, scope) ? batch : null;
     },
-    [accountBookId, locale, overview, loadHistory, metric, scope, yearly],
+    [accountBookId, locale, range, loadHistory, metric, scope, kind],
   );
   return useGainLossRequest({
-    enabled,
-    scopeKey: JSON.stringify([accountBookId, locale, metric, scope, yearly]),
+    enabled: enabled && !!range,
+    scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
     refreshKey: overview,
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      (yearly ? t("reports:historyFailed") : t("reports:monthlyFailed")),
+      (kind === "yearly"
+        ? t("reports:historyFailed")
+        : t("reports:monthlyFailed")),
   });
 }

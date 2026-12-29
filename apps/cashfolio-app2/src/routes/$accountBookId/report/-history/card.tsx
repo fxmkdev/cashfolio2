@@ -53,12 +53,14 @@ function HistoryChart({
   currencyFormatter,
   locale,
   overview,
-  data: { points, earlierPoints },
+  points,
+  earlierPoints,
   comparisons,
   option,
 }: HistoryProps & {
   comparisons?: ReportHistoryBatch["points"];
-  data: ReportHistoryBatch & { earlierPoints: ReportHistoryBatch["points"] };
+  points: ReportHistoryBatch["points"];
+  earlierPoints?: ReportHistoryBatch["points"];
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
@@ -72,12 +74,15 @@ function HistoryChart({
   }
   if (option) path.push(option.label);
   const seriesLabel = path.join(" / ");
-  const summary = useMemo(
-    () => historySummary(overview, points, metric, option, earlierPoints),
-    [overview, points, metric, option, earlierPoints],
-  );
-  const yearly = useMemo(
-    () =>
+  const { summary, yearly, options } = useMemo(() => {
+    const summary = historySummary(
+      overview,
+      points,
+      metric,
+      option,
+      earlierPoints,
+    );
+    const yearly =
       comparisons &&
       yearlySummary(
         overview,
@@ -86,41 +91,35 @@ function HistoryChart({
         points[points.length - 1],
         comparisons,
         locale,
-      ),
-    [overview, metric, summary, points, comparisons, locale],
-  );
-  const average = yearly
-    ? yearly.average
-    : "average" in summary
-      ? summary.average
-      : null;
-  const options = useMemo(
-    () =>
-      reportHistoryOptions(
-        {
-          points: yearly?.points ?? points,
-          yearly: !!yearly,
-          metric,
-          average,
-          seriesLabel,
-          colors,
-          currencyFormatter,
-          locale,
-        },
-        t,
-      ),
-    [
-      points,
-      yearly,
-      metric,
-      seriesLabel,
-      colors,
-      currencyFormatter,
-      locale,
+      );
+    const chart = yearly ?? summary;
+    const options = reportHistoryOptions(
+      {
+        points: yearly?.points ?? points,
+        yearly: !!yearly,
+        metric,
+        average: "average" in chart ? chart.average : null,
+        seriesLabel,
+        colors,
+        currencyFormatter,
+        locale,
+      },
       t,
-      average,
-    ],
-  );
+    );
+    return { summary, yearly, options };
+  }, [
+    overview,
+    points,
+    metric,
+    option,
+    earlierPoints,
+    comparisons,
+    locale,
+    seriesLabel,
+    colors,
+    currencyFormatter,
+    t,
+  ]);
   return (
     <>
       {yearly ? (
@@ -144,22 +143,24 @@ function HistoryChart({
 
 function HistoryContent({
   request,
-  comparison,
+  extra,
+  yearly,
   ...props
 }: HistoryProps & {
   request: ReturnType<typeof useReportHistory>;
-  comparison?: ReturnType<typeof useReportHistory>;
+  extra: ReturnType<typeof useReportHistory>;
+  yearly: boolean;
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
-  const active = data?.points.length && comparison ? comparison : request;
+  const active = data?.points.length ? extra : request;
   const { error, loading, retry } = active;
   if (active.data === null) {
     return (
       <Group>
         <Text role="alert">
-          {comparison ? t("reports:yearlyStale") : t("reports:monthlyStale")}
+          {yearly ? t("reports:yearlyStale") : t("reports:monthlyStale")}
         </Text>
         <Button variant="light" onClick={() => window.location.reload()}>
           {t("reports:reload")}
@@ -174,9 +175,7 @@ function HistoryContent({
     return (
       <Center h={MONTHLY_CHART_HEIGHT}>
         <Text role="status" c="dimmed">
-          {comparison
-            ? t("reports:loadingYearly")
-            : t("reports:loadingMonthly")}
+          {yearly ? t("reports:loadingYearly") : t("reports:loadingMonthly")}
         </Text>
       </Center>
     );
@@ -196,8 +195,9 @@ function HistoryContent({
   return (
     <HistoryChart
       {...props}
-      data={data}
-      comparisons={comparison?.data?.points}
+      points={data.points}
+      earlierPoints={yearly ? undefined : extra.data?.points}
+      comparisons={yearly ? extra.data?.points : undefined}
     />
   );
 }
@@ -254,7 +254,8 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
     view: { metric, scope, resetForPeriod },
     onChange,
   } = props;
-  const totals = useReportHistory(props);
+  const totals = useReportHistory(props, "report");
+  const average = useReportHistory(props, "average", undefined, !yearly);
   const options = useHistoryScopeLabels(
     totals.data?.scopeOptions ?? emptyOptions,
   );
@@ -264,13 +265,22 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
       : undefined;
   const option =
     selection && options[selection.metric].find((item) => item.value === scope);
-  const scoped = useReportHistory(props, selection, !!option);
-  const request = option ? scoped : totals;
+  // Yearly flow totals come from the report. Only scoped closing balances
+  // need the selected period's monthly series while Yearly is open.
+  const needsSeries = !!option && (!yearly || metric === "netWorth");
+  const scoped = useReportHistory(props, "report", selection, needsSeries);
+  const scopedAverage = useReportHistory(
+    props,
+    "average",
+    selection,
+    !yearly && !!option,
+  );
+  const request = needsSeries ? scoped : totals;
   const comparison = useReportHistory(
     props,
+    "yearly",
     option ? selection : undefined,
     yearly && !!request.data?.points.length,
-    "yearly",
   );
   // Bounded History batches can echo an absent scope. Check the period's
   // options before requesting it or showing its label.
@@ -283,7 +293,7 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
     options,
     option,
     request,
-    comparison: yearly ? comparison : undefined,
+    extra: yearly ? comparison : option ? scopedAverage : average,
     showFallback: resetForPeriod === period,
   };
 }
@@ -291,7 +301,7 @@ function useHistoryView(props: HistoryProps, yearly: boolean) {
 export function ReportHistoryCard(props: HistoryProps) {
   const { t } = useTranslation("reports");
   const [yearly, setYearly] = useState(false);
-  const { options, option, request, comparison, showFallback } = useHistoryView(
+  const { options, option, request, extra, showFallback } = useHistoryView(
     props,
     yearly,
   );
@@ -342,7 +352,8 @@ export function ReportHistoryCard(props: HistoryProps) {
         <HistoryContent
           {...props}
           request={request}
-          comparison={comparison}
+          extra={extra}
+          yearly={yearly}
           option={option}
         />
       </Stack>

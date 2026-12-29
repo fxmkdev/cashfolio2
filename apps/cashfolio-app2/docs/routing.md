@@ -295,13 +295,15 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     average series remain on the History page.
   - One request loads all nine monthly book totals and scope options for the
     report dates. When needed, a parallel request loads earlier months for the
-    average only. These months never add bars or picker options. Selecting a
-    scope requests the same dates for that scope, skipping earlier months for
-    Net Worth. Switching back to a total reuses the original data. The card
-    checks the selection, book revision, reference currency, months and closing
-    dates on every load, including Retry. On a mismatch it offers Reload Report
-    and hides the chart. Monthly reports keep static summaries and skip the
-    request.
+    monthly average only. These months never add bars or picker options.
+    Switching to Yearly drops that request, so an error loading the monthly
+    average cannot block the yearly comparison. Monthly requests the same dates
+    for a selected scope, skipping earlier months for Net Worth. Yearly takes
+    scoped flow totals directly from the report. Switching back to a monthly
+    total reuses the original data. The card checks the selection, book
+    revision, reference currency, months and closing dates on every load,
+    including Retry. On a mismatch it offers Reload Report and hides the chart.
+    Monthly reports keep static summaries and skip the request.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

@@ -1,16 +1,13 @@
 import { assetClassNodeSelection } from "../../classification-data.server";
 import type { Prisma } from "../../../.prisma-client/client";
 import { prisma } from "../../../prisma.server";
-import { addUtcDays, startOfUtcDay } from "../../../shared/date";
+import { startOfUtcDay } from "../../../shared/date";
 import { toMoney } from "../../../shared/money";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
 import { checkResourceBudget } from "../../resource-context.server";
 import { historyRevisionChanged } from "../history/history-revision.server";
-import {
-  getPeriodEndExclusive,
-  getEffectivePeriodStart,
-  resolvePeriodSelection,
-} from "../period-selection";
+import { getEffectivePeriodStart } from "../period-selection";
+import { resolveSelections } from "./period-base-data-selections";
 import {
   loadHistoryClearingBuckets,
   loadTransferClearingUnitBuckets,
@@ -120,46 +117,6 @@ async function loadBook(db: BookReadClient, args: PeriodRange) {
     historyRevisionChanged();
 
   return accountBook;
-}
-
-function resolveSelections(
-  periods: string[],
-  accountBookStartDate: Date,
-  comparisonEnd?: Date,
-) {
-  const now = new Date();
-  const selections = periods.map((periodValue) => {
-    const selection = resolvePeriodSelection({
-      periodValue,
-      now,
-      firstBookingDate: accountBookStartDate,
-    });
-    if (comparisonEnd) {
-      if (
-        periods.length !== 1 ||
-        comparisonEnd < selection.from ||
-        comparisonEnd > selection.to
-      )
-        throw new Error("Invalid comparison cutoff.");
-      selection.to = comparisonEnd;
-    }
-    const bounds = { ...selection, minPeriodDate: accountBookStartDate };
-    return {
-      ...bounds,
-      queryEndExclusive: getPeriodEndExclusive(selection.to),
-      initialHoldingDate: addUtcDays(getEffectivePeriodStart(bounds), -1),
-      isBeforeAccountBookStart: selection.to < accountBookStartDate,
-    };
-  });
-  for (let i = 1; i < selections.length; i++) {
-    if (
-      selections[i].from.getTime() !==
-      selections[i - 1].queryEndExclusive.getTime()
-    )
-      throw new Error("Expected adjacent reporting periods.");
-  }
-
-  return selections;
 }
 
 async function loadEndpoints(

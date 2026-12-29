@@ -1,0 +1,102 @@
+import type { StoryObj } from "@storybook/react-vite";
+import { Box } from "@mantine/core";
+import { ReportPageView } from "../-page-view";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { reportPageStoryMeta } from "../-page-view.story-meta";
+import { monthlyHistory, selectGroceries } from "./card.story-helpers";
+import { loadWithPriorMonths, olderBook } from "./card.story-fixtures";
+
+const meta = {
+  ...reportPageStoryMeta,
+  title: "Screens/Report/History/Yearly",
+  args: {
+    ...reportPageStoryMeta.args,
+    overview: olderBook,
+    selectedPeriodValue: "2026",
+    loadHistory: loadWithPriorMonths,
+  },
+};
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Yearly: Story = {
+  name: "Yearly Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { loadHistory: fn(loadWithPriorMonths) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await history.findByText("Total");
+    const selector = await selectGroceries(history);
+    await history.findByText(/600\.00/);
+    await expect(args.loadHistory).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ granularity: "year" }),
+      }),
+    );
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Average (3 Years)");
+    await expect(selector).toHaveValue("Groceries");
+    await expect(history.getByText(/600\.00/)).toBeVisible();
+    await expect(history.getByText(/100\.00.*\+20%/)).toBeVisible();
+    await expect(history.getByText(/200\.00.*\+50%/)).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          granularity: "year",
+          comparisonPeriod: "2026",
+          pageSize: 3,
+          scopedMetric: "expenses",
+          expenseScope: "account:groceries",
+        }),
+      }),
+    );
+    await userEvent.click(history.getByText("Monthly"));
+    await expect(
+      await history.findByText("Monthly Average (Last 12 Complete Months)"),
+    ).toBeVisible();
+    await expect(selector).toHaveValue("Groceries");
+  },
+};
+
+export const YearlyBalance: Story = {
+  name: "Yearly Balance Interaction Test",
+  tags: ["regression", "!autodocs"],
+  render: (args) => (
+    <Box maw={390}>
+      <ReportPageView {...args} />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Previous Year");
+    await expect(history.getByText("Closing Balance")).toBeVisible();
+    await expect(history.queryByText(/Average/)).toBeNull();
+    const card = canvas.getByRole("region", { name: "Yearly History" });
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
+  },
+};
+
+export const IndependentAverage: Story = {
+  name: "Yearly During Monthly Average Failure Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async (request) => {
+      if (request.data.before === "2026-01")
+        throw new Error("Monthly average unavailable");
+      return loadWithPriorMonths(request);
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await history.findByRole("button", { name: "Retry" });
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Average (3 Years)");
+    await selectGroceries(history);
+    await expect(await history.findByText(/200\.00.*\+50%/)).toBeVisible();
+    await expect(history.queryByRole("alert")).toBeNull();
+  },
+};
