@@ -33,6 +33,13 @@ the other provider's verified resources are still processed, and the run fails
 after that work. Partial deletion failures also allow other eligible resources
 to be processed.
 
+Targeted discovery needs no provider inventory and skips flyctl installation.
+During full discovery and locked cleanup, a flyctl installation failure disables
+Fly operations but still allows verified Neon branches to be processed. The
+helper receives the setup outcome and reports failure after that independent
+work; a failed installation cannot silently fall back to another flyctl binary
+on the runner.
+
 ## Manual reconciliation
 
 Use **Cleanup dynamic preview** in GitHub Actions. Leave `pr_number` empty to

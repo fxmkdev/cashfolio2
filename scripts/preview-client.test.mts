@@ -13,6 +13,7 @@ const env = {
   GITHUB_REPOSITORY: repository,
   GITHUB_TOKEN: "github",
   FLY_ORG: "preview-org",
+  FLY_SETUP_OUTCOME: "success",
   NEON_API_KEY: "neon",
   NEON_STAGING_PROJECT_ID: "project",
   NEON_STAGING_BRANCH_ID: "br-staging",
@@ -289,6 +290,42 @@ test("a failed later Neon page discards the entire Neon inventory", async () => 
   const inventory = await client.resources();
   assert.deepEqual(inventory.resources, [flyResource]);
   assert.equal(inventory.errors.length, 1);
+});
+
+test("failed flyctl setup disables Fly even if a binary exists, while Neon cleanup proceeds and reports failure", async () => {
+  let writes = 0;
+  let flyCalls = 0;
+  const client = createPreviewClient(
+    { ...env, FLY_SETUP_OUTCOME: "failure" },
+    async (url, _token, method = "GET") => {
+      if (url.hostname === "api.github.com") return closedPull;
+      if (url.pathname.endsWith("/branches")) return { branches: [branch] };
+      if (method === "DELETE") {
+        writes++;
+        return null;
+      }
+      if (writes) throw new ApiError(404, url);
+      return { branch };
+    },
+    () => {
+      flyCalls++;
+      return JSON.stringify([flyApp(flyResource.name)]);
+    },
+  );
+  const discovered = await closedPreviewNumbers(client);
+  assert.deepEqual(discovered.numbers, [42]);
+  assert.equal(discovered.errors.length, 1);
+  assert.match(discovered.errors[0]!.message, /Fly setup did not succeed/);
+  const result = await cleanupPreview(client, 42, true);
+  assert.equal(writes, 1);
+  assert.deepEqual(
+    result.results.map((r) => r.outcome),
+    ["deleted"],
+  );
+  assert.equal(result.errors.length, 1);
+  assert.match(result.errors[0]!.message, /Fly setup did not succeed/);
+  await assert.rejects(client.remove(flyResource), /refusing Fly operations/);
+  assert.equal(flyCalls, 0);
 });
 
 test("malformed Fly JSON never exposes response bodies in cleanup errors", async () => {

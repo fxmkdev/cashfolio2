@@ -27,7 +27,11 @@ export function createPreviewClient(
   if (env.GITHUB_REPOSITORY !== repository)
     throw new Error("Unexpected preview repository.");
   const githubToken = required(env, "GITHUB_TOKEN");
+  const flySetupFailed =
+    env.FLY_SETUP_OUTCOME !== undefined && env.FLY_SETUP_OUTCOME !== "success";
   const apps = () => {
+    if (flySetupFailed)
+      throw new Error("Fly setup did not succeed; refusing Fly operations.");
     let parsed: unknown;
     try {
       parsed = JSON.parse(
@@ -97,7 +101,11 @@ export function createPreviewClient(
         resources.push(...candidates);
       } catch {
         errors.push(
-          new Error("Fly preview inventory failed; no Fly resources selected."),
+          new Error(
+            flySetupFailed
+              ? "Fly setup did not succeed; no Fly resources selected."
+              : "Fly preview inventory failed; no Fly resources selected.",
+          ),
         );
       }
       try {

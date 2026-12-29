@@ -75,3 +75,24 @@ test("an entirely unavailable inventory reports failure even with no cleanup tar
     "pr_numbers=[]\ninventory_failed=true\n",
   );
 });
+
+test("targeted discovery queues cleanup without flyctl setup or provider credentials", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "preview-cleanup-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, "outputs");
+  t.mock.method(console, "log", () => {});
+  await run(
+    {
+      GITHUB_REPOSITORY: repository,
+      GITHUB_TOKEN: "github",
+      GITHUB_OUTPUT: output,
+      PREVIEW_PR_NUMBER: "42",
+      FLY_SETUP_OUTCOME: "skipped",
+    },
+    "discover",
+  );
+  assert.equal(
+    readFileSync(output, "utf8"),
+    "pr_numbers=[42]\ninventory_failed=false\n",
+  );
+});
