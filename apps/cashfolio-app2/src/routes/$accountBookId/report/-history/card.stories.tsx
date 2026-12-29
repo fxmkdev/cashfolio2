@@ -127,7 +127,7 @@ export const TrailingAverage: Story = {
   args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await history.findByText("Monthly Average (Last 12 Months)");
+    await history.findByText("Monthly Average (Last 12 Complete Months)");
     await expect(history.getByText(/250\.00/)).toBeVisible();
     await selectGroceries(history);
     await history.findByRole("group", { name: "Expenses / Food / Groceries" });

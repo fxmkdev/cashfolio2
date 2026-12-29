@@ -757,7 +757,7 @@
     "monthly": "Monthly",
     "monthlyAverage_one": "Monthly Average ({{count}} complete month)",
     "monthlyAverage_other": "Monthly Average ({{count}} complete months)",
-    "monthlyAverageLastYear": "Monthly Average (Last 12 Months)",
+    "monthlyAverageLastYear": "Monthly Average (Last 12 Complete Months)",
     "monthlyFailed": "Monthly history could not be loaded.",
     "monthlyFallback": "That selection is unavailable for this period. Showing the total.",
     "monthlyHistory": "Monthly History",

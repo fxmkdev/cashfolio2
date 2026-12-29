@@ -264,15 +264,16 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
   - Monthly bars show flows. The total uses Report's full period, including
-    refunds and partial months. **Monthly Average (Last 12 Months)** uses the
-    last 12 complete UTC calendar months through the report end, including zero
-    months. For example, a year-to-date report in mid-April uses April of the
-    previous year through March. For newer books, the label shows the actual
-    count of complete months. A partial opening month never counts. A dotted
-    horizontal line marks this average, replacing the dashed baseline when the
-    average is zero. With no complete months the average is **—** and the line
-    is omitted. Balance charts show the closing balance without an average line.
-    Zoom and a moving average series remain on the History page.
+    refunds and partial months. **Monthly Average (Last 12 Complete Months)**
+    excludes the month in progress. It uses the last 12 complete UTC calendar
+    months through the report end, including months with zero activity. For
+    example, a year-to-date report in mid-April uses April of the previous year
+    through March. For newer books, the label shows the actual count of complete
+    months. A partial opening month never counts. A dotted horizontal line marks
+    this average, replacing the dashed baseline when the average is zero. With
+    no complete months the average is **—** and the line is omitted. Balance
+    charts show the closing balance without an average line. Zoom and a moving
+    average series remain on the History page.
   - One request loads all nine monthly book totals and scope options for the
     report dates. When needed, a parallel request loads earlier months for the
     average only. These months never add bars or picker options. Selecting a
