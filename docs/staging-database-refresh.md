@@ -21,8 +21,9 @@ branch from staging's current database; existing previews keep their own data.
 The job verifies the expected Neon destination read-only and replaces
 application data in one transaction. It locks the application tables against
 concurrent writes; reads continue and waiting edits resume after commit. Failed
-validation or replacement fails the CI job. Seed jobs and deployments share the
-existing per-app concurrency group.
+validation or replacement fails the CI job. Preview seed jobs, deployments and
+cleanup share `cashfolio-preview-pr-<number>` concurrency. Staging seed jobs and
+deployments retain the shared staging app concurrency group.
 
 Replacement makes at most three transaction attempts for deadlocks or Prisma
 transaction write conflicts, waiting 100 ms and then 200 ms before retries. Each

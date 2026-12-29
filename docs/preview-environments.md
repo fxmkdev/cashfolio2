@@ -71,8 +71,10 @@ Redis cache note:
   `STAGING_REDIS_URL` into each preview app as `REDIS_URL` (no per-PR Redis
   instance is provisioned).
 
-When a PR is closed, CI deletes the corresponding Fly app and Neon branch (via
-`neondatabase/delete-branch-action`).
+When a PR is closed, CI deletes the corresponding Fly app and Neon branch. Daily
+reconciliation recovers missed cleanup; see
+[Preview cleanup](preview-cleanup.md) for ownership checks, concurrency and
+manual dry runs.
 
 Dynamic preview CI uses a single GitHub environment:
 
@@ -142,4 +144,4 @@ deployment.
 - `NEON_STAGING_BRANCH_ID`
 - `NEON_DATABASE_NAME` (optional; defaults to `neondb`)
 - `NEON_ROLE_NAME` (optional; defaults to `neondb_owner`)
-- `FLY_ORG` (optional; only needed if app creation requires explicit org)
+- `FLY_ORG` (required organization slug for preview creation and cleanup)

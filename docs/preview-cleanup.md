@@ -9,22 +9,29 @@ Neon credentials.
 The daily run recovers from missed events and temporary provider or
 tool-download failures. It discovers Fly apps and Neon branches, follows Neon
 pagination, and extracts PR numbers only from strict current/legacy preview
-names. Neon candidates must be unprotected, non-default children of
+names. Fly listing, ownership checks and deletion confirmation are scoped to the
+configured `FLY_ORG` slug; apps with another or unknown organization cannot be
+deleted. Neon candidates must be unprotected, non-default children of
 `NEON_STAGING_BRANCH_ID` in the configured staging project. Shared
 infrastructure is never a candidate.
 
-Each cleanup job shares `cashfolio-preview-pr-<number>` concurrency with preview
-deployment. Under that lock, it refreshes the resource inventory and confirms
-the owning PR is closed immediately before each deletion. Deployment checks that
-the same-repository PR is still open before provisioning. Open, unknown,
-fork-owned and ambiguous previews are preserved; GitHub lookup failures prevent
-deletion. There are no preview age or count limits.
+Close events and explicit PR requests queue that PR even when no resources exist
+yet. Each cleanup job shares `cashfolio-preview-pr-<number>` concurrency with
+preview deployment and manual seeding. Under that lock, it refreshes the
+resource inventory and confirms the owning PR is closed immediately before each
+deletion. Deployment checks that the same-repository PR is still open before
+provisioning. Open, unknown, fork-owned and ambiguous previews are preserved;
+GitHub lookup failures prevent deletion. There are no preview age or count
+limits.
 
 Confirmed absence counts as success. Uncertain deletion responses are checked
 before another write is attempted. Safe API reads have bounded retries;
 remaining provider/permission errors fail the job instead of becoming an
-unnoticed warning. Partial failures do not prevent other eligible resources from
-being processed.
+unnoticed warning. Each provider must return a complete, valid inventory before
+its resources are eligible. A failed provider inventory is reported separately;
+the other provider's verified resources are still processed, and the run fails
+after that work. Partial deletion failures also allow other eligible resources
+to be processed.
 
 ## Manual reconciliation
 

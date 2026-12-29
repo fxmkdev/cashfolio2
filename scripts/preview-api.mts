@@ -77,7 +77,11 @@ export function api(
         throw new ApiError(response.status, url);
       }
       if (response.status === 204) return null;
-      return response.json();
+      try {
+        return await response.json();
+      } catch {
+        throw new Error("Invalid API JSON response.");
+      }
     }
   };
 }
@@ -99,7 +103,7 @@ export async function neonBranches(
     const page = record(await request(url, token));
     branches.push(...array(page.branches).map(record));
     const next =
-      page.pagination == null ? undefined : record(page.pagination).cursor;
+      page.pagination == null ? undefined : record(page.pagination).next;
     cursor = next == null || next === "" ? undefined : text(next);
     if (cursor && seen.has(cursor))
       throw new Error("Repeated Neon cursor; refusing incomplete inventory.");

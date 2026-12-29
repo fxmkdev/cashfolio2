@@ -34,6 +34,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       pr_numbers: ${{ steps.discover.outputs.pr_numbers }}
+      inventory_failed: ${{ steps.discover.outputs.inventory_failed }}
     steps:
       # Never execute a PR's head revision with cleanup credentials.
       - uses: actions/checkout@v7
@@ -52,6 +53,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_ORG: ${{ vars.FLY_ORG }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_STAGING_PROJECT_ID: ${{ vars.NEON_STAGING_PROJECT_ID }}
           NEON_STAGING_BRANCH_ID: ${{ vars.NEON_STAGING_BRANCH_ID }}
@@ -87,9 +89,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_ORG: ${{ vars.FLY_ORG }}
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_STAGING_PROJECT_ID: ${{ vars.NEON_STAGING_PROJECT_ID }}
           NEON_STAGING_BRANCH_ID: ${{ vars.NEON_STAGING_BRANCH_ID }}
           PREVIEW_PR_NUMBER: ${{ matrix.pr_number }}
           APPLY_CLEANUP:
             ${{ github.event_name != 'workflow_dispatch' || inputs.apply }}
+
+  report-discovery-failure:
+    name: Report incomplete provider inventory
+    needs: [discover, cleanup]
+    if: always() && needs.discover.outputs.inventory_failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Provider inventory failed; see discovery diagnostics. Verified resources were still queued for cleanup."
+          exit 1

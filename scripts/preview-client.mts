@@ -27,7 +27,25 @@ export function createPreviewClient(
   if (env.GITHUB_REPOSITORY !== repository)
     throw new Error("Unexpected preview repository.");
   const githubToken = required(env, "GITHUB_TOKEN");
-  const apps = () => array(JSON.parse(fly(["apps", "list", "--json"])));
+  const apps = () => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(
+        fly(["apps", "list", "--org", required(env, "FLY_ORG"), "--json"]),
+      );
+    } catch {
+      throw new Error(
+        "Could not read Fly JSON inventory for the preview organization.",
+      );
+    }
+    return array(parsed).map((value) => {
+      const app = record(value);
+      return {
+        name: text(app.Name),
+        organization: text(record(app.Organization).Slug),
+      };
+    });
+  };
   const project = env.NEON_STAGING_PROJECT_ID;
   const parent = env.NEON_STAGING_BRANCH_ID;
   const neonToken = env.NEON_API_KEY;
@@ -67,41 +85,68 @@ export function createPreviewClient(
     },
     async resources() {
       const resources: PreviewResource[] = [];
-      for (const value of apps()) {
-        const app = record(value);
-        const name = text(app.Name);
-        const pr = previewNumber(name, "fly");
-        if (pr !== null)
-          resources.push({ provider: "fly", id: name, name, pr });
-      }
-      for (const branch of await neonBranches(
-        text(project),
-        text(neonToken),
-        request,
-      )) {
-        const name = text(branch.name);
-        const pr = previewNumber(name, "neon");
-        if (
-          pr !== null &&
-          branch.parent_id === text(parent) &&
-          branch.default !== true &&
-          branch.protected !== true
-        ) {
-          resources.push({ provider: "neon", id: text(branch.id), name, pr });
+      const errors: Error[] = [];
+      try {
+        const candidates: PreviewResource[] = [];
+        for (const app of apps()) {
+          const { name } = app;
+          const pr = previewNumber(name, "fly");
+          if (pr !== null && app.organization === required(env, "FLY_ORG"))
+            candidates.push({ provider: "fly", id: name, name, pr });
         }
+        resources.push(...candidates);
+      } catch {
+        errors.push(
+          new Error("Fly preview inventory failed; no Fly resources selected."),
+        );
       }
-      return resources;
+      try {
+        const candidates: PreviewResource[] = [];
+        for (const branch of await neonBranches(
+          text(project),
+          text(neonToken),
+          request,
+        )) {
+          const name = text(branch.name);
+          const pr = previewNumber(name, "neon");
+          if (
+            pr !== null &&
+            branch.parent_id === text(parent) &&
+            branch.default !== true &&
+            branch.protected !== true
+          ) {
+            candidates.push({
+              provider: "neon",
+              id: text(branch.id),
+              name,
+              pr,
+            });
+          }
+        }
+        resources.push(...candidates);
+      } catch {
+        errors.push(
+          new Error(
+            "Neon preview inventory failed; no Neon resources selected.",
+          ),
+        );
+      }
+      return { resources, errors };
     },
     async remove(resource) {
       if (resource.provider === "fly") {
+        const current = apps().find((app) => app.name === resource.name);
+        if (!current) return;
+        if (current.organization !== required(env, "FLY_ORG"))
+          throw new Error("Fly preview ownership changed; refusing deletion.");
         try {
           fly(["apps", "destroy", resource.name, "--yes"]);
         } catch {
           // A successful deletion can lose its response. Verify absence before failing.
-          if (apps().some((value) => record(value).Name === resource.name))
+          if (apps().some((app) => app.name === resource.name))
             throw new Error("Fly app deletion failed.");
         }
-        if (apps().some((value) => record(value).Name === resource.name))
+        if (apps().some((app) => app.name === resource.name))
           throw new Error("Fly app deletion not confirmed.");
         return;
       }

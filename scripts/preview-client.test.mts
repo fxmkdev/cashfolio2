@@ -2,11 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "./preview-api.mts";
 import { createPreviewClient } from "./preview-client.mts";
-import { repository, type PreviewResource } from "./preview-lifecycle.mts";
+import {
+  cleanupPreview,
+  closedPreviewNumbers,
+  repository,
+  type PreviewResource,
+} from "./preview-lifecycle.mts";
 
 const env = {
   GITHUB_REPOSITORY: repository,
   GITHUB_TOKEN: "github",
+  FLY_ORG: "preview-org",
   NEON_API_KEY: "neon",
   NEON_STAGING_PROJECT_ID: "project",
   NEON_STAGING_BRANCH_ID: "br-staging",
@@ -24,6 +30,22 @@ const resource: PreviewResource = {
   name: branch.name,
   pr: 42,
 };
+const flyApp = (Name: string, Slug = env.FLY_ORG) => ({
+  Name,
+  Organization: { Slug },
+});
+const flyResource: PreviewResource = {
+  provider: "fly",
+  id: "cashfolio-app2-pr-42",
+  name: "cashfolio-app2-pr-42",
+  pr: 42,
+};
+const closedPull = {
+  number: 42,
+  state: "closed",
+  base: { repo: { full_name: repository } },
+  head: { repo: { full_name: repository } },
+};
 
 test("inventory includes both providers and excludes shared/protected/root Neon branches", async () => {
   const client = createPreviewClient(
@@ -40,13 +62,13 @@ test("inventory includes both providers and excludes shared/protected/root Neon 
     }),
     () =>
       JSON.stringify([
-        { Name: "cashfolio-app" },
-        { Name: "cashfolio-app2-pr-42-topic" },
-        { Name: "cashfolio-app2-pr-42" },
+        flyApp("cashfolio-app"),
+        flyApp("cashfolio-app2-pr-42-topic"),
+        flyApp("cashfolio-app2-pr-42"),
       ]),
   );
   assert.deepEqual(
-    (await client.resources()).map((r) => r.id),
+    (await client.resources()).resources.map((r) => r.id),
     ["cashfolio-app2-pr-42-topic", "cashfolio-app2-pr-42", "br-preview"],
   );
 });
@@ -105,12 +127,6 @@ test("Neon deletion refuses changed ownership and reports failed writes when bra
 });
 
 test("Fly deletion verifies the current inventory after an uncertain response", async () => {
-  const flyResource: PreviewResource = {
-    provider: "fly",
-    id: "cashfolio-app2-pr-42",
-    name: "cashfolio-app2-pr-42",
-    pr: 42,
-  };
   let destroys = 0;
   const client = createPreviewClient(
     env,
@@ -120,7 +136,8 @@ test("Fly deletion verifies the current inventory after an uncertain response", 
         destroys++;
         throw new Error("lost response");
       }
-      return "[]";
+      assert.deepEqual(args, ["apps", "list", "--org", env.FLY_ORG, "--json"]);
+      return JSON.stringify(destroys ? [] : [flyApp(flyResource.name)]);
     },
   );
   await client.remove(flyResource);
@@ -130,10 +147,168 @@ test("Fly deletion verifies the current inventory after an uncertain response", 
     async () => assert.fail(),
     (args) => {
       if (args[1] === "destroy") throw new Error("unavailable");
-      return JSON.stringify([{ Name: flyResource.name }]);
+      return JSON.stringify([flyApp(flyResource.name)]);
     },
   );
   await assert.rejects(failing.remove(flyResource), /Fly app deletion failed/);
+});
+
+test("Fly inventory and deletion reject foreign or unknown organization ownership", async () => {
+  for (const app of [
+    flyApp(flyResource.name, "foreign-org"),
+    { Name: flyResource.name },
+  ]) {
+    let destroys = 0;
+    const client = createPreviewClient(
+      env,
+      async () => ({ branches: [] }),
+      (args) => {
+        if (args[1] === "destroy") {
+          destroys++;
+          return "";
+        }
+        assert.deepEqual(args, [
+          "apps",
+          "list",
+          "--org",
+          env.FLY_ORG,
+          "--json",
+        ]);
+        return JSON.stringify([app]);
+      },
+    );
+    assert.deepEqual((await client.resources()).resources, []);
+    await assert.rejects(client.remove(flyResource));
+    assert.equal(destroys, 0);
+  }
+  let lists = 0;
+  const missingOrg = createPreviewClient(
+    { ...env, FLY_ORG: "" },
+    async () => ({ branches: [] }),
+    () => {
+      lists++;
+      return "[]";
+    },
+  );
+  assert.equal((await missingOrg.resources()).errors.length, 1);
+  await assert.rejects(missingOrg.remove(flyResource));
+  assert.equal(lists, 0);
+});
+
+test("an app that changes organization between inventory and deletion is preserved", async () => {
+  let lists = 0;
+  let destroys = 0;
+  const client = createPreviewClient(
+    env,
+    async () => ({ branches: [] }),
+    (args) => {
+      if (args[1] === "destroy") {
+        destroys++;
+        return "";
+      }
+      return JSON.stringify([
+        flyApp(flyResource.name, ++lists === 1 ? env.FLY_ORG : "foreign-org"),
+      ]);
+    },
+  );
+  const inventory = await client.resources();
+  assert.equal(inventory.resources.length, 1);
+  await assert.rejects(
+    client.remove(inventory.resources[0]!),
+    /ownership changed/,
+  );
+  assert.equal(destroys, 0);
+});
+
+test("a Neon inventory failure still discovers and deletes verified Fly resources, then reports failure", async () => {
+  let destroyed = false;
+  const client = createPreviewClient(
+    env,
+    async (url) => {
+      if (url.hostname === "api.github.com") return closedPull;
+      throw new ApiError(403, url);
+    },
+    (args) => {
+      if (args[1] === "destroy") {
+        destroyed = true;
+        return "";
+      }
+      return JSON.stringify(destroyed ? [] : [flyApp(flyResource.name)]);
+    },
+  );
+  const discovered = await closedPreviewNumbers(client);
+  assert.deepEqual(discovered.numbers, [42]);
+  assert.match(discovered.errors[0]!.message, /Neon preview inventory failed/);
+  const result = await cleanupPreview(client, 42, true);
+  assert.equal(destroyed, true);
+  assert.deepEqual(
+    result.results.map((r) => r.outcome),
+    ["deleted"],
+  );
+  assert.equal(result.errors.length, 1);
+  assert.match(result.errors[0]!.message, /Neon preview inventory failed/);
+});
+
+test("a Fly inventory failure allows Neon cleanup and reports the failing provider", async () => {
+  let writes = 0;
+  const client = createPreviewClient(
+    env,
+    async (url, _token, method = "GET") => {
+      if (url.hostname === "api.github.com") return closedPull;
+      if (url.pathname.endsWith("/branches")) return { branches: [branch] };
+      if (method === "DELETE") {
+        writes++;
+        return null;
+      }
+      if (writes) throw new ApiError(404, url);
+      return { branch };
+    },
+    () => {
+      throw new Error("flyctl unavailable");
+    },
+  );
+  assert.deepEqual((await closedPreviewNumbers(client)).numbers, [42]);
+  const result = await cleanupPreview(client, 42, true);
+  assert.equal(writes, 1);
+  assert.deepEqual(
+    result.results.map((r) => r.outcome),
+    ["deleted"],
+  );
+  assert.match(result.errors[0]!.message, /Fly preview inventory failed/);
+});
+
+test("a failed later Neon page discards the entire Neon inventory", async () => {
+  const client = createPreviewClient(
+    env,
+    async (url) => {
+      if (url.searchParams.has("cursor")) throw new ApiError(503, url);
+      return { branches: [branch], pagination: { next: "page-two" } };
+    },
+    () => JSON.stringify([flyApp(flyResource.name)]),
+  );
+  const inventory = await client.resources();
+  assert.deepEqual(inventory.resources, [flyResource]);
+  assert.equal(inventory.errors.length, 1);
+});
+
+test("malformed Fly JSON never exposes response bodies in cleanup errors", async () => {
+  const sentinel = "private-fly-response-sentinel";
+  const client = createPreviewClient(
+    env,
+    async () => ({ branches: [] }),
+    () => sentinel,
+  );
+  const inventory = await client.resources();
+  assert.equal(inventory.resources.length, 0);
+  assert.equal(inventory.errors.length, 1);
+  assert.equal(inventory.errors[0]!.message.includes(sentinel), false);
+  await assert.rejects(
+    client.remove(flyResource),
+    (error) =>
+      error instanceof Error &&
+      /Fly JSON inventory/.test(error.message) &&
+      !error.message.includes(sentinel),
+  );
 });
 
 test("GitHub 404 preserves unknown PRs; unexpected response ownership is retained for guard checks", async () => {

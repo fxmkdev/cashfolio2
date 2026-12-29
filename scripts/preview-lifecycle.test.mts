@@ -33,7 +33,7 @@ const neon: PreviewResource = {
 function fixture(pull: PreviewPull | null = closed) {
   const removed: PreviewResource[] = [];
   const client: PreviewClient = {
-    resources: async () => [fly, neon],
+    resources: async () => ({ resources: [fly, neon], errors: [] }),
     pull: async () => pull,
     remove: async (resource) => {
       removed.push(resource);
@@ -64,8 +64,14 @@ test("recognizes current and legacy names without selecting shared infrastructur
 
 test("discovery deduplicates PRs and excludes open, missing and unrelated PRs", async () => {
   const { client } = fixture();
-  assert.deepEqual(await closedPreviewNumbers(client), [42]);
-  assert.deepEqual(await closedPreviewNumbers(client, 43), []);
+  assert.deepEqual(await closedPreviewNumbers(client), {
+    numbers: [42],
+    errors: [],
+  });
+  assert.deepEqual(await closedPreviewNumbers(client, 43), {
+    numbers: [43],
+    errors: [],
+  });
   for (const pull of [
     null,
     { ...closed, state: "open" as const },
@@ -74,7 +80,10 @@ test("discovery deduplicates PRs and excludes open, missing and unrelated PRs", 
     { ...closed, headRepository: "fork/repo" },
     { ...closed, number: 43 },
   ]) {
-    assert.deepEqual(await closedPreviewNumbers(fixture(pull).client), []);
+    assert.deepEqual(await closedPreviewNumbers(fixture(pull).client), {
+      numbers: [],
+      errors: [],
+    });
     const { client: guarded, removed } = fixture(pull);
     assert.equal(
       (await cleanupPreview(guarded, 42, true)).results.every(
@@ -84,6 +93,28 @@ test("discovery deduplicates PRs and excludes open, missing and unrelated PRs", 
     );
     assert.equal(removed.length, 0);
   }
+});
+
+test("targeted close queues cleanup before provisioning completes, then inventories under the lock", async () => {
+  const { client, removed } = fixture();
+  let inventory: PreviewResource[] = [];
+  let inventoryReads = 0;
+  client.resources = async () => {
+    inventoryReads++;
+    return { resources: inventory, errors: [] };
+  };
+  const queued = await closedPreviewNumbers(client, 42);
+  assert.deepEqual(queued.numbers, [42]);
+  assert.equal(inventoryReads, 0);
+  // The deployment completes provisioning before releasing the shared lock.
+  inventory = [fly, neon];
+  const result = await cleanupPreview(client, queued.numbers[0]!, true);
+  assert.deepEqual(
+    result.results.map((r) => r.outcome),
+    ["deleted", "deleted"],
+  );
+  assert.equal(inventoryReads, 1);
+  assert.deepEqual(removed, inventory);
 });
 
 test("dry run reports both providers and apply deletes only the locked PR", async () => {

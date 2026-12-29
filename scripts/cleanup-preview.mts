@@ -4,6 +4,7 @@ import {
   assertPreviewOpen,
   cleanupPreview,
   closedPreviewNumbers,
+  type PreviewClient,
 } from "./preview-lifecycle.mts";
 
 function number(value: string | undefined) {
@@ -13,19 +14,26 @@ function number(value: string | undefined) {
   return Number(value);
 }
 
-export async function run(env: NodeJS.ProcessEnv, command: string | undefined) {
-  const client = createPreviewClient(env);
+export async function run(
+  env: NodeJS.ProcessEnv,
+  command: string | undefined,
+  client: PreviewClient = createPreviewClient(env),
+) {
   const pr = number(env.PREVIEW_PR_NUMBER);
   if (command === "assert-open") {
     if (pr === undefined)
       throw new Error("A PR number is required before preview provisioning.");
     await assertPreviewOpen(client, pr);
   } else if (command === "discover") {
-    const numbers = await closedPreviewNumbers(client, pr);
+    const { numbers, errors } = await closedPreviewNumbers(client, pr);
+    for (const error of errors) console.error(error.message);
     const output = JSON.stringify(numbers);
-    console.log(`Closed preview PRs: ${output}`);
+    console.log(`Preview cleanup PRs: ${output}`);
     if (env.GITHUB_OUTPUT)
-      appendFileSync(env.GITHUB_OUTPUT, `pr_numbers=${output}\n`);
+      appendFileSync(
+        env.GITHUB_OUTPUT,
+        `pr_numbers=${output}\ninventory_failed=${errors.length > 0}\n`,
+      );
   } else if (command === "cleanup") {
     if (pr === undefined)
       throw new Error("A single PR is required for locked cleanup.");
@@ -35,6 +43,7 @@ export async function run(env: NodeJS.ProcessEnv, command: string | undefined) {
       env.APPLY_CLEANUP === "true",
     );
     for (const result of results) console.log(JSON.stringify(result));
+    for (const error of errors) console.error(error.message);
     if (errors.length)
       throw new AggregateError(
         errors,

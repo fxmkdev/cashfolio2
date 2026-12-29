@@ -13,7 +13,7 @@ export type PreviewPull = {
 };
 
 export interface PreviewClient {
-  resources(): Promise<PreviewResource[]>;
+  resources(): Promise<{ resources: PreviewResource[]; errors: Error[] }>;
   pull(number: number): Promise<PreviewPull | null>;
   remove(resource: PreviewResource): Promise<void>;
 }
@@ -42,9 +42,14 @@ export async function closedPreviewNumbers(
   client: PreviewClient,
   only?: number,
 ) {
-  const numbers = [...new Set((await client.resources()).map((r) => r.pr))]
-    .filter((n) => only === undefined || n === only)
-    .sort((a, b) => a - b);
+  // Queue targeted cleanup before inventory: a deployment holding the lock may
+  // not have created its first resource yet. Inventory and PR checks run under
+  // that same lock in cleanupPreview.
+  if (only !== undefined) return { numbers: [only], errors: [] };
+  const { resources, errors } = await client.resources();
+  const numbers = [...new Set(resources.map((r) => r.pr))].sort(
+    (a, b) => a - b,
+  );
   const closed: number[] = [];
   for (const number of numbers) {
     const pull = await client.pull(number);
@@ -52,7 +57,7 @@ export async function closedPreviewNumbers(
   }
   if (closed.length > 256)
     throw new Error("Too many previews for one cleanup matrix.");
-  return closed;
+  return { numbers: closed, errors };
 }
 
 export async function assertPreviewOpen(
@@ -77,9 +82,8 @@ export async function cleanupPreview(
     outcome: "deleted" | "would-delete" | "preserved" | "failed";
     error?: string;
   }[] = [];
-  const errors: Error[] = [];
-  const resources = (await client.resources()).filter((r) => r.pr === number);
-  for (const resource of resources) {
+  const { resources, errors } = await client.resources();
+  for (const resource of resources.filter((r) => r.pr === number)) {
     // Re-read for each resource: a reopened PR must retain the remaining resources.
     try {
       const pull = await client.pull(number);

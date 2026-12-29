@@ -63,23 +63,35 @@ test("Neon discovery follows cursors even after an empty page", async () => {
   const branches = await neonBranches("project", "secret", async (url) => {
     urls.push(url);
     return urls.length === 1
-      ? { branches: [], pagination: { cursor: "next" } }
+      ? { branches: [], pagination: { next: "page-two" } }
       : { branches: [{ id: "br-preview", name: "pr-42-cashfolio-app2" }] };
   });
   assert.equal(branches.length, 1);
-  assert.equal(urls[1]?.searchParams.get("cursor"), "next");
+  assert.equal(urls[1]?.searchParams.get("cursor"), "page-two");
 });
 
 test("invalid or repeated pagination fails before returning a partial inventory", async () => {
   await assert.rejects(
     neonBranches("project", "secret", async () => ({
       branches: [],
-      pagination: { cursor: "same" },
+      pagination: { next: "same" },
     })),
     /Repeated Neon cursor/,
   );
   await assert.rejects(
     neonBranches("project", "secret", async () => ({ branches: null })),
     /Invalid API list/,
+  );
+});
+
+test("malformed successful JSON responses do not expose provider bodies", async () => {
+  const sentinel = "private-provider-response-sentinel";
+  const request = api(async () => new Response(sentinel));
+  await assert.rejects(
+    request(new URL("https://example.com/branches"), "secret"),
+    (error) =>
+      error instanceof Error &&
+      error.message === "Invalid API JSON response." &&
+      !error.message.includes(sentinel),
   );
 });
