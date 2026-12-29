@@ -20,6 +20,9 @@ on:
       deploy-cashfolio-redis:
         type: boolean
         default: true
+      reconcile-redis:
+        type: boolean
+        default: false
       cashfolio_app2_image:
         type: string
         required: false
@@ -273,24 +276,32 @@ jobs:
     name: "cashfolio-redis: Deploy"
     runs-on: ubuntu-latest
     if: ${{ inputs.deploy-cashfolio-redis }}
+    timeout-minutes: 30
+    concurrency:
+      group: cashfolio-redis-deploy-${{ inputs.environment }}
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.environment }}-cashfolio-redis
       url: https://${{ vars.CANONICAL_HOSTNAME }}/
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Check Redis deployment source
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main && "$GITHUB_REF_TYPE" != tag ]]; then
+            echo "cashfolio-redis deploys are allowed only from main or tags."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - name: Set up flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
         with:
           version: ${{ env.FLYCTL_VERSION }}
       - name: Prepare configuration file
-        run: |
-          envsubst \
-              < infra/cashfolio-redis/fly.template.toml \
-              > infra/cashfolio-redis/fly.generated.toml \
-
-          echo "Generated configuration file:"
-          cat infra/cashfolio-redis/fly.generated.toml
+        run:
+          envsubst < infra/cashfolio-redis/fly.template.toml >
+          infra/cashfolio-redis/fly.generated.toml
         env:
           FLY_APP: ${{ vars.FLY_APP }}
           FLY_PRIMARY_REGION: ${{ vars.FLY_PRIMARY_REGION }}
@@ -298,11 +309,12 @@ jobs:
           FLY_MEMORY: ${{ vars.FLY_MEMORY }}
           FLY_CPU_KIND: ${{ vars.FLY_CPU_KIND }}
           FLY_CPUS: ${{ vars.FLY_CPUS }}
-      - name: Deploy cashfolio-redis
-        run: |
-          flyctl deploy \
-          --config infra/cashfolio-redis/fly.generated.toml \
-          --ha=false \
-          --image registry.fly.io/${{ vars.FLY_CASHFOLIO_REDIS_STAGING_APP }}:v${{ inputs.version_with_sha }} \
+      - name: Build and deploy Redis
+        run: node scripts/deploy-redis.mts
         env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          RECONCILE: ${{ inputs.reconcile-redis }}
+          IMAGE_TAG: v${{ inputs.version_with_sha }}
+          IMAGE_APP: ${{ vars.FLY_CASHFOLIO_REDIS_STAGING_APP }}
+          FLY_APP: ${{ vars.FLY_APP }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
