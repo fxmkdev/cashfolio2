@@ -46,6 +46,12 @@ and indented node names rather than a flat list of path labels. Build the tree
 from stable IDs and parent IDs, preserve configured sibling order, and treat
 slashes in user-entered names as literal text.
 
+In transaction, import, and rebooking selectors, sort accounts and subgroups
+together under each parent, starting with the lowest saved position. Place items
+without a position last and use the displayed name to break ties. Keep generated
+headings in their existing order. Filtering preserves the relative order of
+matches.
+
 Make selectors searchable across full `Parent / Child` paths, ignoring case and
 surrounding whitespace, so duplicate names in different branches can be found.
 Display the selected node's name in the input. Expansion controls navigate the

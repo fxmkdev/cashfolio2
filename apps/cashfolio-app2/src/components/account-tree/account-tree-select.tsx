@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import type { AccountOption } from "@/shared/accounts/account-options";
+import type { BookNames } from "@/shared/accounts/book-names";
 import { sortAccountHierarchyNodes } from "@/shared/accounts/account-hierarchy-order";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
@@ -37,12 +38,27 @@ export type AccountTreeSelectProps = Omit<
   onChange: (value: string | null) => void;
 };
 
-function encodeGroupPath(path: string[]): string {
-  return path.map((segment) => encodeURIComponent(segment)).join("/");
-}
-
-function createGroupValue(path: string[]): string {
-  return `${ACCOUNT_TREE_GROUP_VALUE_PREFIX}${encodeGroupPath(path)}`;
+export function localizeAccountTreeOption(
+  option: AccountTreeOption,
+  names: BookNames,
+): AccountTreeOption {
+  const account = names.accounts.get(option.value);
+  if (!account) return option;
+  const path = names.accountPath(option.value);
+  const root = option.treePath?.slice(0, 1) ?? [];
+  const orderById = new Map(
+    option.treeGroups?.map((group) => [group.id, group.sortOrder]),
+  );
+  return {
+    ...option,
+    label: names.account(option.value, option.label),
+    aliases: names.aliases([...path, account]),
+    treePath: [...root, ...names.pathLabels(path)],
+    treeGroups: [...root, ...path.map((item) => item.id)].map((id) => ({
+      id,
+      sortOrder: orderById.get(id) ?? null,
+    })),
+  };
 }
 
 function searchLabel(option: AccountTreeOption) {
@@ -78,52 +94,53 @@ function toTreeData(node: AccountTreeNode): TreeNodeData {
   return node.data;
 }
 
+type RenderGroupLabel = (label: string, id: string) => ReactNode;
+
+function createGroupResolver(
+  roots: AccountTreeNode[],
+  renderGroupLabel?: RenderGroupLabel,
+) {
+  const childrenByValue = new Map<string, AccountTreeNode[]>();
+  return ({ treePath = [], treeGroups }: AccountTreeOption) => {
+    let siblings = roots;
+    let value = ACCOUNT_TREE_GROUP_VALUE_PREFIX;
+    for (const [index, label] of treePath.entries()) {
+      const group = treeGroups?.[index];
+      value += (index ? "/" : "") + encodeURIComponent(group?.id ?? label);
+      let children = childrenByValue.get(value);
+      if (!children) {
+        children = [];
+        childrenByValue.set(value, children);
+        siblings.push({
+          name: label,
+          sortOrder: group?.sortOrder ?? null,
+          children,
+          data: {
+            value,
+            label:
+              group && renderGroupLabel
+                ? renderGroupLabel(label, group.id)
+                : label,
+            nodeProps: {
+              searchLabel: treePath.slice(0, index + 1).join(" / "),
+            },
+          },
+        });
+      }
+      siblings = children;
+    }
+    return siblings;
+  };
+}
+
 export function buildAccountTreeData(
   options: AccountTreeOption[],
-  renderGroupLabel?: (label: string, id: string) => ReactNode,
+  renderGroupLabel?: RenderGroupLabel,
 ): TreeNodeData[] {
   const roots: AccountTreeNode[] = [];
-  const nodeByGroupValue = new Map<string, AccountTreeNode>();
-
-  function getGroupNode(
-    path: string[],
-    groups?: AccountOption["treeGroups"],
-  ): AccountTreeNode {
-    const value = createGroupValue(groups?.map((group) => group.id) ?? path);
-    const existingNode = nodeByGroupValue.get(value);
-    if (existingNode) return existingNode;
-
-    const label = path.at(-1) ?? "";
-    const group = groups?.at(-1);
-    const node: AccountTreeNode = {
-      name: label,
-      sortOrder: group?.sortOrder ?? null,
-      data: {
-        value,
-        label:
-          group && renderGroupLabel ? renderGroupLabel(label, group.id) : label,
-        nodeProps: {
-          searchLabel: path.join(" / "),
-        },
-      },
-    };
-
-    nodeByGroupValue.set(value, node);
-
-    const parentPath = path.slice(0, -1);
-    if (parentPath.length === 0) {
-      roots.push(node);
-    } else {
-      const parentNode = getGroupNode(parentPath, groups?.slice(0, -1));
-      parentNode.children = parentNode.children ?? [];
-      parentNode.children.push(node);
-    }
-
-    return node;
-  }
-
+  const resolveSiblings = createGroupResolver(roots, renderGroupLabel);
   for (const option of options) {
-    const leafNode: AccountTreeNode = {
+    resolveSiblings(option).push({
       name: option.label,
       sortOrder: option.sortOrder ?? null,
       data: {
@@ -134,26 +151,14 @@ export function buildAccountTreeData(
           ...(option.archived && { archived: true }),
         },
       },
-    };
-
-    if (!option.treePath?.length) {
-      roots.push(leafNode);
-      continue;
-    }
-
-    const parentNode = getGroupNode(option.treePath, option.treeGroups);
-    parentNode.children = parentNode.children ?? [];
-    parentNode.children.push(leafNode);
+    });
   }
 
   // Preserve the order of generated headings and plain lists without sort metadata.
-  if (
-    !nodeByGroupValue.size &&
-    options.some((option) => option.sortOrder !== undefined)
-  ) {
-    return sortAccountHierarchyNodes(roots).map(toTreeData);
-  }
-  return roots.map(toTreeData);
+  const sortRoots =
+    roots.every((node) => !node.children) &&
+    options.some((option) => option.sortOrder !== undefined);
+  return (sortRoots ? sortAccountHierarchyNodes(roots) : roots).map(toTreeData);
 }
 
 export function isAccountTreeSelectableValue(
@@ -188,28 +193,7 @@ export const AccountTreeSelect = forwardRef<
 
   const names = useBookNames();
   const accounts = useMemo(
-    () =>
-      source.map((option) => {
-        const account = names.accounts.get(option.value);
-        if (!account) return option;
-        const path = names.accountPath(option.value);
-        const root = option.treePath?.slice(0, 1) ?? [];
-        return {
-          ...option,
-          label: names.account(option.value, option.label),
-          aliases: names.aliases([...path, account]),
-          treePath: [...root, ...names.pathLabels(path)],
-          treeGroups: [
-            ...root.map((id) => ({ id, sortOrder: null })),
-            ...path.map(({ id }) => ({
-              id,
-              sortOrder:
-                option.treeGroups?.find((group) => group.id === id)
-                  ?.sortOrder ?? null,
-            })),
-          ],
-        };
-      }),
+    () => source.map((option) => localizeAccountTreeOption(option, names)),
     [names, source],
   );
   const previousOptions = useRef(new Map<string, AccountTreeOption>());
@@ -222,17 +206,14 @@ export const AccountTreeSelect = forwardRef<
     onChange,
   });
   const selected = accounts.find((account) => account.value === selectedValue);
-  const missing =
-    selectedValue && !selected
-      ? (previousOptions.current.get(selectedValue) ?? {
-          value: selectedValue,
-          label: selectedValue,
-        })
-      : undefined;
+  const missingValue = selectedValue && !selected ? selectedValue : undefined;
+  const previous = missingValue
+    ? previousOptions.current.get(missingValue)
+    : undefined;
   // Mantine only synchronizes search text on ID changes. Refreshing a book
   // can change the label of the same ID while a draft remains open.
-  const selectedLabel = missing
-    ? t("unavailable", { name: missing.label })
+  const selectedLabel = missingValue
+    ? t("unavailable", { name: previous?.label ?? missingValue })
     : (selected?.label ?? "");
   const [query, setQuery] = useState(defaultSearchValue);
   const [showArchived, setShowArchived] = useState(false);
@@ -241,10 +222,35 @@ export const AccountTreeSelect = forwardRef<
     () => accounts.filter((option) => option.archived),
     [accounts],
   );
-  const visible =
-    showArchived || !archived.length
-      ? accounts
-      : accounts.filter((option) => !option.archived || option === selected);
+  const data = useMemo(() => {
+    const visible =
+      showArchived || !archived.length
+        ? accounts
+        : accounts.filter((option) => !option.archived || option === selected);
+    return buildAccountTreeData(
+      missingValue
+        ? [
+            ...visible,
+            { ...previous, value: missingValue, label: selectedLabel },
+          ]
+        : visible,
+      (label, id) =>
+        names.groups.get(id)?.isActive === false ? (
+          <ArchivedAccountLabel>{label}</ArchivedAccountLabel>
+        ) : (
+          label
+        ),
+    );
+  }, [
+    accounts,
+    archived.length,
+    missingValue,
+    previous,
+    names,
+    selected,
+    selectedLabel,
+    showArchived,
+  ]);
   const text = searchValue ?? query ?? selectedLabel;
   const filterText = text === selectedLabel ? "" : text.trim().toLowerCase();
   const matchCount = filterText
@@ -253,16 +259,6 @@ export const AccountTreeSelect = forwardRef<
       ).length
     : archived.length;
   const toggleArchived = () => setShowArchived((value) => !value);
-  // Keep Mantine's built-in expand/collapse controls on group rows.
-  const data = buildAccountTreeData(
-    missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
-    (label, id) =>
-      names.groups.get(id)?.isActive === false ? (
-        <ArchivedAccountLabel>{label}</ArchivedAccountLabel>
-      ) : (
-        label
-      ),
-  );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
     [accounts],
@@ -337,7 +333,7 @@ export const AccountTreeSelect = forwardRef<
         setQuery(text === selectedLabel ? undefined : text);
         onSearchChange?.(text);
       }}
-      error={props.error ?? (missing ? t("missingAccount") : undefined)}
+      error={props.error ?? (missingValue ? t("missingAccount") : undefined)}
       searchable={searchable}
       allowDeselect={allowDeselect}
       expandOnClick={expandOnClick}

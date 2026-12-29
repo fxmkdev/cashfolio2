@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { filterTreeData } from "@mantine/core";
 import { AccountType, Unit } from "@/.prisma-client/enums";
+import { bookNames } from "@/shared/accounts/book-names";
 import { getRebookTargets } from "@/shared/transactions/rebook-targets";
 import {
   ACCOUNT_TREE_GROUP_VALUE_PREFIX,
@@ -8,9 +9,70 @@ import {
   filterAccountTreeNode,
   getAccountTreeSearchLabel,
   isAccountTreeSelectableValue,
+  localizeAccountTreeOption,
 } from "./account-tree-select";
 
 describe("buildAccountTreeData", () => {
+  test("preserves group positions and searchable aliases when displaying translated names", () => {
+    const names = bookNames(
+      {
+        languages: ["de"],
+        groups: [
+          {
+            id: "bank",
+            parentGroupId: null,
+            name: "Bank",
+            nameTranslations: { de: "Konten" },
+          },
+        ],
+        accounts: [
+          {
+            id: "cash",
+            groupId: null,
+            name: "Cash",
+            nameTranslations: { de: "Bargeld" },
+          },
+          {
+            id: "checking",
+            groupId: "bank",
+            name: "Checking",
+            nameTranslations: { de: "Girokonto" },
+          },
+        ],
+      },
+      "de",
+    );
+    const root = { id: "Konten", sortOrder: null };
+    const tree = buildAccountTreeData([
+      localizeAccountTreeOption(
+        {
+          value: "cash",
+          label: "Cash",
+          sortOrder: 2,
+          treePath: ["Konten"],
+          treeGroups: [root],
+        },
+        names,
+      ),
+      localizeAccountTreeOption(
+        {
+          value: "checking",
+          label: "Checking",
+          sortOrder: 3,
+          treePath: ["Konten", "Bank"],
+          treeGroups: [root, { id: "bank", sortOrder: 1 }],
+        },
+        names,
+      ),
+    ]);
+    expect(tree[0].children?.map((node) => node.label)).toEqual([
+      "Konten",
+      "Bargeld",
+    ]);
+    const matches = filterTreeData(tree, "Checking", filterAccountTreeNode);
+    expect(matches[0].children?.[0].children?.[0].label).toBe("Girokonto");
+  });
+
   test("orders accounts and groups together at each level while preserving generated headings", () => {
     const root = { id: "Accounts", sortOrder: null };
     const bank = {
