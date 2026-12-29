@@ -152,6 +152,34 @@ describe("flattenBreakdownHierarchyRows", () => {
     );
   });
 
+  test("keeps an unavailable period amount distinct from zero on historical rows", () => {
+    const groceries = {
+      id: "account:groceries",
+      name: "Groceries",
+      kind: "account" as const,
+      parentId: undefined,
+    };
+    const rows = flattenBreakdownHierarchyRows(
+      [],
+      {
+        skipped: 0,
+        total: 45,
+        rows: [
+          { ...groceries, average: 30 },
+          { ...groceries, id: "account:travel", name: "Travel", average: 15 },
+        ],
+      },
+      undefined,
+      [groceries],
+    );
+    expect(
+      rows.map(({ name, value, average }) => [name, value, average]),
+    ).toEqual([
+      ["Groceries", null, 30],
+      ["Travel", 0, 15],
+    ]);
+  });
+
   test("distinguishes unvalued activity from an inactive category", () => {
     const item = { id: "account:bus", kind: "account" as const };
     const [row] = flattenBreakdownHierarchyRows(

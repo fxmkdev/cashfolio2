@@ -271,8 +271,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     The client checks the book revision, reference currency and report dates.
     Existing amounts remain available if the request fails. If conversion rates
     are missing, the affected table shows a warning. Averages use the available
-    conversions, as in History. A row with activity but no usable conversion
-    shows **—** instead of zero.
+    conversions, as in History. For categories and groups, **Amount** and
+    **Monthly Average** each show **—** when their own date range has activity
+    but no usable conversion. A range with no activity contributes zero.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone

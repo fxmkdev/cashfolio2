@@ -6,6 +6,7 @@ import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
 import { BreakdownTable } from "./-breakdown-table";
+import type { UnvaluedRow } from "./-breakdown-table-rows";
 import {
   ChartTypeSegmentedControl,
   BREAKDOWN_CHART_TYPE_OPTIONS,
@@ -32,6 +33,7 @@ type PeriodBreakdownCardProps = {
   emptyBreakdownMessage: string;
   breakdownHierarchy: BreakdownHierarchyNode[];
   tableTotal?: number;
+  unvaluedRows?: UnvaluedRow[];
   chartOptions: PeriodBreakdownChartOptions;
   onSelectedBreakdownChange: (value: BreakdownType) => void;
   onSelectedChartTypeChange: (value: BreakdownChartType) => void;
@@ -60,6 +62,7 @@ export function PeriodBreakdownCard({
   emptyBreakdownMessage,
   breakdownHierarchy,
   tableTotal,
+  unvaluedRows,
   chartOptions,
   onSelectedBreakdownChange,
   onSelectedChartTypeChange,
@@ -78,7 +81,9 @@ export function PeriodBreakdownCard({
       ? undefined
       : windowData?.[selectedBreakdown];
   const hasTableBreakdown =
-    breakdownHierarchy.length > 0 || !!categoryAverages?.rows.length;
+    breakdownHierarchy.length > 0 ||
+    !!unvaluedRows?.length ||
+    !!categoryAverages?.rows.length;
   const averageTooltip = windowData
     ? t("reports:averageRange", {
         range: formatRollingPeriodLabel(
@@ -135,6 +140,7 @@ export function PeriodBreakdownCard({
         isTableView ? (
           <BreakdownTable
             totalAmount={tableTotal}
+            unvaluedRows={unvaluedRows}
             averages={categoryAverages}
             averageTooltip={averageTooltip}
             hierarchy={breakdownHierarchy}

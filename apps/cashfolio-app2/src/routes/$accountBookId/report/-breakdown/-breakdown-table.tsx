@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ColDef } from "ag-grid-enterprise";
+import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { useMemo } from "react";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { useUserLocale } from "@/user-locale-context";
@@ -18,6 +18,7 @@ import {
   BREAKDOWN_TOTAL_FOOTER_ROW_ID,
   type BreakdownGridRow,
   type BreakdownTotalFooterRow,
+  type UnvaluedRow,
   flattenBreakdownHierarchyRows,
   isBreakdownTotalFooterRow,
   sumTopLevelBreakdownHierarchyAmount,
@@ -27,6 +28,7 @@ type BreakdownTableProps = {
   averages?: CategoryAverages;
   averageTooltip?: string;
   totalAmount?: number;
+  unvaluedRows?: UnvaluedRow[];
   hierarchy: BreakdownHierarchyNode[];
   valueHeaderName: string;
   displayDecimals?: number;
@@ -38,6 +40,7 @@ export function BreakdownTable({
   averages,
   averageTooltip,
   totalAmount,
+  unvaluedRows,
   hierarchy,
   valueHeaderName,
   displayDecimals = 2,
@@ -49,8 +52,14 @@ export function BreakdownTable({
   const locale = useUserLocale();
 
   const rowData = useMemo(
-    () => flattenBreakdownHierarchyRows(hierarchy, averages, labelFor),
-    [hierarchy, averages, labelFor],
+    () =>
+      flattenBreakdownHierarchyRows(
+        hierarchy,
+        averages,
+        labelFor,
+        unvaluedRows,
+      ),
+    [hierarchy, averages, labelFor, unvaluedRows],
   );
   const pinnedBottomRowData = useMemo<BreakdownTotalFooterRow[]>(
     () => [
@@ -80,6 +89,10 @@ export function BreakdownTable({
             getDisplayDecimals: () => displayDecimals,
           },
         },
+        ...(unvaluedRows?.length && {
+          cellRenderer: ({ value, valueFormatted }: ICellRendererParams) =>
+            value == null ? "—" : valueFormatted,
+        }),
         filter: "agNumberColumnFilter",
       },
     ];
@@ -100,7 +113,14 @@ export function BreakdownTable({
       });
     }
     return columns;
-  }, [displayDecimals, valueHeaderName, averageTooltip, locale, t]);
+  }, [
+    displayDecimals,
+    valueHeaderName,
+    averageTooltip,
+    unvaluedRows,
+    locale,
+    t,
+  ]);
 
   return (
     <DataGrid

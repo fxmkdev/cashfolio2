@@ -12,6 +12,7 @@ import {
 import {
   buildHistoryScopeTotals,
   buildPeriodOverviewResponse,
+  categoryBreakdown,
 } from "./period-overview-response";
 
 function createSelection() {
@@ -28,6 +29,50 @@ function createSelection() {
 }
 
 describe("period overview response", () => {
+  it("flags only categories and groups with no converted period bookings", () => {
+    const groupById = new Map([
+      ["all", { id: "all", name: "All", parentGroupId: null }],
+      ["food", { id: "food", name: "Food", parentGroupId: "all" }],
+    ]);
+    const travel = {
+      accountId: "travel",
+      accountName: "Travel",
+      accountGroupId: "all",
+      equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+    };
+    const groceries = {
+      ...travel,
+      accountId: "groceries",
+      accountName: "Groceries",
+      accountGroupId: "food",
+    };
+    const result = categoryBreakdown(
+      new Map([
+        [
+          "travel",
+          {
+            accountId: "travel",
+            accountName: "Travel",
+            groupId: "all",
+            amount: toMoney(20),
+          },
+        ],
+      ]),
+      groupById,
+      [travel, travel, groceries, groceries],
+    );
+    expect(result.unvaluedRows).toEqual([
+      {
+        id: "account:groceries",
+        name: "Groceries",
+        kind: "account",
+        parentId: "group:food",
+      },
+      { id: "group:food", name: "Food", kind: "group", parentId: "group:all" },
+    ]);
+    expect(result.totalAmount.toNumber()).toBe(20);
+  });
+
   it("includes refunds and rounds only after grouping history amounts", () => {
     const amounts = new Map(
       [

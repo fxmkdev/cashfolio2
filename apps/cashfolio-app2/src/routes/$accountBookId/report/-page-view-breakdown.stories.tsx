@@ -182,6 +182,13 @@ export const BreakdownTableModeSmoke: Story = {
   tags: ["regression", "!autodocs"],
 };
 
+const unvaluedGroceries = {
+  id: "account:groceries",
+  kind: "account" as const,
+  name: "Groceries",
+  parentId: undefined,
+};
+
 export const SignedBreakdownAmounts: Story = {
   name: "Signed Breakdown Amounts Interaction Test",
   args: {
@@ -193,6 +200,7 @@ export const SignedBreakdownAmounts: Story = {
         items: [],
         hierarchy: [],
         totalAmount: 0,
+        unvaluedRows: [unvaluedGroceries],
         tableHierarchy: [
           {
             id: "account:refund",
@@ -212,9 +220,10 @@ export const SignedBreakdownAmounts: Story = {
         to: snapshot.periodDateRange.to,
         income: { total: 0, skipped: 0, rows: [] },
         expense: {
-          total: 5,
+          total: 35,
           skipped: 0,
           rows: [
+            { ...unvaluedGroceries, average: 30 },
             {
               id: "account:refund",
               kind: "account",
@@ -246,7 +255,10 @@ export const SignedBreakdownAmounts: Story = {
     await expect(table.getAllByText("-20.00")).toHaveLength(2);
     await expect(table.getByText("0.00")).toBeVisible();
     await expect(table.getByText("-10.00")).toBeVisible();
-    await expect(table.getByText("5.00")).toBeVisible();
+    await expect(table.getByText("Groceries")).toBeVisible();
+    await expect(table.getByText("—")).toBeVisible();
+    await expect(table.getByText("30.00")).toBeVisible();
+    await expect(table.getByText("35.00")).toBeVisible();
   },
   tags: ["regression", "!autodocs"],
 };

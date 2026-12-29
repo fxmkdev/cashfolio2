@@ -9,15 +9,12 @@ import {
   toMoney,
   type Money,
 } from "../../../shared/money";
-import type { BreakdownNodeKind } from "../../../shared/reporting/breakdown-hierarchy";
 import type { EquityBooking } from "../../accounts/equity/bookings.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";
 import { createPeriodOverviewEquityAggregation } from "../overview/period-overview-aggregation";
 import { buildHistoryScopeTotals } from "../overview/period-overview-response";
-import {
-  resolveGroupPathToRoot,
-  type PeriodGroupNode,
-} from "./period-breakdown-state";
+import { activeRows } from "./category-activity";
+import type { PeriodGroupNode } from "./period-breakdown-state";
 
 export function averageWindow(bookStart: Date, reportEnd: Date) {
   const opening = toUtcPlainDate(bookStart);
@@ -44,49 +41,6 @@ type AverageInputs = {
     typeof processPeriodEquityBookingsFromBaseData
   >[0]["convertBookingToReference"];
 };
-
-function activeRows(
-  bookings: EquityBooking[],
-  groupById: Map<string, PeriodGroupNode>,
-) {
-  const rows = new Map<
-    string,
-    {
-      id: string;
-      name: string;
-      kind: BreakdownNodeKind;
-      parentId: string | undefined;
-    }
-  >();
-  // Activity is independent of whether a rate was available for the booking.
-  for (const { accountId, accountName, accountGroupId } of bookings) {
-    const id = `account:${accountId}`;
-    if (rows.has(id)) continue;
-    rows.set(id, {
-      id,
-      name: accountName,
-      kind: "account",
-      parentId: accountGroupId ? `group:${accountGroupId}` : undefined,
-    });
-    if (!accountGroupId) continue;
-    for (const group of resolveGroupPathToRoot({
-      groupId: accountGroupId,
-      groupById,
-    })) {
-      const groupId = `group:${group.id}`;
-      if (rows.has(groupId)) break;
-      rows.set(groupId, {
-        id: groupId,
-        name: group.name,
-        kind: "group",
-        parentId: group.parentGroupId
-          ? `group:${group.parentGroupId}`
-          : undefined,
-      });
-    }
-  }
-  return rows.values();
-}
 
 async function categoryAverages(
   bookings: EquityBooking[],

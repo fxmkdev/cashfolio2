@@ -253,6 +253,7 @@ export function ReportAnalysisSection(props: Props) {
               )
             }
             hasBreakdown={breakdown.hasBreakdown}
+            unvaluedRows={breakdown.activeBreakdown.unvaluedRows}
             displayDecimals={referenceCurrencyDisplayDecimals}
             emptyBreakdownMessage={breakdown.emptyBreakdownMessage}
             breakdownHierarchy={

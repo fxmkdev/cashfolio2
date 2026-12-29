@@ -10,9 +10,11 @@ export type BreakdownTableRow = {
   name: string;
   accountGroupPath?: string[];
   kind: BreakdownNodeKind;
-  value: number;
+  value: number | null;
   average?: number | null;
 };
+
+export type UnvaluedRow = Omit<BreakdownTableRow, "value" | "average">;
 
 export type BreakdownTotalFooterRow = {
   id: typeof BREAKDOWN_TOTAL_FOOTER_ROW_ID;
@@ -34,6 +36,7 @@ export function flattenBreakdownHierarchyRows(
   hierarchy: BreakdownHierarchyNode[],
   averages?: CategoryAverages,
   labelFor?: (id: string, name: string) => string,
+  unvaluedRows: UnvaluedRow[] = [],
 ): BreakdownTableRow[] {
   const rows: BreakdownTableRow[] = [];
 
@@ -60,6 +63,13 @@ export function flattenBreakdownHierarchyRows(
   };
 
   appendRows(hierarchy, undefined);
+  for (const row of unvaluedRows) {
+    rows.push({
+      ...row,
+      name: labelFor?.(row.id, row.name) ?? row.name,
+      value: null,
+    });
+  }
   if (averages) {
     // The table hierarchy includes signed amounts that the chart prunes.
     // Preserve the selected period's order. AG Grid attaches additional rows

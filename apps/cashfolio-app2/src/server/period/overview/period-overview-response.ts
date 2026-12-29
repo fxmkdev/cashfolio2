@@ -15,6 +15,10 @@ import { formatMonthPeriodValue } from "../../../shared/reporting/period";
 import { buildAvailableYears, round2 } from "../period-helpers";
 import { buildBreakdownHierarchyWithMeta } from "../breakdown/period-breakdown-hierarchy";
 import { buildBreakdownItems } from "../breakdown/period-breakdown-buckets";
+import {
+  activeRows,
+  type CategoryActivity,
+} from "../breakdown/category-activity";
 import { buildPeriodEndAllocationBreakdown } from "../breakdown/period-allocation-breakdown";
 import { buildSignedBreakdownHierarchyWithMeta } from "../breakdown/period-signed-breakdown-hierarchy";
 
@@ -55,9 +59,10 @@ export function buildHistoryScopeTotals(
   );
 }
 
-function categoryBreakdown(
+export function categoryBreakdown(
   accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
   groupById: Map<string, PeriodGroupNode>,
+  activity: CategoryActivity[] = [],
 ) {
   const breakdown = buildBreakdownHierarchyWithMeta({
     items: Array.from(accounts.values()),
@@ -72,7 +77,21 @@ function categoryBreakdown(
       amount,
     })),
   );
-  return { ...chart, ...breakdown };
+  // A skipped booking can belong to an otherwise valued account or group.
+  const missing = activity.filter(
+    (booking) => !accounts.has(booking.accountId),
+  );
+  const valued = missing.length
+    ? buildHistoryScopeTotals(accounts, groupById)
+    : {};
+  const unvaluedRows = Array.from(activeRows(missing, groupById)).filter(
+    (row) => !Object.hasOwn(valued, row.id),
+  );
+  return {
+    ...chart,
+    ...breakdown,
+    ...(unvaluedRows.length > 0 && { unvaluedRows }),
+  };
 }
 
 type PeriodOverviewAssetLiabilityAccount = {
@@ -98,6 +117,7 @@ export function buildDecimalPeriodOverview(args: {
   groupById: Map<string, PeriodGroupNode>;
   assetLiabilityAccounts: PeriodOverviewAssetLiabilityAccount[];
   equityAggregation: PeriodOverviewEquityAggregation;
+  categoryActivity?: CategoryActivity[];
   realizedGainLoss: Money;
   unrealizedGainLoss: Money;
   cashFlow: Money;
@@ -171,10 +191,16 @@ export function buildDecimalPeriodOverview(args: {
   const expenseBreakdown = categoryBreakdown(
     args.equityAggregation.expenseAmountByAccountId,
     args.groupById,
+    args.categoryActivity?.filter(
+      (booking) => booking.equityAccountSubtype === "EXPENSE",
+    ),
   );
   const incomeBreakdown = categoryBreakdown(
     args.equityAggregation.incomeAmountByAccountId,
     args.groupById,
+    args.categoryActivity?.filter(
+      (booking) => booking.equityAccountSubtype === "INCOME",
+    ),
   );
   const {
     hierarchy: cashFlowBreakdownHierarchy,
