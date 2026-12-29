@@ -3,7 +3,10 @@ import type { ColDef } from "ag-grid-enterprise";
 import { useMemo } from "react";
 import { getReportRowLabel, ReportNameCell } from "./-account-label";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { useExpandedGroups } from "@/hooks/use-expanded-groups";
 import type { BreakdownHierarchyNode } from "./-breakdown-drill";
 import { parseBreakdownAccountId } from "./-breakdown-drill";
@@ -59,7 +62,7 @@ export function BreakdownTable({
       {
         field: "value",
         headerName: valueHeaderName,
-        width: 170,
+        initialWidth: 170,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -77,14 +80,11 @@ export function BreakdownTable({
       containerStyle={{ height: 440 }}
       rowData={rowData}
       columnDefs={columnDefs}
-      defaultColDef={{
-        sortable: false,
-        suppressHeaderMenuButton: true,
-      }}
+      defaultColDef={unsortableColumnDefaults}
       autoGroupColumnDef={{
         headerName: t("reports:name"),
         field: "name",
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
         wrapText: true,
         autoHeight: true,

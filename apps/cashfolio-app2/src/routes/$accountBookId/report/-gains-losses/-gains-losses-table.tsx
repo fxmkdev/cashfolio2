@@ -7,7 +7,10 @@ import {
   ReportNameCell,
 } from "../-breakdown/-account-label";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { useExpandedGroups } from "@/hooks/use-expanded-groups";
 import type { GainsLossesBreakdownNode } from "./-gains-losses-breakdown-types";
 import {
@@ -72,7 +75,7 @@ export function GainsLossesTable({
       {
         field: "totalGainLoss",
         headerName: t("reports:total"),
-        width: 170,
+        initialWidth: 170,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -90,17 +93,14 @@ export function GainsLossesTable({
       containerStyle={{ height: 440 }}
       rowData={rowData}
       columnDefs={columnDefs}
-      defaultColDef={{
-        sortable: false,
-        suppressHeaderMenuButton: true,
-      }}
+      defaultColDef={unsortableColumnDefaults}
       autoGroupColumnDef={{
         headerName:
           grouping === "assetClass"
             ? t("reports:classPath")
             : t("reports:structure"),
         field: "name",
-        width: 475,
+        initialWidth: 475,
         suppressSizeToFit: true,
         filter: "agTextColumnFilter",
         wrapText: true,

@@ -83,26 +83,35 @@ export function SecurityResultsGrid({
   }, [source]);
   const columns = useMemo<ColDef<SecurityListing>[]>(() => {
     return [
-      { field: "name", headerName: t("organize:name"), minWidth: 240, flex: 2 },
-      { field: "symbol", headerName: t("securities:symbol"), width: 120 },
+      {
+        field: "name",
+        headerName: t("organize:name"),
+        minWidth: 240,
+        initialFlex: 2,
+      },
+      {
+        field: "symbol",
+        headerName: t("securities:symbol"),
+        initialWidth: 120,
+      },
       {
         field: "exchange",
         headerName: t("securities:exchange"),
         minWidth: 250,
-        flex: 1,
+        initialFlex: 1,
         valueGetter: ({ data }) =>
           data ? getExchangeLabel(data, t) : t("securities:unknown"),
       },
       {
         field: "country",
         headerName: t("securities:country"),
-        width: 150,
+        initialWidth: 150,
         valueGetter: ({ data }) => data?.country ?? t("securities:unknown"),
       },
       {
         field: "hasHistory",
         headerName: t("securities:historical"),
-        width: 170,
+        initialWidth: 170,
         cellDataType: false,
         valueGetter: ({ data }) => getHistoryLabel(data?.hasHistory ?? null, t),
       },

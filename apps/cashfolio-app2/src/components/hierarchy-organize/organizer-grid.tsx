@@ -27,7 +27,7 @@ const gridOptions: GridOptions<OrganizeDisplayRow> = {
   defaultColDef: { sortable: false, filter: false, resizable: true },
   autoGroupColumnDef: {
     field: "name",
-    flex: 1,
+    initialFlex: 1,
     minWidth: 280,
     rowDrag: ({ data }) => !!data,
     cellRendererParams: { suppressCount: true },

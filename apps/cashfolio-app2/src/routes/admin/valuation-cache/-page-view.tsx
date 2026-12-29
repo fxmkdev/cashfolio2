@@ -83,7 +83,7 @@ function getColumnsForTab(
       {
         headerName: "Currency",
         field: "currency",
-        flex: 1,
+        initialFlex: 1,
         filter: "agSetColumnFilter",
       },
     ];
@@ -94,7 +94,7 @@ function getColumnsForTab(
       {
         headerName: "Cryptocurrency",
         field: "cryptocurrency",
-        flex: 1,
+        initialFlex: 1,
         filter: "agSetColumnFilter",
       },
     ];
@@ -104,13 +104,13 @@ function getColumnsForTab(
     {
       headerName: "Symbol",
       field: "symbol",
-      flex: 1,
+      initialFlex: 1,
       filter: "agSetColumnFilter",
     },
     {
       headerName: "Trade Currency",
       field: "tradeCurrency",
-      width: 180,
+      initialWidth: 180,
       filter: "agSetColumnFilter",
     },
   ];

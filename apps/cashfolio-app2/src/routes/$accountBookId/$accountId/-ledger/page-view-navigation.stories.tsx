@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LedgerPageView } from "./page-view";
 import { LedgerPageStoryHarness } from "./page-view.story-harness";
+import { rows } from "./page-view.story-fixtures";
+import { getGridApi } from "ag-grid-enterprise";
+import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { Button, Text } from "@mantine/core";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { ledgerPageStoryMeta } from "./page-view.story-meta";
@@ -15,6 +18,63 @@ const meta: Meta<typeof LedgerPageView> = {
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+function SelectableLedger() {
+  const bulkActions = useBulkTransactionActions({
+    scopeKey: "checking",
+    rows,
+    invalidate: () => {},
+    deleteTransactions: async () => {},
+  });
+  return (
+    <LedgerPageStoryHarness
+      bulkActions={bulkActions}
+      includePeriodFilterControls
+    />
+  );
+}
+
+export const PreserveColumnLayout: Story = {
+  name: "Preserve Column Layout Interaction Test",
+  tags: ["regression", "!autodocs"],
+  parameters: { router: { initialPath: "/storybook-book/account-checking" } },
+  render: () => <SelectableLedger />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const checkbox = () =>
+      canvasElement.querySelector<HTMLInputElement>(
+        '.ag-row[row-id="booking-2"] .ag-selection-checkbox input',
+      );
+    await waitFor(() => expect(checkbox()).toBeInTheDocument());
+    const api = getGridApi(canvasElement.querySelector(".ag-root-wrapper"))!;
+    const definitions = api.getGridOption("columnDefs");
+    const defaults = api.getGridOption("defaultColDef");
+    api.setColumnWidths([
+      { key: "date", newWidth: 190 },
+      { key: "description", newWidth: 390 },
+    ]);
+    api.moveColumns(["date"], 2);
+    function checkLayout() {
+      expect(api.getColumn("date")?.getActualWidth()).toBe(190);
+      expect(api.getColumn("description")?.getActualWidth()).toBe(390);
+      expect(api.getColumnState()[2].colId).toBe("date");
+    }
+    checkLayout();
+    await userEvent.click(checkbox()!);
+    await canvas.findByRole("toolbar", { name: "Selected Row Actions" });
+    checkLayout();
+    await userEvent.click(canvas.getByRole("button", { name: "All Periods" }));
+    await screen.findByRole("button", { name: "Clear Filter" });
+    expect(api.getGridOption("columnDefs")).toBe(definitions);
+    expect(api.getGridOption("defaultColDef")).toBe(defaults);
+    checkLayout();
+    await userEvent.click(screen.getByRole("button", { name: /Feb/i }));
+    await waitFor(() =>
+      expect(api.getGridOption("columnDefs")).not.toBe(definitions),
+    );
+    checkLayout();
+  },
+};
 
 export const PeriodFilterRouteSmoke: Story = {
   parameters: {
@@ -54,6 +114,16 @@ export const PeriodFilterRouteSmoke: Story = {
 
     await expect(canvas.getByTestId("router-search-period")).toHaveTextContent(
       "2026-02",
+    );
+    // Selecting a period adds Balance to an equity ledger.
+    const api = getGridApi(canvasElement.querySelector(".ag-root-wrapper"))!;
+    await waitFor(() =>
+      expect(
+        api
+          .getColumnState()
+          .slice(-2)
+          .map((column) => column.colId),
+      ).toEqual(["balance", "actions"]),
     );
 
     await userEvent.click(

@@ -154,7 +154,7 @@ describe("account classification columns", () => {
     expect(columns[5]).toMatchObject({
       colId: "assetClass",
       headerName: "Asset Class",
-      width: 220,
+      initialWidth: 220,
       resizable: true,
       sortable: false,
       filter: "agSetColumnFilter",
@@ -206,7 +206,7 @@ describe("account classification columns", () => {
     expect(columns[5]).toMatchObject({
       colId: "path",
       headerName: "Account Group",
-      width: 220,
+      initialWidth: 220,
       resizable: true,
       sortable: false,
       filter: "agSetColumnFilter",

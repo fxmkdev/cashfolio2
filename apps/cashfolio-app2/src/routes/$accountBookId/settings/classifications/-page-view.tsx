@@ -27,7 +27,7 @@ function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
     {
       colId: "source",
       headerName: t("source"),
-      width: 165,
+      initialWidth: 165,
       valueGetter: ({ data }) => {
         if (data?.nodeType !== "assetClass") return "";
         switch (assetClassSource(data).source) {
@@ -59,7 +59,7 @@ function useClassColumns(): ColDef<OrganizeDisplayRow>[] {
     {
       colId: "accounts",
       headerName: t("accounts"),
-      width: 230,
+      initialWidth: 230,
       minWidth: 210,
       valueGetter: ({ data }) =>
         data?.nodeType === "assetClass"

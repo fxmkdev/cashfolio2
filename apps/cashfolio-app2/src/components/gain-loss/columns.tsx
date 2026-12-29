@@ -41,7 +41,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:side"),
       colId: "side",
-      width: 150,
+      initialWidth: 150,
       cellRenderer: ({ data }: ICellRendererParams<RealizedEventRow>) => {
         if (!data) {
           return "—";
@@ -52,7 +52,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:date"),
       field: "date",
-      width: 140,
+      initialWidth: 140,
       type: DATE_COLUMN,
       valueFormatter: ({ context, value }) =>
         formatDateLabel(value, getGridUserLocale(context)),
@@ -61,13 +61,13 @@ export function buildRealizedColumns(
       headerName: t("reports:transaction"),
       field: "transactionDescription",
       minWidth: 220,
-      flex: 1,
+      initialFlex: 1,
       valueFormatter: ({ value }) => formatDescription(value),
     },
     {
       headerName: t("reports:quantity"),
       field: "quantity",
-      width: 140,
+      initialWidth: 140,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -78,7 +78,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:effectiveAmount"),
       field: "effectiveReferenceAmount",
-      width: 180,
+      initialWidth: 180,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -89,7 +89,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:executionPriceShort"),
       field: "executionUnitPriceInReference",
-      width: 150,
+      initialWidth: 150,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -100,7 +100,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:realisedDelta"),
       field: "realizedGainLossDelta",
-      width: 160,
+      initialWidth: 160,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -111,7 +111,7 @@ export function buildRealizedColumns(
     {
       headerName: t("reports:runningRealised"),
       field: "runningRealizedGainLoss",
-      width: 180,
+      initialWidth: 180,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -184,7 +184,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:acquired"),
       field: "acquisitionDate",
-      width: 140,
+      initialWidth: 140,
       type: DATE_COLUMN,
       valueFormatter: ({ context, value }) =>
         formatDateLabel(value, getGridUserLocale(context)),
@@ -192,7 +192,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:matchedQuantity"),
       field: "matchedQuantity",
-      width: 140,
+      initialWidth: 140,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -203,7 +203,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:lotCost"),
       field: "lotUnitCostInReference",
-      width: 160,
+      initialWidth: 160,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -214,7 +214,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:executionPrice"),
       field: "executionUnitPriceInReference",
-      width: 160,
+      initialWidth: 160,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -225,7 +225,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:lotDelta"),
       field: "realizedGainLossDelta",
-      width: 140,
+      initialWidth: 140,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -236,7 +236,7 @@ export function buildRealizedLotMatchColumns(
     {
       headerName: t("reports:runningEvent"),
       field: "runningEventRealizedGainLoss",
-      width: 190,
+      initialWidth: 190,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -259,7 +259,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:acquired"),
       field: "acquisitionDate",
-      width: 140,
+      initialWidth: 140,
       type: DATE_COLUMN,
       valueFormatter: ({ context, value }) =>
         formatDateLabel(value, getGridUserLocale(context)),
@@ -267,7 +267,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:quantity"),
       field: "quantity",
-      width: 140,
+      initialWidth: 140,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -278,7 +278,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:unitCost"),
       field: "unitCostInReference",
-      width: 150,
+      initialWidth: 150,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -289,7 +289,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:periodEndRate"),
       field: "periodEndRate",
-      width: 160,
+      initialWidth: 160,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -300,7 +300,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:unrealised"),
       field: "unrealizedGainLoss",
-      width: 160,
+      initialWidth: 160,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -311,7 +311,7 @@ export function buildOpenLotColumns<Valuation extends number | null = number>(
     {
       headerName: t("reports:runningUnrealised"),
       field: "runningUnrealizedGainLoss",
-      width: 190,
+      initialWidth: 190,
       ...numericColumn,
       context: {
         formattedNumeric: {
@@ -347,7 +347,7 @@ export function diagnosticColumns(
     {
       headerName: t("reports:date"),
       field: "date",
-      width: 140,
+      initialWidth: 140,
       type: DATE_COLUMN,
       valueFormatter: ({ context, value }) =>
         formatDateLabel(value, getGridUserLocale(context)),
@@ -356,13 +356,13 @@ export function diagnosticColumns(
       headerName: t("reports:reason"),
       field: "reason",
       valueGetter: ({ data }) => data && reasons[data.reason][0],
-      width: 180,
+      initialWidth: 180,
     },
     {
       headerName: t("reports:message"),
       colId: "message",
       valueGetter: ({ data }) => data && reasons[data.reason][1],
-      flex: 1,
+      initialFlex: 1,
     },
     {
       headerName: t("reports:booking"),

@@ -28,8 +28,9 @@ function action<T>(
   t: TFunction<string>,
 ): ColDef<T> {
   return {
+    colId: "actions",
     headerName: t("reports:actions"),
-    width: 100,
+    initialWidth: 100,
     pinned: "right",
     sortable: false,
     cellRenderer: ({ data }: ICellRendererParams<T>) =>
@@ -105,7 +106,7 @@ export function FundTable({
   ): ColDef<Row> => ({
     field,
     headerName,
-    width: 166,
+    initialWidth: 166,
     type: "numericColumn",
     filter: "agNumberColumnFilter",
     valueFormatter: ({ value, data }) =>
@@ -154,7 +155,7 @@ export function FundTable({
           : t("reports:counterpart"),
         field: "name",
         minWidth: 205,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
         valueGetter: ({ data }) => getReportRowLabel(data),
         cellRendererParams: {
@@ -253,12 +254,12 @@ export function FundTransactions({
           new Date(value),
           format.resolvedOptions().locale,
         ),
-      width: 135,
+      initialWidth: 135,
     },
     {
       field: "description",
       headerName: t("reports:transaction"),
-      flex: 1,
+      initialFlex: 1,
       minWidth: 160,
       valueFormatter: ({ data }) =>
         (data?.description || t("reports:transaction")) +
@@ -268,7 +269,7 @@ export function FundTransactions({
       field: "amount",
       headerName: t("reports:amount"),
       type: "numericColumn",
-      width: 158,
+      initialWidth: 158,
       valueFormatter: ({ value }) => format.format(value),
     },
     action<Detail>(open, () => true, t),

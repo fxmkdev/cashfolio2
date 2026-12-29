@@ -4,7 +4,10 @@ import { GainLossSourceDetails } from "./-source-details";
 import { Alert, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { PageBreadcrumbs } from "@/components/navigation/page-breadcrumbs";
 import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
@@ -261,10 +264,7 @@ function LoadedGainLossReconciliationPageView({
               <DataGrid
                 rowData={reconciliation.realizedEvents}
                 columnDefs={realizedColumns}
-                defaultColDef={{
-                  sortable: false,
-                  suppressHeaderMenuButton: true,
-                }}
+                defaultColDef={unsortableColumnDefaults}
                 onRowDoubleClicked={(event) => {
                   if (!event.data) {
                     return;
@@ -290,10 +290,7 @@ function LoadedGainLossReconciliationPageView({
               <DataGrid
                 rowData={reconciliation.unrealizedOpenLots}
                 columnDefs={openLotColumns}
-                defaultColDef={{
-                  sortable: false,
-                  suppressHeaderMenuButton: true,
-                }}
+                defaultColDef={unsortableColumnDefaults}
               />
             </div>
           </Stack>
@@ -316,10 +313,7 @@ function LoadedGainLossReconciliationPageView({
                 <DataGrid
                   rowData={reconciliation.diagnostics.items}
                   columnDefs={diagnosticColumns(t)}
-                  defaultColDef={{
-                    sortable: false,
-                    suppressHeaderMenuButton: true,
-                  }}
+                  defaultColDef={unsortableColumnDefaults}
                 />
               </div>
             </Stack>

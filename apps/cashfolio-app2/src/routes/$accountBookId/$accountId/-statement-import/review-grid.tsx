@@ -1,6 +1,9 @@
 import { Stack } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { gridTheme } from "@/components/grid/grid-theme";
 import { StatementImportReviewSummary } from "./file-controls";
 import { isStatementImportReviewDraftRow } from "./page-controller";
@@ -43,11 +46,7 @@ export function StatementReviewGrid({
         columnDefs={state.columnDefs}
         suppressColumnVirtualisation={true}
         getRowId={({ data }) => data.id}
-        defaultColDef={{
-          editable: false,
-          sortable: false,
-          suppressHeaderMenuButton: true,
-        }}
+        defaultColDef={unsortableColumnDefaults}
         rowClassRules={{
           "statement-import-row-ignored": ({ data }) =>
             !!data && "ignored" in data && !!data.ignored,

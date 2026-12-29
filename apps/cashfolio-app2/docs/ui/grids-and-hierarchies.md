@@ -13,6 +13,14 @@ read-only, and modal tables. This keeps theme, locale, scrolling, resizing, and
 row actions consistent. Apply this guideline when adding or changing tables;
 existing tables elsewhere can be migrated in focused follow-ups.
 
+Give each column a stable `field` or `colId`. Set `initialWidth` or
+`initialFlex` for resizable columns so changes to column definitions preserve
+manual resizing. Reserve `width` and `flex` for sizes the view needs to reapply.
+Keep `defaultColDef` and `columnDefs` stable across unrelated renders such as
+row selection or opening a dialog. `DataGrid` preserves the user's column order
+while the declared layout stays the same. When a view adds, removes, or
+rearranges columns, its new order takes effect.
+
 Use AG Grid tooltips for cell explanations, with one tooltip owner per
 explanation. Do not wrap cell content in a Mantine tooltip repeating the
 column's tooltip. Preserve accessible labels and keyboard activation for

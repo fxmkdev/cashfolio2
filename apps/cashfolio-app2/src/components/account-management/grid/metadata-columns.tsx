@@ -36,7 +36,7 @@ export function buildAccountMetadataColumns({
       ? ({
           colId: "path",
           headerName: t("accounts:groupHeader"),
-          width: 220,
+          initialWidth: 220,
           resizable: true,
           sortable: false,
           ...filters.path,
@@ -46,7 +46,7 @@ export function buildAccountMetadataColumns({
       : ({
           colId: "assetClass",
           headerName: t("accounts:assetClass"),
-          width: 220,
+          initialWidth: 220,
           resizable: true,
           sortable: false,
           ...filters.assetClass,

@@ -111,7 +111,7 @@ export function useTransactionsColumnDefs(args: {
       {
         field: "date",
         headerName: t("date"),
-        width: 110,
+        initialWidth: 110,
         type: DATE_COLUMN,
         cellDataType: "dateString",
       },
@@ -119,7 +119,7 @@ export function useTransactionsColumnDefs(args: {
         field: "account",
         headerName: t("rebook:account"),
         minWidth: 160,
-        flex: 1,
+        initialFlex: 1,
         tooltip: ({ data }) => data?.account.name,
         cellRenderer: ({
           value,
@@ -146,34 +146,34 @@ export function useTransactionsColumnDefs(args: {
         field: "description",
         headerName: t("description"),
         minWidth: 180,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
       },
       {
         colId: "unitIdentifier",
         headerName: t("unitSymbol"),
-        width: 140,
+        initialWidth: 140,
         filter: "agSetColumnFilter",
         valueGetter: bookingUnitValueGetter,
       },
       {
         field: "debit",
         headerName: t("debit"),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
       },
       {
         field: "credit",
         headerName: t("credit"),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
       },
       {
         field: "referenceDebit",
         headerName: t("debitCurrency", { currency: referenceCurrency }),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -185,7 +185,7 @@ export function useTransactionsColumnDefs(args: {
       {
         field: "referenceCredit",
         headerName: t("creditCurrency", { currency: referenceCurrency }),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -256,7 +256,7 @@ export function useTransactionsColumnDefs(args: {
       {
         field: "date",
         headerName: t("date"),
-        width: 110,
+        initialWidth: 110,
         type: DATE_COLUMN,
         cellDataType: "dateString",
       },
@@ -264,7 +264,7 @@ export function useTransactionsColumnDefs(args: {
         field: "debitAccounts",
         headerName: t("debitAccounts"),
         minWidth: 160,
-        flex: 1,
+        initialFlex: 1,
         tooltip: ({ data }) =>
           data?.debitAccounts.map((account) => account.name).join(", "),
         ...multiValueSetFilterColumn,
@@ -284,7 +284,7 @@ export function useTransactionsColumnDefs(args: {
         field: "creditAccounts",
         headerName: t("creditAccounts"),
         minWidth: 160,
-        flex: 1,
+        initialFlex: 1,
         tooltip: ({ data }) =>
           data?.creditAccounts.map((account) => account.name).join(", "),
         ...multiValueSetFilterColumn,
@@ -304,20 +304,20 @@ export function useTransactionsColumnDefs(args: {
         field: "description",
         headerName: t("description"),
         minWidth: 220,
-        flex: 2,
+        initialFlex: 2,
         filter: "agTextColumnFilter",
       },
       {
         colId: "unitIdentifiers",
         headerName: t("unitSymbol"),
-        width: 140,
+        initialWidth: 140,
         ...multiValueSetFilterColumn,
         valueGetter: unitIdentifiersValueGetter,
       },
       {
         field: "originalAmount",
         headerName: t("amount"),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {
@@ -336,7 +336,7 @@ export function useTransactionsColumnDefs(args: {
       {
         field: "referenceAmount",
         headerName: t("amountCurrency", { currency: referenceCurrency }),
-        width: 130,
+        initialWidth: 130,
         type: FORMATTED_NUMERIC_COLUMN,
         context: {
           formattedNumeric: {

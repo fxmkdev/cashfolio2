@@ -6,7 +6,6 @@ import type {
   ICellRendererParams,
   ValueGetterFunc,
 } from "ag-grid-enterprise";
-import type { RebookingState } from "./transaction-dialog.types";
 import { Unit } from "@/.prisma-client/enums";
 import {
   DATE_COLUMN,
@@ -23,8 +22,7 @@ import {
 } from "@/components/grid/multi-value-set-filter";
 import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import type { LedgerRow } from "./page-types";
-import { LedgerActionsCell } from "./actions-cell";
-import { rowActionsColumnProps } from "@/components/grid/row-actions-menu";
+import { useLedgerActionsColumn, type LedgerRowActions } from "./actions-cell";
 import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
 import { buildCounterpartyLedgerSearch } from "./counterparty-ledger-search";
 
@@ -90,20 +88,18 @@ export function getLedgerBookingAmountDisplayValue(args: {
   return value;
 }
 
-export function useLedgerColumnDefs(args: {
-  accountBookId: string;
-  hasPeriodFilter: boolean;
-  selectedPeriodValue?: string;
-  referenceCurrency: string | null;
-  isEquity: boolean;
-  isOpeningBalances: boolean;
-  isIncome: boolean;
-  isExpense: boolean;
-  onEditClick: (transactionId: string) => void;
-  onRebookClick: (args: RebookingState) => void;
-  onCopyClick: (transactionId: string) => void;
-  onDeleteClick: (transactionId: string, description: string) => void;
-}): ColDef<LedgerRow>[] {
+export function useLedgerColumnDefs(
+  args: LedgerRowActions & {
+    accountBookId: string;
+    hasPeriodFilter: boolean;
+    selectedPeriodValue?: string;
+    referenceCurrency: string | null;
+    isEquity: boolean;
+    isOpeningBalances: boolean;
+    isIncome: boolean;
+    isExpense: boolean;
+  },
+): ColDef<LedgerRow>[] {
   const {
     accountBookId,
     hasPeriodFilter,
@@ -113,12 +109,9 @@ export function useLedgerColumnDefs(args: {
     isOpeningBalances,
     isIncome,
     isExpense,
-    onEditClick,
-    onRebookClick,
-    onCopyClick,
-    onDeleteClick,
   } = args;
 
+  const actionsColumn = useLedgerActionsColumn(args);
   const { t } = useTranslation("transactions");
   const ledgerNavigationState = useLedgerNavigationState();
 
@@ -130,14 +123,14 @@ export function useLedgerColumnDefs(args: {
       {
         field: "date",
         headerName: t("date"),
-        width: 130,
+        initialWidth: 130,
         type: DATE_COLUMN,
         cellDataType: "dateString",
       },
       {
         field: "counterpartyAccounts",
         headerName: t("accountColumn"),
-        width: 240,
+        initialWidth: 240,
         ...multiValueSetFilterColumn,
         filterValueGetter: counterpartyFilterValueGetter,
         cellRenderer: ({
@@ -171,7 +164,7 @@ export function useLedgerColumnDefs(args: {
         field: "description",
         headerName: t("description"),
         minWidth: 260,
-        flex: 1,
+        initialFlex: 1,
         filter: "agTextColumnFilter",
       },
       ...(isEquity
@@ -179,7 +172,7 @@ export function useLedgerColumnDefs(args: {
             {
               colId: "unitIdentifier",
               headerName: t("unitSymbol"),
-              width: 130,
+              initialWidth: 130,
               filter: "agSetColumnFilter",
               filterValueGetter: unitFilterValueGetter,
               valueGetter: ({ data }: { data?: LedgerRow }) => {
@@ -197,7 +190,7 @@ export function useLedgerColumnDefs(args: {
             {
               field: "debit" as const,
               headerName: t("debit"),
-              width: 130,
+              initialWidth: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
@@ -215,7 +208,7 @@ export function useLedgerColumnDefs(args: {
             {
               field: "credit" as const,
               headerName: t("credit"),
-              width: 130,
+              initialWidth: 130,
               type: FORMATTED_NUMERIC_COLUMN,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
@@ -234,7 +227,7 @@ export function useLedgerColumnDefs(args: {
               headerName: referenceCurrency
                 ? t("debitCurrency", { currency: referenceCurrency })
                 : t("debitRef"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -252,7 +245,7 @@ export function useLedgerColumnDefs(args: {
               headerName: referenceCurrency
                 ? t("creditCurrency", { currency: referenceCurrency })
                 : t("creditRef"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -272,7 +265,7 @@ export function useLedgerColumnDefs(args: {
                 isEquity && hasPeriodFilter && referenceCurrency
                   ? t("balanceCurrency", { currency: referenceCurrency })
                   : t("balance"),
-              width: 150,
+              initialWidth: 150,
               type: FORMATTED_NUMERIC_COLUMN,
               context: {
                 formattedNumeric: {
@@ -293,27 +286,12 @@ export function useLedgerColumnDefs(args: {
               filter: "agNumberColumnFilter",
             },
           ]),
-      {
-        colId: "actions",
-        ...rowActionsColumnProps,
-        width: 88,
-        minWidth: 88,
-        maxWidth: 88,
-        cellRenderer: ({ data }: ICellRendererParams<LedgerRow>) =>
-          data ? (
-            <LedgerActionsCell
-              row={data}
-              onEditClick={onEditClick}
-              onCopyClick={onCopyClick}
-              onRebookClick={onRebookClick}
-              onDeleteClick={onDeleteClick}
-            />
-          ) : null,
-      },
+      actionsColumn,
     ];
   }, [
     t,
     ledgerNavigationState,
+    actionsColumn,
     accountBookId,
     hasPeriodFilter,
     selectedPeriodValue,
@@ -322,9 +300,5 @@ export function useLedgerColumnDefs(args: {
     isOpeningBalances,
     isIncome,
     isExpense,
-    onCopyClick,
-    onEditClick,
-    onRebookClick,
-    onDeleteClick,
   ]);
 }

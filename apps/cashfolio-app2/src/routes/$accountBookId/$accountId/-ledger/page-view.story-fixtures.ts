@@ -114,6 +114,7 @@ export const createSplitInitialValues: SplitModalInitialValues = {
 };
 
 export type LedgerPageStoryOptions = {
+  bulkActions?: LedgerPageViewProps["bulkActions"];
   routeSmoke?: boolean;
   includePeriodFilterControls?: boolean;
   accountType?: AccountType;
@@ -175,6 +176,7 @@ export function getLedgerStoryViewData(
   const disabled = options.accountActionsDisabled ?? false;
   return {
     backTab: "BALANCE",
+    bulkActions: options.bulkActions,
     account,
     accountGroups: [],
     existingNodes: [],

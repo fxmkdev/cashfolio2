@@ -90,7 +90,7 @@ function buildGainLossChild(
   return {
     colId: field,
     headerName: label,
-    width: 140,
+    initialWidth: 140,
     type: FORMATTED_NUMERIC_COLUMN,
     filter: "agNumberColumnFilter",
     context: {

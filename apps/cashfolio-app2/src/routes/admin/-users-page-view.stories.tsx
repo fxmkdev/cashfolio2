@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Notifications } from "@mantine/notifications";
+import { getGridApi } from "ag-grid-enterprise";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { UserRole } from "@/.prisma-client/enums";
 import type { AdminUserListItem } from "@/server/admin-users";
@@ -214,6 +215,9 @@ export const DialogFocusReturn: Story = {
   name: "Dialog Focus Return Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
+    await within(canvasElement).findByText("Current Admin");
+    const api = getGridApi(canvasElement.querySelector(".ag-root-wrapper"))!;
+    api.setColumnWidths([{ key: "roles", newWidth: 220 }]);
     for (const dismissal of ["Escape", "Cancel", "Save"] as const) {
       const { trigger, dialog } = await openRolesFromRowMenu(
         canvasElement,
@@ -228,6 +232,7 @@ export const DialogFocusReturn: Story = {
       }
       await waitFor(() => expect(dialog).not.toBeInTheDocument());
       await waitFor(() => expect(trigger).toHaveFocus());
+      expect(api.getColumn("roles")?.getActualWidth()).toBe(220);
       if (dismissal === "Save") {
         await expect(args.onSubmitRoles).toHaveBeenCalledWith({
           userId: "actor",

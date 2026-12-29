@@ -32,8 +32,9 @@ function statusColumns(
   if (kind === "assetClasses") return [];
   return [
     {
+      colId: "type",
       headerName: t("type"),
-      width: 135,
+      initialWidth: 135,
       valueGetter: ({ data }) =>
         data?.nodeType === "accountGroup"
           ? t("group")
@@ -42,8 +43,9 @@ function statusColumns(
             : t("account"),
     },
     {
+      colId: "status",
       headerName: t("status"),
-      width: 125,
+      initialWidth: 125,
       cellRenderer: ({ data }: ICellRendererParams<OrganizeDisplayRow>) =>
         data?.isActive === false ? (
           <Badge color="gray" variant="light">

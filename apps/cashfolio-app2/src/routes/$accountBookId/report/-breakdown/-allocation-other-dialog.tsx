@@ -2,7 +2,10 @@ import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useMemo } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
-import { DataGrid } from "@/components/grid/data-grid";
+import {
+  DataGrid,
+  unsortableColumnDefaults,
+} from "@/components/grid/data-grid";
 import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
 import type { PeriodBreakdownChartDatum } from "./-breakdown-chart-options";
 import {
@@ -30,7 +33,7 @@ export function AllocationOtherDialog({
       {
         field: "label",
         headerName: t("reports:name"),
-        flex: 1,
+        initialFlex: 1,
         minWidth: 160,
         wrapText: true,
         autoHeight: true,
@@ -39,21 +42,21 @@ export function AllocationOtherDialog({
       {
         field: "amount",
         headerName: t("reports:amount"),
-        width: 160,
+        initialWidth: 160,
         type: FORMATTED_NUMERIC_COLUMN,
         valueFormatter: ({ data }) => data?.amountLabel ?? "",
       },
       {
         field: "percentage",
         headerName: t("reports:share"),
-        width: 110,
+        initialWidth: 110,
         type: FORMATTED_NUMERIC_COLUMN,
         valueFormatter: ({ data }) => data?.percentageLabel ?? "",
       },
       {
         colId: "actions",
         headerName: t("reports:actions"),
-        width: 130,
+        initialWidth: 130,
         suppressKeyboardEvent: ({ event }) => isAllocationActionKey(event),
         cellRenderer: ({
           data,
@@ -102,7 +105,7 @@ export function AllocationOtherDialog({
           rowData={rows}
           columnDefs={columnDefs}
           pinnedBottomRowData={subtotalRows}
-          defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
+          defaultColDef={unsortableColumnDefaults}
           getRowId={({ data }) => data.id}
           onCellKeyDown={(event) => {
             const key = event.event;
