@@ -45,6 +45,7 @@ type LoadEquityBookingsArgs = {
   equityAccountIds: string[];
   equityAccountSubtype?: EquityAccountSubtype;
   counterpartAccountId?: string;
+  includeDescriptions?: boolean;
 };
 
 export async function loadEquityBookings(
@@ -112,7 +113,10 @@ async function loadEquityBookingsPage(
           skip: 1,
         }
       : {}),
-    select: getEquityBookingSelect(usesPreloadedEquityAccountFilter),
+    select: getEquityBookingSelect(
+      usesPreloadedEquityAccountFilter,
+      args.includeDescriptions,
+    ),
   });
 }
 
@@ -157,13 +161,18 @@ function getEquityBookingsWhere(
   };
 }
 
-function getEquityBookingSelect(usesPreloadedEquityAccountFilter: boolean) {
+function getEquityBookingSelect(
+  usesPreloadedEquityAccountFilter: boolean,
+  includeDescriptions = true,
+) {
   return {
     id: true,
     accountId: true,
     transactionId: true,
-    description: true,
-    transaction: { select: { description: true } },
+    ...(includeDescriptions && {
+      description: true,
+      transaction: { select: { description: true } },
+    }),
     date: true,
     value: true,
     unit: true,

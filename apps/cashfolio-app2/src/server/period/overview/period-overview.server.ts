@@ -68,6 +68,7 @@ export async function loadPeriodOverview(args: {
   let bookingsCount = 0;
   let convertedBookingsCount = 0;
   let skippedBookingsCount = 0;
+  let categoryActivity: PeriodBaseData["equityBookings"] | undefined;
 
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const equityAggregation = createPeriodOverviewEquityAggregation();
@@ -116,6 +117,9 @@ export async function loadPeriodOverview(args: {
     bookingsCount += equityBookingTotals.bookingsCount;
     convertedBookingsCount += equityBookingTotals.convertedCount;
     skippedBookingsCount += equityBookingTotals.skippedCount;
+    if (equityBookingTotals.skippedCount > 0) {
+      categoryActivity = baseData.equityBookings;
+    }
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
@@ -198,6 +202,7 @@ export async function loadPeriodOverview(args: {
     groupById,
     assetLiabilityAccounts,
     equityAggregation,
+    categoryActivity,
     realizedGainLoss,
     unrealizedGainLoss,
     cashFlow,

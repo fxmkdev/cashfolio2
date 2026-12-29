@@ -116,7 +116,8 @@ describe("breakdown hierarchy", () => {
   });
 
   test("prunes non-positive branches after account-level accumulation", () => {
-    const hierarchy = buildBreakdownHierarchy({
+    const { hierarchy, tableHierarchy } = buildBreakdownHierarchyWithMeta({
+      includeTableHierarchy: true,
       items: [
         {
           accountId: "account-rent",
@@ -135,6 +136,15 @@ describe("breakdown hierarchy", () => {
     });
 
     expect(toNumericMoney(hierarchy)).toEqual([]);
+    const rent = tableHierarchy?.[0].children[0].children[0];
+    expect(toNumericMoney(rent)).toMatchObject({
+      id: "group:rent",
+      amount: 0,
+      children: [
+        { id: "account:account-rent", amount: 1000 },
+        { id: "account:account-refund", amount: -1000 },
+      ],
+    });
   });
 
   test("prunes tiny positive accounts that round to zero", () => {
@@ -155,6 +165,7 @@ describe("breakdown hierarchy", () => {
 
   test("prunes groups that have no visible children after leaf pruning", () => {
     const result = buildBreakdownHierarchyWithMeta({
+      includeTableHierarchy: true,
       items: [
         {
           accountId: "account-tiny-a",
@@ -173,6 +184,7 @@ describe("breakdown hierarchy", () => {
     });
 
     expect(toNumericMoney(result.hierarchy)).toEqual([]);
+    expect(toNumericMoney(result.tableHierarchy?.[0].amount)).toBe(0.01);
     expect(toNumericMoney(result.hasHiddenAmountDiscrepancy)).toBe(false);
     expect(toNumericMoney(result.hiddenAmountDiscrepancyNodeIds)).toEqual([]);
   });

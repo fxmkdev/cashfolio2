@@ -15,6 +15,7 @@ import {
   UnitTimeAxisModule,
 } from "ag-charts-community";
 import {
+  ErrorBarsModule,
   NavigatorModule,
   RangesModule,
   SankeySeriesModule,
@@ -31,6 +32,7 @@ const CHART_MODULES = [
   LocaleModule,
   AreaSeriesModule,
   BarSeriesModule,
+  ErrorBarsModule,
   LineSeriesModule,
   CategoryAxisModule,
   CrossLinesModule,

@@ -15,6 +15,10 @@ import { formatMonthPeriodValue } from "../../../shared/reporting/period";
 import { buildAvailableYears, round2 } from "../period-helpers";
 import { buildBreakdownHierarchyWithMeta } from "../breakdown/period-breakdown-hierarchy";
 import { buildBreakdownItems } from "../breakdown/period-breakdown-buckets";
+import {
+  activeRows,
+  type CategoryActivity,
+} from "../breakdown/category-activity";
 import { buildPeriodEndAllocationBreakdown } from "../breakdown/period-allocation-breakdown";
 import { buildSignedBreakdownHierarchyWithMeta } from "../breakdown/period-signed-breakdown-hierarchy";
 
@@ -55,6 +59,41 @@ export function buildHistoryScopeTotals(
   );
 }
 
+export function categoryBreakdown(
+  accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
+  groupById: Map<string, PeriodGroupNode>,
+  activity: CategoryActivity[] = [],
+) {
+  const breakdown = buildBreakdownHierarchyWithMeta({
+    items: Array.from(accounts.values()),
+    groupById,
+    includeTableHierarchy: true,
+  });
+  const chart = buildBreakdownItems(
+    breakdown.hierarchy.map(({ id, label, kind, amount }) => ({
+      id,
+      label,
+      kind,
+      amount,
+    })),
+  );
+  // A skipped booking can belong to an otherwise valued account or group.
+  const missing = activity.filter(
+    (booking) => !accounts.has(booking.accountId),
+  );
+  const valued = missing.length
+    ? buildHistoryScopeTotals(accounts, groupById)
+    : {};
+  const unvaluedRows = Array.from(activeRows(missing, groupById)).filter(
+    (row) => !Object.hasOwn(valued, row.id),
+  );
+  return {
+    ...chart,
+    ...breakdown,
+    ...(unvaluedRows.length > 0 && { unvaluedRows }),
+  };
+}
+
 type PeriodOverviewAssetLiabilityAccount = {
   id: string;
   name: string;
@@ -78,6 +117,7 @@ export function buildDecimalPeriodOverview(args: {
   groupById: Map<string, PeriodGroupNode>;
   assetLiabilityAccounts: PeriodOverviewAssetLiabilityAccount[];
   equityAggregation: PeriodOverviewEquityAggregation;
+  categoryActivity?: CategoryActivity[];
   realizedGainLoss: Money;
   unrealizedGainLoss: Money;
   cashFlow: Money;
@@ -148,37 +188,19 @@ export function buildDecimalPeriodOverview(args: {
     }),
   );
 
-  const {
-    hierarchy: expenseBreakdownHierarchy,
-    hasHiddenAmountDiscrepancy: expenseBreakdownHasHiddenAmountDiscrepancy,
-    hiddenAmountDiscrepancyNodeIds: expenseBreakdownDiscrepancyNodeIds,
-  } = buildBreakdownHierarchyWithMeta({
-    items: Array.from(args.equityAggregation.expenseAmountByAccountId.values()),
-    groupById: args.groupById,
-  });
-  const {
-    hierarchy: incomeBreakdownHierarchy,
-    hasHiddenAmountDiscrepancy: incomeBreakdownHasHiddenAmountDiscrepancy,
-    hiddenAmountDiscrepancyNodeIds: incomeBreakdownDiscrepancyNodeIds,
-  } = buildBreakdownHierarchyWithMeta({
-    items: Array.from(args.equityAggregation.incomeAmountByAccountId.values()),
-    groupById: args.groupById,
-  });
-  const expenseBreakdown = buildBreakdownItems(
-    expenseBreakdownHierarchy.map((node) => ({
-      id: node.id,
-      label: node.label,
-      kind: node.kind,
-      amount: node.amount,
-    })),
+  const expenseBreakdown = categoryBreakdown(
+    args.equityAggregation.expenseAmountByAccountId,
+    args.groupById,
+    args.categoryActivity?.filter(
+      (booking) => booking.equityAccountSubtype === "EXPENSE",
+    ),
   );
-  const incomeBreakdown = buildBreakdownItems(
-    incomeBreakdownHierarchy.map((node) => ({
-      id: node.id,
-      label: node.label,
-      kind: node.kind,
-      amount: node.amount,
-    })),
+  const incomeBreakdown = categoryBreakdown(
+    args.equityAggregation.incomeAmountByAccountId,
+    args.groupById,
+    args.categoryActivity?.filter(
+      (booking) => booking.equityAccountSubtype === "INCOME",
+    ),
   );
   const {
     hierarchy: cashFlowBreakdownHierarchy,
@@ -310,20 +332,8 @@ export function buildDecimalPeriodOverview(args: {
       realizedGainLoss: round2(realizedGainLoss),
       unrealizedGainLoss: round2(unrealizedGainLoss),
     },
-    expenseBreakdown: {
-      totalAmount: expenseBreakdown.totalAmount,
-      items: expenseBreakdown.items,
-      hierarchy: expenseBreakdownHierarchy,
-      hasHiddenAmountDiscrepancy: expenseBreakdownHasHiddenAmountDiscrepancy,
-      hiddenAmountDiscrepancyNodeIds: expenseBreakdownDiscrepancyNodeIds,
-    },
-    incomeBreakdown: {
-      totalAmount: incomeBreakdown.totalAmount,
-      items: incomeBreakdown.items,
-      hierarchy: incomeBreakdownHierarchy,
-      hasHiddenAmountDiscrepancy: incomeBreakdownHasHiddenAmountDiscrepancy,
-      hiddenAmountDiscrepancyNodeIds: incomeBreakdownDiscrepancyNodeIds,
-    },
+    expenseBreakdown,
+    incomeBreakdown,
     cashFlowBreakdown: {
       totalAmount: cashFlowBreakdownTotalAmount,
       items: cashFlowBreakdownItems,

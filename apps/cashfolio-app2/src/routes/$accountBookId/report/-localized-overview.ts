@@ -49,6 +49,9 @@ export function localizedOverview(
     return {
       ...value,
       hierarchy: tree(value.hierarchy),
+      ...(value.tableHierarchy && {
+        tableHierarchy: tree(value.tableHierarchy),
+      }),
       items: value.items.map((item) => ({
         ...item,
         label: labelFor(item.id, item.label),

@@ -9,6 +9,7 @@ import type { DashboardChartThemeColors } from "@/components/charts/dashboard-ch
 import { PeriodAllocationBreakdownCard } from "./-breakdown/-allocation-breakdown-card";
 import { ContributionChartCard } from "./-contribution-chart-card";
 import { PeriodBreakdownCard } from "./-breakdown/-breakdown-card";
+import { useBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { GainsLossesCard } from "./-gains-losses/-gains-losses-card";
 import { usePeriodAllocationBreakdownViewModel } from "./-breakdown/-period-allocation-breakdown-view-model";
 import { usePeriodBreakdownViewModel } from "./-breakdown/-period-breakdown-view-model";
@@ -18,6 +19,7 @@ import { useSyncedReportDrillPaths } from "./-report-page-drill-path-sync";
 type Props = Pick<
   ReportPageViewProps,
   | "accountBookId"
+  | "loadBreakdownAverages"
   | "overview"
   | "onBreakdownAccountDoubleClick"
   | "onGainLossUnitAccountDoubleClick"
@@ -31,17 +33,20 @@ type Props = Pick<
   referenceCurrencyDisplayDecimals: number;
 };
 
-function useAnalysisModels({
-  accountBookId,
-  overview,
-  session,
-  currencyFormatter,
-  percentageFormatter,
-  colors,
-  waterfallPalette,
-  onBreakdownAccountDoubleClick,
-  onGainLossUnitAccountDoubleClick,
-}: Props) {
+function useAnalysisModels(
+  {
+    accountBookId,
+    overview,
+    session,
+    currencyFormatter,
+    percentageFormatter,
+    colors,
+    waterfallPalette,
+    onBreakdownAccountDoubleClick,
+    onGainLossUnitAccountDoubleClick,
+  }: Props,
+  averages: ReturnType<typeof useBreakdownAverages>,
+) {
   const {
     selectedGrouping,
     selectedBreakdown,
@@ -74,6 +79,10 @@ function useAnalysisModels({
     setDrillPathByGainsLosses,
   });
   const breakdown = usePeriodBreakdownViewModel({
+    averages:
+      selectedChartType === "bar" && selectedBreakdown !== "cashFlow"
+        ? averages?.data?.averages?.[selectedBreakdown]
+        : undefined,
     accountBookId,
     overview,
     selectedBreakdown,
@@ -146,13 +155,14 @@ export function ReportAnalysisSection(props: Props) {
     onGainLossUnitAccountDoubleClick,
   } = props;
   const { selectedGrouping } = session;
+  const averages = useBreakdownAverages(props);
   const {
     breakdown,
     allocationBreakdown,
     gainsLosses,
     accountBreakdowns,
     onAllocationBreakdownAccountDoubleClick,
-  } = useAnalysisModels(props);
+  } = useAnalysisModels(props, averages);
   return (
     <Stack gap="lg" data-testid="period-analysis-section">
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
@@ -228,22 +238,44 @@ export function ReportAnalysisSection(props: Props) {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, lg: 6 }}>
           <PeriodBreakdownCard
+            averages={averages}
             selectedBreakdown={session.selectedBreakdown}
             selectedChartType={session.selectedChartType}
             tableExpandedGroupsStorageKey={
               breakdown.breakdownTableExpandedGroupsStorageKey
             }
             breakdownTitle={breakdown.breakdownTitle}
-            breakdownSubtitle={breakdown.breakdownSubtitle}
+            breakdownSubtitle={
+              averages && session.selectedChartType === "table"
+                ? t("reports:amounts", { currency: overview.referenceCurrency })
+                : breakdown.breakdownSubtitle
+            }
             breadcrumbs={breakdown.drillState.breadcrumbs}
             clampedPath={breakdown.drillState.clampedPath}
             hasBreakdownAmountDiscrepancy={
-              breakdown.hasBreakdownAmountDiscrepancy
+              breakdown.hasBreakdownAmountDiscrepancy &&
+              !(
+                session.selectedChartType === "table" &&
+                breakdown.activeBreakdown.tableHierarchy
+              )
             }
             hasBreakdown={breakdown.hasBreakdown}
+            unvaluedRows={breakdown.activeBreakdown.unvaluedRows}
             displayDecimals={referenceCurrencyDisplayDecimals}
             emptyBreakdownMessage={breakdown.emptyBreakdownMessage}
-            breakdownHierarchy={breakdown.activeBreakdown.hierarchy}
+            breakdownHierarchy={
+              breakdown.activeBreakdown.tableHierarchy ??
+              breakdown.activeBreakdown.hierarchy
+            }
+            tableTotal={
+              session.selectedBreakdown === "cashFlow"
+                ? undefined
+                : overview.stats[
+                    session.selectedBreakdown === "expense"
+                      ? "expenses"
+                      : "income"
+                  ]
+            }
             chartOptions={breakdown.chartOptions}
             onSelectedBreakdownChange={session.setSelectedBreakdown}
             onSelectedChartTypeChange={session.setSelectedChartType}

@@ -13,6 +13,8 @@ import {
   usePeriodBreakdownChartOptions,
 } from "./-breakdown-chart-options";
 import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
+import type { CategoryAverages } from "./-use-breakdown-averages";
+import { withMonthlyComparisons } from "./-monthly-comparisons";
 
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
@@ -37,6 +39,7 @@ export type PeriodBreakdownViewModel = {
 };
 
 export function usePeriodBreakdownViewModel(args: {
+  averages?: CategoryAverages;
   accountBookId: string;
   overview: PeriodOverview;
   selectedBreakdown: BreakdownType;
@@ -237,8 +240,15 @@ export function usePeriodBreakdownViewModel(args: {
     ],
   );
 
+  const comparedData = useMemo(
+    () =>
+      args.averages && selectedBreakdown !== "cashFlow"
+        ? withMonthlyComparisons(chartData, args.averages, currencyFormatter)
+        : chartData,
+    [chartData, args.averages, currencyFormatter, selectedBreakdown],
+  );
   const chartOptions = usePeriodBreakdownChartOptions({
-    chartData,
+    chartData: comparedData,
     colorBySign: selectedBreakdown === "cashFlow",
     colors,
     onNodeDoubleClick: handleNodeDoubleClick,

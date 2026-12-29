@@ -1,6 +1,7 @@
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
 import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
+import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
   Flex,
@@ -58,6 +59,7 @@ export type ReportPageViewProps = {
   netWorthReconciliation?: NetWorthReconciliationModel | null;
   loadHistory?: LoadReportHistory;
   loadFundTransactions?: LoadFundTransactions;
+  loadBreakdownAverages?: LoadBreakdownAverages;
   onFundTransaction?: (id: string, date: string) => void;
   onPeriodChange: (nextPeriodValue: string) => void;
   onBreakdownAccountDoubleClick: (accountId: string) => void;
@@ -151,6 +153,7 @@ export function ReportPageView({
   netWorthReconciliation = null,
   loadHistory,
   loadFundTransactions,
+  loadBreakdownAverages,
   onFundTransaction,
   onPeriodChange,
   onBreakdownAccountDoubleClick,
@@ -258,6 +261,7 @@ export function ReportPageView({
 
           <ReportAnalysisSection
             {...{
+              loadBreakdownAverages,
               accountBookId,
               overview,
               session,
