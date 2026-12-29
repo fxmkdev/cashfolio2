@@ -68,6 +68,7 @@ export async function rebookBookingsOperation(
   );
   for (const booking of bookings) {
     validateRebookBookingTarget({
+      allowArchivedTarget: data.allowArchivedTarget,
       booking,
       targetAccount,
       accountBookStartDate: accountBook.startDate,

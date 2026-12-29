@@ -528,7 +528,7 @@
   "mutation": {
     "accessRefreshFailed": "Se guardó el cambio, pero no se pudo actualizar la lista. Copia los nuevos enlaces de invitación antes de volver a cargar la página.",
     "accessUncertain": "No pudimos confirmar si cambió el acceso. Vuelve a cargar la página y revisa los miembros y las invitaciones pendientes antes de volver a intentarlo.",
-    "activeTarget": "La cuenta de destino debe estar activa.",
+    "activeTarget": "Se archivó el destino. Muestra los elementos archivados y vuelve a elegirlo.",
     "busy": "Este libro de cuentas está ocupado. No se guardó ningún cambio. Vuelve a intentarlo.",
     "categoryGroupParentArchived": "No puedes desarchivar el grupo de categorías porque su grupo superior está archivado",
     "categoryHasBookings": "No puedes eliminar la categoría porque tiene apuntes",
@@ -1285,6 +1285,8 @@
   },
   "rebook": {
     "account": "Cuenta o categoría",
+    "archivedAccount": "Este cambio puede afectar al saldo de la cuenta. La cuenta seguirá archivada.",
+    "archivedCategory": "Esta categoría seguirá archivada.",
     "incomplete": "No se puede reasignar este apunte porque faltan datos de la unidad.",
     "many": "Reasignar apuntes",
     "move_one": "Mover {{count}} apunte seleccionado a la cuenta o categoría de destino.",

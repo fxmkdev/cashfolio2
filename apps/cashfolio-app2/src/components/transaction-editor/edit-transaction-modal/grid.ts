@@ -7,6 +7,7 @@ import type {
   RowDragEndEvent,
 } from "ag-grid-enterprise";
 import { createEditTransactionColumnDefs } from "../edit-transaction-modal-columns";
+import type { PendingAccountEdit } from "../../grid/column-types";
 import type {
   BookingValues,
   EditTransactionModalProps,
@@ -61,6 +62,7 @@ export function useEditTransactionGrid(args: {
   const gridRef = useRef<AgGridReact<BookingValues>>(null);
   const pendingCommit = useRef<Promise<void> | null>(null);
   const [isCellEditorDirty, setIsCellEditorDirty] = useState(false);
+  const [pendingAccount, setPendingAccount] = useState<PendingAccountEdit>();
   // AG Grid mutates committed rows; never share them with the form snapshot.
   const bookingRows = useMemo(
     () => form.values.bookings.map((booking) => ({ ...booking })),
@@ -107,6 +109,17 @@ export function useEditTransactionGrid(args: {
       return pendingCommit.current;
     },
     bookingRows,
+    // Preview the active cell before Save without committing an edit that
+    // the user can still cancel with Escape.
+    hasArchivedBalanceAccount: bookingRows.some((row) => {
+      const id =
+        pendingAccount?.rowId === row.key
+          ? pendingAccount.accountId
+          : row.account;
+      return accounts.some(
+        (option) => option.value === id && option.archived === "account",
+      );
+    }),
     columnDefs,
     isCellEditorDirty,
     onRowDragEnd,
@@ -115,6 +128,7 @@ export function useEditTransactionGrid(args: {
       changeBookingCell({ form, accounts, lockedBookingKey, event }),
     context: {
       onCellEditorDirtyChange: setIsCellEditorDirty,
+      onPendingAccountChange: setPendingAccount,
       status: form.errors.bookings ?? null,
       deleteDisabled: form.values.bookings.length <= 2,
       lockedBookingKey,

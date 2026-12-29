@@ -39,6 +39,7 @@ export type RebookTargetAccountValidationInput = {
 export function validateRebookBookingTarget(args: {
   booking: RebookBookingValidationInput;
   targetAccount: RebookTargetAccountValidationInput;
+  allowArchivedTarget?: boolean;
   accountBookStartDate?: Date;
   sourceTransactionContainsOpeningBalancesBooking?: boolean;
 }) {
@@ -49,7 +50,7 @@ export function validateRebookBookingTarget(args: {
     sourceTransactionContainsOpeningBalancesBooking,
   } = args;
 
-  if (!targetAccount.isActive) {
+  if (!targetAccount.isActive && !args.allowArchivedTarget) {
     throw transactionError({ reason: "activeTarget" });
   }
 

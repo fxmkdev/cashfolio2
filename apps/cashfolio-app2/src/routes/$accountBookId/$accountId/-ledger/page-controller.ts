@@ -7,6 +7,7 @@ import { useTransactionWorkflow } from "./use-transaction-workflow";
 import { useRefreshAssetClasses } from "@/classification-context";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { deleteTransactions, rebookBookings } from "@/server/transactions";
+import { useRebookTargets } from "@/hooks/use-rebook-targets";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { useCallback, useMemo } from "react";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
@@ -22,7 +23,6 @@ import { getUnitLabel } from "./page-data";
 import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import { loadLedgerPageData } from "./page-loader";
 import { createLedgerMutationActions } from "./page-mutation-actions";
-import { useLedgerRebookFlow } from "./page-rebook-flow";
 import { getStatementImportDisabledReason } from "../-statement-import";
 import type {
   LedgerPageLoaderData,
@@ -95,7 +95,6 @@ export function useLedgerPageController(
   );
   const {
     editingTransactionData,
-    editingSimpleInitialValues,
     createSplitInitialValues,
     createSimpleInitialValues,
   } = workflow;
@@ -120,9 +119,9 @@ export function useLedgerPageController(
   } = useLedgerAccountOptions({
     account,
     accounts,
-    editingTransactionData: editingTransactionData ?? createSplitInitialValues,
-    editingSimpleInitialValues:
-      editingSimpleInitialValues ?? createSimpleInitialValues,
+    isEditing: !!editingTransactionData,
+    createSplitInitialValues,
+    createSimpleInitialValues,
   });
 
   const bulkActions = useLedgerBulkActions({
@@ -130,7 +129,7 @@ export function useLedgerPageController(
     selectedPeriodValue: args.selectedPeriodValue,
     invalidate: args.invalidate,
     loaderData,
-    accountOptions,
+    accountOptions: allAccountOptions,
     onRefreshConstraints,
     dismissTransaction: workflow.dismiss,
   });
@@ -212,11 +211,10 @@ export function useLedgerPageController(
     loadTransaction("copy", transactionId);
 
   const { hasCompleteBookingUnit, rebookTargetAccountOptions } =
-    useLedgerRebookFlow({
+    useRebookTargets({
       rebooking: workflow.rebooking,
       currentAccountId: account.id,
-      accounts,
-      accountOptions,
+      accountOptions: allAccountOptions,
     });
 
   const isEquity = account.type === AccountType.EQUITY;
@@ -315,12 +313,12 @@ function useLedgerBulkActions(
         data: { accountBookId: args.accountBookId, transactionIds },
       }),
     rebook: {
-      submit: (bookingIds, targetAccountId) =>
+      submit: (bookingIds, target) =>
         rebookBookings({
           data: {
             accountBookId: args.accountBookId,
             bookingIds,
-            targetAccountId,
+            ...target,
           },
         }),
       currentAccountId: account.id,

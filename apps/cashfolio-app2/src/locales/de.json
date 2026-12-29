@@ -498,7 +498,7 @@
   "mutation": {
     "accessRefreshFailed": "Die Änderung wurde gespeichert, aber die Liste konnte nicht aktualisiert werden. Kopieren Sie neue Einladungslinks, bevor Sie die Seite neu laden.",
     "accessUncertain": "Wir konnten die Änderung der Zugriffsrechte nicht bestätigen. Laden Sie die Seite neu und prüfen Sie die Mitglieder und ausstehenden Einladungen, bevor Sie es erneut versuchen.",
-    "activeTarget": "Das Zielkonto muss aktiv sein.",
+    "activeTarget": "Das Ziel wurde archiviert. Aktivieren Sie „Archivierte anzeigen“ und wählen Sie das Ziel erneut aus.",
     "busy": "Dieses Kontenbuch wird gerade bearbeitet. Es wurden keine Änderungen gespeichert. Bitte versuchen Sie es erneut.",
     "categoryGroupParentArchived": "Die Kategoriegruppe kann nicht aus dem Archiv geholt werden, weil ihre übergeordnete Kategoriegruppe archiviert ist.",
     "categoryHasBookings": "Die Kategorie kann nicht gelöscht werden, weil sie Buchungen enthält.",
@@ -1246,6 +1246,8 @@
   },
   "rebook": {
     "account": "Konto oder Kategorie",
+    "archivedAccount": "Diese Änderung kann den Kontostand beeinflussen. Das Konto bleibt archiviert.",
+    "archivedCategory": "Diese Kategorie bleibt archiviert.",
     "incomplete": "Die Angaben zur Einheit dieser Buchung sind unvollständig. Eine Umbuchung ist nicht möglich.",
     "many": "Buchungen umbuchen",
     "move_one": "{{count}} ausgewählte Buchung auf das Zielkonto oder in die Zielkategorie verschieben.",

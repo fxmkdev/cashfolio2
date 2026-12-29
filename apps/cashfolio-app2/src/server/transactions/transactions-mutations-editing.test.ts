@@ -8,6 +8,7 @@ import {
 import {
   BASE_DATE,
   cleanupTransactionMutation,
+  createAssetAccount,
   createBookingType,
   createTransactionInput,
   deleteTransaction,
@@ -191,6 +192,24 @@ describe("transactions mutations", () => {
     ).rejects.toEqual(withTransactionIssue({ reason: "opening" }));
 
     expect(prisma.booking.update).not.toHaveBeenCalled();
+  });
+
+  it("accepts a deliberately selected archived target", async () => {
+    prisma.account.findUnique.mockResolvedValueOnce({
+      ...createAssetAccount("target-1"),
+      isActive: false,
+    });
+    await expect(
+      rebookBooking({
+        data: {
+          accountBookId: "book-1",
+          bookingId: "booking-1",
+          targetAccountId: "target-1",
+          allowArchivedTarget: true,
+        },
+      }),
+    ).resolves.toEqual({ transactionId: "tx-1" });
+    expect(prisma.booking.update).toHaveBeenCalledOnce();
   });
 
   it("rebooks booking to a valid target account", async () => {

@@ -9,6 +9,7 @@ import {
   Group,
   Select,
   Stack,
+  Text,
   TextInput,
   Tooltip,
 } from "@mantine/core";
@@ -185,6 +186,7 @@ function useSimpleTransactionForm({
     !!form.values.counterAccountId && !selectedAccount;
   return {
     form,
+    selectedAccount,
     forcedDirection,
     forcedDirectionReason,
     missingCounterAccount,
@@ -210,6 +212,7 @@ export function SimpleTransactionModal({
   const accountBookStartDay = startOfUtcDay(accountBookStartDate);
   const {
     form,
+    selectedAccount,
     forcedDirection,
     forcedDirectionReason,
     missingCounterAccount,
@@ -339,6 +342,11 @@ export function SimpleTransactionModal({
           />
         </Group>
 
+        {selectedAccount?.archived === "account" && (
+          <Text size="sm" role="status">
+            {t("rebook:archivedAccount")}
+          </Text>
+        )}
         <Group justify="end">
           {onSwitchToSplit && (
             <Button

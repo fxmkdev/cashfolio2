@@ -1,3 +1,4 @@
+import type { RebookTarget } from "@/shared/transactions/transaction-input";
 import { Button, Group, Stack } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -82,7 +83,7 @@ function Harness({
   mode?: "ledger" | "transactions";
   incompatible?: boolean;
   deleteTransactions: (ids: string[]) => Promise<void>;
-  submitRebook: (ids: string[], target: string) => Promise<void>;
+  submitRebook: (ids: string[], target: RebookTarget) => Promise<void>;
   invalidate: () => void;
   onRefreshConstraints: () => Promise<void>;
 }) {
@@ -337,10 +338,9 @@ export const RebookSelection: Story = {
     await userEvent.click(dialog.getByLabelText("Account or Category"));
     await userEvent.click(await body.findByRole("option", { name: "Savings" }));
     await userEvent.click(dialog.getByRole("button", { name: "Rebook" }));
-    await expect(args.submitRebook).toHaveBeenCalledWith(
-      ["b1", "b2"],
-      "target",
-    );
+    await expect(args.submitRebook).toHaveBeenCalledWith(["b1", "b2"], {
+      targetAccountId: "target",
+    });
     await waitFor(() =>
       expect(canvas.queryByRole("toolbar")).not.toBeInTheDocument(),
     );

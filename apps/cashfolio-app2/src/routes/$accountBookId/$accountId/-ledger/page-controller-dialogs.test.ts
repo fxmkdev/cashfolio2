@@ -4,7 +4,7 @@ import {
   renderHook,
 } from "@/components/hierarchy-organize/organizer-test-hook-harness";
 import { deferred } from "@/server/test-support/deferred";
-import { getTransaction } from "@/server/transactions";
+import { getTransaction, rebookBooking } from "@/server/transactions";
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerPageController } from "./page-controller";
 import { assetAccount as account, rows } from "./page-view.story-fixtures";
@@ -75,12 +75,24 @@ beforeEach(() => {
 });
 afterEach(() => harness.cleanups.forEach((cleanup) => cleanup()));
 
-function render() {
+function render(accounts: (typeof account)[] = []) {
   return renderHook(() =>
     useLedgerPageController({
       loaderData: {
         account,
-        accounts: [],
+        accounts: accounts.map((item) => ({
+          ...item,
+          accountBookId: "book",
+          groupId: null,
+          group: null,
+          groupPath: "",
+          groupPathSegments: [],
+          statementImportCsvFormat: null,
+          nameTranslations: {},
+          sortOrder: null,
+          createdAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01"),
+        })),
         accountGroups: [],
         existingNodes: [],
         rows,
@@ -177,4 +189,40 @@ it.each([
   expect(Object.entries(openDialogs).filter(([, opened]) => opened)).toEqual([
     [action, true],
   ]);
+});
+
+it("keeps archived targets out of creation and forwards the explicit rebook selection", async () => {
+  const archived = { ...account, id: "old", isActive: false };
+  const accounts = [
+    account,
+    archived,
+    { ...archived, id: "other", currency: "EUR" },
+  ];
+  const page = render(accounts);
+  expect(page.accountOptions.map((option) => option.value)).toEqual([
+    account.id,
+  ]);
+  expect(page.simpleCounterAccountOptions).toEqual([]);
+  vi.mocked(useLedgerColumnDefs).mock.lastCall![0].onRebookClick({
+    bookingId: "booking",
+    transactionId: "tx",
+    bookingValue: 10,
+    bookingUnit: account,
+  });
+  const rebook = render(accounts);
+  expect(rebook.rebookTargetAccountOptions).toMatchObject([
+    { value: "old", archived: "account" },
+  ]);
+  await rebook.onSubmitRebookBooking({
+    targetAccountId: "old",
+    allowArchivedTarget: true,
+  });
+  expect(rebookBooking).toHaveBeenCalledWith({
+    data: {
+      accountBookId: "book",
+      bookingId: "booking",
+      targetAccountId: "old",
+      allowArchivedTarget: true,
+    },
+  });
 });

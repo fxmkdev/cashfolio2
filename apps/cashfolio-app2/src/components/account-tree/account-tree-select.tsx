@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import type { AccountOption } from "@/shared/accounts/account-options";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
@@ -6,7 +8,12 @@ import {
   type TreeSelectProps,
 } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
-import { forwardRef, useMemo, useRef, useState } from "react";
+import { forwardRef, type ReactNode, useMemo, useRef, useState } from "react";
+import {
+  ArchiveFooter,
+  ArchivedAccountLabel,
+  ArchivedBadge,
+} from "./archived-account";
 
 export const ACCOUNT_TREE_GROUP_VALUE_PREFIX =
   "__cashfolio_account_tree_group__:";
@@ -17,6 +24,7 @@ export type AccountTreeOption = {
   treePath?: string[];
   treeIds?: string[];
   aliases?: string[];
+  archived?: AccountOption["archived"];
 };
 
 export type AccountTreeSelectProps = Omit<
@@ -35,12 +43,9 @@ function createGroupValue(path: string[]): string {
   return `${ACCOUNT_TREE_GROUP_VALUE_PREFIX}${encodeGroupPath(path)}`;
 }
 
-function createSearchLabel(option: AccountTreeOption): string {
-  if (option.treePath?.length) {
-    return [...option.treePath, option.label].join(" / ");
-  }
-
-  return option.label;
+function searchLabel(option: AccountTreeOption) {
+  const path = [...(option.treePath ?? []), option.label].join(" / ");
+  return [path, ...(option.aliases ?? [])].join("\n");
 }
 
 export function getAccountTreeSearchLabel(node: TreeNodeData): string {
@@ -51,6 +56,7 @@ export function getAccountTreeSearchLabel(node: TreeNodeData): string {
 
 export function buildAccountTreeData(
   options: AccountTreeOption[],
+  renderGroupLabel?: (label: string, id: string) => ReactNode,
 ): TreeNodeData[] {
   const roots: TreeNodeData[] = [];
   const nodeByGroupValue = new Map<string, TreeNodeData>();
@@ -60,9 +66,11 @@ export function buildAccountTreeData(
     const existingNode = nodeByGroupValue.get(value);
     if (existingNode) return existingNode;
 
+    const label = path.at(-1) ?? "";
+    const id = ids?.at(-1);
     const node: TreeNodeData = {
       value,
-      label: path.at(-1) ?? "",
+      label: id && renderGroupLabel ? renderGroupLabel(label, id) : label,
       nodeProps: {
         searchLabel: path.join(" / "),
       },
@@ -87,10 +95,8 @@ export function buildAccountTreeData(
       value: option.value,
       label: option.label,
       nodeProps: {
-        searchLabel: [
-          createSearchLabel(option),
-          ...(option.aliases ?? []),
-        ].join("\n"),
+        searchLabel: searchLabel(option),
+        ...(option.archived && { archived: true }),
       },
     };
 
@@ -178,8 +184,33 @@ export const AccountTreeSelect = forwardRef<
     ? t("unavailable", { name: missing.label })
     : (selected?.label ?? "");
   const [query, setQuery] = useState(defaultSearchValue);
+  const [showArchived, setShowArchived] = useState(false);
+  const [dropdown, setDropdown] = useState<HTMLDivElement | null>(null);
+  const archived = useMemo(
+    () => accounts.filter((option) => option.archived),
+    [accounts],
+  );
+  const visible =
+    showArchived || !archived.length
+      ? accounts
+      : accounts.filter((option) => !option.archived || option === selected);
+  const text = searchValue ?? query ?? selectedLabel;
+  const filterText = text === selectedLabel ? "" : text.trim().toLowerCase();
+  const matchCount = filterText
+    ? archived.filter((option) =>
+        searchLabel(option).toLowerCase().includes(filterText),
+      ).length
+    : archived.length;
+  const toggleArchived = () => setShowArchived((value) => !value);
+  // Keep Mantine's built-in expand/collapse controls on group rows.
   const data = buildAccountTreeData(
-    missing ? [...accounts, { ...missing, label: selectedLabel }] : accounts,
+    missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
+    (label, id) =>
+      names.groups.get(id)?.isActive === false ? (
+        <ArchivedAccountLabel>{label}</ArchivedAccountLabel>
+      ) : (
+        label
+      ),
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -192,7 +223,65 @@ export const AccountTreeSelect = forwardRef<
       {...props}
       data={data}
       value={selectedValue}
-      searchValue={searchValue ?? query ?? selectedLabel}
+      searchValue={text}
+      // Render through the input slot for access to TreeSelect's combobox
+      // store, and portal the footer outside its scrolling list.
+      inputContainer={(input) => (
+        <>
+          {props.inputContainer ? props.inputContainer(input) : input}
+          {archived.length > 0 &&
+            dropdown &&
+            createPortal(
+              <ArchiveFooter
+                checked={showArchived}
+                matchCount={matchCount}
+                onToggle={toggleArchived}
+              />,
+              dropdown,
+            )}
+        </>
+      )}
+      attributes={
+        archived.length
+          ? {
+              ...props.attributes,
+              dropdown: { ...props.attributes?.dropdown, ref: setDropdown },
+            }
+          : props.attributes
+      }
+      renderNode={
+        props.renderNode ??
+        (({ node }) =>
+          node.nodeProps?.archived ? (
+            <ArchivedAccountLabel>{node.label}</ArchivedAccountLabel>
+          ) : null)
+      }
+      {...(selected?.archived &&
+        text === selectedLabel && {
+          rightSection: <ArchivedBadge />,
+          rightSectionWidth: 92,
+        })}
+      onKeyDown={(event) => {
+        const input = event.currentTarget;
+        if (input.hasAttribute("aria-controls")) {
+          if (archived.length && event.altKey && event.code === "KeyA") {
+            event.preventDefault();
+            toggleArchived();
+            return;
+          }
+          // Mantine handles selection next. A hidden highlight or unfinished
+          // search must not submit the form with the previous account.
+          if (
+            event.key === "Enter" &&
+            (input.hasAttribute("aria-activedescendant") ||
+              input.value !== selected?.label)
+          ) {
+            event.preventDefault();
+            return;
+          }
+        }
+        props.onKeyDown?.(event);
+      }}
       onSearchChange={(text) => {
         setQuery(text === selectedLabel ? undefined : text);
         onSearchChange?.(text);

@@ -1,3 +1,4 @@
+import type { RebookTarget } from "@/shared/transactions/transaction-input";
 import { useTranslation } from "react-i18next";
 import { MutationSubmitFeedback } from "../dialogs/mutation-submit-feedback";
 import { Button, Group, Stack, Text } from "@mantine/core";
@@ -25,7 +26,7 @@ export function RebookBookingModal({
   onClose: () => void;
   onRefreshConstraints?: () => Promise<void>;
   onSubmittingChange?: (isSubmitting: boolean) => void;
-  onSubmit: (values: { targetAccountId: string }) => Promise<void>;
+  onSubmit: (values: RebookTarget) => Promise<void>;
 }) {
   const { t } = useTranslation("rebook");
   const submitState = useDialogSubmitState({
@@ -35,8 +36,12 @@ export function RebookBookingModal({
   });
   const { isSubmitting, runSubmit } = submitState;
   const formRef = useRef<HTMLFormElement>(null);
-  const selectedTargetAccountIdRef = useRef<string | null>(null);
-  const [targetAccountId, setTargetAccountId] = useState<string | null>(null);
+  const selectionRef = useRef<RebookTargetOption | undefined>(undefined);
+  const [selection, setSelection] = useState<RebookTargetOption>();
+  const target = targetAccounts.find(
+    (account) => account.value === selection?.value,
+  );
+  const newlyArchived = target?.archived && !selection?.archived;
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const noEligibleAccountReason =
@@ -47,8 +52,8 @@ export function RebookBookingModal({
 
     if (noEligibleAccountReason) return;
 
-    const selectedTargetAccountId =
-      targetAccountId ?? selectedTargetAccountIdRef.current;
+    const selected = selectionRef.current;
+    const selectedTargetAccountId = selected?.value;
     if (
       !selectedTargetAccountId ||
       !targetAccounts.some(
@@ -61,11 +66,18 @@ export function RebookBookingModal({
       return;
     }
 
+    if (newlyArchived) {
+      setValidationError(t("mutation:activeTarget"));
+      return;
+    }
     setValidationError(null);
     submitState.clearSubmissionError();
 
     await runSubmit(async () => {
-      await onSubmit({ targetAccountId: selectedTargetAccountId });
+      await onSubmit({
+        targetAccountId: selectedTargetAccountId,
+        ...(selected?.archived && { allowArchivedTarget: true }),
+      });
     });
   }
 
@@ -78,25 +90,31 @@ export function RebookBookingModal({
           placeholder={t("select")}
           accounts={targetAccounts}
           data-autofocus
-          value={targetAccountId}
+          value={newlyArchived ? null : (selection?.value ?? null)}
           onChange={(value) => {
-            selectedTargetAccountIdRef.current = value;
-            setTargetAccountId(value);
+            selectionRef.current = targetAccounts.find(
+              (account) => account.value === value,
+            );
+            setSelection(selectionRef.current);
             setValidationError(null);
             submitState.clearSubmissionError();
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;
 
-            const isDropdownOpen =
-              event.currentTarget.getAttribute("aria-expanded") === "true";
-            if (isDropdownOpen) return;
-
             event.preventDefault();
             formRef.current?.requestSubmit();
           }}
           disabled={isSubmitting || !!noEligibleAccountReason}
         />
+
+        {!newlyArchived && target?.archived && (
+          <Text size="sm" role="status">
+            {target.archived === "account"
+              ? t("archivedAccount")
+              : t("archivedCategory")}
+          </Text>
+        )}
 
         {validationError && (
           <Text size="sm" c="red">

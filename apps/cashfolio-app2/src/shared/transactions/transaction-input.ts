@@ -19,3 +19,8 @@ export type SimpleTransactionValues = {
   amount: string;
   direction: "DEBIT" | "CREDIT";
 };
+
+export type RebookTarget = {
+  targetAccountId: string;
+  allowArchivedTarget?: boolean;
+};

@@ -498,7 +498,7 @@
   "mutation": {
     "accessRefreshFailed": "The change was saved, but the list could not be refreshed. Copy any new invitation link before reloading the page.",
     "accessUncertain": "We couldn’t confirm whether access changed. Reload the page and check members and pending invitations before trying again.",
-    "activeTarget": "Target account must be active.",
+    "activeTarget": "The destination was archived. Turn on Show Archived and select it again.",
     "busy": "This account book is busy. No changes were saved. Please try again.",
     "categoryGroupParentArchived": "Cannot unarchive category group because its parent category group is archived",
     "categoryHasBookings": "Cannot delete category because it has bookings",
@@ -1246,6 +1246,8 @@
   },
   "rebook": {
     "account": "Account or Category",
+    "archivedAccount": "This change may affect the account balance. The account will stay archived.",
+    "archivedCategory": "This category will stay archived.",
     "incomplete": "This booking has incomplete unit data and cannot be rebooked.",
     "many": "Rebook Bookings",
     "move_one": "Move {{count}} selected booking to the target account or category.",

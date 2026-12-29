@@ -92,14 +92,45 @@ describe("getBookNames", () => {
     expect(prisma.account.findMany).not.toHaveBeenCalled();
     expect(prisma.accountGroup.findMany).not.toHaveBeenCalled();
   });
-  it("omits the extra hierarchy for a book without translations", async () => {
+  it("omits the extra hierarchy without translations or archived groups", async () => {
     prisma.account.findMany.mockResolvedValueOnce([
       { id: "a", name: "Bank", groupId: null, nameTranslations: {} },
     ]);
-    prisma.accountGroup.findMany.mockResolvedValueOnce([]);
+    prisma.accountGroup.findMany.mockResolvedValueOnce([
+      {
+        id: "g",
+        name: "Cards",
+        parentGroupId: null,
+        isActive: true,
+        nameTranslations: {},
+      },
+    ]);
     await expect(
       getBookNames({ data: { accountBookId: "book" } }),
     ).resolves.toMatchObject({ accounts: [], groups: [] });
+  });
+  it("keeps archived group paths even without translations", async () => {
+    const account = {
+      id: "a",
+      name: "Travel",
+      groupId: "g",
+      nameTranslations: {},
+    };
+    const group = {
+      id: "g",
+      name: "Cards",
+      parentGroupId: null,
+      isActive: false,
+      nameTranslations: {},
+    };
+    prisma.account.findMany.mockResolvedValueOnce([account]);
+    prisma.accountGroup.findMany.mockResolvedValueOnce([group]);
+    await expect(
+      getBookNames({ data: { accountBookId: "book" } }),
+    ).resolves.toMatchObject({
+      accounts: [account],
+      groups: [group],
+    });
   });
   it("includes archived entries and does not request balances or statement formats", async () => {
     const account = {
@@ -112,6 +143,7 @@ describe("getBookNames", () => {
       id: "g",
       name: "Wohnen",
       parentGroupId: null,
+      isActive: false,
       nameTranslations: {},
     };
     prisma.account.findMany.mockResolvedValueOnce([account]);
@@ -127,7 +159,7 @@ describe("getBookNames", () => {
     });
     expect(prisma.accountGroup.findMany).toHaveBeenCalledWith({
       where: { accountBookId: "book" },
-      select: { ...fields, parentGroupId: true },
+      select: { ...fields, parentGroupId: true, isActive: true },
     });
   });
 });

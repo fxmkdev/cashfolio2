@@ -229,7 +229,14 @@ with an uncertain outcome.
 
 ## Bulk Transaction Mutations
 
-`rebookBookings` accepts `{ accountBookId, bookingIds, targetAccountId }` and
+`rebookBooking` and `rebookBookings` require an active destination unless the
+caller passes `allowArchivedTarget: true`. Only send that flag when the user
+selected an archived destination. An active selection that becomes archived
+before the write still fails under the account book lock. Rebooking never
+changes archive status and may leave an archived account with a nonzero balance.
+
+`rebookBookings` accepts
+`{ accountBookId, bookingIds, targetAccountId, allowArchivedTarget? }` and
 returns `{ transactionIds }` with unique affected transaction IDs.
 `deleteTransactions` accepts `{ accountBookId, transactionIds }` and returns no
 payload. Both validate nonempty identifier arrays and deduplicate them before

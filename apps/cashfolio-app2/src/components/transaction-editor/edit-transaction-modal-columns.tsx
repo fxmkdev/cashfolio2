@@ -23,6 +23,7 @@ import {
   SELECT_COLUMN,
   TEXT_COLUMN,
 } from "../grid/column-types";
+import { ArchivedAccountLabel } from "../account-tree/archived-account";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "./edit-transaction-modal-types";
 import {
@@ -188,6 +189,12 @@ export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
       field: "account",
       headerName: t("account"),
       type: ACCOUNT_TREE_SELECT_COLUMN,
+      cellRenderer: ({ value, valueFormatted }: CustomCellRendererProps) =>
+        accounts.find((account) => account.value === value)?.archived ? (
+          <ArchivedAccountLabel>{valueFormatted}</ArchivedAccountLabel>
+        ) : (
+          valueFormatted
+        ),
       context: {
         options: accounts,
         unavailable: (name: string) => t("common:unavailable", { name }),

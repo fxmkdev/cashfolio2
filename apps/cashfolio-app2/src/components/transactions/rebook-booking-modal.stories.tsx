@@ -224,3 +224,151 @@ export const Pending: Story = {
     await expect(submit).toHaveAttribute("data-loading");
   },
 };
+
+export const ArchivedDestination: Story = {
+  render: (args) => (
+    <BookNamesProvider
+      data={{
+        languages: ["en", "de"],
+        accounts: [{ id: "travel", name: "Travel Card", groupId: "cards" }],
+        groups: [
+          { id: "bank", name: "Bank", parentGroupId: null, isActive: true },
+          {
+            id: "cards",
+            name: "Karten",
+            nameTranslations: { en: "Cards" },
+            parentGroupId: "bank",
+            isActive: false,
+          },
+        ],
+      }}
+    >
+      <RebookBookingModal {...args} />
+    </BookNamesProvider>
+  ),
+  args: {
+    targetAccounts: [
+      ...targetAccounts,
+      {
+        value: "travel",
+        label: "Travel Card",
+        treePath: ["Accounts"],
+        archived: "account",
+      },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Travel");
+    await expect(
+      body.queryByRole("option", { name: /Travel Card/ }),
+    ).toBeNull();
+    const toggle = await body.findByRole("checkbox", { name: /Show Archived/ });
+    await expect(toggle).not.toBeChecked();
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("Travel");
+    await expect(toggle).toBeChecked();
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("Travel");
+    await expect(
+      body.getByRole("option", { name: /Bank/ }),
+    ).not.toHaveTextContent("Archived");
+    const group = body.getByRole("option", { name: /Cards.*Archived/i });
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(within(group).getByRole("button")).toBeVisible();
+    await userEvent.click(
+      await body.findByRole("option", { name: /Travel Card.*Archived/i }),
+    );
+    await expect(canvas.getByText(/account will stay archived/)).toBeVisible();
+    await expect(input).toHaveValue("Travel Card");
+    await userEvent.click(canvas.getByRole("button", { name: "Rebook" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      targetAccountId: "travel",
+      allowArchivedTarget: true,
+    });
+  },
+};
+
+export const HighlightedDestination: Story = {
+  args: {
+    targetAccounts: [
+      { value: "old", label: "Former Savings", archived: "account" },
+      { value: "current", label: "Savings" },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Sav");
+    await userEvent.keyboard("{ArrowDown}");
+    const savings = body.getByRole("option", { name: "Savings" });
+    await expect(savings).toHaveAttribute("data-combobox-selected");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      body.getByRole("option", { name: /Former Savings/ }),
+    ).toBeVisible();
+    await expect(savings).toHaveAttribute("data-combobox-selected");
+    await userEvent.keyboard("{Enter}");
+    await expect(input).toHaveValue("Savings");
+    await userEvent.click(canvas.getByRole("button", { name: "Rebook" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      targetAccountId: "current",
+    });
+  },
+};
+
+export const HiddenDestination: Story = {
+  args: HighlightedDestination.args,
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Sav");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}");
+    await expect(
+      body.getByRole("option", { name: /Former Savings/ }),
+    ).toHaveAttribute("data-combobox-selected");
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(
+      body.queryByRole("option", { name: /Former Savings/ }),
+    ).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await expect(input).toHaveValue("Sav");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(input).toHaveValue("Savings");
+  },
+};
+
+export const OnlyArchivedCategory: Story = {
+  args: {
+    targetAccounts: [
+      { value: "old", label: "Business Travel", archived: "category" },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.click(input);
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      await body.findByRole("option", { name: /Business Travel/ }),
+    ).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(input).toHaveValue("Business Travel");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await expect(canvas.getByText(/category will stay archived/)).toBeVisible();
+  },
+};

@@ -3,10 +3,12 @@ import {
   EquityAccountSubtype,
   Unit,
 } from "@/.prisma-client/enums";
+import { isOpeningBalancesAccount } from "./account-utils";
 import type { TFunction } from "i18next";
 
 export type AccountOption = {
   label: string;
+  archived?: "account" | "category";
   value: string;
   treePath?: string[];
   unit: Unit | null;
@@ -77,4 +79,20 @@ export function createAccountOptions<Account extends AccountOptionSource>(
   return accounts
     .filter(includeAccount)
     .map((account) => toAccountOption(account, t));
+}
+
+export function createCorrectionAccountOptions(
+  accounts: (AccountOptionSource & { isActive: boolean })[],
+  t: TFunction<"transactions">,
+): AccountOption[] {
+  return accounts
+    .filter((account) => !isOpeningBalancesAccount(account))
+    .map((account) => {
+      const option = toAccountOption(account, t);
+      if (!account.isActive) {
+        option.archived =
+          account.type === AccountType.BALANCE ? "account" : "category";
+      }
+      return option;
+    });
 }

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button, Group, Stack, TextInput, Tooltip } from "@mantine/core";
+import { Button, Group, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { IconInfoCircle, IconTablePlus } from "@tabler/icons-react";
 import {
@@ -100,6 +100,11 @@ export function EditTransactionModalView({
           grandTotalRow="pinnedBottom"
           context={grid.context}
         />
+        {grid.hasArchivedBalanceAccount && (
+          <Text size="sm" role="status">
+            {t("rebook:archivedAccount")}
+          </Text>
+        )}
         <Group justify="end">
           <Group>
             <Button

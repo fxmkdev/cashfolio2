@@ -15,6 +15,7 @@ import {
   assertRecord,
   optionalField,
   requireArrayField,
+  requireBooleanField,
   requireEnumField,
   requireStringField,
   requireTextField,
@@ -214,6 +215,11 @@ export function validateRebookBookingInput(data: unknown): RebookBookingInput {
       "Account book id is required.",
     ),
     bookingId: requireStringField(data, "bookingId", "Booking id is required."),
+    allowArchivedTarget: optionalField(
+      data,
+      "allowArchivedTarget",
+      requireBooleanField,
+    ),
     targetAccountId: requireStringField(
       data,
       "targetAccountId",
@@ -267,6 +273,11 @@ export function validateRebookBookingsInput(
   return {
     accountBookId: requireStringField(data, "accountBookId"),
     bookingIds: readBulkIds(data, "bookingIds"),
+    allowArchivedTarget: optionalField(
+      data,
+      "allowArchivedTarget",
+      requireBooleanField,
+    ),
     targetAccountId: requireStringField(data, "targetAccountId"),
   };
 }

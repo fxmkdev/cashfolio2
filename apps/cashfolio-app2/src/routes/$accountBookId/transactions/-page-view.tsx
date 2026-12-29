@@ -1,4 +1,7 @@
-import type { TransactionMutationValues } from "@/shared/transactions/transaction-input";
+import type {
+  RebookTarget,
+  TransactionMutationValues,
+} from "@/shared/transactions/transaction-input";
 import { useBookColumns, useCanEditBook } from "@/components/book-role";
 import { useTransactionRows } from "@/components/transactions/use-transaction-rows";
 import { useTranslation } from "react-i18next";
@@ -29,22 +32,10 @@ import {
 import { PageShell } from "@/components/layout/page-shell";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { ReactNode } from "react";
-import type { Unit } from "@/.prisma-client/enums";
+import type { RebookSource } from "@/shared/transactions/rebook-targets";
 import type { TransactionsBookingRow, TransactionsRow } from "./-page-types";
 
-export type RebookingState = {
-  bookingId: string;
-  transactionId: string;
-  currentAccountId: string;
-  bookingValue: number;
-  bookingUnit: {
-    unit: Unit | null;
-    currency: string | null;
-    cryptocurrency: string | null;
-    symbol: string | null;
-    tradeCurrency: string | null;
-  };
-};
+export type RebookingState = RebookSource & { currentAccountId: string };
 
 export type TransactionsPageViewProps = TransactionActions & {
   bulkActions?: BulkTransactionActions<TransactionsRow>;
@@ -96,7 +87,7 @@ export type TransactionsPageViewProps = TransactionActions & {
   onCloseRebookModal: () => void;
   onRebookSubmittingChange: (isSubmitting: boolean) => void;
   onRebookModalExitTransitionEnd: () => void;
-  onSubmitRebookBooking: (values: { targetAccountId: string }) => Promise<void>;
+  onSubmitRebookBooking: (values: RebookTarget) => Promise<void>;
   onCloseDeleteModal: () => void;
   onConfirmDeleteTransaction: () => Promise<void>;
 };

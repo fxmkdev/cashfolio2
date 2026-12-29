@@ -1,3 +1,4 @@
+import type { RebookTarget } from "@/shared/transactions/transaction-input";
 import type { ImportDisabledReason } from "../-statement-import/draft/account-options";
 import type { ReactNode } from "react";
 import type { AgGridReactProps } from "ag-grid-react";
@@ -79,9 +80,7 @@ export type LedgerPageViewProps = LedgerTransactionCreateDialogsProps &
     onCloseRebookModal: () => void;
     onRebookSubmittingChange: (isSubmitting: boolean) => void;
     onRebookModalExitTransitionEnd: () => void;
-    onSubmitRebookBooking: (values: {
-      targetAccountId: string;
-    }) => Promise<void>;
+    onSubmitRebookBooking: (values: RebookTarget) => Promise<void>;
     onCloseDeleteModal: () => void;
     onConfirmDeleteTransaction: () => Promise<void>;
   };

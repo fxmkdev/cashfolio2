@@ -1,4 +1,5 @@
 import type {
+  RebookTarget,
   TransactionMutationValues,
   SimpleTransactionValues,
 } from "@/shared/transactions/transaction-input";
@@ -18,16 +19,14 @@ export type CreateSimpleTransactionInput = SimpleTransactionValues & {
   accountId: string;
 };
 
-export type RebookBookingInput = {
+export type RebookBookingInput = RebookTarget & {
   accountBookId: string;
   bookingId: string;
-  targetAccountId: string;
 };
 
-export type RebookBookingsInput = {
+export type RebookBookingsInput = RebookTarget & {
   accountBookId: string;
   bookingIds: string[];
-  targetAccountId: string;
 };
 
 export type DeleteTransactionsInput = {

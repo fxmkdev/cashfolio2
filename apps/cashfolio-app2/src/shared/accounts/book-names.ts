@@ -5,7 +5,7 @@ type Entry = Named & { id: string };
 export type BookNamesData = {
   languages: DisplayLanguage[];
   accounts: (Entry & { groupId: string | null })[];
-  groups: (Entry & { parentGroupId: string | null })[];
+  groups: (Entry & { parentGroupId: string | null; isActive?: boolean })[];
 };
 
 export function bookNames(data: BookNamesData, language: string) {

@@ -8,7 +8,7 @@ import type {
   ICellRendererParams,
   ValueGetterFunc,
 } from "ag-grid-enterprise";
-import type { Unit } from "@/.prisma-client/enums";
+import type { RebookingState } from "./-page-view";
 import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
 import {
   DATE_COLUMN,
@@ -24,20 +24,6 @@ import {
   getUnitDisplayDecimals,
 } from "@/shared/units/unit-format";
 import type { TransactionsBookingRow, TransactionsRow } from "./-page-types";
-
-type RebookClickArgs = {
-  bookingId: string;
-  transactionId: string;
-  currentAccountId: string;
-  bookingValue: number;
-  bookingUnit: {
-    unit: Unit | null;
-    currency: string | null;
-    cryptocurrency: string | null;
-    symbol: string | null;
-    tradeCurrency: string | null;
-  };
-};
 
 export function getTransactionAccountFilterValues(
   accounts: Array<{ name: string }> | null | undefined,
@@ -75,7 +61,7 @@ export function useTransactionsColumnDefs(args: {
   accountBookId: string;
   selectedPeriodValue?: string;
   referenceCurrency: string;
-  onRebookClick: (args: RebookClickArgs) => void;
+  onRebookClick: (args: RebookingState) => void;
 }): {
   columnDefs: ColDef<TransactionsRow>[];
   detailColumnDefs: ColDef<TransactionsBookingRow>[];

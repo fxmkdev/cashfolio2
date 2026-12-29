@@ -21,7 +21,10 @@ import {
   getNumberFormatSymbols,
 } from "../controls/formatted-number-input";
 import { getGridUserLocale } from "./grid-locale";
-import { useCellEditorDirtyState } from "@/hooks/use-cell-editor-dirty-state";
+import {
+  type CellEditorDirtyContext,
+  useCellEditorDirtyState,
+} from "@/hooks/use-cell-editor-dirty-state";
 
 export const FORMATTED_NUMERIC_COLUMN = "formattedNumericColumn";
 export const SELECT_COLUMN = "selectColumn";
@@ -226,14 +229,28 @@ function SelectCellEditor({
   );
 }
 
+export type PendingAccountEdit = { rowId: string; accountId: string | null };
+
+type AccountEditorContext = CellEditorDirtyContext & {
+  onPendingAccountChange?: (edit: PendingAccountEdit | undefined) => void;
+};
+
 function AccountTreeSelectCellEditor({
   colDef,
   value,
   initialValue,
   context,
   onValueChange,
-}: CustomCellEditorProps) {
+  node,
+}: CustomCellEditorProps<unknown, string, AccountEditorContext>) {
   useCellEditorDirtyState({ value, initialValue, context });
+  const onPendingChange = context?.onPendingAccountChange;
+  const rowId = node.id;
+  useEffect(() => {
+    if (!onPendingChange || !rowId || value === initialValue) return;
+    onPendingChange({ rowId, accountId: value ?? null });
+    return () => onPendingChange(undefined);
+  }, [initialValue, onPendingChange, rowId, value]);
   const options = colDef.context?.options ?? [];
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {

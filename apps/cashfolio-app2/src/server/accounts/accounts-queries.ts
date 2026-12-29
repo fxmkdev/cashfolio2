@@ -37,17 +37,20 @@ export const getBookNames = createServerFn({ method: "GET" })
       prisma.account.findMany({ where, select: { ...fields, groupId: true } }),
       prisma.accountGroup.findMany({
         where,
-        select: { ...fields, parentGroupId: true },
+        select: { ...fields, parentGroupId: true, isActive: true },
       }),
     ]);
     const languages = enabledLanguages();
     const namedAccounts = accounts.map(withNameTranslations);
     const namedGroups = groups.map(withNameTranslations);
-    // Most books need no extra tree in the browser. When a group is translated,
-    // even untranslated accounts need its ID to resolve and search their paths.
+    // Even untranslated accounts need their group IDs when a path contains
+    // a translated name or an archived group.
     const hasNames = (item: { nameTranslations: object }) =>
       Object.keys(item.nameTranslations).length > 0;
-    if (!namedAccounts.some(hasNames) && !namedGroups.some(hasNames))
+    if (
+      !namedAccounts.some(hasNames) &&
+      !namedGroups.some((group) => hasNames(group) || !group.isActive)
+    )
       return { languages, accounts: [], groups: [] };
     return { languages, accounts: namedAccounts, groups: namedGroups };
   });

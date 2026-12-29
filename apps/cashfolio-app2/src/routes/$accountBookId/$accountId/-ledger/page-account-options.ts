@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
 import { AccountType, Unit } from "@/.prisma-client/enums";
-import type { AccountOption } from "@/shared/accounts/account-options";
-import { createAccountOptions } from "@/shared/accounts/account-options";
+import {
+  type AccountOption,
+  createAccountOptions,
+  createCorrectionAccountOptions,
+} from "@/shared/accounts/account-options";
 import {
   getSimpleTransactionUnitIdentifier,
   isOpeningBalancesAccount,
@@ -22,17 +25,13 @@ type EditingTransactionData =
 export function useLedgerAccountOptions(args: {
   account: LedgerAccount;
   accounts: LedgerAccountOptionSource[];
-  editingTransactionData: EditingTransactionData;
-  editingSimpleInitialValues: { counterAccountId: string } | undefined;
+  isEditing: boolean;
+  createSplitInitialValues: EditingTransactionData;
+  createSimpleInitialValues: { counterAccountId: string } | undefined;
 }) {
   const { t } = useTranslation("transactions");
   const allAccountOptions = useMemo<AccountOption[]>(
-    () =>
-      createAccountOptions(
-        args.accounts,
-        (account) => !isOpeningBalancesAccount(account),
-        t,
-      ),
+    () => createCorrectionAccountOptions(args.accounts, t),
     [args.accounts, t],
   );
 
@@ -47,11 +46,12 @@ export function useLedgerAccountOptions(args: {
   );
 
   const editAccountOptions = useMemo<AccountOption[]>(() => {
-    if (!args.editingTransactionData) return accountOptions;
+    if (args.isEditing) return allAccountOptions;
+    if (!args.createSplitInitialValues) return accountOptions;
 
     const selectedAccountIds = new Set([
       args.account.id,
-      ...(args.editingTransactionData.bookings ?? [])
+      ...(args.createSplitInitialValues.bookings ?? [])
         .map((booking) => booking.account)
         .filter((id): id is string => Boolean(id)),
     ]);
@@ -65,9 +65,11 @@ export function useLedgerAccountOptions(args: {
     );
   }, [
     accountOptions,
+    allAccountOptions,
+    args.isEditing,
     args.account.id,
     args.accounts,
-    args.editingTransactionData,
+    args.createSplitInitialValues,
     t,
   ]);
 
@@ -76,27 +78,22 @@ export function useLedgerAccountOptions(args: {
     [args.account],
   );
 
-  const simpleCounterAccountOptions = useMemo<AccountOption[]>(
+  const allCounterAccountOptions = useMemo(
     () =>
-      createAccountOptions(
-        args.accounts,
+      allAccountOptions.filter(
         (candidate) =>
-          candidate.isActive &&
-          candidate.id !== args.account.id &&
-          !isOpeningBalancesAccount(candidate) &&
+          candidate.value !== args.account.id &&
           (candidate.type === AccountType.EQUITY ||
             (candidate.type === AccountType.BALANCE &&
               currentSimpleUnitIdentifier !== null &&
-              getSimpleTransactionUnitIdentifier({
-                unit: candidate.unit,
-                currency: candidate.currency,
-                cryptocurrency: candidate.cryptocurrency,
-                symbol: candidate.symbol,
-                tradeCurrency: candidate.tradeCurrency,
-              }) === currentSimpleUnitIdentifier)),
-        t,
+              getSimpleTransactionUnitIdentifier(candidate) ===
+                currentSimpleUnitIdentifier)),
       ),
-    [args.account.id, args.accounts, currentSimpleUnitIdentifier, t],
+    [args.account.id, allAccountOptions, currentSimpleUnitIdentifier],
+  );
+  const simpleCounterAccountOptions = useMemo(
+    () => allCounterAccountOptions.filter((option) => !option.archived),
+    [allCounterAccountOptions],
   );
 
   const currentAccountLabel = useMemo(
@@ -120,10 +117,11 @@ export function useLedgerAccountOptions(args: {
   );
 
   const editSimpleCounterAccountOptions = useMemo<AccountOption[]>(() => {
-    if (!args.editingSimpleInitialValues) return simpleCounterAccountOptions;
+    if (args.isEditing) return allCounterAccountOptions;
+    if (!args.createSimpleInitialValues) return simpleCounterAccountOptions;
 
     const selectedCounterAccountId =
-      args.editingSimpleInitialValues.counterAccountId;
+      args.createSimpleInitialValues.counterAccountId;
     if (
       simpleCounterAccountOptions.some(
         (option) => option.value === selectedCounterAccountId,
@@ -137,10 +135,16 @@ export function useLedgerAccountOptions(args: {
     );
     if (!selectedCounterAccount) return simpleCounterAccountOptions;
 
-    return [selectedCounterAccount, ...simpleCounterAccountOptions];
+    // Preserve an existing copied value without exposing archive browsing on creation.
+    return [
+      { ...selectedCounterAccount, archived: undefined },
+      ...simpleCounterAccountOptions,
+    ];
   }, [
     allAccountOptions,
-    args.editingSimpleInitialValues,
+    allCounterAccountOptions,
+    args.isEditing,
+    args.createSimpleInitialValues,
     simpleCounterAccountOptions,
   ]);
 

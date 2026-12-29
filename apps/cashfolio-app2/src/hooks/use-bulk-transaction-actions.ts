@@ -1,15 +1,16 @@
+import type { RebookTarget } from "@/shared/transactions/transaction-input";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GridApi } from "ag-grid-enterprise";
 import type { AgGridReactProps } from "ag-grid-react";
 import { notifications } from "@mantine/notifications";
 import {
-  getBulkRebookTargetOptions,
   getBulkTransactionIds,
   isBulkActionRowSelectable,
   type BulkActionRow,
   type BulkRebookBooking,
 } from "@/shared/transactions/bulk-transaction-actions";
+import { getRebookTargets } from "@/shared/transactions/rebook-targets";
 import type { AccountOption } from "@/shared/accounts/account-options";
 
 export type BulkActionDialog =
@@ -28,7 +29,7 @@ export type BulkTransactionActionState = {
   onClose: () => void;
   onRefreshConstraints?: () => Promise<void>;
   onConfirmDelete: () => Promise<void>;
-  onSubmitRebook: (values: { targetAccountId: string }) => Promise<void>;
+  onSubmitRebook: (values: RebookTarget) => Promise<void>;
 };
 
 export type BulkTransactionActions<T extends BulkActionRow> =
@@ -54,7 +55,7 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
     currentAccountId: string;
     accountOptions: AccountOption[];
     getBooking: (row: T) => BulkRebookBooking;
-    submit: (bookingIds: string[], targetAccountId: string) => Promise<unknown>;
+    submit: (bookingIds: string[], target: RebookTarget) => Promise<unknown>;
   };
 }): BulkTransactionActions<T> {
   const { t } = useTranslation("notifications");
@@ -114,11 +115,11 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
   const targetAccounts = useMemo(() => {
     if (dialog?.action !== "rebook" || !accountOptions || !currentAccountId)
       return [];
-    return getBulkRebookTargetOptions({
+    return getRebookTargets({
       accountOptions,
       currentAccountId,
       bookings: dialog.bookings,
-    });
+    }).rebookTargetAccountOptions;
   }, [accountOptions, currentAccountId, dialog]);
 
   function complete(message: string) {
@@ -161,11 +162,11 @@ export function useBulkTransactionActions<T extends BulkActionRow>(args: {
       const count = dialog.transactionIds.length;
       complete(t("deletedTransactions", { count }));
     },
-    onSubmitRebook: async ({ targetAccountId }) => {
+    onSubmitRebook: async (target) => {
       if (dialog?.action !== "rebook") return;
       await args.rebook!.submit(
         dialog.bookings.map((booking) => booking.id),
-        targetAccountId,
+        target,
       );
       const count = dialog.bookings.length;
       complete(t("rebooked", { count }));
