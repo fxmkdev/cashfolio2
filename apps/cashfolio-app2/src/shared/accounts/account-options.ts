@@ -6,11 +6,15 @@ import {
 import { isOpeningBalancesAccount } from "./account-utils";
 import type { TFunction } from "i18next";
 
+type GroupOrder = { id: string; sortOrder: number | null };
+
 export type AccountOption = {
   label: string;
   archived?: "account" | "category";
   value: string;
   treePath?: string[];
+  treeGroups?: GroupOrder[];
+  sortOrder?: number | null;
   unit: Unit | null;
   currency?: string | null;
   cryptocurrency?: string | null;
@@ -24,6 +28,8 @@ export type AccountOptionSource = {
   id: string;
   name: string;
   groupPathSegments: string[];
+  groupPathOrder: GroupOrder[];
+  sortOrder: number | null;
   unit: Unit | null;
   currency: string | null;
   cryptocurrency: string | null;
@@ -56,10 +62,13 @@ function toAccountOption(
   account: AccountOptionSource,
   t: TFunction<"transactions">,
 ): AccountOption {
+  const root = accountRoot(account, t);
   return {
     label: account.name,
     value: account.id,
-    treePath: [accountRoot(account, t), ...account.groupPathSegments],
+    treePath: [root, ...account.groupPathSegments],
+    treeGroups: [{ id: root, sortOrder: null }, ...account.groupPathOrder],
+    sortOrder: account.sortOrder,
     unit: account.unit,
     currency: account.currency,
     cryptocurrency: account.cryptocurrency,

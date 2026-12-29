@@ -87,6 +87,7 @@ function render(accounts: (typeof account)[] = []) {
           group: null,
           groupPath: "",
           groupPathSegments: [],
+          groupPathOrder: [],
           statementImportCsvFormat: null,
           nameTranslations: {},
           sortOrder: null,
