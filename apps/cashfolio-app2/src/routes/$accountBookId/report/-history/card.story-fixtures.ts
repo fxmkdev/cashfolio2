@@ -1,9 +1,11 @@
+import { Temporal } from "@/shared/temporal";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
 import type { ReportHistoryBatch } from "./monthly-history";
 
 export const overview = {
   ...deriveOverviewFromSelectedPeriodValue("2026"),
+  minBookingDate: "2025-12-15T00:00:00.000Z",
   historyScopeTotals: {
     expenses: { "account:groceries": 600, "group:food": 600 },
     cashFlow: {},
@@ -99,6 +101,40 @@ export const loadHistory: LoadReportHistory = async ({ data }) =>
         })),
       }
     : historyBatch;
+export const olderBook = { ...overview, minBookingDate: "2021-03-01" };
+export const loadWithPriorMonths: LoadReportHistory = async (request) => {
+  const batch = await loadHistory(request);
+  if (request.data.before !== "2026-01") return batch;
+  return {
+    ...batch,
+    scopeOptions: {
+      ...batch.scopeOptions,
+      expenses: [
+        ...batch.scopeOptions.expenses,
+        { value: "account:old", kind: "account", label: "Old Groceries" },
+      ],
+    },
+    points: Array.from({ length: request.data.pageSize }, (_, index) => {
+      const month = Temporal.PlainYearMonth.from("2025-03").add({
+        months: index,
+      });
+      return {
+        ...batch.points[0],
+        periodValue: month.toString(),
+        periodLabel: month.toString(),
+        periodEndDate: month.toPlainDate({ day: month.daysInMonth }).toString(),
+        totalReturn: 200,
+        expenses: request.data.expenseScope ? 75 : 1200,
+      };
+    }),
+  };
+};
+
+export const loadWithStalePriorMonths: LoadReportHistory = async (request) => {
+  const batch = await loadWithPriorMonths(request);
+  return request.data.before ? { ...batch, revision: "outdated" } : batch;
+};
+
 export const december = {
   ...deriveOverviewFromSelectedPeriodValue("2025"),
   periodDateRange: { from: "2025-12-01", to: "2025-12-31" },
@@ -108,3 +144,34 @@ export const december = {
     expenses: { "account:groceries": 450, "group:food": 450 },
   },
 };
+
+export const yearToDate = {
+  ...overview,
+  minBookingDate: december.minBookingDate,
+};
+
+// December is both a complete report and the first month in the next year's
+// average. An absent category still contributes a zero to that average.
+export function loadWithDecember(available: boolean): LoadReportHistory {
+  return async (request) => {
+    const batch = await loadHistory(request);
+    if (request.data.before !== "2026-01") return batch;
+    const point = batch.points[0];
+    return {
+      ...batch,
+      scopeOptions: available
+        ? batch.scopeOptions
+        : { ...batch.scopeOptions, expenses: [] },
+      points: [
+        {
+          ...point,
+          expenses:
+            request.data.expenseScope && !available ? 0 : point.expenses,
+          periodValue: "2025-12",
+          periodLabel: "December 2025",
+          periodEndDate: "2025-12-31",
+        },
+      ],
+    };
+  };
+}

@@ -4,10 +4,60 @@ import { describe, expect, it } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import {
+  earlierAverageRange,
   matchesReportHistory,
   monthlyHistoryOptions,
   reportHistoryWindow,
 } from "./monthly-history";
+
+describe("earlierAverageRange", () => {
+  const periodDateRange = { from: "2026-01-01", to: "2026-04-21" };
+  it.each([
+    ["2026-01-15", "2025-01-01", 12],
+    ["2026-04-21", "2025-04-01", 9],
+    ["2026-04-30", "2025-05-01", 8],
+    ["2026-12-30", "2025-12-01", 1],
+  ])("fills the months before the report ending %s", (to, from, pageSize) => {
+    const range = earlierAverageRange({
+      periodDateRange: { ...periodDateRange, to },
+      minBookingDate: "2020-01-01",
+    });
+    expect(range).toEqual({ from, to: "2025-12-31" });
+    expect(
+      reportHistoryWindow({
+        periodDateRange: range!,
+        currentMonthValue: "2026-12",
+      }),
+    ).toEqual({ before: "2026-01", pageSize });
+  });
+
+  it.each([
+    ["2025-10-01", "2025-10-01"],
+    ["2025-10-02", "2025-11-01"],
+  ])(
+    "starts at the first complete month after opening on %s",
+    (minBookingDate, from) => {
+      expect(earlierAverageRange({ periodDateRange, minBookingDate })).toEqual({
+        from,
+        to: "2025-12-31",
+      });
+    },
+  );
+
+  it.each([
+    ["2025-01-01", "2025-12-31", "2021-01-01"],
+    ["2025-04-01", "2026-03-31", "2021-01-01"],
+    ["2026-01-01", "2026-04-21", "2025-12-15"],
+    ["2026-02-15", "2026-04-21", "2026-02-15"],
+  ])(
+    "needs no additional history for %s through %s (book starts %s)",
+    (from, to, minBookingDate) => {
+      expect(
+        earlierAverageRange({ periodDateRange: { from, to }, minBookingDate }),
+      ).toBeUndefined();
+    },
+  );
+});
 
 describe("reportHistoryWindow", () => {
   it.each([
@@ -96,13 +146,21 @@ describe("monthlyHistoryOptions", () => {
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
   const dotted = { type: "line", lineDash: "dot" };
   it.each([
-    { average: 225, lines: [baseline, { ...dotted, value: 225 }] },
-    { average: -12.5, lines: [baseline, { ...dotted, value: -12.5 }] },
-    { average: 0, lines: [{ ...dotted, value: 0 }] },
-    { average: null, lines: [baseline] },
+    {
+      average: 225,
+      bounds: { preferredMax: 225 },
+      lines: [baseline, { ...dotted, value: 225 }],
+    },
+    {
+      average: -12.5,
+      bounds: { preferredMin: -12.5 },
+      lines: [baseline, { ...dotted, value: -12.5 }],
+    },
+    { average: 0, bounds: {}, lines: [{ ...dotted, value: 0 }] },
+    { average: null, bounds: {}, lines: [baseline] },
   ])(
     "uses the summary average $average for the reference line",
-    ({ average, lines }) => {
+    ({ average, bounds, lines }) => {
       const seriesLabel = "Expenses / Food / Groceries";
       const options = monthlyHistoryOptions(
         {
@@ -114,7 +172,7 @@ describe("monthlyHistoryOptions", () => {
         },
         englishReportT,
       );
-      expect(options.axes?.y?.crossLines).toMatchObject(lines);
+      expect(options.axes?.y).toMatchObject({ ...bounds, crossLines: lines });
       expect(options.series).toMatchObject([{ yName: seriesLabel }]);
     },
   );

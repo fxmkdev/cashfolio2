@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { Temporal } from "@/shared/temporal";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import type {
   PeriodHistoryBatchResponse,
@@ -24,6 +25,31 @@ import {
 } from "@/components/charts/dashboard-chart-theme";
 
 type ReportDates = { from: string; to: string };
+export const AVERAGE_MONTHS = 12;
+
+// Only fetch complete months that precede the visible bars. The day after
+// the report end falls in the first month excluded from the average.
+export function earlierAverageRange({
+  periodDateRange,
+  minBookingDate,
+}: {
+  periodDateRange: ReportDates;
+  minBookingDate: string;
+}): ReportDates | undefined {
+  const { first, end } = reportMonths(periodDateRange);
+  const start = end
+    .add({ days: 1 })
+    .with({ day: 1 })
+    .subtract({ months: AVERAGE_MONTHS });
+  const opening = toUtcPlainDate(new Date(minBookingDate));
+  const firstFull =
+    opening.day === 1 ? opening : opening.with({ day: 1 }).add({ months: 1 });
+  const from =
+    Temporal.PlainDate.compare(start, firstFull) < 0 ? firstFull : start;
+  const to = first.toPlainDate({ day: 1 }).subtract({ days: 1 });
+  if (Temporal.PlainDate.compare(from, to) > 0) return undefined;
+  return { from: from.toString(), to: to.toString() };
+}
 
 function reportMonths(range: ReportDates) {
   const first = toUtcPlainDate(new Date(range.from)).toPlainYearMonth();
@@ -190,6 +216,9 @@ export function monthlyHistoryOptions(
       x: { type: "category" },
       y: {
         type: "number",
+        // The trailing average can lie beyond every visible bar.
+        preferredMin: average !== null && average < 0 ? average : undefined,
+        preferredMax: average !== null && average > 0 ? average : undefined,
         label: { formatter: ({ value }) => compact.format(value) },
         crossLines: historyCrossLines(average, colors),
       },
