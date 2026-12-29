@@ -74,15 +74,30 @@ export const Explore: Story = {
     await expect(card.getByText("Closing Balance")).toBeVisible();
   },
 };
+const loadInvestments = fn(async () => ({ total: 0, rows: [] }));
 export const CashGrouping: Story = {
   args: {
     onFundTransaction: fn(),
-    loadFundTransactions: fn(async () => ({ total: 0, rows: [] })),
+    loadFundTransactions: loadInvestments,
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement, mount }) => {
+    const i18n = createAppI18n("en");
+    await mount(
+      <I18nextProvider i18n={i18n}>
+        <ReportPageView {...args} />
+      </I18nextProvider>,
+    );
     const canvas = within(canvasElement);
     const card = within(await canvas.findByTestId("flow-of-funds"));
     await userEvent.click(card.getByText("Cash"));
+    for (const [language, hint] of [
+      ["de", /Nettomittelfluss pro Konto/],
+      ["es", /flujo neto de cada cuenta/],
+      ["en", /net flow for each account/],
+    ] as const) {
+      await i18n.changeLanguage(language);
+      await expect(await card.findByText(hint)).toBeVisible();
+    }
     await selectGrouping(canvasElement, "Asset Class");
     await chooseFlow(canvasElement, /Expand Equities Uses/);
     await expect(
@@ -110,12 +125,20 @@ export const CashGrouping: Story = {
     await expect(card.queryByText("Rent")).toBeNull();
     await userEvent.click(card.getByText("Chart"));
     await chooseFlow(canvasElement, /Expand ETF Uses/);
-    await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses/);
+    await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses .*400/);
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-        name: "Brokerage / Investments · Outflows",
+        name: "Brokerage / Investments",
       }),
     ).toBeVisible();
+    await expect(loadInvestments).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          accountId: "Investments",
+          direction: undefined,
+        }),
+      }),
+    );
   },
 };
 

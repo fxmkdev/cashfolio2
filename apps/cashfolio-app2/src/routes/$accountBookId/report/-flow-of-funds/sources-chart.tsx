@@ -201,7 +201,11 @@ export function SourcesChart({
     </div>
   ) : (
     <Text c="dimmed">
-      {graph.offsetting ? t("reports:offset") : t("reports:noFlows")}
+      {graph.netted
+        ? t("reports:netAccounts")
+        : graph.offsetting
+          ? t("reports:offset")
+          : t("reports:noFlows")}
     </Text>
   );
 }

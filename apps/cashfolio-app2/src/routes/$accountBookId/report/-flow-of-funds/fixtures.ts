@@ -22,6 +22,7 @@ function group(id: string, label: string, child: FundNode): FundNode {
     id,
     label,
     accountGroupPath: undefined,
+    netWeight: undefined,
     target: undefined,
     children: [child],
   };
@@ -75,7 +76,12 @@ function exampleSources(
   valuation: number,
 ): FundSummary["sources"] {
   const transactions = categories();
-  const investment = source("Investments", -400);
+  const investment = {
+    ...source("Investments", -400),
+    inflows: 200,
+    outflows: 600,
+    netWeight: "-400",
+  };
   const equities = group(
     "equities",
     "Equities",
@@ -112,9 +118,10 @@ function exampleSources(
 }
 
 export function exampleFunds(cash: boolean): FundSummary {
-  const outflows = cash ? 5900 : 5500;
+  const inflows = cash ? 8200 : 8000;
+  const outflows = cash ? 6100 : 5500;
   const opening = cash ? 11000 : 240800;
-  const movement = 8000 - outflows;
+  const movement = inflows - outflows;
   const valuation = cash ? 40 : 1700;
   const change = movement + valuation;
   const account = node("bank", "Bank", {
@@ -132,7 +139,7 @@ export function exampleFunds(cash: boolean): FundSummary {
     valuation,
     movement,
     change,
-    inflows: 8000,
+    inflows,
     outflows,
     partial: false,
     estimated: false,

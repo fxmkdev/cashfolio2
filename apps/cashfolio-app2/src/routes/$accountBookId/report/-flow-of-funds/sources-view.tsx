@@ -64,7 +64,9 @@ export function SourcesView({
       open(
         item.node,
         item.valuation,
-        item.node.target.kind === "source" ? item.direction : undefined,
+        item.node.target.kind === "source" && item.node.netWeight === undefined
+          ? item.direction
+          : undefined,
       );
   }
   return (
@@ -172,6 +174,11 @@ export function SourcesView({
           {inDetail && !focus ? t("reports:flowDirections") : null}{" "}
           {result && t("reports:selectResult", { name: result.label })}{" "}
           {t("reports:selectGroup")}
+        </Text>
+      )}
+      {graph.netted && items.length > 0 && (
+        <Text size="xs" c="dimmed">
+          {t("reports:netAccounts")}
         </Text>
       )}
       {graph.rounded && (

@@ -800,6 +800,7 @@
     "nearest": "Se muestra el período disponible más cercano al valor solicitado.",
     "negative": "El rendimiento no está disponible cuando el valor invertido pasa a ser negativo.",
     "net": "Neto",
+    "netAccounts": "El gráfico muestra el flujo neto de cada cuenta. Las cuentas con flujo neto cero solo aparecen en la tabla, donde puedes ver las entradas y salidas por separado.",
     "netAmount": "Neto: {{amount}}",
     "netFlow": "Flujo neto",
     "netGain": "Ganancia neta",

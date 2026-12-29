@@ -21,6 +21,8 @@ export type FundNode = FundAmounts & {
   };
   // Only fractional-cent leaves need extra precision to draw a proportional split.
   weights?: Record<FundDirection, string>;
+  // Signed, unrounded chart amount for a balance account with flows both ways.
+  netWeight?: string;
   children: FundNode[];
 };
 export type FundSummary = FundAmounts & {

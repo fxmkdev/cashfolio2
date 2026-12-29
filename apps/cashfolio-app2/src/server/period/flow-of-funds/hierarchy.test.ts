@@ -4,6 +4,41 @@ import { defaultAssetClassIds } from "../../../shared/classification/asset-class
 import { book, date, expense, income, leg, load } from "./report.test-support";
 
 describe("Flow of Funds hierarchies", () => {
+  it.each([
+    [3000, 2000, { inflows: 3000, outflows: 2000, netWeight: "1000" }],
+    [2000, 2000, { inflows: 2000, outflows: 2000, netWeight: "0" }],
+    [1.004, 1.005, { inflows: 1, outflows: 1, netWeight: "-0.001" }],
+  ] as const)(
+    "nets reserve flows of %s in and %s out before rounding",
+    async (received, paid, expected) => {
+      const base = book(
+        [received, -paid].map((amount, index) => {
+          const reserve = leg("Reserve", -amount);
+          reserve.account.isCashAccount = false;
+          return {
+            id: String(index),
+            bookings: [leg("Bank", amount), reserve],
+          };
+        }),
+        { Bank: [paid, received], Reserve: [received, paid] },
+      );
+      base.baseAssetLiabilityAccounts[1]!.isCashAccount = false;
+      const {
+        flowOfFunds: { cash },
+      } = await load(base);
+      const account = { label: "Reserve", ...expected };
+      expect(cash).toMatchObject({
+        inflows: expected.inflows,
+        outflows: expected.outflows,
+        difference: 0,
+      });
+      expect(cash.sources.accountStructure).toMatchObject([account]);
+      expect(cash.sources.assetClass).toMatchObject([
+        { label: "Unclassified", children: [{ children: [account] }] },
+      ]);
+    },
+  );
+
   it("regroups a cash purchase while keeping its fee under expenses", async () => {
     const shares = leg("Shares", 100);
     const fee = leg("Fee", 2, date, expense);

@@ -52,7 +52,19 @@ type Branch = {
   children: Branch[];
 };
 
-// Split gains and losses at the leaves, before offsetting siblings can cancel.
+function leafWeight(
+  node: FundNode,
+  direction: FundDirection,
+  valuation: boolean,
+) {
+  if (node.weights) return toMoney(node.weights[direction]);
+  if (!valuation && node.netWeight === undefined)
+    return toMoney(node[direction]);
+  const amount = toMoney(node.netWeight ?? node.valuation);
+  return direction === "inflows" ? amount : amount.neg();
+}
+
+// Split by direction at the leaves so separate accounts never cancel each other.
 function branches(
   nodes: FundNode[],
   direction: FundDirection,
@@ -64,12 +76,9 @@ function branches(
     const path = [...parent, node.id];
     const children = branches(node.children, direction, valuation, path, t);
     const positive = direction === "inflows";
-    const leaf = valuation
-      ? Math.max(0, positive ? node.valuation : -node.valuation)
-      : node[direction];
     const weight = node.children.length
       ? moneySum(children.map((c) => c.weight))
-      : toMoney(node.weights?.[direction] ?? leaf);
+      : leafWeight(node, direction, valuation);
     if (!weight.gt(0)) return [];
     return [
       {
@@ -87,7 +96,7 @@ function branches(
                 ? t("reports:gains")
                 : t("reports:losses")
               : getReportNodeLabel(node),
-          amount: valuation ? moneyRound2(weight).toNumber() : node[direction],
+          amount: moneyRound2(weight).toNumber(),
           expanded: false,
           selected: false,
         },
@@ -150,6 +159,10 @@ function resultBranch(
   };
 }
 
+function hasNettedAccount(node: FundNode): boolean {
+  return node.netWeight !== undefined || node.children.some(hasNettedAccount);
+}
+
 // Only original root links contribute to the balance. Descendants and
 // the focused view each explain amounts already counted at that level.
 function scopeLinks(
@@ -196,6 +209,7 @@ function scopeLinks(
   return {
     roots,
     detail,
+    netted: !detail && transactions.some(hasNettedAccount),
     offsetting: mode === "net" && gains.weight.gt(0) && net.isZero(),
     gains: moneyRound2(gains.weight).toNumber(),
     losses: moneyRound2(losses.weight).toNumber(),
