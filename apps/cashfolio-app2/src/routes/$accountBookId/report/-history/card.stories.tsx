@@ -1,4 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
+import { monthlyHistory, selectGroceries } from "./card.story-helpers";
 import { useState } from "react";
 import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
@@ -32,27 +33,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-
-async function monthlyHistory(canvas: ReturnType<typeof within>) {
-  return within(await canvas.findByRole("region", { name: "Monthly History" }));
-}
-
-async function selectGroceries(
-  history: ReturnType<typeof within>,
-  label = "Metric",
-) {
-  const selector = history.getByRole("textbox", { name: label });
-  await userEvent.click(selector);
-  await userEvent.clear(selector);
-  await userEvent.type(selector, "Groceries");
-  const option = await history.findByRole("option", { name: "Groceries" });
-  // A category used only before the report must stay out of the picker.
-  await expect(
-    history.queryByRole("option", { name: "Old Groceries" }),
-  ).toBeNull();
-  await userEvent.click(option);
-  return selector;
-}
 
 export const YearToDate: Story = {
   name: "Year to Date Interaction Test",

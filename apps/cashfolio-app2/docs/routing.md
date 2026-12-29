@@ -263,6 +263,27 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     totals and clicking one resets the selection to that metric's total. The
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
+  - The card starts in **Monthly**. Switching to **Yearly** preserves the
+    selected metric or category and report amount. The chart highlights the
+    selected period alongside up to three earlier years. Completed years use
+    full calendar years. Year-to-date comparisons end on the same month and day
+    in each year (February 28 for a February 29 cutoff in a non-leap year). **12
+    Months** compares consecutive 12-month windows ending in the same month,
+    including the last day of each ending month. Both views show the empty state
+    if the report ends before the book opens, even within the same month. The
+    opening day itself is included.
+  - Yearly bars show flows. The previous year and the average each show the
+    signed change from that value, including a percentage for positive
+    baselines. The average and its dotted line use two or three prior periods
+    fully covered by the book, including zero activity. The selected period
+    never counts. Balance charts compare closing values on available dates,
+    including in the opening year, without an average. An unavailable previous
+    value displays **—**.
+  - **Yearly** requests earlier periods on demand. The server derives the
+    comparison dates from the selected report. Partial years use separate
+    snapshots with the cutoff applied before querying bookings and balances,
+    bypassing the full-year caches. The monthly report data remains the source
+    of picker options and the selected period's closing balances.
   - Monthly bars show flows. The total uses Report's full period, including
     refunds and partial months. **Monthly Average (Last 12 Complete Months)**
     excludes the month in progress. It uses the last 12 complete UTC calendar
@@ -276,13 +297,15 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     average series remain on the History page.
   - One request loads all nine monthly book totals and scope options for the
     report dates. When needed, a parallel request loads earlier months for the
-    average only. These months never add bars or picker options. Selecting a
-    scope requests the same dates for that scope, skipping earlier months for
-    Net Worth. Switching back to a total reuses the original data. The card
-    checks the selection, book revision, reference currency, months and closing
-    dates on every load, including Retry. On a mismatch it offers Reload Report
-    and hides the chart. Monthly reports keep static summaries and skip the
-    request.
+    monthly average only. These months never add bars or picker options.
+    Switching to Yearly drops that request, so an error loading the monthly
+    average cannot block the yearly comparison. Monthly requests the same dates
+    for a selected scope, skipping earlier months for Net Worth. Yearly takes
+    scoped flow totals directly from the report. Switching back to a monthly
+    total reuses the original data. The card checks the selection, book
+    revision, reference currency, months and closing dates on every load,
+    including Retry. On a mismatch it offers Reload Report and hides the chart.
+    Monthly reports keep static summaries and skip the request.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

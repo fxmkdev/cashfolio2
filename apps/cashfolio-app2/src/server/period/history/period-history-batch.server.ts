@@ -6,10 +6,16 @@ import {
 import { loadHistoryOpeningBalancePoint } from "./period-history-opening-balance.server";
 import type { HistoryInput } from "./period-history-input";
 import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
-import type { HistoryValuationContext } from "./period-history-point-metrics.server";
+import {
+  loadPeriodHistoryPointMetrics,
+  type HistoryValuationContext,
+} from "./period-history-point-metrics.server";
 import { mapWithConcurrencyLimit } from "../../concurrency.server";
 import { readPeriodHistoryMetricsBatch } from "../cache/period-history-metrics-cache.server";
-import { HISTORY_SNAPSHOT_LIMIT } from "../base-data/period-base-data-loader.server";
+import {
+  HISTORY_SNAPSHOT_LIMIT,
+  loadPeriodBaseDataSnapshots,
+} from "../base-data/period-base-data-loader.server";
 import { getOrLoadHistoryBaseData } from "../cache/period-base-data-cache.server";
 
 export function getHistoryMetricScopeFilter(
@@ -49,11 +55,47 @@ type HistoryBatchInput = {
   data: HistoryInput;
   context: PeriodHistoryPointContext;
   periodValues: string[];
+  cutoffs?: Date[];
   nextBefore?: string;
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
 };
 
+// A prior year cut short at the report date must never read or populate
+// the full year's base data or metrics caches.
+async function loadPartialYears(args: HistoryBatchInput, cutoffs: Date[]) {
+  const { data, context, activeMetricScopeFilter, periodValues } = args;
+  const valuationContext: HistoryValuationContext = {
+    exchangeRateByKey: new Map(),
+  };
+  const loadedPoints = await mapWithConcurrencyLimit(
+    periodValues,
+    HISTORY_SNAPSHOT_LIMIT,
+    async (period, index) => {
+      const [{ data: baseData }] = await loadPeriodBaseDataSnapshots({
+        accountBookId: data.accountBookId,
+        periods: [period],
+        expectedRevision: context.revision,
+        comparisonEnd: cutoffs[index],
+      });
+      const metrics = await loadPeriodHistoryPointMetrics({
+        accountBookId: data.accountBookId,
+        baseData,
+        valuationContext,
+        metricScopeFilter: activeMetricScopeFilter,
+      });
+      return {
+        ...metrics,
+        selectedPeriodValue: period,
+        selectedPeriodLabel: period,
+        selectedPeriodEnd: baseData.selection.to,
+      };
+    },
+  );
+  return { loadedPoints, openingBalancePoint: null, validUntil: 0, stats: {} };
+}
+
 export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
+  if (args.cutoffs) return loadPartialYears(args, args.cutoffs);
   const { data, context, periodValues, activeMetricScopeFilter } = args;
   let openingCacheable = true;
   const metrics = await readPeriodHistoryMetricsBatch({
@@ -63,22 +105,23 @@ export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
     historyVersions: context.historyVersions,
     metricScopeFilter: activeMetricScopeFilter,
   });
-  const openingBalancePoint = args.nextBefore
-    ? null
-    : await timeHistoryOperation("openingBalance", () =>
-        loadHistoryOpeningBalancePoint({
-          onUncacheable: () => {
-            openingCacheable = false;
-          },
-          accountBookId: data.accountBookId,
-          accountBookStartDate: context.accountBookStartDate,
-          referenceCurrency: context.referenceCurrency,
-          metricScopeFilter:
-            activeMetricScopeFilter?.metric === "netWorth"
-              ? activeMetricScopeFilter
-              : undefined,
-        }),
-      );
+  const openingBalancePoint =
+    args.nextBefore || data.comparisonPeriod
+      ? null
+      : await timeHistoryOperation("openingBalance", () =>
+          loadHistoryOpeningBalancePoint({
+            onUncacheable: () => {
+              openingCacheable = false;
+            },
+            accountBookId: data.accountBookId,
+            accountBookStartDate: context.accountBookStartDate,
+            referenceCurrency: context.referenceCurrency,
+            metricScopeFilter:
+              activeMetricScopeFilter?.metric === "netWorth"
+                ? activeMetricScopeFilter
+                : undefined,
+          }),
+        );
 
   const loadedPoints = await loadPoints(args, metrics);
   return {

@@ -734,6 +734,7 @@
     "loadingGainLoss": "Gewinn/Verlust wird geladen",
     "loadingMonthly": "Monatlicher Verlauf wird geladen…",
     "loadingReturn": "Rendite wird geladen",
+    "loadingYearly": "Jährlicher Verlauf wird geladen…",
     "loss": "Verlust",
     "lossAmount": "Verluste {{amount}}",
     "losses": "Verluste",
@@ -826,6 +827,7 @@
     "periodCurrency": "{{period}} · Beträge in {{currency}}",
     "periodEndRate": "Kurs am Periodenende",
     "previousNetWorth": "dem Nettovermögen der Vorperiode",
+    "previousYear": "Vorjahr",
     "pricing": "Die Ausführungspreise sind unvollständig.",
     "purpose": "Zweck",
     "quantity": "Menge",
@@ -924,7 +926,11 @@
     "virtualLedger": "Virtuelle Konten haben kein Kontoblatt",
     "waterfall": "Wasserfall",
     "withdrawal": "Für die geldgewichtete Rendite werden investiertes Kapital und eine Auszahlung oder ein Endwert benötigt.",
-    "yearly": "Jährlich"
+    "yearly": "Jährlich",
+    "yearlyAverage_one": "Durchschnitt ({{count}} Jahr)",
+    "yearlyAverage_other": "Durchschnitt ({{count}} Jahre)",
+    "yearlyHistory": "Jährlicher Verlauf",
+    "yearlyStale": "Der jährliche Verlauf stimmt nicht mehr mit diesem Bericht überein."
   },
   "navigation": {
     "accounts": "Konten",

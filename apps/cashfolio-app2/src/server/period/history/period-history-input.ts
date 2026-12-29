@@ -1,4 +1,6 @@
 import { assertRecord } from "../../input-validation";
+import { parseExplicitPeriodSelectionFromUnknown } from "../../../shared/reporting/period";
+import { COMPARISON_YEARS } from "../../../shared/reporting/yearly-comparisons";
 import { readAccountBookInput } from "../../read-input-validation";
 import {
   readHistoryPageSize,
@@ -16,6 +18,7 @@ import {
 } from "../../../user-locale";
 
 export type HistoryInput = {
+  comparisonPeriod?: string;
   before?: string;
   pageSize: number;
   accountBookId: string;
@@ -59,8 +62,21 @@ export function validateHistoryInput(data: unknown): HistoryInput {
   assertRecord(data);
   const book = readAccountBookInput(data);
   const granularity = parseHistoryGranularity(data.granularity);
+  const comparison = parseExplicitPeriodSelectionFromUnknown(
+    data.comparisonPeriod,
+  );
+  if (
+    data.comparisonPeriod !== undefined &&
+    (!comparison ||
+      comparison.granularity === "month" ||
+      granularity !== "year" ||
+      data.before !== undefined ||
+      data.pageSize !== COMPARISON_YEARS)
+  )
+    throw new Error("Invalid History comparison period.");
   return {
     ...book,
+    comparisonPeriod: comparison?.value,
     before: readHistoryCursor(data.before),
     granularity,
     pageSize: readHistoryPageSize(data.pageSize, granularity),

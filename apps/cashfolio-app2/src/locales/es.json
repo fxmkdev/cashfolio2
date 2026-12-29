@@ -766,6 +766,7 @@
     "loadingGainLoss": "Cargando las ganancias/pérdidas",
     "loadingMonthly": "Cargando el historial mensual…",
     "loadingReturn": "Cargando el rendimiento",
+    "loadingYearly": "Cargando el historial anual…",
     "loss": "Pérdida",
     "lossAmount": "Pérdidas de {{amount}}",
     "losses": "Pérdidas",
@@ -860,6 +861,7 @@
     "periodCurrency": "{{period}} · Importes en {{currency}}",
     "periodEndRate": "Valor unitario al cierre",
     "previousNetWorth": "patrimonio neto del período anterior",
+    "previousYear": "Año anterior",
     "pricing": "Faltan datos de precios de ejecución.",
     "purpose": "Finalidad",
     "quantity": "Cantidad",
@@ -961,7 +963,12 @@
     "virtualLedger": "Las cuentas virtuales no tienen libro mayor",
     "waterfall": "Cascada",
     "withdrawal": "El rendimiento ponderado por dinero requiere capital invertido y un retiro o valor final.",
-    "yearly": "Anual"
+    "yearly": "Anual",
+    "yearlyAverage_one": "Promedio ({{count}} año)",
+    "yearlyAverage_many": "Promedio ({{count}} años)",
+    "yearlyAverage_other": "Promedio ({{count}} años)",
+    "yearlyHistory": "Historial anual",
+    "yearlyStale": "El historial anual ya no coincide con este informe."
   },
   "navigation": {
     "accounts": "Cuentas",
