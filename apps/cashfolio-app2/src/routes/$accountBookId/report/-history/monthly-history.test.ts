@@ -6,6 +6,7 @@ import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import {
   earlierAverageRange,
   matchesReportHistory,
+  reportHasStarted,
   reportHistoryOptions,
   reportHistoryWindow,
 } from "./monthly-history";
@@ -128,6 +129,19 @@ describe("matchesReportHistory", () => {
         { ...batch, points: [] },
       ),
     ).toBe(true);
+  });
+  it("ignores the opening month's point until the cutoff reaches the book start", () => {
+    const opening = {
+      ...overview,
+      periodDateRange: { from: "2024-03-01", to: mar.periodEndDate },
+      minBookingDate: "2024-03-13",
+    };
+    const firstMonth = { ...batch, points: [mar] };
+    expect(reportHasStarted(opening)).toBe(false);
+    expect(matchesReportHistory(opening, firstMonth)).toBe(false);
+    const firstDay = { ...opening, minBookingDate: "2024-03-12" };
+    expect(reportHasStarted(firstDay)).toBe(true);
+    expect(matchesReportHistory(firstDay, firstMonth)).toBe(true);
   });
 });
 

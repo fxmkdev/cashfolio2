@@ -269,7 +269,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     full calendar years. Year-to-date comparisons end on the same month and day
     in each year (February 28 for a February 29 cutoff in a non-leap year). **12
     Months** compares consecutive 12-month windows ending in the same month,
-    including the last day of each ending month.
+    including the last day of each ending month. Both views show the empty state
+    if the report ends before the book opens, even within the same month. The
+    opening day itself is included.
   - Yearly bars show flows. The previous year and the average each show the
     signed change from that value, including a percentage for positive
     baselines. The average and its dotted line use two or three prior periods

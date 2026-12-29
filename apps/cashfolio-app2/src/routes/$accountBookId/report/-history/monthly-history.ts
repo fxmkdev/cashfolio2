@@ -27,6 +27,18 @@ import {
 type ReportDates = { from: string; to: string };
 export const AVERAGE_MONTHS = 12;
 
+// The opening month can have a point even when the report closes the day
+// before the book opens. That point is not a zero balance or a flow.
+export function reportHasStarted({
+  periodDateRange,
+  minBookingDate,
+}: {
+  periodDateRange: ReportDates;
+  minBookingDate: string;
+}) {
+  return periodDateRange.to.slice(0, 10) >= minBookingDate.slice(0, 10);
+}
+
 // Only fetch complete months that precede the visible bars. The day after
 // the report end falls in the first month excluded from the average.
 export function earlierAverageRange({
@@ -110,8 +122,7 @@ export function matchesReportHistory(
 
   // A rolling window can advance without an edit to the book. Check every
   // month and its closing date, including a partially completed last month.
-  if (!batch.points.length)
-    return overview.periodDateRange.to < overview.minBookingDate;
+  if (!reportHasStarted(overview)) return batch.points.length === 0;
   const { first, end, count } = reportMonths(overview.periodDateRange);
   return (
     batch.points.length === count &&

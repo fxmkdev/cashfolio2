@@ -4,7 +4,11 @@ import { ReportPageView } from "../-page-view";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { monthlyHistory, selectGroceries } from "./card.story-helpers";
-import { loadWithPriorMonths, olderBook } from "./card.story-fixtures";
+import {
+  historyBatch,
+  loadWithPriorMonths,
+  olderBook,
+} from "./card.story-fixtures";
 
 const meta = {
   ...reportPageStoryMeta,
@@ -98,5 +102,34 @@ export const IndependentAverage: Story = {
     await selectGroceries(history);
     await expect(await history.findByText(/200\.00.*\+50%/)).toBeVisible();
     await expect(history.queryByRole("alert")).toBeNull();
+  },
+};
+
+const openingMonth = {
+  ...olderBook,
+  periodDateRange: { from: "2026-03-01", to: "2026-03-27" },
+  minBookingDate: "2026-03-28",
+};
+export const BeforeBookStart: Story = {
+  name: "Before Book Start Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: openingMonth,
+    loadHistory: fn(async () => ({
+      ...historyBatch,
+      points: historyBatch.points.slice(-1),
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    const empty = "No history is available for this year.";
+    await expect(await history.findByText(empty)).toBeVisible();
+    await userEvent.click(history.getByText("Yearly"));
+    await expect(history.getByText(empty)).toBeVisible();
+    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
+    await expect(history.getByText(empty)).toBeVisible();
+    await expect(history.queryByText("Closing Balance")).toBeNull();
+    await expect(args.loadHistory).not.toHaveBeenCalled();
   },
 };

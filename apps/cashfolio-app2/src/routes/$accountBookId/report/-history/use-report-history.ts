@@ -16,6 +16,7 @@ import type { ReportPageViewProps } from "../-page-view";
 import {
   earlierAverageRange,
   matchesReportHistory,
+  reportHasStarted,
   reportHistoryWindow,
   type ReportHistoryBatch,
 } from "./monthly-history";
@@ -115,7 +116,7 @@ export function useReportHistory(
     [accountBookId, locale, range, loadHistory, metric, scope, kind],
   );
   return useGainLossRequest({
-    enabled: enabled && !!range,
+    enabled: enabled && !!range && reportHasStarted(overview),
     scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
     refreshKey: overview,
     load,
