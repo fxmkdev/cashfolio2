@@ -3,25 +3,17 @@ import type { AccountOption } from "@/shared/accounts/account-options";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import {
-  Badge,
-  Checkbox,
-  Divider,
-  Group,
-  Text,
-  Kbd,
   TreeSelect,
   type TreeNodeData,
   type TreeSelectProps,
 } from "@mantine/core";
 import { useUncontrolled } from "@mantine/hooks";
+import { forwardRef, type ReactNode, useMemo, useRef, useState } from "react";
 import {
-  forwardRef,
-  type MouseEvent,
-  type ReactNode,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+  ArchiveFooter,
+  ArchivedAccountLabel,
+  ArchivedBadge,
+} from "./archived-account";
 
 export const ACCOUNT_TREE_GROUP_VALUE_PREFIX =
   "__cashfolio_account_tree_group__:";
@@ -209,32 +201,16 @@ export const AccountTreeSelect = forwardRef<
         searchLabel(option).toLowerCase().includes(filterText),
       ).length
     : archived.length;
-  const badge = (
-    <Badge size="xs" color="gray" variant="light">
-      {t("archived")}
-    </Badge>
-  );
-  function archivedLabel(label: ReactNode) {
-    return (
-      <Group
-        component="span"
-        gap="xs"
-        wrap="nowrap"
-        justify="space-between"
-        w="100%"
-      >
-        <Text component="span" size="sm" c="dimmed" truncate>
-          {label}
-        </Text>
-        {badge}
-      </Group>
-    );
-  }
+  const toggleArchived = () => setShowArchived((value) => !value);
   // Keep Mantine's built-in expand/collapse controls on group rows.
   const data = buildAccountTreeData(
     missing ? [...visible, { ...missing, label: selectedLabel }] : visible,
     (label, id) =>
-      names.groups.get(id)?.isActive === false ? archivedLabel(label) : label,
+      names.groups.get(id)?.isActive === false ? (
+        <ArchivedAccountLabel>{label}</ArchivedAccountLabel>
+      ) : (
+        label
+      ),
   );
   const accountValues = useMemo(
     () => new Set(accounts.map((account) => account.value)),
@@ -242,96 +218,82 @@ export const AccountTreeSelect = forwardRef<
   );
 
   return (
-    <>
-      <TreeSelect
-        ref={ref}
-        {...props}
-        data={data}
-        value={selectedValue}
-        searchValue={text}
-        attributes={
-          archived.length
-            ? {
-                ...props.attributes,
-                dropdown: { ...props.attributes?.dropdown, ref: setDropdown },
-              }
-            : props.attributes
-        }
-        renderNode={
-          props.renderNode ??
-          (({ node }) =>
-            node.nodeProps?.archived ? archivedLabel(node.label) : null)
-        }
-        {...(selected?.archived &&
-          text === selectedLabel && {
-            rightSection: badge,
-            rightSectionWidth: 92,
-          })}
-        onKeyDown={(event) => {
-          if (
-            archived.length &&
-            event.altKey &&
-            event.code === "KeyA" &&
-            event.currentTarget.hasAttribute("aria-controls")
-          ) {
-            event.preventDefault();
-            setShowArchived((value) => !value);
-            return;
-          }
-          props.onKeyDown?.(event);
-        }}
-        onSearchChange={(text) => {
-          setQuery(text === selectedLabel ? undefined : text);
-          onSearchChange?.(text);
-        }}
-        error={props.error ?? (missing ? t("missingAccount") : undefined)}
-        searchable={searchable}
-        allowDeselect={allowDeselect}
-        expandOnClick={expandOnClick}
-        comboboxProps={{ withinPortal: true, ...comboboxProps }}
-        nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
-        filter={(query, node) =>
-          getAccountTreeSearchLabel(node)
-            .toLowerCase()
-            .includes(query.trim().toLowerCase())
-        }
-        onChange={(nextValue) => {
-          if (nextValue === null || accountValues.has(nextValue)) {
-            setSelectedValue(nextValue);
-          }
-        }}
-      />
-      {/* TreeSelect has no footer slot. Keep the toggle outside the scrolling list
-        and preserve input focus, including when used as a grid cell editor. */}
-      {archived.length > 0 &&
-        dropdown &&
-        createPortal(
-          <div onMouseDown={(event) => event.preventDefault()}>
-            <Divider mt={4} />
-            <Group px="xs" py="xs" gap="xs" justify="space-between">
-              <Checkbox
-                size="xs"
-                aria-keyshortcuts="Alt+A"
-                label={`${t("showArchived")} (${matchCount})`}
-                attributes={{
-                  label: {
-                    onClick: (event: MouseEvent<HTMLLabelElement>) => {
-                      // Native label activation focuses the checkbox and closes the picker.
-                      event.preventDefault();
-                      setShowArchived((value) => !value);
-                    },
-                  },
-                }}
+    <TreeSelect
+      ref={ref}
+      {...props}
+      data={data}
+      value={selectedValue}
+      searchValue={text}
+      // Render through the input slot for access to TreeSelect's combobox
+      // store, and portal the footer outside its scrolling list.
+      inputContainer={(input) => (
+        <>
+          {props.inputContainer ? props.inputContainer(input) : input}
+          {archived.length > 0 &&
+            dropdown &&
+            createPortal(
+              <ArchiveFooter
                 checked={showArchived}
-                onChange={(event) =>
-                  setShowArchived(event.currentTarget.checked)
-                }
-              />
-              <Kbd size="xs">Alt+A</Kbd>
-            </Group>
-          </div>,
-          dropdown,
-        )}
-    </>
+                matchCount={matchCount}
+                onToggle={toggleArchived}
+              />,
+              dropdown,
+            )}
+        </>
+      )}
+      attributes={
+        archived.length
+          ? {
+              ...props.attributes,
+              dropdown: { ...props.attributes?.dropdown, ref: setDropdown },
+            }
+          : props.attributes
+      }
+      renderNode={
+        props.renderNode ??
+        (({ node }) =>
+          node.nodeProps?.archived ? (
+            <ArchivedAccountLabel>{node.label}</ArchivedAccountLabel>
+          ) : null)
+      }
+      {...(selected?.archived &&
+        text === selectedLabel && {
+          rightSection: <ArchivedBadge />,
+          rightSectionWidth: 92,
+        })}
+      onKeyDown={(event) => {
+        if (
+          archived.length &&
+          event.altKey &&
+          event.code === "KeyA" &&
+          event.currentTarget.hasAttribute("aria-controls")
+        ) {
+          event.preventDefault();
+          toggleArchived();
+          return;
+        }
+        props.onKeyDown?.(event);
+      }}
+      onSearchChange={(text) => {
+        setQuery(text === selectedLabel ? undefined : text);
+        onSearchChange?.(text);
+      }}
+      error={props.error ?? (missing ? t("missingAccount") : undefined)}
+      searchable={searchable}
+      allowDeselect={allowDeselect}
+      expandOnClick={expandOnClick}
+      comboboxProps={{ withinPortal: true, ...comboboxProps }}
+      nothingFoundMessage={nothingFoundMessage ?? t("nothingFound")}
+      filter={(query, node) =>
+        getAccountTreeSearchLabel(node)
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      }
+      onChange={(nextValue) => {
+        if (nextValue === null || accountValues.has(nextValue)) {
+          setSelectedValue(nextValue);
+        }
+      }}
+    />
   );
 });

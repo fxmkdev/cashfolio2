@@ -5,15 +5,7 @@ import {
 import type { TFunction } from "i18next";
 import type { CellClassParams, ColDef, IAggFunc } from "ag-grid-enterprise";
 import type { CustomCellRendererProps } from "ag-grid-react";
-import {
-  ActionIcon,
-  Badge,
-  Box,
-  Group,
-  Text,
-  ThemeIcon,
-  Tooltip,
-} from "@mantine/core";
+import { ActionIcon, Box, Group, ThemeIcon, Tooltip } from "@mantine/core";
 import { IconTrash, IconX } from "@tabler/icons-react";
 import { Unit } from "../../.prisma-client/enums";
 import type { AccountBookUnitUsage } from "../../shared/accounts/account-book-unit-usage";
@@ -31,6 +23,7 @@ import {
   SELECT_COLUMN,
   TEXT_COLUMN,
 } from "../grid/column-types";
+import { ArchivedAccountLabel } from "../account-tree/archived-account";
 import type { AccountOption } from "@/shared/accounts/account-options";
 import type { BookingValues } from "./edit-transaction-modal-types";
 import {
@@ -198,14 +191,7 @@ export function createEditTransactionColumnDefs(args: ColumnOptions): ColDef[] {
       type: ACCOUNT_TREE_SELECT_COLUMN,
       cellRenderer: ({ value, valueFormatted }: CustomCellRendererProps) =>
         accounts.find((account) => account.value === value)?.archived ? (
-          <Group gap="xs" wrap="nowrap" h="100%">
-            <Text inherit truncate>
-              {valueFormatted}
-            </Text>
-            <Badge size="xs" color="gray" variant="light">
-              {t("common:archived")}
-            </Badge>
-          </Group>
+          <ArchivedAccountLabel>{valueFormatted}</ArchivedAccountLabel>
         ) : (
           valueFormatted
         ),

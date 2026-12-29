@@ -296,6 +296,60 @@ export const ArchivedDestination: Story = {
   },
 };
 
+export const HighlightedDestination: Story = {
+  args: {
+    targetAccounts: [
+      { value: "old", label: "Former Savings", archived: "account" },
+      { value: "current", label: "Savings" },
+    ],
+  },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Sav");
+    await userEvent.keyboard("{ArrowDown}");
+    const savings = body.getByRole("option", { name: "Savings" });
+    await expect(savings).toHaveAttribute("data-combobox-selected");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      body.getByRole("option", { name: /Former Savings/ }),
+    ).toBeVisible();
+    await expect(savings).toHaveAttribute("data-combobox-selected");
+    await userEvent.keyboard("{Enter}");
+    await expect(input).toHaveValue("Savings");
+    await userEvent.click(canvas.getByRole("button", { name: "Rebook" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      targetAccountId: "current",
+    });
+  },
+};
+
+export const HiddenDestination: Story = {
+  args: HighlightedDestination.args,
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = canvas.getByLabelText("Account or Category");
+    await userEvent.type(input, "Sav");
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}");
+    await expect(
+      body.getByRole("option", { name: /Former Savings/ }),
+    ).toHaveAttribute("data-combobox-selected");
+    await userEvent.click(body.getByText(/Show Archived/));
+    await expect(
+      body.queryByRole("option", { name: /Former Savings/ }),
+    ).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    await expect(input).toHaveValue("Sav");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(input).toHaveValue("Savings");
+  },
+};
+
 export const OnlyArchivedCategory: Story = {
   args: {
     targetAccounts: [
