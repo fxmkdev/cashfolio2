@@ -9,6 +9,7 @@ import type {
 } from "ag-grid-enterprise";
 import { isVirtualArchivedGroup } from "./archived-rows";
 import { countArchivedBalances } from "./archived-balance";
+import classes from "./name-cell.module.css";
 import type { AccountsGridRow } from "./rows";
 
 export function suppressAccountNameKeyboardEvent({
@@ -32,34 +33,11 @@ export function suppressAccountNameKeyboardEvent({
   return true;
 }
 
-export function AccountNameCell({
-  api,
-  node,
-  data,
-  value,
-  valueFormatted,
-}: ICellRendererParams<AccountsGridRow, string>) {
+function ArchivedLabel({ categories }: { categories: boolean }) {
   const { t } = useTranslation("accounts");
-  // Filters and expansion can change the count without changing the name.
-  const subscribe = useCallback(
-    (notify: () => void) => {
-      api.addEventListener("modelUpdated", notify);
-      return () => {
-        if (!api.isDestroyed()) api.removeEventListener("modelUpdated", notify);
-      };
-    },
-    [api],
-  );
-  const count = useSyncExternalStore(subscribe, () =>
-    node.expanded ? 0 : countArchivedBalances(node),
-  );
-  const name = isVirtualArchivedGroup(data) ? (
+  return (
     <Tooltip
-      label={
-        data && "type" in data && data.type === AccountType.EQUITY
-          ? t("archivedCategories")
-          : t("archivedGroups")
-      }
+      label={categories ? t("archivedCategories") : t("archivedGroups")}
       events={{ hover: true, focus: true, touch: true }}
     >
       <Group
@@ -77,38 +55,75 @@ export function AccountNameCell({
         </Text>
       </Group>
     </Tooltip>
-  ) : (
-    (valueFormatted ?? value ?? data?.name ?? null)
   );
-  if (!count) return name;
-  const isAccount = data?.rowType === "account";
-  const message = isAccount
-    ? t("archivedBalance")
-    : t("archivedBalanceCount", { count });
+}
+
+function BalanceWarning({ groupCount }: { groupCount?: number }) {
+  const { t } = useTranslation("accounts");
+  const message =
+    groupCount === undefined
+      ? t("archivedBalance")
+      : t("archivedBalanceCount", { count: groupCount });
+  return (
+    <Tooltip label={message} events={{ hover: true, focus: true, touch: true }}>
+      <Group
+        component="span"
+        gap={4}
+        wrap="nowrap"
+        className={classes.warning}
+        role="img"
+        aria-label={message}
+        tabIndex={0}
+        data-balance-warning
+      >
+        <IconAlertTriangle size={16} aria-hidden="true" />
+        {groupCount}
+      </Group>
+    </Tooltip>
+  );
+}
+
+export function AccountNameCell({
+  api,
+  node,
+  data,
+  value,
+  valueFormatted,
+}: ICellRendererParams<AccountsGridRow, string>) {
+  // Filters and expansion can change the count without changing the name.
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      api.addEventListener("modelUpdated", notify);
+      return () => {
+        if (!api.isDestroyed()) api.removeEventListener("modelUpdated", notify);
+      };
+    },
+    [api],
+  );
+  const count = useSyncExternalStore(subscribe, () =>
+    node.expanded ? 0 : countArchivedBalances(node),
+  );
+  const archived = isVirtualArchivedGroup(data);
+  const name = valueFormatted ?? value ?? data?.name ?? null;
+  if (!archived && !count) return name;
   return (
     <Group component="span" gap={6} wrap="nowrap">
-      <Text component="span" inherit truncate>
-        {name}
-      </Text>
-      <Tooltip
-        label={message}
-        events={{ hover: true, focus: true, touch: true }}
-      >
-        <Group
-          component="span"
-          gap={4}
-          wrap="nowrap"
-          c="yellow.8"
-          style={{ flexShrink: 0 }}
-          role="img"
-          aria-label={message}
-          tabIndex={0}
-          data-balance-warning
-        >
-          <IconAlertTriangle size={16} aria-hidden="true" />
-          {!isAccount && count}
-        </Group>
-      </Tooltip>
+      {archived ? (
+        <ArchivedLabel
+          categories={
+            !!data && "type" in data && data.type === AccountType.EQUITY
+          }
+        />
+      ) : (
+        <Text component="span" inherit truncate>
+          {name}
+        </Text>
+      )}
+      {count > 0 && (
+        <BalanceWarning
+          groupCount={data?.rowType === "account" ? undefined : count}
+        />
+      )}
     </Group>
   );
 }

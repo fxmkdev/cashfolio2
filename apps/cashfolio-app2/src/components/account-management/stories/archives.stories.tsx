@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@mantine/core";
+import { Button, luminance } from "@mantine/core";
 import { openRowActionsMenu } from "@/components/grid/row-actions-menu.story-helpers";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
@@ -171,6 +171,16 @@ export const RefreshArchivedBalance: Story = {
     expect(warning()).toBeNull();
     await userEvent.click(toggle);
     await waitFor(() => expect(warning()).toHaveTextContent("1"));
+    expect(canvas.getByText("Archived")).toBeVisible();
+    const style = getComputedStyle(warning()!);
+    const foreground = luminance(style.color);
+    const background = luminance(
+      style.getPropertyValue("--mantine-color-body").trim(),
+    );
+    const contrast =
+      (Math.max(foreground, background) + 0.05) /
+      (Math.min(foreground, background) + 0.05);
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
     await expandAssignmentGroup(canvasElement, "__archived__:root");
     const message = "This archived account has a nonzero balance today.";
     const icon = await canvas.findByRole("img", { name: message });

@@ -1,0 +1,4 @@
+.warning {
+  flex-shrink: 0;
+  color: light-dark(#905400, var(--mantine-color-yellow-5));
+}
