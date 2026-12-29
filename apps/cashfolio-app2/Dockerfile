@@ -75,6 +75,11 @@ RUN pnpm add --workspace-root --prod \
 
 FROM base
 
+# The runtime invokes Node and the separately installed Prisma CLI directly.
+# npm is only needed in build stages; its bundled dependencies are not governed
+# by the workspace lockfile or security overrides.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # Install openssl needed to run Prisma
 RUN --mount=type=cache,id=apt-cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,id=apt-lists,target=/var/lib/apt/lists,sharing=locked \

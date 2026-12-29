@@ -191,6 +191,21 @@ revision for the full application and deployment checks.
 
 ## Node.js and PostCSS security updates
 
+### Runtime image package manager
+
+The final application image removes the base image's global npm and npx. Build
+and migration-tools stages retain npm for the pinned Corepack bootstrap. Runtime
+startup invokes Node directly, and release migrations use the independently
+installed `/app/node_modules/.bin/prisma` fallback; neither requires npm.
+
+A December 29 scan of the deployed app image found 29 npm-bundled dependency
+findings (23 high and 6 moderate) under `/usr/local/lib/node_modules/npm`, outside
+the workspace lockfile and overrides. Removing this unused runtime tooling
+eliminates that dependency surface without altering application dependencies,
+Prisma/dotenv versions, or release-age/build approvals. Debian findings without
+supported fixes remain separate from these JavaScript package findings. Verify
+the final image and migration CLI through CI and a scan of the resulting digest.
+
 The managed Node.js range is `^26.15.1` and the lockfile and Docker image use
 26.15.1. This release fixes the critical `JSON.parse` vulnerability
 [CVE-2026-143945](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
