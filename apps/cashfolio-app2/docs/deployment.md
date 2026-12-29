@@ -354,6 +354,12 @@ for workflow configuration, tester access, replacement behavior, and rollout.
 Deploy the updated bundle before the first manual seed; older images reject the
 new command without modifying data.
 
+## Preview resource cleanup
+
+Closed-PR preview resource cleanup is documented in
+[Preview cleanup](../../../docs/preview-cleanup.md), including daily recovery,
+manual dry runs, and the deployment/cleanup lock.
+
 ## Provider usage cleanup
 
 `pnpm --filter cashfolio-app2 build:provider-usage-cleanup` builds the
