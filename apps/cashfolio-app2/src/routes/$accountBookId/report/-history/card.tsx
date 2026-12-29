@@ -21,6 +21,7 @@ import {
   type HistoryScopeOption,
 } from "@/shared/reporting/history-scope";
 import {
+  AVERAGE_MONTHS,
   MONTHLY_CHART_HEIGHT,
   monthlyHistoryOptions,
   type ReportHistoryBatch,
@@ -49,10 +50,10 @@ function HistoryChart({
   currencyFormatter,
   locale,
   overview,
-  points,
+  data: { points, earlierPoints },
   option,
 }: HistoryProps & {
-  points: ReportHistoryBatch["points"];
+  data: ReportHistoryBatch & { earlierPoints: ReportHistoryBatch["points"] };
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
@@ -67,8 +68,8 @@ function HistoryChart({
   if (option) path.push(option.label);
   const seriesLabel = path.join(" / ");
   const summary = useMemo(
-    () => historySummary(overview, points, metric, option),
-    [overview, points, metric, option],
+    () => historySummary(overview, points, metric, option, earlierPoints),
+    [overview, points, metric, option, earlierPoints],
   );
   const average = "average" in summary ? summary.average : null;
   const options = useMemo(
@@ -151,7 +152,7 @@ function HistoryContent({
   }
   if (!data?.points.length)
     return <Text c="dimmed">{t("reports:emptyYear")}</Text>;
-  return <HistoryChart {...props} points={data.points} />;
+  return <HistoryChart {...props} data={data} />;
 }
 
 function HistoryFigures({
@@ -179,7 +180,9 @@ function HistoryFigures({
       {"count" in summary && (
         <div>
           <Text size="sm" c="dimmed">
-            {t("reports:monthlyAverage", { count: summary.count })}
+            {summary.count === AVERAGE_MONTHS
+              ? t("reports:monthlyAverageLastYear")
+              : t("reports:monthlyAverage", { count: summary.count })}
           </Text>
           <Text size="lg" fw={600}>
             {summary.average === null

@@ -10,6 +10,8 @@ import {
   december,
   historyBatch,
   loadHistory,
+  loadWithPriorMonths,
+  olderBook,
   overview,
 } from "./card.story-fixtures";
 
@@ -108,6 +110,57 @@ export const Groceries: Story = {
       history.getByRole("group", { name: "Expenses" }),
     ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+  },
+};
+
+export const TrailingAverage: Story = {
+  name: "Trailing Average Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
+  play: async ({ canvasElement, args }) => {
+    const history = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Monthly History",
+      }),
+    );
+    await history.findByText("Monthly Average (Last 12 Months)");
+    await expect(history.getByText(/250\.00/)).toBeVisible();
+    await selectGroceries(history);
+    await history.findByRole("group", { name: "Expenses / Food / Groceries" });
+    // March is partial. Its 150 contributes to the total but not the average.
+    await expect(history.getByText(/600\.00/)).toBeVisible();
+    await expect(history.getByText(/100\.00/)).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          scopedMetric: "expenses",
+          expenseScope: "account:groceries",
+          before: "2026-01",
+          pageSize: 10,
+        }),
+      }),
+    );
+  },
+};
+
+export const StaleEarlierMonths: Story = {
+  name: "Stale Earlier Months Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: olderBook,
+    loadHistory: async (request) => {
+      const batch = await loadWithPriorMonths(request);
+      return request.data.before ? { ...batch, revision: "outdated" } : batch;
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: "Reload Report" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText("Monthly Average (2 complete months)"),
+    ).toBeNull();
   },
 };
 

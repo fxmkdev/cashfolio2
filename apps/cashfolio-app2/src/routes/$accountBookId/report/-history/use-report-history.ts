@@ -11,6 +11,7 @@ import type {
 import type { UserLocale } from "@/user-locale";
 import type { ReportPageViewProps } from "../-page-view";
 import {
+  earlierAverageRange,
   matchesReportHistory,
   reportHistoryWindow,
   type ReportHistoryBatch,
@@ -62,29 +63,44 @@ export function useReportHistory(
   const scope = selection?.scope;
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const batch = await loadHistory({
-        data: {
-          accountBookId,
-          locale,
-          granularity: "month",
-          ...reportHistoryWindow(overview),
-          ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
-        },
-        signal,
-        fetch: fetchWithResourceErrors,
-      });
-      if (!matchesReportHistory(overview, batch)) return null;
-      // The totals response feeds all nine metrics. Never reuse a scoped
-      // series as a book total, even if its dates and revision match.
-      if (
-        metric
-          ? batch.scopeSelection[metric] !== scope
-          : Object.values(batch.scopeSelection).some(
-              (value) => value !== "total",
-            )
-      )
-        return null;
-      return batch;
+      async function loadRange(
+        periodDateRange: typeof overview.periodDateRange,
+      ) {
+        const range = { ...overview, periodDateRange };
+        const batch = await loadHistory({
+          data: {
+            accountBookId,
+            locale,
+            granularity: "month",
+            ...reportHistoryWindow(range),
+            ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
+          },
+          signal,
+          fetch: fetchWithResourceErrors,
+        });
+        if (!matchesReportHistory(range, batch)) return null;
+        // The totals response feeds all nine metrics. Never reuse a scoped
+        // series as a book total, even if its dates and revision match.
+        if (
+          metric
+            ? batch.scopeSelection[metric] !== scope
+            : Object.values(batch.scopeSelection).some(
+                (value) => value !== "total",
+              )
+        )
+          return null;
+        return batch;
+      }
+
+      // The server merges scope options across each request. Keep the picker
+      // tied to the report, even when the average includes the previous year.
+      const prior = metric !== "netWorth" && earlierAverageRange(overview);
+      const [batch, earlier] = await Promise.all([
+        loadRange(overview.periodDateRange),
+        prior ? loadRange(prior) : undefined,
+      ]);
+      if (!batch || earlier === null) return null;
+      return { ...batch, earlierPoints: earlier?.points ?? [] };
     },
     [accountBookId, locale, overview, loadHistory, metric, scope],
   );

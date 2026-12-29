@@ -264,18 +264,24 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
   - Monthly bars show flows. The total uses Report's full period, including
-    refunds and partial months. The monthly average uses only bars covering
-    complete UTC calendar months since the book started, including zero months.
-    A dotted horizontal line marks this average, replacing the dashed baseline
-    when the average is zero. With no complete months the average is **—** and
-    the line is omitted. Balance charts show the closing balance without an
-    average line. Zoom and rolling averages remain on the History page.
-  - One independent request loads all nine monthly book totals and scope options
-    for the report dates. Selecting a scope requests that same window again.
-    Switching back to a total reuses the original response. The card checks the
-    selection, book revision, reference currency, months and closing dates on
-    every load, including Retry. On a mismatch it offers Reload Report and hides
-    the chart. Monthly reports keep static summaries and skip the request.
+    refunds and partial months. **Monthly Average (Last 12 Months)** uses the
+    last 12 complete UTC calendar months through the report end, including zero
+    months. For example, a year-to-date report in mid-April uses April of the
+    previous year through March. For newer books, the label shows the actual
+    count of complete months. A partial opening month never counts. A dotted
+    horizontal line marks this average, replacing the dashed baseline when the
+    average is zero. With no complete months the average is **—** and the line
+    is omitted. Balance charts show the closing balance without an average line.
+    Zoom and a moving average series remain on the History page.
+  - One request loads all nine monthly book totals and scope options for the
+    report dates. When needed, a parallel request loads earlier months for the
+    average only. These months never add bars or picker options. Selecting a
+    scope requests the same dates for that scope, skipping earlier months for
+    Net Worth. Switching back to a total reuses the original data. The card
+    checks the selection, book revision, reference currency, months and closing
+    dates on every load, including Retry. On a mismatch it offers Reload Report
+    and hides the chart. Monthly reports keep static summaries and skip the
+    request.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

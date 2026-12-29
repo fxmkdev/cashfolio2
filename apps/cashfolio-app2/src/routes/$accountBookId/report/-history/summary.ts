@@ -14,18 +14,21 @@ function monthlyAverage(
   overview: Pick<Overview, "minBookingDate" | "periodDateRange">,
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
+  earlierPoints: PeriodHistoryPoint[],
 ) {
   // A yearly report can start on the first of the book's partial opening month.
   const { from } = overview.periodDateRange;
   const start = (
     from > overview.minBookingDate ? from : overview.minBookingDate
   ).slice(0, 10);
-  const complete = points.filter((point) => {
+  const completeBars = points.filter((point) => {
     const end = toUtcPlainDate(new Date(point.periodEndDate));
     return (
       end.day === end.daysInMonth && end.with({ day: 1 }).toString() >= start
     );
   });
+  // The earlier range contains only complete months, including zero months.
+  const complete = [...earlierPoints, ...completeBars];
   const count = complete.length;
   return {
     count,
@@ -42,6 +45,7 @@ export function historySummary(
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
   option?: HistoryScopeOption,
+  earlierPoints: PeriodHistoryPoint[] = [],
 ) {
   if (isAreaHistoryMetric(metric)) {
     return { closingBalance: points[points.length - 1][metric] } as const;
@@ -72,5 +76,5 @@ export function historySummary(
       total = overview.historyScopeTotals?.[metric][option.value] ?? 0;
     }
   }
-  return { total, ...monthlyAverage(overview, points, metric) };
+  return { total, ...monthlyAverage(overview, points, metric, earlierPoints) };
 }

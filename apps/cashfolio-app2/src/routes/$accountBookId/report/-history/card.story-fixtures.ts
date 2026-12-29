@@ -1,9 +1,11 @@
+import { Temporal } from "@/shared/temporal";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
 import type { ReportHistoryBatch } from "./monthly-history";
 
 export const overview = {
   ...deriveOverviewFromSelectedPeriodValue("2026"),
+  minBookingDate: "2025-12-15T00:00:00.000Z",
   historyScopeTotals: {
     expenses: { "account:groceries": 600, "group:food": 600 },
     cashFlow: {},
@@ -99,6 +101,29 @@ export const loadHistory: LoadReportHistory = async ({ data }) =>
         })),
       }
     : historyBatch;
+export const olderBook = { ...overview, minBookingDate: "2021-03-01" };
+export const loadWithPriorMonths: LoadReportHistory = async (request) => {
+  const batch = await loadHistory(request);
+  if (request.data.before !== "2026-01") return batch;
+  return {
+    ...batch,
+    scopeOptions: { ...batch.scopeOptions, expenses: [] },
+    points: Array.from({ length: request.data.pageSize }, (_, index) => {
+      const month = Temporal.PlainYearMonth.from("2025-03").add({
+        months: index,
+      });
+      return {
+        ...batch.points[0],
+        periodValue: month.toString(),
+        periodLabel: month.toString(),
+        periodEndDate: month.toPlainDate({ day: month.daysInMonth }).toString(),
+        totalReturn: 200,
+        expenses: request.data.expenseScope ? 75 : 1200,
+      };
+    }),
+  };
+};
+
 export const december = {
   ...deriveOverviewFromSelectedPeriodValue("2025"),
   periodDateRange: { from: "2025-12-01", to: "2025-12-31" },

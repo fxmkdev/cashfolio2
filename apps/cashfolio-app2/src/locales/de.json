@@ -757,6 +757,7 @@
     "monthly": "Monatlich",
     "monthlyAverage_one": "Monatsdurchschnitt ({{count}} vollständiger Monat)",
     "monthlyAverage_other": "Monatsdurchschnitt ({{count}} vollständige Monate)",
+    "monthlyAverageLastYear": "Monatsdurchschnitt (letzte 12 Monate)",
     "monthlyFailed": "Der monatliche Verlauf konnte nicht geladen werden.",
     "monthlyFallback": "Diese Auswahl ist für den Zeitraum nicht verfügbar. Der Gesamtwert wird angezeigt.",
     "monthlyHistory": "Monatlicher Verlauf",

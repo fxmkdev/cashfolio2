@@ -39,6 +39,40 @@ const points = [
 ];
 
 describe("Report History summary", () => {
+  it("spreads a December expense across the trailing year without changing the January total", () => {
+    const earlier = [
+      "01-31",
+      "02-28",
+      "03-31",
+      "04-30",
+      "05-31",
+      "06-30",
+      "07-31",
+      "08-31",
+      "09-30",
+      "10-31",
+      "11-30",
+      "12-31",
+    ].map((date) => point(`2023-${date}`, date === "12-31" ? 3200 : 2000));
+    expect(
+      historySummary(
+        {
+          ...overview,
+          minBookingDate: "2023-01-01",
+          periodDateRange: { from: "2024-01-01", to: "2024-01-15" },
+          stats: { ...overview.stats, expenses: 850 },
+        },
+        [point("2024-01-15", 850)],
+        "expenses",
+        undefined,
+        earlier,
+      ),
+    ).toEqual({
+      total: 850,
+      count: 12,
+      average: 2100,
+    });
+  });
   it("keeps the authoritative total and averages the leap month and zero month only", () => {
     expect(
       historySummary(overview, points, "expenses", {
