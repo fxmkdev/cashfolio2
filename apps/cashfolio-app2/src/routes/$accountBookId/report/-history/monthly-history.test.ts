@@ -1,3 +1,6 @@
+import { yearlySummary } from "./yearly-history";
+import { historySummary } from "./summary";
+import { historyBatch, olderBook } from "./card.story-fixtures";
 import { englishReportT } from "@/shared/reporting/report-test-support";
 import { DEFAULT_THEME } from "@mantine/core";
 import { describe, expect, it } from "vitest";
@@ -159,6 +162,68 @@ describe("reportHistoryOptions", () => {
   };
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
   const dotted = { type: "line", lineDash: "dot" };
+  it.each([
+    ["unavailable", 0, null, "— · Valuation unavailable"],
+    ["partial", 600, 600, "$600.00 · Partial Data"],
+    [undefined, 0, 0, "$0.00"],
+  ] as const)(
+    "keeps the scoped actual and %s issue on the selected Yearly point",
+    (issue, amount, plotted, label) => {
+      const option = historyBatch.scopeOptions.expenses[1];
+      const report = {
+        ...olderBook,
+        periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+        flowValuation: {
+          expenses: {
+            total: "partial" as const,
+            ...(issue && { [option.value]: issue }),
+          },
+        },
+        historyScopeTotals: {
+          ...olderBook.historyScopeTotals,
+          expenses: { [option.value]: amount },
+        },
+      };
+      const months = historyBatch.points.slice(0, 2);
+      const monthly = historySummary(report, months, "expenses", option);
+      if (!("total" in monthly)) throw new Error("Expected a flow");
+      expect(monthly.total).toBe(amount);
+      expect(monthly.issue).toBe(issue);
+      const actuals = reportHistoryOptions(
+        { ...chartSettings, points: months, metric: "expenses", average: null },
+        englishReportT,
+      );
+      expect(actuals.data?.map((row) => row.expenses)).toEqual([1500, 2800]);
+      const yearly = yearlySummary(
+        report,
+        "expenses",
+        monthly.total,
+        months[1],
+        [],
+        "en-US",
+        monthly.issue,
+      );
+      const chart = reportHistoryOptions(
+        {
+          ...chartSettings,
+          points: yearly.points,
+          yearly: true,
+          metric: "expenses",
+          average: null,
+        },
+        englishReportT,
+      );
+      const datum = chart.data?.[0];
+      expect(datum.expenses).toBe(plotted);
+      const series = chart.series![0];
+      if (series.type !== "bar") throw new Error("Expected a bar");
+      const render = series.tooltip!.renderer!;
+      expect(render({ datum } as Parameters<typeof render>[0])).toMatchObject({
+        data: [{ value: label }],
+      });
+    },
+  );
+
   it("highlights the selected year for bars and balance markers", () => {
     const points = ["2024", "2025"].map((periodValue) => ({
       periodValue,

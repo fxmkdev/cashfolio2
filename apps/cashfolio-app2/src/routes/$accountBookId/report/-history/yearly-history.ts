@@ -1,3 +1,4 @@
+import type { ConversionIssue } from "@/shared/reporting/period-display";
 import {
   moneyDivide,
   moneySubtract,
@@ -108,6 +109,7 @@ export function yearlySummary(
   lastMonth: PeriodHistoryPoint,
   earlier: PeriodHistoryPoint[],
   locale: UserLocale,
+  issue?: ConversionIssue,
 ) {
   const balance = isAreaHistoryMetric(metric);
   const windows = priorWindows(overview);
@@ -133,9 +135,19 @@ export function yearlySummary(
   points.push({
     ...lastMonth,
     [metric]: current,
+    // Use report-wide pricing evidence for the selected point.
+    valuation: issue ? { [metric]: issue } : undefined,
     periodValue: getSelectedExplicitPeriodValue(overview),
     periodLabel: range,
     periodEndDate: to,
   });
-  return { points, current, range, previous, average, count };
+  return {
+    points,
+    current,
+    range,
+    previous,
+    average,
+    count,
+    ...(issue && { issue }),
+  };
 }

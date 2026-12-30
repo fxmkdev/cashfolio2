@@ -274,9 +274,13 @@ export function ReportPageView({
   const rangeKey = displayRangeKey(overview);
   const requested = rangeKey && session.showAs[rangeKey];
   const display = useReportDisplay(overview, requested, currencyFormatter);
-  // Keep the original Total columns and comparisons on the shorter reports.
-  const projectAmounts = !!multiYear || display?.unit === "monthlyAverage";
-  const allowExtras = !projectAmounts && session.ready;
+  // Pricing evidence applies at divisor one too. Only earlier windows depend
+  // on whether the user is viewing totals or an average.
+  const pricedDisplay = display?.units.includes("monthlyAverage")
+    ? display
+    : undefined;
+  const allowExtras =
+    !multiYear && display?.unit !== "monthlyAverage" && session.ready;
   const periodFilterActionProps = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange,
@@ -312,7 +316,7 @@ export function ReportPageView({
   };
   const hasReport = !noCompleteYears && overview.selectedPeriodLabel !== null;
   return (
-    <DisplayContext value={projectAmounts ? display : undefined}>
+    <DisplayContext value={pricedDisplay}>
       <PageShell>
         {!hasReport ? (
           <>

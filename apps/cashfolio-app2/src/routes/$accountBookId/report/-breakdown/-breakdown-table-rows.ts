@@ -11,13 +11,14 @@ export type BreakdownTableRow = {
   accountGroupPath?: string[];
   kind: BreakdownNodeKind;
   value: number | null;
+  partial?: boolean;
   average?: number | null;
   baseline?: number | null;
 };
 
 export type UnvaluedRow = Omit<
   BreakdownTableRow,
-  "value" | "average" | "baseline"
+  "value" | "partial" | "average" | "baseline"
 >;
 
 export type BreakdownTotalFooterRow = {
@@ -25,6 +26,7 @@ export type BreakdownTotalFooterRow = {
   rowType: "breakdownTotalFooter";
   name: string;
   value: number | null;
+  partial?: boolean;
   average?: number | null;
   baseline?: number | null;
 };

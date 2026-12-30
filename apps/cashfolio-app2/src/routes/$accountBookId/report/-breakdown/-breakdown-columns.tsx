@@ -58,6 +58,7 @@ function changeColumn(
         <Stack gap={0} align="flex-end" justify="center" h="100%">
           <Text size="sm" lh={1.3}>
             {valueFormatted}
+            {data.partial && " ⚠"}
           </Text>
           {rate != null && (
             <Text size="xs" lh={1.3} c="dimmed">

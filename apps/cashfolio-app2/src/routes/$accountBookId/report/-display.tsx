@@ -87,12 +87,11 @@ export function useReportDisplay(
     }
     function detail(figure: Figure) {
       if (figure.value === null) return t("reports:valuationMissing");
+      if (!count) return figure.issue ? warning : "";
       const amount = currency.format(figure.total);
       const text = monthly
         ? t("reports:overMonths", { amount, number: model.divisor })
-        : count
-          ? t("reports:overYears", { amount, count })
-          : amount;
+        : t("reports:overYears", { amount, count });
       return figure.issue ? [text, warning].join(" · ") : text;
     }
     return {
@@ -109,7 +108,7 @@ export function useReportDisplay(
       detail,
       totals: t("reports:periodTotals", { period: range }),
       tooltip(figure: Figure) {
-        return [format(figure), detail(figure)].join(" · ");
+        return [format(figure), detail(figure)].filter(Boolean).join(" · ");
       },
     };
   }, [overview, requested, currency, t]);
@@ -145,9 +144,14 @@ export function DisplayAmount({
   const detail = display.detail(figure);
   const value = display.format(figure);
   return (
-    <Tooltip label={detail} opened={opened} multiline maw={280}>
+    <Tooltip
+      label={detail || display.caption}
+      opened={opened}
+      multiline
+      maw={280}
+    >
       <UnstyledButton
-        aria-label={[display.caption, value, detail].join(" · ")}
+        aria-label={[display.caption, display.tooltip(figure)].join(" · ")}
         fz="inherit"
         fw="inherit"
         onFocus={() => setOpened(true)}

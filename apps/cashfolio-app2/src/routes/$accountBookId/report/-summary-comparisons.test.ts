@@ -18,6 +18,28 @@ const december = {
   netWorth: 0,
 };
 
+it("omits unpriced changes and distinguishes a partial zero from a measured zero", () => {
+  const comparisons = summaryComparisons(
+    {
+      ...baseOverview,
+      selectedGranularity: "year",
+      periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+      stats: { ...baseOverview.stats, expenses: 0, income: 0, gainsLosses: 0 },
+      flowValuation: {
+        expenses: { total: "unavailable" },
+        income: { total: "partial" },
+      },
+    },
+    "previous",
+    [january],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.change("expenses")).toBeUndefined();
+  expect(comparisons.change("income")).toBe("-€2,500.00 (-100%) ⚠");
+  expect(comparisons.change("gainsLosses")).toBe("-€500.00 (-100%)");
+});
+
 it("uses the current book values and previous month for all nine cards", () => {
   const comparisons = summaryComparisons(
     baseOverview,

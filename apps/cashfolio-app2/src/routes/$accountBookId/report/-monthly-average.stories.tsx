@@ -126,6 +126,9 @@ export const RestoredYear: Story = {
       canvas.getByRole("combobox", { name: "Compare With" }),
     ).toHaveValue("Historical Average");
     await history.findByText("Average (3 Years)");
+    await table.findByText("Average (3 Years)");
+    await table.findByText("Change");
+    await table.findByText("Travel");
     await expect(selector).toHaveValue("Groceries");
     await waitFor(() =>
       expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1),
@@ -134,6 +137,7 @@ export const RestoredYear: Story = {
     await history.findByText(/Trailing Monthly Average/);
     await choose(canvasElement, "Monthly Average");
     await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
+    await waitFor(() => expect(table.queryByText("Change")).toBeNull());
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },
 };

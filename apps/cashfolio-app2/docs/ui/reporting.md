@@ -27,6 +27,14 @@ the trailing line, earlier years, comparison controls and changes. Keep the
 selected metric and scope. Total restores the saved comparison and independent
 trailing window.
 
+Use the same pricing status in Total and Monthly Average. A missing conversion
+must never produce a zero amount or a change against zero. Show partial
+subtotals with a warning, including in tooltips and comparison changes. Keep a
+measured zero when priced transactions cancel. In both History views the
+selected flow total uses its own scope's unscaled amount and status. A missing
+valuation leaves a gap in the selected Yearly bar. Keep actual monthly bars and
+the independent trailing window separate from that report-wide status.
+
 Use the [display model](../multi-year-periods.md#display-model-contract) for
 each flow, group, leaf and pinned total. Keep original shares, signs and
 ordering. Focus or tap a grid amount to inspect its total and divisor. A warning

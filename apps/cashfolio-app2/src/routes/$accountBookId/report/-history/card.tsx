@@ -28,7 +28,7 @@ import {
   reportHistoryOptions,
   type ReportHistoryBatch,
 } from "./monthly-history";
-import { historySummary } from "./summary";
+import { formatHistoryActual, historySummary } from "./summary";
 import { yearlySummary } from "./yearly-history";
 import { AnnualChart } from "./annual-chart";
 import { YearlyFigures } from "./yearly-figures";
@@ -116,6 +116,7 @@ function ComparisonChart({
         points[points.length - 1],
         comparisons,
         locale,
+        summary.issue,
       );
     const chart = yearly ?? summary;
     const options = reportHistoryOptions(
@@ -266,7 +267,12 @@ function HistoryFigures({
             : t("reports:total")}
         </Text>
         <Text size="lg" fw={600}>
-          {currencyFormatter.format(summary.closingBalance ?? summary.total)}
+          {formatHistoryActual(
+            summary.closingBalance ?? summary.total,
+            summary.issue,
+            currencyFormatter,
+            t,
+          )}
         </Text>
       </div>
       {showTrailing && "count" in summary && (
