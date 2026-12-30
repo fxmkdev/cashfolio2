@@ -1,3 +1,9 @@
+import {
+  completeRead,
+  stepInput,
+  type ReadCursor,
+} from "../../valuation/history/continuation";
+import { runPriceRead } from "../../valuation/history/work.server";
 import { buildPeriodLabel } from "../period-selection";
 import { startReadBudget } from "../../resource-context.server";
 import type { Money } from "../../../shared/money";
@@ -40,9 +46,6 @@ function sortDiagnostics(
 async function loadPeriodGainLossReconciliationPageData(
   data: ReturnType<typeof readGainLossReconciliationInput>,
 ): Promise<PeriodGainLossReconciliationPageData> {
-  await ensureAuthorizedForAccountBookId(data.accountBookId);
-  startReadBudget();
-
   const baseData = await getOrLoadPeriodBaseData({
     accountBookId: data.accountBookId,
     period: data.period,
@@ -174,27 +177,24 @@ async function loadPeriodGainLossReconciliationPageData(
   };
 }
 
-function validateReconciliation(
-  data: PeriodOverviewRequest & { accountId: string },
-) {
-  return readGainLossReconciliationInput(data);
-}
-
-export const getPeriodGainLossReconciliation = createServerFn({
-  method: "GET",
-})
-  .validator(validateReconciliation)
-  .handler(async ({ data }): Promise<PeriodGainLossReconciliation | null> => {
-    const pageData = await loadPeriodGainLossReconciliationPageData(data);
-    return pageData.reconciliation;
+const pageStep = createServerFn({ method: "GET" })
+  .validator(
+    (data: PeriodOverviewRequest & { accountId: string } & ReadCursor) =>
+      stepInput(data, readGainLossReconciliationInput(data)),
+  )
+  .handler(async ({ data: { query, continuation } }) => {
+    await ensureAuthorizedForAccountBookId(query.accountBookId);
+    startReadBudget();
+    return runPriceRead("gain", query, continuation, () =>
+      loadPeriodGainLossReconciliationPageData(query),
+    );
   });
 
-export const getPeriodGainLossReconciliationPageData = createServerFn({
-  method: "GET",
-})
-  .validator(validateReconciliation)
-  .handler(async ({ data }): Promise<PeriodGainLossReconciliationPageData> =>
-    loadPeriodGainLossReconciliationPageData(data),
-  );
+export const getPeriodGainLossReconciliationPageData = completeRead(pageStep);
+export async function getPeriodGainLossReconciliation(
+  args: Parameters<typeof getPeriodGainLossReconciliationPageData>[0],
+) {
+  return (await getPeriodGainLossReconciliationPageData(args)).reconciliation;
+}
 
 export type { PeriodGainLossReconciliation };

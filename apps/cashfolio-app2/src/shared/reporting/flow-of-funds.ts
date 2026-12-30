@@ -69,4 +69,5 @@ export const FUND_PAGE_SIZE = 50;
 
 export type LoadFundTransactions = (args: {
   data: FundDetailQuery;
+  signal?: AbortSignal;
 }) => Promise<FundDetailPage>;

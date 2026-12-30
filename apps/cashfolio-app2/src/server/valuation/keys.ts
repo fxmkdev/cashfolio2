@@ -43,5 +43,9 @@ export function getMissedAttemptCooldownCacheKey(
   seriesKey: string,
   timestamp: number,
 ): string {
-  return `valuation:miss-cooldown:${seriesKey}:${timestamp}`;
+  // Legacy "1" markers cannot distinguish explicit no-data from a gap.
+  return `valuation:miss-cooldown:v2:${seriesKey}:${timestamp}`;
 }
+
+export const ARCHIVE_PREFIX = "valuation:archive:v3:";
+export const archiveSeriesKey = (key: string) => ARCHIVE_PREFIX + key;

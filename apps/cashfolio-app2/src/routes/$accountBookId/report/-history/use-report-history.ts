@@ -42,6 +42,7 @@ export type LoadReportHistory = (args: {
     locale: UserLocale;
     granularity: "month" | "year";
     annualReport?: true;
+    overviewRevision?: string | null;
     comparisonPeriod?: string;
     pageSize: number;
     before?: string;
@@ -97,7 +98,8 @@ export function useReportHistory(
   }, [overview, kind, metric]);
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!range || !loadHistory) return null;
+      if (!range || !loadHistory || (kind === "annual" && !range.bookRevision))
+        return null;
       const comparison = kind === "comparison" || kind === "previousMonth";
       const monthly = range.selectedGranularity === "month";
       const months = kind === "previousMonth" ? 1 : COMPARISON_MONTHS;

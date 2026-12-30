@@ -54,6 +54,8 @@ function historyDays(url: URL) {
   return days;
 }
 function fxHistory(request: Request, crypto: boolean) {
+  if (process.env.PERIOD_READ_PROVIDER === "restricted")
+    return HttpResponse.json({ success: false, error: { code: 105 } });
   const url = new URL(request.url),
     days = historyDays(url);
   const prices = crypto
@@ -290,7 +292,7 @@ const e2eValuationProviderServer = setupServer(
       // Intentionally omit quote-currency fields so tests can use one mocked
       // security price for multiple trade-currency account configurations.
       return HttpResponse.json({
-        data: [{ close: price }],
+        data: [{ symbol, date: String(params.date), close: price }],
       });
     },
   ),

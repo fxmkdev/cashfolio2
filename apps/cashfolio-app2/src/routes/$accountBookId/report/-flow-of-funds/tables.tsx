@@ -209,8 +209,9 @@ export function FundTransactions({
   const { accountBookId, accountId, kind, direction, period, scope, revision } =
     query;
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     load({
+      signal: controller.signal,
       data: {
         accountBookId,
         accountId,
@@ -223,14 +224,14 @@ export function FundTransactions({
       },
     }).then(
       (data) => {
-        if (active) setResult(data);
+        if (!controller.signal.aborted) setResult(data);
       },
       () => {
-        if (active) setError(true);
+        if (!controller.signal.aborted) setError(true);
       },
     );
     return () => {
-      active = false;
+      controller.abort();
     };
   }, [
     load,

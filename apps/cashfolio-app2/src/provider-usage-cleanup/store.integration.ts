@@ -149,14 +149,21 @@ describe("provider usage cleanup against disposable PostgreSQL", () => {
 
   test("an exhausted accounting pool fails quickly without queued inserts leaking after release", async () => {
     usageClient = getProviderUsageClient();
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(
-        async () =>
-          new Response(
-            JSON.stringify({ data: [{ close: 180, currency: "USD" }] }),
-          ),
-      );
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              {
+                symbol: "AAPL",
+                date: now.toISOString(),
+                close: 180,
+                price_currency: "USD",
+              },
+            ],
+          }),
+        ),
+    );
     const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
     let signalReady!: () => void;
     let releasePool!: () => void;

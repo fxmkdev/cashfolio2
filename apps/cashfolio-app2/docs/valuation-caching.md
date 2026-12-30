@@ -175,16 +175,21 @@ Backward compatibility is preserved for older entries missing `kind` (treated as
 ## Redis Miss-Attempt Cooldown Cache
 
 Implementation: `src/server/valuation/cache.server.ts`
-(`hasRecentMissedAttemptForSeriesTimestamp`,
-`storeMissedAttemptForSeriesTimestamp`, `clearMissedAttemptForSeriesTimestamp`)
+(`getRecentMissForSeriesTimestamp`, `storeMissedAttemptForSeriesTimestamp`,
+`clearMissedAttemptForSeriesTimestamp`)
 
 This cache suppresses repeated provider calls for a series/day that recently
 returned no usable result during backtracking.
 
 - key format:
-  - `valuation:miss-cooldown:<SERIES_KEY>:<TIMESTAMP>`
+  - `valuation:miss-cooldown:v2:<SERIES_KEY>:<TIMESTAMP>`
 - value:
-  - sentinel `"1"`
+  - `noData` for explicit no-data, `unavailable` for an unusable quote. Ordinary
+    and fixed multi-year reads share the day marker. Explicit no-data stops FX
+    and crypto lookups even if the other reader cached a temporary rate. Stocks
+    continue backtracking for either kind. A concurrent `unavailable` write
+    cannot replace `noData`. Prior untyped markers expire on the original
+    schedule and cannot suppress a probe.
 - TTL:
   - `MISSED_ATTEMPT_COOLDOWN_TTL_SECONDS = 3600` (1 hour)
 - lifecycle:
@@ -197,7 +202,7 @@ returned no usable result during backtracking.
 | ------------- | --------------------------------------------------------- | ------------------------------- | ------------------------------------------ | --------------------------- |
 | TimeSeries    | Historical price/rate source of truth                     | `series + day timestamp`        | Numeric daily rate                         | Long retention (`10 years`) |
 | Fallback      | Fast answer for one requested day after backtracking      | `series + requested timestamp`  | `{ kind: "rate" }` or `{ kind: "noData" }` | Short TTL (`1 hour`)        |
-| Miss-cooldown | Prevent repeated failed provider calls for one probed day | `series + probed day timestamp` | Sentinel `"1"` (recent miss marker)        | Short TTL (`1 hour`)        |
+| Miss-cooldown | Prevent repeated failed provider calls for one probed day | `series + probed day timestamp` | `noData` or `unavailable`                  | Short TTL (`1 hour`)        |
 
 Plain-language summary:
 
@@ -233,14 +238,16 @@ Behavior for a request date:
    - clear stale fallback key
    - return cached prior rate
 6. If fallback key exists:
-   - `kind: "rate"`: return cached fallback rate
+   - `kind: "rate"`: return the fallback unless the latest probe has explicit
+     no-data for FX or crypto
    - `kind: "noData"`:
      - return `null` when `stopOnExplicitNoData = true`
      - otherwise clear fallback and continue
 7. Backtrack day-by-day up to `MAX_BACKTRACK_DAYS` (30):
    - if an older cached TimeSeries point is now in range, reuse and store
      fallback `kind: "rate"` with source `fallback`
-   - if miss-cooldown key exists for that day, skip provider call and continue
+   - if the probed day has explicit no-data, stop for FX or crypto
+   - for any other cooldown skip the call and continue backtracking
    - otherwise call provider via in-flight dedup map (`series + timestamp`)
    - on numeric rate:
      - store in TimeSeries
@@ -274,7 +281,8 @@ flowchart TD
   J -->|NoData + stop| L["Return null"]
   J -->|NoData + continue or miss| M["Backtracking loop"]
   M --> N{"Miss cooldown key exists?"}
-  N -->|Yes| O["Skip provider call and step back 1 day"]
+  N -->|NoData + stop| L
+  N -->|Other cooldown| O["Skip provider call and step back 1 day"]
   N -->|No| P["Fetch provider via in-flight dedup map"]
   P --> Q{"Result type"}
   Q -->|Number| R["Store TimeSeries, clear miss cooldown, update/clear fallback, return"]
@@ -322,9 +330,16 @@ Provider behavior:
   - explicit no-data is mapped to `NO_DATA_FETCH_RESULT`
 - Marketstack (`fetchSecurityPriceFromMarketstack`)
   - returns security close in account trade currency
-  - retries `429` up to 3 times with 1-second delay
+  - retries `429` up to 3 times with 1-second delay outside fixed multi-year
+    reads
   - explicit no-data is mapped to `NO_DATA_FETCH_RESULT`
-  - quote-currency mismatch is treated as unusable (`null`)
+  - checks symbol, date, `price_currency` and legacy currency fields on each
+    listing. Mixed-case units retain their meaning. For example, `GBp` cannot
+    supply a `GBP` close. Mismatches are unusable (`null`). A second matching
+    close makes the response ambiguous and fails the request.
+  - a single probe rejects incomplete pagination before selecting a price or
+    recording a miss. The grouped History adapter validates and loads all
+    advertised pages, including on day-only plans.
   - non-positive close prices are treated as unusable (`null`)
 
 Provider calls are logged with sanitized context so API keys are never logged.
@@ -539,10 +554,11 @@ retains the existing security-versus-FX/crypto behavior. Coverage lasts at most
 fallback.
 
 Operational clearing must call `clearHistorySeries`, which removes the raw price
-series, its coverage proof, and local fallback together. A whole valuation-cache
-clear must include `valuation:coverage:*` and restart processes to discard local
-fallbacks; never clear prices while leaving their gap proofs behind. Book/user
-deletion keeps these global valuation keys and removes all book-scoped return
+series, its older archive, its coverage proof and local fallback together. A
+whole valuation-cache clear must include `valuation:coverage:*` and
+`valuation:archive:*` and restart processes to discard local fallbacks. Never
+clear prices while leaving their gap proofs behind. Book/user deletion keeps
+these global valuation keys and removes all book-scoped return
 summary/work/artifact versions. Version 6 isolates plans and derived results
 that include pre-start execution dependencies; plan artifacts use v4, result
 artifacts use v3, and the transaction basis stays v1. Work contexts include the
@@ -566,3 +582,72 @@ back for an earlier price. Any dependent summary expires within the 15-minute
 work lifetime. Quotes in another currency remain unproven and are checked
 individually. Malformed responses still fail. An incomplete range cannot
 establish a long-lived cache entry for a missing quote.
+
+## Fixed multi-year reads
+
+Overview, fund details, gain/loss, Transactions, ledger pages and annual report
+History share the
+[same probe queue](../src/server/valuation/history/probe.server.ts). Each reader
+requests prices as its original calculation encounters them. The queue replaces
+only the raw provider probe on a miss. The existing engine still applies
+publication limits, backtracking, fallback cooldowns, Decimal conversion and
+FIFO. Neither a calendar boundary nor a continuation splits the accounting
+calculation.
+
+The queue uses the Accounts Returns historical HTTP adapter and capability
+cache. Each raw series loads at most 365 dates at a time, aligned to January 1
+and capped at publication. Single dates, including December 31 of a leap year,
+use day probes. Validated Marketstack gaps allow backtracking. Unusable quotes
+and absent FX or crypto symbols on validated dates need individual checks. Only
+explicit plan restrictions disable ranges. Incomplete pages, throttling and
+other provider errors fail the read. The queue never turns those failures into
+missing quotes.
+
+Requested samples older than the 3,650-day window use one Redis 8 hash
+`valuation:archive:v3:<raw-series-key>` per series. The
+[archive](../src/server/valuation/archive.server.ts) stores each UTC day number
+and a marker for its 1,024-day block in one `HSETEX` command. Both fields expire
+after 24 hours even if the writer stops immediately. A separate
+`EXPIRE 86400 NX` caps the whole hash without renewing an existing deadline. A
+failed field write publishes nothing. A failed key expiry leaves only
+individually expiring fields. Readers never delete data. The new namespace
+ignores earlier TimeSeries archives.
+
+An exact lookup uses `HGET`. On a miss, `HMGET` searches the eligible days in
+descending order and uses block markers to skip empty spans. Each call requests
+at most 1,024 fields. All commands use the existing Redis app permissions.
+Samples from widely separated years cannot evict one another. A lookup without a
+sufficiently recent main sample also checks the archive for the latest eligible
+predecessor. This includes requests just above the retention floor. Temporary
+fallback keys append `:report:<latest-fetchable-timestamp>` so a carried close
+cannot hide a newly published quote. Ordinary provider reads also isolate dates
+beyond publication with an `:as-of:<latest-fetchable-timestamp>` suffix.
+
+Each [server step](../src/server/valuation/history/work.server.ts) authorizes
+the book again. Before a fetch it reserves room in the 250-attempt ledger for a
+day, timeframe or every possible stock page and stops starting batches with 25
+seconds or less left on the original 60-second deadline. Hard budget errors
+still fail. Completed quotes and validated gaps can move to another instance
+through a one-use Redis checkpoint. Its key binds the authenticated user,
+normalized reader inputs (including book, span or cursor, scope and page), book
+revision, UTC day and publication. A changed binding cannot consume another
+read's token. Recheck the revision and calendar before publishing progress or a
+result.
+
+Only an opaque continuation crosses the wire until the original reader can
+finish. The browser automatically requests the next step and stops on
+cancellation or failure. Shared storage is necessary only when a step must
+continue. Missing, expired or oversized work fails closed. The limits are 128
+steps, 15 minutes from the first step and 2 MiB per checkpoint. No sticky
+sessions or unbounded local checkpoints are needed. History still uses its
+completed metrics cache. During a multi-year read the annual calculations share
+the owning request's price queue, keeping mutable progress out of other readers'
+in-flight jobs.
+
+Annual History requests carry the overview revision. After authorization the
+server checks it before consuming a continuation, against the loaded context and
+before saving progress or returning a result. A change triggers
+`history_revision_changed` and **Reload Report**. Transient storage failures
+still offer **Retry**. Annual metrics use the step's original publication. Their
+lifetime ends by the next publication and a year started after that cutoff
+cannot write a stale entry.

@@ -16,6 +16,7 @@ export function annualHistoryWindow(overview: Overview) {
   return {
     granularity: "year" as const,
     annualReport: true as const,
+    overviewRevision: overview.bookRevision,
     before: String(end.add({ days: 1 }).year),
     pageSize: overview.multiYear!.yearCount,
   };

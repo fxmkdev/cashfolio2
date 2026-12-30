@@ -1,3 +1,8 @@
+import {
+  completeRead,
+  stepInput,
+  type ReadCursor,
+} from "../../valuation/history/continuation";
 import { createServerFn } from "@tanstack/react-start";
 import { readAccountBookInput } from "../../read-input-validation";
 import { getHistoryWindow } from "./history-window";
@@ -32,12 +37,18 @@ type HistoryRequest = {
   granularity: unknown;
 } & Partial<Record<keyof HistoryInput, unknown>>;
 
-export const getPeriodHistory = createServerFn({ method: "GET" })
-  .validator((data: HistoryRequest) => validateHistoryInput(data))
-  .handler(async ({ data }): Promise<PeriodHistoryBatchResponse> => {
+const historyStep = createServerFn({ method: "GET" })
+  .validator((data: HistoryRequest & ReadCursor) =>
+    stepInput(data, validateHistoryInput(data)),
+  )
+  .handler(async ({ data }) => {
     const { loadHistory } = await import("./history-request.server");
-    return loadHistory(data);
+    return loadHistory(data.query, data.continuation);
   });
+export const getPeriodHistory = completeRead<
+  HistoryRequest,
+  PeriodHistoryBatchResponse | { continuation: string }
+>(historyStep);
 
 export const validateHistoryVisit = createServerFn({ method: "POST" })
   .validator(readAccountBookInput)

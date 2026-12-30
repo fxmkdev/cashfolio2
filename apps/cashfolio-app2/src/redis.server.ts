@@ -1,7 +1,9 @@
 import { createClient, type AnyRedisClientOptions } from "redis";
 
-const redisClientOptions = {
+export const redisClientOptions = {
   RESP: 2,
+  // The app role excludes the optional CLIENT SETINFO handshake.
+  disableClientInfo: true,
   commandOptions: {
     timeout: 1_000,
   },

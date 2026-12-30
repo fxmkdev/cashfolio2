@@ -1,3 +1,4 @@
+import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { pendingImport } from "../-import-arrival";
 import {
   LedgerLoadError,
@@ -51,16 +52,23 @@ const LedgerPageView = lazy(async () => {
 
 export const Route = createFileRoute("/$accountBookId/$accountId")({
   validateSearch: parseLedgerSearch,
+  ssr: ({ search }) =>
+    search.status !== "success" ||
+    !parseMultiYearRequest(search.value.period ?? ""),
   loaderDeps: ({ search }) => ({
     period: search.period,
   }),
   shouldReload: ({ location }) => (pendingImport(location) ? true : undefined),
   loader: async ({
+    abortController,
     location,
     params: { accountBookId, accountId },
     deps: { period },
   }) => {
-    const page = await loadLedgerPageData({ accountBookId, accountId, period });
+    const page = await loadLedgerPageData(
+      { accountBookId, accountId, period },
+      abortController.signal,
+    );
     const loadedImportId = pendingImport(location);
     if (loadedImportId && page?.account?.id !== accountId)
       throw new Error("Missing ledger response");

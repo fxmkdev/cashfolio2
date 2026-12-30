@@ -27,6 +27,7 @@ export async function historyCapability(provider: ValuationProviderName) {
     }
   return {
     supported,
+    configured: !!secret,
     async set(value: boolean) {
       local.set(key, {
         supported: value,

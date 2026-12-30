@@ -2,8 +2,13 @@ import { checkResourceBudget } from "../resource-context.server";
 import { rethrowResourceError } from "../resource-error";
 import { getRedisClient } from "../../redis.server";
 import { VALUATION_SERIES_RETENTION_MS } from "./constants";
-import { getMissedAttemptCooldownCacheKey } from "./keys";
-import type { BacktrackedFallbackCacheEntry, CachedRateResult } from "./types";
+import { readArchiveRate, storeArchiveRate } from "./archive.server";
+import { ARCHIVE_PREFIX, getMissedAttemptCooldownCacheKey } from "./keys";
+import type {
+  BacktrackedFallbackCacheEntry,
+  CachedRateResult,
+  ValuationMiss,
+} from "./types";
 
 let hasWarnedValuationCacheReadFailure = false;
 let hasWarnedValuationFallbackCacheReadFailure = false;
@@ -18,10 +23,10 @@ export async function getCachedRate(
 ): Promise<CachedRateResult | null> {
   try {
     const redis = await getRedisClient();
-    if (!redis) return null;
+    if (!redis || !(await redis.exists(key))) return null;
 
-    const exists = await redis.exists(key);
-    if (!exists) return null;
+    if (key.startsWith(ARCHIVE_PREFIX))
+      return await readArchiveRate(redis, key, timestamp);
 
     const [exactEntry] = await redis.ts.range(key, timestamp, timestamp, {
       COUNT: 1,
@@ -58,6 +63,8 @@ export async function storeCachedRate(
   if (!redis) return;
 
   checkResourceBudget();
+  if (key.startsWith(ARCHIVE_PREFIX))
+    return storeArchiveRate(redis, key, timestamp, rate);
   await redis.ts.add(key, timestamp, rate, {
     ON_DUPLICATE: "LAST",
     RETENTION: VALUATION_SERIES_RETENTION_MS,
@@ -164,17 +171,18 @@ export async function clearBacktrackedFallbackFromCache(
   }
 }
 
-export async function hasRecentMissedAttemptForSeriesTimestamp(
+export async function getRecentMissForSeriesTimestamp(
   seriesKey: string,
   timestamp: number,
-): Promise<boolean> {
+): Promise<ValuationMiss | null> {
   try {
     const redis = await getRedisClient();
-    if (!redis) return false;
+    if (!redis) return null;
 
-    const missKey = getMissedAttemptCooldownCacheKey(seriesKey, timestamp);
-    const exists = await redis.exists(missKey);
-    return exists === 1;
+    const value = await redis.get(
+      getMissedAttemptCooldownCacheKey(seriesKey, timestamp),
+    );
+    return value === "noData" || value === "unavailable" ? value : null;
   } catch (error) {
     rethrowResourceError(error);
     if (!hasWarnedValuationMissCooldownCacheReadFailure) {
@@ -184,11 +192,12 @@ export async function hasRecentMissedAttemptForSeriesTimestamp(
       );
       hasWarnedValuationMissCooldownCacheReadFailure = true;
     }
-    return false;
+    return null;
   }
 }
 
 export async function storeMissedAttemptForSeriesTimestamp(args: {
+  kind: ValuationMiss;
   seriesKey: string;
   timestamp: number;
   ttlSeconds: number;
@@ -202,7 +211,10 @@ export async function storeMissedAttemptForSeriesTimestamp(args: {
       args.timestamp,
     );
     checkResourceBudget();
-    await redis.setEx(missKey, args.ttlSeconds, "1");
+    // A concurrent unusable response cannot downgrade explicit no-data.
+    if (args.kind === "noData")
+      await redis.setEx(missKey, args.ttlSeconds, args.kind);
+    else await redis.set(missKey, args.kind, { EX: args.ttlSeconds, NX: true });
   } catch (error) {
     rethrowResourceError(error);
     if (!hasWarnedValuationMissCooldownCacheStoreFailure) {

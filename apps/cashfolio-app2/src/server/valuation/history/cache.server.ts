@@ -1,3 +1,4 @@
+import { archiveSeriesKey } from "../keys";
 import { getRedisClient } from "../../../redis.server";
 import { VALUATION_SERIES_RETENTION_MS } from "../constants";
 import { checkResourceBudget } from "../../resource-context.server";
@@ -48,7 +49,12 @@ function coverageFrom(raw: string | null): HistoryCoverage[] {
 export async function clearHistorySeries(series: HistorySeries) {
   local.delete(series.key);
   const redis = await getRedisClient();
-  if (redis) await redis.del([series.key, historyCoverageKey(series.key)]);
+  if (redis)
+    await redis.del([
+      series.key,
+      historyCoverageKey(series.key),
+      archiveSeriesKey(series.key),
+    ]);
 }
 function prune() {
   let bytes = 0;

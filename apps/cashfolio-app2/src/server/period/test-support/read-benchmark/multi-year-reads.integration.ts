@@ -1,5 +1,6 @@
-import { describe, it } from "vitest";
-import { useBenchmark } from "./environment";
+import { deferred } from "../../../test-support/deferred";
+import { describe, expect, it, vi } from "vitest";
+import { appRedis, useBenchmark } from "./environment";
 import { expected, profiles, seed } from "./fixtures";
 import { writer } from "../../base-data/period-database.test-support";
 
@@ -26,6 +27,84 @@ describe.runIf(process.env.PERIOD_READ_BENCHMARK === "1")(
       }, 240_000);
       return;
     }
+    it("retains field expiry when the archive deadline is delayed and fails", async () => {
+      const client = appRedis();
+      const { getCachedRate, storeCachedRate } =
+        await import("../../../valuation/cache.server");
+      const { archiveSeriesKey } = await import("../../../valuation/keys");
+      const key = archiveSeriesKey("delayed");
+      const timestamp = Date.parse("2001-05-11");
+      const published = deferred();
+      const resume = deferred();
+      const expire = vi
+        .spyOn(client, "expire")
+        .mockImplementationOnce(async () => {
+          published.resolve();
+          await resume.promise;
+          throw new Error("Delayed EXPIRE failed");
+        });
+      const pending = storeCachedRate(key, timestamp, 62.25);
+      try {
+        await published.promise;
+        expect(await client.pTTL(key)).toBe(-1);
+        const ttl = await client.hpTTL(key, String(timestamp / 86_400_000));
+        expect(ttl?.[0]).toBeGreaterThan(0);
+        expect(ttl?.[0]).toBeLessThanOrEqual(86_400_000);
+        expect(await getCachedRate(key, timestamp)).toEqual({
+          timestamp,
+          rate: 62.25,
+        });
+        await storeCachedRate(key, Date.parse("1994-11-02"), 29);
+      } finally {
+        resume.resolve();
+        expire.mockRestore();
+        await expect(pending).rejects.toThrow("Delayed EXPIRE failed");
+      }
+      expect(await client.pTTL(key)).toBeGreaterThan(0);
+      expect(await getCachedRate(key, Date.parse("2015-01-01"))).toEqual({
+        timestamp,
+        rate: 62.25,
+      });
+    });
+    it("retains concurrent archive samples and consumes checkpoints under the app ACL", async () => {
+      const client = appRedis();
+      const { getCachedRate, storeCachedRate } =
+        await import("../../../valuation/cache.server");
+      const { archiveSeriesKey } = await import("../../../valuation/keys");
+      const { clearHistorySeries } =
+        await import("../../../valuation/history/cache.server");
+      const series = {
+        key: "smoke",
+        provider: "MARKETSTACK",
+        code: "ABC",
+        currency: "USD",
+      } as const;
+      const archive = archiveSeriesKey(series.key);
+      const older = Date.parse("1999-11-17");
+      const newer = Date.parse("2012-10-10");
+      await Promise.all([
+        storeCachedRate(archive, older, 71.5),
+        storeCachedRate(archive, newer, 84),
+      ]);
+      const deadline = await client.pExpireTime(archive);
+      expect(deadline).toBeGreaterThan(Date.now());
+      expect(await client.pTTL(archive)).toBeLessThanOrEqual(86_400_000);
+      await storeCachedRate(archive, newer, 79.125);
+      expect(await client.pExpireTime(archive)).toBe(deadline);
+      expect(await getCachedRate(archive, newer)).toEqual({
+        timestamp: newer,
+        rate: 79.125,
+      });
+      expect(await getCachedRate(archive, newer - 86_400_000)).toEqual({
+        timestamp: older,
+        rate: 71.5,
+      });
+      await clearHistorySeries(series);
+      expect(await getCachedRate(archive, newer)).toBeNull();
+      await client.set("checkpoint", "progress", { PX: 900_000 });
+      expect(await client.getDel("checkpoint")).toBe("progress");
+      expect(await client.getDel("checkpoint")).toBeNull();
+    });
     it.each(profiles)(
       "%s",
       async (profile) => {

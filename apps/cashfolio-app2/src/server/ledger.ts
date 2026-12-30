@@ -1,3 +1,9 @@
+import {
+  completeRead,
+  stepInput,
+  type ReadCursor,
+} from "./valuation/history/continuation";
+import { runPriceRead } from "./valuation/history/work.server";
 import { readAccountInput } from "./read-input-validation";
 import {
   readLedgerInput,
@@ -29,14 +35,19 @@ import {
 
 export { deriveLedgerPresentationData } from "./ledger-derivation";
 
-export const getLedgerPageData = createServerFn({ method: "GET" })
-  .validator((data: LedgerPageRequest) => readLedgerPageInput(data))
-  .handler(async ({ data }) => {
+const getLedgerPageDataStep = createServerFn({ method: "GET" })
+  .validator((data: LedgerPageRequest & ReadCursor) =>
+    stepInput(data, readLedgerPageInput(data)),
+  )
+  .handler(async ({ data: { query: data, continuation } }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
-    const snapshot = await loadLedgerPageSnapshot(data);
-    return presentLedgerPage(data.accountBookId, snapshot);
+    return runPriceRead("getLedgerPageData", data, continuation, async () => {
+      const snapshot = await loadLedgerPageSnapshot(data);
+      return presentLedgerPage(data.accountBookId, snapshot);
+    });
   });
+export const getLedgerPageData = completeRead(getLedgerPageDataStep);
 
 export const getAccountForLedger = createServerFn({ method: "GET" })
   .validator(readAccountInput)

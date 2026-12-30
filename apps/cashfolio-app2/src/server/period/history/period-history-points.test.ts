@@ -39,6 +39,7 @@ describe("getPeriodHistory", () => {
         data: {
           accountBookId: "book",
           annualReport: true,
+          overviewRevision: "revision",
           granularity: "year",
           pageSize,
           before: "2026",

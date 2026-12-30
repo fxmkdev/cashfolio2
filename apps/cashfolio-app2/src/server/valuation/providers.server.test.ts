@@ -30,7 +30,9 @@ describe("Valuation provider helpers", () => {
 
     const result = parseMarketstackEodResponse({
       response: {
-        data: [{ close: 250, currency: "EUR" }],
+        data: [
+          { symbol: "AAPL", date: "2026-03-28", close: 250, currency: "EUR" },
+        ],
       },
       symbol: "AAPL",
       tradeCurrency: "USD",
@@ -62,7 +64,7 @@ describe("Valuation provider helpers", () => {
 
     const result = parseMarketstackEodResponse({
       response: {
-        data: [{ close: 0 }],
+        data: [{ symbol: "AAPL", date: "2026-03-28", close: 0 }],
       },
       symbol: "AAPL",
       tradeCurrency: "USD",
@@ -206,7 +208,14 @@ describe("Valuation provider helpers", () => {
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
-              data: [{ close: 180, currency: "USD" }],
+              data: [
+                {
+                  symbol: "AAPL",
+                  date: "2026-03-28",
+                  close: 180,
+                  currency: "USD",
+                },
+              ],
             }),
             { status: 200 },
           ),
@@ -473,7 +482,14 @@ describe("Valuation provider helpers", () => {
         .mockResolvedValueOnce(
           new Response(
             JSON.stringify({
-              data: [{ close: 180, currency: "USD" }],
+              data: [
+                {
+                  symbol: "AAPL",
+                  date: "2026-03-28",
+                  close: 180,
+                  currency: "USD",
+                },
+              ],
             }),
             { status: 200 },
           ),

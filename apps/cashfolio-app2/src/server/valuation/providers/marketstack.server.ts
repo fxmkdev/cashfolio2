@@ -1,3 +1,4 @@
+import { priceWork } from "../history/scope.server";
 import { rethrowResourceError } from "../../resource-error";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -97,6 +98,7 @@ export async function fetchSecurityPriceFromMarketstack(
 
   if (
     response.status === 429 &&
+    !priceWork.getStore() &&
     retryCount < MARKETSTACK_RATE_LIMIT_MAX_RETRIES
   ) {
     await recordUsage({

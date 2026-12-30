@@ -24,7 +24,7 @@ function createDeps() {
     getBacktrackedFallbackFromCache: vi.fn().mockResolvedValue(null),
     storeBacktrackedFallbackInCache: vi.fn().mockResolvedValue(undefined),
     clearBacktrackedFallbackFromCache: vi.fn().mockResolvedValue(undefined),
-    hasRecentMissedAttemptForSeriesTimestamp: vi.fn().mockResolvedValue(false),
+    getRecentMissForSeriesTimestamp: vi.fn().mockResolvedValue(null),
     storeMissedAttemptForSeriesTimestamp: vi.fn().mockResolvedValue(undefined),
     clearMissedAttemptForSeriesTimestamp: vi.fn().mockResolvedValue(undefined),
   };
@@ -138,8 +138,8 @@ describe("getRateWithBacktracking", () => {
         rate: 110,
         timestamp: Date.UTC(2026, 4, 8),
       });
-      deps.hasRecentMissedAttemptForSeriesTimestamp.mockResolvedValue(
-        kind === "cooldown skips",
+      deps.getRecentMissForSeriesTimestamp.mockResolvedValue(
+        kind === "cooldown skips" ? "unavailable" : null,
       );
       const fetchRate = vi
         .fn()
@@ -314,6 +314,7 @@ describe("getRateWithBacktracking", () => {
       3600,
     );
     expect(deps.storeMissedAttemptForSeriesTimestamp).toHaveBeenCalledWith({
+      kind: "noData",
       seriesKey: "valuation:key",
       timestamp: Date.UTC(2026, 2, 28),
       ttlSeconds: 3600,
@@ -322,7 +323,7 @@ describe("getRateWithBacktracking", () => {
 
   test("skips provider call for days with active miss-attempt cooldown", async () => {
     const deps = createDeps();
-    deps.hasRecentMissedAttemptForSeriesTimestamp.mockResolvedValueOnce(true);
+    deps.getRecentMissForSeriesTimestamp.mockResolvedValueOnce("unavailable");
     const fetchRate = vi.fn().mockResolvedValue(0.91);
 
     const result = await getRateWithBacktracking(
@@ -362,6 +363,7 @@ describe("getRateWithBacktracking", () => {
 
     expect(result).toBe(0.91);
     expect(deps.storeMissedAttemptForSeriesTimestamp).toHaveBeenCalledWith({
+      kind: "unavailable",
       seriesKey: "valuation:key",
       timestamp: Date.UTC(2026, 2, 28),
       ttlSeconds: 3600,

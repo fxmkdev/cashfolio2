@@ -1,3 +1,6 @@
+import { archiveSeriesKey } from "./keys";
+import { priceWork } from "./history/scope.server";
+import type { HistorySeries } from "./history/types";
 import {
   checkResourceBudget,
   createUserScopedSharedWork,
@@ -8,6 +11,7 @@ import {
   BACKTRACKED_FALLBACK_TTL_SECONDS,
   BACKTRACKED_NO_DATA_FALLBACK_TTL_SECONDS,
   MAX_BACKTRACK_DAYS,
+  VALUATION_SERIES_RETENTION_MS,
   MISSED_ATTEMPT_COOLDOWN_TTL_SECONDS,
 } from "./constants";
 import { subUtcDay, toSeriesTimestamp, toUtcDay } from "./date-utils";
@@ -16,7 +20,7 @@ import {
   clearMissedAttemptForSeriesTimestamp,
   getBacktrackedFallbackFromCache,
   getCachedRate,
-  hasRecentMissedAttemptForSeriesTimestamp,
+  getRecentMissForSeriesTimestamp,
   storeBacktrackedFallbackInCache,
   storeCachedRate,
   storeMissedAttemptForSeriesTimestamp,
@@ -34,6 +38,7 @@ import type {
 import { NO_DATA_FETCH_RESULT } from "./types";
 
 export type RateWithBacktrackingInput = {
+  series?: Omit<HistorySeries, "key">;
   seriesKey: string;
   backtrackedFallbackCacheKey: string;
   date: Date;
@@ -71,15 +76,8 @@ type RateWithBacktrackingDeps = {
     ttlSeconds: number,
   ) => Promise<void>;
   clearBacktrackedFallbackFromCache: (key: string) => Promise<void>;
-  hasRecentMissedAttemptForSeriesTimestamp: (
-    seriesKey: string,
-    timestamp: number,
-  ) => Promise<boolean>;
-  storeMissedAttemptForSeriesTimestamp: (args: {
-    seriesKey: string;
-    timestamp: number;
-    ttlSeconds: number;
-  }) => Promise<void>;
+  getRecentMissForSeriesTimestamp: typeof getRecentMissForSeriesTimestamp;
+  storeMissedAttemptForSeriesTimestamp: typeof storeMissedAttemptForSeriesTimestamp;
   clearMissedAttemptForSeriesTimestamp: (
     seriesKey: string,
     timestamp: number,
@@ -99,7 +97,7 @@ const defaultDeps: RateWithBacktrackingDeps = {
   getBacktrackedFallbackFromCache,
   storeBacktrackedFallbackInCache,
   clearBacktrackedFallbackFromCache,
-  hasRecentMissedAttemptForSeriesTimestamp,
+  getRecentMissForSeriesTimestamp,
   storeMissedAttemptForSeriesTimestamp,
   clearMissedAttemptForSeriesTimestamp,
 };
@@ -127,8 +125,9 @@ async function fetchRateWithInFlightDedup(args: {
     args.seriesKey,
     args.timestamp,
   );
-  return runProviderFetch(inFlightKey, () =>
-    args.fetchRate(args.date, args.requestReason),
+  return runProviderFetch(
+    priceWork.getStore() ? `report:${inFlightKey}` : inFlightKey,
+    () => args.fetchRate(args.date, args.requestReason),
   );
 }
 
@@ -144,18 +143,41 @@ export async function getRateWithBacktrackingDetails(
   args: RateWithBacktrackingInput,
   deps: RateWithBacktrackingDeps = defaultDeps,
 ): Promise<ValuationRateLookupResult> {
+  const work = priceWork.getStore();
   const requestedTimestamp = deps.toSeriesTimestamp(args.date);
-  const latestFetchableTimestamp = args.latestFetchableDate
-    ? Math.min(
-        requestedTimestamp,
-        deps.toSeriesTimestamp(args.latestFetchableDate),
-      )
-    : requestedTimestamp;
+  const latestFetchableTimestamp = work
+    ? Math.min(requestedTimestamp, Date.parse(work.publication))
+    : args.latestFetchableDate
+      ? Math.min(
+          requestedTimestamp,
+          deps.toSeriesTimestamp(args.latestFetchableDate),
+        )
+      : requestedTimestamp;
   const key = args.seriesKey;
-  const backtrackedFallbackCacheKey = args.backtrackedFallbackCacheKey;
+  // A pre-publication fallback must not mask a newly fetchable close.
+  const backtrackedFallbackCacheKey = work
+    ? `${args.backtrackedFallbackCacheKey}:report:${latestFetchableTimestamp}`
+    : args.series && latestFetchableTimestamp < requestedTimestamp
+      ? `${args.backtrackedFallbackCacheKey}:as-of:${latestFetchableTimestamp}`
+      : args.backtrackedFallbackCacheKey;
   const stopOnExplicitNoData = args.stopOnExplicitNoData ?? true;
 
-  const cached = await deps.getCachedRate(key, requestedTimestamp);
+  // RedisTimeSeries measures retention from the newest sample, which can
+  // evict even the opening of ten complete calendar years (including leap days).
+  const floor =
+    work && Date.parse(work.publication) - VALUATION_SERIES_RETENTION_MS;
+  const through = work ? latestFetchableTimestamp : requestedTimestamp;
+  let cached = await deps.getCachedRate(key, through);
+  // Even recent requests can depend on an archived predecessor. A main
+  // sample at or above the floor is newer than every archived sample.
+  if (
+    floor !== undefined &&
+    (!cached || cached.timestamp < Math.min(floor, through))
+  ) {
+    const older = await deps.getCachedRate(archiveSeriesKey(key), through);
+    if (older && (!cached || older.timestamp > cached.timestamp))
+      cached = older;
+  }
   if (cached?.timestamp === requestedTimestamp) {
     await deps.clearBacktrackedFallbackFromCache(backtrackedFallbackCacheKey);
     return { rate: cached.rate, source: "timeSeries" };
@@ -175,6 +197,17 @@ export async function getRateWithBacktrackingDetails(
       }
       await deps.clearBacktrackedFallbackFromCache(backtrackedFallbackCacheKey);
     } else {
+      // Another reader may have confirmed explicit no-data while this
+      // temporary rate was live. An exact stored quote still wins above.
+      if (
+        stopOnExplicitNoData &&
+        (await deps.getRecentMissForSeriesTimestamp(
+          key,
+          latestFetchableTimestamp,
+        )) === "noData"
+      ) {
+        return { rate: null, source: "missing" };
+      }
       return { rate: cachedBacktrackedFallback.rate, source: "fallback" };
     }
   }
@@ -201,12 +234,13 @@ export async function getRateWithBacktrackingDetails(
       return { rate: cached.rate, source: "fallback" };
     }
 
-    const hasRecentMissedAttempt =
-      await deps.hasRecentMissedAttemptForSeriesTimestamp(
-        key,
-        currentTimestamp,
-      );
-    if (hasRecentMissedAttempt) {
+    const miss = await deps.getRecentMissForSeriesTimestamp(
+      key,
+      currentTimestamp,
+    );
+    if (miss === "noData" && stopOnExplicitNoData)
+      return { rate: null, source: "missing" };
+    if (miss) {
       requestedDate = deps.subUtcDay(requestedDate);
       continue;
     }
@@ -215,19 +249,29 @@ export async function getRateWithBacktrackingDetails(
       ? VALUATION_PROVIDER_REQUEST_REASONS.BACKTRACK_PROBE
       : VALUATION_PROVIDER_REQUEST_REASONS.INITIAL_PROBE;
     hasAttemptedProviderFetch = true;
+    const single = () =>
+      fetchRateWithInFlightDedup({
+        seriesKey: key,
+        timestamp: currentTimestamp,
+        date: requestedDate,
+        requestReason,
+        fetchRate: args.fetchRate,
+      });
+    const series = args.series;
     const fetchedRate = await reuseResourceRequestWork(
       `provider:${getInFlightProviderFetchKey(key, currentTimestamp)}`,
       () =>
-        fetchRateWithInFlightDedup({
-          seriesKey: key,
-          timestamp: currentTimestamp,
-          date: requestedDate,
-          requestReason,
-          fetchRate: args.fetchRate,
-        }),
+        work && series
+          ? work.probe({
+              series: { ...series, key },
+              date: requestedDate,
+              single,
+            })
+          : single(),
     );
     if (fetchedRate === NO_DATA_FETCH_RESULT) {
       await deps.storeMissedAttemptForSeriesTimestamp({
+        kind: "noData",
         seriesKey: key,
         timestamp: currentTimestamp,
         ttlSeconds: deps.missedAttemptCooldownTtlSeconds,
@@ -247,8 +291,10 @@ export async function getRateWithBacktrackingDetails(
     if (typeof fetchedRate === "number") {
       try {
         await deps.storeCachedRate(
-          key,
-          deps.toSeriesTimestamp(requestedDate),
+          floor !== undefined && currentTimestamp < floor
+            ? archiveSeriesKey(key)
+            : key,
+          currentTimestamp,
           fetchedRate,
         );
       } catch (error) {
@@ -282,6 +328,7 @@ export async function getRateWithBacktrackingDetails(
     }
 
     await deps.storeMissedAttemptForSeriesTimestamp({
+      kind: "unavailable",
       seriesKey: key,
       timestamp: currentTimestamp,
       ttlSeconds: deps.missedAttemptCooldownTtlSeconds,

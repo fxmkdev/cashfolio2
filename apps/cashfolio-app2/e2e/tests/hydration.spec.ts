@@ -1,3 +1,6 @@
+import { createId } from "@paralleldrive/cuid2";
+import { prisma } from "../support/db-client";
+import { addUtcDays } from "../../src/shared/date";
 import { Buffer } from "node:buffer";
 import { seedDatabase, type SeededData } from "../support/db";
 import { expect, test, type Page } from "../support/fixtures";
@@ -175,4 +178,55 @@ test("statement upload stays disabled until hydration and accepts the first file
   });
   await expect(agGridRowByText(page, "Hydrated First Upload")).toBeVisible();
   await expect(page.getByText("0 of 1 ready", { exact: true })).toBeVisible();
+});
+
+test("multi-year transactions load after hydration and finish every price step", async ({
+  page,
+}) => {
+  const { accountBookId, cryptoAccount, unitlessExpenseAccount } = seeded;
+  // 130 dates each require BTC/USD and USD/CHF on restricted plans.
+  const transactions = Array.from({ length: 130 }, (_, i) => ({
+    accountBookId,
+    id: createId(),
+    description: `Daily crypto ${i}`,
+  }));
+  await prisma.transaction.createMany({ data: transactions });
+  await prisma.booking.createMany({
+    data: transactions.flatMap(({ id }, i) =>
+      [cryptoAccount, unitlessExpenseAccount].map((account, sortOrder) => ({
+        id: createId(),
+        accountBookId,
+        transactionId: id,
+        accountId: account.id,
+        date: addUtcDays(new Date("2025-01-01Z"), i),
+        description: "",
+        sortOrder,
+        unit: "CRYPTOCURRENCY" as const,
+        cryptocurrency: "BTC",
+        value: sortOrder ? 1 : -1,
+      })),
+    ),
+  });
+  const steps: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().includes("/_serverFn/") &&
+      request.url().includes("5y-2025")
+    )
+      steps.push(request.url());
+  });
+  const grid = page.getByRole("grid", { name: "Transactions", exact: true });
+  await beforeHydration(page, async () => {
+    const response = await page.goto(
+      `/${accountBookId}/transactions?period=5y-2025`,
+      { waitUntil: "commit" },
+    );
+    expect(await response!.text()).not.toContain("Daily crypto 129");
+    expect(steps).toHaveLength(0);
+  });
+  await expect(grid).toBeVisible({ timeout: 30_000 });
+  await expect(grid).toContainText("Daily crypto 129");
+  expect(steps.length).toBeGreaterThan(0);
+  if (process.env.PERIOD_READ_PROVIDER === "restricted")
+    expect(steps.filter((url) => url.includes("continuation"))).toHaveLength(1);
 });

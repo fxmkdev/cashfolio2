@@ -46,6 +46,7 @@ function history(e: Expected, scoped: boolean) {
   const data = {
     accountBookId: e.accountBookId,
     annualReport: true,
+    overviewRevision: e.revision,
     before: "2026",
     granularity: "year",
     pageSize: e.years,

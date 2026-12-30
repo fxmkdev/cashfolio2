@@ -1,3 +1,4 @@
+import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { createFileRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { Suspense, lazy, useCallback, useMemo } from "react";
 import type { GridApi } from "ag-grid-enterprise";
@@ -23,11 +24,21 @@ const TransactionsPageView = lazy(async () => {
 
 export const Route = createFileRoute("/$accountBookId/transactions")({
   validateSearch: parseTransactionsSearch,
+  ssr: ({ search }) =>
+    search.status !== "success" ||
+    !parseMultiYearRequest(search.value.period ?? ""),
   loaderDeps: ({ search }) => ({
     period: search.period ?? getDefaultTransactionsPeriodValue(),
   }),
-  loader: async ({ params: { accountBookId }, deps: { period } }) => {
-    return loadTransactionsPageData({ accountBookId, period });
+  loader: async ({
+    abortController,
+    params: { accountBookId },
+    deps: { period },
+  }) => {
+    return loadTransactionsPageData(
+      { accountBookId, period },
+      abortController.signal,
+    );
   },
   head: ({ match }) =>
     createDocumentTitleHead(match.context.i18n.t("navigation:transactions")),

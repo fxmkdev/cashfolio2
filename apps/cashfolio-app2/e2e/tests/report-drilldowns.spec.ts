@@ -360,6 +360,13 @@ for (const scenario of [
     bookingDateLabels: ["12/31/2025", "1/1/2026"],
   },
   {
+    name: "year boundary from a multi-year explanation",
+    gainLossBookingDate: "2025-12-31",
+    counterpartBookingDate: "2026-01-01",
+    period: "5y-2025",
+    bookingDateLabels: ["12/31/2025", "1/1/2026"],
+  },
+  {
     name: "year boundary from a yearly explanation",
     gainLossBookingDate: "2025-12-31",
     counterpartBookingDate: "2026-01-01",

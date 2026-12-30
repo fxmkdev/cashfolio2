@@ -3,6 +3,8 @@ import { fetchProviderResponse } from "../providers/request.server";
 import { recordValuationProviderRequest } from "../provider-usage.server";
 import {
   parseMarketstackEodResponse,
+  validateMarketstackDayPage,
+  marketstackPageTotal,
   isNoDataProviderError,
 } from "../provider-response-parsers";
 import { Temporal } from "../../../shared/temporal";
@@ -22,6 +24,7 @@ const day = (value: unknown): string => {
     throw new Error("Invalid history date.");
   return Temporal.PlainDate.from(value.slice(0, 10)).toString();
 };
+export const MAX_HISTORY_PAGES = 100;
 export type HistoryBatch = {
   points: Record<string, { date: string; value: number }[]>;
   complete: boolean;
@@ -35,7 +38,10 @@ const restricted = (error: unknown) =>
   );
 
 /** A range becomes coverage only after every response page is validated. */
-export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
+export async function fetchHistory(
+  task: HistoryTask,
+  options?: { probeMissingSymbols?: boolean },
+): Promise<HistoryBatch> {
   const first = task.series[0]!;
   const provider = first.provider;
   const apiKey = await getProviderApiKey({
@@ -50,7 +56,7 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
   const unavailable: Record<string, string[]> = {};
   let offset = 0;
   let expectedTotal: number | undefined;
-  for (let page = 0; page < 100; page++) {
+  for (let page = 0; page < MAX_HISTORY_PAGES; page++) {
     checkResourceBudget();
     const params = new URLSearchParams({ access_key: apiKey });
     const codes = [...new Set(task.series.map((s) => s.code))].join(",");
@@ -127,7 +133,22 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
     });
     try {
       const body: unknown = await response.json();
-      if (object(body) && restricted(body.error) && task.mode === "range") {
+      if (
+        response.ok &&
+        provider === "MARKETSTACK" &&
+        object(body) &&
+        body.error
+      ) {
+        const count = Array.isArray(body.data) ? body.data.length : 0;
+        validateMarketstackDayPage(body.pagination, count);
+        if (count) throw new Error("Conflicting stock history response.");
+      }
+      if (
+        (response.ok || response.status === 403) &&
+        object(body) &&
+        restricted(body.error) &&
+        task.mode === "range"
+      ) {
         await record({
           outcome: "PROVIDER_ERROR",
           httpStatus: response.status,
@@ -144,7 +165,10 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
         object(body.error) &&
         isNoDataProviderError({
           code:
-            typeof body.error.code === "number" ? body.error.code : undefined,
+            typeof body.error.code === "number" ||
+            typeof body.error.code === "string"
+              ? body.error.code
+              : undefined,
           info:
             typeof body.error.info === "string"
               ? body.error.info
@@ -176,24 +200,19 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
       if (provider === "MARKETSTACK") {
         if (!Array.isArray(body.data))
           throw new Error("Invalid stock history response.");
-        const pagination = body.pagination;
         if (
-          task.mode === "range" &&
-          (!object(pagination) ||
-            !Number.isSafeInteger(pagination.total) ||
-            !Number.isSafeInteger(pagination.count) ||
-            pagination.offset !== offset ||
-            pagination.count !== body.data.length)
-        )
-          throw new Error("Invalid stock history pagination.");
-        if (object(pagination)) {
-          if (
-            typeof pagination.total !== "number" ||
-            pagination.total < offset + body.data.length ||
-            (expectedTotal !== undefined && pagination.total !== expectedTotal)
-          )
+          task.mode === "range" ||
+          body.pagination !== undefined ||
+          offset > 0
+        ) {
+          const total = marketstackPageTotal(
+            body.pagination,
+            body.data.length,
+            offset,
+          );
+          if (expectedTotal !== undefined && total !== expectedTotal)
             throw new Error("Inconsistent stock history pagination.");
-          expectedTotal = pagination.total;
+          expectedTotal = total;
         }
         const seen = new Set<string>();
         for (const item of body.data) {
@@ -207,14 +226,6 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
             throw new Error("Unexpected stock history symbol.");
           for (const target of targets) {
             const key = `${target.key}:${date}`;
-            if (
-              typeof item.price_currency === "string" &&
-              item.price_currency.trim() &&
-              item.price_currency.trim().toUpperCase() !== target.currency
-            ) {
-              (unavailable[target.key] ??= []).push(date);
-              continue;
-            }
             if (item.close === null) {
               (unavailable[target.key] ??= []).push(date);
               continue;
@@ -249,9 +260,8 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
           httpStatus: response.status,
         });
         if (
-          object(pagination) &&
-          typeof pagination.total === "number" &&
-          offset + body.data.length < pagination.total
+          expectedTotal !== undefined &&
+          offset + body.data.length < expectedTotal
         ) {
           if (!body.data.length)
             throw new Error("Stock history pagination made no progress.");
@@ -288,8 +298,12 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
               row[
                 provider === "CURRENCYLAYER" ? `USD${target.code}` : target.code
               ];
-            if (value === undefined || value === null)
-              throw new Error("Incomplete historical symbol coverage.");
+            if (value === undefined || value === null) {
+              if (!options?.probeMissingSymbols || task.mode !== "range")
+                throw new Error("Incomplete historical symbol coverage.");
+              (unavailable[target.key] ??= []).push(date);
+              continue;
+            }
             if (
               typeof value !== "number" ||
               !Number.isFinite(value) ||

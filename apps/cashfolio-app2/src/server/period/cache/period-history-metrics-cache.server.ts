@@ -1,3 +1,4 @@
+import { priceWork } from "../../valuation/history/scope.server";
 import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   historyPeriodGeneration,
@@ -215,7 +216,10 @@ async function loadBatchMiss(
       ...options,
       redis: options.redis,
     });
-  const { browserExpiry } = historyDeadlines(new Date());
+  const { browserExpiry } = historyDeadlines(
+    new Date(),
+    priceWork.getStore()?.publication,
+  );
   const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
   return {
     metrics: result.metrics,
@@ -236,7 +240,10 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
   const indexByPeriod = new Map(
     args.periods.map((period, index) => [period, index]),
   );
-  let validUntil = historyDeadlines(new Date()).browserExpiry;
+  let validUntil = historyDeadlines(
+    new Date(),
+    priceWork.getStore()?.publication,
+  ).browserExpiry;
   return {
     stats,
     missingPeriods: new Set(args.periods.filter((_, index) => !cached[index])),
@@ -287,10 +294,11 @@ async function loadMetricsAtRevision(
   // still calculating with yesterday's cutoff, even for the same revision.
   const { publication, metricExpiry: validUntil } = historyDeadlines(
     new Date(),
+    priceWork.getStore()?.publication,
   );
   // A stable historical key may span multiple book revisions. Only completed
   // entries can be reused across them, never a calculation still in progress.
-  return runSharedLoad(`${cacheKey}:${generation}:${publication}`, async () => {
+  const load = async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;
@@ -338,5 +346,10 @@ async function loadMetricsAtRevision(
     }
 
     return { metrics: result.metrics, cacheable: true, validUntil };
-  });
+  };
+  // An annual cursor owns its quote queue. Sharing the calculation would
+  // share a pending result across unrelated cursors and attempt ledgers.
+  return priceWork.getStore()
+    ? load()
+    : runSharedLoad(`${cacheKey}:${generation}:${publication}`, load);
 }
