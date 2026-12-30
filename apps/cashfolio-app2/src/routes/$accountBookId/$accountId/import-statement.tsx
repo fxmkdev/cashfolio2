@@ -114,7 +114,7 @@ function StatementImportAccountPage() {
     return submitImport({
       transactions,
       period,
-      bookStart: accountBookStartDate,
+      periodBounds: loaderData.periodBounds,
       create: () =>
         createTransactions({ data: { accountBookId, transactions } }),
       openLedger: async (search) => {

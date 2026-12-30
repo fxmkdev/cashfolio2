@@ -1,3 +1,7 @@
+import {
+  multiYearPeriod,
+  resolveMultiYearRange,
+} from "../reporting/multi-year-period";
 import { toUtcPlainDate } from "../temporal-adapters";
 import {
   formatMonthPeriodValue,
@@ -20,21 +24,37 @@ export function resolveBookingPeriodRange(
   return getExplicitPeriodDateRange(selection, bookStart, today);
 }
 
+export type BookingPeriodBounds = {
+  minBookingDate: string;
+  currentDate: string;
+};
+
 export function getBookingPeriodValue(args: {
   date: Date;
   currentPeriodValue?: string;
-  bookStart?: Date;
+  periodBounds?: BookingPeriodBounds;
 }): string {
   const currentPeriod = args.currentPeriodValue
     ? parseExplicitPeriodSelection(args.currentPeriodValue)
     : null;
-  if (
-    currentPeriod?.granularity === "rolling" ||
-    currentPeriod?.granularity === "multi-year"
-  ) {
+  const bookStart =
+    args.periodBounds && new Date(args.periodBounds.minBookingDate);
+  if (currentPeriod?.granularity === "multi-year") {
+    const today = args.periodBounds
+      ? new Date(args.periodBounds.currentDate)
+      : new Date();
+    const { from, toExclusive, year } = resolveMultiYearRange(
+      currentPeriod,
+      today,
+      bookStart,
+    );
+    if (args.date >= from && args.date < toExclusive)
+      return multiYearPeriod(currentPeriod.requestedYears, year).value;
+  }
+  if (currentPeriod?.granularity === "rolling") {
     const { from, toExclusive } = getExplicitPeriodDateRange(
       currentPeriod,
-      args.bookStart,
+      bookStart,
     );
     if (args.date >= from && args.date < toExclusive)
       return currentPeriod.value;

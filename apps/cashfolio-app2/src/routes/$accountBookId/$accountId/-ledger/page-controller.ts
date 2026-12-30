@@ -137,7 +137,7 @@ export function useLedgerPageController(
   const actions = createLedgerMutationActions({
     accountBookId: args.accountBookId,
     accountId: account.id,
-    bookStart: new Date(loaderData.periodBounds.minBookingDate),
+    periodBounds: loaderData.periodBounds,
     selectedPeriodValue: args.selectedPeriodValue,
     setPeriodFilter: args.setPeriodFilter,
     invalidate: args.invalidate,

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import {
+  type BookingPeriodBounds,
   getBookingPeriodValue,
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
@@ -18,7 +19,7 @@ export {
 
 export function getStatementImportSuccessLedgerSearch(args: {
   selectedPeriodValue?: string;
-  bookStart?: Date;
+  periodBounds?: BookingPeriodBounds;
   transactions: TransactionMutationValues[];
   createdTransactions: { id: string }[];
 }): LedgerSearch {
@@ -44,7 +45,7 @@ export function getStatementImportSuccessLedgerSearch(args: {
       ? getBookingPeriodValue({
           date: latestBookingDate,
           currentPeriodValue: args.selectedPeriodValue,
-          bookStart: args.bookStart,
+          periodBounds: args.periodBounds,
         })
       : args.selectedPeriodValue;
 

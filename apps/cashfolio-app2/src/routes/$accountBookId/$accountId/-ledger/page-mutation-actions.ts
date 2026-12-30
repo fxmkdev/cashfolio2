@@ -16,6 +16,7 @@ import {
   updateTransaction,
 } from "@/server/transactions";
 import {
+  type BookingPeriodBounds,
   getBookingPeriodValue,
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
@@ -50,7 +51,7 @@ export function createLedgerMutationActions(args: {
   accountBookId: string;
   accountId: string;
   selectedPeriodValue?: string;
-  bookStart?: Date;
+  periodBounds?: BookingPeriodBounds;
   setPeriodFilter: (nextPeriodValue: string | undefined) => void;
   invalidate: () => void;
   state: LedgerMutationState;
@@ -132,7 +133,7 @@ export function createLedgerMutationActions(args: {
 
 type ReloadPeriodOptions = Pick<
   Parameters<typeof createLedgerMutationActions>[0],
-  "selectedPeriodValue" | "bookStart" | "setPeriodFilter" | "invalidate"
+  "selectedPeriodValue" | "periodBounds" | "setPeriodFilter" | "invalidate"
 >;
 
 function reloadTransactionPeriod(
@@ -159,7 +160,7 @@ function reloadDatePeriod(args: ReloadPeriodOptions, date: Date | null) {
   const nextPeriodValue = getBookingPeriodValue({
     date,
     currentPeriodValue: args.selectedPeriodValue,
-    bookStart: args.bookStart,
+    periodBounds: args.periodBounds,
   });
   if (nextPeriodValue !== args.selectedPeriodValue) {
     args.setPeriodFilter(nextPeriodValue);

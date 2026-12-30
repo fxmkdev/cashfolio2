@@ -42,8 +42,17 @@ it.each([
   async (period, today, from, end) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(today));
-    findMany.mockResolvedValue([]);
-    await getTransactionsData({ data: { accountBookId: "book", period } });
+    findMany.mockImplementation(async () => {
+      vi.setSystemTime(new Date("2030-01-01"));
+      return [];
+    });
+    const page = await getTransactionsData({
+      data: { accountBookId: "book", period },
+    });
+    expect(page.rangeBounds).toEqual({
+      minBookingDate: "2023-07-15T00:00:00.000Z",
+      currentDate: new Date(today).toISOString(),
+    });
     expect(findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: {

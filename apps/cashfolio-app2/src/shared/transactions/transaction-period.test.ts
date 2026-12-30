@@ -47,7 +47,10 @@ describe("transaction period helpers", () => {
         getBookingPeriodValue({
           currentPeriodValue: "5y-2025",
           date: new Date(date),
-          bookStart: new Date("2023-07-15"),
+          periodBounds: {
+            minBookingDate: "2023-07-15",
+            currentDate: "2026-07-15",
+          },
         }),
       ).toBe(expected);
     },

@@ -1,3 +1,4 @@
+import { startOfUtcDay } from "../shared/date";
 import { startReadBudget } from "./resource-context.server";
 import { toMoney, type Money } from "../shared/money";
 import { createServerFn } from "@tanstack/react-start";
@@ -37,6 +38,7 @@ export const getTransactionsData = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
+    const today = startOfUtcDay(new Date());
     const book = prisma.accountBook.findUniqueOrThrow({
       where: { id: data.accountBookId },
       select: { referenceCurrency: true, startDate: true },
@@ -49,7 +51,7 @@ export const getTransactionsData = createServerFn({ method: "GET" })
     const periodRange = resolveBookingPeriodRange(
       data.period,
       bookStart,
-      new Date(),
+      today,
     );
 
     const [transactions, openingBalanceTransactionIds, referenceCurrency] =
@@ -167,6 +169,13 @@ export const getTransactionsData = createServerFn({ method: "GET" })
     }));
 
     return {
+      // The parallel picker bounds request can cross a UTC year boundary.
+      rangeBounds: bookStart
+        ? {
+            minBookingDate: bookStart.toISOString(),
+            currentDate: today.toISOString(),
+          }
+        : undefined,
       referenceCurrency,
       rows: deriveTransactionsRows({
         bookings: mappedBookings,
