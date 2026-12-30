@@ -2,9 +2,17 @@ import { useTranslation } from "react-i18next";
 import { Button, Flex, Group, SegmentedControl, Text } from "@mantine/core";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useUserLocale } from "@/user-locale-context";
+import type {
+  BreakdownComparison,
+  useCategoryComparisons,
+} from "./-use-breakdown-comparisons";
 import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
+import {
+  ComparisonLegend,
+  type ComparisonLegendModel,
+} from "./-comparison-legend";
 import { BreakdownTable } from "./-breakdown-table";
 import type { UnvaluedRow } from "./-breakdown-table-rows";
 import {
@@ -19,6 +27,8 @@ import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
+  comparison?: BreakdownComparison;
+  comparisonRequest: ReturnType<typeof useCategoryComparisons>["request"];
   averages: ReturnType<typeof useBreakdownAverages>;
   averageLabel: string;
   selectedBreakdown: BreakdownType;
@@ -36,10 +46,11 @@ type PeriodBreakdownCardProps = {
   tableTotal?: number;
   unvaluedRows?: UnvaluedRow[];
   chartOptions: PeriodBreakdownChartOptions;
+  categoryLegend?: ComparisonLegendModel;
   onSelectedBreakdownChange: (value: BreakdownType) => void;
   onSelectedChartTypeChange: (value: BreakdownChartType) => void;
   onDrillPathChange: (nextPath: string[]) => void;
-  onBreakdownAccountDoubleClick: (accountId: string) => void;
+  onBreakdownAccountDoubleClick: (accountId: string, period?: string) => void;
   onChartContainerDoubleClick?: (() => void) | null;
   footer?: ReactNode;
 };
@@ -51,6 +62,8 @@ function isBreakdownType(value: string): value is BreakdownType {
 export function PeriodBreakdownCard({
   averages,
   averageLabel,
+  comparison,
+  comparisonRequest,
   selectedBreakdown,
   selectedChartType,
   tableExpandedGroupsStorageKey,
@@ -66,6 +79,7 @@ export function PeriodBreakdownCard({
   tableTotal,
   unvaluedRows,
   chartOptions,
+  categoryLegend,
   onSelectedBreakdownChange,
   onSelectedChartTypeChange,
   onDrillPathChange,
@@ -85,7 +99,8 @@ export function PeriodBreakdownCard({
   const hasTableBreakdown =
     breakdownHierarchy.length > 0 ||
     !!unvaluedRows?.length ||
-    !!categoryAverages?.rows.length;
+    !!categoryAverages?.rows.length ||
+    !!comparison?.values?.rows.length;
   function formatAverageTooltip() {
     if (!averages?.data) return undefined;
     if (!windowData)
@@ -139,19 +154,28 @@ export function PeriodBreakdownCard({
   return (
     <DrilldownCardShell
       title={breakdownTitle}
-      subtitle={breakdownSubtitle}
+      subtitle={
+        comparison
+          ? [breakdownSubtitle, comparison.caption].join(" · ")
+          : breakdownSubtitle
+      }
       breadcrumbs={breadcrumbs}
       clampedPath={clampedPath}
       hasAmountDiscrepancy={hasBreakdownAmountDiscrepancy}
       hasData={isTableView ? hasTableBreakdown : hasBreakdown}
       emptyMessage={
-        averages?.loading ? t("reports:loadingAverages") : emptyBreakdownMessage
+        comparisonRequest.loading
+          ? t("reports:loadingComparison")
+          : averages?.loading
+            ? t("reports:loadingAverages")
+            : emptyBreakdownMessage
       }
       displayMode={isTableView ? "table" : "chart"}
       chartOptions={chartOptions}
       tableContent={
         isTableView ? (
           <BreakdownTable
+            comparison={comparison}
             totalAmount={tableTotal}
             unvaluedRows={unvaluedRows}
             averages={categoryAverages}
@@ -174,8 +198,20 @@ export function PeriodBreakdownCard({
       headerControls={controls}
       footer={
         <>
-          {averages && (
-            <AverageStatus
+          {!isTableView && categoryLegend && (
+            <ComparisonLegend model={categoryLegend} label={breakdownTitle} />
+          )}
+          {comparison && (
+            <BreakdownStatus
+              comparisonLabel={comparison.label}
+              request={comparisonRequest}
+              skipped={comparison.values?.skipped ?? 0}
+              hasRows={isTableView ? hasTableBreakdown : hasBreakdown}
+            />
+          )}
+          {averages && !comparison?.sharedAverage && (
+            <BreakdownStatus
+              averageLabel={averageLabel}
               request={averages}
               skipped={categoryAverages?.skipped ?? 0}
               hasRows={hasTableBreakdown}
@@ -188,12 +224,16 @@ export function PeriodBreakdownCard({
   );
 }
 
-function AverageStatus({
+function BreakdownStatus({
+  comparisonLabel,
+  averageLabel,
   request,
   skipped,
   hasRows,
 }: {
-  request: NonNullable<PeriodBreakdownCardProps["averages"]>;
+  comparisonLabel?: string;
+  averageLabel?: string;
+  request: PeriodBreakdownCardProps["comparisonRequest"];
   skipped: number;
   hasRows: boolean;
 }) {
@@ -202,14 +242,20 @@ function AverageStatus({
   if (request.loading && hasRows)
     return (
       <Text role="status" size="sm">
-        {t("reports:loadingAverages")}
+        {comparisonLabel
+          ? t("reports:loadingComparison")
+          : t("reports:loadingAverages")}
       </Text>
     );
   if (request.error || stale)
     return (
       <Group>
         <Text role="alert">
-          {stale ? t("reports:averagesStale") : request.error}
+          {stale
+            ? comparisonLabel
+              ? t("reports:comparisonStale")
+              : t("reports:averagesStale")
+            : request.error}
         </Text>
         <Button
           variant="light"
@@ -222,6 +268,7 @@ function AverageStatus({
   if (!skipped) return null;
   return (
     <Text role="alert" size="sm">
+      {comparisonLabel ?? averageLabel} ·{" "}
       {t("reports:skippedRates", { count: skipped })}
     </Text>
   );

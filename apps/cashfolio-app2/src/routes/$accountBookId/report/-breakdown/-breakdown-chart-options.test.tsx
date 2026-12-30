@@ -193,6 +193,8 @@ describe("report breakdown bar colors and legends", () => {
       );
       const series = getBarSeries(options);
       expect(series).toHaveLength(3);
+      expect(series[0].data?.[0].percentage).toBeCloseTo((100 / 150) * 100);
+      expect(series[2].data?.[0].percentage).toBeCloseTo((50 / 150) * 100);
       expect(options.tooltip?.mode).toBe("shared");
       expect(options.legend).toMatchObject({ enabled: false });
       for (const item of series) {

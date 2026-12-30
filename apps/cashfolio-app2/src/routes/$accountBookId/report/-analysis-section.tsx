@@ -9,7 +9,8 @@ import type { DashboardChartThemeColors } from "@/components/charts/dashboard-ch
 import { PeriodAllocationBreakdownCard } from "./-breakdown/-allocation-breakdown-card";
 import { ContributionChartCard } from "./-contribution-chart-card";
 import { PeriodBreakdownCard } from "./-breakdown/-breakdown-card";
-import { useBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
+import { useCategoryComparisons } from "./-breakdown/-use-breakdown-comparisons";
+import type { useBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { GainsLossesCard } from "./-gains-losses/-gains-losses-card";
 import { usePeriodAllocationBreakdownViewModel } from "./-breakdown/-period-allocation-breakdown-view-model";
 import { usePeriodBreakdownViewModel } from "./-breakdown/-period-breakdown-view-model";
@@ -20,6 +21,7 @@ type Props = Pick<
   ReportPageViewProps,
   | "accountBookId"
   | "loadBreakdownAverages"
+  | "loadBreakdownComparisons"
   | "overview"
   | "onBreakdownAccountDoubleClick"
   | "onGainLossUnitAccountDoubleClick"
@@ -46,6 +48,11 @@ function useAnalysisModels(
     onGainLossUnitAccountDoubleClick,
   }: Props,
   averages: ReturnType<typeof useBreakdownAverages>,
+  {
+    trees,
+    comparison,
+    pendingComparison,
+  }: ReturnType<typeof useCategoryComparisons>,
 ) {
   const {
     selectedGrouping,
@@ -64,11 +71,12 @@ function useAnalysisModels(
   const accountBreakdowns =
     overview.accountBreakdownsByGrouping[selectedGrouping];
   useSyncedReportDrillPaths({
+    pendingComparison,
     drillPathByBreakdown,
     drillPathByAllocationBreakdown,
     drillPathByGainsLosses,
-    expenseBreakdownHierarchy: overview.expenseBreakdown.hierarchy,
-    incomeBreakdownHierarchy: overview.incomeBreakdown.hierarchy,
+    expenseBreakdownHierarchy: trees.expense.hierarchy,
+    incomeBreakdownHierarchy: trees.income.hierarchy,
     cashFlowBreakdownHierarchy: overview.cashFlowBreakdown.hierarchy,
     assetBreakdownHierarchy: accountBreakdowns.assetBreakdown.hierarchy,
     liabilityBreakdownHierarchy: accountBreakdowns.liabilityBreakdown.hierarchy,
@@ -79,6 +87,9 @@ function useAnalysisModels(
     setDrillPathByGainsLosses,
   });
   const breakdown = usePeriodBreakdownViewModel({
+    comparison,
+    tree:
+      selectedBreakdown === "cashFlow" ? undefined : trees[selectedBreakdown],
     averages: averages?.data?.averages,
     accountBookId,
     overview,
@@ -152,14 +163,15 @@ export function ReportAnalysisSection(props: Props) {
     onGainLossUnitAccountDoubleClick,
   } = props;
   const { selectedGrouping } = session;
-  const averages = useBreakdownAverages(props);
+  const comparisons = useCategoryComparisons(props);
+  const { comparison, averages } = comparisons;
   const {
     breakdown,
     allocationBreakdown,
     gainsLosses,
     accountBreakdowns,
     onAllocationBreakdownAccountDoubleClick,
-  } = useAnalysisModels(props, averages);
+  } = useAnalysisModels(props, averages, comparisons);
   return (
     <Stack gap="lg" data-testid="period-analysis-section">
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
@@ -235,6 +247,8 @@ export function ReportAnalysisSection(props: Props) {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, lg: 6 }}>
           <PeriodBreakdownCard
+            comparison={comparison}
+            comparisonRequest={comparisons.request}
             averages={averages}
             averageLabel={breakdown.averageLabel}
             selectedBreakdown={session.selectedBreakdown}
@@ -252,6 +266,7 @@ export function ReportAnalysisSection(props: Props) {
             clampedPath={breakdown.drillState.clampedPath}
             hasBreakdownAmountDiscrepancy={
               breakdown.hasBreakdownAmountDiscrepancy &&
+              !comparison?.values &&
               !(
                 session.selectedChartType === "table" &&
                 breakdown.activeBreakdown.tableHierarchy
@@ -275,6 +290,7 @@ export function ReportAnalysisSection(props: Props) {
                   ]
             }
             chartOptions={breakdown.chartOptions}
+            categoryLegend={breakdown.categoryLegend}
             onSelectedBreakdownChange={session.setSelectedBreakdown}
             onSelectedChartTypeChange={session.setSelectedChartType}
             onDrillPathChange={breakdown.updateSelectedBreakdownPath}

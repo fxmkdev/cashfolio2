@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
 import {
   getBreakdownAverages,
+  getBreakdownComparisons,
   getFundTransactions,
   getPeriodOverview,
 } from "@/server/period";
@@ -103,6 +104,7 @@ export function ReportPageContent() {
         loadHistory={getPeriodHistory}
         loadFundTransactions={getFundTransactions}
         loadBreakdownAverages={getBreakdownAverages}
+        loadBreakdownComparisons={getBreakdownComparisons}
         onFundTransaction={(transactionId, date) =>
           navigate({
             to: "/$accountBookId/transactions",
@@ -117,13 +119,13 @@ export function ReportPageContent() {
             },
           })
         }
-        onBreakdownAccountDoubleClick={(accountId) =>
+        onBreakdownAccountDoubleClick={(accountId, period) =>
           navigate({
             to: "/$accountBookId/$accountId",
             state: ledgerNavigationState,
             params: { accountBookId, accountId },
             search: {
-              period: explicitLedgerPeriodValue,
+              period: period ?? explicitLedgerPeriodValue,
             },
           })
         }

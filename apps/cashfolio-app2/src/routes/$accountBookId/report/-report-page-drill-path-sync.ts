@@ -12,6 +12,7 @@ import type { GainsLossesBreakdownNode } from "./-gains-losses/-gains-losses-bre
 import { clampGainsLossesPath } from "./-gains-losses/-gains-losses-drill";
 
 type ReportDrillPathSyncInput = {
+  pendingComparison?: boolean;
   drillPathByBreakdown: DrillPathByBreakdown;
   drillPathByAllocationBreakdown: DrillPathByAllocationBreakdown;
   drillPathByGainsLosses: string[];
@@ -50,14 +51,18 @@ export function getSyncedReportDrillPaths(
   args: ReportDrillPathSyncInput,
 ): ReportDrillPathSyncResult {
   const drillPathByBreakdown = {
-    expense: clampBreakdownPath({
-      hierarchy: args.expenseBreakdownHierarchy,
-      path: args.drillPathByBreakdown.expense,
-    }),
-    income: clampBreakdownPath({
-      hierarchy: args.incomeBreakdownHierarchy,
-      path: args.drillPathByBreakdown.income,
-    }),
+    expense: args.pendingComparison
+      ? args.drillPathByBreakdown.expense
+      : clampBreakdownPath({
+          hierarchy: args.expenseBreakdownHierarchy,
+          path: args.drillPathByBreakdown.expense,
+        }),
+    income: args.pendingComparison
+      ? args.drillPathByBreakdown.income
+      : clampBreakdownPath({
+          hierarchy: args.incomeBreakdownHierarchy,
+          path: args.drillPathByBreakdown.income,
+        }),
     cashFlow: clampBreakdownPath({
       hierarchy: args.cashFlowBreakdownHierarchy,
       path: args.drillPathByBreakdown.cashFlow,
@@ -132,6 +137,7 @@ export function useSyncedReportDrillPaths(
     assetBreakdownHierarchy,
     liabilityBreakdownHierarchy,
     gainsLossesBreakdownHierarchy,
+    pendingComparison,
     setDrillPathByBreakdown,
     setDrillPathByAllocationBreakdown,
     setDrillPathByGainsLosses,
@@ -139,6 +145,7 @@ export function useSyncedReportDrillPaths(
 
   useEffect(() => {
     const syncedPaths = getSyncedReportDrillPaths({
+      pendingComparison,
       drillPathByBreakdown,
       drillPathByAllocationBreakdown,
       drillPathByGainsLosses,
@@ -162,6 +169,7 @@ export function useSyncedReportDrillPaths(
       setDrillPathByGainsLosses(syncedPaths.drillPathByGainsLosses);
     }
   }, [
+    pendingComparison,
     assetBreakdownHierarchy,
     cashFlowBreakdownHierarchy,
     drillPathByAllocationBreakdown,

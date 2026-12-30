@@ -1,6 +1,6 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { reportPageStoryMeta } from "./-page-view.story-meta";
+import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import {
   baseOverview,
   deriveOverviewFromSelectedPeriodValue,
@@ -108,6 +108,7 @@ export const YearlyAverageMarkers: Story = {
   name: "Year-to-Date Breakdown Averages Interaction Test",
   args: {
     overview: ytd,
+    loadBreakdownComparisons: fn(),
     selectedPeriodValue: "ytd",
     loadBreakdownAverages: fn<LoadBreakdownAverages>(async (args) => {
       const { averages } = await load(args);
@@ -145,7 +146,19 @@ export const YearlyAverageMarkers: Story = {
         { timeout: 4000 },
       ),
     ).toBeVisible();
+    await chooseComparison(canvasElement, "Historical Average");
+    await table.findByText("Change");
+    const salary = (await table.findByText("Salary")).closest<HTMLElement>(
+      '[role="row"]',
+    )!;
+    await expect(await within(salary).findByText("+6.9%")).toBeVisible();
+    await expect(table.getAllByText("Average (3 Years)")).toHaveLength(1);
+    await expect(table.queryByText("Historical Average")).toBeNull();
+    await chooseComparison(canvasElement, "Off");
+    await expect(table.queryByText("Change")).toBeNull();
+    await expect(await table.findByText("Average (3 Years)")).toBeVisible();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
   },
   tags: ["regression", "!autodocs"],
 };

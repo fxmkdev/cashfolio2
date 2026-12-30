@@ -10,7 +10,11 @@ import {
   type Money,
 } from "../../../shared/money";
 import type { ExplicitPeriodSelection } from "../../../shared/reporting/period";
-import { yearlyComparisons } from "../../../shared/reporting/yearly-comparisons";
+import {
+  comparisonPeriods,
+  flowComparisonPeriods,
+  type ComparisonPeriod,
+} from "../../../shared/reporting/comparison-periods";
 import { addUtcDays } from "../../../shared/date";
 import type { EquityBooking } from "../../accounts/equity/bookings.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";
@@ -19,6 +23,15 @@ import { buildHistoryScopeTotals } from "../overview/period-overview-response";
 import { activeRows } from "./category-activity";
 import type { PeriodGroupNode } from "./period-breakdown-state";
 
+export function comparisonWindows(periods: ComparisonPeriod[]) {
+  if (!periods.length) return null;
+  const ranges = periods.map(({ from, to }) => ({
+    queryStart: new Date(from),
+    queryEndExclusive: addUtcDays(new Date(to), 1),
+  }));
+  return { count: periods.length, ranges };
+}
+
 export function averageWindows(
   bookStart: Date,
   reportEnd: Date,
@@ -26,17 +39,13 @@ export function averageWindows(
 ) {
   if (granularity !== "month") {
     const start = bookStart.toISOString().slice(0, 10);
-    const ranges = yearlyComparisons(
-      reportEnd.toISOString(),
-      granularity === "rolling",
-      start,
-    )
-      .filter(({ from }) => from >= start)
-      .map(({ from, to }) => ({
-        queryStart: new Date(from),
-        queryEndExclusive: addUtcDays(new Date(to), 1),
-      }));
-    return ranges.length >= 2 ? { count: ranges.length, ranges } : null;
+    return comparisonWindows(
+      flowComparisonPeriods(
+        comparisonPeriods(reportEnd.toISOString(), granularity, start),
+        start,
+        "average",
+      ),
+    );
   }
   const opening = toUtcPlainDate(bookStart);
   const first =

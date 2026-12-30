@@ -17,7 +17,7 @@ export type LoadBreakdownAverages = (args: {
   fetch: typeof fetchWithResourceErrors;
 }) => Promise<Batch>;
 
-function matchesBreakdownReport(
+export function matchesBreakdownReport(
   overview: Pick<
     ReportPageViewProps["overview"],
     "bookRevision" | "referenceCurrency" | "periodDateRange"
@@ -57,10 +57,14 @@ export function useBreakdownAverages({
   overview,
   loadBreakdownAverages,
   session,
+  hasChartRows,
+  sharedAverage,
 }: Pick<
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadBreakdownAverages"
 > & {
+  hasChartRows: boolean;
+  sharedAverage: boolean;
   session: {
     selectedChartType: BreakdownChartType;
     selectedBreakdown: BreakdownType;
@@ -70,12 +74,9 @@ export function useBreakdownAverages({
   const { t: translateResource } = useTranslation("mutation");
   const visible =
     session.selectedBreakdown !== "cashFlow" &&
-    (session.selectedChartType === "table" ||
-      (canCompareBreakdownBars(overview) &&
-        (session.selectedBreakdown === "expense"
-          ? overview.expenseBreakdown
-          : overview.incomeBreakdown
-        ).hierarchy.length > 0));
+    (sharedAverage ||
+      session.selectedChartType === "table" ||
+      (canCompareBreakdownBars(overview) && hasChartRows));
   // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();
   if (visible && opened !== overview) setOpened(overview);

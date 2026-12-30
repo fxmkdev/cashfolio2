@@ -81,16 +81,33 @@ full width of the card for the selected breakdown.
 
 ## Period Breakdown Drill-Down Pattern
 
-- Income and expense bars and allocation donut sectors use the automatic
-  category palette, with a bottom legend naming the categories at the current
-  drill level. Only Cash Flow bars opt into sign-based colors: green for
-  positive amounts, red for negative amounts, and gray for zero; they do not
+- When Compare With is enabled, Income and Expenses use paired horizontal bars.
+  Use the same category palette as Off at each drill level. Keep the current bar
+  at full strength and fade the comparison toward the chart background. Assign
+  colors and calculate shares before filtering. The category legend below the
+  chart toggles both bars and the average marker by category ID. Double-click an
+  entry to isolate it, even when all entries are hidden. Restore all only when
+  that entry was the sole visible category before the gesture. Shift-click and
+  Shift+Enter do the same. Hovering either bar shows both figures and the change
+  in a single tooltip. Keep eligible monthly and yearly markers on the current
+  bar. When the yearly average is also the baseline, show its amount and change
+  once per tooltip and use one average column with the date ranges in its header
+  tooltip. Either bar drills into a group. A previous-period category bar or
+  cell opens that full ledger period, even when the table shows a dash for a
+  missing rate. A historical average has no ledger destination. If refunds leave
+  a zero or negative net total, show a dash for Share. Cash Flow uses the sum of
+  absolute amounts. Label skipped-conversion warnings by window and show only
+  one warning when the average is also the comparison.
+- With comparisons off, income and expense bars and allocation donut sectors use
+  the automatic category palette, with a bottom legend naming the categories at
+  the current drill level. Only Cash Flow bars opt into sign-based colors: green
+  for positive amounts, red for negative amounts, and gray for zero; they do not
   show a category legend.
-- Use each bar series' `yName` for its category legend text. Reserve
-  `legendItemName` for intentionally linked series: AG Charts groups legend
-  interactions by that name, so sibling accounts and groups with identical
-  labels must not share it. Keep the custom tooltip's amount field named
-  `Amount`.
+- For single bars, use each series' `yName` for its category legend text.
+  Reserve `legendItemName` for intentionally linked series. AG Charts groups
+  legend interactions by that name, so sibling accounts and groups with
+  identical labels must not share it. Keep the custom tooltip's amount field
+  named `Amount`.
 - AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
   `itemType` to identify aggregate bars and the existing contribution model to
   format Savings and Total Return. Aggregate bars do not drill down.
@@ -100,7 +117,7 @@ full width of the card for the selected breakdown.
   `StandaloneChartModule` for allocation donuts and Flow of Funds Sankey charts.
   Keep the individual series modules and `CrossLinesModule` for zero lines and
   current-period bands.
-- Keep shared tooltips for Cartesian charts with two or three series. For
+- Keep shared tooltips for other Cartesian charts with two or three series. For
   example, hovering over a History period shows its value, rolling average, and
   cumulative value when enabled. Balance charts show a single value.
 
@@ -166,7 +183,9 @@ full width of the card for the selected breakdown.
   single-item container handlers, so opening an account requires a separate
   double-click after entering its investment group.
 - Keep drill state local to the page and scoped per card/type, preserving each
-  side/path when toggling chart mode or breakdown side.
+  side/path when toggling chart mode or breakdown side. When a comparison is
+  active, wait for the combined category tree before pruning saved Income or
+  Expenses paths. A group can exist only in the comparison window.
 - Report's **Group Accounts By** selector sits beside the period control and
   uses a compact 13rem width on desktop. Below the `sm` breakpoint, the selector
   fills the available width and the period control moves to the next row. It

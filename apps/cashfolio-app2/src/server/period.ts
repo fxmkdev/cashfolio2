@@ -1,5 +1,6 @@
 import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import {
+  readBreakdownComparisonInput,
   readFundDetailInput,
   readPeriodInput,
   readPeriodOverviewInput,
@@ -72,6 +73,20 @@ export const getPeriodOverview = createServerFn({
 
 export const getBreakdownAverages = createServerFn({ method: "GET" })
   .validator((data: PeriodReadRequest) => readPeriodInput(data))
+  .handler(async ({ data }) => {
+    const { ensureAuthorizedForAccountBookId } =
+      await import("../account-books/functions.server");
+    await ensureAuthorizedForAccountBookId(data.accountBookId);
+    startReadBudget();
+    const { loadBreakdownAverages } =
+      await import("./period/breakdown/breakdown-averages.server");
+    return loadBreakdownAverages(data);
+  });
+
+export const getBreakdownComparisons = createServerFn({ method: "GET" })
+  .validator((data: PeriodReadRequest & { mode: "previous" | "average" }) =>
+    readBreakdownComparisonInput(data),
+  )
   .handler(async ({ data }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");

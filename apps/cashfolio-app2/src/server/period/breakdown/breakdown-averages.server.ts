@@ -1,3 +1,9 @@
+import {
+  comparisonPeriods,
+  flowComparisonPeriods,
+  type FlowComparisonMode,
+  type ComparisonPeriod,
+} from "../../../shared/reporting/comparison-periods";
 import { prisma } from "../../../prisma.server";
 import type { Money } from "../../../shared/money";
 import { addUtcDays } from "../../../shared/date";
@@ -13,10 +19,15 @@ import { convertBookingValueToReference } from "../../valuation/reference-conver
 import { resolvePeriodSelection } from "../period-selection";
 import {
   averageWindows,
+  comparisonWindows,
   calculateBreakdownAverages,
 } from "./breakdown-averages";
 
-type Request = { accountBookId: string; period: string };
+type Request = {
+  accountBookId: string;
+  period: string;
+  mode?: FlowComparisonMode;
+};
 
 async function loadBookingRanges(
   tx: Pick<BookReadClient, "account" | "booking">,
@@ -60,7 +71,22 @@ async function loadBookingRanges(
   return batches;
 }
 
-async function readSnapshot({ accountBookId, period }: Request) {
+function monthlyBatches(
+  bookings: EquityBooking[],
+  periods?: ComparisonPeriod[],
+) {
+  // Partial months leave gaps in the single read. Exclude them before conversion.
+  const buckets = Map.groupBy(bookings, ({ date }) => {
+    const day = toUtcPlainDate(date).toString();
+    return periods
+      ? periods.find(({ from, to }) => from <= day && day <= to)?.periodValue
+      : day.slice(0, 7);
+  });
+  buckets.delete(undefined);
+  return Array.from(buckets.values());
+}
+
+async function readSnapshot({ accountBookId, period, mode }: Request) {
   checkResourceBudget();
   return prisma.$transaction(
     async (tx) => {
@@ -77,12 +103,23 @@ async function readSnapshot({ accountBookId, period }: Request) {
         periodValue: period,
         firstBookingDate: book.startDate,
       });
+      const start = book.startDate.toISOString();
+      const periods = mode
+        ? flowComparisonPeriods(
+            comparisonPeriods(to.toISOString(), granularity, start),
+            start,
+            mode,
+          )
+        : undefined;
       const report = {
+        ...(mode && { mode, periods }),
         bookRevision: book.periodCacheRevision,
         referenceCurrency: book.referenceCurrency.toUpperCase(),
         periodDateRange: { from: from.toISOString(), to: to.toISOString() },
       };
-      const windows = averageWindows(book.startDate, to, granularity);
+      const windows = periods
+        ? comparisonWindows(periods)
+        : averageWindows(book.startDate, to, granularity);
       if (!windows) return { report, snapshot: null };
 
       const groups = await tx.accountGroup.findMany({
@@ -92,7 +129,15 @@ async function readSnapshot({ accountBookId, period }: Request) {
       const batches = await loadBookingRanges(
         tx,
         accountBookId,
-        windows.ranges,
+        granularity === "month"
+          ? [
+              {
+                queryStart: windows.ranges[0].queryStart,
+                queryEndExclusive:
+                  windows.ranges[windows.ranges.length - 1].queryEndExclusive,
+              },
+            ]
+          : windows.ranges,
       );
       return { report, snapshot: { groups, batches, windows, granularity } };
     },
@@ -108,11 +153,7 @@ export async function loadBreakdownAverages(request: Request) {
   // Monthly reports read a single contiguous range. Group it after the snapshot closes.
   const periods =
     granularity === "month"
-      ? Array.from(
-          Map.groupBy(batches[0] ?? [], (booking) =>
-            toUtcPlainDate(booking.date).toPlainYearMonth().toString(),
-          ).values(),
-        )
+      ? monthlyBatches(batches[0] ?? [], report.periods)
       : batches;
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const result = await calculateBreakdownAverages({

@@ -15,6 +15,7 @@ export function useBreakdownComparisons({
   monthly,
   selectedBreakdown,
   selectedChartType,
+  sharedAverage,
 }: {
   chartData: PeriodBreakdownChartDatum[];
   averages?: BreakdownAverages | null;
@@ -22,6 +23,7 @@ export function useBreakdownComparisons({
   monthly: boolean;
   selectedBreakdown: BreakdownType;
   selectedChartType: BreakdownChartType;
+  sharedAverage?: boolean;
 }) {
   const { t } = useTranslation("reports");
   const averageLabel = monthly
@@ -42,9 +44,10 @@ export function useBreakdownComparisons({
             currencyFormatter,
             averageLabel,
             !monthly,
+            sharedAverage,
           )
         : chartData,
-    [chartData, side, currencyFormatter, averageLabel, monthly],
+    [chartData, side, currencyFormatter, averageLabel, monthly, sharedAverage],
   );
   return { averageLabel, comparedData };
 }
@@ -55,6 +58,7 @@ function withBreakdownComparisons(
   currencyFormatter: Intl.NumberFormat,
   averageLabel: string,
   includeInactive: boolean,
+  sharedAverage?: boolean,
 ): PeriodBreakdownChartDatum[] {
   const formatChange = createChangeFormatter(currencyFormatter);
   const byId = new Map(averages.rows.map(({ id, average }) => [id, average]));
@@ -63,7 +67,8 @@ function withBreakdownComparisons(
     // indicates activity that could not be converted.
     const average =
       includeInactive && !byId.has(datum.id) ? 0 : byId.get(datum.id);
-    if (average == null) return datum;
+    if (datum.current === null || average == null) return datum;
+    if (sharedAverage) return { ...datum, average };
     return {
       ...datum,
       average,

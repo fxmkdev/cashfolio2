@@ -1,6 +1,7 @@
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
 import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
+import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
@@ -66,10 +67,11 @@ export type ReportPageViewProps = {
   netWorthReconciliation?: NetWorthReconciliationModel | null;
   loadHistory?: LoadReportHistory;
   loadFundTransactions?: LoadFundTransactions;
+  loadBreakdownComparisons?: LoadBreakdownComparisons;
   loadBreakdownAverages?: LoadBreakdownAverages;
   onFundTransaction?: (id: string, date: string) => void;
   onPeriodChange: (nextPeriodValue: string) => void;
-  onBreakdownAccountDoubleClick: (accountId: string) => void;
+  onBreakdownAccountDoubleClick: (accountId: string, period?: string) => void;
   onGainLossUnitAccountDoubleClick?: (accountId: string) => void;
 };
 
@@ -186,6 +188,7 @@ export function ReportPageView({
   loadHistory,
   loadFundTransactions,
   loadBreakdownAverages,
+  loadBreakdownComparisons,
   onFundTransaction,
   onPeriodChange,
   onBreakdownAccountDoubleClick,
@@ -312,6 +315,7 @@ export function ReportPageView({
           <ReportAnalysisSection
             {...{
               loadBreakdownAverages,
+              loadBreakdownComparisons,
               accountBookId,
               overview,
               session,
