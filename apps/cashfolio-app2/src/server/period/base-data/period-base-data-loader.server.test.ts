@@ -276,14 +276,26 @@ describe("period database snapshot boundary", () => {
 
   it("pages all crossing spans for both cutoffs without reverting to a relation filter", async () => {
     tx.$queryRaw.mockResolvedValue([]);
-    const spans = Array.from({ length: 1001 }, (_, i) => ({
+    const spans = Array.from({ length: 1000 }, (_, i) => ({
       transactionId: String(i).padStart(4, "0"),
       _min: { date: new Date("2025-12-31") },
       _max: { date: new Date("2026-03-01") },
     }));
-    tx.booking.groupBy
-      .mockResolvedValueOnce(spans.slice(0, 1000))
-      .mockResolvedValueOnce(spans.slice(1000));
+    // A leg on February 1 ends one crossing and starts another. Even on
+    // the second page the two cutoffs must select different transactions.
+    const boundary = new Date("2026-02-01");
+    tx.booking.groupBy.mockResolvedValueOnce(spans).mockResolvedValueOnce([
+      {
+        transactionId: "1000",
+        _min: { date: new Date("2026-01-31") },
+        _max: { date: boundary },
+      },
+      {
+        transactionId: "1001",
+        _min: { date: boundary },
+        _max: { date: new Date("2026-03-01") },
+      },
+    ]);
     tx.booking.findMany.mockResolvedValue([]);
     await loadPeriodBaseDataSnapshots({
       accountBookId: "book",
@@ -297,11 +309,13 @@ describe("period database snapshot boundary", () => {
     for (const [index, end] of ["2026-02-01", "2026-03-01"].entries()) {
       const { where } = tx.booking.findMany.mock.calls[index][0];
       expect(where).not.toHaveProperty("transaction");
-      expect(where.transactionId.in).toHaveLength(1000);
+      expect(where.transactionId.in).toEqual(
+        spans.map((row) => row.transactionId),
+      );
       expect(tx.booking.findMany.mock.calls[index + 2][0].where).toMatchObject({
         accountBookId: "book",
         date: { lt: new Date(end) },
-        transactionId: { in: ["1000"] },
+        transactionId: { in: [index === 0 ? "1000" : "1001"] },
       });
       expect(where).toMatchObject({
         accountBookId: "book",
