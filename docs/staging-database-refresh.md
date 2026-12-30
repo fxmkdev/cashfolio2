@@ -45,12 +45,13 @@ unit fields before validation.
 Fixture changes take effect after deploying the updated image and manually
 seeding it; changing the source does not immediately modify deployed data.
 
-The history covers the rolling three years through today's Zurich calendar date,
-uses CHF as the reference currency, and includes Swiss household income,
-expenses, savings, debt, foreign currencies, investments, cryptocurrency,
-transfers, archived accounts and groups, split transactions, and transaction
-notes. The first tester in `SEED_USER_EXTERNAL_IDS` owns each sample book. All
-other configured testers receive Viewer access. See the
+The Swiss household covers 12 complete calendar years, an opening half year and
+the current year through today's Zurich calendar date. The valuation and empty
+books retain their rolling three-year date range. All three use CHF as their
+reference currency.
+
+The first tester in `SEED_USER_EXTERNAL_IDS` owns each sample book. All other
+configured testers receive Viewer access. See the
 [initial sharing migration](../apps/cashfolio-app2/docs/deployment.md#account-book-sharing)
 before deploying to a database with existing samples. Existing configured tester
 `User` rows retain their IDs, roles, and locales; other application users and
@@ -73,10 +74,39 @@ The household uses practical categories without redundant account-type wrapper
 groups. Cash accounts include
 `Cash → Zürcher Kantonalbank → Everyday account CHF`, with additional accounts
 under PostFinance and Swissquote and a cash wallet directly under Cash.
-Investments contain Shares and Cryptocurrencies subgroups. Housing, Daily
-living, and Leisure and travel are top-level expense groups; income, debts,
-Taxes, and Bank and trading fees are ungrouped. Closed accounts stay under their
-real institutions, with archived groups retaining their original subtrees.
+Investments contain Shares and Cryptocurrencies subgroups. Closed accounts stay
+under their original institutions.
+
+### Explore household spending
+
+The household opens on July 1 thirteen years before the seed year. A refresh in
+2026 gives you July 2013 through the seed date, including all of 2014–2025. Each
+January the household timeline advances by one year. Within that year, refreshes
+keep regular purchases on the same dates and add activity through the new
+cutoff. Investment and accounting examples move with the seed date.
+
+The 31 expense categories include two active branches with nested groups. Expand
+**Housing / Utilities** for Electricity, Heating and Internet, or **Leisure /
+Travel** for Flights and Hotels. **Transportation** remains active after the
+household sells its car. Enable **Show Archived** to inspect the Car subgroup.
+Taxes and bank fees remain ungrouped.
+
+Try these periods with the automated fixture dated **2026-10-10**.
+
+| Period                         | What to look for                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| January 2018                   | Utilities total CHF 310.25. Open Electricity to see the CHF 68.25 bill.                                                |
+| 2019–2023                      | The household buys a car, pays down the loan over 48 months and returns to public transport.                           |
+| 2020–2022                      | No flights. Eating out also stops for a year.                                                                          |
+| December 2021 and January 2022 | The CHF 1,890 laptop refund makes Electronics negative in January.                                                     |
+| 2022                           | Five months without salary and a dental bill push expenses CHF 6,199.75 above income. Savings transfers cover the gap. |
+| 2024 and 2025                  | A move raises rent and furniture costs, followed by a year with CHF 9,100 in flights and hotels.                       |
+
+Earlier activity uses CHF only. Three years before the seed date, the household
+uses savings to fund foreign currencies, securities, crypto and the managed
+portfolio. This keeps older reports independent of historical market prices. The
+separate fixed workloads used for performance and return comparisons still use
+their original schedules.
 
 Staging account fixtures include explicit, curated asset classes for both active
 and archived accounts:
@@ -105,22 +135,22 @@ In `1. Swiss Household Demo`, the transaction
 days before the seed date. Reports stop at yesterday in UTC; the two-day gap
 keeps the demo reportable immediately after a refresh, even shortly after Zurich
 midnight when UTC is still on the previous date. It debits
-`Everyday account CHF` by CHF 105 and books EUR 100 to the `Travel` expense
-category using booking-level currency metadata. Travel remains Unclassified and
-has no account-level currency configuration.
+`Everyday account CHF` by CHF 105 and books EUR 100 to the `Hotels` expense
+category using booking-level currency metadata. The category remains
+Unclassified and has no account-level currency configuration.
 
 The difference between the converted EUR expense and the CHF settlement creates
-an execution residual on Travel. Its single originating financial account is
+an execution residual on Hotels. Its single originating financial account is
 Everyday account CHF, so the gain/loss entry inherits that account's Cash & Cash
-Equivalents classification. This grouping does not change Travel's own asset
-class or move the residual into Everyday account CHF's gain/loss total.
+Equivalents classification. This grouping does not change the category's own
+asset class or move the residual into Everyday account CHF's gain/loss total.
 
 Open **Report** for the month containing the transaction: normally the seed's
 current month, or the previous month when refreshed on the first or second day.
 For example, an October 31 refresh dates the transaction October 29; a January 1
 refresh dates it December 30 of the previous year. Switch **Gains/Losses
 Breakdown** to **Table**, expand **Cash & Cash Equivalents → EUR**, and
-double-click **Travel**. The detail page shows an **Execution Residuals** row
+double-click **Hotels**. The detail page shows an **Execution Residuals** row
 and this explanation:
 
 > Grouped under Cash & Cash Equivalents based on the originating account:
@@ -137,9 +167,10 @@ including month/year transitions and leap day.
 The household book includes active **Broker cash USD** (Swissquote) and **USD
 Savings Account** (Zürcher Kantonalbank) accounts. Both are cash accounts
 classified as Cash and Cash Equivalents with Individual Units tracking. The
-savings account opens with USD 1,250 and receives USD 100 against CHF 90 from
-the everyday account on the sixth of each month within the generated date range.
-Search for `USD savings: monthly currency exchange` to inspect these transfers.
+household exchanges CHF 1,125 for USD 1,250 to fund the savings account. On the
+sixth of each month in the last three years it exchanges another CHF 90 from the
+everyday account for USD 100. Search for
+`USD savings: monthly currency exchange` to inspect these transfers.
 
 In Report, drill into **Cash & Cash Equivalents → USD** to see both accounts.
 Each double-click advances one level, including units with only one account;
@@ -155,8 +186,8 @@ portfolio. It has no individual security or crypto holdings and requires no
 market quotes. See the
 [manual Gain/Loss workflow](../apps/cashfolio-app2/docs/ui/accounts-and-classification.md#explicit-gainloss-for-manually-valued-accounts).
 
-The portfolio starts with CHF 50,000 on the book's opening-balance date and
-includes three years of cash flows and monthly statement valuations:
+Three years before the seed date, the household transfers CHF 50,000 from
+Emergency savings CHF to the portfolio. The following schedule starts that day.
 
 | Event               | Schedule                                          | Bookings                                         |
 | ------------------- | ------------------------------------------------- | ------------------------------------------------ |
@@ -164,13 +195,13 @@ includes three years of cash flows and monthly statement valuations:
 | Withdrawal          | June 20 each year                                 | Portfolio −1,000; Everyday account CHF +1,000    |
 | Statement valuation | Historical month-end; today for the current month | Portfolio adjustment; opposite Gain/Loss booking |
 
-Only cash-flow dates within the book's active range through today are included.
-Statement adjustments repeat **+600, −350, +450, +250, −200, +500 CHF**,
-beginning with the book's first calendar month. These synthetic changes
-represent the difference between a statement's reported value and the balance
-after cash flows. They are not contributions, withdrawals, or automatically
-calculated holding returns. Search for `Managed portfolio:` to find the
-transactions. The previous cash rounding adjustment is no longer seeded.
+Only cash flows from initial funding through today are included. Statement
+adjustments repeat **+600, −350, +450, +250, −200, +500 CHF**, beginning in the
+month of initial funding. These synthetic changes represent the difference
+between a statement's reported value and the balance after cash flows. They are
+not contributions, withdrawals, or automatically calculated holding returns.
+Search for `Managed portfolio:` to find the transactions. The previous cash
+rounding adjustment is no longer seeded.
 
 In the portfolio ledger, inspect the running balance and the separate
 contribution, withdrawal, and statement valuation transactions. In Report,
@@ -184,11 +215,12 @@ outside that period. In History, select Gains/Losses and the
 monthly series.
 
 For the automated fixture dated **2026-10-10**, there are 37 statement
-valuations with **CHF 8,100** cumulative explicit gains, CHF 9,000 of
-contributions, and CHF 3,000 of withdrawals. The portfolio balance is **CHF
-64,100**. October 2026 has a CHF 600 explicit gain; November 2023 has a CHF 350
-explicit loss. These CHF figures are independent of live market rates. For other
-seed dates, cash-flow counts and the final balance follow the schedule above.
+valuations with **CHF 8,100** cumulative explicit gains, CHF 9,000 of monthly
+contributions in addition to the initial funding, and CHF 3,000 of withdrawals.
+The portfolio balance is **CHF 64,100**. October 2026 has a CHF 600 explicit
+gain and November 2023 has a CHF 350 explicit loss. These CHF figures are
+independent of live market rates. For other seed dates, cash-flow counts and the
+final balance follow the schedule above.
 
 The example becomes available after deploying the updated image and manually
 seeding it; changing the seed source does not reset deployed data immediately.
@@ -214,12 +246,12 @@ enabled:
 | Asset     | Investments → Shares → Archived → Closed Apple position                                       |
 | Asset     | Investments → Archived → Credit Suisse portfolio → Equities → Apple shares / Microsoft shares |
 | Liability | Archived → Repaid car loan CHF                                                                |
-| Income    | Archived → Consulting → One-off project                                                       |
-| Expense   | Archived → Car → Running costs → Fuel / Vehicle insurance                                     |
-| Expense   | Leisure and travel → Archived → Sports club membership                                        |
+| Income    | Consulting → One-off project                                                                  |
+| Expense   | Transportation → Car → Fuel / Vehicle insurance / Car Purchase and Sale                       |
+| Expense   | Leisure → Sports club membership                                                              |
 
 The archived Credit Suisse portfolio also contains a Settlement account USD. It
-is funded from active broker cash on day 45 after book start, buys holdings on
+receives broker cash 45 days after initial investment funding, buys holdings on
 day 60, sells them on day 120, and sweeps the remaining USD 3,600 back on
 day 150. A separate Apple position settles through active broker cash on days 61
 and 121, so its executions have distinct dates from the portfolio trades. These

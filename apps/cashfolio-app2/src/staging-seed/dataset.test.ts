@@ -102,13 +102,13 @@ it("funds two active USD accounts within the same investment group", () => {
     ]);
     expect(transaction.bookings[0].date.getUTCDate()).toBe(6);
   }
-  const opening = household.transactions.find(
+  const funding = household.transactions.find(
     (transaction) =>
-      transaction.description === "Opening balance: USD Savings Account",
+      transaction.description === "Initial funding: USD Savings Account",
   )!;
-  expect(opening.bookings).toMatchObject([
+  expect(funding.bookings).toMatchObject([
+    { accountKey: "savings", currency: "CHF", value: "-1125" },
     { accountKey: "usd-savings", currency: "USD", value: "1250" },
-    { accountKey: "opening", currency: "USD", value: "-1250" },
   ]);
 });
 
@@ -215,7 +215,9 @@ describe("staging synthetic dataset", () => {
     ]);
     for (const book of dataset.books) {
       expect(book.referenceCurrency).toBe("CHF");
-      expect(book.startDate.toISOString()).toBe("2023-10-10T00:00:00.000Z");
+      expect(book.startDate.toISOString().slice(0, 10)).toBe(
+        book.key === "household" ? "2013-07-01" : "2023-10-10",
+      );
     }
     expect(dataset.books[2].accounts).toEqual([]);
     expect(dataset.books[2].groups).toEqual([]);
@@ -239,10 +241,12 @@ describe("staging synthetic dataset", () => {
       "Cash",
       "Investments",
       "Housing",
-      "Daily living",
-      "Leisure and travel",
+      "Daily Living",
+      "Health",
+      "Transportation",
+      "Leisure",
+      "Personal",
       "Consulting",
-      "Car",
     ]);
     for (const book of dataset.books) {
       expect(
@@ -292,8 +296,12 @@ describe("staging synthetic dataset", () => {
     ["pension", ["Investments", "Pillar 3a savings"]],
     ["managed-portfolio", ["Investments", "Managed Portfolio CHF"]],
     ["rent", ["Housing", "Rent"]],
-    ["groceries", ["Daily living", "Groceries"]],
-    ["travel", ["Leisure and travel", "Travel"]],
+    ["groceries", ["Daily Living", "Groceries"]],
+    ["travel", ["Leisure", "Travel", "Hotels"]],
+    ["flights", ["Leisure", "Travel", "Flights"]],
+    ["electricity", ["Housing", "Utilities", "Electricity"]],
+    ["heating", ["Housing", "Utilities", "Heating"]],
+    ["closed-fuel", ["Transportation", "Car", "Fuel"]],
     ["archived", ["Cash", "Zürcher Kantonalbank", "Closed bank account CHF"]],
   ])("places %s in a realistic account path", (key, expectedPath) => {
     const account = household.accounts.find((account) => account.key === key)!;
@@ -307,13 +315,11 @@ describe("staging synthetic dataset", () => {
     expect(path).toEqual(expectedPath);
   });
 
-  it("covers every day, all month boundaries and today, with only opening balances before start", () => {
+  it("covers every month and today, with only opening balances before start", () => {
     const days = new Set(
       allBookings().map((booking) => booking.date.toISOString()),
     );
-    const expectedDayCount =
-      (today.getTime() - household.startDate.getTime()) / 86_400_000 + 1;
-    expect(days.size).toBe(expectedDayCount + 1);
+    expect(new Set([...days].map((day) => day.slice(0, 7))).size).toBe(161); // July 2013 to October 2026 plus opening
     for (const book of dataset.books) {
       for (const transaction of book.transactions) {
         const opening = transaction.bookings.some(
@@ -336,7 +342,6 @@ describe("staging synthetic dataset", () => {
       }
     }
     expect(days.has(today.toISOString())).toBe(true);
-    expect(days.has("2024-02-29T00:00:00.000Z")).toBe(true);
   });
 
   it.each(["2026-10-10", "2026-01-01", "2024-03-01"])(
@@ -433,16 +438,19 @@ describe("staging synthetic dataset", () => {
   );
 
   it("clamps the start anniversary for leap days and accepts early-month current days", () => {
-    for (const [day, start] of [
-      ["2024-02-29", "2021-02-28"],
-      ["2026-01-01", "2023-01-01"],
-      ["2026-03-01", "2023-03-01"],
+    for (const [day, start, householdStart] of [
+      ["2024-02-29", "2021-02-28", "2011-07-01"],
+      ["2026-01-01", "2023-01-01", "2013-07-01"],
+      ["2026-03-01", "2023-03-01", "2013-07-01"],
     ]) {
       const generated = generateStagingDataset(
         new Date(`${day}T00:00:00.000Z`),
       );
-      expect(generated.books[0].startDate.toISOString().slice(0, 10)).toBe(
+      expect(generated.books[1].startDate.toISOString().slice(0, 10)).toBe(
         start,
+      );
+      expect(generated.books[0].startDate.toISOString().slice(0, 10)).toBe(
+        householdStart,
       );
       const dates = allBookings(generated.books[0]).map((booking) =>
         booking.date.toISOString().slice(0, 10),
@@ -583,8 +591,8 @@ describe("staging synthetic dataset", () => {
       parentKey: "investments",
       isActive: false,
     });
-    expect(groups.get("car-running")).toMatchObject({
-      parentKey: "car",
+    expect(groups.get("car")).toMatchObject({
+      parentKey: "transportation",
       isActive: false,
     });
     for (const group of household.groups.filter((group) => !group.isActive)) {
@@ -614,12 +622,12 @@ describe("staging synthetic dataset", () => {
       expect(postings.length).toBeGreaterThan(0);
       expect(
         postings.every(
-          (posting) => posting.date <= addUtcDays(household.startDate, 180),
+          (posting) => posting.date <= addUtcDays(new Date("2023-10-10Z"), 150),
         ),
       ).toBe(true);
     }
     expect(accountBalance("closed-project").toString()).toBe("-1200");
-    expect(accountBalance("closed-fuel").toString()).toBe("120");
+    expect(accountBalance("closed-fuel").gt(0)).toBe(true);
     expect(accountBalance("closed-membership").toString()).toBe("180");
   });
 

@@ -73,10 +73,10 @@ test.afterAll(async ({ e2eExternalId }) => {
   });
 });
 
-test("synthetic household data supports reports and three years of history", async ({
+test("synthetic household data supports reports and twelve complete years of history", async ({
   page,
 }) => {
-  // Cold three-year History computation and its large fixture are deliberately
+  // Cold yearly History computation and its large fixture are deliberately
   // heavier than ordinary page checks, especially with revision triggers.
   test.setTimeout(120_000);
   const household = seededBook("household");
@@ -103,6 +103,40 @@ test("synthetic household data supports reports and three years of history", asy
       .getByRole("radiogroup", { name: "History Period Mode" })
       .getByRole("radio", { name: "Yearly" }),
   ).toBeChecked();
+});
+
+test("historical expenses drill through Housing and Utilities to the electricity bill", async ({
+  page,
+}) => {
+  const household = seededBook("household");
+  await page.goto(`/${household.id}/report?period=2018-01`);
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Breakdown Type", exact: true }),
+    "Expenses",
+  );
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Breakdown Chart Type", exact: true }),
+    "Table",
+  );
+  const table = page.getByTestId("period-breakdown-table");
+  for (const label of ["Housing", "Utilities"]) {
+    const row = table
+      .locator(".ag-row")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .first();
+    await expect(row).toBeVisible();
+    if (label === "Utilities") {
+      // CHF 68.25 electricity, 188 heating and 54 internet.
+      await expect(agGridCellByColId(row, "value")).toHaveText("310.25");
+    }
+    const expand = row.locator(".ag-group-contracted").first();
+    if (await expand.isVisible()) await expand.click();
+  }
+  await table.getByText("Electricity", { exact: true }).dblclick();
+  await expect(page.getByTestId("period-picker-trigger")).toContainText(
+    "January 2018",
+  );
+  await expect(agGridRowByText(page, "Electricity bill")).toBeVisible();
 });
 
 test("the default cash hierarchy rolls up populated sibling asset classes", async ({
@@ -297,7 +331,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   test.setTimeout(120_000);
   const household = seededBook("household");
   const travel = await prisma.account.findFirstOrThrow({
-    where: { accountBookId: household.id, name: "Travel" },
+    where: { accountBookId: household.id, name: "Hotels" },
   });
   const purchase = await prisma.transaction.findFirstOrThrow({
     where: {
@@ -339,7 +373,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   if (await eurExpander.isVisible()) await eurExpander.click();
   const travelRow = table
     .locator(".ag-grid-scrolling-container > .ag-row")
-    .filter({ hasText: /^Travel\b/ });
+    .filter({ hasText: /^Hotels\b/ });
   await expect(travelRow).toHaveCount(1);
   // E2E's fixed EUR/CHF rate is 0.5 / 1.1: EUR 100 minus CHF 105.
   await expect(agGridCellByColId(travelRow, "totalGainLoss")).toHaveText(
@@ -532,7 +566,7 @@ test("archived seed hierarchies are available in Accounts and Categories", async
     ["BALANCE", ["Zürcher Kantonalbank"], "Closed bank account CHF"],
     ["BALANCE", [], "Repaid car loan CHF"],
     ["EQUITY-INCOME", ["Consulting"], "One-off project"],
-    ["EQUITY-EXPENSE", ["Car", "Running costs"], "Fuel"],
+    ["EQUITY-EXPENSE", ["Transportation", "Car"], "Fuel"],
   ] as const) {
     const isCategory = tab.startsWith("EQUITY-");
     await page.goto(
@@ -698,7 +732,7 @@ test("the sample CSV imports into the configured synthetic bank account", async 
     "Demo statement restaurant abroad",
     "Demo statement refund",
   ];
-  const counterAccounts = ["Groceries", "Travel", "Freelance income"];
+  const counterAccounts = ["Groceries", "Restaurants", "Freelance income"];
   for (let rowIndex = 0; rowIndex < descriptions.length; rowIndex += 1) {
     await expect(agGridRowByText(page, descriptions[rowIndex])).toBeVisible();
     await setGridAccountTreeCellValue({

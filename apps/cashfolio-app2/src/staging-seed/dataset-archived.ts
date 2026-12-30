@@ -17,7 +17,10 @@ import {
 } from "./dataset-model";
 
 /** Closed accounts retain their real institutions and their historical bookings. */
-export function archivedHouseholdAccounts(target: SeedBook) {
+export function archivedHouseholdAccounts(
+  target: SeedBook,
+  profile: "benchmark" | "demo",
+) {
   addGroup(target, "ubs", "UBS", AccountType.BALANCE, {
     parentKey: "cash",
     isCashAccount: true,
@@ -39,14 +42,16 @@ export function archivedHouseholdAccounts(target: SeedBook) {
     isActive: false,
   });
   addGroup(target, "car", "Car", AccountType.EQUITY, {
+    ...(profile === "demo" ? { parentKey: "transportation" } : {}),
     equityAccountSubtype: EquityAccountSubtype.EXPENSE,
     isActive: false,
   });
-  addGroup(target, "car-running", "Running costs", AccountType.EQUITY, {
-    parentKey: "car",
-    equityAccountSubtype: EquityAccountSubtype.EXPENSE,
-    isActive: false,
-  });
+  if (profile === "benchmark")
+    addGroup(target, "car-running", "Running costs", AccountType.EQUITY, {
+      parentKey: "car",
+      equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+      isActive: false,
+    });
 
   for (const [key, name, groupKey, unit] of [
     ["archived", "Closed bank account CHF", "zkb", CHF],
@@ -114,9 +119,23 @@ export function archivedHouseholdAccounts(target: SeedBook) {
     equityAccountSubtype: EquityAccountSubtype.INCOME,
     isActive: false,
   });
+  if (profile === "demo") {
+    addAccount(
+      target,
+      "closed-car",
+      "Car Purchase and Sale",
+      AccountType.EQUITY,
+      {
+        equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+        groupKey: "car",
+        isActive: false,
+      },
+    );
+  }
+  const carGroup = profile === "demo" ? "car" : "car-running";
   for (const [key, name, groupKey] of [
-    ["closed-fuel", "Fuel", "car-running"],
-    ["closed-car-insurance", "Vehicle insurance", "car-running"],
+    ["closed-fuel", "Fuel", carGroup],
+    ["closed-car-insurance", "Vehicle insurance", carGroup],
     ["closed-membership", "Sports club membership", "leisure"],
   ] as const) {
     addAccount(target, key, name, AccountType.EQUITY, {
@@ -127,16 +146,8 @@ export function archivedHouseholdAccounts(target: SeedBook) {
   }
 }
 
-export function archivedHouseholdTransactions(target: SeedBook) {
-  const on = (offset: number) => addUtcDays(target.startDate, offset);
-  for (const [key, amount] of [
-    ["archived", "500"],
-    ["closed-postfinance-eur", "600"],
-    ["closed-ubs-chf", "1200"],
-    ["closed-ubs-usd", "400"],
-    ["closed-car-loan", "-2400"],
-  ] as const)
-    opening(target, key, amount);
+export function closeArchivedAccounts(target: SeedBook, first: Date) {
+  const on = (offset: number) => addUtcDays(first, offset);
   for (const [from, to, amount] of [
     ["archived", "current", "500"],
     ["closed-postfinance-eur", "eur", "600"],
@@ -194,6 +205,19 @@ export function archivedHouseholdTransactions(target: SeedBook) {
     "usd",
     "3600",
   );
+}
+
+export function archivedHouseholdTransactions(target: SeedBook) {
+  const on = (offset: number) => addUtcDays(target.startDate, offset);
+  for (const [key, amount] of [
+    ["archived", "500"],
+    ["closed-postfinance-eur", "600"],
+    ["closed-ubs-chf", "1200"],
+    ["closed-ubs-usd", "400"],
+    ["closed-car-loan", "-2400"],
+  ] as const)
+    opening(target, key, amount);
+  closeArchivedAccounts(target, target.startDate);
   transfer(
     target,
     on(180),
