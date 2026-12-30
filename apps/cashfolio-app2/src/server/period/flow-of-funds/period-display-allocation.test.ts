@@ -6,6 +6,7 @@ import {
   book,
   date,
   expense,
+  income,
   fiveYears,
   leg,
   load,
@@ -38,6 +39,117 @@ function nodes(roots: FundNode[]): FundNode[] {
 }
 
 describe("multi-year allocation movements", () => {
+  it.each([false, true])(
+    "excludes an unpriced holding purchase from the separated movement (additional priced purchase %s)",
+    async (mixed) => {
+      await missingRate("USD", date);
+      const purchases = [date, ...(mixed ? [new Date("2026-02-11")] : [])].map(
+        (day, i) => ({
+          id: "purchase" + i,
+          bookings: [leg("USD", 100, day, null, "USD"), leg("CHF", -80, day)],
+        }),
+      );
+      const paid = mixed ? 160 : 80;
+      const base = fiveYears(
+        book(purchases, {
+          USD: [0, mixed ? 200 : 100, "USD"],
+          CHF: [paid, 0],
+        }),
+      );
+      const usd = base.baseAssetLiabilityAccounts[0]!;
+      base.holdingAccountsResolved = [{ ...usd, unit: "CURRENCY" }];
+      base.holdingTransactions = purchases.map(({ id, bookings }) => ({
+        id,
+        bookings: bookings.map((b) => ({
+          ...b,
+          id: id + b.id,
+          accountId: b.account.id,
+          accountType: b.account.type,
+          equityAccountSubtype: null,
+        })),
+      }));
+      const report = await load(base);
+      const { all } = report.flowOfFunds;
+      const model = buildPeriodDisplay(report);
+      expect(model.flow("gainsLosses")).toMatchObject(
+        mixed
+          ? { value: 2, issue: "partial" }
+          : { value: null, issue: "unavailable" },
+      );
+      expect(all).toMatchObject({
+        opening: paid,
+        closing: mixed ? 180 : 90,
+        valuation: mixed ? 10 : 0,
+        movement: 0,
+        partial: true,
+        allocationDifference: 10,
+        difference: 10,
+      });
+      expect(model.fundMovements("all", all).movement).toMatchObject({
+        value: 0,
+        issue: undefined,
+      });
+      for (const roots of Object.values(all.allocation)) {
+        const rows = nodes(roots);
+        expect(rows.map((n) => n.id)).toContain("account:USD");
+        for (const row of rows) {
+          const ids = nodes([row]).map((n) => n.id);
+          const hasUsd = ids.includes("account:USD");
+          const hasChf = ids.includes("account:CHF");
+          expect(row.movement).toBe(
+            hasUsd ? (hasChf ? 10 : 90 + (mixed ? 80 : 0)) : -paid,
+          );
+          expect(model.fundMovements("all", row).movement).toMatchObject(
+            hasUsd && hasChf
+              ? { value: -16, issue: "partial" }
+              : !hasUsd
+                ? { value: -paid / 5, issue: undefined }
+                : mixed
+                  ? { value: 16, issue: "partial" }
+                  : { value: null, issue: "unavailable" },
+          );
+        }
+      }
+    },
+  );
+
+  it("retains priced offsets beside a missing boundary but excludes idle accounts", async () => {
+    const base = fiveYears(
+      book(
+        [
+          {
+            id: "deposit",
+            bookings: [leg("Bank", 50), leg("Salary", -50, date, income)],
+          },
+          {
+            id: "withdrawal",
+            bookings: [leg("Bank", -50), leg("Tax", 50, date, expense)],
+          },
+        ],
+        { Bank: [0, 0], Missing: [100, 0, "USD"], Idle: [0, 0] },
+      ),
+    );
+    await missingRate("USD", base.selection.initialHoldingDate);
+    const report = await load(base);
+    const model = buildPeriodDisplay(report);
+    for (const roots of Object.values(report.flowOfFunds.all.allocation)) {
+      const rows = nodes(roots);
+      expect(rows.map((n) => n.id)).toEqual(
+        expect.arrayContaining(["account:Bank", "account:Missing"]),
+      );
+      expect(rows.map((n) => n.id)).not.toContain("account:Idle");
+      for (const row of rows) {
+        const ids = nodes([row]).map((n) => n.id);
+        const priced = ids.includes("account:Bank");
+        const missing = ids.includes("account:Missing");
+        expect(model.fundMovements("all", row).movement).toMatchObject({
+          value: priced ? 0 : null,
+          issue: missing ? (priced ? "partial" : "unavailable") : undefined,
+        });
+      }
+    }
+  });
+
   it.each([false, true])(
     "preserves an unpriced withdrawal alongside priced withdrawals (%s)",
     async (mixed) => {

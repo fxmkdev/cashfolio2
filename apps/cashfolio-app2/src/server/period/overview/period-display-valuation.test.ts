@@ -241,6 +241,14 @@ describe("multi-year holding attribution", () => {
     expect(investments).toHaveLength(2);
     for (const investment of investments)
       expect(display.gainLoss(investment).total.value).toBeNull();
+    for (const roots of Object.values(report.flowOfFunds.all.allocation)) {
+      expect(roots.length).toBeGreaterThan(0);
+      for (const root of roots)
+        expect(display.fundMovements("all", root).movement).toMatchObject({
+          value: null,
+          issue: "unavailable",
+        });
+    }
   });
   it.each([true, false])(
     "distinguishes valued offsetting sales from an unpriced open lot (sales %s)",

@@ -133,7 +133,10 @@ async function readEntry(
     cacheEnv,
     accountBookId,
     generation,
-    periodCacheKey: includeFlow ? periodCacheKey + ":report" : periodCacheKey,
+    // Earlier multi-year snapshots lack posting counts for zero-net movements.
+    periodCacheKey: includeFlow
+      ? periodCacheKey + (span ? ":report:2" : ":report")
+      : periodCacheKey,
   });
 
   const cached = await timeHistoryOperation("baseCacheRead", () =>

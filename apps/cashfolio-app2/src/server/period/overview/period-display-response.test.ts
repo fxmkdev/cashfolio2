@@ -294,6 +294,40 @@ describe("multi-year overview display", () => {
       );
     }
   });
+  it("retains non-cash offsets without counting idle accounts or valuation-only postings", async () => {
+    const ids = ["loan", "idle", "adjusted"];
+    prisma.account.findMany.mockResolvedValue(
+      ids.map((id) => ({
+        ...account(id),
+        isCashAccount: false,
+      })),
+    );
+    prisma.booking.groupBy.mockImplementation(async ({ where, _count }) => {
+      const opening = where.date.lt.getUTCFullYear() === 2021;
+      return ids.map((accountId, i) => ({
+        accountId,
+        _sum: { value: 0 },
+        ...(_count && { _count: { _all: opening ? 3 : [5, 3, 5][i] } }),
+      }));
+    });
+    const report = await read([
+      booking("up", -50, "GAIN_LOSS", "EUR", "adjusted"),
+      booking("down", 50, "GAIN_LOSS", "EUR", "adjusted"),
+    ]);
+    const model = buildPeriodDisplay(report);
+    for (const roots of Object.values(report.flowOfFunds.all.allocation)) {
+      const leaf = roots[0]!.children[0]!;
+      const accounts = leaf.children.length
+        ? leaf.children
+        : roots[0]!.children;
+      expect(accounts.map((row) => row.id)).toEqual(["account:loan"]);
+      expect(model.fundMovements("all", accounts[0]!).movement).toMatchObject({
+        value: 0,
+        issue: undefined,
+      });
+    }
+  });
+
   it("keeps a missing holding rate separate from the valued income", async () => {
     prisma.account.findMany.mockResolvedValue([account("fx", "USD")]);
     getUnitToReferenceExchangeRate.mockResolvedValue(null);

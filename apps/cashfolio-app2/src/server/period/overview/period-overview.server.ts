@@ -23,7 +23,7 @@ import {
   preparePeriodCalculationContext,
   prepareGainLossStructure,
 } from "../period-calculation-context";
-import { createFlowActivity } from "./flow-valuation";
+import { createFlowActivity, gainDisplayContributions } from "./flow-valuation";
 import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
 import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
@@ -130,6 +130,9 @@ export async function loadPeriodOverview(args: {
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
       onGainActivity: selection.multiYear ? activity.recordGain : undefined,
+      pricedExecutions: selection.multiYear
+        ? activity.pricedExecutions
+        : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,
@@ -242,6 +245,7 @@ export async function loadPeriodOverview(args: {
   });
   const flowOfFunds = await buildFundsReport({
     base: baseData,
+    activity,
     all,
     activities,
     collect: args.collect,
@@ -249,7 +253,10 @@ export async function loadPeriodOverview(args: {
     stats: overview.stats,
     skipped: skippedBookingsCount,
     cashSkipped,
-    contributions: [...gainsLossesContributionByKey.values()],
+    contributions: gainDisplayContributions(
+      [...gainsLossesContributionByKey.values()],
+      selection.multiYear ? activity : undefined,
+    ),
     closing: endOfPeriodBalanceStats.convertedBalanceByAccountId,
     convert: (input) =>
       convertBookingValueToReference({ ...input, exchangeRateByKey }),

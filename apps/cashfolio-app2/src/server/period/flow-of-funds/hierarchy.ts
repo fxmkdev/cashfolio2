@@ -23,6 +23,7 @@ export type Account = { id: string; name: string; groupId: string | null };
 type AllocationStatus = "valued" | "partial" | "unavailable";
 export type Entry = Account & {
   allocationStatus?: AllocationStatus;
+  availableMovement?: Money;
   target?: FundNode["target"];
   amounts: Amounts;
   missing?: Set<FundDirection>;
@@ -206,6 +207,7 @@ function hierarchy(
   function visit(node: BreakdownHierarchyNode<Money>): {
     node: FundNode;
     exact: Amounts;
+    availableMovement: Money;
     allocationStatus?: AllocationStatus;
   } {
     const children = node.children.map(visit);
@@ -220,8 +222,14 @@ function hierarchy(
       (status, child) => combineAllocation(status, child.allocationStatus),
       entry?.allocationStatus,
     );
+    const availableMovement =
+      entry?.availableMovement ??
+      (entry || !allocationStatus || allocationStatus === "valued"
+        ? exact.movement
+        : moneySum(children.map((child) => child.availableMovement)));
     return {
       exact,
+      availableMovement,
       allocationStatus,
       node: {
         id: node.id,
@@ -234,6 +242,9 @@ function hierarchy(
         ...(allocationStatus &&
           allocationStatus !== "valued" && {
             allocationIssue: allocationStatus,
+            ...(!availableMovement.eq(exact.movement) && {
+              availableMovement: moneyRound2(availableMovement).toNumber(),
+            }),
           }),
         ...display(exact),
       },

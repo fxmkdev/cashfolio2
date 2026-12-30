@@ -245,15 +245,17 @@ async function loadSinglePeriodBalances(
   holdingIds: string[],
   selection: PeriodBaseData["selection"],
 ) {
-  async function balances(ids: string[], before: Date) {
+  async function balances(ids: string[], before: Date, countBookings = false) {
     if (!ids.length) return [];
     const rows = await db.booking.groupBy({
       by: ["accountId"],
       where: { accountBookId, accountId: { in: ids }, date: { lt: before } },
       _sum: { value: true },
+      ...(countBookings && { _count: { _all: true } }),
     });
     return rows.map((row) => ({
       accountId: row.accountId,
+      ...(row._count && { bookingCount: row._count._all }),
       rawBalance: toMoney(row._sum.value ?? 0),
     }));
   }
@@ -261,6 +263,7 @@ async function loadSinglePeriodBalances(
     endOfPeriodRawBalances: await balances(
       accountIds,
       selection.queryEndExclusive,
+      !!selection.multiYear,
     ),
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
@@ -300,6 +303,7 @@ async function loadFlowInputs(
   } = selection;
   const start = getEffectivePeriodStart(selection);
   const flowOpening = await loadFlowOpening(db, {
+    countBookings: !!selection.multiYear,
     accountBookId,
     assetLiabilityAccountIds,
     referenceCurrency,
@@ -332,12 +336,14 @@ async function loadFlowInputs(
 async function loadFlowOpening(
   db: BookReadClient,
   {
+    countBookings,
     accountBookId,
     assetLiabilityAccountIds,
     referenceCurrency,
     start,
     revision,
   }: {
+    countBookings: boolean;
     accountBookId: string;
     assetLiabilityAccountIds: string[];
     referenceCurrency: string;
@@ -354,6 +360,7 @@ async function loadFlowOpening(
           date: { lt: start },
         },
         _sum: { value: true },
+        ...(countBookings && { _count: { _all: true } }),
       })
     : [];
   const clearing = await loadTransferClearingUnitBuckets(
@@ -368,6 +375,7 @@ async function loadFlowOpening(
     revision,
     balances: balances.map((row) => ({
       accountId: row.accountId,
+      ...(row._count && { bookingCount: row._count._all }),
       rawBalance: toMoney(row._sum.value ?? 0),
     })),
     clearing,

@@ -172,6 +172,7 @@ export function buildPeriodDisplay<T extends Overview>(
         id?: string;
         sourceIssues?: FundSourceIssues;
         allocationIssue?: ConversionIssue;
+        availableMovement?: number;
       },
     ) {
       // Source and allocation nodes may have the same ID. Only the summary
@@ -194,7 +195,11 @@ export function buildPeriodDisplay<T extends Overview>(
           divisor,
           unavailable ?? row.sourceIssues?.outflows,
         ),
-        movement: displayAmount(row.movement, divisor, unavailable ?? movement),
+        movement: displayAmount(
+          row.availableMovement ?? row.movement,
+          divisor,
+          unavailable ?? movement,
+        ),
       };
     },
   };

@@ -16,6 +16,8 @@ export type FundAmounts = {
 };
 export type FundNode = FundAmounts & {
   allocationIssue?: "partial" | "unavailable";
+  // Only when an incomplete valuation leaves an inseparable gain in movement.
+  availableMovement?: number;
   sourceIssues?: FundSourceIssues;
   id: string;
   label: string;

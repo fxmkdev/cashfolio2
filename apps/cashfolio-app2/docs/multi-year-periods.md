@@ -240,10 +240,18 @@ directions come from attributed sources. A split deposit can include both income
 and an expense. Each source and ancestor carries its own `sourceIssues` for the
 affected directions and movement. Allocation rows can share the same IDs without
 inheriting those warnings. Their `allocationIssue` tracks missing cash movements
-or missing opening and closing values for All Funds. Keep available movement
-subtotals even when priced postings offset. After reserving any separate fees,
-an unpriced internal exchange affects allocation alone. The net headline uses
-the overview's Savings or Cash Flow even if source attribution failed.
+or missing balances and gain/loss inputs for All Funds. An unpriced trade can
+leave a gain in the reconciliation movement even with two priced balances. Keep
+that movement intact. For display, `availableMovement` carries the independently
+priced subtotal when it differs. Affected ancestors aggregate these subtotals
+before rounding. An account with no priced movement shows **—**.
+
+Priced postings that offset still contribute a valued zero. Multi-year reports
+count bookings in the existing opening and closing balance queries so transfers
+between non-cash accounts remain visible too. Exclude recorded valuation
+adjustments when checking for movement. After reserving any separate fees, an
+unpriced internal exchange affects allocation alone. The net headline uses the
+overview's Savings or Cash Flow even if source attribution failed.
 
 A discarded exchange marks every affected holding, while the skipped count still
 counts individual failed conversions. A priced lot match counts as valued

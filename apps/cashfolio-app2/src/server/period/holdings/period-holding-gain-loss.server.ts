@@ -39,6 +39,7 @@ import type { FlowActivity } from "../overview/flow-valuation";
 
 type PeriodHoldingGainLossArgs = {
   onGainActivity?: FlowActivity["recordGain"];
+  pricedExecutions?: FlowActivity["pricedExecutions"];
   periodStart: Date;
   periodEndExclusive: Date;
   periodEnd: Date;
@@ -316,8 +317,20 @@ async function computeTrackedPeriodHoldings(
     holdingGainLossState,
     onSkippedItem,
   );
+  const { pricedExecutions } = args;
   const result = await finalizeHoldingGainLossState({
     onSkippedItem,
+    onAccountExecutionEvent: pricedExecutions
+      ? ({ accountId, effectiveReferenceAmount }) => {
+          pricedExecutions.set(
+            accountId,
+            moneyAdd(
+              pricedExecutions.get(accountId) ?? 0,
+              effectiveReferenceAmount,
+            ),
+          );
+        }
+      : undefined,
     onAccountOpenLotValuation,
     state: holdingGainLossState,
     periodEnd: args.periodEnd,

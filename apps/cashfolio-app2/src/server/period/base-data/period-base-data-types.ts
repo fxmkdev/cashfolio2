@@ -52,6 +52,7 @@ type PeriodBaseExplicitCounterpart = {
 type PeriodBaseRawBalance = {
   accountId: string;
   rawBalance: Money;
+  bookingCount?: number;
 };
 
 export type PeriodBaseCashFlowTransaction = {
