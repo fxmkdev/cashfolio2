@@ -6,7 +6,11 @@ import {
   clickGridRowSelectionCheckbox,
 } from "../support/grid";
 import { prisma } from "../support/db-client";
-import { seedDatabase, type SeededData } from "../support/db";
+import {
+  seedDatabase,
+  seedThreeBookingSplitTransaction,
+  type SeededData,
+} from "../support/db";
 import { expect, test, type Page } from "../support/fixtures";
 
 let seeded: SeededData;
@@ -424,7 +428,7 @@ test("report category drilldown returns to the selected report period", async ({
   const table = page.getByTestId("period-breakdown-table");
   await expect(table).toBeVisible();
   await expect(
-    table.getByRole("columnheader", { name: "Monthly Average" }),
+    table.getByRole("columnheader", { name: "Trailing Monthly Average" }),
   ).toBeVisible();
   const group = table
     .locator(".ag-row")
@@ -438,6 +442,68 @@ test("report category drilldown returns to the selected report period", async ({
   await expectNoSelectedSection(page);
   await back.click();
   await expect(page).toHaveURL(source);
+});
+
+test("browser Back restores the multi-year unit, category table and expanded path from an actual ledger", async ({
+  page,
+}) => {
+  const description = "E2E complete years split";
+  await seedThreeBookingSplitTransaction({
+    accountBookId: seeded.accountBookId,
+    currentAccountId: seeded.cashAccount.id,
+    debitAccountIds: [seeded.expenseAccount.id, seeded.savingsAccount.id],
+    date: "2025-12-31T00:00:00.000Z",
+    description,
+  });
+  const source = `/${seeded.accountBookId}/report?period=5y-2025`;
+  await page.goto(source);
+  const unit = page.getByRole("combobox", { name: "Show As" });
+  await expect(unit).toHaveValue("Annual Average");
+  const trigger = page.getByTestId("period-picker-trigger");
+  await page.getByRole("button", { name: "Previous Period" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "5 Years", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "10 Years", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(source);
+  await unit.click();
+  await page
+    .getByRole("option", { name: "Monthly Average", exact: true })
+    .click();
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Breakdown Chart Type", exact: true }),
+    "Table",
+  );
+  const table = page.getByTestId("period-breakdown-table");
+  const group = table.locator(`[row-id="group:${seeded.expenseGroupId}"]`);
+  await group.locator(".ag-group-contracted:visible").click();
+  const leaf = table.locator(`[row-id="account:${seeded.expenseAccount.id}"]`);
+  await expect(
+    leaf.getByRole("button", { name: /100\.00 over 60 months/ }),
+  ).toContainText("1.67");
+  await leaf.getByText(seeded.expenseAccount.name, { exact: true }).dblclick();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/${seeded.expenseAccount.id}?period=5y-2025`,
+  );
+  await expect(page.getByTestId("period-picker-trigger")).toContainText(
+    "Period Totals · 2021–2025",
+  );
+  await expect(agGridRowByText(page, description)).toContainText("100.00");
+  await page.goBack();
+  await expect(page).toHaveURL(source);
+  await expect(unit).toHaveValue("Monthly Average");
+  await expect(group.locator(".ag-group-expanded:visible")).toBeVisible();
+  await expect(
+    leaf.getByRole("button", { name: /100\.00 over 60 months/ }),
+  ).toContainText("1.67");
 });
 
 test("return navigation falls back to the validated URL without a usable history index", async ({

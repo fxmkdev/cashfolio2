@@ -153,7 +153,7 @@ export const PinnedTransactions: Story = {
     const card = within(
       await within(canvasElement).findByTestId("flow-of-funds"),
     );
-    await expect(card.getByText("Period Totals · 2024–2025")).toBeVisible();
+    await expect(card.getByText(/Period Totals · .*2024.*2025/)).toBeVisible();
     await userEvent.click(card.getByText("Table"));
     await userEvent.dblClick(await card.findByText("Food"));
     const dialog = within(

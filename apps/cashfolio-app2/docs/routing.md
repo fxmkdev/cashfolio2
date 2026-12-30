@@ -269,8 +269,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     breadcrumb use the display language for **12 Months**. Actual date ranges
     follow Regional Format. The Report still defaults to Last Month.
   - The Income and Expenses tables show an average next to **Amount** for
-    categories, groups and the pinned total. Month reports show **Monthly
-    Average** over up to 12 complete UTC months through the report end,
+    categories, groups and the pinned total. Month reports show **Trailing
+    Monthly Average** over up to 12 complete UTC months through the report end,
     including zero months. The header tooltip gives the range and count.
   - Year and **12 Months** reports show **Average (3 Years)** or **Average (2
     Years)** using the same prior periods as Yearly History. Year-to-date
@@ -367,16 +367,16 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     remains the source of picker options and the selected period's closing
     balances.
   - Monthly bars show flows. The total uses Report's full period, including
-    refunds and partial months. **Monthly Average (Last 12 Complete Months)**
-    excludes the month in progress. It uses the last 12 complete UTC calendar
-    months through the report end, including months with zero activity. For
-    example, a year-to-date report in mid-April uses April of the previous year
-    through March. For newer books, the label shows the actual count of complete
-    months. A partial opening month never counts. A dotted horizontal line marks
-    this average, replacing the dashed baseline when the average is zero. With
-    no complete months the average is **—** and the line is omitted. Balance
-    charts show the closing balance without an average line. Zoom and a moving
-    average series remain on the History page.
+    refunds and partial months. **Trailing Monthly Average (Last 12 Complete
+    Months)** excludes the month in progress. It uses the last 12 complete UTC
+    calendar months through the report end, including months with zero activity.
+    For example, a year-to-date report in mid-April uses April of the previous
+    year through March. For newer books, the label shows the actual count of
+    complete months. A partial opening month never counts. A dotted horizontal
+    line marks this average, replacing the dashed baseline when the average is
+    zero. With no complete months the average is **—** and the line is omitted.
+    Balance charts show the closing balance without an average line. Zoom and a
+    moving average series remain on the History page.
   - One request loads all nine monthly book totals and scope options for the
     report dates. When needed, a parallel request loads earlier months for the
     monthly average only. These months never add bars or picker options.
@@ -644,7 +644,18 @@ controllers.
     pin such as `5y-2025` fixes the inclusive end year. The selector model steps
     by one year, bounded by the first complete book year and the last completed
     UTC year. Future ends clamp to the latter. Invalid values retain the Last
-    Month default. The picker does not offer these spans yet.
+    Month default. Choosing a span in the picker previews complete end years.
+    Apply the moving preset or select a specific year to navigate. Closing the
+    picker leaves the report unchanged.
+  - **Show As** is a tab preference per book and requested span. Moving and
+    pinned links for the same span share it. Only `period` goes into search. A
+    fresh tab defaults to Annual Average for two or more complete years. One
+    year defaults to Total and also supports Monthly Average. An ineligible
+    preference is retained for the next eligible range. With no complete years,
+    span choices are disabled and direct links show **No complete years yet**.
+    Switching units preserves grouping, expansion, drill paths and History
+    scope. Returning to Month, Year or 12 Months restores the comparison
+    preference.
   - The overview returns `multiYear.requestedYears`, `yearCount` and
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means

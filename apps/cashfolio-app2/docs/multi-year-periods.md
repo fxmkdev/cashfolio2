@@ -249,6 +249,14 @@ priced subtotal when it differs. Affected ancestors aggregate these subtotals
 before rounding. When valuation is incomplete and no movement could be priced,
 show **—**.
 
+Read `valuation` and `change` from the same `fundMovements` projection.
+`valuationIssue` and `changeIssue` describe the row’s own scope. Cash valuation
+comes from revaluing cash positions and stays independent of book-wide gains.
+Net and Gross include that valuation in Change, while Exclude uses movement
+alone. `availableChange` supplies the priced subtotal when it differs from the
+reconciliation amount. With both balances priced, All Funds retains the exact
+balance change even when its split is incomplete.
+
 For tracked holdings, collect movement as FIFO applies the postings. Trades use
 their effective execution amounts. A transfer moves signed lot cost from sender
 to recipient, including the portion that closes opposite lots. A carry across
@@ -273,9 +281,12 @@ opening balances and keep reconciliation on its original amounts.
 Priced postings that offset still contribute a valued zero. Multi-year reports
 count bookings in the existing opening and closing balance queries so transfers
 between non-cash accounts remain visible too. Exclude recorded valuation
-adjustments when checking for movement. After reserving any separate fees, an
-unpriced internal exchange affects allocation alone. The net headline uses the
-overview's Savings or Cash Flow even if source attribution failed.
+adjustments when checking for movement. When priced adjustments cancel out
+beside an unpriced account, both Allocation and Sources & Uses retain the
+measured zero in the group's valuation and change. Idle zero balances contribute
+no pricing evidence. After reserving any separate fees, an unpriced internal
+exchange affects allocation alone. The net headline uses the overview's Savings
+or Cash Flow even if source attribution failed.
 
 A discarded exchange marks every affected holding, while the skipped count still
 counts individual failed conversions. A priced lot match counts as valued

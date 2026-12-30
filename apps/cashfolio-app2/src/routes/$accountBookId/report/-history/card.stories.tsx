@@ -78,7 +78,7 @@ export const Groceries: Story = {
     await expect(selector).toHaveValue("Groceries");
     await expect(history.queryByText("Expenses / Food / Groceries")).toBeNull();
     await expect(
-      history.getByText("Monthly Average (2 complete months)"),
+      history.getByText("Trailing Monthly Average (2 complete months)"),
     ).toBeVisible();
     await expect(history.getByText(/600\.00/)).toBeVisible();
     await expect(history.getByText(/225\.00/)).toBeVisible();
@@ -106,7 +106,9 @@ export const TrailingAverage: Story = {
   args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await history.findByText("Monthly Average (Last 12 Complete Months)");
+    await history.findByText(
+      "Trailing Monthly Average (Last 12 Complete Months)",
+    );
     await expect(history.getByText(/250\.00/)).toBeVisible();
     await selectGroceries(history);
     await history.findByRole("group", { name: "Expenses / Food / Groceries" });
@@ -136,7 +138,7 @@ export const StaleEarlierMonths: Story = {
       await canvas.findByRole("button", { name: "Reload Report" }),
     ).toBeVisible();
     await expect(
-      canvas.queryByText("Monthly Average (2 complete months)"),
+      canvas.queryByText("Trailing Monthly Average (2 complete months)"),
     ).toBeNull();
   },
 };
@@ -190,7 +192,7 @@ function changeYear(available: boolean): Story {
         name: "Expenses / Food / Groceries",
       });
       await expect(
-        history.getByText("Monthly Average (3 complete months)"),
+        history.getByText("Trailing Monthly Average (3 complete months)"),
       ).toBeVisible();
       await expect(
         history.getByText(available ? /300\.00/ : /150\.00/),
@@ -199,7 +201,7 @@ function changeYear(available: boolean): Story {
         canvas.getByRole("button", { name: "Previous Period" }),
       );
       await expect(
-        await history.findByText("Monthly Average (1 complete month)"),
+        await history.findByText("Trailing Monthly Average (1 complete month)"),
       ).toBeVisible();
       await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
       await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 6 : 5);
@@ -210,11 +212,13 @@ function changeYear(available: boolean): Story {
         await userEvent.click(
           canvas.getByRole("button", { name: "Next Period" }),
         );
-        await history.findByText("Monthly Average (3 complete months)");
+        await history.findByText(
+          "Trailing Monthly Average (3 complete months)",
+        );
         await userEvent.click(
           canvas.getByRole("button", { name: "Previous Period" }),
         );
-        await history.findByText("Monthly Average (1 complete month)");
+        await history.findByText("Trailing Monthly Average (1 complete month)");
         await expect(
           history.queryByText(/That selection is unavailable/),
         ).toBeNull();
@@ -248,7 +252,9 @@ export const GermanMobile: Story = {
       }),
     ).toBeVisible();
     await expect(
-      history.getByText("Monatsdurchschnitt (2 vollständige Monate)"),
+      history.getByText(
+        "Gleitender Monatsdurchschnitt (2 vollständige Monate)",
+      ),
     ).toBeVisible();
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
   },

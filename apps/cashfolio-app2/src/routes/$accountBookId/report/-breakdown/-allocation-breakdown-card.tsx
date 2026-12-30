@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Flex, SegmentedControl, Text } from "@mantine/core";
 import type { ReactNode, MouseEventHandler } from "react";
@@ -86,6 +87,7 @@ export function PeriodAllocationBreakdownCard({
 }: PeriodAllocationBreakdownCardProps) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const isTableView = selectedChartType === "table";
   const hasTableBreakdown = breakdownHierarchy.length > 0;
 
@@ -106,7 +108,9 @@ export function PeriodAllocationBreakdownCard({
             key={tableExpandedGroupsStorageKey}
             totalAmount={totalAmount}
             hierarchy={breakdownHierarchy}
-            valueHeaderName={t("reports:balance")}
+            valueHeaderName={[t("reports:balance"), display?.closing]
+              .filter(Boolean)
+              .join(" · ")}
             displayDecimals={displayDecimals}
             onAccountDoubleClick={onBreakdownAccountDoubleClick}
             expandedGroupsStorageKey={tableExpandedGroupsStorageKey}

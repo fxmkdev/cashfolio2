@@ -261,7 +261,9 @@ test("report page persists card state, drill state, and table expansion across r
 
   await selectSegmentedControlOption(breakdownTypeControl, "Expenses");
   await expect(
-    breakdownTable.getByRole("columnheader", { name: "Monthly Average" }),
+    breakdownTable.getByRole("columnheader", {
+      name: "Trailing Monthly Average",
+    }),
   ).toBeVisible();
   await expect(
     breakdownTable.locator(".ag-group-contracted").first(),

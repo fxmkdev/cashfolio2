@@ -98,13 +98,15 @@ export const BreakdownTableModeSmoke: Story = {
       canvas.queryByTestId("period-breakdown-chart"),
     ).not.toBeInTheDocument();
     const table = within(breakdownTable);
-    await expect(await table.findByText("Monthly Average")).toBeInTheDocument();
+    await expect(
+      await table.findByText("Trailing Monthly Average"),
+    ).toBeInTheDocument();
     await expect(await table.findByText("Travel")).toBeInTheDocument();
     await expect(await table.findByText("430.50")).toBeInTheDocument();
     await expect(
       canvas.getByText(/1 item was skipped because conversion/),
     ).toBeVisible();
-    await userEvent.hover(table.getByText("Monthly Average"));
+    await userEvent.hover(table.getByText("Trailing Monthly Average"));
     await expect(
       await canvas.findByText(
         /Mar 2025.*Feb 2026 \(12 complete months\)/,
@@ -221,7 +223,9 @@ export const BreakdownWithoutCompleteMonths: Story = {
     );
     await userEvent.click(control.getByRole("radio", { name: "Table" }));
     const table = within(await canvas.findByTestId("period-breakdown-table"));
-    await expect(await table.findByText("Monthly Average")).toBeInTheDocument();
+    await expect(
+      await table.findByText("Trailing Monthly Average"),
+    ).toBeInTheDocument();
     await expect((await table.findAllByText("—")).length).toBeGreaterThan(1);
   },
   tags: ["regression", "!autodocs"],

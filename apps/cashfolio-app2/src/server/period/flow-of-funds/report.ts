@@ -1,3 +1,4 @@
+import { status } from "./allocation-status";
 import { getEffectivePeriodStart } from "../period-selection";
 import { addUtcDays } from "../../../shared/date";
 import { toMoney, type Money } from "../../../shared/money";
@@ -181,6 +182,23 @@ function allocateAll(
     }
     if (!all.trackMissing) continue;
     const priced = activity.pricedMovements.get(id);
+    const gains = activity.gains.gainsLosses;
+    const valuedGain = gains.valued.has(id) || !a.valuation.isZero();
+    entry.valuationStatus = status(valuedGain, gains.missing.has(id));
+    if (incomplete.has(id)) {
+      // A missing boundary leaves the reconciliation change uncomputed.
+      // Only the independently priced movement and gain are available.
+      entry.availableChange = a.valuation.plus(priced ?? 0);
+      entry.changeStatus = status(priced !== undefined || valuedGain, true);
+    } else if (
+      !a.opening.isZero() ||
+      !a.closing.isZero() ||
+      valuedGain ||
+      priced !== undefined ||
+      posted.has(id)
+    ) {
+      entry.changeStatus = "valued";
+    }
     if (
       incomplete.has(id) ||
       activity.gains.gainsLosses.missing.has(id) ||

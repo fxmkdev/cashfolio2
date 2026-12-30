@@ -15,6 +15,8 @@ export type PeriodBreakdownChartDatum = {
   label: string;
   kind: "group" | "account" | "other";
   amount: number;
+  amountTitle?: string;
+  originalAmount?: number;
   baseline?: number | null;
   baselineLabel?: string;
   changeLabel?: string;
@@ -36,7 +38,10 @@ export function buildBreakdownTooltipData(
   return {
     heading: args.label,
     data: [
-      { label: t("reports:amount"), value: args.amountLabel },
+      {
+        label: args.amountTitle ?? t("reports:amount"),
+        value: args.amountLabel,
+      },
       ...(comparisonLabel
         ? [
             { label: comparisonLabel, value: args.baselineLabel ?? "—" },
@@ -153,7 +158,9 @@ export function usePeriodBreakdownChartOptions(
   );
 
   return useMemo(() => {
-    const sortedData = [...chartData].sort((a, b) => b.amount - a.amount);
+    const sortedData = [...chartData].sort(
+      (a, b) => (b.originalAmount ?? b.amount) - (a.originalAmount ?? a.amount),
+    );
     const labelById = new Map(
       sortedData.map((datum) => [datum.id, datum.label]),
     );

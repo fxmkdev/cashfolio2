@@ -5,6 +5,39 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Complete calendar years
+
+Choose **3 Years**, **5 Years** or **10 Years**, then choose the last complete
+years or pin an end year. The heading shows the actual dates and covered count.
+Short books exclude a partial opening year. All complete years count, including
+inactive years. **Show As** switches between **Total**, **Annual Average** and
+**Monthly Average** without loading new data. A single complete year offers
+Total and Monthly Average. Month, Year and 12 Months keep their original units.
+
+Use the [display model](../multi-year-periods.md#display-model-contract) for
+each flow, group, leaf and pinned total. Keep original shares, signs and
+ordering. Focus or tap a grid amount to inspect its total and divisor. A warning
+indicates partial conversion. A dash indicates an unavailable value. Savings
+Rate uses total savings divided by total income. Keep closing balances and
+allocation dated and unscaled in both groupings.
+
+Plot unrounded amounts divided by the covered count so that even a small average
+retains its share and drill target. Keep buttons for groups with no drawable
+movement and for zero or unavailable gains. A valuation warning follows the same
+scope in the table, chart tooltip and **Explore Flows** menu. Sankey widths are
+positive, while losses and decreases keep their sign in labels and underlying
+totals. Cash can show a priced gain in **Total Change** even when **Net Flow**
+is unavailable. **Exclude** shows only the transaction component. The span
+picker keeps keyboard focus while browsing and returns it to the trigger on
+Escape or selection.
+
+Flow of Funds shows movement figures separately from the dated **Period Totals**
+reconciliation. Keep transaction details and the net worth bridge in actual
+amounts. Annual History always shows actual years and, for eligible flows, the
+annual reference line. Fixed spans omit comparisons and trailing requests.
+**Trailing Monthly Average** on shorter periods describes a separate window of
+up to twelve complete months, with its own dates and count.
+
 ## Report comparisons
 
 When **Compare With** is active, the subtitle under the period title shows the

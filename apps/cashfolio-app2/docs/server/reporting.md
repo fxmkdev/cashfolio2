@@ -5,6 +5,22 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [Server functions](../server-functions.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Fixed multi-year reports
+
+The Period picker sends a moving preset such as `last-5-years` or a pinned value
+such as `5y-2025`. Resolve complete calendar years against the UTC day and book
+start. Return the requested span alongside actual dates, year and month counts,
+and sparse valuation issues. All readers include the last day of the closing
+year and exclude the next January 1. Pin the resolved end year for ledger,
+gain/loss and Flow of Funds detail requests.
+
+**Show As** uses the original overview in the browser. It changes neither loader
+inputs nor cache keys. Fixed spans send only the
+[annual History request](../multi-year-periods.md#annual-history-contract) and
+any explicit scope or detail reads. Do not request comparisons, breakdown
+averages or monthly History. Switching units keeps the same overview, annual
+points and drill targets.
+
 ## Period Module Organization
 
 Period implementation modules are grouped by concern under `src/server/period/`:
@@ -331,6 +347,14 @@ computations use Decimal and the existing request-local exchange-rate map.
   remaining exchange quantity. Its account still revalues when a quote for
   another exchange leg is missing. Closing balances are read independently for
   reconciliation.
+- For complete-year spans, track availability separately for valuation, movement
+  and change. Cash combines priced external settlements with the valuation of
+  cash positions, including transfers in transit. A missing quote on one
+  position does not erase another position’s priced gain. A measured zero still
+  counts as priced activity. All Funds allocation uses the closing balance minus
+  the opening balance whenever both are known. If either is missing, sum the
+  priced movement and valuation separately from reconciliation. Aggregate these
+  decimal amounts through both hierarchies before rounding.
 - The card flags partial data, cent-level differences between gross flows and
   Net Flow, differences between account movements and Net Flow, and differences
   between the reported closing balance and opening balance plus Total Change. No

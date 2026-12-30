@@ -1,3 +1,4 @@
+import { combine } from "./allocation-status";
 import { moneySum, toMoney, type Money } from "../../../shared/money";
 import { CASH_TRANSIT_ACCOUNT_PREFIX } from "../../../shared/reporting/flow-of-funds";
 import type { PeriodBaseAssetLiabilityAccount } from "../base-data/period-base-data-types";
@@ -164,6 +165,8 @@ function cashLedger(args: CashArgs) {
     const movement = internalValue ?? market;
     a.movement = a.movement.plus(movement);
     a.valuation = a.valuation.plus(market.minus(movement));
+    if (internalValue !== undefined && !leg.value.isZero())
+      recordAllocation(scope, leg.account.id, true, "valuationStatus");
     return market;
   };
   return { positions, post };
@@ -177,6 +180,7 @@ async function finishAllocation(
   for (const [id, e] of scope.allocation) {
     const a = e.amounts;
     const p = positions.get(id);
+    if (p?.missing) recordAllocation(scope, id, false, "valuationStatus");
     if (p && !p.missing) {
       const endValue = p.quantity.isZero()
         ? toMoney(0)
@@ -185,10 +189,22 @@ async function finishAllocation(
             value: p.quantity,
             date: args.closingDate,
           });
-      if (endValue === null) scope.partial = true;
-      else a.valuation = a.valuation.plus(endValue.minus(p.basis));
+      if (endValue === null) {
+        scope.partial = true;
+        recordAllocation(scope, id, false, "valuationStatus");
+      } else {
+        a.valuation = a.valuation.plus(endValue.minus(p.basis));
+        if (
+          !p.quantity.isZero() ||
+          !p.basis.isZero() ||
+          !a.opening.isZero() ||
+          e.allocationStatus
+        )
+          recordAllocation(scope, id, true, "valuationStatus");
+      }
     }
     a.change = a.movement.plus(a.valuation);
+    e.changeStatus = combine(e.allocationStatus, e.valuationStatus);
   }
 }
 
@@ -232,6 +248,12 @@ async function allocateTransfer(
   if (closing) a.closing = a.closing.plus(closing);
   if (!pendingAtStart || !pendingAtEnd)
     recordAllocation(scope, clearing.id, sent !== null && received !== null);
+  recordAllocation(
+    scope,
+    clearing.id,
+    !!(sent && received && opening && closing),
+    "valuationStatus",
+  );
   if (sent && received) {
     const movement = sent.minus(received);
     a.movement = a.movement.plus(movement);
@@ -260,6 +282,11 @@ export async function allocateCash(args: CashArgs) {
       if (leg.date < start || leg.date >= end) continue;
       await post(leg, { settlement: null });
       if (!leg.allocationOnly) {
+        if (scope.trackMissing)
+          scope.externalMovementStatus = combine(
+            scope.externalMovementStatus,
+            "unavailable",
+          );
         skipSettlement(
           scope,
           leg.counterpart ? [leg.counterpart] : activity.counterparts,
@@ -268,6 +295,11 @@ export async function allocateCash(args: CashArgs) {
       }
     }
     for (const settlement of activity.settlements) {
+      if (scope.trackMissing)
+        scope.externalMovementStatus = combine(
+          scope.externalMovementStatus,
+          "valued",
+        );
       await post(settlement.leg, { settlement: settlement.amount });
       await attributeSettlement(args, activity, settlement);
     }

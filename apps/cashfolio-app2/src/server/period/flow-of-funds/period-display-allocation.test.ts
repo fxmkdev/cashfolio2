@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { toMoney } from "../../../shared/money";
+import { missingRate, nodes } from "./period-display.test-support";
 import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
-import type { FundNode } from "../../../shared/reporting/flow-of-funds";
 import {
   book,
   date,
@@ -13,30 +12,6 @@ import {
 } from "./report.test-support";
 
 afterEach(() => vi.restoreAllMocks());
-
-async function missingRate(currency: string, missingDate: Date) {
-  const rates = await import("../../valuation/rate-lookups.server");
-  vi.spyOn(rates, "getCurrencyExchangeRate").mockImplementation(
-    async ({ sourceCurrency, date: day }) => {
-      if (
-        sourceCurrency === currency &&
-        day.getTime() === missingDate.getTime()
-      )
-        return null;
-      return toMoney(
-        sourceCurrency === "USD"
-          ? day.getUTCFullYear() === 2021
-            ? "0.8"
-            : "0.9"
-          : 1,
-      );
-    },
-  );
-}
-
-function nodes(roots: FundNode[]): FundNode[] {
-  return roots.flatMap((root) => [root, ...nodes(root.children)]);
-}
 
 describe("multi-year allocation movements", () => {
   it.each([false, true])(
@@ -84,6 +59,13 @@ describe("multi-year allocation movements", () => {
           const ids = nodes([row]).map((n) => n.id);
           const hasUsd = ids.includes("account:USD");
           const hasChf = ids.includes("account:CHF");
+          if (row.id === "account:USD")
+            expect(model.fundMovements("all", row)).toMatchObject({
+              valuation: mixed
+                ? { value: 2, issue: "partial" }
+                : { value: null, issue: "unavailable" },
+              change: { value: mixed ? 36 : 18, issue: undefined },
+            });
           expect(row.movement).toBe(
             hasUsd ? (hasChf ? 10 : 90 + (mixed ? 80 : 0)) : -paid,
           );
@@ -184,6 +166,10 @@ describe("multi-year allocation movements", () => {
             expected,
           );
           expect(n.movement).toBe(mixed ? -18 : 0);
+          expect(model.fundMovements("cash", n)).toMatchObject({
+            valuation: { value: null, issue: "unavailable" },
+            change: expected,
+          });
         }
       }
       for (const roots of Object.values(all.allocation))
@@ -219,69 +205,6 @@ describe("multi-year allocation movements", () => {
         });
     }
   });
-
-  it.each(["opening", "closing"] as const)(
-    "keeps a missing %s balance distinct from a priced allocation sibling",
-    async (boundary) => {
-      const opening = boundary === "opening";
-      const amount = opening ? 50 : -50;
-      const base = fiveYears(
-        book(
-          [
-            {
-              id: "priced",
-              bookings: [
-                leg("Priced", amount, date, null, "USD"),
-                leg(
-                  "Category",
-                  -amount,
-                  date,
-                  opening ? income : expense,
-                  "USD",
-                ),
-              ],
-            },
-          ],
-          {
-            Missing: [100, 100, "USD"],
-            Priced: opening ? [0, 50, "USD"] : [50, 0, "USD"],
-          },
-        ),
-      );
-      await missingRate(
-        "USD",
-        opening ? base.selection.initialHoldingDate : base.selection.to,
-      );
-      const report = await load(base);
-      const model = buildPeriodDisplay(report);
-      const { all } = report.flowOfFunds;
-      expect(all.partial).toBe(true);
-      expect(model.fundMovements("all", all).movement).toMatchObject({
-        value: opening ? 9 : -9,
-        issue: undefined,
-      });
-      for (const roots of Object.values(all.allocation)) {
-        const rows = nodes(roots);
-        expect(rows.map((n) => n.id)).toEqual(
-          expect.arrayContaining(["account:Missing", "account:Priced"]),
-        );
-        for (const n of rows) {
-          const figure = model.fundMovements("all", n).movement;
-          if (n.id === "account:Missing")
-            expect(figure).toMatchObject({
-              value: null,
-              issue: "unavailable",
-              total: 0,
-            });
-          else
-            expect(figure).toMatchObject({
-              value: opening ? 9 : -9,
-              issue: n.id === "account:Priced" ? undefined : "partial",
-            });
-        }
-      }
-    },
-  );
 
   it("retains missing-only all-funds rows with a zero converted subtotal", async () => {
     const base = fiveYears(book([], { USD: [100, 0, "USD"] }));

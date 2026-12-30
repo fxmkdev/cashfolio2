@@ -1,3 +1,4 @@
+import type { RibbonDisplay } from "./figures";
 import { useTranslation } from "react-i18next";
 import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
@@ -17,12 +18,14 @@ import { back, type sourceNavigation } from "./flow-navigation";
 // Tiny ribbons and labels that cannot fit in the plot still need a
 // keyboard and touch target. Expose the same actions in diagram order.
 export function FlowMenu({
+  display,
   items,
   activate,
   format,
   detail,
 }: {
   items: FlowItem[];
+  display: RibbonDisplay;
   activate: (item: FlowItem) => void;
   format: Intl.NumberFormat;
   detail: boolean;
@@ -68,13 +71,20 @@ export function FlowMenu({
                       action,
                       item.label,
                       sideName(side, detail, t),
-                      format.format(item.amount),
+                      display
+                        ? [
+                            display.caption,
+                            display.tooltip(display.ribbon(item)),
+                          ].join(" · ")
+                        : format.format(item.amount),
                     ].join(" ")}
                     onClick={() => activate(item)}
                     leftSection={toggle ? <Icon size={14} /> : undefined}
                     rightSection={
                       <Text size="xs" c="dimmed">
-                        {format.format(item.amount)}
+                        {display
+                          ? display.format(display.ribbon(item))
+                          : format.format(item.amount)}
                       </Text>
                     }
                   >
@@ -92,6 +102,7 @@ export function FlowMenu({
 
 export function FlowBreadcrumbs({
   graph,
+  display,
   scopeName,
   format,
   paths,
@@ -102,6 +113,7 @@ export function FlowBreadcrumbs({
   "paths" | "onPaths" | "onDetail"
 > & {
   graph: FlowGraph;
+  display: RibbonDisplay;
   format: Intl.NumberFormat;
   scopeName: string;
 }) {
@@ -156,7 +168,12 @@ export function FlowBreadcrumbs({
         {ancestors.map((n) =>
           n === focus ? (
             <Text key={n.id} size="sm" fw={600}>
-              {n.label} · {format.format(n.amount)}
+              {n.label} ·{" "}
+              {display
+                ? [display.caption, display.tooltip(display.ribbon(n))].join(
+                    " · ",
+                  )
+                : format.format(n.amount)}
             </Text>
           ) : (
             <Anchor

@@ -1,3 +1,5 @@
+import { useDisplay } from "../-display";
+import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import { useTranslation } from "react-i18next";
 import type {
@@ -13,6 +15,10 @@ import { getReportNodeLabel } from "../-breakdown/-account-label";
 
 import classes from "../-page-view.module.css";
 
+type ChartNode = FundNode & {
+  bar?: number | null;
+  valuationBar?: number | null;
+};
 export type ChartProps = {
   colors: DashboardChartThemeColors;
   format: Intl.NumberFormat;
@@ -20,6 +26,7 @@ export type ChartProps = {
 };
 export function AllocationChart({
   nodes,
+  scope,
   valuations,
   onOpen,
   colors,
@@ -27,31 +34,69 @@ export function AllocationChart({
   violet,
 }: ChartProps & {
   nodes: FundNode[];
+  scope: FundScope;
   valuations: boolean;
   onOpen: (node: FundNode, valuation: boolean) => void;
 }) {
   const { t } = useTranslation("reports");
 
-  const visible = (node: FundNode): boolean =>
-    !!(node.movement || (valuations && node.valuation));
+  const display = useDisplay();
+  function project(node: FundNode) {
+    if (!display)
+      return {
+        ...node,
+        bar: node.movement,
+        valuationBar: node.valuation,
+        warning: "",
+      };
+    const { movement, valuation } = display.fundMovements(scope, node);
+    const warning = [
+      [t("reports:movement"), movement] as const,
+      ...(valuations ? [[t("reports:gainsLosses"), valuation] as const] : []),
+    ]
+      .filter(([, figure]) => figure.issue)
+      .map(([label, figure]) => label + " · " + display.tooltip(figure))
+      .join(" · ");
+    return {
+      ...node,
+      bar: movement.value === null ? null : movement.total / display.divisor,
+      valuationBar:
+        valuation.value === null ? null : valuation.total / display.divisor,
+      warning,
+    };
+  }
+  const plotted = nodes.map(project);
+  const drawable = (node: ChartNode) =>
+    !!(node.bar || (valuations && node.valuationBar));
   const hasActivity = (node: FundNode): boolean =>
-    visible(node) || node.children.some(hasActivity);
-  // Zero-length bars cannot receive a double-click.
-  const offsetGroups = nodes.filter(
-    (n) => !visible(n) && n.children.some(hasActivity),
+    !!(
+      node.movement ||
+      (valuations && node.valuation) ||
+      (display && node.allocationIssue)
+    ) || node.children.some(hasActivity);
+  const offsetGroups = plotted.filter(
+    (n) =>
+      !drawable(n) &&
+      n.children.length &&
+      (n.warning || n.children.some(hasActivity)),
   );
-  const data = nodes
-    .filter(visible)
+  const data = plotted
+    .filter((n) => drawable(n) || n.warning)
     .sort((a, b) =>
       valuations ? b.change - a.change : b.movement - a.movement,
     );
-  const labels = new Map(data.map((n) => [n.id, getReportNodeLabel(n)]));
-  const series = (valuation: boolean): AgBarSeriesOptions<FundNode> => ({
+  const labels = new Map(
+    data.map((n) => [
+      n.id,
+      [getReportNodeLabel(n), n.warning].filter(Boolean).join(" · "),
+    ]),
+  );
+  const series = (valuation: boolean): AgBarSeriesOptions<ChartNode> => ({
     type: "bar",
     highlight: seriesHighlight.bar,
     direction: "horizontal",
     xKey: "id",
-    yKey: valuation ? "valuation" : "movement",
+    yKey: valuation ? "valuationBar" : "bar",
     yName: valuation ? t("reports:gainsLosses") : t("reports:movement"),
     fill: valuation ? violet : colors.incomeFillColor,
     tooltip: {
@@ -59,25 +104,43 @@ export function AllocationChart({
         heading: getReportNodeLabel(datum),
         data: [
           {
-            label: t("reports:movement"),
-            value: format.format(datum.movement),
+            label: [t("reports:movement"), display?.caption]
+              .filter(Boolean)
+              .join(" · "),
+            value: display
+              ? display.tooltip(display.fundMovements(scope, datum).movement)
+              : format.format(datum.movement),
           },
           ...(valuations
             ? [
                 {
-                  label: t("reports:gainsLosses"),
-                  value: format.format(datum.valuation),
+                  label: [t("reports:gainsLosses"), display?.caption]
+                    .filter(Boolean)
+                    .join(" · "),
+                  value: display
+                    ? display.tooltip(
+                        display.fundMovements(scope, datum).valuation,
+                      )
+                    : format.format(datum.valuation),
                 },
                 {
-                  label: t("reports:change"),
-                  value: format.format(datum.change),
+                  label: [t("reports:change"), display?.caption]
+                    .filter(Boolean)
+                    .join(" · "),
+                  value: display
+                    ? display.tooltip(
+                        display.fundMovements(scope, datum).change,
+                      )
+                    : format.format(datum.change),
                 },
               ]
             : []),
           ...(datum.opening < 0 && datum.closing > datum.opening
             ? [
                 {
-                  label: t("reports:debtReduction"),
+                  label: [t("reports:debtReduction"), display?.totals]
+                    .filter(Boolean)
+                    .join(" · "),
                   value: format.format(
                     Math.min(-datum.opening, datum.closing - datum.opening),
                   ),
@@ -91,7 +154,7 @@ export function AllocationChart({
       seriesNodeDoubleClick: ({ datum }) => onOpen(datum, valuation),
     },
   });
-  const options: AgCartesianChartOptions<FundNode> = {
+  const options: AgCartesianChartOptions<ChartNode> = {
     data,
     height: Math.max(390, data.length * 54 + 100),
     background: { visible: false },
@@ -122,6 +185,7 @@ export function AllocationChart({
           {offsetGroups.map((n) => (
             <Button
               key={n.id}
+              title={n.warning || undefined}
               variant="light"
               size="compact-sm"
               onClick={() => onOpen(n, false)}

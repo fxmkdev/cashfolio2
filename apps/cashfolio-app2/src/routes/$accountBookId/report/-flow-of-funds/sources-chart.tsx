@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import type { RibbonDisplay } from "./figures";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ import classes from "../-page-view.module.css";
 
 type Props = ChartProps & {
   graph: FlowGraph;
+  display: RibbonDisplay;
   scope: string;
   width: number;
   onOpen: (item: FlowItem) => void;
@@ -39,18 +41,20 @@ function nodeLabels(
   width: number,
   format: Intl.NumberFormat,
   t: TFunction<string>,
+  display: RibbonDisplay,
 ) {
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
   for (const item of items.values()) {
-    let label = flowNodeLabel(item, format, width, focused);
+    const amount = display?.format(display.ribbon(item));
+    let label = flowNodeLabel(item, format, width, focused, "", amount);
     let occurrence = 1;
     while (labels.has(label) || label === scope) {
       const side =
         item.direction === "inflows" ? t("reports:in") : t("reports:out");
       const qualifier =
         " (" + side + (occurrence === 1 ? "" : " " + occurrence) + ")";
-      label = flowNodeLabel(item, format, width, focused, qualifier);
+      label = flowNodeLabel(item, format, width, focused, qualifier, amount);
       occurrence++;
     }
     names.set(item.id, label);
@@ -113,8 +117,9 @@ function tooltipRows(
   item: FlowItem | undefined,
   amount: string,
   t: TFunction<string>,
+  caption?: string,
 ) {
-  const rows = [{ label: t("reports:amount"), value: amount }];
+  const rows = [{ label: caption ?? t("reports:amount"), value: amount }];
   if (item?.opensValuation)
     rows.push({ label: t("reports:details"), value: t("reports:viewGains") });
   if (item?.node?.children.length)
@@ -233,6 +238,7 @@ export function SourcesChart(props: Props) {
   const clicks = useFlowClicks(props);
   const { t } = useTranslation("reports");
 
+  const { display } = props;
   const { links, items, ancestors } = graph;
   const selected = Array.from(items.values()).some((item) => item.expanded);
   const { names, labels } = nodeLabels(
@@ -242,6 +248,7 @@ export function SourcesChart(props: Props) {
     width,
     format,
     t,
+    display,
   );
   const name = (id: string) => items.get(id)?.label ?? scope;
   const options: AgStandaloneChartOptions<Ribbon> = {
@@ -259,7 +266,12 @@ export function SourcesChart(props: Props) {
           return t("reports:flowLink", {
             from: name(from),
             to: name(to),
-            amount: format.format(link.item.amount),
+            amount: display
+              ? [
+                  display.caption,
+                  display.tooltip(display.ribbon(link.item)),
+                ].join(" · ")
+              : format.format(link.item.amount),
           });
       },
     },
@@ -271,7 +283,7 @@ export function SourcesChart(props: Props) {
         fromKey: "from",
         toKey: "to",
         sizeKey: "size",
-        sizeName: t("reports:amount"),
+        sizeName: display?.caption ?? t("reports:amount"),
         label: {
           formatter: ({ value }) => {
             return names.get(String(value)) ?? scope;
@@ -301,7 +313,16 @@ export function SourcesChart(props: Props) {
                 : item?.node
                   ? sideName(item.direction, graph.detail, t)
                   : "",
-              data: tooltipRows(item, format.format(item?.amount ?? size), t),
+              data: tooltipRows(
+                item,
+                display
+                  ? display.tooltip(
+                      item ? display.ribbon(item) : display.amount(size),
+                    )
+                  : format.format(item?.amount ?? size),
+                t,
+                display?.caption,
+              ),
             };
           },
         },

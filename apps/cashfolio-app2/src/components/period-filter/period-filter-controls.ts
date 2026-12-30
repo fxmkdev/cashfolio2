@@ -19,6 +19,7 @@ type PeriodFilterOptions = {
   hasPeriodFilter?: boolean;
   minBookingDate: Date | null;
   maxDate: Date;
+  offerSpans?: boolean;
   multiYearBounds?: { navigationStart: Date | null; currentDate: Date };
   rollingBounds?: { bookStart: Date | null; currentDate: Date };
   onPeriodChange: (value: string) => void;
@@ -35,6 +36,7 @@ export function getPeriodFilterControls({
   maxDate,
   rollingBounds,
   multiYearBounds,
+  offerSpans = false,
   onPeriodChange,
 }: PeriodFilterOptions) {
   const calendar = buildPeriodSelectorModel({
@@ -56,9 +58,9 @@ export function getPeriodFilterControls({
     });
   // Multi-year links have complete-year bounds until the user chooses a calendar mode.
   const multiYear =
-    periodMode === "multi-year"
+    periodMode === "multi-year" || offerSpans
       ? buildPeriodSelectorModel({
-          selectedGranularity: periodMode,
+          selectedGranularity: "multi-year",
           selectedYear,
           selectedMonth,
           minBookingDate: multiYearBounds
@@ -68,10 +70,15 @@ export function getPeriodFilterControls({
         })
       : undefined;
   const active =
-    periodMode === "rolling" && rolling ? rolling : (multiYear ?? calendar);
+    periodMode === "rolling" && rolling
+      ? rolling
+      : periodMode === "multi-year" && multiYear
+        ? multiYear
+        : calendar;
 
   return {
     periodMode,
+    offerSpans,
     selectedPeriodLabel,
     canGoToPreviousPeriod: hasPeriodFilter && active.canGoToPreviousPeriod,
     canGoToNextPeriod: hasPeriodFilter && active.canGoToNextPeriod,
@@ -87,9 +94,18 @@ export function getPeriodFilterControls({
     },
     ...getCalendarPickerProps(calendar, periodMode, hasPeriodFilter),
     multiYear: multiYear && {
+      requestedYears,
+      noCompleteYears: multiYear.minYear > multiYear.maxYear,
+      latest: formatMonthPeriodValue(multiYear.maxYear, 0) + "-01",
+      selectPreset(years: YearSpan) {
+        if (multiYear.minYear <= multiYear.maxYear)
+          onPeriodChange(`last-${years}-years`);
+      },
       minYearPickerDate: multiYear.minYearPickerDate,
       maxYearPickerDate: multiYear.maxYearPickerDate,
-      selectedYearValue: formatMonthPeriodValue(selectedYear, 0) + "-01",
+      selectedYearValue: requestedYears
+        ? formatMonthPeriodValue(selectedYear, 0) + "-01"
+        : null,
     },
     rolling:
       rolling &&
@@ -109,10 +125,11 @@ export function getPeriodFilterControls({
     onYearPickerChange(
       nextValue: string | null,
       mode: "year" | "multi-year" = "year",
+      span = requestedYears,
     ) {
       const value = getYearPickerValue(
         nextValue,
-        mode === "multi-year" ? requestedYears : undefined,
+        mode === "multi-year" ? span : undefined,
       );
       if (value) onPeriodChange(value);
     },

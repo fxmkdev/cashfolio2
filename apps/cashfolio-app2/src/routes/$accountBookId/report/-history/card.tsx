@@ -1,3 +1,5 @@
+import { toUtcPlainDate, fromUtcPlainDate } from "@/shared/temporal-adapters";
+import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -152,6 +154,7 @@ function ComparisonChart({
         />
       ) : (
         <HistoryFigures
+          cutoff={overview.periodDateRange.to}
           summary={summary}
           seriesLabel={seriesLabel}
           currencyFormatter={currencyFormatter}
@@ -225,15 +228,28 @@ function HistoryContent({
 }
 
 function HistoryFigures({
+  cutoff,
   summary,
   seriesLabel,
   currencyFormatter,
 }: {
+  cutoff: string;
   summary: ReturnType<typeof historySummary>;
   seriesLabel: string;
   currencyFormatter: Intl.NumberFormat;
 }) {
   const { t } = useTranslation("reports");
+  const end = toUtcPlainDate(new Date(cutoff))
+    .add({ days: 1 })
+    .with({ day: 1 });
+  const range =
+    "count" in summary && summary.count
+      ? formatRollingPeriodLabel(
+          fromUtcPlainDate(end.subtract({ months: summary.count })),
+          fromUtcPlainDate(end.subtract({ days: 1 })),
+          currencyFormatter.resolvedOptions().locale,
+        )
+      : undefined;
   return (
     <Group gap="xl" role="group" aria-label={seriesLabel} aria-live="polite">
       <div>
@@ -253,6 +269,11 @@ function HistoryFigures({
               ? t("reports:monthlyAverageLastYear")
               : t("reports:monthlyAverage", { count: summary.count })}
           </Text>
+          {range && (
+            <Text size="xs" c="dimmed">
+              {range}
+            </Text>
+          )}
           <Text size="lg" fw={600}>
             {summary.average === null
               ? "—"

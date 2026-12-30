@@ -125,6 +125,7 @@ export function usePeriodGainsLossesViewModel(args: {
     ],
   );
   const gainsLossesChartOptions = useGainsLossesWaterfallChartOptions({
+    totalScope: gainsLossesDrillState.currentPathNodes.at(-1)?.id,
     chartData: waterfallModel.data,
     totals: waterfallModel.totals,
     totalGainLoss: waterfallModel.totalGainLoss,

@@ -67,7 +67,9 @@ export const Yearly: Story = {
     );
     await userEvent.click(history.getByText("Monthly"));
     await expect(
-      await history.findByText("Monthly Average (Last 12 Complete Months)"),
+      await history.findByText(
+        "Trailing Monthly Average (Last 12 Complete Months)",
+      ),
     ).toBeVisible();
     await expect(selector).toHaveValue("Groceries");
   },

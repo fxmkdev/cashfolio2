@@ -1,3 +1,5 @@
+import { useDisplay, displayColumn } from "../-display";
+import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -70,6 +72,7 @@ type Row = FundNode & {
 };
 function flatten(
   nodes: FundNode[],
+  valuationLabel: string,
   parentId?: string,
   valuation = false,
 ): Row[] {
@@ -77,12 +80,19 @@ function flatten(
     const valuationRow = valuation || n.id === "valuation";
     const id = valuationRow ? "gl:" + n.id : n.id;
     return [
-      { ...n, id, name: n.label, parentId, valuationRow },
-      ...flatten(n.children, id, valuationRow),
+      {
+        ...n,
+        id,
+        name: n.id === "valuation" ? valuationLabel : n.label,
+        parentId,
+        valuationRow,
+      },
+      ...flatten(n.children, valuationLabel, id, valuationRow),
     ];
   });
 }
 export function FundTable({
+  scope,
   summary,
   allocation,
   nodes,
@@ -90,6 +100,7 @@ export function FundTable({
   format,
   onOpen,
 }: {
+  scope: FundScope;
   summary: FundSummary;
   allocation: boolean;
   nodes: FundNode[];
@@ -99,6 +110,7 @@ export function FundTable({
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const expansion = useExpandedGroups(storageKey);
   const column = (
     field: keyof FundAmounts,
@@ -113,6 +125,29 @@ export function FundTable({
       data?.valuationRow && (field === "inflows" || field === "outflows")
         ? ""
         : format.format(value),
+    ...(display &&
+      (field === "opening" || field === "closing"
+        ? {
+            headerName: [
+              headerName,
+              field === "opening" ? display.opening : display.closing,
+            ].join(" · "),
+            wrapHeaderText: true,
+            autoHeaderHeight: true,
+          }
+        : displayColumn<Row>(
+            display,
+            (row) => {
+              const source = row.id === "total" ? summary : row;
+              if (
+                row.valuationRow &&
+                (field === "inflows" || field === "outflows")
+              )
+                return;
+              return display.fundMovements(scope, source)[field];
+            },
+            headerName,
+          ))),
     cellStyle: ({ data }) =>
       data?.valuationRow || field === "valuation"
         ? { color: "var(--mantine-color-violet-text)" }
@@ -145,7 +180,7 @@ export function FundTable({
       containerStyle={{ height: 440 }}
       treeData
       treeDataParentIdField="parentId"
-      rowData={flatten(nodes)}
+      rowData={flatten(nodes, t("reports:gainsLosses"))}
       columnDefs={columns}
       getRowId={({ data }) => data.id}
       {...expansion}
