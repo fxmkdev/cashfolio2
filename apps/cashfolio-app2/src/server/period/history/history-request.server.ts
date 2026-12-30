@@ -124,6 +124,45 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
   };
 }
 
+async function readBatch(
+  data: HistoryInput,
+  checkOverview: (revision: string) => void,
+) {
+  const now = new Date();
+  const dates = calendar(now);
+  const context = await timeHistoryOperation("context", () =>
+    loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
+  );
+  checkOverview(context.revision);
+  normalizeScope(data, context);
+  const window = requestWindow(data, context.accountBookStartDate, now);
+  const loaded = await loadHistoryBatchPoints({
+    data,
+    context,
+    periodValues: window.values,
+    cutoffs: window.cutoffs,
+    nextBefore: window.nextBefore,
+    activeMetricScopeFilter: getHistoryMetricScopeFilter(data),
+  });
+  const mapping = performance.now();
+  const response = buildHistoryBatchResponse({
+    data,
+    context,
+    ...loaded,
+    nextBefore: window.nextBefore,
+  });
+  recordHistoryTiming("responseMapping", mapping);
+  await verifyCurrent(data.accountBookId, context.revision, dates);
+
+  return {
+    response,
+    dates,
+    revision: context.revision,
+    loaded,
+    points: window.values.length,
+  };
+}
+
 export function loadHistory(data: HistoryInput, continuation?: string) {
   return withHistoryDiagnostics(async (diagnostics) => {
     const started = performance.now();
@@ -131,52 +170,42 @@ export function loadHistory(data: HistoryInput, continuation?: string) {
       ensureAuthorizedForAccountBookId(data.accountBookId),
     );
     startReadBudget();
-    return runPriceRead("annual", data, continuation, async () => {
-      const now = new Date();
-      const dates = calendar(now);
-      const context = await timeHistoryOperation("context", () =>
-        loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
-      );
-      normalizeScope(data, context);
-      const window = requestWindow(data, context.accountBookStartDate, now);
-      const loaded = await loadHistoryBatchPoints({
-        data,
-        context,
-        periodValues: window.values,
-        cutoffs: window.cutoffs,
-        nextBefore: window.nextBefore,
-        activeMetricScopeFilter: getHistoryMetricScopeFilter(data),
-      });
-      const mapping = performance.now();
-      const response = buildHistoryBatchResponse({
-        data,
-        context,
-        ...loaded,
-        nextBefore: window.nextBefore,
-      });
-      recordHistoryTiming("responseMapping", mapping);
-      await verifyCurrent(data.accountBookId, context.revision, dates);
-      if (diagnostics) {
-        const { valuation, assembly } = diagnostics.operations;
-        const stats = {
-          granularity: data.granularity,
-          points: window.values.length,
-          batchMs: performance.now() - started,
-          calculationMs: (valuation?.ms ?? 0) + (assembly?.ms ?? 0),
-          ...loaded.stats,
-          ...diagnostics,
+    function checkOverview(revision: string) {
+      if (data.annualReport && data.overviewRevision !== revision)
+        historyRevisionChanged();
+    }
+    return runPriceRead(
+      "annual",
+      data,
+      continuation,
+      async () => {
+        const { response, dates, revision, loaded, points } = await readBatch(
+          data,
+          checkOverview,
+        );
+        if (diagnostics) {
+          const { valuation, assembly } = diagnostics.operations;
+          const stats = {
+            granularity: data.granularity,
+            points,
+            batchMs: performance.now() - started,
+            calculationMs: (valuation?.ms ?? 0) + (assembly?.ms ?? 0),
+            ...loaded.stats,
+            ...diagnostics,
+          };
+          await reportBatch(stats);
+        }
+        return {
+          ...response,
+          freshness: {
+            userId,
+            revision,
+            ...dates,
+            validUntil: loaded.validUntil,
+          },
         };
-        await reportBatch(stats);
-      }
-      return {
-        ...response,
-        freshness: {
-          userId,
-          revision: context.revision,
-          ...dates,
-          validUntil: loaded.validUntil,
-        },
-      };
-    });
+      },
+      checkOverview,
+    );
   });
 }

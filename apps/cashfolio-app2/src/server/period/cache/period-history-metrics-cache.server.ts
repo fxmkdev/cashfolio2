@@ -216,7 +216,10 @@ async function loadBatchMiss(
       ...options,
       redis: options.redis,
     });
-  const { browserExpiry } = historyDeadlines(new Date());
+  const { browserExpiry } = historyDeadlines(
+    new Date(),
+    priceWork.getStore()?.publication,
+  );
   const result = await loadPeriodHistoryPointMetricsWithCacheability(input);
   return {
     metrics: result.metrics,
@@ -237,7 +240,10 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
   const indexByPeriod = new Map(
     args.periods.map((period, index) => [period, index]),
   );
-  let validUntil = historyDeadlines(new Date()).browserExpiry;
+  let validUntil = historyDeadlines(
+    new Date(),
+    priceWork.getStore()?.publication,
+  ).browserExpiry;
   return {
     stats,
     missingPeriods: new Set(args.periods.filter((_, index) => !cached[index])),
@@ -288,6 +294,7 @@ async function loadMetricsAtRevision(
   // still calculating with yesterday's cutoff, even for the same revision.
   const { publication, metricExpiry: validUntil } = historyDeadlines(
     new Date(),
+    priceWork.getStore()?.publication,
   );
   // A stable historical key may span multiple book revisions. Only completed
   // entries can be reused across them, never a calculation still in progress.

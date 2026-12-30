@@ -45,3 +45,6 @@ export function getMissedAttemptCooldownCacheKey(
 ): string {
   return `valuation:miss-cooldown:${seriesKey}:${timestamp}`;
 }
+
+export const ARCHIVE_PREFIX = "valuation:archive:v2:";
+export const archiveSeriesKey = (key: string) => ARCHIVE_PREFIX + key;

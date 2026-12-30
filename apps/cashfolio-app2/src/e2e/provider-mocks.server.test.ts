@@ -69,11 +69,11 @@ describe("E2E valuation provider interception", () => {
     ],
     [
       "https://api.marketstack.com/v2/eod/2026-01-10?symbols=AAPL",
-      { data: [{ close: 10 }] },
+      { data: [{ symbol: "AAPL", date: "2026-01-10", close: 10 }] },
     ],
     [
       "https://api.marketstack.com/v2/eod/2023-12-09?symbols=%20msft%20",
-      { data: [{ close: 400 }] },
+      { data: [{ symbol: "MSFT", date: "2023-12-09", close: 400 }] },
     ],
   ])("returns the deterministic response for %s", async (url, expected) => {
     enableMocks();

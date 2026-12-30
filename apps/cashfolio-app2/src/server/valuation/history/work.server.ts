@@ -120,6 +120,7 @@ export async function runPriceRead<T>(
   query: Query,
   continuation: string | undefined,
   read: () => Promise<T>,
+  checkRevision?: (revision: string) => void,
 ): Promise<T | PendingRead> {
   const request = resourceStorage.getStore();
   if (!applies(query) || !request?.userId) {
@@ -128,6 +129,7 @@ export async function runPriceRead<T>(
   }
   const dates = calendar();
   const revision = await readBookRevision(prisma, query.accountBookId);
+  checkRevision?.(revision);
   const binding = createHash("sha256")
     .update(JSON.stringify([request.userId, reader, query, revision, dates]))
     .digest("hex");
@@ -143,6 +145,7 @@ export async function runPriceRead<T>(
   async function verify() {
     checkResourceBudget();
     const current = await readBookRevision(prisma, query.accountBookId);
+    checkRevision?.(current);
     const now = calendar();
     if (
       revision !== current ||

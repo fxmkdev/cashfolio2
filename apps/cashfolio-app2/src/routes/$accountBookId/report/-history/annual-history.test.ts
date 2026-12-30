@@ -69,6 +69,7 @@ it.each([3, 5, 10, 2, 1, 0] as const)(
         accountBookId: "book",
         locale: "en-US",
         annualReport: true,
+        overviewRevision: overview.bookRevision,
         granularity: "year",
         before: "2026",
         pageSize: count,

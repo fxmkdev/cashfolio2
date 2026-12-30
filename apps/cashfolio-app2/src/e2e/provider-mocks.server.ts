@@ -292,7 +292,7 @@ const e2eValuationProviderServer = setupServer(
       // Intentionally omit quote-currency fields so tests can use one mocked
       // security price for multiple trade-currency account configurations.
       return HttpResponse.json({
-        data: [{ close: price }],
+        data: [{ symbol, date: String(params.date), close: price }],
       });
     },
   ),

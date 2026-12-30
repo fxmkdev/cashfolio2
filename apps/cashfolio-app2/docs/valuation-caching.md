@@ -322,9 +322,12 @@ Provider behavior:
   - explicit no-data is mapped to `NO_DATA_FETCH_RESULT`
 - Marketstack (`fetchSecurityPriceFromMarketstack`)
   - returns security close in account trade currency
-  - retries `429` up to 3 times with 1-second delay
+  - retries `429` up to 3 times with 1-second delay outside fixed multi-year
+    reads
   - explicit no-data is mapped to `NO_DATA_FETCH_RESULT`
-  - quote-currency mismatch is treated as unusable (`null`)
+  - checks symbol, date, `price_currency` and legacy currency fields on each
+    listing. Mismatches are unusable (`null`). A second matching close makes the
+    response ambiguous and fails the request.
   - non-positive close prices are treated as unusable (`null`)
 
 Provider calls are logged with sanitized context so API keys are never logged.
@@ -539,10 +542,11 @@ retains the existing security-versus-FX/crypto behavior. Coverage lasts at most
 fallback.
 
 Operational clearing must call `clearHistorySeries`, which removes the raw price
-series, its coverage proof, and local fallback together. A whole valuation-cache
-clear must include `valuation:coverage:*` and restart processes to discard local
-fallbacks; never clear prices while leaving their gap proofs behind. Book/user
-deletion keeps these global valuation keys and removes all book-scoped return
+series, its older archive, its coverage proof and local fallback together. A
+whole valuation-cache clear must include `valuation:coverage:*` and
+`valuation:archive:*` and restart processes to discard local fallbacks. Never
+clear prices while leaving their gap proofs behind. Book/user deletion keeps
+these global valuation keys and removes all book-scoped return
 summary/work/artifact versions. Version 6 isolates plans and derived results
 that include pre-start execution dependencies; plan artifacts use v4, result
 artifacts use v3, and the transaction basis stays v1. Work contexts include the
@@ -585,9 +589,14 @@ use day probes. Validated Marketstack gaps allow backtracking. Unusable quotes
 and absent FX or crypto symbols on validated dates need individual checks. Only
 explicit plan restrictions disable ranges. Incomplete pages, throttling and
 other provider errors fail the read. The queue never turns those failures into
-missing quotes. Requested samples older than the 3,650-day window use yearly
-RedisTimeSeries keys `valuation:archive:v1:<year>:<raw-series-key>` expiring 24
-hours after the last write. Include those keys in operational price clears.
+missing quotes. Requested samples older than the 3,650-day window use one
+RedisTimeSeries key `valuation:archive:v2:<raw-series-key>` per series. It
+expires 24 hours after creation. Samples from widely separated years cannot
+evict one another. A lookup without a sufficiently recent main sample also
+checks the archive for the latest eligible predecessor. This includes requests
+just above the retention floor. Temporary fallback keys append
+`:report:<latest-fetchable-timestamp>` so a carried close cannot hide a newly
+published quote.
 
 Each [server step](../src/server/valuation/history/work.server.ts) authorizes
 the book again. Before a fetch it reserves room in the 250-attempt ledger for a
@@ -609,3 +618,11 @@ sessions or unbounded local checkpoints are needed. History still uses its
 completed metrics cache. During a multi-year read the annual calculations share
 the owning request's price queue, keeping mutable progress out of other readers'
 in-flight jobs.
+
+Annual History requests carry the overview revision. After authorization the
+server checks it before consuming a continuation, against the loaded context and
+before saving progress or returning a result. A change triggers
+`history_revision_changed` and **Reload Report**. Transient storage failures
+still offer **Retry**. Annual metrics use the step's original publication. Their
+lifetime ends by the next publication and a year started after that cutoff
+cannot write a stale entry.

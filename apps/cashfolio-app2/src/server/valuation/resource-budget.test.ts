@@ -110,7 +110,16 @@ describe("provider budgets at the network boundary", () => {
         expect(signal.aborted).toBe(false);
         release.resolve(
           new Response(
-            JSON.stringify({ data: [{ close: 180, currency: "USD" }] }),
+            JSON.stringify({
+              data: [
+                {
+                  symbol: "AAPL",
+                  date: "2026-01-01",
+                  close: 180,
+                  currency: "USD",
+                },
+              ],
+            }),
           ),
         );
         expect((await requests[1 - failed]!).status).toBe(200);
@@ -136,7 +145,11 @@ describe("provider budgets at the network boundary", () => {
     wire.mockImplementation(async () => {
       await release.promise;
       return new Response(
-        JSON.stringify({ data: [{ close: 180, currency: "USD" }] }),
+        JSON.stringify({
+          data: [
+            { symbol: "AAPL", date: "2026-01-01", close: 180, currency: "USD" },
+          ],
+        }),
       );
     });
     const requests = ["one", "two"].map((user) =>
@@ -406,7 +419,16 @@ describe("provider budgets at the network boundary", () => {
       .mockResolvedValueOnce(new Response("Rate limited", { status: 429 }))
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({ data: [{ close: 180, currency: "USD" }] }),
+          JSON.stringify({
+            data: [
+              {
+                symbol: "AAPL",
+                date: "2026-01-01",
+                close: 180,
+                currency: "USD",
+              },
+            ],
+          }),
         ),
       );
     const response = await run(async () => {

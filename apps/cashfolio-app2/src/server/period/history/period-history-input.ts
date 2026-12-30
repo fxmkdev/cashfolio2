@@ -1,4 +1,4 @@
-import { assertRecord } from "../../input-validation";
+import { assertRecord, requireStringField } from "../../input-validation";
 import { parseExplicitPeriodSelectionFromUnknown } from "../../../shared/reporting/period";
 import { COMPARISON_MONTHS } from "../../../shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "../../../shared/reporting/yearly-comparisons";
@@ -20,6 +20,7 @@ import {
 
 export type HistoryInput = {
   annualReport?: boolean;
+  overviewRevision?: string;
   comparisonPeriod?: string;
   before?: string;
   pageSize: number;
@@ -88,7 +89,10 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     throw new Error("Invalid annual report window.");
   return {
     ...book,
-    ...(data.annualReport === true && { annualReport: true }),
+    ...(data.annualReport === true && {
+      annualReport: true,
+      overviewRevision: requireStringField(data, "overviewRevision"),
+    }),
     comparisonPeriod: comparison?.value,
     before: readHistoryCursor(data.before),
     granularity,

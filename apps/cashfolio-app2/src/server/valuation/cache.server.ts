@@ -2,7 +2,7 @@ import { checkResourceBudget } from "../resource-context.server";
 import { rethrowResourceError } from "../resource-error";
 import { getRedisClient } from "../../redis.server";
 import { VALUATION_SERIES_RETENTION_MS } from "./constants";
-import { getMissedAttemptCooldownCacheKey } from "./keys";
+import { ARCHIVE_PREFIX, getMissedAttemptCooldownCacheKey } from "./keys";
 import type { BacktrackedFallbackCacheEntry, CachedRateResult } from "./types";
 
 let hasWarnedValuationCacheReadFailure = false;
@@ -58,11 +58,14 @@ export async function storeCachedRate(
   if (!redis) return;
 
   checkResourceBudget();
+  // An archive holds all older years for a fixed 24-hour lifetime. Its
+  // samples must not evict one another as dates jump across decades.
+  const archive = key.startsWith(ARCHIVE_PREFIX);
   await redis.ts.add(key, timestamp, rate, {
     ON_DUPLICATE: "LAST",
-    RETENTION: VALUATION_SERIES_RETENTION_MS,
+    RETENTION: archive ? 0 : VALUATION_SERIES_RETENTION_MS,
   });
-  if (key.startsWith("valuation:archive:v1:")) await redis.expire(key, 86400);
+  if (archive) await redis.expire(key, 86400, "NX");
 }
 
 export async function getBacktrackedFallbackFromCache(

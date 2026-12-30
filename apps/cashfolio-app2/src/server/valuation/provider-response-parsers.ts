@@ -46,6 +46,48 @@ function getMarketstackQuoteCurrency(point: {
   return null;
 }
 
+type StockPoint = NonNullable<MarketstackEodResponse["data"]>[number];
+
+function matchingClose(
+  point: StockPoint,
+  symbol: string,
+  tradeCurrency: string,
+  date: string,
+) {
+  if (
+    point.symbol !== symbol ||
+    typeof point.date !== "string" ||
+    point.date.slice(0, 10) !== date ||
+    !Number.isFinite(Date.parse(point.date))
+  )
+    return null;
+
+  const quoteCurrency = toNormalizedCurrencyCode(point.price_currency);
+  const legacy = getMarketstackQuoteCurrency(point);
+  if (
+    (point.price_currency != null && !quoteCurrency) ||
+    (quoteCurrency && quoteCurrency !== tradeCurrency) ||
+    (legacy && legacy !== tradeCurrency)
+  ) {
+    console.warn(
+      "Marketstack security quote currency mismatch; ignoring security price point.",
+      { symbol, tradeCurrency, quoteCurrency: quoteCurrency ?? legacy, date },
+    );
+    return null;
+  }
+
+  const price = point.close;
+  if (typeof price !== "number" || !Number.isFinite(price)) return null;
+  if (price <= 0) {
+    console.warn(
+      "Marketstack security close price is non-positive; treating as missing data.",
+      { symbol, tradeCurrency, closePrice: price, date },
+    );
+    return null;
+  }
+  return price;
+}
+
 export function parseMarketstackEodResponse(args: {
   response: MarketstackEodResponse;
   symbol: string;
@@ -53,55 +95,27 @@ export function parseMarketstackEodResponse(args: {
   date: Date;
 }): FetchRateResult {
   const { response, symbol, tradeCurrency, date } = args;
-
-  if (response.error?.message) {
-    const errorInfo = response.error.message.toLowerCase();
+  if (response.error) {
+    const { message, code } = response.error;
     if (
-      errorInfo.includes("no data") ||
-      errorInfo.includes("no result") ||
-      errorInfo.includes("did not return any results")
-    ) {
+      code === 106 ||
+      code === "no_data_found" ||
+      (message && /no data|no result|did not return any results/i.test(message))
+    )
       return NO_DATA_FETCH_RESULT;
-    }
-    throw new Error(`Marketstack request failed: ${response.error.message}`);
-  }
-
-  const firstPricePoint = response.data?.[0];
-  if (!firstPricePoint) {
-    return null;
-  }
-
-  const quoteCurrency = getMarketstackQuoteCurrency(firstPricePoint);
-  if (quoteCurrency && quoteCurrency !== tradeCurrency) {
-    console.warn(
-      "Marketstack security quote currency mismatch; ignoring security price point.",
-      {
-        symbol,
-        tradeCurrency,
-        quoteCurrency,
-        date: toDayString(date),
-      },
+    throw new Error(
+      `Marketstack request failed: ${message ?? code ?? "unknown error"}`,
     );
-    return null;
   }
-
-  const price = firstPricePoint.close;
-  if (typeof price !== "number" || !Number.isFinite(price)) {
-    return null;
+  if (!Array.isArray(response.data))
+    throw new Error("Invalid Marketstack day response.");
+  const day = toDayString(date);
+  let result: number | null = null;
+  for (const point of response.data) {
+    const price = matchingClose(point, symbol, tradeCurrency, day);
+    if (price === null) continue;
+    if (result !== null) throw new Error("Duplicate stock history point.");
+    result = price;
   }
-
-  if (price <= 0) {
-    console.warn(
-      "Marketstack security close price is non-positive; treating as missing data.",
-      {
-        symbol,
-        tradeCurrency,
-        closePrice: price,
-        date: toDayString(date),
-      },
-    );
-    return null;
-  }
-
-  return price;
+  return result;
 }

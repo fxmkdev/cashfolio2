@@ -1,3 +1,4 @@
+import { archiveSeriesKey } from "./keys";
 import { priceWork } from "./history/scope.server";
 import type { HistorySeries } from "./history/types";
 import {
@@ -160,25 +161,25 @@ export async function getRateWithBacktrackingDetails(
         )
       : requestedTimestamp;
   const key = args.seriesKey;
-  const backtrackedFallbackCacheKey = args.backtrackedFallbackCacheKey;
+  // A pre-publication fallback must not mask a newly fetchable close.
+  const backtrackedFallbackCacheKey = work
+    ? `${args.backtrackedFallbackCacheKey}:report:${latestFetchableTimestamp}`
+    : args.backtrackedFallbackCacheKey;
   const stopOnExplicitNoData = args.stopOnExplicitNoData ?? true;
 
   // RedisTimeSeries measures retention from the newest sample, which can
   // evict even the opening of ten complete calendar years (including leap days).
   const floor =
     work && Date.parse(work.publication) - VALUATION_SERIES_RETENTION_MS;
-  const archive = (timestamp: number) =>
-    `valuation:archive:v1:${new Date(timestamp).getUTCFullYear()}:${key}`;
-  let cached = await deps.getCachedRate(key, requestedTimestamp);
+  const through = work ? latestFetchableTimestamp : requestedTimestamp;
+  let cached = await deps.getCachedRate(key, through);
+  // Even recent requests can depend on an archived predecessor. A main
+  // sample at or above the floor is newer than every archived sample.
   if (
     floor !== undefined &&
-    requestedTimestamp < floor &&
-    cached?.timestamp !== requestedTimestamp
+    (!cached || cached.timestamp < Math.min(floor, through))
   ) {
-    const older = await deps.getCachedRate(
-      archive(requestedTimestamp),
-      requestedTimestamp,
-    );
+    const older = await deps.getCachedRate(archiveSeriesKey(key), through);
     if (older && (!cached || older.timestamp > cached.timestamp))
       cached = older;
   }
@@ -283,7 +284,7 @@ export async function getRateWithBacktrackingDetails(
       try {
         await deps.storeCachedRate(
           floor !== undefined && currentTimestamp < floor
-            ? archive(currentTimestamp)
+            ? archiveSeriesKey(key)
             : key,
           currentTimestamp,
           fetchedRate,

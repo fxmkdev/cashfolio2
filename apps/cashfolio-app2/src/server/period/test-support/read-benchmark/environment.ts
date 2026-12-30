@@ -1,3 +1,4 @@
+import { ARCHIVE_PREFIX } from "../../../valuation/keys";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -141,15 +142,18 @@ vi.mock(import("../../../valuation/cache.server"), async (original) => ({
   },
   async storeCachedRate(key: string, timestamp: number, rate: number) {
     const [latest] = await redis.client.zRangeWithScores(key, -1, -1);
-    const floor =
-      Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
+    const archive = key.startsWith(ARCHIVE_PREFIX);
+    const floor = archive
+      ? -Infinity
+      : Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
     if (timestamp < floor)
       throw new Error("TSDB: Timestamp is older than retention");
     await redis.client.zAdd(key, {
       score: timestamp,
       value: `${timestamp}:${rate}`,
     });
-    await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
+    if (archive) await redis.client.expire(key, 86400, "NX");
+    else await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
   },
 }));
 
