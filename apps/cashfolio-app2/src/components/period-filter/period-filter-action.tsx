@@ -29,27 +29,18 @@ export type PeriodFilterActionProps = ReturnType<
   onClearFilter?: () => void;
 };
 
-export function PeriodFilterAction({
-  periodMode,
-  rolling,
-  selectedPeriodLabel,
-  canGoToPreviousPeriod,
-  canGoToNextPeriod,
-  onPeriodStep,
-  selectedMonthValue,
-  selectedYearValue,
-  monthPickerDefaultValue,
-  yearPickerDefaultValue,
-  minMonthPickerDate,
-  maxMonthPickerDate,
-  minYearPickerDate,
-  maxYearPickerDate,
-  onMonthPickerChange,
-  onYearPickerChange,
-  clearFilterLabel,
-  clearFilterDisabled = true,
-  onClearFilter,
-}: PeriodFilterActionProps) {
+export function PeriodFilterAction(controls: PeriodFilterActionProps) {
+  const {
+    periodMode,
+    rolling,
+    selectedPeriodLabel,
+    canGoToPreviousPeriod,
+    canGoToNextPeriod,
+    onPeriodStep,
+    clearFilterLabel,
+    clearFilterDisabled = true,
+    onClearFilter,
+  } = controls;
   const { t } = useTranslation("calendar");
   // Only the open picker has a draft. The trigger and arrows use the applied period.
   const [pickerMode, setPickerMode] = useState<PeriodMode | null>(null);
@@ -58,12 +49,6 @@ export function PeriodFilterAction({
 
   function closePicker() {
     setPickerMode(null);
-  }
-
-  function selectMonth(date: string | null) {
-    if (!date) return;
-    closePicker();
-    onMonthPickerChange(date, pickerMode === "rolling" ? "rolling" : "month");
   }
 
   function stepPeriod(step: -1 | 1) {
@@ -87,7 +72,7 @@ export function PeriodFilterAction({
         onChange={(opened) => setPickerMode(opened ? periodMode : null)}
         position="bottom-end"
         trapFocus={showRolling}
-        returnFocus={showRolling}
+        returnFocus
         middlewares={
           showRolling
             ? { flip: true, shift: { crossAxis: true, padding: 8 } }
@@ -143,41 +128,11 @@ export function PeriodFilterAction({
                   : []),
               ]}
             />
-            {pickerMode === "rolling" &&
-              rolling &&
-              (rolling.noClosedMonths ? (
-                <Text size="sm" c="dimmed">
-                  {t("noClosedMonths")}
-                </Text>
-              ) : (
-                <RollingMonthPicker
-                  {...rolling}
-                  onChange={selectMonth}
-                  onCancel={closePicker}
-                />
-              ))}
-            {pickerMode === "month" && (
-              <MonthPicker
-                data-testid="period-month-picker"
-                value={selectedMonthValue}
-                defaultDate={monthPickerDefaultValue}
-                onChange={selectMonth}
-                minDate={minMonthPickerDate}
-                maxDate={maxMonthPickerDate}
-              />
-            )}
-            {pickerMode === "year" && (
-              <YearPicker
-                data-testid="period-year-picker"
-                value={selectedYearValue}
-                defaultDate={yearPickerDefaultValue}
-                onChange={(date) => {
-                  if (!date) return;
-                  closePicker();
-                  onYearPickerChange(date);
-                }}
-                minDate={minYearPickerDate}
-                maxDate={maxYearPickerDate}
+            {pickerMode && (
+              <PeriodPickerGrid
+                mode={pickerMode}
+                controls={controls}
+                onClose={closePicker}
               />
             )}
             {onClearFilter ? (
@@ -212,5 +167,60 @@ export function PeriodFilterAction({
         <IconChevronRight size={16} />
       </Button>
     </SplitButtonGroup>
+  );
+}
+
+function PeriodPickerGrid({
+  mode,
+  controls,
+  onClose,
+}: {
+  mode: PeriodMode;
+  controls: PeriodFilterActionProps;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("calendar");
+  const { rolling } = controls;
+
+  function select(date: string | null) {
+    if (!date) return;
+    onClose();
+    if (mode === "year") controls.onYearPickerChange(date);
+    else controls.onMonthPickerChange(date, mode);
+  }
+
+  if (mode === "rolling") {
+    if (!rolling) return null;
+    return rolling.noClosedMonths ? (
+      <Text size="sm" c="dimmed">
+        {t("noClosedMonths")}
+      </Text>
+    ) : (
+      <RollingMonthPicker {...rolling} onChange={select} onCancel={onClose} />
+    );
+  }
+
+  if (mode === "month") {
+    return (
+      <MonthPicker
+        data-testid="period-month-picker"
+        value={controls.selectedMonthValue}
+        defaultDate={controls.monthPickerDefaultValue}
+        onChange={select}
+        minDate={controls.minMonthPickerDate}
+        maxDate={controls.maxMonthPickerDate}
+      />
+    );
+  }
+
+  return (
+    <YearPicker
+      data-testid="period-year-picker"
+      value={controls.selectedYearValue}
+      defaultDate={controls.yearPickerDefaultValue}
+      onChange={select}
+      minDate={controls.minYearPickerDate}
+      maxDate={controls.maxYearPickerDate}
+    />
   );
 }

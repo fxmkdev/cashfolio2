@@ -61,6 +61,7 @@ export const RollingKeyboard: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
     await expect(args.onPeriodChange).toHaveBeenCalledWith("12m-2025-02");
+    await waitFor(() => expect(trigger).toHaveFocus());
     await expect(body.queryByTestId("period-month-picker")).toBeNull();
     await userEvent.click(trigger);
     const reopened = within(await body.findByTestId("period-month-picker"));
@@ -231,6 +232,7 @@ export const BrowseWithoutLoading: Story = {
     await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
     await expect(args.onPeriodChange).toHaveBeenCalledWith("2026");
     await expect(trigger).toHaveTextContent(/^2026$/);
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
 

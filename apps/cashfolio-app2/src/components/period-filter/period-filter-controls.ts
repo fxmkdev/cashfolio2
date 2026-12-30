@@ -50,19 +50,6 @@ export function getPeriodFilterControls({
       maxDate: rollingBounds.currentDate,
     });
   const active = periodMode === "rolling" && rolling ? rolling : calendar;
-  const selectedMonthValue =
-    formatMonthPeriodValue(selectedYear, active.selectedMonth) + "-01";
-  // A rolling end month can fall outside the calendar's selectable dates.
-  const calendarDate = fromMonthIndex(
-    periodMode === "rolling"
-      ? Math.max(
-          calendar.minMonthIndex,
-          Math.min(calendar.selectedMonthIndex, calendar.maxMonthIndex),
-        )
-      : calendar.selectedMonthIndex,
-  );
-  const yearPickerDefaultValue =
-    formatMonthPeriodValue(calendarDate.year, 0) + "-01";
 
   return {
     periodMode,
@@ -74,22 +61,14 @@ export function getPeriodFilterControls({
       const value = getPeriodStepValue({ ...active, selectedYear, step });
       if (value) onPeriodChange(value);
     },
-    selectedMonthValue:
-      hasPeriodFilter && periodMode === "month" ? selectedMonthValue : null,
-    selectedYearValue:
-      hasPeriodFilter && periodMode === "year" ? yearPickerDefaultValue : null,
-    monthPickerDefaultValue:
-      formatMonthPeriodValue(calendarDate.year, calendarDate.month) + "-01",
-    yearPickerDefaultValue,
-    minMonthPickerDate: calendar.minMonthPickerDate,
-    maxMonthPickerDate: calendar.maxMonthPickerDate,
-    minYearPickerDate: calendar.minYearPickerDate,
-    maxYearPickerDate: calendar.maxYearPickerDate,
+    ...getCalendarPickerProps(calendar, periodMode, hasPeriodFilter),
     rolling:
       rolling &&
       getRollingPickerProps(
         rolling,
-        periodMode === "rolling" ? selectedMonthValue : null,
+        periodMode === "rolling"
+          ? formatMonthPeriodValue(selectedYear, active.selectedMonth) + "-01"
+          : null,
       ),
     onMonthPickerChange(
       nextValue: string | null,
@@ -102,6 +81,41 @@ export function getPeriodFilterControls({
       const value = getYearPickerValue(nextValue);
       if (value) onPeriodChange(value);
     },
+  };
+}
+
+function getCalendarPickerProps(
+  calendar: PeriodSelectorModel,
+  periodMode: PeriodMode,
+  hasPeriodFilter: boolean,
+) {
+  // A rolling end month can fall outside the calendar's selectable dates.
+  const calendarDate = fromMonthIndex(
+    periodMode === "rolling"
+      ? Math.max(
+          calendar.minMonthIndex,
+          Math.min(calendar.selectedMonthIndex, calendar.maxMonthIndex),
+        )
+      : calendar.selectedMonthIndex,
+  );
+  const yearPickerDefaultValue =
+    formatMonthPeriodValue(calendarDate.year, 0) + "-01";
+
+  const monthPickerDefaultValue =
+    formatMonthPeriodValue(calendarDate.year, calendarDate.month) + "-01";
+  return {
+    selectedMonthValue:
+      hasPeriodFilter && periodMode === "month"
+        ? monthPickerDefaultValue
+        : null,
+    selectedYearValue:
+      hasPeriodFilter && periodMode === "year" ? yearPickerDefaultValue : null,
+    monthPickerDefaultValue,
+    yearPickerDefaultValue,
+    minMonthPickerDate: calendar.minMonthPickerDate,
+    maxMonthPickerDate: calendar.maxMonthPickerDate,
+    minYearPickerDate: calendar.minYearPickerDate,
+    maxYearPickerDate: calendar.maxYearPickerDate,
   };
 }
 
