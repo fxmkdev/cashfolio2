@@ -1,7 +1,7 @@
 import { moneyDivide, moneyRound2, toMoneyNumber } from "../money";
 import type { BreakdownHierarchyNode } from "./breakdown-hierarchy";
 import type { MultiYearCoverage } from "./multi-year-period";
-import type { FundAmounts, FundScope } from "./flow-of-funds";
+import type { FundAmounts, FundDirection, FundScope } from "./flow-of-funds";
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type DisplayUnit = "total" | "annualAverage" | "monthlyAverage";
@@ -10,7 +10,10 @@ export type PeriodFlow =
   BreakdownFlow | "gainsLosses" | "savings" | "totalReturn";
 export type ConversionIssue = "partial" | "unavailable";
 export type FlowValuation = Partial<
-  Record<PeriodFlow, Record<string, ConversionIssue>>
+  Record<
+    PeriodFlow | "realizedGainLoss" | "unrealizedGainLoss",
+    Partial<Record<string, ConversionIssue>>
+  >
 >;
 
 type GainNode = {
@@ -150,18 +153,29 @@ export function buildPeriodDisplay<T extends Overview>(
     gainLoss(node: Omit<GainNode, "children">) {
       const status = issue("gainsLosses", node.id);
       return {
-        realized: displayAmount(node.realizedGainLoss, divisor, status),
-        unrealized: displayAmount(node.unrealizedGainLoss, divisor, status),
+        realized: displayAmount(
+          node.realizedGainLoss,
+          divisor,
+          flowValuation?.realizedGainLoss?.[node.id],
+        ),
+        unrealized: displayAmount(
+          node.unrealizedGainLoss,
+          divisor,
+          flowValuation?.unrealizedGainLoss?.[node.id],
+        ),
         total: displayAmount(node.totalGainLoss, divisor, status),
       };
     },
-    fundMovements(scope: FundScope, row: FundAmounts & { partial?: boolean }) {
-      const status =
-        issue(scope === "cash" ? "cashFlow" : "savings", "total") ??
-        (row.partial ? "partial" : undefined);
+    fundMovements(scope: FundScope, row: FundAmounts & { id?: string }) {
+      const metric = scope === "cash" ? "cashFlow" : "savings";
+      const status = issue(metric, row.id ?? "total");
+      function direction(key: FundDirection) {
+        const warning = row.id ? status : issue(metric, key);
+        return displayAmount(row[key], divisor, warning);
+      }
       return {
-        inflows: displayAmount(row.inflows, divisor, status),
-        outflows: displayAmount(row.outflows, divisor, status),
+        inflows: direction("inflows"),
+        outflows: direction("outflows"),
         movement: displayAmount(row.movement, divisor, status),
       };
     },

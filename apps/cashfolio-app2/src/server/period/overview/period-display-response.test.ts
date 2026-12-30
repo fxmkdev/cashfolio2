@@ -202,6 +202,11 @@ describe("multi-year overview display", () => {
       value: -240,
     });
     expect(result.stats.totalReturn).toBe(-1200);
+    expect(model.fundMovements("all", result.flowOfFunds.all)).toMatchObject({
+      inflows: { value: null, issue: "unavailable" },
+      outflows: { value: 240, issue: "partial" },
+      movement: { value: -240, issue: "partial" },
+    });
   });
   it.each([false, true])(
     "distinguishes unpriced cash from a valued zero (offsets %s)",
@@ -253,6 +258,28 @@ describe("multi-year overview display", () => {
         ).toBe(0);
     },
   );
+  it("retains realized gains when the closing quote is unavailable", async () => {
+    prisma.account.findMany.mockResolvedValue([account("fx", "USD")]);
+    getUnitToReferenceExchangeRate.mockImplementation(async ({ date }) =>
+      date.getUTCFullYear() === 2025 ? null : toMoney(1),
+    );
+    prisma.booking.groupBy.mockResolvedValue([
+      { accountId: "fx", _sum: { value: 20 } },
+    ]);
+    const report = await read([booking("fx", -60, "GAIN_LOSS")]);
+    const model = buildPeriodDisplay(report);
+    for (const grouping of Object.values(report.accountBreakdownsByGrouping)) {
+      const root = grouping.gainsLossesBreakdown.hierarchy[0]!;
+      expect(model.gainLoss(root)).toMatchObject({
+        realized: { value: 12, issue: undefined },
+        unrealized: { value: null, issue: "unavailable" },
+        total: { value: 12, issue: "partial" },
+      });
+      expect(model.flow("gainsLosses", root.id)).toEqual(
+        model.gainLoss(root).total,
+      );
+    }
+  });
   it("keeps a missing holding rate separate from the valued income", async () => {
     prisma.account.findMany.mockResolvedValue([account("fx", "USD")]);
     getUnitToReferenceExchangeRate.mockResolvedValue(null);

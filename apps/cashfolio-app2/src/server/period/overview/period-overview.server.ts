@@ -92,6 +92,10 @@ export async function loadPeriodOverview(args: {
       equityBookings: baseData.equityBookings,
       activity,
       onFlow: (b, amount) => {
+        if (selection.multiYear)
+          activity.valuedDirections.savings.add(
+            amount.isNegative() ? "outflows" : "inflows",
+          );
         addSource(
           all,
           { id: b.accountId, name: b.accountName, groupId: b.accountGroupId },
@@ -166,9 +170,20 @@ export async function loadPeriodOverview(args: {
       transactions: baseData.cashFlowTransactions,
       onActivity: (a) => {
         activities.push(a);
-        if (!a.counterparts.length && a.transaction.bookings.length > 1) return;
-        for (const { account, date } of a.unpriced) {
+        if (
+          !selection.multiYear ||
+          (!a.counterparts.length && a.transaction.bookings.length > 1)
+        )
+          return;
+        for (const { amount } of a.settlements)
+          activity.valuedDirections.cashFlow.add(
+            amount.isNegative() ? "outflows" : "inflows",
+          );
+        for (const { account, date, value } of a.unpriced) {
           if (date < queryStart || date >= queryEndExclusive) continue;
+          activity.skippedDirections.cashFlow.add(
+            value.isNegative() ? "outflows" : "inflows",
+          );
           activity.skippedCash.set(account.id, {
             accountId: account.id,
             accountName: account.name,

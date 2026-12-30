@@ -3,6 +3,7 @@ import type {
   FlowValuation,
 } from "../../../shared/reporting/period-display";
 import { type Money, toMoney } from "../../../shared/money";
+import type { FundDirection } from "../../../shared/reporting/flow-of-funds";
 import type { PeriodGroupNode } from "../breakdown/period-breakdown-state";
 import {
   activeRows,
@@ -19,18 +20,38 @@ export type GainSource = Omit<
   "realizedGainLoss" | "unrealizedGainLoss"
 >;
 
+function gainActivity() {
+  return { missing: new Set<string>(), valued: new Set<string>() };
+}
+
 export function createFlowActivity() {
-  const missingGains = new Set<string>();
-  const valuedGains = new Set<string>();
+  const gains = {
+    gainsLosses: gainActivity(),
+    realizedGainLoss: gainActivity(),
+    unrealizedGainLoss: gainActivity(),
+  };
   const gainSources = new Map<string, GainSource>();
   return {
+    valuedDirections: {
+      savings: new Set<FundDirection>(),
+      cashFlow: new Set<FundDirection>(),
+    },
+    skippedDirections: {
+      savings: new Set<FundDirection>(),
+      cashFlow: new Set<FundDirection>(),
+    },
     skippedCategories: new Map<string, CategoryActivity>(),
     skippedCash: new Map<string, AccountActivity>(),
-    missingGains,
-    valuedGains,
+    gains,
     gainSources,
-    recordGain(source: GainSource, valued: boolean) {
-      (valued ? valuedGains : missingGains).add(source.accountId);
+    recordGain(
+      source: GainSource,
+      valued: boolean,
+      component: "realizedGainLoss" | "unrealizedGainLoss" = "realizedGainLoss",
+    ) {
+      const status = valued ? "valued" : "missing";
+      gains.gainsLosses[status].add(source.accountId);
+      gains[component][status].add(source.accountId);
       gainSources.set(source.accountId, source);
     },
   };
@@ -75,12 +96,12 @@ function scopedIssues(
 }
 
 function gainIssues(
-  activity: FlowActivity,
+  activity: ReturnType<typeof gainActivity>,
   hierarchies: PeriodGainsLossesBreakdownNode[][],
 ) {
-  if (!activity.missingGains.size) return;
+  if (!activity.missing.size) return;
   const result: Issues = {
-    total: activity.valuedGains.size ? "partial" : "unavailable",
+    total: activity.valued.size ? "partial" : "unavailable",
   };
   function visit(node: PeriodGainsLossesBreakdownNode): {
     missing: boolean;
@@ -88,10 +109,10 @@ function gainIssues(
   } {
     const children = node.children.map(visit);
     const missing: boolean = node.account
-      ? activity.missingGains.has(node.account.id)
+      ? activity.missing.has(node.account.id)
       : children.some((c) => c.missing);
     const valued: boolean = node.account
-      ? activity.valuedGains.has(node.account.id)
+      ? activity.valued.has(node.account.id)
       : children.some((c) => c.valued);
     if (missing) result[node.id] = valued ? "partial" : "unavailable";
     return { missing, valued };
@@ -128,19 +149,35 @@ export function buildFlowValuation(args: {
     cashFlow,
     groupById,
   );
-  const gains = gainIssues(activity, args.gainHierarchies);
+  for (const metric of [
+    "gainsLosses",
+    "realizedGainLoss",
+    "unrealizedGainLoss",
+  ] as const) {
+    const issues = gainIssues(activity.gains[metric], args.gainHierarchies);
+    if (issues) result[metric] = issues;
+  }
   if (incomeIssues) result.income = incomeIssues;
   if (expenseIssues) result.expenses = expenseIssues;
   if (cashIssues) result.cashFlow = cashIssues;
-  if (gains) result.gainsLosses = gains;
   const valuedSavings =
     Object.keys(income).length || Object.keys(expenses).length;
   if (incomeIssues || expenseIssues)
     result.savings = { total: valuedSavings ? "partial" : "unavailable" };
-  if (result.savings || gains)
+  if (result.savings || result.gainsLosses)
     result.totalReturn = {
       total:
-        valuedSavings || activity.valuedGains.size ? "partial" : "unavailable",
+        valuedSavings || activity.gains.gainsLosses.valued.size
+          ? "partial"
+          : "unavailable",
     };
+  for (const metric of ["savings", "cashFlow"] as const) {
+    const issues = result[metric];
+    if (issues)
+      for (const direction of activity.skippedDirections[metric])
+        issues[direction] = activity.valuedDirections[metric].has(direction)
+          ? "partial"
+          : "unavailable";
+  }
   return result;
 }

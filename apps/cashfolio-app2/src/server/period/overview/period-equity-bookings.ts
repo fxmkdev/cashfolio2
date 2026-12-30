@@ -118,8 +118,12 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
           );
       }
       if (convertedValue == null) {
-        if (booking.equityAccountSubtype !== EquityAccountSubtype.GAIN_LOSS)
+        if (booking.equityAccountSubtype !== EquityAccountSubtype.GAIN_LOSS) {
           args.activity?.skippedCategories.set(booking.accountId, booking);
+          args.activity?.skippedDirections.savings.add(
+            booking.value.isNegative() ? "inflows" : "outflows",
+          );
+        }
         skippedCount += 1;
         continue;
       }
