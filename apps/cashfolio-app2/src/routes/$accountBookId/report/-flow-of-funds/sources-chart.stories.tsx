@@ -3,7 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { baseOverview } from "../-page-view.story-fixtures";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { exampleFunds, smallBranchFunds } from "./fixtures";
-import { chooseFlow, clickFlow } from "./flow.story-support";
+import { chooseFlow, clickFlow, hoverFlow } from "./flow.story-support";
 
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
 export default meta;
@@ -88,6 +88,49 @@ export const FocusSmallBranch: Story = {
     await waitFor(() =>
       expect(card.getByRole("button", { name: "Collapse All" })).toBeDisabled(),
     );
+  },
+};
+
+export const HeldSecondPress: Story = {
+  ...SmallBranch,
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    element.scrollIntoView({ block: "center" });
+    const point = await hoverFlow(element, "→ Hobbies", 0.75);
+    // Press again before 510 ms, then release after the original deadline.
+    // Expanding at the deadline would put Books under the pointer.
+    await userEvent.pointer(
+      ["[MouseLeft]", "[MouseLeft>]", "[/MouseLeft]"].map((keys) => ({
+        ...point,
+        keys,
+      })),
+      { delay: 320 },
+    );
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole("dialog"),
+    ).toBeNull();
+    await expect(
+      await within(element).findByText(/Showing Hobbies/),
+    ).toBeVisible();
+  },
+};
+
+export const QuickLeaf: Story = {
+  ...SmallBranch,
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    element.scrollIntoView({ block: "center" });
+    await clickFlow(element, "Hobbies Uses", "lastNode");
+    await clickFlow(element, "Housing Uses", "lastNode", -80);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      "dialog",
+    );
+    await expect(dialog).toHaveTextContent("Housing");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await expect(
+      await within(element).findByText(/Expanded Hobbies/),
+    ).toBeVisible();
   },
 };
 

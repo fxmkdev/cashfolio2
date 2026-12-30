@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -129,17 +129,53 @@ function tooltipRows(
 // the gesture resolves, including AG Charts' 505 ms double-tap window.
 const groupClickDelay = 510;
 
-function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
+// AG Charts chooses the target on release. A second press can begin before
+// the timeout and end after it, so suspend layout changes through release.
+function useClickTimer(graph: FlowGraph) {
   const timer = useRef<number | undefined>(undefined);
+  const press = useRef<AbortController | undefined>(undefined);
+
+  const cancel = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    press.current?.abort();
+    press.current = undefined;
+  }, []);
+
+  function schedule(commit: () => void) {
+    cancel();
+    timer.current = window.setTimeout(commit, groupClickDelay);
+  }
+
+  function pause(commit: () => void) {
+    if (timer.current === undefined) return;
+    cancel();
+    const controller = new AbortController();
+    press.current = controller;
+    const resume = () => schedule(commit);
+    // The pointer may leave the chart before release.
+    const options = { capture: true, signal: controller.signal };
+    window.addEventListener("pointerup", resume, options);
+    window.addEventListener("pointercancel", resume, options);
+    window.addEventListener("blur", resume, { signal: controller.signal });
+  }
+
   const pending = useRef<FlowItem[]>([]);
   const backgroundClicks = useRef(0);
-  function clear() {
-    window.clearTimeout(timer.current);
+  const clear = useCallback(() => {
+    cancel();
     pending.current = [];
     backgroundClicks.current = 0;
-  }
+  }, [cancel]);
   // Switching views or navigating via the menu invalidates queued clicks.
-  useEffect(() => clear, [graph]);
+  useEffect(() => clear, [clear, graph]);
+
+  return { clear, schedule, pause, pending, backgroundClicks };
+}
+
+function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
+  const { clear, schedule, pause, pending, backgroundClicks } =
+    useClickTimer(graph);
 
   function commit(isolate?: FlowItem) {
     const singles = pending.current;
@@ -158,13 +194,12 @@ function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
         (!item.node?.children.length && !item.opensValuation) ||
         event instanceof KeyboardEvent
       ) {
-        clear();
+        if (pending.current.length) commit();
         onOpen(item);
         return;
       }
-      window.clearTimeout(timer.current);
       pending.current.push(item);
-      timer.current = window.setTimeout(() => commit(), groupClickDelay);
+      schedule(() => commit());
     },
     seriesNodeDoubleClick: ({ datum, itemId }) => {
       const item = datum?.item ?? graph.items.get(String(itemId));
@@ -190,7 +225,7 @@ function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
       onReset();
     },
   };
-  return { listeners, background };
+  return { listeners, background, press: () => pause(() => commit()) };
 }
 
 export function SourcesChart(props: Props) {
@@ -275,7 +310,7 @@ export function SourcesChart(props: Props) {
     ],
   };
   return links.length ? (
-    <div className={classes.chartViewport}>
+    <div className={classes.chartViewport} onPointerDownCapture={clicks.press}>
       <LocalizedChart options={options} />
     </div>
   ) : (
