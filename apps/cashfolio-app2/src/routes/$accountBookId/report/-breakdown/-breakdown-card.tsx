@@ -26,7 +26,11 @@ import type {
   BreakdownBreadcrumb,
   BreakdownHierarchyNode,
 } from "./-breakdown-drill";
-import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
+import {
+  isBreakdownType,
+  type BreakdownChartType,
+  type BreakdownType,
+} from "./-breakdown-types";
 import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
@@ -46,7 +50,7 @@ type PeriodBreakdownCardProps = {
   displayDecimals: number;
   emptyBreakdownMessage: string;
   breakdownHierarchy: BreakdownHierarchyNode[];
-  tableTotal?: number;
+  tableTotal: number;
   unvaluedRows?: UnvaluedRow[];
   chartOptions: PeriodBreakdownChartOptions;
   onSelectedBreakdownChange: (value: BreakdownType) => void;
@@ -56,10 +60,6 @@ type PeriodBreakdownCardProps = {
   onChartContainerDoubleClick?: (() => void) | null;
   footer?: ReactNode;
 };
-
-function isBreakdownType(value: string): value is BreakdownType {
-  return value === "expense" || value === "income" || value === "cashFlow";
-}
 
 export function PeriodBreakdownCard({
   averages,
@@ -93,10 +93,7 @@ export function PeriodBreakdownCard({
 
   const isTableView = selectedChartType === "table";
   const windowData = averages?.data?.averages;
-  const categoryAverages =
-    selectedBreakdown === "cashFlow"
-      ? undefined
-      : windowData?.[selectedBreakdown];
+  const categoryAverages = windowData?.[selectedBreakdown];
   const showComparisonKey = !isTableView && comparison?.values && hasBreakdown;
   const hasTableBreakdown =
     breakdownHierarchy.length > 0 ||
@@ -147,7 +144,6 @@ export function PeriodBreakdownCard({
         data={[
           { label: t("reports:expenses"), value: "expense" },
           { label: t("reports:income"), value: "income" },
-          { label: t("reports:cashFlow"), value: "cashFlow" },
         ]}
       />
     </Flex>

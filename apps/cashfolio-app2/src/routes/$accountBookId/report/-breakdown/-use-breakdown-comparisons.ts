@@ -105,7 +105,7 @@ function useComparisonRequest({
     [loadBreakdownComparisons, mode, overview, periods, accountBookId],
   );
   const request = useGainLossRequest({
-    enabled: !sharedAverage && side !== "cashFlow" && periods.length > 0,
+    enabled: !sharedAverage && periods.length > 0,
     scopeKey: JSON.stringify([accountBookId, mode]),
     refreshKey: overview,
     load,
@@ -158,7 +158,7 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
   );
   const comparison = useMemo<BreakdownComparison | undefined>(
     () =>
-      mode !== "off" && side !== "cashFlow"
+      mode !== "off"
         ? {
             sharedAverage,
             label:
@@ -193,7 +193,7 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
       sharedAverage,
     ],
   );
-  // Cash Flow suspends the request. Keep prior-only paths until both trees are known.
+  // Keep comparison-only paths until both trees are known.
   const pendingComparison = !session.ready || (periods.length > 0 && !batch);
   return { comparison, trees, request, pendingComparison, averages };
 }

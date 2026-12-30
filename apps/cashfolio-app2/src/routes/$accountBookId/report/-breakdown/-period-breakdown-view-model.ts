@@ -45,19 +45,13 @@ export type PeriodBreakdownViewModel = {
 function buildChartData(
   nodes: PeriodBreakdownViewModel["drillState"]["currentNodes"],
   tree: ReturnType<typeof comparisonTree> | undefined,
-  cashFlow: boolean,
   currencyFormatter: Intl.NumberFormat,
   percentageFormatter: Intl.NumberFormat,
 ): PeriodBreakdownChartDatum[] {
   const change = createChangeFormatter(currencyFormatter);
-  const shareAmount = (amount: number) =>
-    cashFlow ? Math.abs(amount) : amount;
-  const total = toMoneyNumber(
-    moneySum(nodes.map((node) => shareAmount(node.amount))),
-  );
+  const total = toMoneyNumber(moneySum(nodes.map((node) => node.amount)));
   return nodes.map((item) => {
-    const percentage =
-      total <= 0 ? 0 : (shareAmount(item.amount) / total) * 100;
+    const percentage = total <= 0 ? 0 : (item.amount / total) * 100;
     const row = tree?.byId?.get(item.id);
     const unavailable = row?.value === null;
     const baseline = row?.baseline;
@@ -115,35 +109,21 @@ export function usePeriodBreakdownViewModel(args: {
   } = args;
 
   const { tree, comparison } = args;
-  const activeBreakdown = useMemo(() => {
-    if (selectedBreakdown === "expense") {
-      return overview.expenseBreakdown;
-    }
-    if (selectedBreakdown === "income") {
-      return overview.incomeBreakdown;
-    }
-    return overview.cashFlowBreakdown;
-  }, [
-    overview.cashFlowBreakdown,
-    overview.expenseBreakdown,
-    overview.incomeBreakdown,
-    selectedBreakdown,
-  ]);
+  const activeBreakdown =
+    selectedBreakdown === "expense"
+      ? overview.expenseBreakdown
+      : overview.incomeBreakdown;
 
   const effectiveSelectedChartType = selectedChartType;
   const breakdownTitle =
     selectedBreakdown === "expense"
       ? t("reports:expensesBreakdown")
-      : selectedBreakdown === "income"
-        ? t("reports:incomeBreakdown")
-        : t("reports:cashBreakdown");
+      : t("reports:incomeBreakdown");
   const breakdownTableExpandedGroupsStorageKey = `cashfolio:periodExpandedGroups:${accountBookId}:breakdown:${selectedBreakdown}`;
   const breakdownRootLabel =
     selectedBreakdown === "expense"
       ? t("reports:allExpenses")
-      : selectedBreakdown === "income"
-        ? t("reports:allIncome")
-        : t("reports:allCash");
+      : t("reports:allIncome");
   const hierarchy = tree?.hierarchy ?? activeBreakdown.hierarchy;
   const drillState = useMemo(
     () =>
@@ -155,44 +135,25 @@ export function usePeriodBreakdownViewModel(args: {
     [hierarchy, breakdownRootLabel, drillPathByBreakdown, selectedBreakdown],
   );
 
-  const breakdownSubtitle = useMemo(() => {
-    const isTopLevel = drillState.clampedPath.length === 0;
-
-    if (isTopLevel) {
-      if (selectedBreakdown === "expense") {
-        return t("reports:expenseGroups");
-      }
-      if (selectedBreakdown === "income") {
-        return t("reports:incomeGroups");
-      }
-      return t("reports:cashGroups");
-    }
-
-    if (selectedBreakdown === "expense") {
-      return t("reports:subExpenses");
-    }
-    if (selectedBreakdown === "income") {
-      return t("reports:subIncome");
-    }
-    return t("reports:subCash");
-  }, [t, drillState.clampedPath.length, selectedBreakdown]);
+  const isTopLevel = drillState.clampedPath.length === 0;
+  const breakdownSubtitle =
+    selectedBreakdown === "expense"
+      ? isTopLevel
+        ? t("reports:expenseGroups")
+        : t("reports:subExpenses")
+      : isTopLevel
+        ? t("reports:incomeGroups")
+        : t("reports:subIncome");
 
   const chartData = useMemo(
     () =>
       buildChartData(
         drillState.currentNodes,
         tree,
-        selectedBreakdown === "cashFlow",
         currencyFormatter,
         percentageFormatter,
       ),
-    [
-      drillState.currentNodes,
-      tree,
-      selectedBreakdown,
-      currencyFormatter,
-      percentageFormatter,
-    ],
+    [drillState.currentNodes, tree, currencyFormatter, percentageFormatter],
   );
 
   const hasBreakdown = chartData.length > 0;
@@ -258,7 +219,6 @@ export function usePeriodBreakdownViewModel(args: {
   const chartOptions = usePeriodBreakdownChartOptions({
     chartData,
     comparisonLabel: comparison?.values ? comparison.label : undefined,
-    colorBySign: selectedBreakdown === "cashFlow",
     colors,
     onNodeDoubleClick: handleNodeDoubleClick,
   });
@@ -282,9 +242,7 @@ export function usePeriodBreakdownViewModel(args: {
   const emptyBreakdownMessage =
     selectedBreakdown === "expense"
       ? t("reports:noExpenses")
-      : selectedBreakdown === "income"
-        ? t("reports:noIncome")
-        : t("reports:noCash");
+      : t("reports:noIncome");
 
   return {
     activeBreakdown,

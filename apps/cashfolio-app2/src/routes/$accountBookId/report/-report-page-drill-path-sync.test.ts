@@ -53,7 +53,6 @@ function getBaseSyncInput() {
     drillPathByBreakdown: {
       expense: ["group:root"],
       income: ["group:root"],
-      cashFlow: ["group:root"],
     },
     drillPathByAllocationBreakdown: {
       asset: ["group:root"],
@@ -62,7 +61,6 @@ function getBaseSyncInput() {
     drillPathByGainsLosses: ["unit-type:fx"],
     expenseBreakdownHierarchy: validBreakdownHierarchy,
     incomeBreakdownHierarchy: validBreakdownHierarchy,
-    cashFlowBreakdownHierarchy: validBreakdownHierarchy,
     assetBreakdownHierarchy: validBreakdownHierarchy,
     liabilityBreakdownHierarchy: validBreakdownHierarchy,
     gainsLossesBreakdownHierarchy: validGainsLossesHierarchy,
@@ -70,22 +68,20 @@ function getBaseSyncInput() {
 }
 
 describe("getSyncedReportDrillPaths", () => {
-  test("preserves comparison-only paths while Cash Flow is active and still clamps Cash Flow", () => {
+  test("preserves comparison-only paths until the comparison resolves", () => {
     const input = {
       ...getBaseSyncInput(),
       expenseBreakdownHierarchy: [],
       incomeBreakdownHierarchy: [],
-      cashFlowBreakdownHierarchy: [],
     };
     const pending = getSyncedReportDrillPaths({
       ...input,
       pendingComparison: true,
     });
-    expect(pending.hasBreakdownChanges).toBe(true);
+    expect(pending.hasBreakdownChanges).toBe(false);
     expect(pending.drillPathByBreakdown).toEqual({
       expense: ["group:root"],
       income: ["group:root"],
-      cashFlow: [],
     });
     const resolved = getSyncedReportDrillPaths({
       ...input,
@@ -96,7 +92,6 @@ describe("getSyncedReportDrillPaths", () => {
     expect(resolved.drillPathByBreakdown).toEqual({
       expense: [],
       income: ["group:root"],
-      cashFlow: [],
     });
   });
 
@@ -138,7 +133,6 @@ describe("getSyncedReportDrillPaths", () => {
       drillPathByBreakdown: {
         expense: ["group:root"],
         income: ["group:root"],
-        cashFlow: ["group:root"],
       },
       drillPathByAllocationBreakdown: {
         asset: ["group:root"],
@@ -157,14 +151,12 @@ describe("getSyncedReportDrillPaths", () => {
       drillPathByBreakdown: {
         expense: ["group:root", "group:missing"],
         income: ["group:root", "group:child"],
-        cashFlow: ["group:root", "group:child", "group:missing"],
       },
     });
 
     expect(synced.drillPathByBreakdown).toEqual({
       expense: ["group:root"],
       income: ["group:root", "group:child"],
-      cashFlow: ["group:root", "group:child"],
     });
     expect(synced.hasBreakdownChanges).toBe(true);
     expect(synced.hasAllocationBreakdownChanges).toBe(false);
@@ -206,7 +198,6 @@ describe("getSyncedReportDrillPaths", () => {
       ...getBaseSyncInput(),
       expenseBreakdownHierarchy: [],
       incomeBreakdownHierarchy: [],
-      cashFlowBreakdownHierarchy: [],
       assetBreakdownHierarchy: [],
       liabilityBreakdownHierarchy: [],
       gainsLossesBreakdownHierarchy: [],
@@ -215,7 +206,6 @@ describe("getSyncedReportDrillPaths", () => {
     expect(synced.drillPathByBreakdown).toEqual({
       expense: [],
       income: [],
-      cashFlow: [],
     });
     expect(synced.drillPathByAllocationBreakdown).toEqual({
       asset: [],

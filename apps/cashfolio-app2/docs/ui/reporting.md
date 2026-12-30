@@ -81,19 +81,23 @@ full width of the card for the selected breakdown.
 
 ## Period Breakdown Drill-Down Pattern
 
+The category breakdown offers Expenses and Income. A saved Cash Flow selection
+falls back to Expenses and preserves the display mode and both category paths.
+Cash Flow remains available in the summary and History. For cash movements,
+select Cash in Flow of Funds.
+
 - Income and Expenses use one horizontal bar per category at every drill level.
   Use the automatic category palette and label categories on the axis. Omit the
   category legend in all comparison modes. Allocation donuts keep their bottom
-  legend. Cash Flow bars use green for positive amounts, red for negative
-  amounts and gray for zero.
+  legend.
 - When Compare With is enabled, show a compact key above the bars for the
   current period and the selected comparison. Use one vertical tick at the
   previous amount or historical average, including zero. Keep categories with
-  only prior activity. Omit the tick for an unavailable comparison, when Compare
-  With is Off and for Cash Flow.
+  only prior activity. Omit the tick for an unavailable comparison or when
+  Compare With is Off.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
-  total, show a dash for Share. Cash Flow uses the sum of absolute amounts.
+  total, show a dash for Share.
 - Double-click a current bar to drill into a group or open the current ledger. A
   marker outside the current bar never opens a ledger. Only a Previous Period
   cell in the table opens the previous ledger, even when the cell shows a dash
@@ -116,22 +120,20 @@ full width of the card for the selected breakdown.
 
 - Report route (`src/routes/$accountBookId/report/route.tsx`) supports
   drill-down in:
-  - Expense/Income/Cash Flow charts (`Bar`)
+  - Expense/Income charts (`Bar`)
   - Assets/Liabilities Allocation charts (`Donut`)
   - Gains/Losses chart (`Waterfall`)
 - Double-clicking a drillable chart node drills into its children.
-- Allocation offers Donut and Table only; Expenses, Income, and Cash Flow offer
-  Bar and Table only. Defaults are Donut for Allocation and Bar for Breakdown.
-  Existing per-book session storage remembers the chosen mode across reloads,
-  navigation, period changes, and grouping changes. Legacy Allocation Bar
-  choices become Donut; legacy Breakdown Donut choices become Bar. Table choices
-  and hierarchy drill paths are preserved.
+- Allocation offers Donut and Table. Expenses and Income offer Bar and Table.
+  Defaults are Donut for Allocation and Bar for Breakdown. Existing per-book
+  session storage remembers the chosen mode across reloads, navigation, period
+  changes, and grouping changes. Legacy Allocation Bar choices become Donut;
+  legacy Breakdown Donut choices become Bar. Table choices and hierarchy drill
+  paths are preserved.
 - Breakdown bars are horizontal and ranked by descending amount, with the
-  largest value at the top. Cash Flow uses signed numeric order; ties retain
-  source order. Long category lists scroll within a 440px chart viewport. Full
-  names, locale-aware amounts, and percentages remain available in tooltips.
-  Cash Flow labels its percentage as Share of Absolute Movement, using the sum
-  of absolute amounts at the current level as its denominator.
+  largest value at the top. Ties retain source order. Long category lists scroll
+  within a 440px chart viewport. Full names, locale-aware amounts, and
+  percentages remain available in tooltips.
 - Allocation donuts show at most five slices at each drill level. Above five
   categories, show the four largest plus Other last; ties retain source order.
   Other combines the remaining displayed categories without changing hierarchy,
@@ -184,8 +186,7 @@ full width of the card for the selected breakdown.
   fills the available width and the period control moves to the next row. It
   applies together to Assets, Liabilities, Gains/Losses and Flow of Funds charts
   and tables. It defaults to Account Structure and uses per-book session
-  storage. Income, Expenses, and Cash Flow retain their existing
-  category/account breakdowns.
+  storage. Income and Expenses always use their category hierarchies.
 - The shared period control keeps the same width for month, year, and All
   Periods labels. Its trigger uses Mantine's `w` prop with
   `clamp(8.5rem, 16vw, 12rem)` so its responsive width takes precedence over

@@ -3,12 +3,13 @@ import {
   isReportingGrouping,
   type ReportingGrouping,
 } from "@/shared/reporting/reporting-grouping";
-import type {
-  AllocationBreakdownType,
-  AllocationChartType,
-  BreakdownChartType,
-  BreakdownType,
-  GainsLossesChartType,
+import {
+  isBreakdownType,
+  type AllocationBreakdownType,
+  type AllocationChartType,
+  type BreakdownChartType,
+  type BreakdownType,
+  type GainsLossesChartType,
 } from "../-breakdown/-breakdown-types";
 
 export type DrillPathByBreakdown = Record<BreakdownType, string[]>;
@@ -49,10 +50,6 @@ export type ReportPageSessionState = {
   selectedGainsLossesChartType: GainsLossesChartType;
   drillPathByBreakdown: DrillPathByBreakdown;
 };
-
-function isBreakdownType(value: unknown): value is BreakdownType {
-  return value === "expense" || value === "income" || value === "cashFlow";
-}
 
 function isAllocationBreakdownType(
   value: unknown,
@@ -101,7 +98,6 @@ export function getDefaultReportPageSessionState(): ReportPageSessionState {
     drillPathByBreakdown: {
       expense: [],
       income: [],
-      cashFlow: [],
     },
   };
 }
@@ -185,7 +181,6 @@ export function parseStoredReportPageSessionState(
     drillPathByBreakdown: {
       expense: normalizeDrillPath(drillPathByBreakdown.expense),
       income: normalizeDrillPath(drillPathByBreakdown.income),
-      cashFlow: normalizeDrillPath(drillPathByBreakdown.cashFlow),
     },
   };
 }
@@ -298,7 +293,6 @@ export function useReportPageSessionState(accountBookId: string) {
           return {
             expense: normalizeDrillPath(resolvedValue.expense),
             income: normalizeDrillPath(resolvedValue.income),
-            cashFlow: normalizeDrillPath(resolvedValue.cashFlow),
           };
         })(),
       }));

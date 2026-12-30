@@ -335,7 +335,10 @@ describe("multi-year allocation movements", () => {
       change: 8.2,
       difference: 0,
     });
-    expect(report.cashFlowBreakdown.unvaluedRows).toBeUndefined();
+    expect(model.flow("cashFlow", "account:USD")).toMatchObject({
+      value: -0.36,
+      issue: undefined,
+    });
     expect(model.flow("cashFlow")).toMatchObject({
       value: -0.36,
       issue: undefined,

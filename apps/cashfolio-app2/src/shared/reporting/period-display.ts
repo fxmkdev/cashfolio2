@@ -5,9 +5,9 @@ import type { FundAmounts, FundSourceIssues, FundScope } from "./flow-of-funds";
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type DisplayUnit = "total" | "annualAverage" | "monthlyAverage";
-export type BreakdownFlow = "income" | "expenses" | "cashFlow";
-export type PeriodFlow =
-  BreakdownFlow | "gainsLosses" | "savings" | "totalReturn";
+export type BreakdownFlow = "income" | "expenses";
+type ScopedFlow = BreakdownFlow | "cashFlow";
+export type PeriodFlow = ScopedFlow | "gainsLosses" | "savings" | "totalReturn";
 export type ConversionIssue = "partial" | "unavailable";
 export type FlowValuation = Partial<
   Record<
@@ -29,7 +29,7 @@ type Overview = {
   stats: Record<PeriodFlow, number>;
   hasCashAccounts: boolean;
   flowValuation?: FlowValuation;
-  historyScopeTotals: Record<BreakdownFlow, Record<string, number>> | null;
+  historyScopeTotals: Record<ScopedFlow, Record<string, number>> | null;
   accountBreakdownsByGrouping: Record<
     ReportingGrouping,
     {

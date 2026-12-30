@@ -242,8 +242,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   sits beside Compare With and switches Assets, Liabilities, Gain/Loss and
   financial accounts in both Flow of Funds views together between Account
   Structure (default) and Asset Class. Grouping and independent drill paths are
-  stored per book in session storage; category/cash-flow breakdowns retain their
-  existing structure.
+  stored per book in session storage. Expenses and Income retain their category
+  structure.
   - In reports, Transactions, and ledgers, switching picker modes only changes
     the grid. Selecting a period closes the picker and loads that period.
     Dismissing the picker discards any preview and restores the active mode when
@@ -280,8 +280,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     **Compare With** is active, a vertical marker shows the selected comparison.
     The scale includes markers beyond the bars. The tooltip adds the comparison
     amount and signed change to Amount and Share, including a percentage for
-    positive baselines. Unavailable comparisons, **Off** and Cash Flow have no
-    markers.
+    positive baselines. Unavailable comparisons and **Off** have no markers.
   - Opening the table or selecting a shared yearly average loads income and
     expense averages together, independently of History. The server reads income
     and expense bookings for the comparison periods, converts at booking dates

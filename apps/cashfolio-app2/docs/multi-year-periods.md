@@ -227,13 +227,14 @@ conversion issue. Render a null value as **—** and mark `partial` figures with
 warning. Keep the full divisor even when some conversions failed. Savings Rate
 uses total savings and income and inherits their conversion warnings.
 
-Use `table` with the corresponding breakdown for signed rows, keeping
-`unvaluedRows` for missing-only categories and cash accounts. Use `gainLoss` for
-the selected grouping and `fundMovements` for movement columns. The original
-overview remains available for chart ordering, shares, rounding notices, closing
-balances and reconciliation. Multi-year responses include sparse `flowValuation`
-issues by metric and scope. The global skipped count also includes balance
-conversions and cannot determine a flow's availability.
+Use `table` for signed Income and Expenses rows. Keep `unvaluedRows` for
+categories with only missing conversions. Read cash account values with
+`flow("cashFlow", scope)`. Use `gainLoss` for the selected grouping and
+`fundMovements` for movement columns. The original overview remains available
+for chart ordering, shares, rounding notices, closing balances and
+reconciliation. Multi-year responses include sparse `flowValuation` issues by
+metric and scope. The global skipped count also includes balance conversions and
+cannot determine a flow's availability.
 
 For Flow of Funds, pass the original summary or node to `fundMovements`. Gross
 directions come from attributed sources. A split deposit can include both income

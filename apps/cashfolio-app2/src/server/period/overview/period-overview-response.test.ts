@@ -221,9 +221,16 @@ describe("period overview response", () => {
     });
 
     const response = buildPeriodOverviewResponse({
-      selection: createSelection(),
+      selection: {
+        ...createSelection(),
+        granularity: "year",
+        periodSpecifier: "year",
+        periodValue: "2026",
+        month: null,
+        label: "2026",
+      },
       minPeriodDate: new Date("2025-01-01T00:00:00.000Z"),
-      currentDay: new Date("2026-02-01T00:00:00.000Z"),
+      currentDay: new Date("2026-01-31T00:00:00.000Z"),
       referenceCurrency: "CHF",
       gainLossAccountAttributionById: new Map([
         [
@@ -415,40 +422,9 @@ describe("period overview response", () => {
       label: "CHF",
     });
     expect(response.expenseBreakdown.totalAmount).toBe(20);
-    expect(response.cashFlowBreakdown).toMatchObject({
-      totalAmount: 75,
-      items: [
-        {
-          id: "account:asset-1",
-          label: "Cash",
-          kind: "account",
-          amount: 90,
-          percentage: 85.71,
-        },
-        {
-          id: "account:cash-negative",
-          label: "Spending Cash",
-          kind: "account",
-          amount: -15,
-          percentage: 14.29,
-        },
-      ],
-      hierarchy: [
-        {
-          id: "account:asset-1",
-          label: "Cash",
-          kind: "account",
-          amount: 90,
-          children: [],
-        },
-        {
-          id: "account:cash-negative",
-          label: "Spending Cash",
-          kind: "account",
-          amount: -15,
-          children: [],
-        },
-      ],
+    expect(response.historyScopeTotals?.cashFlow).toEqual({
+      "account:asset-1": 90,
+      "account:cash-negative": -15,
     });
     expect(
       response.accountBreakdownsByGrouping.assetClass.gainsLossesBreakdown

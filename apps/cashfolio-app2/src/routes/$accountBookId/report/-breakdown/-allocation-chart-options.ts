@@ -49,8 +49,7 @@ export function useAllocationChartOptions(args: {
             },
           ],
           tooltip: {
-            renderer: ({ datum }) =>
-              buildBreakdownTooltipData(datum, undefined, t),
+            renderer: ({ datum }) => buildBreakdownTooltipData(datum, t),
           },
           listeners: {
             seriesNodeDoubleClick: ({ datum, event }) =>

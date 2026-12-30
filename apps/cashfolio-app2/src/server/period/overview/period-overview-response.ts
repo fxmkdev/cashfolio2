@@ -6,15 +6,7 @@ import {
 import type { ClassificationNode } from "../../../shared/classification/asset-class";
 import type { GainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
 import { toNumericMoney } from "../../money-boundary";
-import {
-  toMoney,
-  type Money,
-  moneyAdd,
-  moneyMultiply,
-  moneyDivide,
-  moneyAbs,
-  moneySum,
-} from "../../../shared/money";
+import { toMoney, type Money, moneyAdd, moneySum } from "../../../shared/money";
 import { type AccountType } from "../../../.prisma-client/enums";
 import { formatMonthPeriodValue } from "../../../shared/reporting/period";
 import { buildAvailableYears, round2 } from "../period-helpers";
@@ -25,7 +17,6 @@ import {
   type AccountActivity,
 } from "../breakdown/category-activity";
 import { buildPeriodEndAllocationBreakdown } from "../breakdown/period-allocation-breakdown";
-import { buildSignedBreakdownHierarchyWithMeta } from "../breakdown/period-signed-breakdown-hierarchy";
 
 import type { PeriodOverviewEquityAggregation } from "./period-overview-aggregation";
 import {
@@ -152,40 +143,6 @@ type OverviewArgs = {
   };
   locale?: UserLocale;
 };
-
-function cashBreakdown(args: OverviewArgs, activity?: FlowActivity) {
-  const items = args.isBeforeAccountBookStart
-    ? []
-    : Array.from(args.cashFlowAmountByAccountId.values());
-  const breakdown = buildSignedBreakdownHierarchyWithMeta({
-    items,
-    groupById: args.groupById,
-    includeTableHierarchy: !!activity,
-  });
-  const absolute = moneySum(
-    breakdown.hierarchy.map((node) => moneyAbs(node.amount)),
-  );
-  return {
-    ...breakdown,
-    ...unvaluedAccounts(
-      args.cashFlowAmountByAccountId,
-      args.groupById,
-      Array.from(activity?.skippedCash.values() ?? []),
-    ),
-    totalAmount: round2(
-      moneySum(breakdown.hierarchy.map((node) => node.amount)),
-    ),
-    items: breakdown.hierarchy.map(({ id, label, kind, amount }) => ({
-      id,
-      label,
-      kind,
-      amount,
-      percentage: absolute.isZero()
-        ? toMoney(0)
-        : round2(moneyMultiply(moneyDivide(moneyAbs(amount), absolute), 100)),
-    })),
-  };
-}
 
 export function buildDecimalPeriodOverview(args: OverviewArgs) {
   const { income, expenses, explicitGainLoss } = args.equityAggregation;
@@ -373,7 +330,6 @@ export function buildDecimalPeriodOverview(args: OverviewArgs) {
     },
     expenseBreakdown,
     incomeBreakdown,
-    cashFlowBreakdown: cashBreakdown(args, activity),
     accountBreakdownsByGrouping,
   };
 }
