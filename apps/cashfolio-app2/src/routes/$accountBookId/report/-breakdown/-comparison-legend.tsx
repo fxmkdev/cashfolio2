@@ -1,6 +1,6 @@
 import { _Theme } from "ag-charts-community";
 import { Box, Group, Text, UnstyledButton } from "@mantine/core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { PeriodBreakdownChartDatum } from "./-breakdown-chart-options";
 import classes from "../-page-view.module.css";
 
@@ -41,11 +41,11 @@ export function useComparisonLegend(
     setSelection({ scope, hidden: next });
   }
 
-  function isolate(id: string) {
-    // The first click of a double-click has already toggled this item.
+  function isolate(id: string, before = hidden) {
     const others =
       rows?.filter((row) => row.id !== id).map((row) => row.id) ?? [];
-    const restore = others.every((other) => hidden.has(other));
+    const restore =
+      !before.has(id) && others.every((other) => before.has(other));
     setSelection({ scope, hidden: new Set(restore ? [] : others) });
   }
 
@@ -66,6 +66,8 @@ export function ComparisonLegend({
   model: ComparisonLegendModel;
   label: string;
 }) {
+  // A double-click toggles the target once before the browser sends dblclick.
+  const beforeClick = useRef(model.hidden);
   return (
     <Group
       role="group"
@@ -85,10 +87,11 @@ export function ComparisonLegend({
           aria-keyshortcuts="Shift+Enter"
           onClick={(event) => {
             if (event.detail > 1) return;
+            beforeClick.current = model.hidden;
             if (event.shiftKey) model.isolate(id);
             else model.toggle(id);
           }}
-          onDoubleClick={() => model.isolate(id)}
+          onDoubleClick={() => model.isolate(id, beforeClick.current)}
         >
           <Box
             component="span"

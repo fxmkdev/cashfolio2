@@ -189,6 +189,49 @@ export const PeriodBreakdownComparison: Story = {
   },
 };
 
+export const IsolateFromEmptyLegend: Story = {
+  name: "Isolate From Empty Legend Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: PeriodBreakdownComparison.args,
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup();
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    await user.click(canvas.getByRole("radio", { name: "Income" }));
+    const legend = within(
+      await canvas.findByRole("group", { name: "Income Breakdown" }),
+    );
+    const salary = legend.getByRole("button", { name: "Salary" });
+    const entries = legend.getAllByRole("button");
+    await expect(entries.length).toBeGreaterThan(1);
+
+    const gestures = [
+      async () => {
+        salary.focus();
+        await user.keyboard("{Shift>}{Enter}{/Shift}");
+      },
+      () => user.dblClick(salary),
+      async () => {
+        await user.keyboard("{Shift>}");
+        await user.click(salary);
+        await user.keyboard("{/Shift}");
+      },
+    ];
+    for (const isolate of gestures) {
+      for (const entry of entries) await user.click(entry);
+      await expect(
+        legend.queryAllByRole("button", { pressed: true }),
+      ).toHaveLength(0);
+      await isolate();
+      await expect(legend.getByRole("button", { pressed: true })).toBe(salary);
+      await isolate();
+      await expect(
+        legend.getAllByRole("button", { pressed: true }),
+      ).toHaveLength(entries.length);
+    }
+  },
+};
+
 export const DuplicateCategoryNames: Story = {
   name: "Same Name Category Legend Interaction Test",
   tags: ["regression", "!autodocs"],
