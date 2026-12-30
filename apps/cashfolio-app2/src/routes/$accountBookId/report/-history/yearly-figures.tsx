@@ -7,7 +7,9 @@ export function YearlyFigures({
   seriesLabel,
   currencyFormatter,
   balance,
+  showComparisons = true,
 }: {
+  showComparisons?: boolean;
   summary: ReturnType<typeof yearlySummary>;
   seriesLabel: string;
   currencyFormatter: Intl.NumberFormat;
@@ -47,8 +49,9 @@ export function YearlyFigures({
         </Text>
         <Text size="sm">{range}</Text>
       </div>
-      {comparison(t("reports:previousYear"), previous)}
-      {average !== null &&
+      {showComparisons && comparison(t("reports:previousYear"), previous)}
+      {showComparisons &&
+        average !== null &&
         comparison(t("reports:yearlyAverage", { count }), average)}
     </Group>
   );

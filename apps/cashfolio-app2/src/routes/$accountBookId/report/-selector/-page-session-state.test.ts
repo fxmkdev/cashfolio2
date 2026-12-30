@@ -25,6 +25,29 @@ describe("getDefaultReportPageSessionState", () => {
 });
 
 describe("parseStoredReportPageSessionState", () => {
+  test("restores independent short-range choices without accepting annual or Month units", () => {
+    const saved = parseStoredReportPageSessionState({
+      showAs: {
+        year: "monthlyAverage",
+        rolling: "total",
+        month: "monthlyAverage",
+        5: "annualAverage",
+      },
+      comparison: "average",
+    });
+    expect(saved.showAs).toEqual({
+      year: "monthlyAverage",
+      rolling: "total",
+      5: "annualAverage",
+    });
+    expect(saved.comparison).toBe("average");
+    expect(
+      parseStoredReportPageSessionState({
+        showAs: { year: "annualAverage", rolling: "monthlyAverage" },
+      }).showAs,
+    ).toEqual({ rolling: "monthlyAverage" });
+  });
+
   test("keeps explicit units per fixed span independently of comparison and legacy paths", () => {
     const state = parseStoredReportPageSessionState({
       comparison: "previous",

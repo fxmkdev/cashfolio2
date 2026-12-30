@@ -1,4 +1,7 @@
-import { getEffectivePeriodStart } from "../period-selection";
+import {
+  getEffectivePeriodStart,
+  tracksFlowValuation,
+} from "../period-selection";
 import { toNumericMoney } from "../../money-boundary";
 import { buildFundsReport } from "../flow-of-funds/report";
 import { scopeState, addSource, skipSource } from "../flow-of-funds/hierarchy";
@@ -68,7 +71,8 @@ export async function loadPeriodOverview(args: {
     assetLiabilityAccounts,
   } = preparePeriodCalculationContext(baseData);
 
-  const all = scopeState(!!selection.multiYear);
+  const track = tracksFlowValuation(selection, minPeriodDate);
+  const all = scopeState(track);
   const activities: CashActivity[] = [];
   let cashSkipped = 0;
   let bookingsCount = 0;
@@ -133,8 +137,8 @@ export async function loadPeriodOverview(args: {
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
-      onGainActivity: selection.multiYear ? activity.recordGain : undefined,
-      movements: selection.multiYear ? activity : undefined,
+      onGainActivity: track ? activity.recordGain : undefined,
+      movements: track ? activity : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,
@@ -177,7 +181,7 @@ export async function loadPeriodOverview(args: {
       transactions: baseData.cashFlowTransactions,
       onActivity: (a) => {
         activities.push(a);
-        if (!selection.multiYear) return;
+        if (!track) return;
         recordSkippedCash(activity, a.unpriced, queryStart, queryEndExclusive);
       },
       periodStart: queryStart,
@@ -248,7 +252,7 @@ export async function loadPeriodOverview(args: {
     cashSkipped,
     contributions: gainDisplayContributions(
       [...gainsLossesContributionByKey.values()],
-      selection.multiYear ? activity : undefined,
+      track ? activity : undefined,
     ),
     closing: endOfPeriodBalanceStats.convertedBalanceByAccountId,
     convert: (input) =>

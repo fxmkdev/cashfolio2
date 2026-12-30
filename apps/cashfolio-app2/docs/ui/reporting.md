@@ -12,7 +12,20 @@ years or pin an end year. The heading shows the actual dates and covered count.
 Short books exclude a partial opening year. All complete years count, including
 inactive years. **Show As** switches between **Total**, **Annual Average** and
 **Monthly Average** without loading new data. A single complete year offers
-Total and Monthly Average. Month, Year and 12 Months keep their original units.
+Total and Monthly Average. Month remains Total only.
+
+Year and **12 Months** default to Total. Offer **Monthly Average** only if the
+later of the report start and book opening is day one, the cutoff is month end
+and the range covers at least two months. Explain an unavailable choice. Show
+the effective dates and use the entire month count, including inactive months.
+For example, a book opened October 1 with a rolling cutoff of December 31
+divides by three. An October 2 opening keeps Total. Never round either boundary
+to make an average available.
+
+Keep the Monthly and Yearly History views on actuals. In Monthly Average, hide
+the trailing line, earlier years, comparison controls and changes. Keep the
+selected metric and scope. Total restores the saved comparison and independent
+trailing window.
 
 Use the [display model](../multi-year-periods.md#display-model-contract) for
 each flow, group, leaf and pinned total. Keep original shares, signs and

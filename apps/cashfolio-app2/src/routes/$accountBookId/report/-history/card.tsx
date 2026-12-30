@@ -39,6 +39,7 @@ import type {
 } from "./use-report-history";
 
 type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
+  allowExtras: boolean;
   view: HistoryViewSelection;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
@@ -88,6 +89,7 @@ function ComparisonChart({
   overview,
   points,
   view: { metric },
+  allowExtras,
   option,
   earlierPoints,
   comparisons,
@@ -121,7 +123,7 @@ function ComparisonChart({
         points: yearly?.points ?? points,
         yearly: !!yearly,
         metric,
-        average: "average" in chart ? chart.average : null,
+        average: allowExtras && "average" in chart ? chart.average : null,
         seriesLabel,
         colors,
         currencyFormatter,
@@ -136,6 +138,7 @@ function ComparisonChart({
     metric,
     option,
     earlierPoints,
+    allowExtras,
     comparisons,
     locale,
     seriesLabel,
@@ -147,6 +150,7 @@ function ComparisonChart({
     <>
       {yearly ? (
         <YearlyFigures
+          showComparisons={allowExtras}
           summary={yearly}
           seriesLabel={seriesLabel}
           currencyFormatter={currencyFormatter}
@@ -154,6 +158,7 @@ function ComparisonChart({
         />
       ) : (
         <HistoryFigures
+          showTrailing={allowExtras}
           cutoff={overview.periodDateRange.to}
           summary={summary}
           seriesLabel={seriesLabel}
@@ -229,11 +234,13 @@ function HistoryContent({
 
 function HistoryFigures({
   cutoff,
+  showTrailing,
   summary,
   seriesLabel,
   currencyFormatter,
 }: {
   cutoff: string;
+  showTrailing: boolean;
   summary: ReturnType<typeof historySummary>;
   seriesLabel: string;
   currencyFormatter: Intl.NumberFormat;
@@ -262,7 +269,7 @@ function HistoryFigures({
           {currencyFormatter.format(summary.closingBalance ?? summary.total)}
         </Text>
       </div>
-      {"count" in summary && (
+      {showTrailing && "count" in summary && (
         <div>
           <Text size="sm" c="dimmed">
             {summary.count === AVERAGE_MONTHS
@@ -286,7 +293,7 @@ function HistoryFigures({
 }
 
 export function ReportHistoryCard(
-  props: Omit<HistoryProps, "view"> & {
+  props: Omit<HistoryProps, "view" | "allowExtras"> & {
     history: ReturnType<typeof useHistoryView>;
   },
 ) {
@@ -339,6 +346,7 @@ export function ReportHistoryCard(
         )}
         <HistoryContent
           {...props}
+          allowExtras={props.history.allowExtras}
           view={view}
           request={request}
           extra={extra}

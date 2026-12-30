@@ -795,6 +795,7 @@
     "monthlyFailed": "Monthly history could not be loaded.",
     "monthlyFallback": "That selection is unavailable for this period. Showing the total.",
     "monthlyHistory": "Monthly History",
+    "monthlyRequiresTwo": "Monthly Average requires at least two complete months and no partial months.",
     "monthlyStale": "Monthly history no longer matches this report.",
     "monthlyUnit": "Monthly Average",
     "movement": "Transaction Movement",

@@ -66,6 +66,43 @@ test.each([
   },
 );
 
+test.each([
+  ["en", "Monthly Average", "2 months", "over 2 months"],
+  ["de", "Monatsdurchschnitt", "2 Monate", "in 2 Monaten"],
+  ["es", "Promedio mensual", "2 meses", "en 2 meses"],
+] as const)(
+  "labels actual dates, units, warnings and details in %s with US formatting",
+  (language, label, duration, over) => {
+    function Harness() {
+      const { overview } = annualFixture();
+      const report = {
+        ...overview,
+        multiYear: undefined,
+        selectedGranularity: "rolling" as const,
+        periodDateRange: { from: "2024-01-01", to: "2024-02-29" },
+      };
+      const display = useReportDisplay(
+        report,
+        "monthlyAverage",
+        currencyFormatter,
+      )!;
+      expect(display.caption).toBe(
+        [label, duration, display.range].join(" · "),
+      );
+      expect(display.range).toMatch(/Jan 1.*Feb 29, 2024/);
+      expect(display.closing).toBe("Feb 29, 2024");
+      expect(display.tooltip(display.flow("expenses"))).toBe(
+        "€600.00 · €1,200.00 " + over,
+      );
+      expect(
+        displayColumn(display, () => display.flow("expenses")).headerName,
+      ).toBe(display.caption);
+      return null;
+    }
+    renderReport(<Harness />, language);
+  },
+);
+
 test("uses one divisor after drilling and retains original bar ranking and percentages", () => {
   const display = displayFor("monthlyAverage");
   function Bars() {

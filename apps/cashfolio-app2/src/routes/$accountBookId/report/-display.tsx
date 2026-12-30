@@ -17,6 +17,23 @@ export function useDisplay() {
   return useContext(DisplayContext);
 }
 
+export function reportDates(
+  range: { from: string; to: string },
+  bookStart: string | null,
+) {
+  const from = new Date(range.from);
+  const start = bookStart ? new Date(bookStart) : from;
+  return { from: start > from ? start : from, to: new Date(range.to) };
+}
+
+export function displayRangeKey(overview: ReportPageViewProps["overview"]) {
+  const kind = overview.selectedGranularity;
+  return (
+    overview.multiYear?.requestedYears ??
+    (kind === "year" || kind === "rolling" ? kind : undefined)
+  );
+}
+
 export function useReportDisplay(
   overview: ReportPageViewProps["overview"],
   requested: DisplayUnit | undefined,
@@ -25,14 +42,23 @@ export function useReportDisplay(
   const { t } = useTranslation("reports");
   return useMemo(() => {
     const coverage = overview.multiYear;
-    if (!coverage?.yearCount) return;
+    const key = displayRangeKey(overview);
+    if (
+      !key ||
+      coverage?.yearCount === 0 ||
+      overview.selectedPeriodLabel === null
+    )
+      return;
     const model = buildPeriodDisplay(overview, requested);
     const dates = new Intl.DateTimeFormat(currency.resolvedOptions().locale, {
       dateStyle: "medium",
       timeZone: "UTC",
     });
-    const from = new Date(overview.periodDateRange.from);
-    const to = new Date(overview.periodDateRange.to);
+    const { from, to } = reportDates(
+      overview.periodDateRange,
+      overview.minBookingDate,
+    );
+    if (from > to) return;
     const range = dates.formatRange(from, to);
     const labels = {
       total: t("reports:total"),
@@ -40,12 +66,19 @@ export function useReportDisplay(
       monthlyAverage: t("reports:monthlyUnit"),
     };
     const monthly = model.unit === "monthlyAverage";
-    const count = monthly ? coverage.monthCount : coverage.yearCount;
+    const count = monthly ? model.divisor : coverage?.yearCount;
     const duration = monthly
-      ? t("reports:coveredMonths", { number: count })
-      : t("reports:coveredYears", { count });
-    const unitLabel = [labels[model.unit], duration].join(" · ");
-    const caption = [unitLabel, overview.selectedPeriodLabel].join(" · ");
+      ? t("reports:coveredMonths", { number: model.divisor })
+      : count
+        ? t("reports:coveredYears", { count })
+        : undefined;
+    const unitLabel = [labels[model.unit], duration]
+      .filter(Boolean)
+      .join(" · ");
+    const caption = [
+      unitLabel,
+      coverage ? overview.selectedPeriodLabel : range,
+    ].join(" · ");
     const warning = t("reports:partialData");
     function format(figure: Figure) {
       return figure.value === null
@@ -56,12 +89,15 @@ export function useReportDisplay(
       if (figure.value === null) return t("reports:valuationMissing");
       const amount = currency.format(figure.total);
       const text = monthly
-        ? t("reports:overMonths", { amount, number: count })
-        : t("reports:overYears", { amount, count });
+        ? t("reports:overMonths", { amount, number: model.divisor })
+        : count
+          ? t("reports:overYears", { amount, count })
+          : amount;
       return figure.issue ? [text, warning].join(" · ") : text;
     }
     return {
       ...model,
+      key,
       labels,
       unitLabel,
       caption,

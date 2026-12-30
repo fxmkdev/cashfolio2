@@ -44,6 +44,29 @@ function detailRouter(initialEntry: string) {
 }
 
 test.each([
+  ["last-year", "year", null, "2025"],
+  ["12m-2025-12", "rolling", 11, "12m-2025-12"],
+] as const)(
+  "pins actuals for %s without a display unit",
+  (selection, selectedGranularity, selectedMonth, pin) => {
+    const periodDateRange = { from: "2025-01-01", to: "2025-12-31" };
+    const details = getReportDetailPeriods(
+      {
+        selectedGranularity,
+        selectedYear: 2025,
+        selectedMonth,
+        periodDateRange,
+      },
+      selection,
+    );
+    expect(details.ledger).toBe(pin);
+    expect(details.reconciliation).toBe(pin);
+    expect(details.transaction(periodDateRange.to)).toBe(pin);
+    expect(details.transaction("2026-01-01")).toBe("2026-01");
+  },
+);
+
+test.each([
   [3, 2023],
   [5, 2021],
   [10, 2016],

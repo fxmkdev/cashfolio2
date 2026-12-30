@@ -1,5 +1,6 @@
 import { moneyDivide, moneyRound2, toMoneyNumber } from "../money";
 import type { BreakdownHierarchyNode } from "./breakdown-hierarchy";
+import { toUtcPlainDate } from "../temporal-adapters";
 import type { MultiYearCoverage } from "./multi-year-period";
 import type {
   FundDisplay,
@@ -31,6 +32,9 @@ type GainNode = {
 
 type Overview = {
   multiYear?: MultiYearCoverage;
+  selectedGranularity?: string;
+  minBookingDate?: string;
+  periodDateRange?: { from: string; to: string };
   stats: Record<PeriodFlow, number>;
   hasCashAccounts: boolean;
   flowValuation?: FlowValuation;
@@ -43,7 +47,44 @@ type Overview = {
   >;
 };
 
-export function periodDisplayUnits(coverage?: MultiYearCoverage) {
+// Year may start at the beginning of the book's partial opening month.
+// Never shorten the range or count an incomplete month as a full one.
+export function completeReportMonths(from: Date, to: Date, bookStart: Date) {
+  const start = toUtcPlainDate(bookStart > from ? bookStart : from);
+  const end = toUtcPlainDate(to);
+  if (
+    start.day !== 1 ||
+    end.day !== end.daysInMonth ||
+    bookStart > to ||
+    from > to
+  )
+    return 0;
+  return start.until(end.add({ days: 1 }), { largestUnit: "months" }).months;
+}
+
+function displayCoverage(overview: Overview) {
+  const { multiYear, selectedGranularity, periodDateRange, minBookingDate } =
+    overview;
+  if (multiYear) return multiYear;
+  if (
+    (selectedGranularity === "year" || selectedGranularity === "rolling") &&
+    periodDateRange &&
+    minBookingDate
+  ) {
+    return {
+      yearCount: 0,
+      monthCount: completeReportMonths(
+        new Date(periodDateRange.from),
+        new Date(periodDateRange.to),
+        new Date(minBookingDate),
+      ),
+    };
+  }
+}
+
+export function periodDisplayUnits(
+  coverage?: Pick<MultiYearCoverage, "yearCount" | "monthCount">,
+) {
   const units: DisplayUnit[] = ["total"];
   if (coverage && coverage.yearCount >= 2) units.push("annualAverage");
   if (coverage && coverage.monthCount >= 2) units.push("monthlyAverage");
@@ -95,14 +136,15 @@ export function buildPeriodDisplay<T extends Overview>(
   overview: T,
   requested?: DisplayUnit,
 ) {
-  const { multiYear, stats, flowValuation } = overview;
-  const { units, defaultUnit } = periodDisplayUnits(multiYear);
+  const { stats, flowValuation } = overview;
+  const coverage = displayCoverage(overview);
+  const { units, defaultUnit } = periodDisplayUnits(coverage);
   const unit = requested && units.includes(requested) ? requested : defaultUnit;
   const divisor =
     unit === "annualAverage"
-      ? multiYear!.yearCount
+      ? coverage!.yearCount
       : unit === "monthlyAverage"
-        ? multiYear!.monthCount
+        ? coverage!.monthCount
         : 1;
   const gains = gainScopes(overview);
 

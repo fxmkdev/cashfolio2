@@ -1,5 +1,8 @@
 import { status } from "./allocation-status";
-import { getEffectivePeriodStart } from "../period-selection";
+import {
+  getEffectivePeriodStart,
+  tracksFlowValuation,
+} from "../period-selection";
 import { addUtcDays } from "../../../shared/date";
 import { toMoney, type Money } from "../../../shared/money";
 import type { FlowOfFunds } from "../../../shared/reporting/flow-of-funds";
@@ -100,7 +103,9 @@ function prepareAllocations(
       cashClearingGroup,
     ].map((g) => [g.id, g]),
   );
-  const cash = scopeState(!!base.selection.multiYear);
+  const cash = scopeState(
+    tracksFlowValuation(base.selection, base.selection.minPeriodDate),
+  );
   cash.partial = !!args.cashSkipped;
   all.partial = !!(args.skipped - args.cashSkipped || opening.skippedCount);
   const cashIds = new Set(
@@ -139,7 +144,11 @@ function prepareAllocations(
 // either transaction stream. Both balance snapshots already group by account.
 function postedAccounts(base: PeriodBaseData) {
   const posted = new Set<string>();
-  if (!base.selection.multiYear || !base.flowOpening) return posted;
+  if (
+    !tracksFlowValuation(base.selection, base.selection.minPeriodDate) ||
+    !base.flowOpening
+  )
+    return posted;
   const excluded = new Map(
     base.flowOpening.balances.map((b) => [b.accountId, b.bookingCount ?? 0]),
   );

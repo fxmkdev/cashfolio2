@@ -6,7 +6,10 @@ import { toMoney } from "../../../shared/money";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
 import { checkResourceBudget } from "../../resource-context.server";
 import { historyRevisionChanged } from "../history/history-revision.server";
-import { getEffectivePeriodStart } from "../period-selection";
+import {
+  getEffectivePeriodStart,
+  tracksFlowValuation,
+} from "../period-selection";
 import { resolveSelections } from "./period-base-data-selections";
 import {
   loadHistoryClearingBuckets,
@@ -263,7 +266,7 @@ async function loadSinglePeriodBalances(
     endOfPeriodRawBalances: await balances(
       accountIds,
       selection.queryEndExclusive,
-      !!selection.multiYear,
+      tracksFlowValuation(selection, selection.minPeriodDate),
     ),
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
@@ -303,7 +306,7 @@ async function loadFlowInputs(
   } = selection;
   const start = getEffectivePeriodStart(selection);
   const flowOpening = await loadFlowOpening(db, {
-    countBookings: !!selection.multiYear,
+    countBookings: tracksFlowValuation(selection, selection.minPeriodDate),
     accountBookId,
     assetLiabilityAccountIds,
     referenceCurrency,

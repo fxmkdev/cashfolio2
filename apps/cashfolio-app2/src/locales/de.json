@@ -795,6 +795,7 @@
     "monthlyFailed": "Der monatliche Verlauf konnte nicht geladen werden.",
     "monthlyFallback": "Diese Auswahl ist für den Zeitraum nicht verfügbar. Der Gesamtwert wird angezeigt.",
     "monthlyHistory": "Monatlicher Verlauf",
+    "monthlyRequiresTwo": "Der Monatsdurchschnitt erfordert mindestens zwei volle Monate ohne angebrochene Monate.",
     "monthlyStale": "Der monatliche Verlauf stimmt nicht mehr mit diesem Bericht überein.",
     "monthlyUnit": "Monatsdurchschnitt",
     "movement": "Transaktionsbewegung",

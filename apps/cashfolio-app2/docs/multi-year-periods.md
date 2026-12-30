@@ -55,7 +55,7 @@ the existing **Last Month** landing page.
 | Selection          | Coverage                                              | Default and other choices                                                |
 | ------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------ |
 | Month              | Existing month or month to date                       | Total only                                                               |
-| Year and 12 Months | Existing dates and cutoffs                            | Total. Later allow Monthly Average for whole months only.                |
+| Year and 12 Months | Existing dates and cutoffs                            | Total. Offer Monthly Average for at least two whole months only.         |
 | 3, 5 or 10 Years   | Up to the requested number of complete calendar years | Annual Average with at least two years. Offer Total and Monthly Average. |
 | All Complete Years | Every complete calendar year since the book opened    | Annual Average with at least two years. Offer Total and Monthly Average. |
 | All Time           | Book start through yesterday in UTC                   | Total. Offer averages only when the full range covers whole units.       |
@@ -397,6 +397,13 @@ clearly label their trailing windows.
 **Acceptance and verification.** Check a full year, a shortened rolling range
 and a mid-month cutoff. A user returning to Total sees the original comparison
 preference. No average includes a partial month as a whole month.
+
+On Year and 12 Months, read the effective start from the later of the book start
+and report start. Keep the existing UTC cutoff. Restore each range's saved unit
+independently. While averaging, both History views retain the selected scope and
+actual amounts. Omit earlier years and the trailing line, including their
+requests, until Total resumes. See the
+[report navigation rules](routing.md#search-parameters).
 
 ### 7. Add All Time and All Complete Years
 

@@ -48,8 +48,10 @@ export function isComparisonMode(value: unknown): value is ComparisonMode {
   return value === "previous" || value === "average" || value === "off";
 }
 
+type DisplayRange = YearSpan | "year" | "rolling";
+
 export type ReportPageSessionState = {
-  showAs: Partial<Record<YearSpan, DisplayUnit>>;
+  showAs: Partial<Record<DisplayRange, DisplayUnit>>;
   comparison: ComparisonMode;
   selectedGrouping: ReportingGrouping;
   drillPathsByGrouping: Record<ReportingGrouping, GroupingDrillPaths>;
@@ -140,11 +142,11 @@ export function parseStoredReportPageSessionState(
     };
   };
   const showAs: ReportPageSessionState["showAs"] = {};
-  for (const span of YEAR_SPANS) {
+  for (const span of [...YEAR_SPANS, "year", "rolling"] as const) {
     const unit = record(stored.showAs)[span];
     if (
       unit === "total" ||
-      unit === "annualAverage" ||
+      (typeof span === "number" && unit === "annualAverage") ||
       unit === "monthlyAverage"
     )
       showAs[span] = unit;
@@ -365,7 +367,7 @@ export function useReportPageSessionState(accountBookId: string) {
 
   return {
     showAs: state.showAs,
-    setShowAs(span: YearSpan, unit: DisplayUnit) {
+    setShowAs(span: DisplayRange, unit: DisplayUnit) {
       setState((previous) => ({
         ...previous,
         showAs: { ...previous.showAs, [span]: unit },

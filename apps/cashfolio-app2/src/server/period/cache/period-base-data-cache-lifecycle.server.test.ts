@@ -46,6 +46,17 @@ describe("period base-data cache", () => {
     );
   });
 
+  it.each(["2025", "last-year", "ytd", "12m-2025-12"])(
+    "keeps %s report activity separate from legacy inputs",
+    async (period) => {
+      const request = { accountBookId: "book-1", period, includeFlow: true };
+      await periodBaseCache.getOrLoadPeriodBaseData(request);
+      await periodBaseCache.getOrLoadPeriodBaseData(request);
+      expect(redisClient.setEx.mock.calls[0]?.[0]).toMatch(/:report:3$/);
+      expect(redisClient.setEx).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("isolates Report opening inputs and validates their revision on reuse", async () => {
     const request = { accountBookId: "book-1", period: "2026-02" };
     const scalar = await periodBaseCache.getOrLoadPeriodBaseData(request);

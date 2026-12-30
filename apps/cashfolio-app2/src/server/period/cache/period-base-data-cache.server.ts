@@ -22,7 +22,13 @@ import {
 import { encodeMoneyCache } from "../../money-cache-codec";
 import { getRedisClient } from "../../../redis.server";
 import { parseMultiYearRequest } from "../../../shared/reporting/multi-year-period";
-import { normalizePeriodValue } from "../../../shared/reporting/period";
+import {
+  normalizePeriodValue,
+  parseRollingPeriod,
+  parseExplicitYearPeriod,
+  PERIOD_PRESET_YTD,
+  PERIOD_PRESET_LAST_YEAR,
+} from "../../../shared/reporting/period";
 import {
   loadPeriodBaseDataUncached,
   loadPeriodBaseDataSnapshots,
@@ -129,13 +135,19 @@ async function readEntry(
       accountBookId,
       periodValue,
     }));
+  const needsCounts =
+    span ||
+    parseRollingPeriod(periodValue) ||
+    parseExplicitYearPeriod(periodValue) ||
+    periodValue === PERIOD_PRESET_YTD ||
+    periodValue === PERIOD_PRESET_LAST_YEAR;
   const entryKey = getPeriodBaseCacheEntryKey({
     cacheEnv,
     accountBookId,
     generation,
     // Require posting counts and the owner of each posted clearing leg.
     periodCacheKey: includeFlow
-      ? periodCacheKey + (span ? ":report:3" : ":report")
+      ? periodCacheKey + (needsCounts ? ":report:3" : ":report")
       : periodCacheKey,
   });
 

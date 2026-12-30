@@ -14,6 +14,7 @@ export function getReportDetailPeriods(
   return {
     ledger: pin,
     reconciliation:
+      overview.selectedGranularity === "year" ||
       overview.selectedGranularity === "rolling" ||
       overview.selectedGranularity === "multi-year"
         ? pin
