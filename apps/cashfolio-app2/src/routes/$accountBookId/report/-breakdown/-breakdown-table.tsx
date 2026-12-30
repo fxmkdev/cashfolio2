@@ -99,7 +99,7 @@ export function BreakdownTable({
         initialWidth: 170,
         flex: averageTooltip || comparison ? 1 : null,
         ...((averageTooltip || comparison) && {
-          minWidth: comparison ? 100 : 114,
+          minWidth: 114,
           maxWidth: 170,
         }),
         type: FORMATTED_NUMERIC_COLUMN,
@@ -156,6 +156,8 @@ export function BreakdownTable({
           colId: "change",
           headerName: t("reports:categoryChange"),
           headerTooltip: t("reports:sortChangeHelp"),
+          wrapHeaderText: true,
+          autoHeaderHeight: true,
           sortable: true,
           sortingOrder: ["desc", "asc", null],
           comparator: (

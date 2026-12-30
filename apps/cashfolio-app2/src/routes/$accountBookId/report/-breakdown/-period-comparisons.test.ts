@@ -109,7 +109,7 @@ test("either bar drills into a comparison-only group and exposes the monthly mar
   expect(now).toMatchObject({
     grouped: true,
     yKey: "current",
-    errorBar: { yLowerKey: "average" },
+    errorBar: { yLowerKey: "markerValue" },
   });
   expect(baseline).toMatchObject({
     grouped: true,
@@ -118,6 +118,15 @@ test("either bar drills into a comparison-only group and exposes the monthly mar
   });
   expect(baseline.errorBar).toBeUndefined();
   expect(now.data![0].changeLabel).toBe("+$1,900.00");
+  const style = now.errorBar!.itemStyler!;
+  expect(now.data![0].markerValue).toBe(1900);
+  expect(
+    style({ datum: now.data![0] } as Parameters<typeof style>[0]),
+  ).toMatchObject({ visible: false });
+  expect(now.data!.at(-1)?.markerValue).toBe(100);
+  expect(
+    style({ datum: now.data!.at(-1) } as Parameters<typeof style>[0]),
+  ).toEqual({});
   expect(now.data!.at(-1)).toMatchObject({
     id: "group:leisure",
     current: 0,

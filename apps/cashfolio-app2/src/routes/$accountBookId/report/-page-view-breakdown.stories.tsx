@@ -95,8 +95,22 @@ export const PeriodBreakdownComparison: Story = {
           to: january.to,
           expense: {
             skipped: 0,
-            total: amount,
+            total: amount + 1320,
             rows: [
+              {
+                id: "group:housing",
+                name: "Housing",
+                parentId: undefined,
+                kind: "group",
+                average: 1320,
+              },
+              {
+                id: "account:account-rent",
+                name: "Rent",
+                parentId: "group:housing",
+                kind: "account",
+                average: 1320,
+              },
               {
                 id: "account:travel",
                 kind: "account",
@@ -122,6 +136,7 @@ export const PeriodBreakdownComparison: Story = {
     );
     const table = within(await canvas.findByTestId("period-breakdown-table"));
     await table.findByText("Travel");
+    await table.findByText("+43.9%");
     const change = await table.findByText("Change");
     await userEvent.click(change);
     const travel = await table.findByText("-100%");

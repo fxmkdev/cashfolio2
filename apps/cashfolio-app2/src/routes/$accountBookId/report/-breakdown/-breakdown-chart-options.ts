@@ -22,6 +22,7 @@ export type PeriodBreakdownChartDatum = {
   percentage: number;
   isDrillable: boolean;
   average?: number;
+  markerValue?: number;
   comparison?: { averageLabel: string; average: string; difference: string };
   amountLabel: string;
   percentageLabel: string;
@@ -110,8 +111,12 @@ export function usePeriodBreakdownChartOptions(args: {
       sortedData.map((datum) => [datum.id, datum.label]),
     );
     const marker: AgBarSeriesOptions<PeriodBreakdownChartDatum>["errorBar"] = {
-      yLowerKey: "average",
-      yUpperKey: "average",
+      yLowerKey: comparisonLabel ? "markerValue" : "average",
+      yUpperKey: comparisonLabel ? "markerValue" : "average",
+      itemStyler: ({ datum }) =>
+        datum.average == null
+          ? { visible: false, cap: { visible: false } }
+          : {},
       stroke: colors.chartTextColor,
       cap: {
         length: comparisonLabel ? 14 : 20,
@@ -119,13 +124,21 @@ export function usePeriodBreakdownChartOptions(args: {
         stroke: colors.chartTextColor,
       },
     };
+    // A missing error-bar key drops the entire bar in a grouped series.
+    // Keep the numeric domain unchanged and hide only the missing marker.
+    const pairedData = comparisonLabel
+      ? sortedData.map((datum) => ({
+          ...datum,
+          markerValue: datum.average ?? datum.amount,
+        }))
+      : sortedData;
     const paired = (
       previous: boolean,
     ): AgBarSeriesOptions<PeriodBreakdownChartDatum> => ({
       type: "bar",
       direction: "horizontal",
       grouped: true,
-      data: sortedData,
+      data: pairedData,
       highlight: seriesHighlight.bar,
       xKey: "id",
       yKey: previous ? "baseline" : "current",
@@ -158,11 +171,14 @@ export function usePeriodBreakdownChartOptions(args: {
     return {
       height: Math.max(
         440,
-        sortedData.length * (comparisonLabel ? 56 : 40) + 140,
+        sortedData.length * (comparisonLabel ? 48 : 40) + 140,
       ),
       background: { visible: false },
       theme: { params: buildCommonChartThemeParams(colors) },
-      legend: { enabled: !colorBySign, position: "bottom" },
+      legend: {
+        enabled: !colorBySign,
+        position: comparisonLabel ? "top" : "bottom",
+      },
       tooltip: {
         mode:
           !comparisonLabel &&
