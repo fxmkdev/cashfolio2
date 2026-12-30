@@ -172,7 +172,9 @@ full width of the card for the selected breakdown.
   single-item container handlers, so opening an account requires a separate
   double-click after entering its investment group.
 - Keep drill state local to the page and scoped per card/type, preserving each
-  side/path when toggling chart mode or breakdown side.
+  side/path when toggling chart mode or breakdown side. When a comparison is
+  active, wait for the combined category tree before pruning saved Income or
+  Expenses paths. A group can exist only in the comparison window.
 - Report's **Group Accounts By** selector sits beside the period control and
   uses a compact 13rem width on desktop. Below the `sm` breakpoint, the selector
   fills the available width and the period control moves to the next row. It

@@ -76,7 +76,7 @@ export function flattenBreakdownHierarchyRows(
       value: null,
     });
   }
-  // Add prior-only rows before merging the independent monthly averages.
+  // Append comparison-only rows after the existing current and monthly rows.
   function merge(data: CategoryAverages, key: "baseline" | "average") {
     const prior = new Map(data.rows.map((row) => [row.id, row]));
     for (const row of rows) {
@@ -89,13 +89,13 @@ export function flattenBreakdownHierarchyRows(
         ...row,
         name: labelFor?.(row.id, row.name) ?? row.name,
         value: 0,
-        ...(comparison && { baseline: 0 }),
+        ...(averages && { average: 0 }),
         [key]: average,
       });
     }
   }
-  if (comparison) merge(comparison, "baseline");
   if (averages) merge(averages, "average");
+  if (comparison) merge(comparison, "baseline");
   return rows;
 }
 

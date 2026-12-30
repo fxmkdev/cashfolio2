@@ -42,6 +42,46 @@ export type PeriodBreakdownViewModel = {
   handleChartContainerDoubleClick: (() => void) | null;
 };
 
+function buildChartData(
+  nodes: PeriodBreakdownViewModel["drillState"]["currentNodes"],
+  tree: ReturnType<typeof comparisonTree> | undefined,
+  cashFlow: boolean,
+  currencyFormatter: Intl.NumberFormat,
+  percentageFormatter: Intl.NumberFormat,
+): PeriodBreakdownChartDatum[] {
+  const change = createChangeFormatter(currencyFormatter);
+  const shareAmount = (amount: number) =>
+    cashFlow ? Math.abs(amount) : amount;
+  const total = nodes.reduce((sum, node) => sum + shareAmount(node.amount), 0);
+  return nodes.map((item) => {
+    const percentage =
+      total <= 0 ? 0 : (shareAmount(item.amount) / total) * 100;
+    const row = tree?.byId?.get(item.id);
+    const unavailable = row?.value === null;
+    const baseline = row?.baseline;
+    return {
+      id: item.id,
+      ...(row && {
+        current: row.value,
+        baseline,
+        baselineLabel:
+          baseline == null ? "—" : currencyFormatter.format(baseline),
+        changeLabel:
+          baseline == null || unavailable ? "—" : change(item.amount, baseline),
+      }),
+      label: item.label,
+      kind: item.kind,
+      amount: item.amount,
+      percentage,
+      isDrillable: isBreakdownNodeDrillable(item),
+      amountLabel: unavailable ? "—" : currencyFormatter.format(item.amount),
+      percentageLabel: unavailable
+        ? "—"
+        : `${percentageFormatter.format(percentage)}%`,
+    };
+  });
+}
+
 export function usePeriodBreakdownViewModel(args: {
   averages?: BreakdownAverages | null;
   tree?: ReturnType<typeof comparisonTree>;
@@ -135,80 +175,21 @@ export function usePeriodBreakdownViewModel(args: {
     return t("reports:subCash");
   }, [t, drillState.clampedPath.length, selectedBreakdown]);
 
-  const currentBreakdownLevelTotalAmount = useMemo(
+  const chartData = useMemo(
     () =>
-      drillState.currentNodes.reduce(
-        (sum, breakdownNode) => sum + breakdownNode.amount,
-        0,
+      buildChartData(
+        drillState.currentNodes,
+        tree,
+        selectedBreakdown === "cashFlow",
+        currencyFormatter,
+        percentageFormatter,
       ),
-    [drillState.currentNodes],
-  );
-  const currentBreakdownLevelAbsoluteAmount = useMemo(
-    () =>
-      drillState.currentNodes.reduce(
-        (sum, breakdownNode) => sum + Math.abs(breakdownNode.amount),
-        0,
-      ),
-    [drillState.currentNodes],
-  );
-
-  const change = useMemo(
-    () => createChangeFormatter(currencyFormatter),
-    [currencyFormatter],
-  );
-  const chartData = useMemo<PeriodBreakdownChartDatum[]>(
-    () =>
-      drillState.currentNodes.map((item) => {
-        const percentageTotal =
-          selectedBreakdown === "cashFlow"
-            ? currentBreakdownLevelAbsoluteAmount
-            : currentBreakdownLevelTotalAmount;
-        const percentage =
-          percentageTotal <= 0
-            ? 0
-            : ((selectedBreakdown === "cashFlow"
-                ? Math.abs(item.amount)
-                : item.amount) /
-                percentageTotal) *
-              100;
-
-        const row = tree?.byId?.get(item.id);
-        const unavailable = row?.value === null;
-        const baseline = row?.baseline;
-        return {
-          id: item.id,
-          ...(row && {
-            current: row.value,
-            baseline,
-            baselineLabel:
-              baseline == null ? "—" : currencyFormatter.format(baseline),
-            changeLabel:
-              baseline == null || unavailable
-                ? "—"
-                : change(item.amount, baseline),
-          }),
-          label: item.label,
-          kind: item.kind,
-          amount: item.amount,
-          percentage,
-          isDrillable: isBreakdownNodeDrillable(item),
-          amountLabel: unavailable
-            ? "—"
-            : currencyFormatter.format(item.amount),
-          percentageLabel: unavailable
-            ? "—"
-            : `${percentageFormatter.format(percentage)}%`,
-        };
-      }),
     [
-      tree,
-      change,
-      currentBreakdownLevelAbsoluteAmount,
-      currentBreakdownLevelTotalAmount,
-      currencyFormatter,
       drillState.currentNodes,
-      percentageFormatter,
+      tree,
       selectedBreakdown,
+      currencyFormatter,
+      percentageFormatter,
     ],
   );
 

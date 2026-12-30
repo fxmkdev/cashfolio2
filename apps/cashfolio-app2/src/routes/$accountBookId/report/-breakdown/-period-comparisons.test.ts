@@ -46,13 +46,19 @@ test("merges current, previous and monthly-only activity by ID while retaining t
     {
       ...monthly,
       rows: [
-        ...monthly.rows,
         { ...travel, id: "account:past", parentId: undefined, average: 5 },
+        ...monthly.rows,
       ],
     },
     labelFor,
     [],
-    prior,
+    {
+      ...prior,
+      rows: [
+        ...prior.rows,
+        { ...travel, id: "account:old", parentId: undefined },
+      ],
+    },
   );
   expect(rows[0]).toMatchObject({
     id: "group:housing",
@@ -60,10 +66,11 @@ test("merges current, previous and monthly-only activity by ID while retaining t
     baseline: 0,
     average: 0,
   });
-  expect(rows.slice(-3)).toMatchObject([
+  expect(rows.slice(-4)).toMatchObject([
+    { id: "account:past", value: 0, baseline: 0, average: 5 },
     { id: travel.id, value: 0, baseline: 800, average: 100 },
     { id: "group:leisure", value: 0, baseline: 800, average: 100 },
-    { id: "account:past", value: 0, baseline: 0, average: 5 },
+    { id: "account:old", value: 0, baseline: 800, average: 0 },
   ]);
 });
 

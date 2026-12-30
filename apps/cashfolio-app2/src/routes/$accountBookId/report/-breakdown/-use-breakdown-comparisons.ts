@@ -148,5 +148,8 @@ export function useBreakdownComparisons({
       batch,
     ],
   );
-  return { comparison, trees, request };
+  // Cash Flow suspends the request. Keep prior-only paths until both trees are known.
+  const pendingComparison =
+    !session.ready || (active && periods.length > 0 && !batch);
+  return { comparison, trees, request, pendingComparison };
 }

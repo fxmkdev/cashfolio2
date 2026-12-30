@@ -48,7 +48,11 @@ function useAnalysisModels(
     onGainLossUnitAccountDoubleClick,
   }: Props,
   averages: ReturnType<typeof useBreakdownAverages>,
-  { trees, comparison, request }: ReturnType<typeof useBreakdownComparisons>,
+  {
+    trees,
+    comparison,
+    pendingComparison,
+  }: ReturnType<typeof useBreakdownComparisons>,
 ) {
   const {
     selectedGrouping,
@@ -67,7 +71,7 @@ function useAnalysisModels(
   const accountBreakdowns =
     overview.accountBreakdownsByGrouping[selectedGrouping];
   useSyncedReportDrillPaths({
-    pendingComparison: !session.ready || request.loading,
+    pendingComparison,
     drillPathByBreakdown,
     drillPathByAllocationBreakdown,
     drillPathByGainsLosses,

@@ -70,6 +70,36 @@ function getBaseSyncInput() {
 }
 
 describe("getSyncedReportDrillPaths", () => {
+  test("preserves comparison-only paths while Cash Flow is active and still clamps Cash Flow", () => {
+    const input = {
+      ...getBaseSyncInput(),
+      expenseBreakdownHierarchy: [],
+      incomeBreakdownHierarchy: [],
+      cashFlowBreakdownHierarchy: [],
+    };
+    const pending = getSyncedReportDrillPaths({
+      ...input,
+      pendingComparison: true,
+    });
+    expect(pending.hasBreakdownChanges).toBe(true);
+    expect(pending.drillPathByBreakdown).toEqual({
+      expense: ["group:root"],
+      income: ["group:root"],
+      cashFlow: [],
+    });
+    const resolved = getSyncedReportDrillPaths({
+      ...input,
+      drillPathByBreakdown: pending.drillPathByBreakdown,
+      incomeBreakdownHierarchy: validBreakdownHierarchy,
+      pendingComparison: false,
+    });
+    expect(resolved.drillPathByBreakdown).toEqual({
+      expense: [],
+      income: ["group:root"],
+      cashFlow: [],
+    });
+  });
+
   test("persists the surviving class after a period change and is stable on the next sync", () => {
     const input = {
       ...getBaseSyncInput(),
