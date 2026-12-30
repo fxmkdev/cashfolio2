@@ -7,7 +7,7 @@ outside this change. Keep all three presets together for the remaining
 
 ## HTTP results on December 30, 2026
 
-The review fixes at `8bac7833a` ran on Node 26.15.1, PostgreSQL 17.12 and Redis
+The review fixes at `7758e4f52` ran on Node 26.15.1, PostgreSQL 17.12 and Redis
 8.2.2 on macOS arm64. Each mode completed 194 reads with all completeness
 assertions, including 84 cold starts and 84 repeats. No request returned 429
 or 503. Repeats and later fund pages required zero provider attempts. The
@@ -16,8 +16,8 @@ or 503. Repeats and later fund pages required zero provider attempts. The
 
 | Plan       | Cold successes | Requests | Peak attempts per request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
 | ---------- | -------------: | -------: | ------------------------: | -------------------: | -------------------------: | -------------: |
-| range      |          84/84 |      194 |                        97 |              1664.44 |                    1705.11 |         678416 |
-| restricted |          84/84 |      230 |                       250 |              1249.61 |                    3613.46 |         919856 |
+| range      |          84/84 |      194 |                        97 |              1603.66 |                    1642.27 |         699952 |
+| restricted |          84/84 |      230 |                       250 |              1206.17 |                    3491.89 |         841168 |
 
 On the busy ten-year overview, 48 ranges and 13 additional stock pages completed
 in one request. Restricted plans needed 659 attempts across three requests (250,
@@ -31,11 +31,14 @@ cost of repeating the reader and the shared Redis requirement.
 These are single observations. The two modes ran sequentially. Neither
 overlapped a unit test or lint run. Compare attempts and completeness across
 plans. The timings exclude live provider latency. Compared with the
+[previous run](https://github.com/fxmkdev/cashfolio2/blob/759fea98bbdfbc5095c0a8c8e05d44c58471dac8/apps/cashfolio-app2/docs/multi-year-read-http.csv)
+and the
 [pre-review run](https://github.com/fxmkdev/cashfolio2/blob/30c6dfc631cc5aa578a20b77b7facf2a16456c58/apps/cashfolio-app2/docs/multi-year-read-http.csv),
 all 424 request rows retain the same cases, statuses, continuation boundaries
-and provider counts. Peak process RSS in restricted mode rose from 643,680 to
-919,856 KiB. These process-wide samples include earlier test allocations and do
-not isolate memory used by an individual reader.
+and provider counts. Peak process RSS in restricted mode was 643,680 KiB before
+review, 919,856 KiB after the first fixes and 841,168 KiB in this run. These
+process-wide samples include earlier test allocations and do not isolate memory
+used by an individual reader.
 
 During development, the sparse ten-year repeat detected a second fetch of 2015
 prices after Redis retention evicted them. One expiring archive per series now
@@ -49,8 +52,14 @@ the whole read.
 The [quote tests](../src/server/valuation/history/quote-safety.test.ts) vary
 listings, dates, currencies, closes and provider errors. They check both
 provider modes, backtracking, archive clearing and predecessor lookup across
-years and the retention floor. The
-[annual cache test](../src/server/period/cache/annual-publication.test.ts)
+years and the retention floor. An expiry failure after a successful archive
+write must cause a miss on the next read. The
+[listing tests](../src/server/valuation/history/listing-safety.test.ts) check
+GBp versus GBP and partial pages with a later sole match or duplicate.
+[Negative-cache tests](../src/server/valuation/history/negative-cache.test.ts)
+exercise explicit FX and crypto no-data in both reader orders on both plans.
+They also cover temporary gaps, stock backtracking and the publication boundary.
+The [annual cache test](../src/server/period/cache/annual-publication.test.ts)
 delays the last year across the January 1 publication and reads it again with a
 different close. The
 [continuation tests](../src/server/period/history/annual-continuation.test.ts)
