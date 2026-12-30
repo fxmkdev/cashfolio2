@@ -27,7 +27,7 @@ export type CashParts = {
   external: (CashBooking & { counterpart?: CashBooking })[];
   counterparts: CashBooking[];
   adjustments: CashBooking[];
-  unpriced: CashBooking[];
+  unpriced: (CashBooking & { counterpart?: CashBooking })[];
   estimated: boolean;
 };
 

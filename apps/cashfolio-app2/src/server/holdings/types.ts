@@ -89,6 +89,8 @@ export type HoldingAccountState = {
   executionEvents: HoldingExecutionEvent[];
   skipped: boolean;
   realizedGainLoss?: Money;
+  hasMatchedLot?: boolean;
+  discardedExecution?: boolean;
   processedExecutionEvents?: HoldingAccountExecutionEvent[];
 };
 

@@ -32,6 +32,7 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
   }) => Promise<Money | null>;
   activity?: FlowActivity;
   conversionBatchSize?: number;
+  onSkippedFlow?: (booking: PeriodBaseEquityBooking) => void;
   onFlow?: (booking: PeriodBaseEquityBooking, amount: Money) => void;
   onRecordedAdjustment?: (
     booking: PeriodBaseEquityBooking,
@@ -120,9 +121,7 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
       if (convertedValue == null) {
         if (booking.equityAccountSubtype !== EquityAccountSubtype.GAIN_LOSS) {
           args.activity?.skippedCategories.set(booking.accountId, booking);
-          args.activity?.skippedDirections.savings.add(
-            booking.value.isNegative() ? "inflows" : "outflows",
-          );
+          args.onSkippedFlow?.(booking);
         }
         skippedCount += 1;
         continue;

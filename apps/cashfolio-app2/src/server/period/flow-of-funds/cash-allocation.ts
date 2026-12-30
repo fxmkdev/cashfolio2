@@ -4,7 +4,7 @@ import type { PeriodBaseAssetLiabilityAccount } from "../base-data/period-base-d
 import type { CashActivity } from "../overview/period-cash-flow";
 import type { CashBooking, ConvertCash, Transfer } from "./cash-transfers";
 import type { Collect } from "./contributions";
-import { addSource, row, type ScopeState } from "./hierarchy";
+import { addSource, skipSource, row, type ScopeState } from "./hierarchy";
 
 type CashArgs = {
   accounts: PeriodBaseAssetLiabilityAccount[];
@@ -19,6 +19,24 @@ type CashArgs = {
   openingRaw: Map<string, Money>;
   collect?: Collect;
 };
+function skipSettlement(
+  scope: ScopeState,
+  counterparts: CashBooking[],
+  amount: Money,
+) {
+  if (!scope.missing) return;
+  if (!counterparts.length) skipSource(scope, amount);
+  // A failed weight invalidates the entire split. Each counterpart carries
+  // the opposite sign of its gross source, even for a net deposit.
+  for (const b of counterparts) {
+    skipSource(
+      scope,
+      counterparts.length === 1 ? amount : b.value.neg(),
+      b.account,
+    );
+  }
+}
+
 async function attributeSettlement(
   args: CashArgs,
   activity: CashActivity,
@@ -35,6 +53,7 @@ async function attributeSettlement(
   );
   if (!weights.length || weights.some((v) => v === null)) {
     args.scope.partial = true;
+    skipSettlement(args.scope, counterparts, amount);
     return;
   }
   const values = weights as Money[];
@@ -43,6 +62,7 @@ async function attributeSettlement(
   const denominator = exact ? total : moneySum(values.map((v) => v.abs()));
   if (denominator.isZero()) {
     args.scope.partial = true;
+    skipSettlement(args.scope, counterparts, amount);
     return;
   }
   const estimated =
@@ -222,8 +242,15 @@ export async function allocateCash(args: CashArgs) {
     const { transaction } = activity;
     scope.estimated ||= activity.estimated;
     for (const leg of activity.unpriced) {
-      if (leg.date >= start && leg.date < end)
-        await post(leg, { settlement: null });
+      if (leg.date < start || leg.date >= end) continue;
+      await post(leg, { settlement: null });
+      if (activity.counterparts.length || transaction.bookings.length === 1) {
+        skipSettlement(
+          scope,
+          leg.counterpart ? [leg.counterpart] : activity.counterparts,
+          leg.value,
+        );
+      }
     }
     for (const settlement of activity.settlements) {
       await post(settlement.leg, { settlement: settlement.amount });

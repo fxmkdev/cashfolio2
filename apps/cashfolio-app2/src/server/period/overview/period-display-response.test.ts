@@ -202,6 +202,20 @@ describe("multi-year overview display", () => {
       value: -240,
     });
     expect(result.stats.totalReturn).toBe(-1200);
+    for (const roots of Object.values(result.flowOfFunds.all.sources)) {
+      const parent = roots.find((n) => n.id === "group:group")!;
+      const ok = parent.children.find((n) => n.id === "account:ok")!;
+      expect(model.fundMovements("all", ok)).toMatchObject({
+        inflows: { value: 0, issue: undefined },
+        outflows: { value: 240, issue: "partial" },
+        movement: { value: -240, issue: "partial" },
+      });
+      expect(model.fundMovements("all", parent)).toMatchObject({
+        inflows: { value: null, issue: "unavailable" },
+        outflows: { value: 240, issue: "partial" },
+        movement: { value: -240, issue: "partial" },
+      });
+    }
     expect(model.fundMovements("all", result.flowOfFunds.all)).toMatchObject({
       inflows: { value: null, issue: "unavailable" },
       outflows: { value: 240, issue: "partial" },

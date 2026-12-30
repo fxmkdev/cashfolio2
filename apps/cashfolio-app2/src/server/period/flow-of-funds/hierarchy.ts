@@ -6,6 +6,8 @@ import {
 } from "../../../shared/money";
 import type {
   FundAmounts,
+  FundDirection,
+  FundSourceIssues,
   FundNode,
   FundSummary,
 } from "../../../shared/reporting/flow-of-funds";
@@ -18,7 +20,11 @@ import type { BreakdownHierarchyNode } from "../../../shared/reporting/breakdown
 
 export type Amounts = Record<keyof FundAmounts, Money>;
 export type Account = { id: string; name: string; groupId: string | null };
-export type Entry = Account & { target?: FundNode["target"]; amounts: Amounts };
+export type Entry = Account & {
+  target?: FundNode["target"];
+  amounts: Amounts;
+  missing?: Set<FundDirection>;
+};
 export function empty(): Amounts {
   return {
     opening: toMoney(0),
@@ -41,9 +47,10 @@ function display(row: Amounts): FundAmounts {
     fields.map((k) => [k, moneyRound2(row[k]).toNumber()]),
   ) as FundAmounts;
 }
-export function scopeState() {
+export function scopeState(trackMissing = false) {
   return {
     sources: new Map<string, Entry>(),
+    missing: trackMissing ? new Set<FundDirection>() : undefined,
     allocation: new Map<string, Entry>(),
     partial: false,
     estimated: false,
@@ -70,6 +77,46 @@ export function addSource(scope: ScopeState, account: Account, value: Money) {
   a.movement = a.movement.plus(value);
   a.change = a.movement;
 }
+export function skipSource(
+  scope: ScopeState,
+  signed: Money,
+  account?: Account,
+) {
+  if (!scope.missing || signed.isZero()) return;
+  const direction = signed.isNegative() ? "outflows" : "inflows";
+  scope.missing.add(direction);
+  if (!account) return;
+  row(scope.sources, account, "source");
+  const source = scope.sources.get(account.id)!;
+  (source.missing ??= new Set()).add(direction);
+}
+
+// Gross amounts are exact and nonnegative. An offsetting pair still gives
+// a valued movement even when the net is zero.
+function sourceIssues(
+  amounts: Amounts,
+  missing?: Set<FundDirection>,
+  children?: FundNode[],
+  summary = false,
+) {
+  const issues: FundSourceIssues = {};
+  for (const key of ["inflows", "outflows"] as const) {
+    if (
+      missing?.has(key) ||
+      children?.some((child) => child.sourceIssues?.[key])
+    ) {
+      issues[key] = amounts[key].isZero() ? "unavailable" : "partial";
+    }
+  }
+  if (!issues.inflows && !issues.outflows) return;
+  if (!summary)
+    issues.movement =
+      amounts.inflows.isZero() && amounts.outflows.isZero()
+        ? "unavailable"
+        : "partial";
+  return issues;
+}
+
 type Context = {
   groupById: Map<string, PeriodGroupNode>;
   assetClasses: PeriodBaseData["assetClasses"];
@@ -117,9 +164,13 @@ function hierarchy(
         }
       : {}),
     amount: moneySum(fields.map((k) => e.amounts[k].abs())),
-  })).filter((item) => !item.amount.isZero());
+  })).filter(
+    (item) => !item.amount.isZero() || entries.get(item.accountId)?.missing,
+  );
+  const includeZero = items.some((item) => item.amount.isZero());
   const { hierarchy } = buildAllocationHierarchy({
     items,
+    includeZero,
     retainSubcentAmounts: true,
     grouping,
     assetClasses: context.assetClasses,
@@ -135,6 +186,8 @@ function hierarchy(
         ? entries.get(node.id.slice("account:".length))
         : undefined;
     const exact = entry?.amounts ?? sum(children.map((c) => c.exact));
+    const childNodes = children.map((c) => c.node);
+    const issues = sources && sourceIssues(exact, entry?.missing, childNodes);
     return {
       exact,
       node: {
@@ -143,7 +196,8 @@ function hierarchy(
         accountGroupPath: node.accountGroupPath,
         target: entry?.target,
         ...(sources && entry && leafWeights(entry, context)),
-        children: children.map((c) => c.node),
+        children: childNodes,
+        ...(issues && { sourceIssues: issues }),
         ...display(exact),
       },
     };
@@ -185,6 +239,7 @@ export function summarize(
   canonical?: { valuation: Money; closing: Money },
 ): FundSummary {
   const sources = sum(Array.from(scope.sources.values(), (e) => e.amounts));
+  const issues = sourceIssues(sources, scope.missing, undefined, true);
   const accounts = sum(Array.from(scope.allocation.values(), (e) => e.amounts));
   const movement = moneyRound2(net);
   const valuation = moneyRound2(canonical?.valuation ?? accounts.valuation);
@@ -219,6 +274,7 @@ export function summarize(
   }
   return {
     ...display({ ...sources, opening, closing, movement, valuation, change }),
+    ...(issues && { sourceIssues: issues }),
     afterFlow: opening.plus(movement).toNumber(),
     difference: closing.minus(opening).minus(change).toNumber(),
     allocationDifference: moneyRound2(accounts.movement)

@@ -1,6 +1,9 @@
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type FundDirection = "inflows" | "outflows";
+export type FundSourceIssues = Partial<
+  Record<FundDirection | "movement", "partial" | "unavailable">
+>;
 export type FundScope = "all" | "cash";
 export type FundAmounts = {
   opening: number;
@@ -12,6 +15,7 @@ export type FundAmounts = {
   closing: number;
 };
 export type FundNode = FundAmounts & {
+  sourceIssues?: FundSourceIssues;
   id: string;
   label: string;
   accountGroupPath?: string[];
@@ -26,6 +30,7 @@ export type FundNode = FundAmounts & {
   children: FundNode[];
 };
 export type FundSummary = FundAmounts & {
+  sourceIssues?: FundSourceIssues;
   afterFlow: number;
   difference: number;
   allocationDifference: number;

@@ -8,7 +8,7 @@ import {
   toMoney,
   type Money,
 } from "../../shared/money";
-import { toLotAcquisitionSortKey } from "./common";
+import { toLotAcquisitionSortKey, markDiscardedExecution } from "./common";
 import { isNearZero, QUANTITY_EPSILON } from "./quantity-policy";
 import type {
   HoldingBookingConverter,
@@ -238,6 +238,7 @@ async function convertMixedPeriodCarry(args: MixedPeriodTransferArgs) {
   }
 
   if (hasMissingConversion) {
+    markDiscardedExecution(args.state, args.inPeriodHoldingBookings);
     return null;
   }
 

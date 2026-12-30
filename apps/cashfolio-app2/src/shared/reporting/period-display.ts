@@ -1,7 +1,7 @@
 import { moneyDivide, moneyRound2, toMoneyNumber } from "../money";
 import type { BreakdownHierarchyNode } from "./breakdown-hierarchy";
 import type { MultiYearCoverage } from "./multi-year-period";
-import type { FundAmounts, FundDirection, FundScope } from "./flow-of-funds";
+import type { FundAmounts, FundSourceIssues, FundScope } from "./flow-of-funds";
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type DisplayUnit = "total" | "annualAverage" | "monthlyAverage";
@@ -166,17 +166,31 @@ export function buildPeriodDisplay<T extends Overview>(
         total: displayAmount(node.totalGainLoss, divisor, status),
       };
     },
-    fundMovements(scope: FundScope, row: FundAmounts & { id?: string }) {
-      const metric = scope === "cash" ? "cashFlow" : "savings";
-      const status = issue(metric, row.id ?? "total");
-      function direction(key: FundDirection) {
-        const warning = row.id ? status : issue(metric, key);
-        return displayAmount(row[key], divisor, warning);
-      }
+    fundMovements(
+      scope: FundScope,
+      row: FundAmounts & { id?: string; sourceIssues?: FundSourceIssues },
+    ) {
+      // Source and allocation nodes may have the same ID. Only the summary
+      // uses the canonical net flow, independent of gross source attribution.
+      const unavailable =
+        scope === "cash" && !overview.hasCashAccounts
+          ? "unavailable"
+          : undefined;
+      const movement = row.id
+        ? row.sourceIssues?.movement
+        : issue(scope === "cash" ? "cashFlow" : "savings", "total");
       return {
-        inflows: direction("inflows"),
-        outflows: direction("outflows"),
-        movement: displayAmount(row.movement, divisor, status),
+        inflows: displayAmount(
+          row.inflows,
+          divisor,
+          unavailable ?? row.sourceIssues?.inflows,
+        ),
+        outflows: displayAmount(
+          row.outflows,
+          divisor,
+          unavailable ?? row.sourceIssues?.outflows,
+        ),
+        movement: displayAmount(row.movement, divisor, unavailable ?? movement),
       };
     },
   };

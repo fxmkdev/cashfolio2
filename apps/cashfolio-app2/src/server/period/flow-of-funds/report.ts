@@ -91,7 +91,7 @@ function prepareAllocations(
       cashClearingGroup,
     ].map((g) => [g.id, g]),
   );
-  const cash = scopeState();
+  const cash = scopeState(!!base.selection.multiYear);
   cash.partial = !!args.cashSkipped;
   all.partial = !!(args.skipped - args.cashSkipped || opening.skippedCount);
   const cashIds = new Set(

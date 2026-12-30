@@ -235,6 +235,18 @@ balances and reconciliation. Multi-year responses include sparse `flowValuation`
 issues by metric and scope. The global skipped count also includes balance
 conversions and cannot determine a flow's availability.
 
+For Flow of Funds, pass the original summary or node to `fundMovements`. Gross
+directions come from attributed sources. A split deposit can include both income
+and an expense. Each source and ancestor carries its own `sourceIssues` for the
+affected directions and movement. Allocation rows can share the same IDs without
+inheriting those warnings. The net headline uses the overview's Savings or Cash
+Flow even if source attribution failed.
+
+A discarded exchange marks every affected holding, while the skipped count still
+counts individual failed conversions. A priced lot match counts as valued
+realized activity even when gains and losses offset and a remaining open lot
+lacks a closing quote.
+
 ### 3. Preserve the range when opening details
 
 **Depends on 1.** Update the

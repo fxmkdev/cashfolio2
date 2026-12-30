@@ -63,16 +63,10 @@ export function applyHoldingAccountExecution(
       bookingId: event.bookingId,
       portion: event.portion,
     }),
-    ...(args.onAccountExecutionEvent
-      ? {
-          onLotMatched: (lotMatch: HoldingExecutionLotMatch) => {
-            if (!lotMatches) {
-              lotMatches = [];
-            }
-            lotMatches.push(lotMatch);
-          },
-        }
-      : {}),
+    onLotMatched: (lotMatch) => {
+      args.state.hasMatchedLot = true;
+      if (args.onAccountExecutionEvent) (lotMatches ??= []).push(lotMatch);
+    },
   });
   args.state.realizedGainLoss = moneyAdd(
     args.state.realizedGainLoss ?? toMoney(0),

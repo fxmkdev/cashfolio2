@@ -1,7 +1,7 @@
 import { getEffectivePeriodStart } from "../period-selection";
 import { toNumericMoney } from "../../money-boundary";
 import { buildFundsReport } from "../flow-of-funds/report";
-import { scopeState, addSource } from "../flow-of-funds/hierarchy";
+import { scopeState, addSource, skipSource } from "../flow-of-funds/hierarchy";
 import type { Collect } from "../flow-of-funds/contributions";
 import type { CashActivity } from "./period-cash-flow";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
@@ -64,7 +64,7 @@ export async function loadPeriodOverview(args: {
     assetLiabilityAccounts,
   } = preparePeriodCalculationContext(baseData);
 
-  const all = scopeState();
+  const all = scopeState(!!selection.multiYear);
   const activities: CashActivity[] = [];
   let cashSkipped = 0;
   let bookingsCount = 0;
@@ -91,11 +91,13 @@ export async function loadPeriodOverview(args: {
     const equityBookingTotals = await processPeriodEquityBookingsFromBaseData({
       equityBookings: baseData.equityBookings,
       activity,
+      onSkippedFlow: (b) =>
+        skipSource(all, b.value.neg(), {
+          id: b.accountId,
+          name: b.accountName,
+          groupId: b.accountGroupId,
+        }),
       onFlow: (b, amount) => {
-        if (selection.multiYear)
-          activity.valuedDirections.savings.add(
-            amount.isNegative() ? "outflows" : "inflows",
-          );
         addSource(
           all,
           { id: b.accountId, name: b.accountName, groupId: b.accountGroupId },
@@ -175,15 +177,9 @@ export async function loadPeriodOverview(args: {
           (!a.counterparts.length && a.transaction.bookings.length > 1)
         )
           return;
-        for (const { amount } of a.settlements)
-          activity.valuedDirections.cashFlow.add(
-            amount.isNegative() ? "outflows" : "inflows",
-          );
-        for (const { account, date, value } of a.unpriced) {
+        for (const { account, date } of a.unpriced) {
           if (date < queryStart || date >= queryEndExclusive) continue;
-          activity.skippedDirections.cashFlow.add(
-            value.isNegative() ? "outflows" : "inflows",
-          );
+
           activity.skippedCash.set(account.id, {
             accountId: account.id,
             accountName: account.name,

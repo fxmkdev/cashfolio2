@@ -3,7 +3,6 @@ import type {
   FlowValuation,
 } from "../../../shared/reporting/period-display";
 import { type Money, toMoney } from "../../../shared/money";
-import type { FundDirection } from "../../../shared/reporting/flow-of-funds";
 import type { PeriodGroupNode } from "../breakdown/period-breakdown-state";
 import {
   activeRows,
@@ -32,14 +31,6 @@ export function createFlowActivity() {
   };
   const gainSources = new Map<string, GainSource>();
   return {
-    valuedDirections: {
-      savings: new Set<FundDirection>(),
-      cashFlow: new Set<FundDirection>(),
-    },
-    skippedDirections: {
-      savings: new Set<FundDirection>(),
-      cashFlow: new Set<FundDirection>(),
-    },
     skippedCategories: new Map<string, CategoryActivity>(),
     skippedCash: new Map<string, AccountActivity>(),
     gains,
@@ -171,13 +162,5 @@ export function buildFlowValuation(args: {
           ? "partial"
           : "unavailable",
     };
-  for (const metric of ["savings", "cashFlow"] as const) {
-    const issues = result[metric];
-    if (issues)
-      for (const direction of activity.skippedDirections[metric])
-        issues[direction] = activity.valuedDirections[metric].has(direction)
-          ? "partial"
-          : "unavailable";
-  }
   return result;
 }

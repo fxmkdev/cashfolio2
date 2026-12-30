@@ -115,6 +115,7 @@ function closeOppositeTransferLots(
     MoneyDecimal.min(magnitude, oppositeQuantity),
   );
   if (!isNearZero(closedQuantity)) {
+    state.hasMatchedLot = true;
     const previousDelta = totals.realizedGainLossDelta;
     const delta = applyExecutionToLots({
       lots: state.lots,

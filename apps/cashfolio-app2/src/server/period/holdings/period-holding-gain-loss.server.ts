@@ -340,8 +340,8 @@ function trackHoldingValuations(args: PeriodHoldingGainLossArgs) {
     if (!args.onGainActivity) return;
     for (const {
       account: { id, ...unit },
-      realizedGainLoss,
-      lots,
+      hasMatchedLot,
+      discardedExecution,
     } of holdingGainLossState.stateByHoldingAccountId.values()) {
       const source = {
         ...unit,
@@ -351,13 +351,13 @@ function trackHoldingValuations(args: PeriodHoldingGainLossArgs) {
       };
       // Missing basis affects both components. A missing closing quote only
       // affects open lots, never gains already realized during the period.
-      if (missingBasis.has(id)) args.onGainActivity(source, false);
-      if (missingBasis.has(id) || missingClosing.has(id))
+      if (discardedExecution || missingBasis.has(id))
+        args.onGainActivity(source, false);
+      if (discardedExecution || missingBasis.has(id) || missingClosing.has(id))
         args.onGainActivity(source, false, "unrealizedGainLoss");
       if (valuedClosing.has(id))
         args.onGainActivity(source, true, "unrealizedGainLoss");
-      if (realizedGainLoss && (!realizedGainLoss.isZero() || !lots.length))
-        args.onGainActivity(source, true);
+      if (hasMatchedLot) args.onGainActivity(source, true);
     }
   }
   return {

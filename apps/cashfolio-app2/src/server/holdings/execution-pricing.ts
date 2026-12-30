@@ -5,7 +5,10 @@ import {
   toMoney,
   type Money,
 } from "../../shared/money";
-import { buildResidualAllocationWeights } from "./common";
+import {
+  buildResidualAllocationWeights,
+  markDiscardedExecution,
+} from "./common";
 import { isNearZero, QUANTITY_EPSILON } from "./quantity-policy";
 import type {
   HoldingBookingConverter,
@@ -47,8 +50,12 @@ export async function applyHoldingTransactionExecutionPricing(
     args.inPeriodHoldingBookings.some(
       (booking) => convertedByBookingId.get(booking.id) == null,
     )
-  )
+  ) {
+    // A single missing price discards the whole execution. Only actual
+    // conversion failures count towards the existing skipped-item diagnostic.
+    markDiscardedExecution(args.state, args.inPeriodHoldingBookings);
     return;
+  }
   const pricing = prepareExecutionPricing(
     args,
     counterpartBookings,
