@@ -1,3 +1,5 @@
+import { priceWork } from "./history/scope.server";
+import type { HistorySeries } from "./history/types";
 import {
   checkResourceBudget,
   createUserScopedSharedWork,
@@ -8,6 +10,7 @@ import {
   BACKTRACKED_FALLBACK_TTL_SECONDS,
   BACKTRACKED_NO_DATA_FALLBACK_TTL_SECONDS,
   MAX_BACKTRACK_DAYS,
+  VALUATION_SERIES_RETENTION_MS,
   MISSED_ATTEMPT_COOLDOWN_TTL_SECONDS,
 } from "./constants";
 import { subUtcDay, toSeriesTimestamp, toUtcDay } from "./date-utils";
@@ -34,6 +37,7 @@ import type {
 import { NO_DATA_FETCH_RESULT } from "./types";
 
 export type RateWithBacktrackingInput = {
+  series?: Omit<HistorySeries, "key">;
   seriesKey: string;
   backtrackedFallbackCacheKey: string;
   date: Date;
@@ -127,8 +131,9 @@ async function fetchRateWithInFlightDedup(args: {
     args.seriesKey,
     args.timestamp,
   );
-  return runProviderFetch(inFlightKey, () =>
-    args.fetchRate(args.date, args.requestReason),
+  return runProviderFetch(
+    priceWork.getStore() ? `report:${inFlightKey}` : inFlightKey,
+    () => args.fetchRate(args.date, args.requestReason),
   );
 }
 
@@ -144,18 +149,39 @@ export async function getRateWithBacktrackingDetails(
   args: RateWithBacktrackingInput,
   deps: RateWithBacktrackingDeps = defaultDeps,
 ): Promise<ValuationRateLookupResult> {
+  const work = priceWork.getStore();
   const requestedTimestamp = deps.toSeriesTimestamp(args.date);
-  const latestFetchableTimestamp = args.latestFetchableDate
-    ? Math.min(
-        requestedTimestamp,
-        deps.toSeriesTimestamp(args.latestFetchableDate),
-      )
-    : requestedTimestamp;
+  const latestFetchableTimestamp = work
+    ? Math.min(requestedTimestamp, Date.parse(work.publication))
+    : args.latestFetchableDate
+      ? Math.min(
+          requestedTimestamp,
+          deps.toSeriesTimestamp(args.latestFetchableDate),
+        )
+      : requestedTimestamp;
   const key = args.seriesKey;
   const backtrackedFallbackCacheKey = args.backtrackedFallbackCacheKey;
   const stopOnExplicitNoData = args.stopOnExplicitNoData ?? true;
 
-  const cached = await deps.getCachedRate(key, requestedTimestamp);
+  // RedisTimeSeries measures retention from the newest sample, which can
+  // evict even the opening of ten complete calendar years (including leap days).
+  const floor =
+    work && Date.parse(work.publication) - VALUATION_SERIES_RETENTION_MS;
+  const archive = (timestamp: number) =>
+    `valuation:archive:v1:${new Date(timestamp).getUTCFullYear()}:${key}`;
+  let cached = await deps.getCachedRate(key, requestedTimestamp);
+  if (
+    floor !== undefined &&
+    requestedTimestamp < floor &&
+    cached?.timestamp !== requestedTimestamp
+  ) {
+    const older = await deps.getCachedRate(
+      archive(requestedTimestamp),
+      requestedTimestamp,
+    );
+    if (older && (!cached || older.timestamp > cached.timestamp))
+      cached = older;
+  }
   if (cached?.timestamp === requestedTimestamp) {
     await deps.clearBacktrackedFallbackFromCache(backtrackedFallbackCacheKey);
     return { rate: cached.rate, source: "timeSeries" };
@@ -215,16 +241,25 @@ export async function getRateWithBacktrackingDetails(
       ? VALUATION_PROVIDER_REQUEST_REASONS.BACKTRACK_PROBE
       : VALUATION_PROVIDER_REQUEST_REASONS.INITIAL_PROBE;
     hasAttemptedProviderFetch = true;
+    const single = () =>
+      fetchRateWithInFlightDedup({
+        seriesKey: key,
+        timestamp: currentTimestamp,
+        date: requestedDate,
+        requestReason,
+        fetchRate: args.fetchRate,
+      });
+    const series = args.series;
     const fetchedRate = await reuseResourceRequestWork(
       `provider:${getInFlightProviderFetchKey(key, currentTimestamp)}`,
       () =>
-        fetchRateWithInFlightDedup({
-          seriesKey: key,
-          timestamp: currentTimestamp,
-          date: requestedDate,
-          requestReason,
-          fetchRate: args.fetchRate,
-        }),
+        work && series
+          ? work.probe({
+              series: { ...series, key },
+              date: requestedDate,
+              single,
+            })
+          : single(),
     );
     if (fetchedRate === NO_DATA_FETCH_RESULT) {
       await deps.storeMissedAttemptForSeriesTimestamp({
@@ -247,8 +282,10 @@ export async function getRateWithBacktrackingDetails(
     if (typeof fetchedRate === "number") {
       try {
         await deps.storeCachedRate(
-          key,
-          deps.toSeriesTimestamp(requestedDate),
+          floor !== undefined && currentTimestamp < floor
+            ? archive(currentTimestamp)
+            : key,
+          currentTimestamp,
           fetchedRate,
         );
       } catch (error) {

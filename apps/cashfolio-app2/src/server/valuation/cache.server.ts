@@ -62,6 +62,7 @@ export async function storeCachedRate(
     ON_DUPLICATE: "LAST",
     RETENTION: VALUATION_SERIES_RETENTION_MS,
   });
+  if (key.startsWith("valuation:archive:v1:")) await redis.expire(key, 86400);
 }
 
 export async function getBacktrackedFallbackFromCache(

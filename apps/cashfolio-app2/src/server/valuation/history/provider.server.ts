@@ -22,6 +22,7 @@ const day = (value: unknown): string => {
     throw new Error("Invalid history date.");
   return Temporal.PlainDate.from(value.slice(0, 10)).toString();
 };
+export const MAX_HISTORY_PAGES = 100;
 export type HistoryBatch = {
   points: Record<string, { date: string; value: number }[]>;
   complete: boolean;
@@ -35,7 +36,10 @@ const restricted = (error: unknown) =>
   );
 
 /** A range becomes coverage only after every response page is validated. */
-export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
+export async function fetchHistory(
+  task: HistoryTask,
+  options?: { probeMissingSymbols?: boolean },
+): Promise<HistoryBatch> {
   const first = task.series[0]!;
   const provider = first.provider;
   const apiKey = await getProviderApiKey({
@@ -50,7 +54,7 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
   const unavailable: Record<string, string[]> = {};
   let offset = 0;
   let expectedTotal: number | undefined;
-  for (let page = 0; page < 100; page++) {
+  for (let page = 0; page < MAX_HISTORY_PAGES; page++) {
     checkResourceBudget();
     const params = new URLSearchParams({ access_key: apiKey });
     const codes = [...new Set(task.series.map((s) => s.code))].join(",");
@@ -127,7 +131,12 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
     });
     try {
       const body: unknown = await response.json();
-      if (object(body) && restricted(body.error) && task.mode === "range") {
+      if (
+        (response.ok || response.status === 403) &&
+        object(body) &&
+        restricted(body.error) &&
+        task.mode === "range"
+      ) {
         await record({
           outcome: "PROVIDER_ERROR",
           httpStatus: response.status,
@@ -288,8 +297,12 @@ export async function fetchHistory(task: HistoryTask): Promise<HistoryBatch> {
               row[
                 provider === "CURRENCYLAYER" ? `USD${target.code}` : target.code
               ];
-            if (value === undefined || value === null)
-              throw new Error("Incomplete historical symbol coverage.");
+            if (value === undefined || value === null) {
+              if (!options?.probeMissingSymbols || task.mode !== "range")
+                throw new Error("Incomplete historical symbol coverage.");
+              (unavailable[target.key] ??= []).push(date);
+              continue;
+            }
             if (
               typeof value !== "number" ||
               !Number.isFinite(value) ||

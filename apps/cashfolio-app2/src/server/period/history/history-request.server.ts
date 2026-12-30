@@ -1,3 +1,4 @@
+import { runPriceRead } from "../../valuation/history/work.server";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { prisma } from "../../../prisma.server";
 import { readBookRevision } from "../../book-cache/revision.server";
@@ -123,57 +124,59 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
   };
 }
 
-export function loadHistory(data: HistoryInput) {
+export function loadHistory(data: HistoryInput, continuation?: string) {
   return withHistoryDiagnostics(async (diagnostics) => {
     const started = performance.now();
     const { userId } = await timeHistoryOperation("authorization", () =>
       ensureAuthorizedForAccountBookId(data.accountBookId),
     );
     startReadBudget();
-    const now = new Date();
-    const dates = calendar(now);
-    const context = await timeHistoryOperation("context", () =>
-      loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
-    );
-    normalizeScope(data, context);
-    const window = requestWindow(data, context.accountBookStartDate, now);
-    const loaded = await loadHistoryBatchPoints({
-      data,
-      context,
-      periodValues: window.values,
-      cutoffs: window.cutoffs,
-      nextBefore: window.nextBefore,
-      activeMetricScopeFilter: getHistoryMetricScopeFilter(data),
-    });
-    const mapping = performance.now();
-    const response = buildHistoryBatchResponse({
-      data,
-      context,
-      ...loaded,
-      nextBefore: window.nextBefore,
-    });
-    recordHistoryTiming("responseMapping", mapping);
-    await verifyCurrent(data.accountBookId, context.revision, dates);
-    if (diagnostics) {
-      const { valuation, assembly } = diagnostics.operations;
-      const stats = {
-        granularity: data.granularity,
-        points: window.values.length,
-        batchMs: performance.now() - started,
-        calculationMs: (valuation?.ms ?? 0) + (assembly?.ms ?? 0),
-        ...loaded.stats,
-        ...diagnostics,
+    return runPriceRead("annual", data, continuation, async () => {
+      const now = new Date();
+      const dates = calendar(now);
+      const context = await timeHistoryOperation("context", () =>
+        loadPeriodHistoryPointContext({ accountBookId: data.accountBookId }),
+      );
+      normalizeScope(data, context);
+      const window = requestWindow(data, context.accountBookStartDate, now);
+      const loaded = await loadHistoryBatchPoints({
+        data,
+        context,
+        periodValues: window.values,
+        cutoffs: window.cutoffs,
+        nextBefore: window.nextBefore,
+        activeMetricScopeFilter: getHistoryMetricScopeFilter(data),
+      });
+      const mapping = performance.now();
+      const response = buildHistoryBatchResponse({
+        data,
+        context,
+        ...loaded,
+        nextBefore: window.nextBefore,
+      });
+      recordHistoryTiming("responseMapping", mapping);
+      await verifyCurrent(data.accountBookId, context.revision, dates);
+      if (diagnostics) {
+        const { valuation, assembly } = diagnostics.operations;
+        const stats = {
+          granularity: data.granularity,
+          points: window.values.length,
+          batchMs: performance.now() - started,
+          calculationMs: (valuation?.ms ?? 0) + (assembly?.ms ?? 0),
+          ...loaded.stats,
+          ...diagnostics,
+        };
+        await reportBatch(stats);
+      }
+      return {
+        ...response,
+        freshness: {
+          userId,
+          revision: context.revision,
+          ...dates,
+          validUntil: loaded.validUntil,
+        },
       };
-      await reportBatch(stats);
-    }
-    return {
-      ...response,
-      freshness: {
-        userId,
-        revision: context.revision,
-        ...dates,
-        validUntil: loaded.validUntil,
-      },
-    };
+    });
   });
 }

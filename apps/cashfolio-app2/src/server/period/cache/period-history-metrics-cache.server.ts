@@ -1,3 +1,4 @@
+import { priceWork } from "../../valuation/history/scope.server";
 import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import {
   historyPeriodGeneration,
@@ -290,7 +291,7 @@ async function loadMetricsAtRevision(
   );
   // A stable historical key may span multiple book revisions. Only completed
   // entries can be reused across them, never a calculation still in progress.
-  return runSharedLoad(`${cacheKey}:${generation}:${publication}`, async () => {
+  const load = async () => {
     // A concurrent request may have filled a miss after the batch MGET.
     const cached = await readMetrics(() => redis.get(cacheKey));
     if (cached !== undefined) return cached;
@@ -338,5 +339,10 @@ async function loadMetricsAtRevision(
     }
 
     return { metrics: result.metrics, cacheable: true, validUntil };
-  });
+  };
+  // An annual cursor owns its quote queue. Sharing the calculation would
+  // share a pending result across unrelated cursors and attempt ledgers.
+  return priceWork.getStore()
+    ? load()
+    : runSharedLoad(`${cacheKey}:${generation}:${publication}`, load);
 }

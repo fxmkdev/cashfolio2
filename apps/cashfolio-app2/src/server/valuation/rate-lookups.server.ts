@@ -1,3 +1,4 @@
+import { priceWork } from "./history/scope.server";
 import { rethrowResourceError } from "../resource-error";
 import {
   toMoney,
@@ -45,6 +46,7 @@ async function getCurrencyExchangeRateWithContext(
 
     return toMoney(moneyDivide(usdToTargetRate, usdToSourceRate));
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve valuation rate for ${sourceCurrency} -> ${targetCurrency}`,
@@ -85,6 +87,7 @@ async function getCurrencyExchangeRateDetailsWithContext(
       ]),
     };
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve valuation rate for ${sourceCurrency} -> ${targetCurrency}`,
@@ -132,6 +135,7 @@ export async function getCryptocurrencyToCurrencyExchangeRate(args: {
 
     return moneyMultiply(cryptoToUsdRate, usdToTargetRate);
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve valuation rate for ${cryptocurrency} -> ${targetCurrency}`,
@@ -167,6 +171,7 @@ export async function getCryptocurrencyToCurrencyExchangeRateDetails(args: {
       ]),
     };
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve valuation rate for ${cryptocurrency} -> ${targetCurrency}`,
@@ -205,6 +210,7 @@ export async function getSecurityToCurrencyExchangeRate(args: {
 
     return moneyMultiply(securityPrice, tradeToTargetRate);
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve security exchange rate for ${symbol} (${tradeCurrency} -> ${targetCurrency})`,
@@ -249,6 +255,7 @@ export async function getSecurityToCurrencyExchangeRateDetails(args: {
       ]),
     };
   } catch (error) {
+    if (priceWork.getStore()) throw error;
     rethrowResourceError(error);
     console.error(
       `Unable to retrieve security exchange rate for ${symbol} (${tradeCurrency} -> ${targetCurrency})`,

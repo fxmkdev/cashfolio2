@@ -6,7 +6,8 @@ import { Worker } from "node:worker_threads";
 import { createClient } from "redis";
 import { afterAll, beforeAll, vi } from "vitest";
 import { usePeriodDatabase } from "../../base-data/period-database.test-support";
-import { consumeProviderAttempt } from "../../../resource-context.server";
+import { fixtureResponse, resetProviders } from "./http";
+import { VALUATION_SERIES_RETENTION_MS } from "../../../valuation/constants";
 
 // The only Redis connection is to a fresh child on our private socket.
 // Never read REDIS_URL or clear a server supplied by the caller.
@@ -62,7 +63,11 @@ async function startRedis() {
 }
 
 let redis: Awaited<ReturnType<typeof startRedis>>;
-export const clearCaches = () => redis.client.flushDb();
+export const clearCaches = () => {
+  resetProviders();
+  return redis.client.flushDb();
+};
+export const transport = { invoke: (read: () => Promise<unknown>) => read() };
 export const peak = new Int32Array(new SharedArrayBuffer(4));
 
 export const counters = {
@@ -102,34 +107,49 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     validator: (validate: (input: unknown) => unknown) => ({
       handler:
-        (read: (args: { data: unknown }) => unknown) =>
+        (read: (args: { data: unknown }) => Promise<unknown>) =>
         ({ data }: { data: unknown }) =>
-          read({ data: validate(data) }),
+          transport.invoke(() => read({ data: validate(data) })),
     }),
   }),
 }));
 
-// Keep production conversion, backtracking, shared work and attempt accounting.
-// Stub only a successful first probe and exact-date storage (no RedisTimeSeries).
-async function quote() {
-  consumeProviderAttempt();
-  return 1;
-}
-vi.mock("../../../valuation/providers.server", () => ({
-  fetchUsdToCurrencyRateFromCurrencyLayer: quote,
-  fetchUsdPerCryptocurrencyRateFromCoinLayer: quote,
-  fetchSecurityPriceFromMarketstack: quote,
+vi.mock("../../../valuation/provider-usage-db.server", () => ({
+  writeProviderUsage: async () => {},
 }));
+vi.mock(import("../../../valuation/provider-logging"), async (original) => ({
+  ...(await original()),
+  logProviderInfo: () => {},
+}));
+// Homebrew Redis has no TS module. Model TS.ADD retention relative to
+// the newest sample and TS.REVRANGE predecessor reads in a sorted set.
 vi.mock(import("../../../valuation/cache.server"), async (original) => ({
   ...(await original()),
   async getCachedRate(key: string, timestamp: number) {
-    const rate = await redis.client.get(`quote:${key}:${timestamp}`);
-    if (rate === null) return null;
-    counters.quotes++;
-    return { rate: Number(rate), timestamp };
+    const [sample] = await redis.client.zRangeWithScores(
+      key,
+      timestamp,
+      "-inf",
+      { BY: "SCORE", REV: true, LIMIT: { offset: 0, count: 1 } },
+    );
+    if (!sample) return null;
+    if (sample.score === timestamp) counters.quotes++;
+    return {
+      rate: Number(sample.value.split(":")[1]),
+      timestamp: sample.score,
+    };
   },
   async storeCachedRate(key: string, timestamp: number, rate: number) {
-    await redis.client.set(`quote:${key}:${timestamp}`, String(rate));
+    const [latest] = await redis.client.zRangeWithScores(key, -1, -1);
+    const floor =
+      Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
+    if (timestamp < floor)
+      throw new Error("TSDB: Timestamp is older than retention");
+    await redis.client.zAdd(key, {
+      score: timestamp,
+      value: `${timestamp}:${rate}`,
+    });
+    await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
   },
 }));
 
@@ -166,9 +186,7 @@ vi.mock(import("../../../money-cache-codec"), async (original) => {
 export function useBenchmark() {
   let sampler: Worker | undefined;
   beforeAll(async () => {
-    vi.stubGlobal("fetch", () => {
-      throw new Error("Network disabled during read benchmarks");
-    });
+    vi.stubGlobal("fetch", fixtureResponse);
     vi.stubEnv("PERIOD_BASE_CACHE_ENV", "benchmark");
     vi.doUnmock("../../../valuation/rate-lookups.server");
     redis = await startRedis();
@@ -182,5 +200,6 @@ export function useBenchmark() {
     await sampler?.terminate();
     await redis?.stop();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 }

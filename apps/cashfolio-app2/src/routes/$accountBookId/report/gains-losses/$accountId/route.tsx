@@ -30,6 +30,7 @@ export const Route = createFileRoute(
     period: getPeriodValue(search),
   }),
   loader: async ({
+    abortController,
     params: { accountBookId, accountId },
     deps: { period },
   }) => {
@@ -37,6 +38,7 @@ export const Route = createFileRoute(
       await import("@/server/user-profile");
     const userLocale = await getAuthenticatedUserLocale();
     return getPeriodGainLossReconciliationPageData({
+      signal: abortController.signal,
       data: {
         accountBookId,
         accountId,

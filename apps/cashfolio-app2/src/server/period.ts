@@ -1,3 +1,9 @@
+import {
+  completeRead,
+  stepInput,
+  type ReadCursor,
+} from "./valuation/history/continuation";
+import { runPriceRead } from "./valuation/history/work.server";
 import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import {
   readBreakdownComparisonInput,
@@ -56,11 +62,13 @@ export {
   shouldIncludeTransactionForPeriod,
 };
 
-export const getPeriodOverview = createServerFn({
+const getPeriodOverviewStep = createServerFn({
   method: "GET",
 })
-  .validator((data: PeriodOverviewRequest) => readPeriodOverviewInput(data))
-  .handler(async ({ data }) => {
+  .validator((data: PeriodOverviewRequest & ReadCursor) =>
+    stepInput(data, readPeriodOverviewInput(data)),
+  )
+  .handler(async ({ data: { query: data, continuation } }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
     const { loadPeriodOverview } =
@@ -68,8 +76,11 @@ export const getPeriodOverview = createServerFn({
 
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
-    return loadPeriodOverview(data);
+    return runPriceRead("getPeriodOverview", data, continuation, () =>
+      loadPeriodOverview(data),
+    );
   });
+export const getPeriodOverview = completeRead(getPeriodOverviewStep);
 
 export const getBreakdownAverages = createServerFn({ method: "GET" })
   .validator((data: PeriodReadRequest) => readPeriodInput(data))
@@ -121,33 +132,39 @@ export function computeHoldingGainLossForEventSeries(
   return toNumericMoney(computeHoldingGainLossForEventSeriesDecimal(args));
 }
 
-export const getFundTransactions = createServerFn({ method: "GET" })
-  .validator((data: FundDetailQuery) => readFundDetailInput(data))
-  .handler(async ({ data }) => {
+const getFundTransactionsStep = createServerFn({ method: "GET" })
+  .validator((data: FundDetailQuery & ReadCursor) =>
+    stepInput(data, readFundDetailInput(data)),
+  )
+  .handler(async ({ data: { query: data, continuation } }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
-    const { loadPeriodOverview } =
-      await import("./period/overview/period-overview.server");
-    const { detailCollector, fundRevision } =
-      await import("./period/flow-of-funds/contributions");
-    const { tryReadBookRevision } = await import("./book-cache/context.server");
-    const details = detailCollector(data);
-    const report = await loadPeriodOverview({
-      accountBookId: data.accountBookId,
-      period: data.period,
-      collect: details.collect,
+    return runPriceRead("getFundTransactions", data, continuation, async () => {
+      const { loadPeriodOverview } =
+        await import("./period/overview/period-overview.server");
+      const { detailCollector, fundRevision } =
+        await import("./period/flow-of-funds/contributions");
+      const { tryReadBookRevision } =
+        await import("./book-cache/context.server");
+      const details = detailCollector(data);
+      const report = await loadPeriodOverview({
+        accountBookId: data.accountBookId,
+        period: data.period,
+        collect: details.collect,
+      });
+      const generation = await tryReadBookRevision(data);
+      if (
+        report.flowOfFunds.revision !== data.revision ||
+        generation === null ||
+        fundRevision(generation, report.periodDateRange) !== data.revision
+      ) {
+        throw new Error(
+          "The report has changed. Refresh it to view transactions.",
+        );
+      }
+      return details.page();
     });
-    const generation = await tryReadBookRevision(data);
-    if (
-      report.flowOfFunds.revision !== data.revision ||
-      generation === null ||
-      fundRevision(generation, report.periodDateRange) !== data.revision
-    ) {
-      throw new Error(
-        "The report has changed. Refresh it to view transactions.",
-      );
-    }
-    return details.page();
   });
+export const getFundTransactions = completeRead(getFundTransactionsStep);

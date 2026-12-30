@@ -1,3 +1,4 @@
+import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { getPeriodHistory } from "@/server/period-history";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
@@ -28,14 +29,22 @@ const ReportPageView = lazy(async () => {
 
 export const Route = createFileRoute("/$accountBookId/report")({
   validateSearch: parsePeriodSearch,
+  ssr: ({ search }) =>
+    search.status !== "success" ||
+    !parseMultiYearRequest(search.value.period ?? ""),
   loaderDeps: ({ search }) => ({
     period: getPeriodValue(search),
   }),
-  loader: async ({ params: { accountBookId }, deps: { period } }) => {
+  loader: async ({
+    abortController,
+    params: { accountBookId },
+    deps: { period },
+  }) => {
     const { getAuthenticatedUserLocale } =
       await import("@/server/user-profile");
     const userLocale = await getAuthenticatedUserLocale();
     const overview = await getPeriodOverview({
+      signal: abortController.signal,
       data: {
         accountBookId,
         period,

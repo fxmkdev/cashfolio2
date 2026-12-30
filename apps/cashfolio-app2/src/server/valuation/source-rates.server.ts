@@ -31,6 +31,11 @@ export async function getUsdToCurrencyRate(
   }
 
   return getRateWithBacktracking({
+    series: {
+      provider: "CURRENCYLAYER",
+      code: targetCurrency,
+      currency: "USD",
+    },
     seriesKey: getCurrencyRedisSeriesKey(targetCurrency),
     backtrackedFallbackCacheKey: getCurrencyBacktrackedFallbackCacheKey(
       targetCurrency,
@@ -57,6 +62,11 @@ export async function getUsdToCurrencyRateDetails(
   }
 
   return getRateWithBacktrackingDetails({
+    series: {
+      provider: "CURRENCYLAYER",
+      code: targetCurrency,
+      currency: "USD",
+    },
     seriesKey: getCurrencyRedisSeriesKey(targetCurrency),
     backtrackedFallbackCacheKey: getCurrencyBacktrackedFallbackCacheKey(
       targetCurrency,
@@ -82,6 +92,7 @@ export async function getUsdPerCryptocurrencyRate(
   context: ValuationLookupContext,
 ): Promise<Money | null> {
   return getRateWithBacktracking({
+    series: { provider: "COINLAYER", code: cryptocurrency, currency: "USD" },
     seriesKey: getCryptocurrencyRedisSeriesKey(cryptocurrency),
     backtrackedFallbackCacheKey: getCryptocurrencyBacktrackedFallbackCacheKey(
       cryptocurrency,
@@ -104,6 +115,7 @@ export async function getUsdPerCryptocurrencyRateDetails(
   context: ValuationLookupContext,
 ): Promise<ValuationRateLookupResult> {
   return getRateWithBacktrackingDetails({
+    series: { provider: "COINLAYER", code: cryptocurrency, currency: "USD" },
     seriesKey: getCryptocurrencyRedisSeriesKey(cryptocurrency),
     backtrackedFallbackCacheKey: getCryptocurrencyBacktrackedFallbackCacheKey(
       cryptocurrency,
@@ -130,6 +142,7 @@ export async function getSecurityPrice(
   context: ValuationLookupContext,
 ): Promise<Money | null> {
   return getRateWithBacktracking({
+    series: { provider: "MARKETSTACK", code: symbol, currency: tradeCurrency },
     seriesKey: getSecurityRedisSeriesKey(symbol, tradeCurrency),
     backtrackedFallbackCacheKey: getSecurityBacktrackedFallbackCacheKey(
       symbol,
@@ -156,6 +169,7 @@ export async function getSecurityPriceDetails(
   context: ValuationLookupContext,
 ): Promise<ValuationRateLookupResult> {
   return getRateWithBacktrackingDetails({
+    series: { provider: "MARKETSTACK", code: symbol, currency: tradeCurrency },
     seriesKey: getSecurityRedisSeriesKey(symbol, tradeCurrency),
     backtrackedFallbackCacheKey: getSecurityBacktrackedFallbackCacheKey(
       symbol,

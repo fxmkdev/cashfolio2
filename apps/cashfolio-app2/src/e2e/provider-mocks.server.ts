@@ -54,6 +54,8 @@ function historyDays(url: URL) {
   return days;
 }
 function fxHistory(request: Request, crypto: boolean) {
+  if (process.env.PERIOD_READ_PROVIDER === "restricted")
+    return HttpResponse.json({ success: false, error: { code: 105 } });
   const url = new URL(request.url),
     days = historyDays(url);
   const prices = crypto
