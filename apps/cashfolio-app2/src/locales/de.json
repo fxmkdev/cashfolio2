@@ -652,6 +652,7 @@
     "comparisonStale": "Die Vergleichsdaten passen nicht mehr zu diesem Bericht.",
     "comparisonThroughDate": "{{range}}, jeweils bis zum {{date}}",
     "comparisonThroughDay": "{{range}}, jeweils bis zum {{day}}. des Monats",
+    "comparisonThroughDayCapped": "{{range}}, bis zum {{day}}., in kürzeren Monaten bis Monatsende",
     "complex": "Die geldgewichtete Rendite lässt sich wegen der Komplexität der Zahlungsströme nicht eindeutig bestimmen.",
     "contribution": "Beitrag zum Gesamtergebnis",
     "contributionHelp": "Wie sich das Gesamtergebnis aus Einnahmen, Ausgaben und {{result}} ergibt",

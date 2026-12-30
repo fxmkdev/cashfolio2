@@ -685,6 +685,7 @@
     "comparisonStale": "Los datos de comparación ya no coinciden con este informe.",
     "comparisonThroughDate": "{{range}}, hasta el {{date}} de cada año",
     "comparisonThroughDay": "{{range}}, hasta el día {{day}} de cada mes",
+    "comparisonThroughDayCapped": "{{range}}, hasta el día {{day}} o el fin de mes si es anterior",
     "complex": "El cálculo del rendimiento ponderado por dinero es demasiado complejo para obtener una solución única.",
     "contribution": "Contribución al resultado total",
     "contributionHelp": "El resultado total combina los ingresos, los gastos y la partida «{{result}}».",

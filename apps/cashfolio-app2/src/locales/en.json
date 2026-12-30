@@ -652,6 +652,7 @@
     "comparisonStale": "Comparison data no longer matches this report.",
     "comparisonThroughDate": "{{range}}, through {{date}} each year",
     "comparisonThroughDay": "{{range}}, through day {{day}} of each month",
+    "comparisonThroughDayCapped": "{{range}}, through day {{day}} or month end if earlier",
     "complex": "Money-weighted return is too complex to resolve uniquely.",
     "contribution": "Contribution to Total Return",
     "contributionHelp": "How Income, Expenses, and {{result}} lead to Total Return",

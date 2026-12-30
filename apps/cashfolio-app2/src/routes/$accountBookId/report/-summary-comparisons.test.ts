@@ -70,12 +70,25 @@ it("shows the cutoff and the actual shorter February in a partial monthly averag
     currency,
     englishReportT,
   );
-  expect(comparisons.caption).toMatch(/2 Months.*Jan.*Feb.*2024.*day 30/);
+  expect(comparisons.caption).toMatch(
+    /2 Months.*Jan.*Feb.*2024.*day 30 or month end if earlier/,
+  );
   expect(comparisons.ranges).toEqual([
     expect.stringMatching(/Jan 1\s*–\s*30, 2024/),
     expect.stringMatching(/Feb 1\s*–\s*29, 2024/),
   ]);
   expect(comparisons.closingDate).toBe("Feb 29, 2024");
+  const midMonth = summaryComparisons(
+    {
+      ...overview,
+      periodDateRange: { ...overview.periodDateRange, to: "2024-03-15" },
+    },
+    "average",
+    [january, january],
+    currency,
+    englishReportT,
+  );
+  expect(midMonth.caption).toContain("through day 15 of each month");
 });
 
 it.each([
@@ -85,6 +98,13 @@ it.each([
     "2026-03-15",
     /2023.*2025, through Mar 15 each year/,
     /Jan 1.*Mar 15, 2023/,
+  ],
+  [
+    "year",
+    "2024-01-01",
+    "2024-02-29",
+    /2021.*2023, through Feb 28 each year/,
+    /Jan 1.*Feb 28, 2021/,
   ],
   ["year", "2026-01-01", "2026-12-31", /2023.*2025$/, /Jan 1.*Dec 31, 2023/],
   [
@@ -100,6 +120,7 @@ it.each([
     const overview = {
       ...baseOverview,
       selectedGranularity,
+      minBookingDate: "2020-01-01",
       periodDateRange: { from, to },
     };
     const comparisons = summaryComparisons(

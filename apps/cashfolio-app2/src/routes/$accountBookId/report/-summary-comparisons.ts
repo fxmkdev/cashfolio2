@@ -13,7 +13,6 @@ import {
 } from "@/shared/reporting/history-metric";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { ReportPageViewProps } from "./-page-view";
-import type { ComparisonMode } from "./-selector/-page-session-state";
 import {
   comparisonBaseline,
   createChangeFormatter,
@@ -48,57 +47,48 @@ function averageRange(
   t: TFunction<string>,
 ) {
   const { selectedGranularity, periodDateRange } = overview;
-  const monthly = selectedGranularity === "month";
+  const last = periods[periods.length - 1];
   const range = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     year: "numeric",
     month: selectedGranularity === "year" ? undefined : "short",
-  }).formatRange(
-    new Date(periods[0].from),
-    new Date(periods[periods.length - 1].to),
-  );
+  }).formatRange(new Date(periods[0].from), new Date(last.to));
 
   const end = Temporal.PlainDate.from(periodDateRange.to.slice(0, 10));
-  if (monthly && end.day < end.daysInMonth) {
-    return t("reports:comparisonThroughDay", { range, day: end.day });
+  if (selectedGranularity === "month" && end.day < end.daysInMonth) {
+    const capped = periods.some(
+      ({ to }) => Temporal.PlainDate.from(to).day < end.day,
+    );
+    const values = { range, day: end.day };
+    return capped
+      ? t("reports:comparisonThroughDayCapped", values)
+      : t("reports:comparisonThroughDay", values);
   }
   if (selectedGranularity === "year" && end.dayOfYear < end.daysInYear) {
+    // A February 29 report compares through February 28 in the prior three years.
     const date = new Intl.DateTimeFormat(locale, {
       timeZone: "UTC",
       month: "short",
       day: "numeric",
-    }).format(new Date(periodDateRange.to));
+    }).format(new Date(last.to));
     return t("reports:comparisonThroughDate", { range, date });
   }
   return range;
 }
 
-export function summaryComparisons(
+function comparisonDetails(
   overview: ReportPageViewProps["overview"],
-  mode: Exclude<ComparisonMode, "off">,
-  points: PeriodHistoryPoint[],
-  currencyFormatter: Intl.NumberFormat,
+  mode: FlowComparisonMode,
+  periods: ComparisonPeriod[],
+  close: string | undefined,
+  locale: string,
   t: TFunction<string>,
 ) {
-  const windows = priorWindows(overview, points.length);
-  const previous = windows.at(-1);
-  const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
-  const flows = points.slice(points.length - periods.length);
-  const { locale } = currencyFormatter.resolvedOptions();
   const dates = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     dateStyle: "medium",
   });
-  const formatChange = createChangeFormatter(currencyFormatter);
-  const { stats } = overview;
-  const balances = {
-    assets: stats.endOfPeriodAssets,
-    liabilities: stats.endOfPeriodLiabilities,
-    netWorth: stats.endOfPeriodNetWorth,
-  };
-  const close = points.at(-1);
-  const closingDate =
-    previous && close ? dates.format(new Date(previous.to)) : undefined;
+  const closingDate = close && dates.format(new Date(close));
   const caption = flowCaption(
     mode,
     periods,
@@ -106,9 +96,7 @@ export function summaryComparisons(
     dates,
     t,
   );
-  const incompleteFlows = flows.some((point) => point.incomplete?.flows);
   return {
-    incomplete: Boolean(close?.incomplete?.balances || incompleteFlows),
     caption:
       mode === "average" && periods.length
         ? `${caption} · ${averageRange(overview, periods, locale, t)}`
@@ -129,6 +117,39 @@ export function summaryComparisons(
     closingCaption: closingDate
       ? t("reports:comparedWith", { baseline: closingDate })
       : undefined,
+  };
+}
+
+export function summaryComparisons(
+  overview: ReportPageViewProps["overview"],
+  mode: FlowComparisonMode,
+  points: PeriodHistoryPoint[],
+  currencyFormatter: Intl.NumberFormat,
+  t: TFunction<string>,
+) {
+  const windows = priorWindows(overview, points.length);
+  const previous = windows.at(-1);
+  const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
+  const flows = points.slice(points.length - periods.length);
+  const formatChange = createChangeFormatter(currencyFormatter);
+  const { stats } = overview;
+  const balances = {
+    assets: stats.endOfPeriodAssets,
+    liabilities: stats.endOfPeriodLiabilities,
+    netWorth: stats.endOfPeriodNetWorth,
+  };
+  const close = points.at(-1);
+  const incompleteFlows = flows.some((point) => point.incomplete?.flows);
+  return {
+    incomplete: Boolean(close?.incomplete?.balances || incompleteFlows),
+    ...comparisonDetails(
+      overview,
+      mode,
+      periods,
+      close && previous?.to,
+      currencyFormatter.resolvedOptions().locale,
+      t,
+    ),
     change(metric: HistoryMetric) {
       if (metric === "cashFlow" && !overview.hasCashAccounts) return undefined;
       if (isAreaHistoryMetric(metric)) {
