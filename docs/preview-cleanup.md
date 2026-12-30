@@ -1,19 +1,20 @@
 # Preview cleanup
 
-Preview cleanup runs when a repository PR closes, daily at 02:17 UTC, and on
-manual request. Close events use `pull_request_target` so merge conflicts do not
-suppress cleanup. The cleanup workflow always checks out the default branch,
-never PR code, and uses read-only GitHub permissions with the existing Fly and
-Neon credentials.
+Preview cleanup runs on `pull_request.closed`, daily at 02:17 UTC, and on manual
+request. GitHub's public repository policy blocked `pull_request_target` before
+any cleanup job could start. The close handler requires a PR number and a head
+branch in this repository. Both jobs explicitly check out the default branch and
+use read-only GitHub permissions with the existing Fly and Neon credentials.
 
-The daily run recovers from missed events and temporary provider or
-tool-download failures. It discovers Fly apps and Neon branches, follows Neon
-pagination, and extracts PR numbers only from strict current/legacy preview
-names. Fly listing, ownership checks and deletion confirmation are scoped to the
-configured `FLY_ORG` slug; apps with another or unknown organization cannot be
-deleted. Neon candidates must be unprotected, non-default children of
-`NEON_STAGING_BRANCH_ID` in the configured staging project. Shared
-infrastructure is never a candidate.
+The daily run recovers from missed events, including
+[closes with merge conflicts](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+and temporary provider or tool-download failures. It discovers Fly apps and Neon
+branches, follows Neon pagination, and extracts PR numbers only from strict
+current/legacy preview names. Fly listing, ownership checks and deletion
+confirmation are scoped to the configured `FLY_ORG` slug; apps with another or
+unknown organization cannot be deleted. Neon candidates must be unprotected,
+non-default children of `NEON_STAGING_BRANCH_ID` in the configured staging
+project. Shared infrastructure is never a candidate.
 
 Close events and explicit PR requests queue that PR even when no resources exist
 yet. Each cleanup job shares `cashfolio-preview-pr-<number>` concurrency with
