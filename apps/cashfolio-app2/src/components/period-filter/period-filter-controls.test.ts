@@ -48,3 +48,28 @@ test("keeps calendar modes available when a January book has no closed months", 
   expect(controls.canGoToPreviousPeriod).toBe(false);
   expect(controls.canGoToNextPeriod).toBe(false);
 });
+
+test("preserves a linked multi-year span until a single calendar year is chosen", () => {
+  const onPeriodChange = vi.fn();
+  const controls = getPeriodFilterControls({
+    periodMode: "multi-year",
+    requestedYears: 5,
+    selectedYear: 2025,
+    selectedMonth: null,
+    selectedPeriodLabel: "2021–2025",
+    minBookingDate: new Date("2017-01-08"),
+    maxDate: new Date("2026-05-01"),
+    onPeriodChange,
+  });
+  expect(controls.multiYear?.minYearPickerDate.getFullYear()).toBe(2018);
+  expect(controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(2025);
+  expect(controls.maxYearPickerDate.getFullYear()).toBe(2026);
+  controls.onPeriodStep(-1);
+  controls.onYearPickerChange("2023-01-01", "multi-year");
+  controls.onYearPickerChange("2026-01-01", "year");
+  expect(onPeriodChange.mock.calls).toEqual([
+    ["5y-2024"],
+    ["5y-2023"],
+    ["2026"],
+  ]);
+});

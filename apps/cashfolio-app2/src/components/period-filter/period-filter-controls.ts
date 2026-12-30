@@ -1,3 +1,4 @@
+import type { YearSpan } from "@/shared/reporting/multi-year-period";
 import { formatMonthPeriodValue } from "@/shared/reporting/period";
 import {
   buildPeriodSelectorModel,
@@ -11,6 +12,7 @@ import {
 
 type PeriodFilterOptions = {
   periodMode: PeriodMode;
+  requestedYears?: YearSpan;
   selectedYear: number;
   selectedMonth: number | null;
   selectedPeriodLabel: string;
@@ -23,6 +25,7 @@ type PeriodFilterOptions = {
 
 export function getPeriodFilterControls({
   periodMode,
+  requestedYears,
   selectedYear,
   selectedMonth,
   selectedPeriodLabel,
@@ -49,7 +52,19 @@ export function getPeriodFilterControls({
       minBookingDate: rollingBounds.bookStart,
       maxDate: rollingBounds.currentDate,
     });
-  const active = periodMode === "rolling" && rolling ? rolling : calendar;
+  // Multi-year links have complete-year bounds until the user chooses a calendar mode.
+  const multiYear =
+    periodMode === "multi-year"
+      ? buildPeriodSelectorModel({
+          selectedGranularity: periodMode,
+          selectedYear,
+          selectedMonth,
+          minBookingDate,
+          maxDate,
+        })
+      : undefined;
+  const active =
+    periodMode === "rolling" && rolling ? rolling : (multiYear ?? calendar);
 
   return {
     periodMode,
@@ -58,10 +73,20 @@ export function getPeriodFilterControls({
     canGoToNextPeriod: hasPeriodFilter && active.canGoToNextPeriod,
     onPeriodStep(step: -1 | 1) {
       if (!hasPeriodFilter) return;
-      const value = getPeriodStepValue({ ...active, selectedYear, step });
+      const value = getPeriodStepValue({
+        ...active,
+        selectedYear,
+        requestedYears,
+        step,
+      });
       if (value) onPeriodChange(value);
     },
     ...getCalendarPickerProps(calendar, periodMode, hasPeriodFilter),
+    multiYear: multiYear && {
+      minYearPickerDate: multiYear.minYearPickerDate,
+      maxYearPickerDate: multiYear.maxYearPickerDate,
+      selectedYearValue: formatMonthPeriodValue(selectedYear, 0) + "-01",
+    },
     rolling:
       rolling &&
       getRollingPickerProps(
@@ -77,8 +102,14 @@ export function getPeriodFilterControls({
       const value = getMonthPickerValue(nextValue, mode);
       if (value) onPeriodChange(value);
     },
-    onYearPickerChange(nextValue: string | null) {
-      const value = getYearPickerValue(nextValue);
+    onYearPickerChange(
+      nextValue: string | null,
+      mode: "year" | "multi-year" = "year",
+    ) {
+      const value = getYearPickerValue(
+        nextValue,
+        mode === "multi-year" ? requestedYears : undefined,
+      );
       if (value) onPeriodChange(value);
     },
   };
