@@ -93,16 +93,35 @@ it("gives both active subgroups distinct histories and keeps the car archived", 
   expect(amounts("closed-fuel", "2023").isZero()).toBe(true);
 });
 
-it("keeps completed household purchases stable on a next-day refresh", () => {
-  const purchases = (book: typeof demo) =>
-    book.transactions.filter(
-      (tx) =>
-        tx.bookings.some(
-          (p) => p.accountKey === "groceries" || p.accountKey === "electricity",
-        ) && tx.bookings[0]!.date < new Date("2026-10-10"),
-    );
-  expect(purchases(household("2026-10-11"))).toEqual(purchases(demo));
-});
+it.each([
+  ["2026-10-04", "2026-10-05"],
+  ["2026-12-31", "2027-01-01"],
+])(
+  "keeps ordinary groceries and electricity stable after %s",
+  (before, after) => {
+    const original = household(before);
+    const refreshed = household(after);
+    const end = new Date(before);
+    // Compare the common calendar range, including the previous cutoff.
+    // The cash withdrawal and wallet purchase are seed-day examples.
+    const purchases = (book: typeof demo) =>
+      book.transactions.filter(({ bookings }) => {
+        const first = bookings[0]!;
+        return (
+          first.date >= refreshed.startDate &&
+          first.date <= end &&
+          first.accountKey !== "wallet" &&
+          bookings.some(
+            (p) =>
+              p.accountKey === "groceries" || p.accountKey === "electricity",
+          )
+        );
+      });
+    const expected = purchases(original);
+    expect(expected.length).toBeGreaterThan(700);
+    expect(purchases(refreshed)).toEqual(expected);
+  },
+);
 
 it.each(["2026-01-01", "2024-02-29", "2026-10-10", "2026-12-31"])(
   "funds positions and keeps market data in the last three years through %s",

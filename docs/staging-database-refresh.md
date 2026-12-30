@@ -81,9 +81,10 @@ under their original institutions.
 
 The household opens on July 1 thirteen years before the seed year. A refresh in
 2026 gives you July 2013 through the seed date, including all of 2014–2025. Each
-January the household timeline advances by one year. Within that year, refreshes
-keep regular purchases on the same dates and add activity through the new
-cutoff. Investment and accounting examples move with the seed date.
+January the household events advance by one year, including changes to rent,
+work and travel. Regular grocery and electricity bills keep their dates and
+amounts across the year boundary. The wallet purchase, investment and other
+accounting examples move with the seed date.
 
 The 31 expense categories include two active branches with nested groups. Expand
 **Housing / Utilities** for Electricity, Heating and Internet, or **Leisure /
