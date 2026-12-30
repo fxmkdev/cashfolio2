@@ -26,6 +26,7 @@ import {
 
 type BreakdownTableProps = {
   averages?: CategoryAverages;
+  averageLabel?: string;
   averageTooltip?: string;
   totalAmount?: number;
   unvaluedRows?: UnvaluedRow[];
@@ -38,6 +39,7 @@ type BreakdownTableProps = {
 
 export function BreakdownTable({
   averages,
+  averageLabel,
   averageTooltip,
   totalAmount,
   unvaluedRows,
@@ -105,7 +107,7 @@ export function BreakdownTable({
       });
       columns.push({
         field: "average",
-        headerName: t("reports:averageColumn"),
+        headerName: averageLabel,
         headerTooltip: averageTooltip,
         initialFlex: 1.2,
         minWidth: 130,
@@ -122,10 +124,10 @@ export function BreakdownTable({
   }, [
     displayDecimals,
     valueHeaderName,
+    averageLabel,
     averageTooltip,
     unvaluedRows,
     locale,
-    t,
   ]);
 
   return (

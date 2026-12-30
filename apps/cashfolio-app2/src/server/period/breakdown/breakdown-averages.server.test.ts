@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { moneyMultiply, type Money } from "../../../shared/money";
-import { averageWindow } from "./monthly-averages";
-import { loadBreakdownAverages } from "./monthly-averages.server";
+import { averageWindows } from "./breakdown-averages";
+import { loadBreakdownAverages } from "./breakdown-averages.server";
 
 const db = vi.hoisted(() => ({
   $executeRaw: vi.fn(),
@@ -40,9 +40,10 @@ describe("complete UTC months", () => {
     ["2024-01-12", "2024-04-21", "2024-02-01", "2024-04-01", 2],
     ["2024-02-01", "2024-02-29", "2024-02-01", "2024-03-01", 1],
   ] as const)("from %s through %s", (start, end, from, exclusive, count) => {
-    expect(averageWindow(new Date(start), new Date(end))).toEqual({
-      queryStart: new Date(from),
-      queryEndExclusive: new Date(exclusive),
+    expect(averageWindows(new Date(start), new Date(end), "month")).toEqual({
+      ranges: [
+        { queryStart: new Date(from), queryEndExclusive: new Date(exclusive) },
+      ],
       count,
     });
   });
@@ -135,8 +136,9 @@ describe("breakdown averages snapshot", () => {
       referenceCurrency: "USD",
       averages: {
         count: 2,
-        from: "2024-02-01T00:00:00.000Z",
-        to: "2024-03-31T00:00:00.000Z",
+        ranges: [
+          { from: "2024-02-01T00:00:00.000Z", to: "2024-03-31T00:00:00.000Z" },
+        ],
         income: {
           skipped: 0,
           total: 25,
@@ -154,6 +156,105 @@ describe("breakdown averages snapshot", () => {
         },
       },
     });
+  });
+
+  it("averages only the three preceding years, including a year with no bookings", async () => {
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      ...book,
+      startDate: new Date("2020-01-01"),
+    });
+    db.booking.findMany
+      .mockResolvedValueOnce([booking("groceries", "900", "USD", "2021-01-01")])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        booking("salary", "-3000", "USD", "2023-01-10"),
+        booking("groceries", "600", "USD", "2023-12-31"),
+      ]);
+    const { averages } = await loadBreakdownAverages({
+      ...request,
+      period: "2024",
+    });
+    expect(
+      db.booking.findMany.mock.calls.map(([query]) => query.where.date),
+    ).toEqual([
+      { gte: new Date("2021-01-01"), lt: new Date("2022-01-01") },
+      { gte: new Date("2022-01-01"), lt: new Date("2023-01-01") },
+      { gte: new Date("2023-01-01"), lt: new Date("2024-01-01") },
+    ]);
+    expect(averages).toMatchObject({
+      count: 3,
+      income: { total: 1000, rows: [{ id: "account:salary", average: 1000 }] },
+      expense: {
+        total: 500,
+        rows: [
+          { id: "group:food", average: 500 },
+          { id: "account:groceries", average: 500 },
+          { id: "group:home", average: 500 },
+        ],
+      },
+    });
+  });
+
+  it("uses the same YTD cutoff, clamping leap day and excluding the partial opening year", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2024-03-01T12:00:00Z"));
+      db.accountBook.findUniqueOrThrow.mockResolvedValue({
+        ...book,
+        startDate: new Date("2021-01-02"),
+      });
+      db.booking.findMany
+        .mockResolvedValueOnce([
+          booking("groceries", "10.004", "USD", "2022-01-05"),
+          booking("groceries", "10.004", "USD", "2022-02-05"),
+        ])
+        .mockResolvedValueOnce([]);
+      const { averages } = await loadBreakdownAverages({
+        ...request,
+        period: "ytd",
+      });
+      expect(
+        db.booking.findMany.mock.calls.map(([query]) => query.where.date),
+      ).toEqual([
+        { gte: new Date("2022-01-01"), lt: new Date("2022-03-01") },
+        { gte: new Date("2023-01-01"), lt: new Date("2023-03-01") },
+      ]);
+      expect(averages).toMatchObject({ count: 2, expense: { total: 10.005 } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("compares consecutive rolling years through month end", async () => {
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      ...book,
+      startDate: new Date("2022-03-02"),
+    });
+    db.booking.findMany
+      .mockResolvedValueOnce([booking("groceries", "1400")])
+      .mockResolvedValueOnce([]);
+    const { averages } = await loadBreakdownAverages({
+      ...request,
+      period: "12m-2026-02",
+    });
+    expect(averages).toMatchObject({
+      count: 2,
+      ranges: [
+        { from: "2023-03-01T00:00:00.000Z", to: "2024-02-29T00:00:00.000Z" },
+        { from: "2024-03-01T00:00:00.000Z", to: "2025-02-28T00:00:00.000Z" },
+      ],
+      expense: { total: 700 },
+    });
+  });
+
+  it("skips the booking query when fewer than two prior years are covered", async () => {
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      ...book,
+      startDate: new Date("2022-01-02"),
+    });
+    const result = await loadBreakdownAverages({ ...request, period: "2024" });
+    expect(result.averages).toBeNull();
+    expect(db.booking.findMany).not.toHaveBeenCalled();
   });
 
   it("rounds monthly group and book totals before averaging, independently of children", async () => {

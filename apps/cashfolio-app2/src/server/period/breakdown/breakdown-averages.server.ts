@@ -1,12 +1,19 @@
 import { prisma } from "../../../prisma.server";
 import type { Money } from "../../../shared/money";
 import { addUtcDays } from "../../../shared/date";
-import { loadEquityBookings } from "../../accounts/equity/bookings.server";
+import { toUtcPlainDate } from "../../../shared/temporal-adapters";
+import {
+  loadEquityBookings,
+  type EquityBooking,
+} from "../../accounts/equity/bookings.server";
 import { toNumericMoney } from "../../money-boundary";
 import { checkResourceBudget } from "../../resource-context.server";
 import { convertBookingValueToReference } from "../../valuation/reference-conversion.server";
 import { resolvePeriodSelection } from "../period-selection";
-import { averageWindow, calculateBreakdownAverages } from "./monthly-averages";
+import {
+  averageWindows,
+  calculateBreakdownAverages,
+} from "./breakdown-averages";
 
 type Request = { accountBookId: string; period: string };
 
@@ -23,7 +30,7 @@ async function readSnapshot({ accountBookId, period }: Request) {
           periodCacheRevision: true,
         },
       });
-      const { from, to } = resolvePeriodSelection({
+      const { from, to, granularity } = resolvePeriodSelection({
         periodValue: period,
         firstBookingDate: book.startDate,
       });
@@ -32,8 +39,8 @@ async function readSnapshot({ accountBookId, period }: Request) {
         referenceCurrency: book.referenceCurrency.toUpperCase(),
         periodDateRange: { from: from.toISOString(), to: to.toISOString() },
       };
-      const window = averageWindow(book.startDate, to);
-      if (!window) return { report, snapshot: null };
+      const windows = averageWindows(book.startDate, to, granularity);
+      if (!windows) return { report, snapshot: null };
 
       const groups = await tx.accountGroup.findMany({
         where: { accountBookId },
@@ -52,22 +59,34 @@ async function readSnapshot({ accountBookId, period }: Request) {
           equityAccountSubtype: true,
         },
       });
-      const bookings = categories.length
-        ? await loadEquityBookings(
-            {
-              accountBookId,
-              queryStart: window.queryStart,
-              queryEndExclusive: window.queryEndExclusive,
-              includeDescriptions: false,
-              equityAccountById: new Map(
-                categories.map((category) => [category.id, category]),
-              ),
-              equityAccountIds: categories.map((category) => category.id),
-            },
-            tx,
-          )
-        : [];
-      return { report, snapshot: { groups, bookings, window } };
+      const equityAccountById = new Map(
+        categories.map((category) => [category.id, category]),
+      );
+      const equityAccountIds = categories.map((category) => category.id);
+      const periods: EquityBooking[][] = [];
+      // Fetch each prior cutoff separately so YTD never reads intervening months.
+      for (const range of windows.ranges) {
+        if (!categories.length) break;
+        const bookings = await loadEquityBookings(
+          {
+            accountBookId,
+            ...range,
+            includeDescriptions: false,
+            equityAccountById,
+            equityAccountIds,
+          },
+          tx,
+        );
+        if (granularity === "month") {
+          const months = Map.groupBy(bookings, (booking) =>
+            toUtcPlainDate(booking.date).toPlainYearMonth().toString(),
+          );
+          periods.push(...months.values());
+        } else {
+          periods.push(bookings);
+        }
+      }
+      return { report, snapshot: { groups, periods, windows } };
     },
     { isolationLevel: "RepeatableRead", timeout: 30_000 },
   );
@@ -77,12 +96,12 @@ export async function loadBreakdownAverages(request: Request) {
   const { report, snapshot } = await readSnapshot(request);
   if (!snapshot) return { ...report, averages: null };
   checkResourceBudget();
-  const { groups, bookings, window } = snapshot;
+  const { groups, periods, windows } = snapshot;
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const result = await calculateBreakdownAverages({
     groups,
-    bookings,
-    count: window.count,
+    periods,
+    count: windows.count,
     convert: (booking) =>
       convertBookingValueToReference({
         ...booking,
@@ -93,9 +112,11 @@ export async function loadBreakdownAverages(request: Request) {
   return {
     ...report,
     averages: {
-      count: window.count,
-      from: window.queryStart.toISOString(),
-      to: addUtcDays(window.queryEndExclusive, -1).toISOString(),
+      count: windows.count,
+      ranges: windows.ranges.map(({ queryStart, queryEndExclusive }) => ({
+        from: queryStart.toISOString(),
+        to: addUtcDays(queryEndExclusive, -1).toISOString(),
+      })),
       ...toNumericMoney(result),
     },
   };

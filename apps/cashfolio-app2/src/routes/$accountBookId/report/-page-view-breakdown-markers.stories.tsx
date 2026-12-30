@@ -1,7 +1,10 @@
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "./-page-view.story-meta";
-import { baseOverview } from "./-page-view.story-fixtures";
+import {
+  baseOverview,
+  deriveOverviewFromSelectedPeriodValue,
+} from "./-page-view.story-fixtures";
 import type {
   CategoryAverages,
   LoadBreakdownAverages,
@@ -46,8 +49,9 @@ const load: LoadBreakdownAverages = async () => ({
   ...snapshot,
   averages: {
     count: 12,
-    from: "2025-03-01T00:00:00.000Z",
-    to: baseOverview.periodDateRange.to,
+    ranges: [
+      { from: "2025-03-01T00:00:00.000Z", to: baseOverview.periodDateRange.to },
+    ],
     expense: categoryAverages(baseOverview.expenseBreakdown.hierarchy, {
       Housing: 2450,
       Rent: 2200,
@@ -80,13 +84,67 @@ export const MonthlyAverageMarkers: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => {
       expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-      expect(canvas.queryByText("Loading monthly averages…")).toBeNull();
+      expect(canvas.queryByText("Loading averages…")).toBeNull();
     });
     for (const name of ["Income", "Cash Flow", "Expenses"]) {
       await userEvent.click(canvas.getByRole("radio", { name }));
       await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
       await expect(canvas.queryByText("Monthly Average")).toBeNull();
     }
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+  },
+  tags: ["regression", "!autodocs"],
+};
+
+const ytd = {
+  ...deriveOverviewFromSelectedPeriodValue("ytd"),
+  periodDateRange: {
+    from: "2026-01-01T00:00:00.000Z",
+    to: "2026-03-27T00:00:00.000Z",
+  },
+};
+
+export const YearlyAverageMarkers: Story = {
+  name: "Year-to-Date Breakdown Averages Interaction Test",
+  args: {
+    overview: ytd,
+    selectedPeriodValue: "ytd",
+    loadBreakdownAverages: fn<LoadBreakdownAverages>(async (args) => {
+      const { averages } = await load(args);
+      return {
+        ...snapshot,
+        periodDateRange: ytd.periodDateRange,
+        averages: averages && {
+          ...averages,
+          count: 3,
+          ranges: [2023, 2024, 2025].map((year) => ({
+            from: `${year}-01-01T00:00:00.000Z`,
+            to: `${year}-03-27T00:00:00.000Z`,
+          })),
+        },
+      };
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => {
+      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+      expect(canvas.queryByText("Loading averages…")).toBeNull();
+    });
+    await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
+    await expect(canvas.queryByText("Average (3 Years)")).toBeNull();
+    await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
+    const chartType = within(canvas.getByLabelText("Breakdown Chart Type"));
+    await userEvent.click(chartType.getByRole("radio", { name: "Table" }));
+    const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await userEvent.hover(await table.findByText("Average (3 Years)"));
+    await expect(
+      await canvas.findByText(
+        /Mar 27, 2023.*Mar 27, 2024.*Mar 27, 2025/,
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeVisible();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
   },
   tags: ["regression", "!autodocs"],

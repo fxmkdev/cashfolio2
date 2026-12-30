@@ -13,8 +13,8 @@ import {
   usePeriodBreakdownChartOptions,
 } from "./-breakdown-chart-options";
 import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
-import type { CategoryAverages } from "./-use-breakdown-averages";
-import { withMonthlyComparisons } from "./-monthly-comparisons";
+import type { BreakdownAverages } from "./-use-breakdown-averages";
+import { withBreakdownComparisons } from "./-breakdown-comparisons";
 
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
@@ -27,6 +27,7 @@ export type PeriodBreakdownViewModel = {
   activeBreakdown: PeriodOverview["expenseBreakdown"];
   effectiveSelectedChartType: BreakdownChartType;
   breakdownTitle: string;
+  averageLabel: string;
   breakdownTableExpandedGroupsStorageKey: string;
   breakdownSubtitle: string;
   drillState: ReturnType<typeof getBreakdownDrillState>;
@@ -39,7 +40,7 @@ export type PeriodBreakdownViewModel = {
 };
 
 export function usePeriodBreakdownViewModel(args: {
-  averages?: CategoryAverages;
+  averages?: BreakdownAverages | null;
   accountBookId: string;
   overview: PeriodOverview;
   selectedBreakdown: BreakdownType;
@@ -240,12 +241,34 @@ export function usePeriodBreakdownViewModel(args: {
     ],
   );
 
+  const averageLabel =
+    overview.selectedGranularity === "month"
+      ? t("reports:averageColumn")
+      : args.averages
+        ? t("reports:yearlyAverage", { count: args.averages.count })
+        : t("reports:historicalAverage");
   const comparedData = useMemo(
     () =>
-      args.averages && selectedBreakdown !== "cashFlow"
-        ? withMonthlyComparisons(chartData, args.averages, currencyFormatter)
+      args.averages &&
+      selectedChartType === "bar" &&
+      selectedBreakdown !== "cashFlow"
+        ? withBreakdownComparisons(
+            chartData,
+            args.averages[selectedBreakdown],
+            currencyFormatter,
+            averageLabel,
+            overview.selectedGranularity !== "month",
+          )
         : chartData,
-    [chartData, args.averages, currencyFormatter, selectedBreakdown],
+    [
+      chartData,
+      args.averages,
+      currencyFormatter,
+      selectedBreakdown,
+      selectedChartType,
+      averageLabel,
+      overview.selectedGranularity,
+    ],
   );
   const chartOptions = usePeriodBreakdownChartOptions({
     chartData: comparedData,
@@ -278,6 +301,7 @@ export function usePeriodBreakdownViewModel(args: {
     activeBreakdown,
     effectiveSelectedChartType,
     breakdownTitle,
+    averageLabel,
     breakdownTableExpandedGroupsStorageKey,
     breakdownSubtitle,
     drillState,

@@ -255,37 +255,43 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     months yet.” In that state, the Report heading, browser title, picker and
     gain/loss breadcrumb use the display language for **12 Months**. Actual date
     ranges follow Regional Format. The Report still defaults to Last Month.
-  - On all report periods, the Income and Expenses tables show **Monthly
-    Average** next to **Amount** for categories, groups and the pinned total.
-    The column header tooltip gives the actual range and complete month count.
-    The same UTC window and rounding as History apply, including zero months and
-    **—** when there are no complete months. Categories active only in the
-    averaging window remain visible with zero in **Amount**, even when the
-    selected period is empty. Bars show only selected-period categories. The
-    table uses the full selected-period hierarchy, including amounts that the
-    chart hides, and the pinned Amount comes from the report summary.
-  - In a completed single month, each Income and Expenses bar has a vertical
-    **Monthly Average** marker for its category or group, including after
-    drill-down. The scale includes averages beyond the bars. The bar tooltip
-    keeps Amount and Share and adds the average and signed difference, including
-    a percentage for positive averages. Unavailable averages have no marker.
-    Partial opening months, month-to-date, yearly and rolling reports, and Cash
-    Flow have no chart comparison.
+  - The Income and Expenses tables show an average next to **Amount** for
+    categories, groups and the pinned total. Month reports show **Monthly
+    Average** over up to 12 complete UTC months through the report end,
+    including zero months. The header tooltip gives the range and count.
+  - Year and **12 Months** reports show **Average (3 Years)** or **Average (2
+    Years)** using the same prior periods as Yearly History. Year-to-date
+    comparisons match the cutoff in each prior year. Rolling comparisons use
+    consecutive 12-month windows. Only fully covered prior periods count,
+    including those with zero activity. The table header tooltip lists each date
+    range. The table shows **—** for fewer than two prior periods or, on Month
+    reports, no complete months. Categories active only in the comparison
+    periods remain visible with zero in **Amount**, even when the selected
+    period is empty. Bars show only selected-period categories. The table uses
+    the full selected-period hierarchy, including amounts that the chart hides,
+    and the pinned Amount comes from the report summary.
+  - For completed months, years, year-to-date and **12 Months**, each Income and
+    Expenses bar shows its category or group average as a vertical marker,
+    including after drill-down. The scale includes averages beyond the bars. The
+    bar tooltip keeps Amount and Share and adds the average and signed
+    difference, including a percentage for positive averages. Unavailable
+    averages have no marker. Partial opening months, month-to-date and Cash Flow
+    have no chart comparison.
   - The first eligible chart or table loads both sets of averages in one request
     independent of the History selection. The server reads just income and
-    expense bookings for the window, converts at booking dates and rounds each
-    monthly category, group and book total before averaging. Switching views
-    reuses the result. The client checks the book revision, reference currency
-    and report dates. Existing amounts remain available if the request fails. If
-    conversion rates are missing, the affected breakdown shows a warning.
-    Averages use the available conversions, as in History. For categories and
-    groups, **Amount** and **Monthly Average** each show **—** when their own
-    date range has activity but no usable conversion. A range with no activity
-    contributes zero.
+    expense bookings for the comparison periods, converts at booking dates and
+    rounds each period's category, group and book total before averaging.
+    Switching views reuses the result. The client checks the book revision,
+    reference currency and report dates. Existing amounts remain available if
+    the request fails. If conversion rates are missing, the affected breakdown
+    shows a warning. Averages use the available conversions, as in History. For
+    categories and groups, **Amount** and the average each show **—** when their
+    own date range has activity but no usable conversion. A range with no
+    activity contributes zero.
   - **Compare With** defaults to **Off**, which hides summary changes. The tab
     remembers the choice for each book. The History card keeps its own controls
-    and comparison figures in all three modes. The Income and Expenses tables
-    keep their independent trailing monthly averages.
+    and comparison figures in all three modes. The Income and Expenses
+    breakdowns keep their own averages in all three modes.
   - The six flow cards compare totals with the preceding period or the
     **Historical Average** of up to three earlier years or rolling windows, or
     12 earlier months. Averages require at least two fully covered windows and

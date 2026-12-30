@@ -79,10 +79,7 @@ function useAnalysisModels(
     setDrillPathByGainsLosses,
   });
   const breakdown = usePeriodBreakdownViewModel({
-    averages:
-      selectedChartType === "bar" && selectedBreakdown !== "cashFlow"
-        ? averages?.data?.averages?.[selectedBreakdown]
-        : undefined,
+    averages: averages?.data?.averages,
     accountBookId,
     overview,
     selectedBreakdown,
@@ -239,6 +236,7 @@ export function ReportAnalysisSection(props: Props) {
         <Grid.Col span={{ base: 12, lg: 6 }}>
           <PeriodBreakdownCard
             averages={averages}
+            averageLabel={breakdown.averageLabel}
             selectedBreakdown={session.selectedBreakdown}
             selectedChartType={session.selectedChartType}
             tableExpandedGroupsStorageKey={
