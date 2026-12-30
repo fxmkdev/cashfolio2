@@ -9,8 +9,8 @@ export function resolveSelections(
   periods: string[],
   accountBookStartDate: Date,
   comparisonEnd?: Date,
+  now = new Date(),
 ) {
-  const now = new Date();
   const selections = periods.map((periodValue) => {
     const selection = resolvePeriodSelection({
       periodValue,
@@ -19,6 +19,7 @@ export function resolveSelections(
     });
     if (comparisonEnd) {
       if (
+        selection.multiYear ||
         periods.length !== 1 ||
         comparisonEnd < selection.from ||
         comparisonEnd > selection.to
@@ -31,7 +32,9 @@ export function resolveSelections(
       ...bounds,
       queryEndExclusive: getPeriodEndExclusive(selection.to),
       initialHoldingDate: addUtcDays(getEffectivePeriodStart(bounds), -1),
-      isBeforeAccountBookStart: selection.to < accountBookStartDate,
+      isBeforeAccountBookStart:
+        selection.multiYear?.yearCount === 0 ||
+        selection.to < accountBookStartDate,
     };
   });
   for (let i = 1; i < selections.length; i++) {

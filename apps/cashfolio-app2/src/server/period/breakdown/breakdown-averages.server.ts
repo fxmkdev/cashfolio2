@@ -117,6 +117,7 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
         referenceCurrency: book.referenceCurrency.toUpperCase(),
         periodDateRange: { from: from.toISOString(), to: to.toISOString() },
       };
+      if (granularity === "multi-year") return { report, snapshot: null };
       const windows = periods
         ? comparisonWindows(periods)
         : averageWindows(book.startDate, to, granularity);

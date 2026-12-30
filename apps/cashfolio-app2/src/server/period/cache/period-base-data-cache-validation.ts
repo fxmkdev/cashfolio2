@@ -1,3 +1,7 @@
+import {
+  isYearSpan,
+  type MultiYearCoverage,
+} from "../../../shared/reporting/multi-year-period";
 import type { HoldingTransactionInput } from "../../holdings/types";
 import {
   AccountTrackingMethod,
@@ -59,8 +63,16 @@ const selection = cacheObject<PeriodBaseData["selection"]>({
     "month",
     "year",
     "rolling",
+    "multi-year",
   ]),
-  granularity: cacheEnum(["month", "year", "rolling"]),
+  granularity: cacheEnum(["month", "year", "rolling", "multi-year"]),
+  multiYear: cacheOptional(
+    cacheObject<MultiYearCoverage>({
+      requestedYears: isYearSpan,
+      yearCount: cacheInteger,
+      monthCount: cacheInteger,
+    }),
+  ),
   year: cacheInteger,
   month: cacheNullable(cacheInteger),
   from: cacheDate,

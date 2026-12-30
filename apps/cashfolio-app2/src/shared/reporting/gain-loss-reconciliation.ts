@@ -1,3 +1,4 @@
+import type { MultiYearCoverage } from "./multi-year-period";
 import type { Unit } from "@/.prisma-client/enums";
 
 export const unattributedAccountIds = {
@@ -141,7 +142,8 @@ export type PeriodGainLossReconciliation = {
   selectedPeriodValue: string;
   selectedPeriodLabel: string;
   selectedPeriodSpecifier: string;
-  selectedGranularity: "month" | "year" | "rolling";
+  multiYear?: MultiYearCoverage;
+  selectedGranularity: "month" | "year" | "rolling" | "multi-year";
   selectedYear: number;
   selectedMonth: number | null;
   periodBounds: {

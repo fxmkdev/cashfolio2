@@ -11,8 +11,65 @@ import {
   buildPeriodSelectorModel,
   getPeriodStepValue,
   getMonthPickerValue,
+  getYearPickerValue,
   getPeriodModeChangeValue,
 } from "./period-selector-model";
+
+describe("fixed spans", () => {
+  test.each([3, 5, 10] as const)(
+    "pins %i years without treating a null month as Year",
+    (requestedYears) => {
+      const args = {
+        selectedGranularity: "multi-year" as const,
+        selectedYear: 2025,
+        selectedMonth: null,
+        multiYear: { requestedYears, yearCount: 2, monthCount: 24 },
+      };
+      const value = getSelectedExplicitPeriodValue(args);
+      expect(value).toBe(`${requestedYears}y-2025`);
+      expect(parseExplicitPeriodSelection(value)).toEqual({
+        value,
+        granularity: "multi-year",
+        year: 2025,
+        month: null,
+        requestedYears,
+      });
+      const pinned = parseExplicitPeriodSelection(value)!;
+      const start = new Date("2023-07-15");
+      const today = new Date("2027-01-01");
+      expect(getExplicitPeriodDateRange(pinned, start, today)).toEqual({
+        from: new Date("2024-01-01"),
+        toExclusive: new Date("2026-01-01"),
+      });
+      expect(
+        formatExplicitPeriodSelectionLabel(pinned, "en-US", start, today),
+      ).toBe("2024–2025");
+      expect(
+        normalizeExplicitPeriodValue(`last-${requestedYears}-years`),
+      ).toBeUndefined();
+      const model = buildPeriodSelectorModel({
+        ...args,
+        minBookingDate: new Date("2023-07-15"),
+        maxDate: new Date("2026-07-15"),
+      });
+      expect(model).toMatchObject({
+        minYear: 2024,
+        maxYear: 2025,
+        canGoToPreviousPeriod: true,
+        canGoToNextPeriod: false,
+      });
+      const step = { ...model, selectedYear: 2025, requestedYears };
+      expect(getPeriodStepValue({ ...step, step: 1 })).toBeNull();
+      expect(getPeriodStepValue({ ...step, step: -1 })).toBe(
+        `${requestedYears}y-2024`,
+      );
+      expect(getYearPickerValue("2024-01-01", requestedYears)).toBe(
+        `${requestedYears}y-2024`,
+      );
+      expect(getYearPickerValue("0001-01-01", requestedYears)).toBeNull();
+    },
+  );
+});
 
 describe("Temporal period boundaries", () => {
   test.each([

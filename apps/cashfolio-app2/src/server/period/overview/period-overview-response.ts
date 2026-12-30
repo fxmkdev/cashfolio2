@@ -275,10 +275,13 @@ export function buildDecimalPeriodOverview(args: {
   });
 
   return {
+    ...(args.selection.multiYear && { multiYear: args.selection.multiYear }),
     selectedPeriodValue: args.selection.periodValue,
     selectedPeriodSpecifier: args.selection.periodSpecifier,
     selectedPeriodLabel:
-      args.selection.granularity === "rolling" && args.isBeforeAccountBookStart
+      (args.selection.granularity === "rolling" ||
+        args.selection.granularity === "multi-year") &&
+      args.isBeforeAccountBookStart
         ? null
         : buildPeriodLabel(args.selection, args.locale),
     selectedGranularity: args.selection.granularity,

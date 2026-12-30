@@ -38,6 +38,7 @@ export function canCompareBreakdownBars(
     "selectedGranularity" | "periodDateRange" | "minBookingDate" | "maxDate"
   >,
 ) {
+  if (overview.selectedGranularity === "multi-year") return false;
   const { from, to } = overview.periodDateRange;
   const start = toUtcPlainDate(new Date(from));
   const end = toUtcPlainDate(new Date(to));

@@ -630,6 +630,16 @@ controllers.
 - `$accountBookId/report/route.tsx` and
   `$accountBookId/report/gains-losses/$accountId/route.tsx` both use
   `period?: string` with the same normalized period semantics.
+  - Direct links accept `last-3-years`, `last-5-years` and `last-10-years`. A
+    pin such as `5y-2025` fixes the inclusive end year. The selector model steps
+    by one year, bounded by the first complete book year and the last completed
+    UTC year. Future ends clamp to the latter. Invalid values retain the Last
+    Month default. The picker does not offer these spans yet.
+  - The overview returns `multiYear.requestedYears`, `yearCount` and
+    `monthCount` alongside the effective dates. The first eligible January 1 is
+    on or after the book start, regardless of booking activity. Zero years means
+    an empty range and a null date label. Multi-year links skip comparisons,
+    trailing averages and the existing monthly History requests.
   - `last-12-months` follows the latest completed month. An explicit
     `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
     2025 through June 2026 for a book with enough history.

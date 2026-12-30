@@ -1,3 +1,8 @@
+import {
+  completeYearBounds,
+  multiYearPeriod,
+  type YearSpan,
+} from "./multi-year-period";
 import { Temporal } from "../temporal";
 import { fromLocalPlainDate } from "../temporal-adapters";
 import { toUtcPlainDate } from "../temporal-adapters";
@@ -119,17 +124,21 @@ export function buildPeriodSelectorModel(args: {
     : currentMonth;
   const minMonthIndex = toMonthIndex(minMonthYear, minMonthValue);
   const maxMonthIndex = toMonthIndex(currentYear, currentMonth);
-  const { minYear, maxYear } = getYearBounds({
-    minBookingDate: args.minBookingDate,
-    maxDate: args.maxDate,
-  });
+  const annual = periodMode === "year" || periodMode === "multi-year";
+  const { minYear, maxYear } =
+    periodMode === "multi-year"
+      ? completeYearBounds(args.maxDate, args.minBookingDate)
+      : getYearBounds({
+          minBookingDate: args.minBookingDate,
+          maxDate: args.maxDate,
+        });
   const selectedYearMonthBounds = getMonthBoundsForYear({
     year: args.selectedYear,
     minBookingDate: args.minBookingDate,
     maxDate: args.maxDate,
   });
   const selectedMonth =
-    periodMode !== "year" && args.selectedMonth != null
+    !annual && args.selectedMonth != null
       ? args.selectedMonth
       : selectedYearMonthBounds.maxMonth;
   const selectedMonthIndex = toMonthIndex(args.selectedYear, selectedMonth);
@@ -143,14 +152,12 @@ export function buildPeriodSelectorModel(args: {
     minYear,
     maxYear,
     selectedYearMonthBounds,
-    canGoToPreviousPeriod:
-      periodMode !== "year"
-        ? selectedMonthIndex > minMonthIndex
-        : args.selectedYear > minYear,
-    canGoToNextPeriod:
-      periodMode !== "year"
-        ? selectedMonthIndex < maxMonthIndex
-        : args.selectedYear < maxYear,
+    canGoToPreviousPeriod: !annual
+      ? selectedMonthIndex > minMonthIndex
+      : args.selectedYear > minYear,
+    canGoToNextPeriod: !annual
+      ? selectedMonthIndex < maxMonthIndex
+      : args.selectedYear < maxYear,
     bookStart: args.minBookingDate,
     minMonthPickerDate: toPickerMonthDate(minMonthYear, minMonthValue),
     maxMonthPickerDate: toPickerMonthDate(currentYear, currentMonth),
@@ -185,6 +192,7 @@ export function getPeriodModeChangeValue(args: {
 export function getPeriodStepValue(args: {
   periodMode: PeriodMode;
   step: -1 | 1;
+  requestedYears?: YearSpan;
   selectedMonthIndex: number;
   minMonthIndex: number;
   maxMonthIndex: number;
@@ -192,7 +200,7 @@ export function getPeriodStepValue(args: {
   minYear: number;
   maxYear: number;
 }): string | null {
-  if (args.periodMode !== "year") {
+  if (args.periodMode !== "year" && args.periodMode !== "multi-year") {
     const nextMonthIndex = Math.min(
       Math.max(args.selectedMonthIndex + args.step, args.minMonthIndex),
       args.maxMonthIndex,
@@ -208,6 +216,7 @@ export function getPeriodStepValue(args: {
       : formatMonthPeriodValue(year, month);
   }
 
+  if (args.minYear > args.maxYear) return null;
   const nextYear = Math.min(
     Math.max(args.selectedYear + args.step, args.minYear),
     args.maxYear,
@@ -215,6 +224,10 @@ export function getPeriodStepValue(args: {
   if (nextYear === args.selectedYear) {
     return null;
   }
+  if (args.periodMode === "multi-year")
+    return args.requestedYears
+      ? multiYearPeriod(args.requestedYears, nextYear).value
+      : null;
   return String(nextYear);
 }
 
@@ -239,14 +252,19 @@ export function getMonthPickerValue(
     : formatMonthPeriodValue(year, monthOneBased - 1);
 }
 
-export function getYearPickerValue(nextValue: string | null): string | null {
+export function getYearPickerValue(
+  nextValue: string | null,
+  requestedYears?: YearSpan,
+): string | null {
   if (!nextValue) {
     return null;
   }
   const [yearText] = nextValue.split("-");
   const year = Number(yearText);
-  if (!Number.isFinite(year)) {
+  if (!Number.isInteger(year) || year < 1000 || year > 9999) {
     return null;
   }
-  return String(year);
+  return requestedYears
+    ? multiYearPeriod(requestedYears, year).value
+    : String(year);
 }

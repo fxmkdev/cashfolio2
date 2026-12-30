@@ -17,6 +17,7 @@ type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 export function useReportPeriodFilterActionProps(args: {
   overview: Pick<
     PeriodOverview,
+    | "multiYear"
     | "selectedGranularity"
     | "selectedYear"
     | "selectedMonth"
@@ -57,8 +58,13 @@ export function useReportPeriodFilterActionProps(args: {
 
   return {
     allowRolling: true,
-    noClosedMonths: overview.selectedPeriodLabel === null,
-    selectedPeriodLabel: getReportPeriodLabel(overview.selectedPeriodLabel, t),
+    noClosedMonths:
+      !overview.multiYear && overview.selectedPeriodLabel === null,
+    selectedPeriodLabel: getReportPeriodLabel(
+      overview.selectedPeriodLabel,
+      t,
+      !!overview.multiYear,
+    ),
     periodMode,
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,
@@ -83,6 +89,7 @@ export function useReportPeriodFilterActionProps(args: {
       const nextPeriodValue = getPeriodStepValue({
         periodMode,
         step,
+        requestedYears: overview.multiYear?.requestedYears,
         selectedMonthIndex: periodSelectorModel.selectedMonthIndex,
         minMonthIndex: periodSelectorModel.minMonthIndex,
         maxMonthIndex: periodSelectorModel.maxMonthIndex,
@@ -112,7 +119,10 @@ export function useReportPeriodFilterActionProps(args: {
       setPickerOpened(false);
     },
     onYearPickerChange: (nextValue) => {
-      const nextPeriodValue = getYearPickerValue(nextValue);
+      const nextPeriodValue = getYearPickerValue(
+        nextValue,
+        overview.multiYear?.requestedYears,
+      );
       if (!nextPeriodValue) {
         return;
       }

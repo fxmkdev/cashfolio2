@@ -27,6 +27,7 @@ type SnapshotClient = BookReadClient &
   Pick<Prisma.TransactionClient, "$queryRaw">;
 
 type PeriodBaseDataInput = {
+  now?: Date;
   accountBookId: string;
   period?: unknown;
   includeFlow?: boolean;
@@ -50,6 +51,7 @@ export async function loadPeriodBaseDataSnapshot(
   const [snapshot] = await loadPeriodBaseDataSnapshots({
     accountBookId: args.accountBookId,
     periods: [normalizePeriodValue(args.period)],
+    now: args.now,
     includeFlow: args.includeFlow,
   });
   return snapshot;
@@ -58,6 +60,7 @@ export async function loadPeriodBaseDataSnapshot(
 export const HISTORY_SNAPSHOT_LIMIT = 4;
 
 type PeriodRange = {
+  now?: Date;
   comparisonEnd?: Date;
   accountBookId: string;
   periods: string[];
@@ -184,6 +187,7 @@ async function loadPeriodBaseDataFromClient(
     periods,
     startOfUtcDay(accountBook.startDate),
     args.comparisonEnd,
+    args.now,
   );
   const holdingIds = new Set(accounts.holdingAccountIds);
   const cashIds = new Set(accounts.cashAccountIds);

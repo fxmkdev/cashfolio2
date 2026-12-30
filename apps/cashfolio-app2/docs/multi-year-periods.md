@@ -171,6 +171,28 @@ divisors in the resolver, detail links and History requests.
 | 5 Years  | 2021–2025     | 5                                 | 60              |
 | 10 Years | 2016–2025     | 10                                | 120             |
 
+#### Repeating the busy overview measurement
+
+Use Node 26 and a local PostgreSQL maintenance database with permission to
+create a disposable database. The fixture accepts the same
+`MUTATION_TEST_ADMIN_DATABASE_URL` as the snapshot tests. From the app directory
+run the following command.
+
+```sh
+PERIOD_OVERVIEW_BENCHMARK=1 pnpm test:mutations src/server/period/overview/multi-year-overview.integration.ts --reporter=verbose --silent=false
+```
+
+The
+[opt-in fixture](../src/server/period/overview/multi-year-overview.integration.ts)
+loads the synthetic household with transfers, holdings and multiple currencies.
+It times two full `10y-2025` overview reads under the request budget and checks
+their equity booking counts against PostgreSQL. It reports Prisma model
+operations, serialization, cache entries, JSON response size and process peak
+RSS. The cache is in memory and deterministic quotes require zero provider
+requests. A repeat with zero entries is another cache miss. Packages 5 and 7
+should extend the measurements to real isolated Redis, provider attempt
+accounting and their other readers before release.
+
 ### 2. Derive display amounts from the overview
 
 **Depends on 1.** Reuse the

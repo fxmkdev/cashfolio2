@@ -16,6 +16,12 @@ test.each([
   },
 );
 
+test("distinguishes empty multi-year direct links from 12 Months", () => {
+  expect(getReportPeriodLabel(null, createAppI18n("en").t, true)).toBe(
+    "No complete years yet",
+  );
+});
+
 test("preserves the regional format when a date range exists", () => {
   const range = "Mar 2025 – Feb 2026";
   expect(getReportPeriodLabel(range, createAppI18n("de").t)).toBe(range);
