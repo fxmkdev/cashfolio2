@@ -20,6 +20,7 @@ import {
   getBookingPeriodValue,
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
+import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import type { RebookingState } from "./page-view.types";
 
 export type LedgerTransactionApi = {
@@ -60,6 +61,18 @@ export function createLedgerMutationActions(args: {
 }) {
   const api = args.api ?? defaultTransactionApi;
 
+  async function handleUpdateTransaction(values: TransactionMutationValues) {
+    const original = args.state.editingTransactionData;
+    if (!original) return;
+
+    await api.updateTransaction({
+      data: transactionEditInput(args.accountBookId, original, values),
+    });
+    args.state.close();
+    args.pendingScrollRef.current = original.id;
+    reloadTransactionPeriod(args, values);
+  }
+
   return {
     async handleCreateTransaction(values: TransactionMutationValues) {
       const transaction = await api.createTransaction({
@@ -83,16 +96,16 @@ export function createLedgerMutationActions(args: {
       reloadSimpleTransactionPeriod(args, values);
     },
 
-    async handleUpdateTransaction(values: TransactionMutationValues) {
-      const original = args.state.editingTransactionData;
-      if (!original) return;
-
-      await api.updateTransaction({
-        data: transactionEditInput(args.accountBookId, original, values),
-      });
-      args.state.close();
-      args.pendingScrollRef.current = original.id;
-      reloadTransactionPeriod(args, values);
+    handleUpdateTransaction,
+    async handleUpdateSimpleTransaction(
+      input: Parameters<
+        typeof createUpdateTransactionPayloadFromSimpleValues
+      >[0],
+    ) {
+      if (!args.state.editingTransactionData) return;
+      await handleUpdateTransaction(
+        createUpdateTransactionPayloadFromSimpleValues(input),
+      );
     },
 
     async handleDeleteTransaction() {
@@ -127,7 +140,6 @@ export function createLedgerMutationActions(args: {
     },
 
     getTransaction: api.getTransaction,
-    updateTransaction: api.updateTransaction,
   };
 }
 

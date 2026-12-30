@@ -168,6 +168,25 @@ describe("explicit period filter configuration and actions", () => {
     expect(filter.controls.canGoToNextPeriod).toBe(false);
   });
 
+  test("keeps a linked range but disables both arrows before the first active year closes", () => {
+    const filter = renderFilter({
+      period: "5y-2024",
+      clampMinDate: new Date("2010-01-01"),
+      navigationMinDate: new Date("2026-03-15"),
+      currentDate: new Date("2026-07-15"),
+    });
+
+    expect(filter.selectedPeriod).toMatchObject({
+      value: "5y-2024",
+      label: "2020–2024",
+    });
+    expect(filter.controls.canGoToPreviousPeriod).toBe(false);
+    expect(filter.controls.canGoToNextPeriod).toBe(false);
+    filter.controls.onPeriodStep(-1);
+    filter.controls.onPeriodStep(1);
+    expect(filter.onPeriodChange).not.toHaveBeenCalled();
+  });
+
   test("keeps the empty multi-year selection distinct from All Periods", () => {
     const filter = renderFilter({ period: "3y-2025" });
     expect(filter.hasPeriodFilter).toBe(true);
