@@ -1,0 +1,26 @@
+name: Monitor preview cleanup
+on:
+  # A blocked workflow can fail before it has any jobs or logs.
+  schedule:
+    - cron: "43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  check:
+    name: Check PR-close cleanup startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node scripts/preview-diagnostics.mts startup
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

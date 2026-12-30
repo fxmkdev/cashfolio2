@@ -71,8 +71,8 @@ Redis cache note:
   `STAGING_REDIS_URL` into each preview app as `REDIS_URL` (no per-PR Redis
   instance is provisioned).
 
-When a PR is closed, CI deletes the corresponding Fly app and Neon branch. Daily
-reconciliation recovers missed cleanup; see
+When a PR is closed, CI deletes the corresponding Fly app and Neon branch.
+Hourly reconciliation recovers missed cleanup; see
 [Preview cleanup](preview-cleanup.md) for ownership checks, concurrency and
 manual dry runs.
 

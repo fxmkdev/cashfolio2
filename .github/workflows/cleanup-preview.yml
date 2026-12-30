@@ -1,11 +1,11 @@
 name: Cleanup dynamic preview
 on:
-  # GitHub blocks pull_request_target by default on public repositories.
-  # Scheduled discovery also catches closes suppressed by merge conflicts.
-  pull_request:
+  # Requires the path-scoped Actions event policy in docs/preview-cleanup.md.
+  # Run trusted code even when a PR closes with merge conflicts.
+  pull_request_target:
     types: [closed]
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       pr_number:
@@ -30,8 +30,9 @@ jobs:
   discover:
     name: Find closed-PR previews
     if: >-
-      github.event_name != 'pull_request' || (github.event.pull_request.number
-      && github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name != 'pull_request_target' ||
+      (github.event.pull_request.number &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
