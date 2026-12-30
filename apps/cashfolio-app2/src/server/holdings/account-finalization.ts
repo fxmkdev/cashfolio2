@@ -10,6 +10,7 @@ import {
 } from "../../shared/money";
 import { toLotAcquisitionSortKey } from "./common";
 import { applyExecutionToLots } from "./lots";
+import { applyNonRealizingExecutionToLots } from "./mixed-transfer";
 import { isNearZero, QUANTITY_EPSILON } from "./quantity-policy";
 import type {
   HoldingAccountState,
@@ -59,6 +60,16 @@ export function applyHoldingAccountExecution(
     bookingId: event.bookingId,
     portion: event.portion,
   });
+  if (event.nonRealizing) {
+    applyNonRealizingExecutionToLots({
+      state: args.state,
+      bookingId: event.bookingId,
+      quantity: event.quantity,
+      unitCostInReference: executionUnitPriceInReference,
+      acquisitionSortKey,
+    });
+    return 0;
+  }
   const realizedGainLossDelta = applyExecutionToLots({
     lots: args.state.lots,
     quantity: event.quantity,
@@ -76,11 +87,6 @@ export function applyHoldingAccountExecution(
   args.state.onPricedMovement?.(
     event.bookingId,
     event.effectiveReferenceAmount,
-    {
-      quantity: event.quantity,
-      unitCostInReference: executionUnitPriceInReference,
-      acquisitionSortKey,
-    },
   );
   emitHoldingExecution(
     args,

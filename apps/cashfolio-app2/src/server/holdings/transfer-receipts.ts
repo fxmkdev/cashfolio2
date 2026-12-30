@@ -56,7 +56,6 @@ export function receiveHoldingTransfer(args: HoldingTransferReceiptArgs) {
     state.onPricedMovement?.(
       booking.id,
       moneyMultiply(movedQuantity, carried.unitCostInReference),
-      { ...carried, quantity: movedQuantity },
     );
     insertTransferredRemainder(state, carried, movedQuantity, closedQuantity);
     carried.quantity = moneySubtract(carried.quantity, movedQuantity);

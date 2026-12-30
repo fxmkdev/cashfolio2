@@ -1,127 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toMoney, type Money } from "../../../shared/money";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { FundNode } from "../../../shared/reporting/flow-of-funds";
 import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
+import { cleanupOverview } from "./period-overview.test-support";
 import {
-  cleanupOverview,
-  convertBookingValueToReference,
-  getPeriodOverview,
-  getUnitToReferenceExchangeRate,
-  isEquityBookingQuery,
-  isTransferClearingBookingQuery,
-  prisma,
-  resetOverview,
-} from "./period-overview.test-support";
-
-const cutoff = new Date("2027-01-01");
-const start = new Date("2022-01-01");
-const posted = new Date("2026-02-12");
-const before = new Date("2021-12-30");
-const closing = new Date("2026-12-31");
-const clearing = "virtual:transfer-clearing:account:currency:USD";
-
-function leg(id: string, accountId: string, value: number, date = posted) {
-  return {
-    id,
-    accountId,
-    date,
-    value: toMoney(value),
-    unit: "CURRENCY",
-    currency: "USD",
-    cryptocurrency: null,
-    symbol: null,
-    tradeCurrency: null,
-    account: { type: "BALANCE", equityAccountSubtype: null },
-  };
-}
-type Leg = ReturnType<typeof leg>;
-
-async function snapshot(
-  pending: Leg[],
-  missing?: Date,
-  opening: Record<string, number> = { A: 100 },
-  settled: Leg[][] = [],
-) {
-  const rate = (day: Date) => {
-    expect(day < cutoff).toBe(true);
-    if (day.getTime() === missing?.getTime()) return null;
-    return toMoney(day < start ? "0.8" : "0.9");
-  };
-  convertBookingValueToReference.mockImplementation(
-    async ({ value, date }: { value: Money; date: Date }) =>
-      rate(date)?.times(value) ?? null,
-  );
-  getUnitToReferenceExchangeRate.mockImplementation(async ({ date }) =>
-    rate(date),
-  );
-  prisma.account.findMany.mockImplementation(async ({ where }) =>
-    where.type === "EQUITY"
-      ? [
-          {
-            id: "expense",
-            name: "Expense",
-            groupId: null,
-            equityAccountSubtype: "EXPENSE",
-          },
-        ]
-      : ["A", "B"].map((id) => ({
-          ...leg(id, id, 0),
-          name: id,
-          type: "BALANCE",
-          isCashAccount: false,
-          groupId: "group",
-          classifications: [],
-        })),
-  );
-  const all = [...pending, ...settled.flat()];
-  prisma.booking.groupBy.mockImplementation(async ({ where }) =>
-    ["A", "B"].map((accountId) => {
-      const bookings = all.filter(
-        (b) =>
-          b.accountId === accountId &&
-          b.date >= start &&
-          b.date < where.date.lt,
-      );
-      return {
-        accountId,
-        _count: { _all: 1 + bookings.length },
-        _sum: {
-          value: bookings.reduce(
-            (v, b) => v.plus(b.value),
-            toMoney(opening[accountId] ?? 0),
-          ),
-        },
-      };
-    }),
-  );
-  // The only data for a pending transaction is its already posted leg.
-  prisma.booking.findMany.mockImplementation(async (args) => {
-    if (isEquityBookingQuery(args))
-      return pending
-        .filter((b) => b.account.type === "EQUITY")
-        .map((b) => ({ ...b, transactionId: "tx-" + b.id }));
-    if (!isTransferClearingBookingQuery(args)) return [];
-    const boundary = args.where.date.lt;
-    expect(args.where.transaction.bookings.some.date.gte).toEqual(boundary);
-    const crossing = [
-      ...pending,
-      ...settled.filter((t) => t.some((b) => b.date >= boundary)).flat(),
-    ];
-    return crossing
-      .filter((b) => b.date < boundary)
-      .map((b) => ({ ...b, transactionId: "tx-" + b.id }));
-  });
-  prisma.transaction.findMany.mockImplementation(async ({ where, select }) => {
-    if (!select.bookings.select.account.select.equityAccountSubtype) return [];
-    expect(where.AND).toContainEqual({
-      bookings: { none: { date: { gte: cutoff } } },
-    });
-    return settled.map((bookings, i) => ({ id: "completed-" + i, bookings }));
-  });
-  return getPeriodOverview({
-    data: { accountBookId: "book", period: "5y-2026" },
-  });
-}
+  before,
+  clearing,
+  closing,
+  leg,
+  move,
+  posted,
+  prepareClearingSnapshot,
+  snapshot,
+  trade,
+} from "./period-display-clearing.test-support";
 
 type Report = Awaited<ReturnType<typeof snapshot>>;
 type Figure = [number | null, ("partial" | "unavailable")?];
@@ -130,6 +21,7 @@ function checkAllocation(
   amounts: Record<string, Figure>,
   parent: Figure,
   accountGroup = parent,
+  currencyGroup = parent,
 ) {
   const display = buildPeriodDisplay(report);
   for (const roots of Object.values(report.flowOfFunds.all.allocation)) {
@@ -143,7 +35,9 @@ function checkAllocation(
         ids.length === 1
           ? amounts[ids[0]!]!
           : ids.includes(clearing)
-            ? parent
+            ? ids.includes("CHF")
+              ? parent
+              : currencyGroup
             : accountGroup;
       expect(
         display.fundMovements("all", node).movement,
@@ -157,19 +51,7 @@ function checkAllocation(
 }
 
 describe("multi-year clearing at the report snapshot boundary", () => {
-  beforeEach(() => {
-    resetOverview();
-    vi.setSystemTime(new Date("2027-03-01"));
-    prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
-      classificationSchemes: [],
-      referenceCurrency: "CHF",
-      startDate: start,
-      periodCacheRevision: "1",
-    });
-    prisma.accountGroup.findMany.mockResolvedValue([
-      { id: "group", name: "USD", parentGroupId: null },
-    ]);
-  });
+  beforeEach(prepareClearingSnapshot);
   afterEach(cleanupOverview);
 
   it("retains sender basis and the priced clearing posting without a closing quote", async () => {
@@ -252,6 +134,132 @@ describe("multi-year clearing at the report snapshot boundary", () => {
       { A: [-8, "partial"], B: [4, "partial"], [clearing]: [4.5, "partial"] },
       [0.5, "partial"],
       [-4, "partial"],
+    );
+  });
+  it.each([
+    ["2026-12-28", 8],
+    ["2026-12-30", 9],
+  ] as const)(
+    "spends each lot once when the settled transfer posts on %s",
+    async (day, received) => {
+      const report = await snapshot(
+        [leg("pending", "A", -50, new Date("2026-12-29"))],
+        closing,
+        {},
+        [
+          trade("first", "A", 50, 40, "2026-01-10"),
+          trade("second", "A", 50, 45, "2026-02-10"),
+          move("A", "B", 50, day),
+        ],
+      );
+      expect(report.flowOfFunds.all).toMatchObject({
+        movement: 0,
+        valuation: 0,
+        difference: -85,
+      });
+      checkAllocation(
+        report,
+        {
+          A: [0, "partial"],
+          B: [received, "partial"],
+          CHF: [-17],
+          [clearing]: [9, "partial"],
+        },
+        [received - 8, "partial"],
+        [received - 17, "partial"],
+        [received + 9, "partial"],
+      );
+    },
+  );
+  it.each([1, -1])(
+    "carries the projected remainder onward after closing opposite lots (sign %i)",
+    async (sign) => {
+      const report = await snapshot(
+        [leg("pending", "A", -50 * sign, new Date("2026-12-27"))],
+        closing,
+        {},
+        [
+          trade("first", "A", 50 * sign, 40 * sign, "2026-01-10"),
+          trade("second", "A", 50 * sign, 45 * sign, "2026-02-10"),
+          trade("opposite", "B", -20 * sign, -20 * sign, "2026-03-10"),
+          move("A", "B", 50 * sign, "2026-12-28"),
+          move("B", "C", 20 * sign, "2026-12-30"),
+        ],
+      );
+      // Canonical FIFO still closes 20 at 0.8. Only the display carries 0.9.
+      expect(report.stats.realizedGainLoss).toBe(4 * sign);
+      checkAllocation(
+        report,
+        {
+          A: [0, "partial"],
+          B: [1.4 * sign, "partial"],
+          C: [3.6 * sign, "partial"],
+          CHF: [-13 * sign],
+          [clearing]: [9 * sign, "partial"],
+        },
+        [sign, "partial"],
+        [-8 * sign, "partial"],
+        [14 * sign, "partial"],
+      );
+    },
+  );
+  it("uses market fallback when the pending debit already spent the only lot", async () => {
+    const report = await snapshot(
+      [leg("pending", "A", -50)],
+      closing,
+      { A: 50 },
+      [move("A", "B", 50, "2026-12-30")],
+    );
+    checkAllocation(
+      report,
+      {
+        A: [-17, "partial"],
+        B: [9, "partial"],
+        [clearing]: [9, "partial"],
+      },
+      [1, "partial"],
+      [-8, "partial"],
+    );
+  });
+  it("carries a pending credit into a transfer that has no market fallback quote", async () => {
+    const report = await snapshot([leg("pending", "A", 50)], closing, {}, [
+      move("A", "B", 50, "2026-12-31"),
+    ]);
+    checkAllocation(
+      report,
+      {
+        A: [0, "partial"],
+        B: [9, "partial"],
+        [clearing]: [-9, "partial"],
+      },
+      [0, "partial"],
+      [9, "partial"],
+    );
+  });
+  it("reserves the first lot in transit before a pending posting and a later receipt", async () => {
+    const report = await snapshot(
+      [leg("pending", "A", -50)],
+      closing,
+      { A: 50 },
+      [
+        trade("second", "A", 50, 45, "2026-01-10"),
+        [
+          leg("debit", "A", -50, new Date("2026-02-10")),
+          leg("credit", "B", 50, new Date("2026-02-14")),
+        ],
+      ],
+    );
+    checkAllocation(
+      report,
+      {
+        A: [-8, "partial"],
+        B: [8, "partial"],
+        CHF: [-9],
+        [clearing]: [9, "partial"],
+      },
+      [0, "partial"],
+      [-9, "partial"],
+      [9, "partial"],
     );
   });
   it("retains a priced zero for clearing when posted legs offset", async () => {

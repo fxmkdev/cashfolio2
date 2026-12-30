@@ -166,7 +166,6 @@ export function applyHoldingTransfer(args: {
       state.onPricedMovement?.(
         booking.id,
         moneyMultiply(lot.quantity.neg(), lot.unitCostInReference),
-        { ...lot, quantity: lot.quantity.neg() },
       );
       transferPool.push({ ...lot, transferSourceBookingId: booking.id });
     }

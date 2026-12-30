@@ -70,7 +70,6 @@ export function applyNonRealizingExecutionToLots(args: {
     onPricedMovement?.(
       args.bookingId,
       moneyMultiply(signedClose, lot.unitCostInReference),
-      { ...lot, quantity: signedClose },
     );
     remainingQuantity = moneySubtract(remainingQuantity, signedClose);
 
@@ -86,11 +85,6 @@ export function applyNonRealizingExecutionToLots(args: {
   onPricedMovement?.(
     args.bookingId,
     moneyMultiply(remainingQuantity, args.unitCostInReference),
-    {
-      quantity: remainingQuantity,
-      unitCostInReference: args.unitCostInReference,
-      acquisitionSortKey: args.acquisitionSortKey,
-    },
   );
   insertLotByAcquisitionOrder({
     lots,
