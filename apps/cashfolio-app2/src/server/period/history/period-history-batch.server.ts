@@ -100,12 +100,13 @@ export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
   const metrics = await readPeriodHistoryMetricsBatch({
     accountBookId: data.accountBookId,
     periods: periodValues,
+    annualReport: data.annualReport,
     generation: context.revision,
     historyVersions: context.historyVersions,
     metricScopeFilter: activeMetricScopeFilter,
   });
   const openingBalancePoint =
-    args.nextBefore || data.comparisonPeriod
+    args.nextBefore || data.comparisonPeriod || data.annualReport
       ? null
       : await timeHistoryOperation("openingBalance", () =>
           loadHistoryOpeningBalancePoint({

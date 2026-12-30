@@ -19,6 +19,7 @@ import {
 } from "../../../user-locale";
 
 export type HistoryInput = {
+  annualReport?: boolean;
   comparisonPeriod?: string;
   before?: string;
   pageSize: number;
@@ -77,8 +78,17 @@ export function validateHistoryInput(data: unknown): HistoryInput {
         : granularity !== "year" || data.pageSize !== COMPARISON_YEARS))
   )
     throw new Error("Invalid History comparison period.");
+  if (
+    data.annualReport !== undefined &&
+    (data.annualReport !== true ||
+      granularity !== "year" ||
+      !data.before ||
+      comparison)
+  )
+    throw new Error("Invalid annual report window.");
   return {
     ...book,
+    ...(data.annualReport === true && { annualReport: true }),
     comparisonPeriod: comparison?.value,
     before: readHistoryCursor(data.before),
     granularity,

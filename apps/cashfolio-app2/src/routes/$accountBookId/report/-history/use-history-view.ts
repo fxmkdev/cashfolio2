@@ -67,7 +67,8 @@ function useChartSeries(
     scope: "total",
   });
   const { metric, scope, resetForPeriod } = view;
-  const totals = useReportHistory(props, "report", undefined, showHistory);
+  const kind = props.overview.multiYear ? "annual" : "report";
+  const totals = useReportHistory(props, kind, undefined, showHistory);
   const average = useReportHistory(
     props,
     "average",
@@ -83,10 +84,11 @@ function useChartSeries(
       : undefined;
   const option =
     selection && options[selection.metric].find((item) => item.value === scope);
-  // Yearly flow totals come from the report. Only scoped closing balances
-  // need the selected period's monthly series while Yearly is open.
-  const needsSeries = !!option && (!yearly || metric === "netWorth");
-  const scoped = useReportHistory(props, "report", selection, needsSeries);
+  // Annual actuals need the selected scope's points. For the old Yearly
+  // comparison only scoped closing balances need the monthly series.
+  const needsSeries =
+    !!option && (kind === "annual" || !yearly || metric === "netWorth");
+  const scoped = useReportHistory(props, kind, selection, needsSeries);
   const scopedAverage = useReportHistory(
     props,
     "average",
@@ -124,12 +126,17 @@ export function useHistoryView(
   const { overview } = props;
   const showHistory =
     overview.selectedGranularity !== "month" && !!props.loadHistory;
-  const [yearly, setYearly] = useState(false);
-  if (!showHistory && yearly) setYearly(false);
+  const annual = !!overview.multiYear;
+  const [compareYears, setYearly] = useState(false);
+  if ((!showHistory || annual) && compareYears) setYearly(false);
+  const yearly = annual || compareYears;
   const series = useChartSeries(props, showHistory, yearly);
-  const count = useMemo(() => priorWindows(overview).length, [overview]);
+  const count = useMemo(
+    () => (annual ? 0 : priorWindows(overview).length),
+    [annual, overview],
+  );
   const needsYearly =
-    yearly && showHistory && !!series.request.data?.points.length;
+    !annual && yearly && showHistory && !!series.request.data?.points.length;
   const bookComparison = useBookComparison(
     props,
     comparisonMode,

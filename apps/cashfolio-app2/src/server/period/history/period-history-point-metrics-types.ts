@@ -6,6 +6,7 @@ import type { PeriodHistoryPoint } from "./period-history-types";
 import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
 
 export type PeriodHistoryPointMetrics = {
+  valuation?: PeriodHistoryPoint["valuation"];
   incomplete?: PeriodHistoryPoint["incomplete"];
   totalReturn: Money;
   savings: Money;
@@ -36,6 +37,7 @@ export type PeriodHistoryPointMetricsResult = {
 };
 
 export type HistoryPointMetricsInput = {
+  annualReport?: boolean;
   accountBookId: string;
   period?: unknown;
   baseData?: PeriodBaseData;

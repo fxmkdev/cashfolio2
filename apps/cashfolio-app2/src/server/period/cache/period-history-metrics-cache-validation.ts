@@ -1,3 +1,4 @@
+import { isHistoryMetric } from "../../../shared/reporting/history-metric";
 import Decimal from "decimal.js";
 import { isReportingGrouping } from "../../../shared/reporting/reporting-grouping";
 import { moneyIsFinite, type Money } from "../../../shared/money";
@@ -49,6 +50,18 @@ export function isHistoryMetricsCacheEntry(
 
   const record = value as Partial<PeriodHistoryPointMetrics>;
   return (
+    (record.incomplete === undefined ||
+      (typeof record.incomplete?.balances === "boolean" &&
+        typeof record.incomplete.flows === "boolean")) &&
+    (record.valuation === undefined ||
+      (typeof record.valuation === "object" &&
+        record.valuation !== null &&
+        !Array.isArray(record.valuation) &&
+        Object.entries(record.valuation).every(
+          ([metric, issue]) =>
+            isHistoryMetric(metric) &&
+            (issue === "partial" || issue === "unavailable"),
+        ))) &&
     isCachedMoney(record.totalReturn) &&
     isCachedMoney(record.savings) &&
     isCachedMoney(record.cashFlow) &&

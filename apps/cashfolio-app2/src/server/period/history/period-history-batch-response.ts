@@ -94,6 +94,7 @@ function mapPoint(
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
     incomplete: point.incomplete,
+    valuation: point.valuation,
     periodValue: point.selectedPeriodValue,
     periodLabel: point.selectedPeriodLabel,
     periodEndDate: point.selectedPeriodEnd.toISOString(),

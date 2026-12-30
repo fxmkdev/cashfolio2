@@ -30,6 +30,47 @@ const key = (period: string) =>
 
 describe("History batch metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);
+
+  it("isolates annual report hits and recomputes incomplete points in mixed batches", async () => {
+    const args = {
+      ...batchArgs,
+      periods: ["2024", "2025"],
+      annualReport: true,
+    };
+    const incomplete = { flows: true, balances: true };
+    const valuation = { expenses: "partial", netWorth: "unavailable" };
+    loadPeriodHistoryPointMetricsWithCacheability.mockImplementation(
+      async ({ period, annualReport }) => ({
+        metrics: createMetrics(
+          period === "2024" && annualReport ? { incomplete, valuation } : {},
+        ),
+        cacheableFromPermanentValuationCache:
+          period !== "2024" || !annualReport,
+      }),
+    );
+    await getOrLoadPeriodHistoryPointMetrics(input("2024"));
+    const cold = await readPeriodHistoryMetricsBatch(args);
+    expect(cold.stats.hits).toBe(0);
+    for (const year of args.periods) await cold.load(input(year));
+    const warm = await readPeriodHistoryMetricsBatch(args);
+    expect(warm.stats.hits).toBe(1);
+    expect(await warm.load(input("2024"))).toMatchObject({
+      incomplete,
+      valuation,
+    });
+    expect(await warm.load(input("2025"))).toEqual(createMetrics());
+    expect(warm.validUntil).toBe(0);
+    const encoded = JSON.stringify(
+      encodeMoneyCache(createMetrics({ incomplete, valuation })),
+    );
+    redisState.kv.set(key("2024").replace(":total", ":annual:total"), encoded);
+    const seeded = await readPeriodHistoryMetricsBatch(args);
+    expect(seeded.stats.hits).toBe(2);
+    expect(await seeded.load(input("2024"))).toMatchObject({
+      incomplete,
+      valuation,
+    });
+  });
   afterEach(cleanupHistoryMetricsCache);
 
   it.each([

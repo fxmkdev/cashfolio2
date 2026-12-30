@@ -288,7 +288,7 @@ export function ReportPageView({
             key={accountBookId}
             accountBookId={accountBookId}
             overview={source}
-            loadHistory={multiYear ? undefined : loadHistory}
+            loadHistory={loadHistory}
             colors={colors}
             currencyFormatter={currencyFormatter}
             userLocale={userLocale}

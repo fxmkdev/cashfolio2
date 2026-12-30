@@ -1,0 +1,174 @@
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  harness,
+  renderHook,
+} from "@/components/hierarchy-organize/organizer-test-hook-harness";
+import { deferred } from "@/server/test-support/deferred";
+import { ResourceLimitError } from "@/shared/resources/resource-error";
+import { annualFixture } from "./annual-history.test-support";
+import { matchesAnnualHistory } from "./annual-history";
+import { useHistoryView } from "./use-history-view";
+import type { LoadReportHistory } from "./use-report-history";
+import type { ReportHistoryBatch } from "./monthly-history";
+
+vi.mock("react", async () => {
+  const { reactHooksMock } =
+    await import("@/components/hierarchy-organize/organizer-test-hook-harness");
+  return {
+    ...reactHooksMock,
+    useMemo: (create: () => unknown, deps: unknown[]) => {
+      const memo = reactHooksMock.useCallback(create, deps);
+      if (memo === create) harness.slots[harness.cursor] = create();
+      return harness.slots[harness.cursor++];
+    },
+  };
+});
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+vi.mock("@/hooks/use-report-labels", () => ({
+  useHistoryScopeLabels: (options: unknown) => options,
+}));
+afterEach(() => {
+  harness.cleanups.forEach((clean) => clean());
+  harness.cleanups.length = 0;
+  harness.slots.length = 0;
+});
+
+const render = (
+  overview: ReturnType<typeof annualFixture>["overview"],
+  loadHistory: LoadReportHistory,
+) =>
+  renderHook(() =>
+    useHistoryView(
+      { overview, loadHistory, accountBookId: "book", locale: "en-US" },
+      "average",
+    ),
+  );
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+it.each([3, 5, 10, 2, 1, 0] as const)(
+  "requests just the resolved %i years, without prior windows",
+  async (count) => {
+    const { overview, batch } = annualFixture(
+      count,
+      count === 10 || count === 3 ? count : 5,
+    );
+    const load = vi.fn<LoadReportHistory>(async () => batch);
+    render(overview, load);
+    await settle();
+    if (!count) return expect(load).not.toHaveBeenCalled();
+    const view = render(overview, load);
+    expect(view.request.data).toBe(batch);
+    expect(view.yearly).toBe(true);
+    expect(view.bookComparison.loading).toBe(false);
+    view.onChange({ metric: "expenses", scope: "total" });
+    render(overview, load);
+    expect(load.mock.calls.map(([{ data }]) => data)).toEqual([
+      {
+        accountBookId: "book",
+        locale: "en-US",
+        annualReport: true,
+        granularity: "year",
+        before: "2026",
+        pageSize: count,
+      },
+    ]);
+  },
+);
+
+it("ignores superseded scoped replies, source changes and navigation", async () => {
+  const { overview, batch } = annualFixture();
+  const late = deferred<ReportHistoryBatch>();
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.expenseScope ? late.promise : batch,
+  );
+  const view = () => render(overview, load);
+  view();
+  await settle();
+  view().onChange({ metric: "expenses", scope: "account:groceries" });
+  expect(view().request.loading).toBe(true);
+  expect(load.mock.calls[1][0].data).toMatchObject({
+    scopedMetric: "expenses",
+    expenseScope: "account:groceries",
+    before: "2026",
+    pageSize: 5,
+  });
+  view().onChange({ metric: "netWorth", scope: "total" });
+  expect(view().request.data).toBe(batch);
+  expect(load.mock.calls[1][0].signal.aborted).toBe(true);
+  late.resolve({ ...batch, revision: "old" });
+  await settle();
+  expect(view().request.data).toBe(batch);
+
+  const pending = deferred<ReportHistoryBatch>();
+  const next = annualFixture(2);
+  const source = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.pageSize === 5 ? pending.promise : next.batch,
+  );
+  expect(render(overview, source).request.data).toBeUndefined();
+  render(next.overview, source);
+  await settle();
+  expect(source.mock.calls[0][0].signal.aborted).toBe(true);
+  pending.resolve(batch);
+  await settle();
+  expect(render(next.overview, source).request.data).toBe(next.batch);
+});
+
+it("retries an isolated failure and signals reload on a concurrent edit", async () => {
+  const { overview, batch } = annualFixture();
+  const load = vi
+    .fn<LoadReportHistory>(async () => batch)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(
+      new ResourceLimitError("edited", 409, 0, "history_revision_changed"),
+    );
+  const view = () => render(overview, load);
+  view();
+  await settle();
+  expect(view().request.error).toBe("reports:historyFailed");
+  view().request.retry();
+  expect(view().request.loading).toBe(true);
+  await settle();
+  expect(view().request.data).toBeNull();
+  expect(view().request.error).toBeUndefined();
+});
+
+it("rejects mixed snapshots, absent or echoed scopes, truncated and shifted years", () => {
+  const { overview, batch } = annualFixture();
+  const scoped = {
+    ...batch,
+    scopeSelection: {
+      ...batch.scopeSelection,
+      expenses: "account:groceries" as const,
+    },
+  };
+  expect(
+    matchesAnnualHistory(overview, scoped, "expenses", "account:groceries"),
+  ).toBe(true);
+  expect(matchesAnnualHistory(overview, scoped, "expenses", "group:food")).toBe(
+    false,
+  );
+  expect(
+    matchesAnnualHistory(
+      overview,
+      { ...scoped, scopeOptions: { ...batch.scopeOptions, expenses: [] } },
+      "expenses",
+      "account:groceries",
+    ),
+  ).toBe(false);
+  for (const change of [
+    { revision: "other" },
+    { referenceCurrency: "USD" },
+    scoped,
+    { points: batch.points.slice(1) },
+    { points: batch.points.toReversed() },
+    ...[
+      { periodEndDate: "2021-12-30" },
+      { incomplete: { balances: true, flows: false } },
+    ].map((patch) => ({
+      points: [{ ...batch.points[0], ...patch }, ...batch.points.slice(1)],
+    })),
+  ])
+    expect(matchesAnnualHistory(overview, { ...batch, ...change })).toBe(false);
+});

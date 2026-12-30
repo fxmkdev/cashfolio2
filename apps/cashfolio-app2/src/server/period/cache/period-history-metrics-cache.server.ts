@@ -40,6 +40,7 @@ type MetricsInput = {
 };
 
 type MetricsBatchInput = {
+  annualReport?: boolean;
   accountBookId: string;
   periods: string[];
   historyVersions?: HistoryCacheVersions;
@@ -178,7 +179,9 @@ async function readBatchEntries(
           accountBookId: args.accountBookId,
           periodValue: period,
         }),
-        scopeKey: getScopeKey(args.metricScopeFilter),
+        scopeKey:
+          (args.annualReport ? "annual:" : "") +
+          getScopeKey(args.metricScopeFilter),
       }),
     ),
   );
@@ -200,7 +203,7 @@ async function readBatchEntries(
 }
 
 async function loadBatchMiss(
-  input: MetricsInput & { baseData?: PeriodBaseData },
+  input: MetricsInput & { baseData?: PeriodBaseData; annualReport?: boolean },
   options: {
     redis: RedisClient | null;
     generation: string;
@@ -256,7 +259,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
       const result =
         cached[index] ??
         (await loadBatchMiss(
-          { ...input, baseData },
+          { ...input, baseData, annualReport: args.annualReport },
           {
             redis,
             generation: args.generation,
@@ -271,7 +274,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
 }
 
 async function loadMetricsAtRevision(
-  args: MetricsInput & { baseData?: PeriodBaseData },
+  args: MetricsInput & { baseData?: PeriodBaseData; annualReport?: boolean },
   options: {
     redis: RedisClient;
     generation: string;
@@ -297,6 +300,7 @@ async function loadMetricsAtRevision(
       period: args.period,
       metricScopeFilter: args.metricScopeFilter,
       baseData: args.baseData,
+      annualReport: args.annualReport,
       valuationContext: isSharedResourceWork()
         ? undefined
         : args.valuationContext,
