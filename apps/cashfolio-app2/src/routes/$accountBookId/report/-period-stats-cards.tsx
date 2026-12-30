@@ -88,16 +88,9 @@ export function PeriodStatsCardsSection(args: {
   );
   return (
     <>
-      <Stack gap="xs">
-        {args.comparisons && (
-          <Text role="status" c="dimmed" size="sm" ta="center">
-            {args.comparisons.caption}
-          </Text>
-        )}
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 6 }} spacing="lg">
-          {args.statCards.map(renderCard)}
-        </SimpleGrid>
-      </Stack>
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 6 }} spacing="lg">
+        {args.statCards.map(renderCard)}
+      </SimpleGrid>
       <Stack gap="xs">
         <Text c="dimmed" size="sm" ta="center">
           {t("reports:atEnd")}

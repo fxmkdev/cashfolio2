@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "./-page-view.story-fixtures";
 import { historyBatch } from "./-history/card.story-fixtures";
@@ -17,6 +17,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const loadMonthlyHistory: LoadReportHistory = async ({ data }) => ({
+  ...historyBatch,
+  points:
+    data.pageSize === 1
+      ? [historyBatch.points[0]]
+      : [
+          {
+            ...historyBatch.points[0],
+            periodValue: "2025-12",
+            periodEndDate: "2025-12-31",
+            expenses: 2500,
+          },
+          historyBatch.points[0],
+        ],
+});
+
 export const Monthly: Story = {
   name: "Monthly Comparison Interaction Test",
   tags: ["regression", "!autodocs"],
@@ -25,21 +41,7 @@ export const Monthly: Story = {
       ...deriveOverviewFromSelectedPeriodValue("2026-02"),
       minBookingDate: "2025-12-01",
     },
-    loadHistory: fn<LoadReportHistory>(async ({ data }) => ({
-      ...historyBatch,
-      points:
-        data.pageSize === 1
-          ? [historyBatch.points[0]]
-          : [
-              {
-                ...historyBatch.points[0],
-                periodValue: "2025-12",
-                periodEndDate: "2025-12-31",
-                expenses: 2500,
-              },
-              historyBatch.points[0],
-            ],
-    })),
+    loadHistory: fn<LoadReportHistory>(loadMonthlyHistory),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -64,18 +66,89 @@ export const Monthly: Story = {
       }),
     );
     await chooseComparison(canvasElement, "Historical Average");
-    await canvas.findByText("Average (2 Months)");
+    const header = within(
+      canvasElement.querySelector<HTMLElement>(".cf-page-shell")!
+        .firstElementChild as HTMLElement,
+    );
+    await header.findByText(/Average \(2 Months\).*Dec 2025.*Jan 2026/);
+    const help = header.getByRole("button", {
+      name: "Show Comparison Details",
+    });
+    help.focus();
+    await userEvent.keyboard("{Enter}");
+    const body = within(canvasElement.ownerDocument.body);
+    const details = within(
+      await body.findByRole("dialog", { name: "Show Comparison Details" }),
+    );
+    await waitFor(() =>
+      expect(
+        details.getByText(/Periods without activity count as zero/),
+      ).toBeVisible(),
+    );
+    await expect(details.getByText(/up to 12 earlier periods/)).toBeVisible();
+    await expect(details.getByText(/Dec 1.*31, 2025/)).toBeVisible();
+    await expect(details.getByText(/Jan 1.*31, 2026/)).toBeVisible();
+    await expect(details.getByText(/balances on Jan 31, 2026/)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(help).toHaveFocus());
     await expect(expenses).toHaveTextContent("175%");
     await expect(
       canvas.getByTestId("period-stat-card-savings"),
     ).toHaveTextContent("Savings Rate");
     await chooseComparison(canvasElement, "Previous Period");
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
+    await header.findByText(/Compared with Jan 1.*31, 2026/);
+    await expect(header.queryByText(/Average \(2 Months\)/)).toBeNull();
     await chooseComparison(canvasElement, "Off");
+    await expect(
+      header.queryByRole("button", { name: "Show Comparison Details" }),
+    ).toBeNull();
     await expect(expenses).not.toHaveTextContent("%");
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
+export const GermanMobile: Story = {
+  name: "German Comparison Details on Mobile",
+  tags: ["regression", "!autodocs"],
+  globals: {
+    language: "de",
+    locale: "de-DE",
+    viewport: { value: "cashfolioMobile", isRotated: false },
+  },
+  args: {
+    overview: Monthly.args?.overview,
+    loadHistory: loadMonthlyHistory,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      canvas.getByRole("combobox", { name: "Vergleichen mit" }),
+    );
+    await userEvent.click(
+      await body.findByRole("option", { name: "Historischer Durchschnitt" }),
+    );
+    const help = await canvas.findByRole("button", {
+      name: "Vergleichsdetails anzeigen",
+    });
+    await expect(
+      canvas.getByText(/Durchschnitt \(2 Monate\).*2025.*2026/),
+    ).toBeVisible();
+    await userEvent.click(help);
+    const dialog = await body.findByRole("dialog", {
+      name: "Vergleichsdetails anzeigen",
+    });
+    await waitFor(() => {
+      expect(dialog).toBeVisible();
+      expect(dialog.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+      expect(dialog.getBoundingClientRect().right).toBeLessThanOrEqual(
+        window.innerWidth,
+      );
+    });
+    await expect(dialog).toHaveTextContent(/Stand vom 31\.01\.2026/);
+  },
+};
+
 export const IncompletePreviousMonth: Story = {
   name: "Incomplete Comparison Interaction Test",
   tags: ["regression", "!autodocs"],
@@ -129,6 +202,9 @@ export const MonthlyAverageFailure: Story = {
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
     await chooseComparison(canvasElement, "Historical Average");
     await canvas.findByRole("button", { name: "Retry" });
+    await expect(
+      canvas.queryByRole("button", { name: "Show Comparison Details" }),
+    ).toBeNull();
     await expect(expenses).not.toHaveTextContent("%");
     await expect(within(expenses).getByTestId("stat-value")).toBeVisible();
     await chooseComparison(canvasElement, "Previous Period");
