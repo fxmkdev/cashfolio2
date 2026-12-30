@@ -20,6 +20,7 @@ import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
   averages: ReturnType<typeof useBreakdownAverages>;
+  averageLabel: string;
   selectedBreakdown: BreakdownType;
   selectedChartType: BreakdownChartType;
   tableExpandedGroupsStorageKey?: string;
@@ -49,6 +50,7 @@ function isBreakdownType(value: string): value is BreakdownType {
 
 export function PeriodBreakdownCard({
   averages,
+  averageLabel,
   selectedBreakdown,
   selectedChartType,
   tableExpandedGroupsStorageKey,
@@ -84,18 +86,29 @@ export function PeriodBreakdownCard({
     breakdownHierarchy.length > 0 ||
     !!unvaluedRows?.length ||
     !!categoryAverages?.rows.length;
-  const averageTooltip = windowData
-    ? t("reports:averageRange", {
-        range: formatRollingPeriodLabel(
-          new Date(windowData.from),
-          new Date(windowData.to),
-          locale,
-        ),
+  function formatAverageTooltip() {
+    if (!averages?.data) return undefined;
+    if (!windowData)
+      return averages.monthly
+        ? t("calendar:noClosedMonths")
+        : t("reports:insufficientAverage");
+    if (averages.monthly) {
+      const { from, to } = windowData.ranges[0];
+      return t("reports:averageRange", {
+        range: formatRollingPeriodLabel(new Date(from), new Date(to), locale),
         count: windowData.count,
-      })
-    : averages?.data
-      ? t("calendar:noClosedMonths")
-      : undefined;
+      });
+    }
+    const dates = new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeZone: "UTC",
+    });
+    return new Intl.ListFormat(locale).format(
+      windowData.ranges.map(({ from, to }) =>
+        dates.formatRange(new Date(from), new Date(to)),
+      ),
+    );
+  }
 
   const controls = (
     <Flex gap="md" wrap="wrap" justify="flex-end">
@@ -142,7 +155,8 @@ export function PeriodBreakdownCard({
             totalAmount={tableTotal}
             unvaluedRows={unvaluedRows}
             averages={categoryAverages}
-            averageTooltip={averageTooltip}
+            averageLabel={averageLabel}
+            averageTooltip={formatAverageTooltip()}
             hierarchy={breakdownHierarchy}
             valueHeaderName={t("reports:amount")}
             displayDecimals={displayDecimals}

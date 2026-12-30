@@ -18,8 +18,9 @@ const loadAverages: LoadBreakdownAverages = async () => ({
   ...snapshot,
   averages: {
     count: 12,
-    from: "2025-03-01T00:00:00.000Z",
-    to: baseOverview.periodDateRange.to,
+    ranges: [
+      { from: "2025-03-01T00:00:00.000Z", to: baseOverview.periodDateRange.to },
+    ],
     expense: {
       skipped: 1,
       total: 430.5,
@@ -219,8 +220,9 @@ export const SignedBreakdownAmounts: Story = {
       ...snapshot,
       averages: {
         count: 2,
-        from: "2026-01-01T00:00:00.000Z",
-        to: snapshot.periodDateRange.to,
+        ranges: [
+          { from: "2026-01-01T00:00:00.000Z", to: snapshot.periodDateRange.to },
+        ],
         income: { total: 0, skipped: 0, rows: [] },
         expense: {
           total: 35,

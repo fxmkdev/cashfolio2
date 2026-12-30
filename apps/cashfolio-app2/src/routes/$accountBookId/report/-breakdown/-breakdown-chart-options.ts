@@ -18,7 +18,7 @@ export type PeriodBreakdownChartDatum = {
   percentage: number;
   isDrillable: boolean;
   average?: number;
-  comparison?: { average: string; difference: string };
+  comparison?: { averageLabel: string; average: string; difference: string };
   amountLabel: string;
   percentageLabel: string;
 };
@@ -45,7 +45,7 @@ export function buildBreakdownTooltipData(
       ...(args.comparison
         ? [
             {
-              label: t("reports:averageColumn"),
+              label: args.comparison.averageLabel,
               value: args.comparison.average,
             },
             {

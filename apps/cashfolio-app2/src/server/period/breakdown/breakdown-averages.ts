@@ -9,6 +9,9 @@ import {
   toMoney,
   type Money,
 } from "../../../shared/money";
+import type { ExplicitPeriodSelection } from "../../../shared/reporting/period";
+import { yearlyComparisons } from "../../../shared/reporting/yearly-comparisons";
+import { addUtcDays } from "../../../shared/date";
 import type { EquityBooking } from "../../accounts/equity/bookings.server";
 import { processPeriodEquityBookingsFromBaseData } from "../overview/period-equity-bookings";
 import { createPeriodOverviewEquityAggregation } from "../overview/period-overview-aggregation";
@@ -16,7 +19,25 @@ import { buildHistoryScopeTotals } from "../overview/period-overview-response";
 import { activeRows } from "./category-activity";
 import type { PeriodGroupNode } from "./period-breakdown-state";
 
-export function averageWindow(bookStart: Date, reportEnd: Date) {
+export function averageWindows(
+  bookStart: Date,
+  reportEnd: Date,
+  granularity: ExplicitPeriodSelection["granularity"],
+) {
+  if (granularity !== "month") {
+    const start = bookStart.toISOString().slice(0, 10);
+    const ranges = yearlyComparisons(
+      reportEnd.toISOString(),
+      granularity === "rolling",
+      start,
+    )
+      .filter(({ from }) => from >= start)
+      .map(({ from, to }) => ({
+        queryStart: new Date(from),
+        queryEndExclusive: addUtcDays(new Date(to), 1),
+      }));
+    return ranges.length >= 2 ? { count: ranges.length, ranges } : null;
+  }
   const opening = toUtcPlainDate(bookStart);
   const first =
     opening.day === 1 ? opening : opening.with({ day: 1 }).add({ months: 1 });
@@ -28,13 +49,17 @@ export function averageWindow(bookStart: Date, reportEnd: Date) {
   if (count <= 0) return null;
   return {
     count,
-    queryStart: fromUtcPlainDate(end.subtract({ months: count })),
-    queryEndExclusive: fromUtcPlainDate(end),
+    ranges: [
+      {
+        queryStart: fromUtcPlainDate(end.subtract({ months: count })),
+        queryEndExclusive: fromUtcPlainDate(end),
+      },
+    ],
   };
 }
 
 type AverageInputs = {
-  bookings: EquityBooking[];
+  periods: EquityBooking[][];
   groups: PeriodGroupNode[];
   count: number;
   convert: Parameters<
@@ -42,20 +67,48 @@ type AverageInputs = {
   >[0]["convertBookingToReference"];
 };
 
-async function categoryAverages(
+function averageRows(
   bookings: EquityBooking[],
+  groupById: Map<string, PeriodGroupNode>,
+  amounts: Map<string, Money>,
+  count: number,
+) {
+  const rows = Array.from(activeRows(bookings, groupById), (row) => {
+    const amount = amounts.get(row.id);
+    return {
+      ...row,
+      average: amount === undefined ? null : moneyDivide(amount, count),
+    };
+  });
+  rows.sort((a, b) => {
+    if (a.average === null && b.average !== null) return 1;
+    if (b.average === null && a.average !== null) return -1;
+    return (
+      a.average?.comparedTo(b.average ?? 0) ||
+      a.name.localeCompare(b.name, "en") ||
+      a.id.localeCompare(b.id)
+    );
+  });
+  return rows;
+}
+
+async function categoryAverages(
   side: "income" | "expense",
   groupById: Map<string, PeriodGroupNode>,
-  { count, convert }: AverageInputs,
+  { periods, count, convert }: AverageInputs,
 ) {
+  const subtype = side === "income" ? "INCOME" : "EXPENSE";
+  const bookings: EquityBooking[] = [];
   let total = toMoney(0);
   const amounts = new Map<string, Money>();
   let skipped = 0;
-  // Empty months still count in the divisor.
-  const months = Map.groupBy(bookings, (booking) =>
-    toUtcPlainDate(booking.date).toPlainYearMonth().toString(),
-  );
-  for (const equityBookings of months.values()) {
+  // Empty periods still count in the divisor.
+  for (const period of periods) {
+    const equityBookings = period.filter(
+      (booking) => booking.equityAccountSubtype === subtype,
+    );
+    if (!equityBookings.length) continue;
+    for (const booking of equityBookings) bookings.push(booking);
     const equityAggregation = createPeriodOverviewEquityAggregation();
     const { skippedCount } = await processPeriodEquityBookingsFromBaseData({
       equityBookings,
@@ -65,7 +118,7 @@ async function categoryAverages(
       convertBookingToReference: convert,
     });
     skipped += skippedCount;
-    // History rounds each month's category, group and total independently.
+    // History rounds each period's category, group and total independently.
     total = moneyAdd(
       total,
       moneyRound2(
@@ -84,50 +137,20 @@ async function categoryAverages(
       amounts.set(id, moneyAdd(amounts.get(id) ?? 0, value));
     }
   }
-  const rows = Array.from(activeRows(bookings, groupById), (row) => {
-    const amount = amounts.get(row.id);
-    return {
-      ...row,
-      average: amount === undefined ? null : moneyDivide(amount, count),
-    };
-  });
-  rows.sort((a, b) => {
-    if (a.average === null && b.average !== null) return 1;
-    if (b.average === null && a.average !== null) return -1;
-    return (
-      a.average?.comparedTo(b.average ?? 0) ||
-      a.name.localeCompare(b.name, "en") ||
-      a.id.localeCompare(b.id)
-    );
-  });
   return {
     total:
       skipped > 0 && skipped === bookings.length
         ? null
         : moneyDivide(total, count),
-    rows,
+    rows: averageRows(bookings, groupById, amounts, count),
     skipped,
   };
 }
 
 export async function calculateBreakdownAverages(args: AverageInputs) {
   const groupById = new Map(args.groups.map((group) => [group.id, group]));
-  const sides = Map.groupBy(
-    args.bookings,
-    (booking) => booking.equityAccountSubtype,
-  );
   return {
-    income: await categoryAverages(
-      sides.get("INCOME") ?? [],
-      "income",
-      groupById,
-      args,
-    ),
-    expense: await categoryAverages(
-      sides.get("EXPENSE") ?? [],
-      "expense",
-      groupById,
-      args,
-    ),
+    income: await categoryAverages("income", groupById, args),
+    expense: await categoryAverages("expense", groupById, args),
   };
 }

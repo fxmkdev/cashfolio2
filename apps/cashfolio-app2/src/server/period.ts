@@ -78,7 +78,7 @@ export const getBreakdownAverages = createServerFn({ method: "GET" })
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
     const { loadBreakdownAverages } =
-      await import("./period/breakdown/monthly-averages.server");
+      await import("./period/breakdown/breakdown-averages.server");
     return loadBreakdownAverages(data);
   });
 

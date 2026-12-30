@@ -13,8 +13,8 @@ import {
   usePeriodBreakdownChartOptions,
 } from "./-breakdown-chart-options";
 import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
-import type { CategoryAverages } from "./-use-breakdown-averages";
-import { withMonthlyComparisons } from "./-monthly-comparisons";
+import type { BreakdownAverages } from "./-use-breakdown-averages";
+import { useBreakdownComparisons } from "./-breakdown-comparisons";
 
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
@@ -27,6 +27,7 @@ export type PeriodBreakdownViewModel = {
   activeBreakdown: PeriodOverview["expenseBreakdown"];
   effectiveSelectedChartType: BreakdownChartType;
   breakdownTitle: string;
+  averageLabel: string;
   breakdownTableExpandedGroupsStorageKey: string;
   breakdownSubtitle: string;
   drillState: ReturnType<typeof getBreakdownDrillState>;
@@ -39,7 +40,7 @@ export type PeriodBreakdownViewModel = {
 };
 
 export function usePeriodBreakdownViewModel(args: {
-  averages?: CategoryAverages;
+  averages?: BreakdownAverages | null;
   accountBookId: string;
   overview: PeriodOverview;
   selectedBreakdown: BreakdownType;
@@ -240,13 +241,14 @@ export function usePeriodBreakdownViewModel(args: {
     ],
   );
 
-  const comparedData = useMemo(
-    () =>
-      args.averages && selectedBreakdown !== "cashFlow"
-        ? withMonthlyComparisons(chartData, args.averages, currencyFormatter)
-        : chartData,
-    [chartData, args.averages, currencyFormatter, selectedBreakdown],
-  );
+  const { averageLabel, comparedData } = useBreakdownComparisons({
+    chartData,
+    averages: args.averages,
+    currencyFormatter,
+    monthly: overview.selectedGranularity === "month",
+    selectedBreakdown,
+    selectedChartType,
+  });
   const chartOptions = usePeriodBreakdownChartOptions({
     chartData: comparedData,
     colorBySign: selectedBreakdown === "cashFlow",
@@ -278,6 +280,7 @@ export function usePeriodBreakdownViewModel(args: {
     activeBreakdown,
     effectiveSelectedChartType,
     breakdownTitle,
+    averageLabel,
     breakdownTableExpandedGroupsStorageKey,
     breakdownSubtitle,
     drillState,

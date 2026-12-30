@@ -368,14 +368,17 @@ transaction list.
 
 ## Reporting data-loading boundary
 
-The Income and Expenses tables and completed-month bar charts share one
-read-only snapshot in `breakdown/monthly-averages.server.ts`. Both use the same
-book settings, revision, groups and paginated category bookings. The query omits
-transaction descriptions and holdings. After the snapshot closes, the server
-shares the rate cache across both sides and rounds monthly totals at each scope
-before dividing by the number of complete months. It tracks skipped conversions
-separately for income and expenses. Chart comparisons use these same rows by
-category or group ID, including after drill-down.
+The Income and Expenses tables and bar charts share one read-only snapshot in
+`breakdown/breakdown-averages.server.ts`. Both use the same book settings,
+revision, groups and paginated category bookings. Month reports load up to 12
+complete months in one range. Year and rolling reports use `yearlyComparisons`
+and require two or three fully covered prior periods. Each range has its own
+query so year-to-date cutoffs exclude later bookings in each prior year. The
+queries omit transaction descriptions and holdings. After the snapshot closes,
+the server shares the rate cache across both sides and rounds totals at each
+scope for each period before averaging, counting empty periods as zero. It
+tracks skipped conversions separately for income and expenses. Chart comparisons
+use these same rows by category or group ID, including after drill-down.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

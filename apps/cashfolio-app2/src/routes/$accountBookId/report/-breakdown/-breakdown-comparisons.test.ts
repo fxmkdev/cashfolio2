@@ -7,7 +7,7 @@ import {
 } from "./-breakdown-chart-test-helpers";
 import { usePeriodBreakdownViewModel } from "./-period-breakdown-view-model";
 import {
-  isCompleteReportMonth,
+  canCompareBreakdownBars,
   type CategoryAverages,
 } from "./-use-breakdown-averages";
 import type { BreakdownType } from "./-breakdown-types";
@@ -21,6 +21,7 @@ function bars(
   id: string,
   average: number | null,
   path: string[] = [],
+  selectedGranularity: typeof baseOverview.selectedGranularity = "month",
 ) {
   const averages: CategoryAverages = {
     total: average,
@@ -39,8 +40,9 @@ function bars(
     () =>
       usePeriodBreakdownViewModel({
         ...commonArgs,
+        overview: { ...baseOverview, selectedGranularity },
         currencyFormatter,
-        averages,
+        averages: { count: 3, ranges: [], income: averages, expense: averages },
         selectedBreakdown,
         selectedChartType: "bar",
         drillPathByBreakdown: {
@@ -59,7 +61,20 @@ function tooltip(series: ReturnType<typeof getBarSeries>[number]) {
   return renderer({ datum: series.data![0] } as Parameters<typeof renderer>[0]);
 }
 
-describe("monthly average chart markers", () => {
+describe("breakdown average chart markers", () => {
+  test.each(["year", "rolling"] as const)(
+    "labels %s bars with the yearly average",
+    (granularity) => {
+      const [housing] = bars("expense", "group:housing", 2000, [], granularity);
+      expect(housing.errorBar).toBeDefined();
+      expect(tooltip(housing)).toMatchObject({
+        data: expect.arrayContaining([
+          { label: "Average (3 Years)", value: "$2,000.00" },
+          { label: "Difference from Average", value: "-$100.00 (-5%)" },
+        ]),
+      });
+    },
+  );
   test("preserves selected bars and shares with a group average beyond every bar", () => {
     const [housing, food] = bars("expense", "group:housing", 2500);
     expect(housing).toMatchObject({
@@ -114,6 +129,16 @@ describe("monthly average chart markers", () => {
       ]),
     });
   });
+  test("distinguishes a new category from one without usable rates in prior years", () => {
+    const [housing, food] = bars("expense", "group:housing", null, [], "year");
+    expect(housing.errorBar).toBeUndefined();
+    expect(food.data![0].average).toBe(0);
+    expect(tooltip(food)).toMatchObject({
+      data: expect.arrayContaining([
+        { label: "Average (3 Years)", value: "$0.00" },
+      ]),
+    });
+  });
   test("keeps Cash Flow and unvalued categories free of comparisons", () => {
     const [salary] = bars("income", "group:salary", null);
     const cash = bars("cashFlow", "account:account-main-cash", 250);
@@ -126,6 +151,48 @@ describe("monthly average chart markers", () => {
   });
 });
 
+test.each([
+  ["year", "2024-01-01", "2024-12-31", true],
+  ["year", "2024-01-01", "2024-11-30", true],
+  ["year", "2024-03-01", "2024-12-31", false],
+  ["rolling", "2023-03-01", "2024-02-29", true],
+  ["rolling", "2023-03-02", "2024-02-29", false],
+  ["rolling", "2023-04-01", "2024-02-29", false],
+] as const)(
+  "%s from %s through %s has comparable bars: %s",
+  (selectedGranularity, from, to, comparable) => {
+    expect(
+      canCompareBreakdownBars({
+        ...baseOverview,
+        selectedGranularity,
+        periodDateRange: {
+          from: new Date(from).toISOString(),
+          to: new Date(to).toISOString(),
+        },
+      }),
+    ).toBe(comparable);
+  },
+);
+
+test.each([
+  ["year", "2026-01-01", "2026-01-01", true],
+  ["year", "2026-01-01", "2026-01-02", false],
+  ["rolling", "2025-03-01", "2026-02-28", false],
+] as const)(
+  "when the %s cutoff is today, only a one-day January 1 YTD report is comparable (%s to %s)",
+  (selectedGranularity, from, to, comparable) => {
+    const maxDate = new Date(to).toISOString();
+    expect(
+      canCompareBreakdownBars({
+        ...baseOverview,
+        selectedGranularity,
+        periodDateRange: { from: new Date(from).toISOString(), to: maxDate },
+        maxDate,
+      }),
+    ).toBe(comparable);
+  },
+);
+
 test("only a full, closed UTC month since book opening is comparable", () => {
   const periodDateRange = {
     from: "2024-02-01T00:00:00.000Z",
@@ -137,24 +204,24 @@ test("only a full, closed UTC month since book opening is comparable", () => {
     minBookingDate: periodDateRange.from,
     maxDate: "2024-03-01T00:00:00.000Z",
   };
-  expect(isCompleteReportMonth(full)).toBe(true);
-  expect(isCompleteReportMonth({ ...full, selectedGranularity: "year" })).toBe(
-    false,
-  );
+  expect(canCompareBreakdownBars(full)).toBe(true);
   expect(
-    isCompleteReportMonth({ ...full, selectedGranularity: "rolling" }),
+    canCompareBreakdownBars({ ...full, selectedGranularity: "year" }),
   ).toBe(false);
   expect(
-    isCompleteReportMonth({
+    canCompareBreakdownBars({ ...full, selectedGranularity: "rolling" }),
+  ).toBe(false);
+  expect(
+    canCompareBreakdownBars({
       ...full,
       minBookingDate: "2024-02-02T00:00:00.000Z",
     }),
   ).toBe(false);
-  expect(isCompleteReportMonth({ ...full, maxDate: periodDateRange.to })).toBe(
-    false,
-  );
   expect(
-    isCompleteReportMonth({
+    canCompareBreakdownBars({ ...full, maxDate: periodDateRange.to }),
+  ).toBe(false);
+  expect(
+    canCompareBreakdownBars({
       ...full,
       periodDateRange: { ...periodDateRange, to: "2024-02-28T00:00:00.000Z" },
     }),

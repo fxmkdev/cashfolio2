@@ -9,7 +9,8 @@ import type { ReportPageViewProps } from "../-page-view";
 import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 
 type Batch = Awaited<ReturnType<typeof getBreakdownAverages>>;
-export type CategoryAverages = NonNullable<Batch["averages"]>["income"];
+export type BreakdownAverages = NonNullable<Batch["averages"]>;
+export type CategoryAverages = BreakdownAverages["income"];
 export type LoadBreakdownAverages = (args: {
   data: { accountBookId: string; period: string };
   signal: AbortSignal;
@@ -31,22 +32,24 @@ function matchesBreakdownReport(
   );
 }
 
-export function isCompleteReportMonth(
+export function canCompareBreakdownBars(
   overview: Pick<
     ReportPageViewProps["overview"],
     "selectedGranularity" | "periodDateRange" | "minBookingDate" | "maxDate"
   >,
 ) {
-  if (overview.selectedGranularity !== "month") return false;
   const { from, to } = overview.periodDateRange;
   const start = toUtcPlainDate(new Date(from));
   const end = toUtcPlainDate(new Date(to));
-  return (
-    start.day === 1 &&
-    start.with({ day: start.daysInMonth }).equals(end) &&
-    from >= overview.minBookingDate &&
-    to < overview.maxDate
-  );
+  if (from < overview.minBookingDate || start.day !== 1) return false;
+  const closed = to < overview.maxDate;
+  if (overview.selectedGranularity === "year") {
+    // On January 1 the report clamps YTD to that day in every compared year.
+    const firstDay = from === to && to === overview.maxDate;
+    return start.month === 1 && start.year === end.year && (closed || firstDay);
+  }
+  const months = overview.selectedGranularity === "month" ? 1 : 12;
+  return closed && start.add({ months }).equals(end.add({ days: 1 }));
 }
 
 export function useBreakdownAverages({
@@ -68,7 +71,7 @@ export function useBreakdownAverages({
   const visible =
     session.selectedBreakdown !== "cashFlow" &&
     (session.selectedChartType === "table" ||
-      (isCompleteReportMonth(overview) &&
+      (canCompareBreakdownBars(overview) &&
         (session.selectedBreakdown === "expense"
           ? overview.expenseBreakdown
           : overview.incomeBreakdown
@@ -97,5 +100,7 @@ export function useBreakdownAverages({
       resourceMessage(resource?.code, translateResource) ??
       t("reports:averagesFailed"),
   });
-  return visible && loadBreakdownAverages ? request : undefined;
+  return visible && loadBreakdownAverages
+    ? { ...request, monthly: overview.selectedGranularity === "month" }
+    : undefined;
 }
