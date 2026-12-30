@@ -14,6 +14,7 @@ import {
   parsePeriodSearch,
 } from "@/shared/reporting/report-period-search";
 import { getGainLossReconciliationPageTitle } from "./-page-title";
+import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { getReportPeriodLabel } from "../../-selector/-period-label";
 
 const GainLossReconciliationPageView = lazy(async () => {
@@ -73,7 +74,11 @@ function GainLossReconciliationPage() {
     <Suspense fallback={null}>
       <GainLossReconciliationPageView
         accountBookId={accountBookId}
-        reportPeriodLabel={getReportPeriodLabel(pageData.reportPeriodLabel, t)}
+        reportPeriodLabel={getReportPeriodLabel(
+          pageData.reportPeriodLabel,
+          t,
+          !!parseMultiYearRequest(pageData.reportPeriodValue),
+        )}
         reportPeriodValue={pageData.reportPeriodValue}
         selectedPeriodValue={selectedPeriodValue}
         reconciliation={reconciliation}

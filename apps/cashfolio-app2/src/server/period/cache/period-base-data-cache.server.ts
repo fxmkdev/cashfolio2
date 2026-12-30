@@ -21,6 +21,7 @@ import {
 } from "../../../shared/accounts/book-cache-keys";
 import { encodeMoneyCache } from "../../money-cache-codec";
 import { getRedisClient } from "../../../redis.server";
+import { parseMultiYearRequest } from "../../../shared/reporting/multi-year-period";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
 import {
   loadPeriodBaseDataUncached,
@@ -34,6 +35,7 @@ import {
 } from "../../book-cache/context.server";
 import {
   getPeriodInflightCacheKey,
+  resolveMultiYearCache,
   resolvePeriodCachePeriodKey,
 } from "./period-cache.server";
 
@@ -51,15 +53,17 @@ const runSharedLoad = createUserScopedSharedWork<PeriodBaseData[]>();
 export async function getOrLoadPeriodBaseData(args: {
   accountBookId: string;
   period?: unknown;
+  now?: Date;
   includeFlow?: boolean;
 }): Promise<PeriodBaseData> {
   const periodValue = normalizePeriodValue(args.period);
-  const inflightPeriodKey = getPeriodInflightCacheKey(periodValue);
+  const now = args.now ?? new Date();
   const loadUncached = () =>
     loadPeriodBaseDataUncached({
       includeFlow: args.includeFlow,
       accountBookId: args.accountBookId,
       period: periodValue,
+      now,
     });
   const redis = await getRedisClient();
   if (!redis) {
@@ -75,10 +79,19 @@ export async function getOrLoadPeriodBaseData(args: {
   if (generation === null) {
     return loadUncached();
   }
+  const span = parseMultiYearRequest(periodValue)
+    ? await resolveMultiYearCache({
+        accountBookId: args.accountBookId,
+        periodValue,
+        now,
+      })
+    : undefined;
   const [data] = await loadCachedPeriods({
+    now,
+    span,
     accountBookId: args.accountBookId,
     periods: [periodValue],
-    periodKeys: [inflightPeriodKey],
+    periodKeys: [span?.key ?? getPeriodInflightCacheKey(periodValue, now)],
     includeFlow: args.includeFlow,
     redis,
     cacheEnv,
@@ -88,6 +101,8 @@ export async function getOrLoadPeriodBaseData(args: {
 }
 
 type CacheContext = {
+  now: Date;
+  span?: Awaited<ReturnType<typeof resolveMultiYearCache>>;
   includeFlow?: boolean;
   accountBookId: string;
   cacheEnv: string;
@@ -96,13 +111,24 @@ type CacheContext = {
 };
 
 async function readEntry(
-  { accountBookId, cacheEnv, generation, redis, includeFlow }: CacheContext,
+  {
+    accountBookId,
+    cacheEnv,
+    generation,
+    redis,
+    includeFlow,
+    now,
+    span,
+  }: CacheContext,
   periodValue: string,
 ) {
-  const periodCacheKey = await resolvePeriodCachePeriodKey({
-    accountBookId,
-    periodValue,
-  });
+  const periodCacheKey =
+    span?.key ??
+    (await resolvePeriodCachePeriodKey({
+      now,
+      accountBookId,
+      periodValue,
+    }));
   const entryKey = getPeriodBaseCacheEntryKey({
     cacheEnv,
     accountBookId,
@@ -118,7 +144,11 @@ async function readEntry(
         isPeriodBaseDataCacheEntry(value) &&
         value.accountBookId === accountBookId &&
         (!includeFlow || value.flowOpening?.revision === generation) &&
-        value.periodValue === periodValue,
+        value.periodValue === periodValue &&
+        (span
+          ? span.matches(value.selection)
+          : !value.selection.multiYear &&
+            value.selection.granularity !== "multi-year"),
       reportFailure: reportPeriodBaseCacheReadFailure,
     }),
   );
@@ -173,11 +203,15 @@ export async function getOrLoadHistoryBaseData(args: {
   periods: string[];
   generation: string;
 }) {
-  const periodKeys = args.periods.map(getPeriodInflightCacheKey);
+  const now = new Date();
+  const periodKeys = args.periods.map((value) =>
+    getPeriodInflightCacheKey(value, now),
+  );
   const redis = await getRedisClient();
   if (!redis) {
     const snapshots = await loadPeriodBaseDataSnapshots({
       ...args,
+      now,
       expectedRevision: args.generation,
     });
     return snapshots.map((snapshot) => snapshot.data);
@@ -185,6 +219,7 @@ export async function getOrLoadHistoryBaseData(args: {
   try {
     return await loadCachedPeriods({
       ...args,
+      now,
       periodKeys,
       redis,
       cacheEnv: getBookCacheNamespace(),
@@ -233,12 +268,16 @@ async function loadCachedPeriods(
       const snapshots = await loadPeriodBaseDataSnapshots({
         accountBookId,
         periods: periods.slice(i, end),
+        now: args.now,
         expectedRevision: args.expectedRevision,
         includeFlow: args.includeFlow,
       });
       await Promise.all(
         snapshots.map(async ({ revision, data }, offset) => {
-          if (revision === generation)
+          if (
+            revision === generation &&
+            (!args.span || args.span.matches(data.selection))
+          )
             await writeEntry(args, entries[i + offset].entryKey, data);
         }),
       );

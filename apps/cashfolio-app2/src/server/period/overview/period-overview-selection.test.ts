@@ -4,12 +4,84 @@ import {
   DEFAULT_PERIOD_VALUE,
   ensureAuthorizedForAccountBookId,
   getPeriodOverview,
+  isEquityBookingQuery,
   prisma,
   resetOverview,
 } from "./period-overview.test-support";
 describe("getPeriodOverview", () => {
   beforeEach(resetOverview);
   afterEach(cleanupOverview);
+
+  it.each(["last-5-years", "5y-2025"])(
+    "uses complete years including a silent 2024 for %s",
+    async (period) => {
+      vi.setSystemTime(new Date("2026-07-15"));
+      prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+        classificationSchemes: [],
+        referenceCurrency: "CHF",
+        startDate: new Date("2023-07-15"),
+      });
+      prisma.booking.findMany.mockImplementation(async (args) => {
+        if (!isEquityBookingQuery(args)) return [];
+        const { gte, lt } = args.where.date;
+        return ["2023-12-31", "2025-12-31", "2026-01-01"]
+          .map((id) => ({
+            id,
+            transactionId: id,
+            date: new Date(id),
+            value: 1200,
+            unit: "CURRENCY",
+            currency: "CHF",
+            cryptocurrency: null,
+            symbol: null,
+            tradeCurrency: null,
+            account: {
+              id: "expense",
+              name: "Repair",
+              groupId: null,
+              equityAccountSubtype: "EXPENSE",
+            },
+          }))
+          .filter(({ date }) => date >= gte && date < lt);
+      });
+      const result = await getPeriodOverview({
+        data: { accountBookId: "book-1", period },
+      });
+      expect(result).toMatchObject({
+        selectedPeriodValue: period,
+        selectedGranularity: "multi-year",
+        selectedPeriodLabel: "2024–2025",
+        selectedMonth: null,
+        multiYear: { requestedYears: 5, yearCount: 2, monthCount: 24 },
+        periodDateRange: {
+          from: "2024-01-01T00:00:00.000Z",
+          to: "2025-12-31T00:00:00.000Z",
+        },
+        bookingsCount: 1,
+        stats: { expenses: 1200 },
+      });
+      expect(prisma.booking.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            date: { lt: new Date("2024-01-01") },
+          }),
+        }),
+      );
+    },
+  );
+
+  it("does not report the partial opening year as a complete year", async () => {
+    vi.setSystemTime(new Date("2027-01-01"));
+    const result = await getPeriodOverview({
+      data: { accountBookId: "book-1", period: "last-3-years" },
+    });
+    expect(result).toMatchObject({
+      selectedPeriodLabel: null,
+      multiYear: { requestedYears: 3, yearCount: 0, monthCount: 0 },
+      bookingsCount: 0,
+    });
+    expect(prisma.transaction.findMany).not.toHaveBeenCalled();
+  });
 
   it("omits the date label until the first rolling month closes", async () => {
     vi.setSystemTime(new Date("2026-01-31T23:59:59Z"));

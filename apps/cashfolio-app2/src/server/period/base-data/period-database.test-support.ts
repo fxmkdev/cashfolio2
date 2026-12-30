@@ -16,7 +16,11 @@ vi.mock("../../valuation/rate-lookups.server", () => {
     rate: toMoney(date.getUTCDate() % 2 ? "1.125" : "0.98"),
     source: "timeSeries",
   });
+  const rate = async (args: { date: Date }) => (await quote(args)).rate;
   return {
+    getCurrencyExchangeRate: rate,
+    getCryptocurrencyToCurrencyExchangeRate: rate,
+    getSecurityToCurrencyExchangeRate: rate,
     getCurrencyExchangeRateDetails: quote,
     getCryptocurrencyToCurrencyExchangeRateDetails: quote,
     getSecurityToCurrencyExchangeRateDetails: quote,

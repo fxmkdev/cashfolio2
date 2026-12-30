@@ -44,12 +44,15 @@ export const Route = createFileRoute("/$accountBookId/report")({
         locale: userLocale,
       },
     });
-    const previous = getPreviousPeriodValue({
-      selectedGranularity: overview.selectedGranularity,
-      selectedYear: overview.selectedYear,
-      selectedMonth: overview.selectedMonth,
-      minBookingDate: new Date(overview.minBookingDate),
-    });
+    const previous =
+      overview.selectedGranularity === "multi-year"
+        ? overview.periodDateRange.from > overview.minBookingDate
+        : getPreviousPeriodValue({
+            selectedGranularity: overview.selectedGranularity,
+            selectedYear: overview.selectedYear,
+            selectedMonth: overview.selectedMonth,
+            minBookingDate: new Date(overview.minBookingDate),
+          });
     const netWorthReconciliation = buildNetWorthReconciliationModel({
       baselineNetWorth: overview.flowOfFunds.all.opening,
       baselineSource: previous ? "previous-period" : "opening-balance",
@@ -65,6 +68,7 @@ export const Route = createFileRoute("/$accountBookId/report")({
         getReportPeriodLabel(
           loaderData.overview.selectedPeriodLabel,
           match.context.i18n.t,
+          !!loaderData.overview.multiYear,
         ),
     ),
   component: ReportLayout,

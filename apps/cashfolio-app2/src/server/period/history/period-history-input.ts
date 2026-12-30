@@ -69,6 +69,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
   if (
     data.comparisonPeriod !== undefined &&
     (!comparison ||
+      comparison.granularity === "multi-year" ||
       data.before !== undefined ||
       (comparison.granularity === "month"
         ? granularity !== "month" ||

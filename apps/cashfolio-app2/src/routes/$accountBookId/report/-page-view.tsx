@@ -200,6 +200,7 @@ export function ReportPageView({
     () => localizedOverview(source, labels),
     [source, labels],
   );
+  const multiYear = overview.multiYear;
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -272,27 +273,30 @@ export function ReportPageView({
                 if (isReportingGrouping(value)) setSelectedGrouping(value);
               }}
             />
-            <Select
-              label={t("reports:compareWith")}
-              disabled={!session.ready}
-              w={{ base: "100%", sm: "14rem" }}
-              data={[
-                { value: "previous", label: t("previousPeriod") },
-                { value: "average", label: t("reports:historicalAverage") },
-                { value: "off", label: t("reports:comparisonOff") },
-              ]}
-              value={session.comparison}
-              allowDeselect={false}
-              onChange={(value) => {
-                if (isComparisonMode(value)) session.setComparison(value);
-              }}
-            />
+            {!multiYear && (
+              <Select
+                label={t("reports:compareWith")}
+                disabled={!session.ready}
+                w={{ base: "100%", sm: "14rem" }}
+                data={[
+                  { value: "previous", label: t("previousPeriod") },
+                  { value: "average", label: t("reports:historicalAverage") },
+                  { value: "off", label: t("reports:comparisonOff") },
+                ]}
+                value={session.comparison}
+                allowDeselect={false}
+                onChange={(value) => {
+                  if (isComparisonMode(value)) session.setComparison(value);
+                }}
+              />
+            )}
             <PeriodFilterAction {...periodFilterActionProps} />
           </Flex>
         }
       />
 
-      {periodFilterActionProps.noClosedMonths ? (
+      {multiYear?.yearCount ===
+      0 ? null : periodFilterActionProps.noClosedMonths ? (
         <Text c="dimmed">{t("noClosedMonths")}</Text>
       ) : (
         <Stack gap="lg">
@@ -302,11 +306,13 @@ export function ReportPageView({
           />
 
           <ReportSummary
-            comparison={session.ready ? session.comparison : "off"}
+            comparison={
+              !multiYear && session.ready ? session.comparison : "off"
+            }
             key={accountBookId}
             accountBookId={accountBookId}
             overview={source}
-            loadHistory={loadHistory}
+            loadHistory={multiYear ? undefined : loadHistory}
             colors={colors}
             currencyFormatter={currencyFormatter}
             userLocale={userLocale}
@@ -314,8 +320,10 @@ export function ReportPageView({
 
           <ReportAnalysisSection
             {...{
-              loadBreakdownAverages,
-              loadBreakdownComparisons,
+              ...(!multiYear && {
+                loadBreakdownAverages,
+                loadBreakdownComparisons,
+              }),
               accountBookId,
               overview,
               session,

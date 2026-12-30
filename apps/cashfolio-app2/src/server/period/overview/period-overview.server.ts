@@ -37,18 +37,19 @@ export async function loadPeriodOverview(args: {
   collect?: Collect;
   locale?: UserLocale;
 }) {
+  const currentDay = startOfUtcDay(new Date());
   const baseData =
     args.baseData ??
     (await getOrLoadPeriodBaseData({
       accountBookId: args.accountBookId,
       period: args.period,
       includeFlow: true,
+      now: currentDay,
     }));
 
   const referenceCurrency = baseData.referenceCurrency;
   const selection = baseData.selection;
   const minPeriodDate = selection.minPeriodDate;
-  const currentDay = startOfUtcDay(new Date());
   const queryStart = selection.from;
   const queryEndExclusive = selection.queryEndExclusive;
   const initialHoldingDate = selection.initialHoldingDate;

@@ -1,3 +1,10 @@
+import {
+  multiYearLabel,
+  multiYearPeriod,
+  parseMultiYearRequest,
+  resolveMultiYearRange,
+  type MultiYearCoverage,
+} from "../../shared/reporting/multi-year-period";
 import { Temporal } from "../../shared/temporal";
 import {
   fromUtcPlainDate,
@@ -33,6 +40,7 @@ type NormalizedPeriodBase = {
   periodSpecifier: PeriodSpecifier;
   year: number;
   month: number | null;
+  multiYear?: MultiYearCoverage;
 };
 
 export type NormalizedPeriodSelection = NormalizedPeriodBase & {
@@ -195,6 +203,8 @@ export function buildPeriodLabel(
   if (base.granularity === "rolling") {
     return formatRollingPeriodLabel(base.from, base.to, locale);
   }
+  if (base.multiYear)
+    return multiYearLabel(base.year, base.multiYear.yearCount);
   return String(base.year);
 }
 
@@ -212,6 +222,28 @@ export function resolvePeriodSelection(args: {
       : args.firstBookingDate
         ? startOfUtcDay(args.firstBookingDate)
         : null;
+  const span = parseMultiYearRequest(normalizedPeriodValue);
+  if (span) {
+    const { year, multiYear, from, toExclusive } = resolveMultiYearRange(
+      span,
+      now,
+      firstBookingDateForClamping,
+    );
+    return {
+      granularity: "multi-year",
+      periodSpecifier: span.year === null ? span.value : "multi-year",
+      periodValue:
+        span.year === null
+          ? span.value
+          : multiYearPeriod(span.requestedYears, year).value,
+      year,
+      month: null,
+      multiYear,
+      from,
+      to: addUtcDays(toExclusive, -1),
+      label: multiYearLabel(year, multiYear.yearCount),
+    };
+  }
   const requested = parseRollingPeriod(normalizedPeriodValue);
   if (requested || normalizedPeriodValue === PERIOD_PRESET_LAST_12_MONTHS) {
     const end = resolveRollingEnd(requested, now, firstBookingDateForClamping);

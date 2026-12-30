@@ -5,10 +5,11 @@ export const COMPARISON_MONTHS = 12;
 
 export function comparisonPeriods(
   end: string,
-  granularity: "month" | "year" | "rolling",
+  granularity: "month" | "year" | "rolling" | "multi-year",
   bookStart: string,
   months = COMPARISON_MONTHS,
 ) {
+  if (granularity === "multi-year") return [];
   if (granularity !== "month")
     return yearlyComparisons(end, granularity === "rolling", bookStart);
 

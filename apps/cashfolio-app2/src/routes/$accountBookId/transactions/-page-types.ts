@@ -1,4 +1,5 @@
 import {
+  type ExplicitPeriodSelection,
   formatExplicitPeriodSelectionLabel,
   formatMonthPeriodValue,
   normalizeExplicitPeriodValue,
@@ -13,7 +14,7 @@ export type TransactionsSearch = { transactionId?: string; period?: string };
 
 export type TransactionsExplicitPeriodSelection = {
   value: string;
-  granularity: "month" | "year" | "rolling";
+  granularity: ExplicitPeriodSelection["granularity"];
   year: number;
   month: number | null;
   label: string;

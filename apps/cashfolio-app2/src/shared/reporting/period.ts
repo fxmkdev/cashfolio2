@@ -1,3 +1,12 @@
+import {
+  MULTI_YEAR_PRESETS,
+  multiYearPeriod,
+  multiYearLabel,
+  parseMultiYearPeriod,
+  resolveMultiYearRange,
+  type MultiYearPeriod,
+  type MultiYearCoverage,
+} from "./multi-year-period";
 import { addUtcDays } from "../date";
 import { Temporal } from "../temporal";
 import { fromUtcPlainDate, toUtcPlainDate } from "../temporal-adapters";
@@ -33,6 +42,7 @@ export const PERIOD_PRESET_VALUES = [
   PERIOD_PRESET_LAST_MONTH,
   PERIOD_PRESET_LAST_YEAR,
   PERIOD_PRESET_LAST_12_MONTHS,
+  ...MULTI_YEAR_PRESETS,
 ] as const;
 
 export type PeriodPresetValue = (typeof PERIOD_PRESET_VALUES)[number];
@@ -53,6 +63,7 @@ export type ExplicitYearPeriod = {
 export type RollingPeriod = ExplicitMonthPeriod & { granularity: "rolling" };
 
 export type ExplicitPeriodSelection =
+  | MultiYearPeriod
   | RollingPeriod
   | {
       granularity: "month";
@@ -186,8 +197,13 @@ export function getSelectedExplicitPeriodValue(args: {
   selectedGranularity: ExplicitPeriodSelection["granularity"];
   selectedYear: number;
   selectedMonth: number | null;
+  multiYear?: MultiYearCoverage;
 }): string {
   const { selectedYear: year, selectedMonth: month } = args;
+  if (args.selectedGranularity === "multi-year") {
+    if (!args.multiYear) throw new Error("Missing multi-year coverage.");
+    return multiYearPeriod(args.multiYear.requestedYears, year).value;
+  }
   if (args.selectedGranularity === "year" || month == null)
     return String(year).padStart(4, "0");
   return args.selectedGranularity === "rolling"
@@ -218,7 +234,7 @@ export function parseExplicitPeriodSelection(
     };
   }
 
-  return parseRollingPeriod(value);
+  return parseRollingPeriod(value) ?? parseMultiYearPeriod(value);
 }
 
 export function normalizeExplicitPeriodValue(
@@ -242,6 +258,7 @@ export function formatExplicitPeriodSelectionLabel(
   selection: ExplicitPeriodSelection,
   locale = DEFAULT_USER_LOCALE,
   bookStart?: Date | null,
+  today = new Date(),
 ): string {
   if (selection.granularity === "month") {
     return formatMonthPeriodLabel(selection.year, selection.month, locale);
@@ -254,16 +271,29 @@ export function formatExplicitPeriodSelectionLabel(
     );
     return formatRollingPeriodLabel(from, addUtcDays(toExclusive, -1), locale);
   }
+  if (selection.granularity === "multi-year") {
+    const range = resolveMultiYearRange(selection, today, bookStart);
+    return multiYearLabel(range.year, range.multiYear.yearCount);
+  }
   return selection.value;
 }
 
 export function getExplicitPeriodDateRange(
   selection: ExplicitPeriodSelection,
   bookStart?: Date | null,
+  today = new Date(),
 ): {
   from: Date;
   toExclusive: Date;
 } {
+  if (selection.granularity === "multi-year") {
+    const { from, toExclusive } = resolveMultiYearRange(
+      selection,
+      today,
+      bookStart,
+    );
+    return { from, toExclusive };
+  }
   if (selection.granularity === "rolling") {
     const end = Temporal.PlainDate.from({
       year: selection.year,

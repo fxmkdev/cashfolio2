@@ -37,6 +37,32 @@ describe("isPeriodSearchValue", () => {
 });
 
 describe("parsePeriodSearch", () => {
+  test.each([3, 5, 10])(
+    "accepts only the period for %i-year links",
+    (years) => {
+      const period = `last-${years}-years`;
+      expect(parsePeriodSearch({ period, showAs: "monthly" })).toEqual({
+        period,
+      });
+      expect(parsePeriodSearch({ period: ` ${years}Y-2025 ` })).toEqual({
+        period: `${years}y-2025`,
+      });
+    },
+  );
+
+  test.each([
+    "last-4-years",
+    "4y-2025",
+    "05y-2025",
+    "5y-0999",
+    "10y-10000",
+    "3y-2025-01",
+  ])("drops invalid span %s", (period) => {
+    expect(getPeriodValue(parsePeriodSearch({ period }))).toBe(
+      DEFAULT_PERIOD_VALUE,
+    );
+  });
+
   test("keeps valid period values", () => {
     expect(parsePeriodSearch({ period: "ytd" })).toEqual({
       period: "ytd",

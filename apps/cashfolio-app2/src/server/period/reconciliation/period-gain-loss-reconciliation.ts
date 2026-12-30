@@ -52,7 +52,7 @@ async function loadPeriodGainLossReconciliationPageData(
   const now = new Date();
   const reportPeriodValue = selection.periodValue;
   if (
-    selection.granularity === "rolling" &&
+    (selection.granularity === "rolling" || selection.multiYear) &&
     selection.isBeforeAccountBookStart
   ) {
     return {
@@ -136,6 +136,7 @@ async function loadPeriodGainLossReconciliationPageData(
       selectedPeriodValue: selection.periodValue,
       selectedPeriodLabel: reportPeriodLabel,
       selectedPeriodSpecifier: selection.periodSpecifier,
+      ...(selection.multiYear && { multiYear: selection.multiYear }),
       selectedGranularity: selection.granularity,
       selectedYear: selection.year,
       selectedMonth: selection.month,
