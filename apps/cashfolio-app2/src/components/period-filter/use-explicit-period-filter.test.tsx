@@ -145,13 +145,21 @@ describe("explicit period filter configuration and actions", () => {
         "Period Totals · 2024–2025",
       );
       expect(filter.controls.canGoToNextPeriod).toBe(false);
-      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2024);
-      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2025);
+      expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
+        2024,
+      );
+      expect(filter.controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(
+        2025,
+      );
+      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2023);
+      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2030);
       filter.controls.onPeriodStep(-1);
-      filter.controls.onYearPickerChange("2024-01-01");
+      filter.controls.onYearPickerChange("2024-01-01", "multi-year");
+      filter.controls.onYearPickerChange("2026-01-01", "year");
       expect(filter.onPeriodChange.mock.calls).toEqual([
         ["5y-2024"],
         ["5y-2024"],
+        ["2026"],
       ]);
     },
   );
@@ -168,7 +176,9 @@ describe("explicit period filter configuration and actions", () => {
       value: "5y-2025",
       label: "2021–2025",
     });
-    expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2025);
+    expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
+      2025,
+    );
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     expect(filter.controls.canGoToNextPeriod).toBe(false);
   });

@@ -19,6 +19,7 @@ type PeriodFilterOptions = {
   hasPeriodFilter?: boolean;
   minBookingDate: Date | null;
   maxDate: Date;
+  multiYearBounds?: { navigationStart: Date | null; currentDate: Date };
   rollingBounds?: { bookStart: Date | null; currentDate: Date };
   onPeriodChange: (value: string) => void;
 };
@@ -33,6 +34,7 @@ export function getPeriodFilterControls({
   minBookingDate,
   maxDate,
   rollingBounds,
+  multiYearBounds,
   onPeriodChange,
 }: PeriodFilterOptions) {
   const calendar = buildPeriodSelectorModel({
@@ -59,8 +61,10 @@ export function getPeriodFilterControls({
           selectedGranularity: periodMode,
           selectedYear,
           selectedMonth,
-          minBookingDate,
-          maxDate,
+          minBookingDate: multiYearBounds
+            ? multiYearBounds.navigationStart
+            : minBookingDate,
+          maxDate: multiYearBounds?.currentDate ?? maxDate,
         })
       : undefined;
   const active =

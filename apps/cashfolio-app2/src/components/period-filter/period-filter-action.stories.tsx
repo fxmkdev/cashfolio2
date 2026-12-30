@@ -534,6 +534,19 @@ export const PinnedLedger: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Next Period" }));
     await expect(args.onPeriodChange).toHaveBeenLastCalledWith("5y-2025");
     await expect(trigger).toHaveTextContent("Period Totals · 2024–2025");
+
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(trigger);
+    await userEvent.click(await body.findByRole("radio", { name: "Year" }));
+    await expect(args.onPeriodChange).toHaveBeenCalledTimes(2);
+    await userEvent.click(
+      within(await body.findByTestId("period-year-picker")).getByRole(
+        "button",
+        { name: "2026" },
+      ),
+    );
+    await expect(args.onPeriodChange).toHaveBeenLastCalledWith("2026");
+    await expect(trigger).toHaveTextContent(/^2026$/);
   },
 };
 
