@@ -754,10 +754,13 @@ test("the sample CSV imports into the configured synthetic bank account", async 
   }
   await expect(page.getByText("3 of 3 ready")).toBeVisible();
   await page.getByRole("button", { name: "Import Transactions" }).click();
+  // The ledger consumes the transactionId scroll target after navigation.
   await expect(page).toHaveURL(
-    new RegExp(`/${household.id}/${bankAccountId}\\?`),
+    (url) => url.pathname === `/${household.id}/${bankAccountId}`,
   );
-  await expect(agGridRowByText(page, descriptions[0])).toBeVisible();
+  for (const description of descriptions) {
+    await expect(agGridRowByText(page, description)).toBeVisible();
+  }
   expect(
     await prisma.transaction.count({
       where: { accountBookId: household.id, description: { in: descriptions } },
