@@ -1,7 +1,10 @@
 import { useDisplay } from "./-display";
 import type { summaryComparisons } from "./-summary-comparisons";
 import { useTranslation } from "react-i18next";
-import type { HistoryMetric } from "@/shared/reporting/history-metric";
+import {
+  isAreaHistoryMetric,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
 import classes from "./-page-view.module.css";
 import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
 
@@ -61,8 +64,9 @@ function StatCard({
       "aria-label": [
         label,
         value,
-        card.detail ? display.caption : display.closing,
+        isAreaHistoryMetric(id) ? display.closing : display.caption,
         card.detail,
+        change,
         secondaryValue && t("reports:savingsRate"),
         secondaryValue,
       ]

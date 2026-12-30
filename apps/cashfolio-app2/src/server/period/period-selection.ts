@@ -5,6 +5,7 @@ import {
   resolveMultiYearRange,
   type MultiYearCoverage,
 } from "../../shared/reporting/multi-year-period";
+import { completeReportMonths } from "../../shared/reporting/period-display";
 import { Temporal } from "../../shared/temporal";
 import {
   fromUtcPlainDate,
@@ -318,6 +319,18 @@ export function resolvePeriodSelection(args: {
     to,
     label: buildPeriodLabel({ ...base, from, to }, args.locale),
   };
+}
+
+export function tracksFlowValuation(
+  selection: NormalizedPeriodSelection,
+  bookStart: Date,
+) {
+  return (
+    !!selection.multiYear ||
+    ((selection.granularity === "year" ||
+      selection.granularity === "rolling") &&
+      completeReportMonths(selection.from, selection.to, bookStart) >= 2)
+  );
 }
 
 export function getPeriodEndExclusive(periodEnd: Date): Date {

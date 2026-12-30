@@ -167,6 +167,12 @@ export function usePeriodBreakdownViewModel(args: {
         amount: figure.value === null ? 0 : figure.total / figure.divisor,
         amountTitle: display.caption,
         amountLabel: display.tooltip(figure),
+        changeLabel:
+          figure.value === null
+            ? "—"
+            : item.changeLabel && figure.issue
+              ? item.changeLabel + " ⚠"
+              : item.changeLabel,
       };
     });
   }, [

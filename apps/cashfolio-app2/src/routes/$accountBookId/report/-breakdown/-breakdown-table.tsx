@@ -56,19 +56,26 @@ export function BreakdownTable({
   const { t } = useTranslation("reports");
   const { labelFor } = useReportLabels();
 
+  const display = useDisplay();
+  const issues = metric && display?.overview.flowValuation?.[metric];
   const baseline = comparison?.values;
   const comparing = !!comparison;
-  const rowData = useMemo(
-    () =>
-      flattenBreakdownHierarchyRows(
-        hierarchy,
-        averages,
-        labelFor,
-        unvaluedRows,
-        baseline,
-      ),
-    [hierarchy, averages, labelFor, unvaluedRows, baseline],
-  );
+  const rowData = useMemo(() => {
+    const rows = flattenBreakdownHierarchyRows(
+      hierarchy,
+      averages,
+      labelFor,
+      unvaluedRows,
+      baseline,
+    );
+    // The Change column reads the unscaled row values directly.
+    if (issues)
+      for (const row of rows) {
+        if (issues[row.id] === "unavailable") row.value = null;
+        if (issues[row.id] === "partial") row.partial = true;
+      }
+    return rows;
+  }, [hierarchy, averages, labelFor, unvaluedRows, baseline, issues]);
   const pinnedBottomRowData = useMemo<BreakdownTotalFooterRow[]>(
     () => [
       {
@@ -76,20 +83,30 @@ export function BreakdownTable({
         rowType: "breakdownTotalFooter",
         name: t("reports:total"),
         value:
-          comparing && unvaluedRows?.length && !hierarchy.length
+          issues?.total === "unavailable" ||
+          (comparing && unvaluedRows?.length && !hierarchy.length)
             ? null
             : (totalAmount ?? sumTopLevelBreakdownHierarchyAmount(hierarchy)),
+        partial: issues?.total === "partial",
         baseline: baseline?.total,
         average: averages?.total,
       },
     ],
-    [t, hierarchy, totalAmount, averages, baseline, unvaluedRows, comparing],
+    [
+      t,
+      hierarchy,
+      totalAmount,
+      averages,
+      baseline,
+      unvaluedRows,
+      comparing,
+      issues,
+    ],
   );
   const { isGroupOpenByDefault, onRowGroupOpened } = useExpandedGroups(
     expandedGroupsStorageKey ?? "",
   );
 
-  const display = useDisplay();
   const columns = useBreakdownColumns({
     displayDecimals,
     valueHeaderName,
@@ -114,9 +131,14 @@ export function BreakdownTable({
         ...displayColumn<BreakdownGridRow>(display, (row) =>
           isBreakdownTotalFooterRow(row)
             ? display.flow(metric)
-            : figures.get(row.id),
+            : (figures.get(row.id) ??
+              display.amount(
+                row.value ?? 0,
+                row.value === null ? "unavailable" : undefined,
+              )),
         ),
       },
+      ...columns.slice(1),
     ];
   }, [display, metric, hierarchy, columns]);
   return (

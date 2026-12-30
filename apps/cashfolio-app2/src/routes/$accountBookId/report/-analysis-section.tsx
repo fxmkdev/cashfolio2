@@ -71,8 +71,15 @@ function useAnalysisModels(
   } = session;
   const accountBreakdowns =
     overview.accountBreakdownsByGrouping[selectedGrouping];
+  // The selected range alone cannot tell us whether a comparison-only path
+  // still exists. Clamp it for rendering, but keep the saved path for Total.
+  const display = useDisplay();
+  const comparisonPaused =
+    !overview.multiYear &&
+    display?.unit === "monthlyAverage" &&
+    session.comparison !== "off";
   useSyncedReportDrillPaths({
-    pendingComparison,
+    pendingComparison: pendingComparison || comparisonPaused,
     drillPathByBreakdown,
     drillPathByAllocationBreakdown,
     drillPathByGainsLosses,

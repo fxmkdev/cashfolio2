@@ -6,7 +6,10 @@ import { toMoney } from "../../../shared/money";
 import { normalizePeriodValue } from "../../../shared/reporting/period";
 import { checkResourceBudget } from "../../resource-context.server";
 import { historyRevisionChanged } from "../history/history-revision.server";
-import { getEffectivePeriodStart } from "../period-selection";
+import {
+  getEffectivePeriodStart,
+  tracksFlowValuation,
+} from "../period-selection";
 import { resolveSelections } from "./period-base-data-selections";
 import {
   loadHistoryClearingBuckets,
@@ -129,6 +132,7 @@ async function loadEndpoints(
   accounts: PeriodAccounts,
   selections: PeriodBaseData["selection"][],
   holdingIds: Set<string>,
+  countBookings: boolean,
 ) {
   const { assetLiabilityAccountIds, holdingAccountIds } = accounts;
   if (selections.length === 1) {
@@ -139,6 +143,7 @@ async function loadEndpoints(
         assetLiabilityAccountIds,
         holdingAccountIds,
         selections[0],
+        countBookings,
       ),
       loadTransferClearingUnitBuckets(
         {
@@ -191,6 +196,12 @@ async function loadPeriodBaseDataFromClient(
   );
   const holdingIds = new Set(accounts.holdingAccountIds);
   const cashIds = new Set(accounts.cashAccountIds);
+  // Scalar Year and 12 Months reads must match the batched History snapshot.
+  // Only the report needs posting counts for its Flow of Funds allocation.
+  const first = selections[0];
+  const countBookings =
+    !!first.multiYear ||
+    (!!args.includeFlow && tracksFlowValuation(first, first.minPeriodDate));
   const endpoints = await loadEndpoints(
     db,
     accountBookId,
@@ -198,6 +209,7 @@ async function loadPeriodBaseDataFromClient(
     accounts,
     selections,
     holdingIds,
+    countBookings,
   );
   checkResourceBudget();
   const range = await loadPeriodRangeInputs(
@@ -208,6 +220,7 @@ async function loadPeriodBaseDataFromClient(
   );
   const flow = args.includeFlow
     ? await loadFlowInputs(db, {
+        countBookings,
         accountBookId,
         referenceCurrency,
         revision: accountBook.periodCacheRevision,
@@ -244,6 +257,7 @@ async function loadSinglePeriodBalances(
   accountIds: string[],
   holdingIds: string[],
   selection: PeriodBaseData["selection"],
+  countClosingBookings: boolean,
 ) {
   async function balances(ids: string[], before: Date, countBookings = false) {
     if (!ids.length) return [];
@@ -263,7 +277,7 @@ async function loadSinglePeriodBalances(
     endOfPeriodRawBalances: await balances(
       accountIds,
       selection.queryEndExclusive,
-      !!selection.multiYear,
+      countClosingBookings,
     ),
     initialHoldingBalances: selection.isBeforeAccountBookStart
       ? []
@@ -280,6 +294,7 @@ async function loadFlowInputs(
     "accountBookId" | "referenceCurrency" | "selection" | "cashFlowTransactions"
   > & {
     accounts: PeriodAccounts;
+    countBookings: boolean;
     revision: string;
     closingClearing: PeriodBaseData["transferClearingUnitBuckets"];
   },
@@ -303,7 +318,7 @@ async function loadFlowInputs(
   } = selection;
   const start = getEffectivePeriodStart(selection);
   const flowOpening = await loadFlowOpening(db, {
-    countBookings: !!selection.multiYear,
+    countBookings: args.countBookings,
     accountBookId,
     assetLiabilityAccountIds,
     referenceCurrency,

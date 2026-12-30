@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanupOverview,
+  convertBookingValueToReference,
   DEFAULT_PERIOD_VALUE,
   ensureAuthorizedForAccountBookId,
   getPeriodOverview,
@@ -8,9 +9,103 @@ import {
   prisma,
   resetOverview,
 } from "./period-overview.test-support";
+import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
+
 describe("getPeriodOverview", () => {
   beforeEach(resetOverview);
   afterEach(cleanupOverview);
+
+  it.each([
+    ["last-year", "2025-01-01", "2026-04-16", "2025-12-31", 12],
+    ["2025", "2025-01-02", "2026-04-16", "2025-12-31", 1],
+    ["ytd", "2024-01-01", "2024-03-01", "2024-02-29", 2],
+    ["ytd", "2024-01-01", "2024-03-02", "2024-03-01", 1],
+    ["ytd", "2024-01-01", "2024-02-01", "2024-01-31", 1],
+    ["12m-2025-12", "2025-10-01", "2026-01-01", "2025-12-31", 3],
+    ["12m-2025-12", "2025-10-02", "2026-01-01", "2025-12-31", 1],
+    ["12m-2025-12", "2025-12-01", "2026-01-01", "2025-12-31", 1],
+    ["2025-12", "2025-01-01", "2026-01-01", "2025-12-31", 1],
+  ] as const)(
+    "uses the complete effective months for %s opened %s as of %s",
+    async (period, opening, today, cutoff, divisor) => {
+      vi.setSystemTime(new Date(today));
+      prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+        classificationSchemes: [],
+        referenceCurrency: "CHF",
+        startDate: new Date(opening),
+      });
+      const report = await getPeriodOverview({
+        data: { accountBookId: "book-1", period },
+      });
+      expect(report.periodDateRange.to.slice(0, 10)).toBe(cutoff);
+      expect(report.multiYear).toBeUndefined();
+      expect(buildPeriodDisplay(report)).toMatchObject({
+        unit: "total",
+        divisor: 1,
+      });
+      expect(buildPeriodDisplay(report, "annualAverage").unit).toBe("total");
+      const display = buildPeriodDisplay(report, "monthlyAverage");
+      expect(display.divisor).toBe(divisor);
+      expect(display.unit).toBe(divisor === 1 ? "total" : "monthlyAverage");
+      expect(display.flow("expenses").value).toBe(0);
+      expect(display.savingsRate).toBeNull();
+    },
+  );
+
+  it.each(["2025", "12m-2025-12"])(
+    "tracks skipped conversions and counts inactive months for %s",
+    async (period) => {
+      vi.setSystemTime(new Date("2026-01-01"));
+      prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+        classificationSchemes: [],
+        referenceCurrency: "CHF",
+        startDate: new Date("2025-10-01"),
+      });
+      prisma.booking.findMany.mockImplementation(async (args) =>
+        !isEquityBookingQuery(args)
+          ? []
+          : ["CHF", "EUR"].map((currency) => ({
+              id: currency,
+              transactionId: currency,
+              date: new Date("2025-12-31"),
+              value: 100,
+              unit: "CURRENCY",
+              currency,
+              cryptocurrency: null,
+              symbol: null,
+              tradeCurrency: null,
+              account: {
+                id: currency,
+                name: currency,
+                groupId: null,
+                equityAccountSubtype: "EXPENSE",
+              },
+            })),
+      );
+      convertBookingValueToReference.mockImplementation(
+        async ({ currency, value }) => (currency === "EUR" ? null : value),
+      );
+      const report = await getPeriodOverview({
+        data: { accountBookId: "book-1", period },
+      });
+      const display = buildPeriodDisplay(report, "monthlyAverage");
+      expect(display.flow("expenses")).toMatchObject({
+        value: 33.33,
+        total: 100,
+        issue: "partial",
+        divisor: 3,
+      });
+      expect(display.flow("expenses", "account:EUR")).toMatchObject({
+        value: null,
+        issue: "unavailable",
+      });
+      expect(display.flow("expenses", "account:CHF").value).toBe(33.33);
+      expect(report.stats.expenses).toBe(100);
+      expect(prisma.booking.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({ _count: { _all: true } }),
+      );
+    },
+  );
 
   it.each(["last-5-years", "5y-2025"])(
     "uses complete years including a silent 2024 for %s",

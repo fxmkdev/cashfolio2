@@ -1,13 +1,16 @@
+import { formatHistoryActual } from "./summary";
 import { Group, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { createChangeFormatter, type yearlySummary } from "./yearly-history";
 
 export function YearlyFigures({
-  summary: { current, range, previous, average, count },
+  summary: { current, range, previous, average, count, issue },
   seriesLabel,
   currencyFormatter,
   balance,
+  showComparisons = true,
 }: {
+  showComparisons?: boolean;
   summary: ReturnType<typeof yearlySummary>;
   seriesLabel: string;
   currencyFormatter: Intl.NumberFormat;
@@ -24,8 +27,11 @@ export function YearlyFigures({
         <Text size="lg" fw={600}>
           {baseline === null ? "—" : currencyFormatter.format(baseline)}
         </Text>
-        {baseline !== null && (
-          <Text size="sm">{formatChange(current, baseline)}</Text>
+        {baseline !== null && issue !== "unavailable" && (
+          <Text size="sm">
+            {formatChange(current, baseline)}
+            {issue && " ⚠"}
+          </Text>
         )}
       </div>
     );
@@ -43,12 +49,13 @@ export function YearlyFigures({
           {balance ? t("reports:closingBalance") : t("reports:total")}
         </Text>
         <Text size="lg" fw={600}>
-          {currencyFormatter.format(current)}
+          {formatHistoryActual(current, issue, currencyFormatter, t)}
         </Text>
         <Text size="sm">{range}</Text>
       </div>
-      {comparison(t("reports:previousYear"), previous)}
-      {average !== null &&
+      {showComparisons && comparison(t("reports:previousYear"), previous)}
+      {showComparisons &&
+        average !== null &&
         comparison(t("reports:yearlyAverage", { count }), average)}
     </Group>
   );

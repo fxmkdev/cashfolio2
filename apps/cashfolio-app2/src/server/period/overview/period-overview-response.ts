@@ -25,6 +25,7 @@ import {
 } from "../breakdown/period-gains-losses-breakdown";
 import {
   buildPeriodLabel,
+  tracksFlowValuation,
   type NormalizedPeriodSelection,
 } from "../period-selection";
 import type { UserLocale } from "../../../user-locale";
@@ -194,7 +195,9 @@ export function buildDecimalPeriodOverview(args: OverviewArgs) {
     }),
   );
 
-  const activity = args.selection.multiYear ? args.activity : undefined;
+  const activity = tracksFlowValuation(args.selection, args.minPeriodDate)
+    ? args.activity
+    : undefined;
   const categoryActivity = Array.from(
     args.activity?.skippedCategories.values() ?? [],
   );

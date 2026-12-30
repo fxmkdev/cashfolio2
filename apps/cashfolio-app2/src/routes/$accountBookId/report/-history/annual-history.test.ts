@@ -5,6 +5,7 @@ import {
 } from "@/components/hierarchy-organize/organizer-test-hook-harness";
 import { deferred } from "@/server/test-support/deferred";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
+import { historyBatch, olderBook } from "./card.story-fixtures";
 import { annualFixture } from "./annual-history.test-support";
 import { matchesAnnualHistory } from "./annual-history";
 import { useHistoryView } from "./use-history-view";
@@ -77,6 +78,49 @@ it.each([3, 5, 10, 2, 1, 0] as const)(
     ]);
   },
 );
+
+it("keeps actuals but cancels and ignores earlier months and comparisons while averaging", async () => {
+  const overview = {
+    ...olderBook,
+    periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+  };
+  const actuals = { ...historyBatch, points: historyBatch.points.slice(0, 2) };
+  const late = deferred<ReportHistoryBatch>();
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.before === "2026-03" ? actuals : late.promise,
+  );
+  function view(allowExtras: boolean) {
+    return renderHook(() =>
+      useHistoryView(
+        { overview, loadHistory: load, accountBookId: "book", locale: "en-US" },
+        "previous",
+        allowExtras,
+      ),
+    );
+  }
+  view(false);
+  await settle();
+  expect(view(false).request.data).toBe(actuals);
+  expect(load).toHaveBeenCalledTimes(1);
+  view(true);
+  const pending = load.mock.calls.slice(1).map(([request]) => request);
+  expect(
+    pending.map(({ data }) => data.before ?? data.comparisonPeriod),
+  ).toEqual(["2026-01", "2026"]);
+  view(false).setYearly(true);
+  expect(view(false).yearly).toBe(true);
+  expect(pending.every(({ signal }) => signal.aborted)).toBe(true);
+  late.resolve({ ...historyBatch, revision: "outdated" });
+  await settle();
+  const restored = view(false);
+  expect(restored.extra.data).toBeUndefined();
+  expect(restored.bookComparison.data).toBeUndefined();
+  expect(restored.request.data).toBe(actuals);
+  expect(load).toHaveBeenCalledTimes(3);
+  view(true);
+  expect(load).toHaveBeenCalledTimes(4);
+  expect(load.mock.calls.at(-1)?.[0].data.comparisonPeriod).toBe("2026");
+});
 
 it("ignores superseded scoped replies, source changes and navigation", async () => {
   const { overview, batch } = annualFixture();

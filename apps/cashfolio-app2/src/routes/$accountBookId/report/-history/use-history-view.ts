@@ -61,6 +61,7 @@ function useChartSeries(
   props: HistoryRequestProps,
   showHistory: boolean,
   yearly: boolean,
+  allowExtras: boolean,
 ) {
   const [view, onChange] = useState<ReportHistoryView>({
     metric: DEFAULT_HISTORY_METRIC,
@@ -73,7 +74,7 @@ function useChartSeries(
     props,
     "average",
     undefined,
-    showHistory && !yearly,
+    allowExtras && showHistory && !yearly,
   );
   const options = useHistoryScopeLabels(
     totals.data?.scopeOptions ?? emptyOptions,
@@ -93,7 +94,7 @@ function useChartSeries(
     props,
     "average",
     selection,
-    !yearly && !!option,
+    allowExtras && !yearly && !!option,
   );
   const request = needsSeries ? scoped : totals;
 
@@ -122,6 +123,7 @@ function useChartSeries(
 export function useHistoryView(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
+  allowExtras = true,
 ) {
   const { overview } = props;
   const showHistory =
@@ -130,10 +132,10 @@ export function useHistoryView(
   const [compareYears, setYearly] = useState(false);
   if ((!showHistory || annual) && compareYears) setYearly(false);
   const yearly = annual || compareYears;
-  const series = useChartSeries(props, showHistory, yearly);
+  const series = useChartSeries(props, showHistory, yearly, allowExtras);
   const count = useMemo(
-    () => (annual ? 0 : priorWindows(overview).length),
-    [annual, overview],
+    () => (annual || !allowExtras ? 0 : priorWindows(overview).length),
+    [annual, allowExtras, overview],
   );
   const needsYearly =
     !annual && yearly && showHistory && !!series.request.data?.points.length;
@@ -152,6 +154,7 @@ export function useHistoryView(
   const comparison = series.option ? scopedComparison : bookComparison;
   return {
     ...series,
+    allowExtras,
     showHistory,
     yearly,
     setYearly,

@@ -1,3 +1,4 @@
+import { formatHistoryActual } from "./summary";
 import type { TFunction } from "i18next";
 import { Temporal } from "@/shared/temporal";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
@@ -219,12 +220,33 @@ export function reportHistoryOptions(
     negativeFillColor: colors.negativeMarkerColor,
     neutralFillColor: colors.zeroLineColor,
   };
+  const series = isAreaHistoryMetric(metric)
+    ? createHistoryAreaSeries(args, context)
+    : createHistoryBarSeries(args, context);
+  if (yearly && !annual && series.type === "bar") {
+    series.tooltip = {
+      renderer: ({ datum }: { datum: PeriodHistoryPoint }) => ({
+        heading: datum.periodLabel,
+        data: [
+          {
+            label: context.flowSeriesLabel,
+            value: formatHistoryActual(
+              datum[metric],
+              datum.valuation?.[metric],
+              currencyFormatter,
+              t,
+            ),
+          },
+        ],
+      }),
+    };
+  }
   return {
     data: points.map((point) => {
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
-        ...(annual &&
+        ...(yearly &&
           point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]: category.format(periodMetricDate),
@@ -245,10 +267,6 @@ export function reportHistoryOptions(
         crossLines: historyCrossLines(average, colors),
       },
     },
-    series: [
-      isAreaHistoryMetric(metric)
-        ? createHistoryAreaSeries(args, context)
-        : createHistoryBarSeries(args, context),
-    ],
+    series: [series],
   };
 }

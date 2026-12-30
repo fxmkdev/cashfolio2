@@ -46,6 +46,44 @@ describe("period base-data cache", () => {
     );
   });
 
+  it.each(["2026", "12m-2026-12"])(
+    "limits %s posting counts to the report snapshot",
+    async (period) => {
+      const request = {
+        accountBookId: "book-1",
+        period,
+        now: new Date("2027-01-02"),
+      };
+      await periodBaseCache.getOrLoadPeriodBaseData(request);
+      expect(prisma.booking.groupBy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ _count: expect.anything() }),
+      );
+      await periodBaseCache.getOrLoadPeriodBaseData({
+        ...request,
+        includeFlow: true,
+      });
+      for (const cutoff of ["2026-01-01", "2027-01-01"]) {
+        expect(prisma.booking.groupBy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            _count: { _all: true },
+            where: expect.objectContaining({ date: { lt: new Date(cutoff) } }),
+          }),
+        );
+      }
+    },
+  );
+
+  it.each(["2025", "last-year", "ytd", "12m-2025-12"])(
+    "keeps %s report activity separate from legacy inputs",
+    async (period) => {
+      const request = { accountBookId: "book-1", period, includeFlow: true };
+      await periodBaseCache.getOrLoadPeriodBaseData(request);
+      await periodBaseCache.getOrLoadPeriodBaseData(request);
+      expect(redisClient.setEx.mock.calls[0]?.[0]).toMatch(/:report:3$/);
+      expect(redisClient.setEx).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("isolates Report opening inputs and validates their revision on reuse", async () => {
     const request = { accountBookId: "book-1", period: "2026-02" };
     const scalar = await periodBaseCache.getOrLoadPeriodBaseData(request);

@@ -1,3 +1,4 @@
+import { reportDates } from "../../-display";
 import { useBookNames } from "@/book-names-context";
 import { useTranslation } from "react-i18next";
 import { GainLossSourceDetails } from "./-source-details";
@@ -153,6 +154,18 @@ function LoadedGainLossReconciliationPageView({
   const { t } = useTranslation("reports");
 
   const userLocale = useUserLocale();
+  const { from, to } = reportDates(
+    reconciliation.periodDateRange,
+    reconciliation.periodBounds.minBookingDate,
+  );
+  const totalsPeriod = reconciliation.multiYear
+    ? reportPeriodLabel
+    : reconciliation.selectedGranularity !== "month" && from <= to
+      ? new Intl.DateTimeFormat(userLocale, {
+          dateStyle: "medium",
+          timeZone: "UTC",
+        }).formatRange(from, to)
+      : undefined;
   const periodFilter = useReportPeriodFilterActionProps({
     overview: { ...reconciliation, ...reconciliation.periodBounds },
     onPeriodChange,
@@ -234,9 +247,9 @@ function LoadedGainLossReconciliationPageView({
         actions={<PeriodFilterAction {...periodFilter} />}
       />
       <Stack gap="lg">
-        {reconciliation.multiYear && (
+        {totalsPeriod && (
           <Title order={3}>
-            {t("reports:periodTotals", { period: reportPeriodLabel })}
+            {t("reports:periodTotals", { period: totalsPeriod })}
           </Title>
         )}
         <ReconciliationStatCards

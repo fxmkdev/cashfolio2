@@ -1,4 +1,9 @@
-import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
+import {
+  displayRangeKey,
+  DisplayContext,
+  useReportDisplay,
+  useDisplay,
+} from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
@@ -77,6 +82,7 @@ function ReportHeaderAndSummary({
   header,
   netWorthReconciliation = null,
   comparison,
+  allowExtras,
   accountBookId,
   overview,
   loadHistory,
@@ -89,6 +95,7 @@ function ReportHeaderAndSummary({
 > & {
   header: TopPageHeaderProps;
   comparison: ComparisonMode;
+  allowExtras: boolean;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
   userLocale: UserLocale;
@@ -99,6 +106,7 @@ function ReportHeaderAndSummary({
   const history = useHistoryView(
     { accountBookId, overview, loadHistory, locale: userLocale },
     comparison,
+    allowExtras,
   );
   const { showHistory, bookComparison, view, onChange: setView } = history;
   const { loading, error, data, retry } = bookComparison;
@@ -263,8 +271,16 @@ export function ReportPageView({
       }),
     [userLocale],
   );
-  const requested = multiYear && session.showAs[multiYear.requestedYears];
+  const rangeKey = displayRangeKey(overview);
+  const requested = rangeKey && session.showAs[rangeKey];
   const display = useReportDisplay(overview, requested, currencyFormatter);
+  // Pricing evidence applies at divisor one too. Only earlier windows depend
+  // on whether the user is viewing totals or an average.
+  const pricedDisplay = display?.units.includes("monthlyAverage")
+    ? display
+    : undefined;
+  const allowExtras =
+    !multiYear && display?.unit !== "monthlyAverage" && session.ready;
   const periodFilterActionProps = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange,
@@ -273,12 +289,12 @@ export function ReportPageView({
     heading: (
       <div>
         <Title order={2}>{periodFilterActionProps.selectedPeriodLabel}</Title>
-        {display && multiYear && (
+        {display && (
           <>
             <Text size="sm">
               {display.unitLabel} · {display.range}
             </Text>
-            {multiYear.yearCount < multiYear.requestedYears && (
+            {multiYear && multiYear.yearCount < multiYear.requestedYears && (
               <Text role="status" size="sm">
                 {t("reports:availableYears", {
                   available: multiYear.yearCount,
@@ -291,12 +307,16 @@ export function ReportPageView({
       </div>
     ),
     actions: (
-      <ReportHeaderActions session={session} period={periodFilterActionProps} />
+      <ReportHeaderActions
+        display={display}
+        session={session}
+        period={periodFilterActionProps}
+      />
     ),
   };
   const hasReport = !noCompleteYears && overview.selectedPeriodLabel !== null;
   return (
-    <DisplayContext value={display}>
+    <DisplayContext value={pricedDisplay}>
       <PageShell>
         {!hasReport ? (
           <>
@@ -308,9 +328,8 @@ export function ReportPageView({
             <ReportHeaderAndSummary
               header={header}
               netWorthReconciliation={netWorthReconciliation}
-              comparison={
-                !multiYear && session.ready ? session.comparison : "off"
-              }
+              allowExtras={allowExtras}
+              comparison={allowExtras ? session.comparison : "off"}
               key={accountBookId}
               accountBookId={accountBookId}
               overview={source}
@@ -323,7 +342,7 @@ export function ReportPageView({
             <Stack gap="lg">
               <ReportAnalysisSection
                 {...{
-                  ...(!multiYear && {
+                  ...(allowExtras && {
                     loadBreakdownAverages,
                     loadBreakdownComparisons,
                   }),
@@ -350,11 +369,11 @@ export function ReportPageView({
                 ].join(":")}
                 accountBookId={accountBookId}
                 period={
-                  multiYear
+                  display
                     ? getSelectedExplicitPeriodValue(overview)
                     : overview.selectedPeriodValue
                 }
-                totalsPeriod={multiYear ? display?.range : undefined}
+                totalsPeriod={display?.range}
                 funds={overview.flowOfFunds}
                 hasCash={overview.hasCashAccounts}
                 currency={overview.referenceCurrency}

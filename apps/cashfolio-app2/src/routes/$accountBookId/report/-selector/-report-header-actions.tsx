@@ -1,4 +1,4 @@
-import { useDisplay } from "../-display";
+import type { ReportDisplay } from "../-display";
 import { Flex, Select } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,13 +17,15 @@ import {
 
 export function ReportHeaderActions({
   session,
+  display,
   period,
 }: {
+  display?: ReportDisplay;
   session: ReturnType<typeof useReportPageSessionState>;
   period: PeriodFilterActionProps;
 }) {
   const { t } = useTranslation("calendar");
-  const display = useDisplay();
+  const monthly = display?.unit === "monthlyAverage";
   const isHydrated = useHydrated();
   return (
     <Flex
@@ -45,7 +47,7 @@ export function ReportHeaderActions({
           if (isReportingGrouping(value)) session.setSelectedGrouping(value);
         }}
       />
-      {period.periodMode !== "multi-year" && (
+      {period.periodMode !== "multi-year" && !monthly && (
         <Select
           label={t("reports:compareWith")}
           disabled={!session.ready}
@@ -65,13 +67,16 @@ export function ReportHeaderActions({
       {display && (
         <Select
           label={t("reports:showAs")}
-          disabled={!session.ready}
+          disabled={!session.ready || display.units.length === 1}
           w={{ base: "100%", sm: "14rem" }}
           allowDeselect={false}
           description={
-            display.units.includes("annualAverage")
-              ? undefined
-              : t("reports:annualRequiresTwo")
+            !display.units.includes("monthlyAverage")
+              ? t("reports:monthlyRequiresTwo")
+              : display.overview.multiYear &&
+                  !display.units.includes("annualAverage")
+                ? t("reports:annualRequiresTwo")
+                : undefined
           }
           data={display.units.map((value) => ({
             value,
@@ -80,8 +85,7 @@ export function ReportHeaderActions({
           value={display.unit}
           onChange={(value) => {
             const unit = display.units.find((unit) => value === unit);
-            const span = display.overview.multiYear?.requestedYears;
-            if (unit && span) session.setShowAs(span, unit);
+            if (unit) session.setShowAs(display.key, unit);
           }}
         />
       )}

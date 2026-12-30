@@ -832,6 +832,7 @@
     "monthlyFailed": "No se pudo cargar el historial mensual.",
     "monthlyFallback": "La selección no está disponible para este período. Se muestra el total.",
     "monthlyHistory": "Historial mensual",
+    "monthlyRequiresTwo": "El promedio mensual requiere al menos dos meses completos y ningún mes parcial.",
     "monthlyStale": "El historial mensual ya no coincide con este informe.",
     "monthlyUnit": "Promedio mensual",
     "movement": "Movimiento de la transacción",

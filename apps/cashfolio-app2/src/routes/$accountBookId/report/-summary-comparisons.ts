@@ -155,8 +155,11 @@ export function summaryComparisons(
       if (isAreaHistoryMetric(metric)) {
         return close ? formatChange(balances[metric], close[metric]) : "—";
       }
+      const issue = overview.flowValuation?.[metric]?.total;
+      if (issue === "unavailable") return undefined;
       const baseline = comparisonBaseline(flows, metric)[mode];
-      return baseline === null ? "—" : formatChange(stats[metric], baseline);
+      if (baseline === null) return "—";
+      return formatChange(stats[metric], baseline) + (issue ? " ⚠" : "");
     },
   };
 }

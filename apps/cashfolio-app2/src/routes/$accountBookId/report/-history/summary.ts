@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import type { ConversionIssue } from "@/shared/reporting/period-display";
 import { moneyDivide, moneySum, toMoneyNumber } from "@/shared/money";
 import {
   isAreaHistoryMetric,
@@ -9,6 +11,17 @@ import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { ReportPageViewProps } from "../-page-view";
 
 type Overview = ReportPageViewProps["overview"];
+
+export function formatHistoryActual(
+  value: number,
+  issue: ConversionIssue | undefined,
+  currency: Intl.NumberFormat,
+  t: TFunction<string>,
+) {
+  if (issue === "unavailable") return "— · " + t("reports:valuationMissing");
+  const amount = currency.format(value);
+  return issue ? [amount, t("reports:partialData")].join(" · ") : amount;
+}
 
 function monthlyAverage(
   overview: Pick<Overview, "minBookingDate" | "periodDateRange">,
@@ -48,7 +61,10 @@ export function historySummary(
   earlierPoints: PeriodHistoryPoint[] = [],
 ) {
   if (isAreaHistoryMetric(metric)) {
-    return { closingBalance: points[points.length - 1][metric] } as const;
+    return {
+      closingBalance: points[points.length - 1][metric],
+      issue: undefined,
+    } as const;
   }
   let total = overview.stats[metric];
   if (option && option.value !== "total") {
@@ -76,5 +92,10 @@ export function historySummary(
       total = overview.historyScopeTotals?.[metric][option.value] ?? 0;
     }
   }
-  return { total, ...monthlyAverage(overview, points, metric, earlierPoints) };
+  const issue = overview.flowValuation?.[metric]?.[option?.value ?? "total"];
+  return {
+    total,
+    issue,
+    ...monthlyAverage(overview, points, metric, earlierPoints),
+  };
 }

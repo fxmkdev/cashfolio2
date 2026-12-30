@@ -268,6 +268,19 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     In that state, the Report heading, browser title, picker and gain/loss
     breadcrumb use the display language for **12 Months**. Actual date ranges
     follow Regional Format. The Report still defaults to Last Month.
+  - Year and **12 Months** default to **Total**. Each remembers its own **Show
+    As** choice per book in the tab. A saved **Monthly Average** applies only
+    when the effective UTC range consists of at least two whole months. A
+    partial opening or closing month keeps Total, including all its bookings.
+    The preference resumes on the next eligible range. Only `period` enters the
+    URL. Details pin the year or rolling end month and show actual amounts.
+  - Wait for session restoration before requesting comparisons or earlier
+    months. While averaging, hide **Compare With**, changes, comparison columns
+    and trailing series. Keep the History view, metric, scope and actuals.
+    Yearly shows the selected period alone. Cancel outstanding comparison and
+    trailing reads and ignore late replies. Returning to Total restores the
+    saved comparison and the usual History and table windows described below.
+    Preserve paths found only in comparison data until that data returns.
   - The Income and Expenses tables show an average next to **Amount** for
     categories, groups and the pinned total. Month reports show **Trailing
     Monthly Average** over up to 12 complete UTC months through the report end,
@@ -654,8 +667,8 @@ controllers.
     preference is retained for the next eligible range. With no complete years,
     span choices are disabled and direct links show **No complete years yet**.
     Switching units preserves grouping, expansion, drill paths and History
-    scope. Returning to Month, Year or 12 Months restores the comparison
-    preference.
+    scope. Returning to Month or a shorter report in Total restores the
+    comparison preference.
   - The overview returns `multiYear.requestedYears`, `yearCount` and
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
