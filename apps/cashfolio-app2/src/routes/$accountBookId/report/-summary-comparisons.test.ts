@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { englishReportT } from "@/shared/reporting/report-test-support";
 import { baseOverview } from "./-page-view.story-fixtures";
-import { historyBatch } from "./-history/card.story-fixtures";
+import { historyBatch, olderBook } from "./-history/card.story-fixtures";
 import { matchesComparisons, priorWindows } from "./-history/yearly-history";
 import { summaryComparisons } from "./-summary-comparisons";
 
@@ -38,6 +38,30 @@ it("omits unpriced changes and distinguishes a partial zero from a measured zero
   expect(comparisons.change("expenses")).toBeUndefined();
   expect(comparisons.change("income")).toBe("-€2,500.00 (-100%) ⚠");
   expect(comparisons.change("gainsLosses")).toBe("-€500.00 (-100%)");
+});
+
+it("keeps the shared warning and numeric baseline for incomplete prior-year flows", () => {
+  const comparisons = summaryComparisons(
+    {
+      ...olderBook,
+      periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+      stats: { ...olderBook.stats, expenses: 100 },
+    },
+    "previous",
+    [
+      {
+        ...january,
+        periodValue: "2025",
+        periodEndDate: "2025-02-28",
+        expenses: 0,
+        incomplete: { flows: true, balances: false },
+      },
+    ],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.incomplete).toBe(true);
+  expect(comparisons.change("expenses")).toBe("+€100.00");
 });
 
 it("uses the current book values and previous month for all nine cards", () => {

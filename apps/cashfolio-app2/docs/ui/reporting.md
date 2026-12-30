@@ -27,13 +27,15 @@ the trailing line, earlier years, comparison controls and changes. Keep the
 selected metric and scope. Total restores the saved comparison and independent
 trailing window.
 
-Use the same pricing status in Total and Monthly Average. A missing conversion
-must never produce a zero amount or a change against zero. Show partial
-subtotals with a warning, including in tooltips and comparison changes. Keep a
-measured zero when priced transactions cancel. In both History views the
-selected flow total uses its own scope's unscaled amount and status. A missing
-valuation leaves a gap in the selected Yearly bar. Keep actual monthly bars and
-the independent trailing window separate from that report-wide status.
+For each flow in the selected report, use the same pricing status in Total and
+Monthly Average. Show a dash and omit the change when the selected amount is
+unavailable. Mark partial subtotals, tooltips and changes with a warning. Keep a
+measured zero when priced transactions cancel. Both History views use the
+selected scope's unscaled total and status. An unavailable total leaves a gap in
+the selected Yearly bar. Monthly bars and the independent trailing window keep
+their own actual amounts. Monthly History offers an expense category in the
+picker when at least one month has a nonzero converted amount. A category with
+only unpriced bookings is absent.
 
 Use the [display model](../multi-year-periods.md#display-model-contract) for
 each flow, group, leaf and pinned total. Keep original shares, signs and
@@ -69,6 +71,12 @@ which periods qualify. Each period must start on or after the book’s first day
 and counts equally. A zero value counts toward that metric’s average. For
 example, a month without bookings can still have unrealized gains. The dates
 come from the same validated history as the summary cards.
+
+Earlier History periods carry a shared warning for incomplete flows. They do not
+identify which individual flow is missing a conversion. For example, if none of
+last year's expenses could be converted, the baseline can still be zero. With
+CHF 100 of priced expenses in the selected year, the summary can show a change
+of +CHF 100 alongside the shared warning.
 
 Net Worth, Assets and Liabilities always use the prior closing balance. Keep its
 date above those cards and in the popover, even when there are too few periods

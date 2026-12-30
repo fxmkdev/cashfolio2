@@ -138,6 +138,9 @@ export const RollingRows: Story = {
   },
 };
 
+// January's priced booking makes Groceries selectable in monthly History.
+// February's unpriced booking leaves the scoped subtotal partial.
+const groceries = [100, 0];
 const actuals = fn<LoadReportHistory>(async ({ data }) => ({
   ...historyBatch,
   scopeSelection: {
@@ -146,7 +149,8 @@ const actuals = fn<LoadReportHistory>(async ({ data }) => ({
   },
   points: historyBatch.points.slice(0, 2).map((point, index) => ({
     ...point,
-    expenses: data.expenseScope ? 0 : index ? 500 : 100,
+    expenses: data.expenseScope ? groceries[index] : index ? 500 : 100,
+    ...(index === 1 && { incomplete: { flows: true, balances: false } }),
     income: 0,
     gainsLosses: index ? 200 : -200,
   })),
@@ -162,11 +166,15 @@ export const HistoryPricing: Story = {
       stats: { ...year.stats, income: 0, expenses: 600, gainsLosses: 0 },
       historyScopeTotals: {
         ...year.historyScopeTotals,
-        expenses: { "account:groceries": 0 },
+        expenses: { "account:groceries": 100, "group:food": 100 },
       },
       flowValuation: {
         income: { total: "unavailable" },
-        expenses: { total: "partial", "account:groceries": "unavailable" },
+        expenses: {
+          total: "partial",
+          "account:groceries": "partial",
+          "group:food": "partial",
+        },
       },
     },
     loadHistory: actuals,
@@ -182,11 +190,19 @@ export const HistoryPricing: Story = {
         expect(total.nextElementSibling).toHaveTextContent(actual),
       );
     }
-    for (const unit of units) {
+    async function checkGroceries() {
+      await expect(
+        history.getByRole("textbox", { name: "Metric" }),
+      ).toHaveValue("Groceries");
+      await check(/CHF\s*100\.00 · Partial Data/);
+    }
+    for (const [index, unit] of units.entries()) {
       await setUnit(canvasElement, unit);
+      if (index > 0) await checkGroceries();
       const averaging = unit === "Monthly Average";
       for (const view of ["Monthly", "Yearly"]) {
         await userEvent.click(history.getByText(view));
+        if (index > 0 || view === "Yearly") await checkGroceries();
         await userEvent.click(card("income"));
         await check(/— · Valuation unavailable/);
         await expect(card("income")).toHaveTextContent("—");
@@ -198,7 +214,7 @@ export const HistoryPricing: Story = {
         );
         await check(/600\.00 · Partial Data/);
         await selectGroceries(history);
-        await check(/— · Valuation unavailable/);
+        await checkGroceries();
         if (averaging) {
           await expect(
             history.queryByText(/Trailing Monthly Average|Previous Year/),
@@ -206,6 +222,11 @@ export const HistoryPricing: Story = {
         }
       }
     }
+    await expect(
+      actuals.mock.calls.some(
+        ([{ data }]) => data.expenseScope === "account:groceries",
+      ),
+    ).toBe(true);
     await expect(
       actuals.mock.calls.every(
         ([{ data }]) => !data.comparisonPeriod && data.before === "2026-03",
