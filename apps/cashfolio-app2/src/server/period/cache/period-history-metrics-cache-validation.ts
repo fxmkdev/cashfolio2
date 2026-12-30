@@ -1,4 +1,3 @@
-import { isHistoryMetric } from "../../../shared/reporting/history-metric";
 import Decimal from "decimal.js";
 import { isReportingGrouping } from "../../../shared/reporting/reporting-grouping";
 import { moneyIsFinite, type Money } from "../../../shared/money";
@@ -50,18 +49,16 @@ export function isHistoryMetricsCacheEntry(
 
   const record = value as Partial<PeriodHistoryPointMetrics>;
   return (
+    // Retry must recalculate incomplete points, even if a stale entry
+    // survived in Redis. Both batch hits and the second read use this guard.
     (record.incomplete === undefined ||
-      (typeof record.incomplete?.balances === "boolean" &&
-        typeof record.incomplete.flows === "boolean")) &&
+      (record.incomplete?.balances === false &&
+        record.incomplete.flows === false)) &&
     (record.valuation === undefined ||
       (typeof record.valuation === "object" &&
         record.valuation !== null &&
         !Array.isArray(record.valuation) &&
-        Object.entries(record.valuation).every(
-          ([metric, issue]) =>
-            isHistoryMetric(metric) &&
-            (issue === "partial" || issue === "unavailable"),
-        ))) &&
+        Object.keys(record.valuation).length === 0)) &&
     isCachedMoney(record.totalReturn) &&
     isCachedMoney(record.savings) &&
     isCachedMoney(record.cashFlow) &&

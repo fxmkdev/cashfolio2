@@ -78,18 +78,32 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
     t,
   );
   const series = options.series![0];
-  series.tooltip = {
-    renderer: ({ datum }: { datum: { year: string } }) => {
-      const actual = actuals.find((item) => item.year === datum.year)!;
-      return {
-        heading: actual.heading,
-        data: [
-          { label: props.seriesLabel, value: actual.value },
-          ...(line ? [line] : []),
-        ],
-      };
-    },
+  const annualTooltip = ({ datum }: { datum: { year: string } }) => {
+    const actual = actuals.find((item) => item.year === datum.year)!;
+    return {
+      heading: actual.heading,
+      data: [
+        { label: props.seriesLabel, value: actual.value },
+        ...(line ? [line] : []),
+      ],
+    };
   };
+  if (series.type === "area") {
+    // Keep the shared balance symbol, including the Net Worth sign color.
+    const renderBalance = series.tooltip?.renderer;
+    series.tooltip = {
+      ...series.tooltip,
+      renderer: (params) => {
+        const balance = renderBalance?.(params);
+        return {
+          ...(typeof balance === "object" && balance),
+          ...annualTooltip(params),
+        };
+      },
+    };
+  } else {
+    series.tooltip = { renderer: annualTooltip };
+  }
   return { options, ...figures };
 }
 

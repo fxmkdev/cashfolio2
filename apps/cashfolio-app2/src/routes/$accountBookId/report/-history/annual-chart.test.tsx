@@ -100,6 +100,37 @@ it("retains a zero line but omits single-year and unavailable averages", () => {
   expect(unavailable.line).toBeUndefined();
 });
 
+it.each([-80, 0, 80])(
+  "matches the annual Net Worth tooltip symbol to the marker for %i",
+  (netWorth) => {
+    const props = {
+      ...settings(),
+      metric: "netWorth" as const,
+      seriesLabel: "Net Worth",
+    };
+    props.points[4].netWorth = netWorth;
+    props.points[4].valuation = { netWorth: "partial" };
+    const { options } = annualChartModel(props, englishReportT);
+    const renderer = options.series![0].tooltip!.renderer as (
+      p: unknown,
+    ) => unknown;
+    const stroke =
+      netWorth < 0
+        ? props.colors.negativeMarkerColor
+        : props.colors.positiveMarkerColor;
+    expect(renderer({ datum: options.data![4] })).toMatchObject({
+      symbol: { line: { stroke } },
+      heading: "Dec 31, 2025",
+      data: [
+        {
+          label: "Net Worth",
+          value: `${props.currencyFormatter.format(netWorth)} · Partial Data`,
+        },
+      ],
+    });
+  },
+);
+
 it("renders the latest scoped balance without a line and gaps only missing years", () => {
   const props = {
     ...settings(),
