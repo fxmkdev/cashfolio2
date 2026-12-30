@@ -67,7 +67,7 @@ describe("partial opening periods", () => {
     async (period) => {
       const openingDay = new Date("2026-02-11");
       tx.booking.groupBy.mockImplementation(async ({ where }) =>
-        where.date.lt > openingDay
+        where.date?.lt > openingDay
           ? [{ accountId: "usd", _sum: { value: "100" } }]
           : [],
       );

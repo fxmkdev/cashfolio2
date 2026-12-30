@@ -29,6 +29,7 @@ import {
   loadPeriodBaseDataSnapshots,
   loadPeriodBaseDataUncached,
 } from "./period-base-data-loader.server";
+import { loadTransferClearingUnitBuckets } from "../transfer-clearing/period-transfer-clearing-buckets.server";
 
 describe("period database snapshot boundary", () => {
   beforeEach(() => {
@@ -77,9 +78,11 @@ describe("period database snapshot boundary", () => {
             },
           ],
     );
-    tx.booking.groupBy.mockResolvedValue([
-      { accountId: "usd", _sum: { value: "12.3456789123456789" } },
-    ]);
+    tx.booking.groupBy.mockImplementation(async ({ by }) =>
+      by.includes("transactionId")
+        ? []
+        : [{ accountId: "usd", _sum: { value: "12.3456789123456789" } }],
+    );
     tx.transaction.findMany.mockResolvedValue([]);
     tx.booking.findMany.mockImplementation(async ({ where }) => {
       if (where.transactionId)
@@ -160,7 +163,23 @@ describe("period database snapshot boundary", () => {
       { transactionId: "explicit", accountId: "usd", accountName: "USD Cash" },
     ]);
     expect(tx.transaction.findMany).toHaveBeenCalledTimes(3);
-    expect(tx.booking.findMany).toHaveBeenCalledTimes(3);
+    expect(tx.booking.findMany).toHaveBeenCalledTimes(2);
+    expect(tx.booking.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ["transactionId"],
+        where: { accountBookId: "book" },
+        having: {
+          OR: [
+            {
+              date: {
+                _min: { lt: new Date("2026-03-01") },
+                _max: { gte: new Date("2026-03-01") },
+              },
+            },
+          ],
+        },
+      }),
+    );
     for (const model of [
       prisma.accountBook,
       prisma.accountGroup,
@@ -255,29 +274,79 @@ describe("period database snapshot boundary", () => {
     expect(b.data.explicitCounterparts[0].transactionId).toBe("explicit");
   });
 
-  it("uses the complete per-cutoff query when crossing transfers exceed the candidate limit", async () => {
+  it("pages all crossing spans for both cutoffs without reverting to a relation filter", async () => {
     tx.$queryRaw.mockResolvedValue([]);
-    tx.booking.groupBy.mockResolvedValue(
-      Array.from({ length: 1001 }, (_, i) => ({
-        transactionId: String(i),
-        _min: { date: new Date("2025-12-31") },
-        _max: { date: new Date("2026-03-01") },
-      })),
-    );
+    const spans = Array.from({ length: 1001 }, (_, i) => ({
+      transactionId: String(i).padStart(4, "0"),
+      _min: { date: new Date("2025-12-31") },
+      _max: { date: new Date("2026-03-01") },
+    }));
+    tx.booking.groupBy
+      .mockResolvedValueOnce(spans.slice(0, 1000))
+      .mockResolvedValueOnce(spans.slice(1000));
+    tx.booking.findMany.mockResolvedValue([]);
     await loadPeriodBaseDataSnapshots({
       accountBookId: "book",
       periods: ["2026-01", "2026-02"],
     });
-    expect(tx.booking.groupBy.mock.calls[0][0].take).toBe(1001);
+    expect(tx.booking.groupBy.mock.calls[0][0].take).toBe(1000);
+    expect(tx.booking.groupBy.mock.calls[1][0].where).toEqual({
+      accountBookId: "book",
+      transactionId: { gt: "0999" },
+    });
     for (const [index, end] of ["2026-02-01", "2026-03-01"].entries()) {
       const { where } = tx.booking.findMany.mock.calls[index][0];
-      expect(where).not.toHaveProperty("transactionId");
+      expect(where).not.toHaveProperty("transaction");
+      expect(where.transactionId.in).toHaveLength(1000);
+      expect(tx.booking.findMany.mock.calls[index + 2][0].where).toMatchObject({
+        accountBookId: "book",
+        date: { lt: new Date(end) },
+        transactionId: { in: ["1000"] },
+      });
       expect(where).toMatchObject({
         accountBookId: "book",
         date: { lt: new Date(end) },
-        transaction: { bookings: { some: { date: { gte: new Date(end) } } } },
       });
     }
+  });
+
+  it("rejects a failed later span page without returning partial standalone clearing", async () => {
+    const failure = new Error("lost snapshot");
+    tx.booking.groupBy
+      .mockResolvedValueOnce(
+        Array.from({ length: 1000 }, (_, i) => ({
+          transactionId: String(i),
+          _min: { date: new Date("2025-12-31") },
+          _max: { date: new Date("2026-01-01") },
+        })),
+      )
+      .mockRejectedValueOnce(failure);
+    tx.booking.findMany.mockResolvedValueOnce([
+      {
+        id: "posted",
+        transactionId: "1",
+        date: new Date("2025-12-31"),
+        value: "10",
+        unit: Unit.CURRENCY,
+        currency: "CHF",
+      },
+    ]);
+    await expect(
+      loadTransferClearingUnitBuckets({
+        accountBookId: "book",
+        referenceCurrency: "CHF",
+        periodEndExclusive: new Date("2026-01-01"),
+      }),
+    ).rejects.toBe(failure);
+    expect(prisma.$transaction).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Function),
+      { isolationLevel: "RepeatableRead", timeout: 30000 },
+    );
+    expect(tx.$executeRaw.mock.calls[0][0].join("")).toBe(
+      "SET TRANSACTION READ ONLY",
+    );
+    expect(tx.booking.findMany).toHaveBeenCalledOnce();
+    expect(prisma.booking.findMany).not.toHaveBeenCalled();
   });
 
   it("keeps the uncached facade's payload free of snapshot metadata", async () => {
@@ -363,15 +432,21 @@ describe("period database snapshot boundary", () => {
   });
 
   it("counts postings at both multi-year report boundaries in the balance queries", async () => {
-    tx.booking.groupBy.mockImplementation(async ({ where, _count }) => [
-      {
-        accountId: "usd",
-        _sum: { value: "0" },
-        ...(_count && {
-          _count: { _all: where.date.lt.getUTCFullYear() === 2026 ? 3 : 5 },
-        }),
-      },
-    ]);
+    tx.booking.groupBy.mockImplementation(async ({ by, where, _count }) =>
+      by.includes("transactionId")
+        ? []
+        : [
+            {
+              accountId: "usd",
+              _sum: { value: "0" },
+              ...(_count && {
+                _count: {
+                  _all: where.date.lt.getUTCFullYear() === 2026 ? 3 : 5,
+                },
+              }),
+            },
+          ],
+    );
     const { data } = await loadPeriodBaseDataSnapshot({
       accountBookId: "book",
       period: "5y-2026",
@@ -380,7 +455,7 @@ describe("period database snapshot boundary", () => {
     });
     expect(data.endOfPeriodRawBalances[0]?.bookingCount).toBe(5);
     expect(data.flowOpening?.balances[0]?.bookingCount).toBe(3);
-    expect(tx.booking.groupBy).toHaveBeenCalledTimes(3);
+    expect(tx.booking.groupBy).toHaveBeenCalledTimes(5);
   });
 
   it("loads report opening balances at the book start in its first partial month", async () => {
@@ -409,6 +484,17 @@ describe("period database snapshot boundary", () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
   it("gets transactions spanning the whole interval without repeating in-period cash legs", async () => {
+    tx.booking.groupBy.mockImplementation(async ({ by }) =>
+      by.includes("transactionId")
+        ? [
+            {
+              transactionId: "spanning",
+              _min: { date: new Date("2026-01-15") },
+              _max: { date: new Date("2026-03-01") },
+            },
+          ]
+        : [],
+    );
     tx.booking.findMany.mockImplementation(async ({ where }) =>
       where.date.gte
         ? []

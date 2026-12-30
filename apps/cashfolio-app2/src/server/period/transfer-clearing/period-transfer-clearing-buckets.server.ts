@@ -5,6 +5,7 @@ import {
   Unit,
 } from "../../../.prisma-client/enums";
 import { prisma } from "../../../prisma.server";
+import { checkResourceBudget } from "../../resource-context.server";
 import type { BookReadClient } from "../../book-read-client";
 
 import {
@@ -76,14 +77,15 @@ async function loadTransferClearingBookings(
   args: {
     accountBookId: string;
     periodEndExclusive: Date;
-    crossingTransactionIds?: string[];
+    crossingTransactionIds: string[];
   },
-  db: Pick<BookReadClient, "booking">,
+  db: ClearingClient,
 ): Promise<TransferClearingBooking[]> {
   const results: TransferClearingBooking[] = [];
   let nextBookingIdCursor: string | undefined;
 
   while (true) {
+    checkResourceBudget();
     const bookingsPage = await db.booking.findMany({
       where: {
         accountBookId: args.accountBookId,
@@ -103,13 +105,7 @@ async function loadTransferClearingBookings(
             },
           ],
         },
-        ...(args.crossingTransactionIds
-          ? { transactionId: { in: args.crossingTransactionIds } }
-          : {
-              transaction: {
-                bookings: { some: { date: { gte: args.periodEndExclusive } } },
-              },
-            }),
+        transactionId: { in: args.crossingTransactionIds },
       },
       orderBy: { id: "asc" },
       take: TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE,
@@ -231,42 +227,51 @@ function aggregateTransferClearingUnitBuckets(args: {
   );
 }
 
+type ClearingClient = Pick<BookReadClient, "booking">;
+
 export async function loadTransferClearingUnitBuckets(
   args: {
     accountBookId: string;
     periodEndExclusive: Date;
-    crossingTransactionIds?: string[];
     referenceCurrency: string;
   },
-  db: Pick<BookReadClient, "booking"> = prisma,
+  db?: ClearingClient,
 ) {
-  const bookings = await loadTransferClearingBookings(
-    {
-      accountBookId: args.accountBookId,
-      periodEndExclusive: args.periodEndExclusive,
-      crossingTransactionIds: args.crossingTransactionIds,
+  const load = async (client: ClearingClient) => {
+    const [buckets] = await loadHistoryClearingBuckets(
+      client,
+      args.accountBookId,
+      args.referenceCurrency,
+      [args.periodEndExclusive],
+    );
+    return buckets;
+  };
+  if (db) return load(db);
+  // Standalone opening balances also need the same snapshot across both reads.
+  return prisma.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+      return load(tx);
     },
-    db,
+    { isolationLevel: "RepeatableRead", timeout: 30_000 },
   );
-
-  return aggregateTransferClearingUnitBuckets({
-    bookings,
-    referenceCurrency: args.referenceCurrency,
-  });
 }
 
-/** A transaction is in flight at a cutoff exactly when its first leg is
- * earlier and its last leg is at or after the cutoff. Find those spans once,
- * including transfers with neither leg inside the requested window. */
-export async function loadHistoryClearingBuckets(
-  db: Pick<BookReadClient, "booking">,
+/** Group every leg before applying account filters. A transaction can span
+ * the entire report without having a single booking inside it. */
+async function readSpans(
+  db: ClearingClient,
   accountBookId: string,
-  referenceCurrency: string,
   cutoffs: Date[],
+  after?: string,
 ) {
-  const spans = await db.booking.groupBy({
+  checkResourceBudget();
+  return db.booking.groupBy({
     by: ["transactionId"],
-    where: { accountBookId },
+    where: {
+      accountBookId,
+      ...(after !== undefined && { transactionId: { gt: after } }),
+    },
     _min: { date: true },
     _max: { date: true },
     having: {
@@ -275,31 +280,45 @@ export async function loadHistoryClearingBuckets(
       })),
     },
     orderBy: { transactionId: "asc" },
-    take: TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE + 1,
+    take: TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE,
   });
-  return Promise.all(
-    cutoffs.map((periodEndExclusive) => {
-      // Fall back to the paged per-cutoff predicate for unusually many spans.
-      const crossingTransactionIds =
-        spans.length > TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE
-          ? undefined
-          : spans
-              .filter(
-                (row) =>
-                  row._min.date! < periodEndExclusive &&
-                  row._max.date! >= periodEndExclusive,
-              )
-              .map((row) => row.transactionId);
-      if (crossingTransactionIds?.length === 0) return [];
-      return loadTransferClearingUnitBuckets(
-        {
-          accountBookId,
-          referenceCurrency,
-          periodEndExclusive,
-          crossingTransactionIds,
-        },
+}
+
+export async function loadHistoryClearingBuckets(
+  db: ClearingClient,
+  accountBookId: string,
+  referenceCurrency: string,
+  cutoffs: Date[],
+) {
+  const bookings = cutoffs.map((): TransferClearingBooking[] => []);
+  let after: string | undefined;
+  while (cutoffs.length) {
+    const spans = await readSpans(db, accountBookId, cutoffs, after);
+    for (const [i, periodEndExclusive] of cutoffs.entries()) {
+      const crossingTransactionIds = spans
+        .filter(
+          (row) =>
+            row._min.date! < periodEndExclusive &&
+            row._max.date! >= periodEndExclusive,
+        )
+        .map((row) => row.transactionId);
+      if (!crossingTransactionIds.length) continue;
+      const legs = await loadTransferClearingBookings(
+        { accountBookId, periodEndExclusive, crossingTransactionIds },
         db,
       );
-    }),
-  );
+      for (const leg of legs) bookings[i].push(leg);
+    }
+    if (spans.length < TRANSFER_CLEARING_BOOKINGS_PAGE_SIZE) break;
+    after = spans.at(-1)!.transactionId;
+  }
+  return bookings.map((rows) => {
+    // Transaction pages may interleave in the previous booking-ID order.
+    if (after !== undefined)
+      rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return aggregateTransferClearingUnitBuckets({
+      bookings: rows,
+      referenceCurrency,
+    });
+  });
 }

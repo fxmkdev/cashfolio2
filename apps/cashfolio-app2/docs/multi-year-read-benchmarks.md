@@ -1,0 +1,178 @@
+# Multi-year read benchmarks
+
+**Release blocked.** On the busy household, cold 5 Years and 10 Years requests
+exhaust the
+[provider budget](resource-limits.md#request-local-calculation-budgets) even
+with successful first probes. A later success after accumulating quotes does not
+clear a cold failure. Keep the three presets together behind the
+[package 5 release check](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
+
+## Results on December 30, 2026
+
+The [baseline](multi-year-read-baseline.csv) used `0073b79c1`. The
+[second run](multi-year-read-results.csv) used the transfer-clearing change on
+top of `1cf23c7fe`. Both used Node 26.15.1, PostgreSQL 17.12 and Redis 8.2.2 on
+macOS arm64. Each full matrix includes 230 requests with the same outcome
+counts. Of 84 cold reads, 60 completed and 24 failed. Another 12 diagnostic
+requests failed. All 194 successful responses passed their completeness checks,
+including all 84 repeats. No full-matrix request timed out. Cold failures on
+both large profiles affected overview, annual and scoped History, gain/loss,
+Transactions and fund details. The ledger passed.
+
+The table shows the second run. Attempts and RSS are maxima across readers for
+that window. A failed overview time measures rejection.
+
+| Book      | Years | Cold successes | Peak cold attempts | Cold overview (ms) | Repeat overview (ms) | Peak RSS (KiB) |
+| --------- | ----: | -------------: | -----------------: | -----------------: | -------------------: | -------------: |
+| Sparse    |     1 |            7/7 |                 10 |             113.08 |                10.35 |         262544 |
+| Sparse    |     3 |            7/7 |                 20 |              27.85 |                 8.21 |         253104 |
+| Sparse    |     5 |            7/7 |                 26 |              26.26 |                 9.09 |         254784 |
+| Sparse    |    10 |            7/7 |                 44 |              30.73 |                11.58 |         267088 |
+| Busy      |     1 |            7/7 |                 80 |             301.41 |                84.97 |         253184 |
+| Busy      |     3 |            7/7 |                226 |             445.73 |               372.22 |         348960 |
+| Busy      |     5 |            1/7 |                250 |       593.11 (429) |               585.20 |         467984 |
+| Busy      |    10 |            1/7 |                250 |      1078.75 (429) |              1236.87 |         558416 |
+| Oversized |     1 |            7/7 |                 80 |             165.84 |               146.79 |         385424 |
+| Oversized |     3 |            7/7 |                226 |             419.31 |               333.63 |         470032 |
+| Oversized |     5 |            1/7 |                250 |       894.68 (429) |               624.03 |         497840 |
+| Oversized |    10 |            1/7 |                250 |      1404.81 (429) |              1287.94 |         485968 |
+
+The busy ten-year overview spent 250, 250 and 157 attempts in three separate
+requests before completing. Its 13,389,896-byte base bypassed Redis again on
+repeat, with 247 SQL events and zero provider attempts. The slowest successful
+second-run read was the oversized ten-year gain/loss repeat (2,309.32 ms). The
+largest response was ten-year Transactions on that book (12,986,341 bytes). Each
+timing is one local observation. Machine load, cache population order and
+concurrent quote reuse can affect the measurements.
+
+### Transfer-clearing investigation
+
+An earlier exploratory busy fixture (17,128 postings, before adding the Bitcoin
+transfer) returned 503 after 60,087.95 ms on cold three-year fund page 0. It
+recorded 86 SQL events and zero provider attempts. PostgreSQL was still
+executing the nested crossing-booking predicate after 68 seconds. Booking and
+Transaction had been auto-analyzed but Account had not. The request deadline is
+cooperative and could not stop the active statement. This exploratory failure is
+separate from the two analyzed matrices.
+
+The
+[new query](../src/server/period/transfer-clearing/period-transfer-clearing-buckets.server.ts)
+groups each book's postings by transaction before filtering account types. It
+pages through spans with a first date before the cutoff and last date on or
+after it, then reads matching posted legs in the same snapshot. This uses the
+existing book, transaction and date index without a schema change. It avoids the
+nested relation predicate even above 1,000 spans.
+
+The second CSV also includes eight focused reads on the final busy fixture. Cold
+fund page 0 completed in 677.80 ms with fresh tables and 447.94 ms after
+analyzing only Booking and Transaction. The fully analyzed matrix recorded
+519.79 ms. All three used 97 SQL events and 208 attempts. These checks cover the
+previously failing statistics conditions. They do not establish a general
+speedup on analyzed books.
+
+## Reproduce
+
+Use Node 26, the workspace pnpm version, a local PostgreSQL maintenance database
+with permission to create a disposable database, and `redis-server` on PATH.
+After `pnpm install --frozen-lockfile` at the repository root, run from
+`apps/cashfolio-app2`. The default PostgreSQL listener is 127.0.0.1:5433. For
+another local port, set `MUTATION_TEST_ADMIN_DATABASE_URL` to the local
+maintenance database ending in `/postgres`.
+
+```sh
+PERIOD_READ_BENCHMARK=1 pnpm test:mutations src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts --reporter=verbose --silent=false
+```
+
+The
+[opt-in suite](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
+extends the
+[ten-year smoke test](multi-year-periods.md#repeating-the-busy-overview-measurement).
+It runs serially, reports one `BENCH` JSON record per request and exits nonzero
+on budget or completeness failures. Append `-t sparse`, `-t busy` or
+`-t oversized` to isolate a profile. For another sample repeat the command in a
+fresh process. Keep the failed rows when comparing results.
+
+For the separate statistics check, add `PERIOD_READ_PLANS=1` before
+`PERIOD_READ_BENCHMARK=1` in the same command. This runs only three-year fund
+and overview reads. It disables auto-analysis on the disposable fixture's three
+tables, first measures the new book and then analyzes Booking and Transaction.
+The regular matrix explicitly analyzes all three tables.
+
+Package 5c should repeat the matrix with fixture responses at the HTTP boundary.
+Count range calls, pagination, unsupported-plan fallback and all continuations
+against each request's unchanged budgets. A cold pass requires a complete result
+without manual priming.
+
+The
+[database fixture](../src/server/period/base-data/period-database.test-support.ts)
+creates, migrates and drops a local database. The
+[environment](../src/server/period/test-support/read-benchmark/environment.ts)
+starts a private Redis process with persistence and TCP disabled. Only that
+process receives cache resets. All financial data is synthetic. Authorization
+and the server-function transport are stubbed. The actual validators, readers,
+Prisma adapter, cache codecs, valuation logic and request budgets run locally.
+
+No HTTP calls are allowed. Deterministic provider functions charge one real
+attempt per probe and return 1 for every price and exchange rate. A Redis string
+per series and date substitutes for RedisTimeSeries. Exact date hits, request
+memoization and shared work still apply. These optimistic fixtures exercise the
+attempt cap without live subscriptions. They do not measure provider latency,
+retention, missing quotes or retries.
+
+## Cases and checks
+
+The [fixtures](../src/server/period/test-support/read-benchmark/fixtures.ts)
+start on January 1, 2015. Each has 47 accounts, CHF and USD, purchases and
+sales, a Bitcoin transfer and a CHF transfer debited December 31 and credited
+January 1. The sparse book has 69 transactions and 138 postings with alternate
+years of zero grocery spending. The busy household has 8,416 transactions and
+17,134 postings. The oversized variant pads 2025 transaction descriptions to
+4,000 characters so even one year's base data exceeds 2 MiB.
+
+Compare 2025, 2023–2025, 2021–2025 and 2016–2025. The single-year History
+baseline uses the same annual endpoint for one point. It isolates read cost from
+the Year page's comparison behavior.
+[Reader assertions](../src/server/period/test-support/read-benchmark/readers.ts)
+use all PostgreSQL postings loaded separately before timing.
+
+- Check overview bounds, divisors, revision, equity count, income, expenses,
+  groceries, skipped conversions and opening and closing net worth. Pending
+  transfers retain their value in clearing.
+- Check every annual date, total and grocery-scoped amount, closing net worth,
+  scope, revision and completeness flags. The exclusive cursor is 2026.
+- Match grocery ledger IDs and actual values, Apple execution IDs and closing
+  lot quantity, and all transaction IDs, posting IDs and amounts. Both legs of a
+  transaction that intersects the range belong in Transactions, including legs
+  outside the window. A standalone January 2026 expense must be absent.
+- Compare every repairs detail page with independently dated postings and
+  amounts. Ten busy years require two pages of 50 and 10 rows.
+
+For package 7, reuse the fixtures and counters. Extend the window inputs and
+expectations for partial years and histories longer than one page, then rerun
+the fixed windows as controls.
+
+## Reading the measurements
+
+[Per-request results](multi-year-read-results.csv) use the following
+[measurement rules](../src/server/period/test-support/read-benchmark/measure.ts).
+
+- `cold` starts with empty Redis for each reader and window. PostgreSQL, Node
+  and OS caches are left running. After a 429, up to four independent `prime`
+  requests can fill missing quotes for diagnosis. Each has its own budget and
+  all failures still count. `repeat` reuses whatever was stored. `metrics`
+  checks the fully cached History batch when the first repeat still computed
+  metrics. `page` loads the next fund page in sequence.
+- `baseHits` and `hits` count validated base entries and History metrics.
+  `baseBytes` is the largest newly encoded base entry in UTF-8 bytes, zero if
+  none. An oversized repeat with zero base hits and another encoding is a
+  bypass. Ledger and Transactions have no period base cache. `quotes` counts
+  exact quote hits, including reads after a write in the same request.
+- `ms` is wall time through reader completion or rejection, excluding response
+  serialization, assertions and setup. `sql` counts Prisma query events on the
+  reader client, including transaction statements. `attempts` is the distinct
+  request ledger size including attempts inherited from shared jobs.
+- `bytes` measures uncompressed JSON for a success or the error body for a
+  failure. `rssKiB` is Node process RSS sampled by a separate worker every 2 ms
+  and at request boundaries through response sizing. It includes the test
+  process, retained encoded entries for size checks and earlier allocations.
+  Brief peaks can be missed. PostgreSQL and Redis memory are separate.

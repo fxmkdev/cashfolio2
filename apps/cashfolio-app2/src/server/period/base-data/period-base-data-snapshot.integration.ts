@@ -297,6 +297,67 @@ describe("period read consistency against disposable PostgreSQL", () => {
     ]);
   });
 
+  it("keeps all posted legs and their owners across clearing span and booking pages", async () => {
+    const { loadTransferClearingUnitBuckets } =
+      await import("../transfer-clearing/period-transfer-clearing-buckets.server");
+    const transactions = Array.from({ length: 1001 }, (_, index) => ({
+      id: String(index).padStart(4, "0"),
+      accountBookId: bookId,
+      description: "Pending",
+    }));
+    await writer.transaction.createMany({ data: transactions });
+    const leg = (
+      transactionId: string,
+      id: string,
+      accountId: string,
+      date: string,
+      value: string,
+    ) => ({
+      transactionId,
+      id,
+      accountId,
+      accountBookId: bookId,
+      date: new Date(date),
+      value,
+      currency: "CHF",
+      unit: Unit.CURRENCY,
+      description: "",
+    });
+    const posted = transactions.flatMap(({ id }) => [
+      leg(
+        id,
+        id === "1000" ? "first" : "posted-" + id,
+        "income",
+        "2026-01-31",
+        "-1",
+      ),
+      leg(id, "later-" + id, "cash", "2026-02-01", id === "0000" ? "2" : "1"),
+    ]);
+    // The first transaction page includes 1,001 posted legs. The last
+    // transaction has a booking that sorts before those in the first page.
+    posted.push(leg("0000", "split", "cash", "2026-01-31", "-1"));
+    await writer.booking.createMany({ data: posted });
+    const load = (date: string) =>
+      loadTransferClearingUnitBuckets({
+        accountBookId: bookId,
+        referenceCurrency: "CHF",
+        periodEndExclusive: new Date(date),
+      });
+    const [bucket] = await load("2026-02-01");
+    expect(bucket.rawBalance.toString()).toBe("-1002");
+    expect(bucket.bookings.map((b) => b.id)).toEqual(
+      posted
+        .filter((b) => b.date < new Date("2026-02-01"))
+        .map((b) => b.id)
+        .sort(),
+    );
+    expect(bucket.bookings[0].originatingAccountIds).toEqual(["cash"]);
+    expect(bucket.bookings[0].postedAccountId).toBeUndefined();
+    expect(bucket.bookings.at(-1)?.postedAccountId).toBe("cash");
+    expect(await load("2026-01-31")).toEqual([]);
+    expect(await load("2026-02-02")).toEqual([]);
+  });
+
   it("matches single periods across opening, split dates, empty months and exact cancellation", async () => {
     const { loadPeriodBaseDataSnapshots } =
       await import("./period-base-data-loader.server");

@@ -145,7 +145,7 @@ export async function snapshot(
         .map((b) => ({ ...b, transactionId: "tx-" + b.id }));
     if (!isTransferClearingBookingQuery(args)) return [];
     const boundary = args.where.date.lt;
-    expect(args.where.transaction.bookings.some.date.gte).toEqual(boundary);
+    expect(args.where.transactionId.in).toEqual(["crossing"]);
     const crossing = [
       ...pending,
       ...settled.filter((t) => t.some((b) => b.date >= boundary)).flat(),

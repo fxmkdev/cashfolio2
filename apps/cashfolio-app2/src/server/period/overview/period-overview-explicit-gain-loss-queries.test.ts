@@ -108,6 +108,7 @@ describe("getPeriodOverview", () => {
 
     const counterpartLookupCalls = prisma.booking.findMany.mock.calls.filter(
       ([args]) =>
+        !isTransferClearingBookingQuery(args) &&
         typeof args.where?.transactionId === "object" &&
         args.where.transactionId != null &&
         "in" in args.where.transactionId,
@@ -350,6 +351,7 @@ describe("getPeriodOverview", () => {
 
     const counterpartLookupCalls = prisma.booking.findMany.mock.calls.filter(
       ([args]) =>
+        !isTransferClearingBookingQuery(args) &&
         typeof args.where?.transactionId === "object" &&
         args.where.transactionId != null &&
         "in" in args.where.transactionId,
