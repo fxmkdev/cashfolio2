@@ -48,10 +48,94 @@ it("includes covered zero months and only uses the last closing balance", () => 
     englishReportT,
   );
   expect(comparisons.incomplete).toBe(false);
-  expect(comparisons.caption).toBe("Average (2 Months)");
+  expect(comparisons.caption).toMatch(
+    /Average \(2 Months\) · Dec 2025\s*–\s*Jan 2026/,
+  );
+  expect(comparisons.ranges).toHaveLength(2);
+  expect(comparisons.closingDate).toBe("Jan 31, 2026");
   expect(comparisons.change("expenses")).toBe("+€4,750.00 (+633.3%)");
   expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");
 });
+
+it("shows the cutoff and the actual shorter February in a partial monthly average", () => {
+  const overview = {
+    ...baseOverview,
+    minBookingDate: "2023-12-15",
+    periodDateRange: { from: "2024-03-01", to: "2024-03-30" },
+  };
+  const comparisons = summaryComparisons(
+    overview,
+    "average",
+    [january, january, january],
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.caption).toMatch(
+    /2 Months.*Jan.*Feb.*2024.*day 30 or month end if earlier/,
+  );
+  expect(comparisons.ranges).toEqual([
+    expect.stringMatching(/Jan 1\s*–\s*30, 2024/),
+    expect.stringMatching(/Feb 1\s*–\s*29, 2024/),
+  ]);
+  expect(comparisons.closingDate).toBe("Feb 29, 2024");
+  const midMonth = summaryComparisons(
+    {
+      ...overview,
+      periodDateRange: { ...overview.periodDateRange, to: "2024-03-15" },
+    },
+    "average",
+    [january, january],
+    currency,
+    englishReportT,
+  );
+  expect(midMonth.caption).toContain("through day 15 of each month");
+});
+
+it.each([
+  [
+    "year",
+    "2026-01-01",
+    "2026-03-15",
+    /2023.*2025, through Mar 15 each year/,
+    /Jan 1.*Mar 15, 2023/,
+  ],
+  [
+    "year",
+    "2024-01-01",
+    "2024-02-29",
+    /2021.*2023, through Feb 28 each year/,
+    /Jan 1.*Feb 28, 2021/,
+  ],
+  ["year", "2026-01-01", "2026-12-31", /2023.*2025$/, /Jan 1.*Dec 31, 2023/],
+  [
+    "rolling",
+    "2025-03-01",
+    "2026-02-28",
+    /Mar 2022.*Feb 2025$/,
+    /Mar 1, 2022.*Feb 28, 2023/,
+  ],
+] as const)(
+  "describes the %s average ending before %s",
+  (selectedGranularity, from, to, caption, firstRange) => {
+    const overview = {
+      ...baseOverview,
+      selectedGranularity,
+      minBookingDate: "2020-01-01",
+      periodDateRange: { from, to },
+    };
+    const comparisons = summaryComparisons(
+      overview,
+      "average",
+      [january, january, january],
+      currency,
+      englishReportT,
+    );
+    expect(comparisons.caption).toContain("Average (3 Years)");
+    expect(comparisons.caption).toMatch(caption);
+    expect(comparisons.ranges).toHaveLength(3);
+    expect(comparisons.ranges[0]).toMatch(firstRange);
+  },
+);
 
 it("warns only for incomplete flows or balances used by the selected comparison", () => {
   const flowGap = { flows: true, balances: false };
@@ -93,6 +177,8 @@ it("excludes partial opening flows and still uses a valid closing balance", () =
     );
     expect(comparisons.incomplete).toBe(false);
     expect(comparisons.caption).toMatch(/history|at least two/);
+    expect(comparisons.ranges).toEqual([]);
+    expect(comparisons.closingDate).toBe("Jan 31, 2026");
     expect(comparisons.change("expenses")).toBe("—");
     expect(comparisons.change("cashFlow")).toBeUndefined();
     expect(comparisons.change("netWorth")).toBe("+€2,700.00 (+1.1%)");

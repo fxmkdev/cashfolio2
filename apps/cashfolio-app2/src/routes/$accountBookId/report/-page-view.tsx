@@ -8,8 +8,6 @@ import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
   Button,
   Group,
-  Flex,
-  Select,
   Stack,
   Text,
   Title,
@@ -24,8 +22,12 @@ import { summaryComparisons } from "./-summary-comparisons";
 import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
-import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
-import { TopPageHeader } from "@/components/layout/top-page-header";
+import { ReportHeaderActions } from "./-selector/-report-header-actions";
+import { ComparisonSubtitle } from "./-comparison-subtitle";
+import {
+  TopPageHeader,
+  type TopPageHeaderProps,
+} from "@/components/layout/top-page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import type { getPeriodOverview } from "@/server/period";
 import type { UserLocale } from "@/user-locale";
@@ -38,7 +40,6 @@ import {
   getCurrencyDecimals,
 } from "@/shared/units/unit-format";
 import { useUserLocale } from "@/user-locale-context";
-import { useHydrated } from "@/hooks/use-hydrated";
 import { buildReportPageStats } from "./-report-page-stats";
 import type { NetWorthReconciliationModel } from "./-net-worth/-net-worth-reconciliation";
 import {
@@ -48,14 +49,9 @@ import {
 import { PeriodStatsCardsSection } from "./-period-stats-cards";
 import {
   useReportPageSessionState,
-  isComparisonMode,
   type ComparisonMode,
 } from "./-selector/-page-session-state";
 import { useReportPeriodFilterActionProps } from "./-selector/-period-filter-action-props";
-import {
-  isReportingGrouping,
-  reportingGroupingOptions,
-} from "@/shared/reporting/reporting-grouping";
 
 ensureChartModulesRegistered();
 
@@ -76,7 +72,9 @@ export type ReportPageViewProps = {
   onGainLossUnitAccountDoubleClick?: (accountId: string) => void;
 };
 
-function ReportSummary({
+function ReportHeaderAndSummary({
+  header,
+  netWorthReconciliation = null,
   comparison,
   accountBookId,
   overview,
@@ -84,7 +82,11 @@ function ReportSummary({
   colors,
   currencyFormatter,
   userLocale,
-}: Pick<ReportPageViewProps, "accountBookId" | "overview" | "loadHistory"> & {
+}: Pick<
+  ReportPageViewProps,
+  "accountBookId" | "overview" | "loadHistory" | "netWorthReconciliation"
+> & {
+  header: TopPageHeaderProps;
   comparison: ComparisonMode;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
@@ -131,52 +133,64 @@ function ReportSummary({
 
   return (
     <>
-      {showComparison && loading && (
-        <Text role="status" size="sm" c="dimmed" ta="center">
-          {t("reports:loadingComparison")}
-        </Text>
-      )}
-      {showComparison && (error || stale) && (
-        <Group justify="center">
-          <Text role="alert" size="sm">
-            {stale ? t("reports:comparisonStale") : error}
-          </Text>
-          <Button
-            variant="light"
-            size="xs"
-            onClick={stale ? () => window.location.reload() : retry}
-          >
-            {stale ? t("reports:reload") : t("reports:retry")}
-          </Button>
-        </Group>
-      )}
-      <PeriodStatsCardsSection
-        comparisons={comparisons}
-        selection={
-          showHistory
-            ? {
-                metric: view.metric,
-                onChange: (metric) => setView({ metric, scope: "total" }),
-              }
-            : undefined
+      <TopPageHeader
+        {...header}
+        description={
+          comparisons && <ComparisonSubtitle comparisons={comparisons} />
         }
-        statCards={statCards}
-        endOfPeriodStatCards={endOfPeriodStatCards}
       />
-      <PeriodSkippedValuationWarning
-        skippedBookingsCount={overview.skippedBookingsCount}
-        incompleteComparison={comparisons?.incomplete}
-      />
-
-      {showHistory ? (
-        <ReportHistoryCard
-          overview={overview}
-          colors={colors}
+      <Stack gap="lg" mb="lg">
+        <PeriodNetWorthReconciliationWarning
+          reconciliation={netWorthReconciliation}
           currencyFormatter={currencyFormatter}
-          locale={userLocale}
-          history={history}
         />
-      ) : null}
+        {showComparison && loading && (
+          <Text role="status" size="sm" c="dimmed" ta="center">
+            {t("reports:loadingComparison")}
+          </Text>
+        )}
+        {showComparison && (error || stale) && (
+          <Group justify="center">
+            <Text role="alert" size="sm">
+              {stale ? t("reports:comparisonStale") : error}
+            </Text>
+            <Button
+              variant="light"
+              size="xs"
+              onClick={stale ? () => window.location.reload() : retry}
+            >
+              {stale ? t("reports:reload") : t("reports:retry")}
+            </Button>
+          </Group>
+        )}
+        <PeriodStatsCardsSection
+          comparisons={comparisons}
+          selection={
+            showHistory
+              ? {
+                  metric: view.metric,
+                  onChange: (metric) => setView({ metric, scope: "total" }),
+                }
+              : undefined
+          }
+          statCards={statCards}
+          endOfPeriodStatCards={endOfPeriodStatCards}
+        />
+        <PeriodSkippedValuationWarning
+          skippedBookingsCount={overview.skippedBookingsCount}
+          incompleteComparison={comparisons?.incomplete}
+        />
+
+        {showHistory ? (
+          <ReportHistoryCard
+            overview={overview}
+            colors={colors}
+            currencyFormatter={currencyFormatter}
+            locale={userLocale}
+            history={history}
+          />
+        ) : null}
+      </Stack>
     </>
   );
 }
@@ -203,10 +217,8 @@ export function ReportPageView({
   );
   const multiYear = overview.multiYear;
   const noCompleteYears = multiYear?.yearCount === 0;
-  const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
-  const { selectedGrouping, setSelectedGrouping } = session;
   const theme = useMantineTheme();
   const isDarkMode = useComputedColorScheme() === "dark";
   const colors = useMemo(
@@ -249,64 +261,27 @@ export function ReportPageView({
     overview,
     onPeriodChange,
   });
+  const header = {
+    heading: (
+      <Title order={2}>{periodFilterActionProps.selectedPeriodLabel}</Title>
+    ),
+    actions: (
+      <ReportHeaderActions session={session} period={periodFilterActionProps} />
+    ),
+  };
+  const hasReport = !noCompleteYears && overview.selectedPeriodLabel !== null;
   return (
     <PageShell>
-      <TopPageHeader
-        heading={
-          <Title order={2}>{periodFilterActionProps.selectedPeriodLabel}</Title>
-        }
-        actions={
-          <Flex
-            gap="sm"
-            wrap="wrap"
-            maw="100%"
-            direction={{ base: "column", sm: "row" }}
-            align={{ base: "stretch", sm: "flex-end" }}
-            w={{ base: "100%", sm: "auto" }}
-          >
-            <Select
-              label={t("reports:groupBy")}
-              disabled={!isHydrated}
-              w={{ base: "100%", sm: "13rem" }}
-              data={reportingGroupingOptions(t)}
-              value={selectedGrouping}
-              allowDeselect={false}
-              onChange={(value) => {
-                if (isReportingGrouping(value)) setSelectedGrouping(value);
-              }}
-            />
-            {!multiYear && (
-              <Select
-                label={t("reports:compareWith")}
-                disabled={!session.ready}
-                w={{ base: "100%", sm: "14rem" }}
-                data={[
-                  { value: "previous", label: t("previousPeriod") },
-                  { value: "average", label: t("reports:historicalAverage") },
-                  { value: "off", label: t("reports:comparisonOff") },
-                ]}
-                value={session.comparison}
-                allowDeselect={false}
-                onChange={(value) => {
-                  if (isComparisonMode(value)) session.setComparison(value);
-                }}
-              />
-            )}
-            <PeriodFilterAction {...periodFilterActionProps} />
-          </Flex>
-        }
-      />
-
-      {noCompleteYears ? null : overview.selectedPeriodLabel === null ? (
-        <Text c="dimmed">{t("noClosedMonths")}</Text>
+      {!hasReport ? (
+        <>
+          <TopPageHeader {...header} />
+          {!noCompleteYears && <Text c="dimmed">{t("noClosedMonths")}</Text>}
+        </>
       ) : (
-        <Stack gap="lg">
-          <PeriodNetWorthReconciliationWarning
-            reconciliation={netWorthReconciliation}
-            currencyFormatter={currencyFormatter}
-          />
-
-          <ReportSummary
+        <>
+          <ReportHeaderAndSummary
+            header={header}
+            netWorthReconciliation={netWorthReconciliation}
             comparison={
               !multiYear && session.ready ? session.comparison : "off"
             }
@@ -319,57 +294,59 @@ export function ReportPageView({
             userLocale={userLocale}
           />
 
-          <ReportAnalysisSection
-            {...{
-              ...(!multiYear && {
-                loadBreakdownAverages,
-                loadBreakdownComparisons,
-              }),
-              accountBookId,
-              overview,
-              session,
-              currencyFormatter,
-              percentageFormatter,
-              referenceCurrencyDisplayDecimals,
-              userLocale,
-              colors,
-              waterfallPalette,
-              onBreakdownAccountDoubleClick,
-              onGainLossUnitAccountDoubleClick,
-            }}
-          />
+          <Stack gap="lg">
+            <ReportAnalysisSection
+              {...{
+                ...(!multiYear && {
+                  loadBreakdownAverages,
+                  loadBreakdownComparisons,
+                }),
+                accountBookId,
+                overview,
+                session,
+                currencyFormatter,
+                percentageFormatter,
+                referenceCurrencyDisplayDecimals,
+                userLocale,
+                colors,
+                waterfallPalette,
+                onBreakdownAccountDoubleClick,
+                onGainLossUnitAccountDoubleClick,
+              }}
+            />
 
-          <FlowOfFundsCard
-            key={[
-              accountBookId,
-              overview.periodDateRange.from,
-              overview.periodDateRange.to,
-              overview.flowOfFunds.revision,
-            ].join(":")}
-            accountBookId={accountBookId}
-            period={
-              multiYear
-                ? getSelectedExplicitPeriodValue(overview)
-                : overview.selectedPeriodValue
-            }
-            totalsPeriod={
-              multiYear
-                ? (overview.selectedPeriodLabel ?? undefined)
-                : undefined
-            }
-            funds={overview.flowOfFunds}
-            hasCash={overview.hasCashAccounts}
-            currency={overview.referenceCurrency}
-            grouping={selectedGrouping}
-            colors={colors}
-            violet={theme.colors.violet[isDarkMode ? 4 : 6]}
-            format={currencyFormatter}
-            onLedger={onBreakdownAccountDoubleClick}
-            onValuation={onGainLossUnitAccountDoubleClick}
-            load={loadFundTransactions}
-            onTransaction={onFundTransaction}
-          />
-        </Stack>
+            <FlowOfFundsCard
+              key={[
+                accountBookId,
+                overview.periodDateRange.from,
+                overview.periodDateRange.to,
+                overview.flowOfFunds.revision,
+              ].join(":")}
+              accountBookId={accountBookId}
+              period={
+                multiYear
+                  ? getSelectedExplicitPeriodValue(overview)
+                  : overview.selectedPeriodValue
+              }
+              totalsPeriod={
+                multiYear
+                  ? (overview.selectedPeriodLabel ?? undefined)
+                  : undefined
+              }
+              funds={overview.flowOfFunds}
+              hasCash={overview.hasCashAccounts}
+              currency={overview.referenceCurrency}
+              grouping={session.selectedGrouping}
+              colors={colors}
+              violet={theme.colors.violet[isDarkMode ? 4 : 6]}
+              format={currencyFormatter}
+              onLedger={onBreakdownAccountDoubleClick}
+              onValuation={onGainLossUnitAccountDoubleClick}
+              load={loadFundTransactions}
+              onTransaction={onFundTransaction}
+            />
+          </Stack>
+        </>
       )}
 
       {selectedPeriodValue !== overview.selectedPeriodValue ? (

@@ -5,6 +5,22 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Report comparisons
+
+When **Compare With** is active, the subtitle under the period title shows the
+previous date range or the historical average’s period count and range. For a
+month or year in progress, the subtitle gives the cutoff. **Show Comparison
+Details** lists the exact dates used, including shorter months, and explains
+which periods qualify. Each period must start on or after the book’s first day
+and counts equally. A zero value counts toward that metric’s average. For
+example, a month without bookings can still have unrealized gains. The dates
+come from the same validated history as the summary cards.
+
+Net Worth, Assets and Liabilities always use the prior closing balance. Keep its
+date above those cards and in the popover, even when there are too few periods
+to average. Hide the subtitle when comparisons are off or unavailable for the
+report type.
+
 ## Flow of Funds
 
 Flow of Funds is the last card on the Report page. It spans the full width below
