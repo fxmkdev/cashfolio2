@@ -21,6 +21,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: node scripts/preview-diagnostics.mts startup
+      - name: Scan PR-close cleanup history
+        id: scan
+        run: node scripts/preview-diagnostics.mts startup
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The next scan recognizes a delivered alert by this step name.
+      - name: Report blocked PR-close cleanup
+        if: steps.scan.outputs.blocked_run_id != ''
+        env:
+          BLOCKED_RUN_ID: ${{ steps.scan.outputs.blocked_run_id }}
+        run: |
+          echo "::error::PR-close cleanup failed to start. Check the Actions event policy and annotations at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$BLOCKED_RUN_ID"
+          exit 1

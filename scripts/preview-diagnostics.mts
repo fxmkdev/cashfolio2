@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import {
   api,
   ApiError,
@@ -28,43 +29,83 @@ export async function diagnoseNeon(env: NodeJS.ProcessEnv, request = api()) {
   return `Neon provisioning failed. Project branches: ${branches.length}. Staging preview branches: ${previews.length}. Requested branch present: ${exists}. ${advice}`;
 }
 
-export async function checkStartup(token: string, request = api()) {
-  const workflows = `https://api.github.com/repos/${repository}/actions/workflows`;
-  const monitor = `${workflows}/monitor-preview-cleanup.yml`;
-  // Use the previous schedule's creation time so delayed runs do not leave
-  // gaps. Manual diagnostics must not advance the scheduled scan.
-  const previous = new URL(
-    `${monitor}/runs?event=schedule&status=completed&per_page=1`,
-  );
-  const [last] = array(record(await request(previous, token)).workflow_runs);
-  const start =
-    last === undefined
-      ? record(await request(new URL(monitor), token))
-      : record(last);
+const actions = `https://api.github.com/repos/${repository}/actions`;
 
+async function deliveredAlert(
+  id: unknown,
+  token: string,
+  request: ReturnType<typeof api>,
+) {
+  if (!Number.isSafeInteger(id)) throw new Error("Invalid monitor run ID.");
+  const url = new URL(`${actions}/runs/${id}/jobs`);
+  const jobs = array(record(await request(url, token)).jobs);
+  return jobs.some((job) =>
+    array(record(job).steps ?? []).some((value) => {
+      const step = record(value);
+      return (
+        step.name === "Report blocked PR-close cleanup" &&
+        step.conclusion === "failure"
+      );
+    }),
+  );
+}
+
+async function scanStart(token: string, request: ReturnType<typeof api>) {
+  const monitor = `${actions}/workflows/monitor-preview-cleanup.yml`;
+  // Ignore interrupted scans and manual checks. An intentional alert also
+  // completes a scan, even though it makes the workflow fail.
+  const previous = new URL(
+    `${monitor}/runs?event=schedule&status=completed&per_page=100`,
+  );
+  for (let page = 1; ; page++) {
+    previous.searchParams.set("page", String(page));
+    const runs = array(record(await request(previous, token)).workflow_runs);
+    for (const value of runs) {
+      const run = record(value);
+      const conclusion = text(run.conclusion);
+      if (
+        conclusion === "success" ||
+        (conclusion === "failure" &&
+          (await deliveredAlert(run.id, token, request)))
+      )
+        return text(run.created_at);
+    }
+    if (runs.length < 100)
+      return text(record(await request(new URL(monitor), token)).created_at);
+  }
+}
+
+export async function checkStartup(token: string, request = api()) {
   // Filter failures on GitHub before limiting results. A later successful
   // close in the same interval must not mask a blocked one.
   const url = new URL(
-    `${workflows}/cleanup-preview.yml/runs?event=pull_request_target&status=startup_failure&per_page=1`,
+    `${actions}/workflows/cleanup-preview.yml/runs?event=pull_request_target&status=startup_failure&per_page=1`,
   );
   url.searchParams.set(
     "created",
-    `>=${new Date(text(start.created_at)).toISOString()}`,
+    `>=${new Date(await scanStart(token, request)).toISOString()}`,
   );
   const runs = array(record(await request(url, token)).workflow_runs);
   if (!runs.length) return;
   const run = record(runs[0]);
-  if (run.conclusion !== "startup_failure" || !Number.isSafeInteger(run.id))
+  if (
+    run.conclusion !== "startup_failure" ||
+    typeof run.id !== "number" ||
+    !Number.isSafeInteger(run.id)
+  )
     throw new Error("Invalid startup failure response.");
-  throw new Error(
-    `PR-close cleanup failed to start. Check the Actions event policy and annotations at https://github.com/${repository}/actions/runs/${run.id}`,
-  );
+  return run.id;
 }
 
 if (import.meta.main) {
   try {
     if (process.argv[2] === "startup") {
-      await checkStartup(text(process.env.GITHUB_TOKEN));
+      const blocked = await checkStartup(text(process.env.GITHUB_TOKEN));
+      if (blocked !== undefined)
+        appendFileSync(
+          text(process.env.GITHUB_OUTPUT),
+          `blocked_run_id=${blocked}\n`,
+        );
     } else if (process.argv[2] === "neon") {
       console.error(`::error::${await diagnoseNeon(process.env)}`);
     } else {

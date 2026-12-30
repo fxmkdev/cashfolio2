@@ -53,12 +53,15 @@ the policy and monitor together if the workflow path changes.
 
 **Monitor preview cleanup** runs independently at minute 43 each hour and on
 manual request. It checks for `pull_request_target` startup failures since the
-previous completed scheduled monitor run was created. The first scan starts at
-monitor creation. Manual checks leave the scheduled window unchanged. If any
-close failed to start, the monitor fails with a link to the latest blocked run,
-even if a subsequent close succeeded. Inspect the run annotations, check the
-policy, and reconcile missed previews manually. Verify recovery by closing a
-same-repository preview PR and checking both deletion outcomes.
+previous successful scheduled scan or delivered alert was queued. The first scan
+starts at monitor creation. Manual checks, cancellations and failed scans leave
+the scheduled window unchanged. A failure in the **Report blocked PR-close
+cleanup** step counts as a delivered alert. Keep that step name in sync with
+`scripts/preview-diagnostics.mts`. If any close failed to start, the monitor
+fails with a link to the latest blocked run, even if a subsequent close
+succeeded. Inspect the run annotations, check the policy, and reconcile missed
+previews manually. Verify recovery by closing a same-repository preview PR and
+checking both deletion outcomes.
 
 If Neon provisioning fails, the deploy job reports the project branch count, the
 number of preview branches under staging and whether the requested name exists.

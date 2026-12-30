@@ -43,27 +43,74 @@ test("a missing branch suggests checking capacity without asserting a quota erro
   );
 });
 
-test("a later successful close cannot mask a startup failure between scheduled scans", async () => {
-  await assert.rejects(
-    checkStartup("token", async (url) => {
-      if (url.pathname.endsWith("/monitor-preview-cleanup.yml/runs")) {
-        assert.equal(url.searchParams.get("event"), "schedule");
-        assert.equal(url.searchParams.get("status"), "completed");
-        assert.equal(url.searchParams.get("per_page"), "1");
-        return { workflow_runs: [{ created_at: "2026-12-30T09:43:00Z" }] };
-      }
-      assert.ok(url.pathname.endsWith("/cleanup-preview.yml/runs"));
-      assert.equal(url.searchParams.get("event"), "pull_request_target");
-      assert.equal(url.searchParams.get("status"), "startup_failure");
-      assert.equal(
-        url.searchParams.get("created"),
-        ">=2026-12-30T09:43:00.000Z",
-      );
-      assert.equal(url.searchParams.get("per_page"), "1");
-      return { workflow_runs: [{ id: 123, conclusion: "startup_failure" }] };
-    }),
-    /Actions event policy.*actions\/runs\/123/,
-  );
+test("an interrupted scan and a later successful close cannot hide a blocked close", async () => {
+  const blocked = await checkStartup("token", async (url) => {
+    if (url.pathname.endsWith("/monitor-preview-cleanup.yml/runs")) {
+      assert.equal(url.searchParams.get("event"), "schedule");
+      assert.equal(url.searchParams.get("status"), "completed");
+      return {
+        workflow_runs: [
+          {
+            id: 4,
+            conclusion: "cancelled",
+            created_at: "2026-12-30T11:43:00Z",
+          },
+          { id: 3, conclusion: "failure", created_at: "2026-12-30T10:43:00Z" },
+          { id: 2, conclusion: "success", created_at: "2026-12-30T09:43:00Z" },
+        ],
+      };
+    }
+    if (url.pathname.endsWith("/runs/3/jobs"))
+      return {
+        jobs: [
+          {
+            steps: [
+              { name: "Scan PR-close cleanup history", conclusion: "failure" },
+              {
+                name: "Report blocked PR-close cleanup",
+                conclusion: "skipped",
+              },
+            ],
+          },
+        ],
+      };
+    assert.ok(url.pathname.endsWith("/cleanup-preview.yml/runs"));
+    assert.equal(url.searchParams.get("event"), "pull_request_target");
+    assert.equal(url.searchParams.get("status"), "startup_failure");
+    assert.equal(url.searchParams.get("created"), ">=2026-12-30T09:43:00.000Z");
+    assert.equal(url.searchParams.get("per_page"), "1");
+    return { workflow_runs: [{ id: 123, conclusion: "startup_failure" }] };
+  });
+  assert.equal(blocked, 123);
+});
+
+test("the reporting step advances the scan window even though it failed the workflow", async () => {
+  const blocked = await checkStartup("token", async (url) => {
+    if (url.pathname.endsWith("/monitor-preview-cleanup.yml/runs"))
+      return {
+        workflow_runs: [
+          { id: 3, conclusion: "failure", created_at: "2026-12-30T10:43:00Z" },
+          { id: 2, conclusion: "success", created_at: "2026-12-30T09:43:00Z" },
+        ],
+      };
+    if (url.pathname.endsWith("/runs/3/jobs"))
+      return {
+        jobs: [
+          {
+            steps: [
+              { name: "Scan PR-close cleanup history", conclusion: "success" },
+              {
+                name: "Report blocked PR-close cleanup",
+                conclusion: "failure",
+              },
+            ],
+          },
+        ],
+      };
+    assert.equal(url.searchParams.get("created"), ">=2026-12-30T10:43:00.000Z");
+    return { workflow_runs: [] };
+  });
+  assert.equal(blocked, undefined);
 });
 
 test("first scan starts at monitor creation and ignores historical blocked runs", async () => {
