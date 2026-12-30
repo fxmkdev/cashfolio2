@@ -264,7 +264,13 @@ Bitcoin transfer example.
 | Closed Apple position            | 2 × 100  | 2 × 120  | +40                        | +20                                       |
 | Credit Suisse / Apple shares     | 10 × 150 | 10 × 180 | +300                       | +150                                      |
 | Credit Suisse / Microsoft shares | 4 × 400  | 4 × 350  | −200                       | −100                                      |
-| Credit Suisse portfolio subtotal |          |          | +100                       | +50                                       |
+| Credit Suisse equities subtotal  |          |          | +100                       | +50                                       |
+
+In the E2E fixture, the settlement account spends USD 3,100 on the two holdings.
+The transfer preserved its cost of CHF 0.90 per dollar. The fixed test rate of
+CHF 0.50 therefore gives a realised currency loss of CHF 1,240. Together with
+the CHF 50 gain on shares, the Credit Suisse portfolio and its collapsed archive
+show CHF −1,190.
 
 All archived Asset/Liability balances are zero, and the closed investments have
 zero Unrealised G/L while retaining their Realised G/L. Historical income and

@@ -599,7 +599,8 @@ test("archived seed hierarchies are available in Accounts and Categories", async
     }
     if (tab !== "BALANCE")
       for (const name of groups) {
-        const group = agGridRowByText(page, name);
+        // A substring search for Car would also match Dental Care.
+        const group = page.getByRole("gridcell", { name, exact: true });
         await expect(group).toBeVisible();
         const expander = group.locator(".ag-group-contracted");
         if (await expander.isVisible()) await expander.click();
@@ -634,14 +635,19 @@ test("closed seed investments retain realised gains and losses in collapsed unif
     `[row-id="__archived__:group:${investments.id}"]`,
   );
   await expect(archive).toHaveAttribute("aria-expanded", "false");
+  // The settlement account spends USD 3,100 carried at CHF 0.90.
+  // At the E2E quote of 0.50 this realises -1,240 CHF, plus 50 CHF on shares.
+  const portfolioTotal = /^-1[’']190\.00$/;
   await expect(agGridCellByColId(archive, "realizedGainLoss")).toHaveText(
-    "50.00",
+    portfolioTotal,
     { timeout: 60_000 },
   );
   await expect(agGridCellByColId(archive, "unrealizedGainLoss")).toHaveText(
     "0.00",
   );
-  await expect(agGridCellByColId(archive, "totalGainLoss")).toHaveText("50.00");
+  await expect(agGridCellByColId(archive, "totalGainLoss")).toHaveText(
+    portfolioTotal,
+  );
   await expect(
     agGridCellByColId(archive, "balanceInReferenceCurrency"),
   ).toHaveText("0.00");
@@ -661,9 +667,13 @@ test("closed seed investments retain realised gains and losses in collapsed unif
   await archive.locator(".ag-group-contracted").click();
   const portfolioRow = page.locator(`[row-id="${portfolio.id}"]`);
   await expect(agGridCellByColId(portfolioRow, "totalGainLoss")).toHaveText(
-    "50.00",
+    portfolioTotal,
   );
   await portfolioRow.locator(".ag-group-contracted").click();
+  const settlement = agGridRowByText(page, "Settlement account USD");
+  await expect(agGridCellByColId(settlement, "realizedGainLoss")).toHaveText(
+    /^-1[’']240\.00$/,
+  );
   const equitiesRow = page.locator(`[row-id="${equities.id}"]`);
   await expect(agGridCellByColId(equitiesRow, "totalGainLoss")).toHaveText(
     "50.00",
