@@ -109,24 +109,6 @@ describe("Sources & Uses", () => {
     expect(back(paths, narrow).focus).toEqual(["outflows", "housing"]);
   });
 
-  it("isolates a double-clicked child without changing either overview expansion", () => {
-    const data = exampleFunds(false);
-    const overview = buildRibbons(data, "gross", both, englishReportT);
-    const paths = focusGroup(both, byName(overview, "Utilities"));
-    const chart = buildRibbons(data, "gross", paths, englishReportT);
-    expect(chart.ancestors.map((item) => item.label)).toEqual([
-      "Housing",
-      "Utilities",
-    ]);
-    expect(Array.from(chart.items.values(), (item) => item.label)).toEqual([
-      "Utilities",
-      "Electricity",
-      "Water",
-      "Heating",
-    ]);
-    expect(back(paths, chart)).toEqual({ ...both, focus: [] });
-  });
-
   it("opens focus when a new column cannot fit and collapses one side independently", () => {
     const data = exampleFunds(false);
     const chart = buildRibbons(data, "gross", both, englishReportT);
@@ -225,21 +207,6 @@ describe("Sources & Uses", () => {
     checkConservation(chart);
   });
 
-  it("returns to the focused parent when the other side occupies the only extra column", () => {
-    const data = exampleFunds(false);
-    const graph = buildRibbons(data, "gross", focused, englishReportT, 820);
-    const parent = back(focused, graph);
-    expect(parent.focus).toEqual(["outflows", "housing"]);
-    const resized = buildRibbons(data, "gross", parent, englishReportT, 1100);
-    expect(
-      navigateGroup(parent, resized, byName(resized, "Housing"), 1100),
-    ).toEqual({
-      ...both,
-      outflows: [],
-      focus: [],
-    });
-  });
-
   it("allocates visual widths to sub-cent children without altering reported cents", () => {
     const data = exampleFunds(false);
     const group = data.sources.accountStructure[0]!;
@@ -249,10 +216,19 @@ describe("Sources & Uses", () => {
       inflows: 0,
       weights: { inflows: "0.005", outflows: "0" },
     }));
+    const overview = buildRibbons(data, "exclude", both, englishReportT);
+    expect(overview.rounded).toBe(true);
+    expect(byName(overview, "Salary").amount).toBe(0);
+    expect(overview.links.find((l) => l.item.label === "Salary")?.size).toBe(
+      0.005,
+    );
+    expect(byName(overview, "Income").amount).toBe(0.01);
+    checkConservation(overview);
+
     const chart = buildRibbons(
       data,
       "exclude",
-      { ...both, focus: ["inflows", "income"] },
+      focusGroup(both, byName(overview, "Income")),
       englishReportT,
     );
     expect(chart.rounded).toBe(true);

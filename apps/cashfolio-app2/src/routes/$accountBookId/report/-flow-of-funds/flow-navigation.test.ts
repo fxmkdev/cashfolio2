@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { sourceNavigation } from "./flow-navigation";
+import { englishReportT } from "@/shared/reporting/report-test-support";
+import { buildRibbons } from "./chart-model";
+import {
+  back,
+  focusGroup,
+  navigateGroup,
+  sourceNavigation,
+} from "./flow-navigation";
 import { deserialize } from "./use-flow-state";
-import { mixedValuations } from "./fixtures";
+import { exampleFunds, mixedValuations } from "./fixtures";
 
 describe("stored Sankey preferences", () => {
   it("defaults to Net, respects the previous opt-out and keeps Allocation independent", () => {
@@ -70,7 +77,7 @@ describe("stored Sankey preferences", () => {
     view().onPaths({
       ...overview,
       inflows: ["valuation"],
-      focus: ["inflows", "valuation"],
+      focus: ["isolated", "inflows", "valuation"],
     });
     view().onMode("exclude");
     expect(view().paths).toEqual({ ...overview, inflows: [] });
@@ -78,5 +85,61 @@ describe("stored Sankey preferences", () => {
     view().onDetail(true);
     data.sources.accountStructure = [];
     expect(view().inDetail).toBe(false);
+  });
+});
+
+describe("Sankey focus navigation", () => {
+  const both = { inflows: ["income"], outflows: ["housing"] };
+  it("isolates a double-clicked child without changing either overview expansion", () => {
+    const data = exampleFunds(false);
+    const overview = buildRibbons(data, "gross", both, englishReportT);
+    const paths = focusGroup(
+      both,
+      Array.from(overview.items.values()).find(
+        (item) => item.label === "Utilities",
+      )!,
+    );
+    const chart = buildRibbons(data, "gross", paths, englishReportT);
+    expect(chart.ancestors.map((item) => item.label)).toEqual([
+      "Housing",
+      "Utilities",
+    ]);
+    expect(Array.from(chart.items.values(), (item) => item.label)).toEqual([
+      "Utilities",
+      "Electricity",
+      "Water",
+      "Heating",
+    ]);
+    const current = Array.from(chart.items.values()).find(
+      (item) => item.expanded,
+    )!;
+    expect(navigateGroup(paths, chart, current, 1100)).toEqual({
+      ...both,
+      focus: [],
+    });
+    expect(back(paths, chart)).toEqual({ ...both, focus: [] });
+  });
+
+  it("returns to the focused parent when the other side occupies the only extra column", () => {
+    const focused = { ...both, focus: ["outflows", "housing", "utilities"] };
+    const data = exampleFunds(false);
+    const graph = buildRibbons(data, "gross", focused, englishReportT, 820);
+    const parent = back(focused, graph);
+    expect(parent.focus).toEqual(["outflows", "housing"]);
+    const resized = buildRibbons(data, "gross", parent, englishReportT, 1100);
+    expect(
+      navigateGroup(
+        parent,
+        resized,
+        Array.from(resized.items.values()).find(
+          (item) => item.label === "Housing",
+        )!,
+        1100,
+      ),
+    ).toEqual({
+      ...both,
+      outflows: [],
+      focus: [],
+    });
   });
 });

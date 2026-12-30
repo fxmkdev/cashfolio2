@@ -24,7 +24,7 @@ type Props = ChartProps & {
   scope: string;
   width: number;
   onOpen: (item: FlowItem) => void;
-  onFocus: (item: FlowItem) => void;
+  onNavigate: (singles: FlowItem[], isolate?: FlowItem) => void;
   onReset: () => void;
 };
 
@@ -129,45 +129,68 @@ function tooltipRows(
 // the gesture resolves, including AG Charts' 505 ms double-tap window.
 const groupClickDelay = 510;
 
-function useFlowClicks({ graph, onOpen, onFocus, onReset }: Props) {
-  const pending = useRef<number | undefined>(undefined);
-  function cancel() {
-    window.clearTimeout(pending.current);
-    pending.current = undefined;
+function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
+  const timer = useRef<number | undefined>(undefined);
+  const pending = useRef<FlowItem[]>([]);
+  const backgroundClicks = useRef(0);
+  function clear() {
+    window.clearTimeout(timer.current);
+    pending.current = [];
+    backgroundClicks.current = 0;
   }
-  // Switching views or navigating via the menu invalidates a queued click.
-  useEffect(() => cancel, [graph]);
+  // Switching views or navigating via the menu invalidates queued clicks.
+  useEffect(() => clear, [graph]);
+
+  function commit(isolate?: FlowItem) {
+    const singles = pending.current;
+    clear();
+    const last = isolate ?? singles.at(-1);
+    if (last?.opensValuation) onOpen(last);
+    else onNavigate(singles, isolate);
+  }
 
   const listeners: AgSankeySeriesOptions<Ribbon>["listeners"] = {
     seriesNodeClick: ({ datum, itemId, event }) => {
       const item = datum?.item ?? graph.items.get(String(itemId));
-      cancel();
+      backgroundClicks.current = 0;
       if (!item?.node && !item?.opensValuation) return;
       if (
         (!item.node?.children.length && !item.opensValuation) ||
         event instanceof KeyboardEvent
       ) {
+        clear();
         onOpen(item);
         return;
       }
-      pending.current = window.setTimeout(() => {
-        pending.current = undefined;
-        onOpen(item);
-      }, groupClickDelay);
+      window.clearTimeout(timer.current);
+      pending.current.push(item);
+      timer.current = window.setTimeout(() => commit(), groupClickDelay);
     },
     seriesNodeDoubleClick: ({ datum, itemId }) => {
-      cancel();
       const item = datum?.item ?? graph.items.get(String(itemId));
-      if (item?.opensValuation) onOpen(item);
-      else if (item?.node?.children.length) onFocus(item);
+      const clicks = pending.current;
+      if (
+        !item ||
+        clicks.at(-1)?.id !== item.id ||
+        clicks.at(-2)?.id !== item.id
+      )
+        return;
+      clicks.splice(-2);
+      commit(item);
     },
   };
-  // AG Charts sends chart-level double-clicks only for unclaimed background.
-  function doubleClick() {
-    cancel();
-    onReset();
-  }
-  return { listeners, doubleClick };
+  // AG Charts can pair nearby taps even across a thin ribbon's edge.
+  const background = {
+    click() {
+      backgroundClicks.current++;
+    },
+    doubleClick() {
+      if (backgroundClicks.current < 2) return;
+      clear();
+      onReset();
+    },
+  };
+  return { listeners, background };
 }
 
 export function SourcesChart(props: Props) {
@@ -188,7 +211,7 @@ export function SourcesChart(props: Props) {
   const name = (id: string) => items.get(id)?.label ?? scope;
   const options: AgStandaloneChartOptions<Ribbon> = {
     data: links,
-    listeners: { doubleClick: clicks.doubleClick },
+    listeners: clicks.background,
     height: Math.max(370, graph.density * 39 + 54),
     background: { visible: false },
     theme: { params: buildCommonChartThemeParams(colors) },

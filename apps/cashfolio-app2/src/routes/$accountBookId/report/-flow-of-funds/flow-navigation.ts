@@ -47,6 +47,8 @@ export function navigateGroup(
   return { ...paths, [direction]: path, focus: [] };
 }
 
+const emptyPath: string[] = [];
+
 // Keep the overview expansions while the focused Sankey uses its own
 // inflows, outflows and drill path. Only the active scope changes.
 export function sourceNavigation(
@@ -74,9 +76,9 @@ export function sourceNavigation(
     mode: valuationMode,
     inDetail,
     paths: {
-      inflows: paths[prefix + "inflows"] ?? [],
-      outflows: paths[prefix + "outflows"] ?? [],
-      focus: paths[prefix + "focus"] ?? [],
+      inflows: paths[prefix + "inflows"] ?? emptyPath,
+      outflows: paths[prefix + "outflows"] ?? emptyPath,
+      focus: paths[prefix + "focus"] ?? emptyPath,
     },
     onPaths(next: FlowPaths) {
       update({

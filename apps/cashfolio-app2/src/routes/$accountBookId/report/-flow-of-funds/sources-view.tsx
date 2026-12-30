@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Group, SegmentedControl, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
@@ -9,7 +10,7 @@ import type {
 } from "@/shared/reporting/flow-of-funds";
 import type { ChartProps } from "./charts";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
-import { buildRibbons, type FlowItem } from "./chart-model";
+import { buildRibbons, type FlowItem, type FlowPaths } from "./chart-model";
 import type { sourceNavigation } from "./flow-navigation";
 import { focusGroup, navigateGroup } from "./flow-navigation";
 import { FlowMenu, FlowBreadcrumbs } from "./source-controls";
@@ -43,23 +44,43 @@ export function SourcesView({
   const { t, i18n } = useTranslation("reports");
 
   const { ref, width } = useElementSize();
-  const graph = buildRibbons(
-    data,
-    inDetail ? "detail" : mode,
-    paths,
-    t,
-    width,
-    grouping,
+  const { inflows, outflows, focus: focusPath } = paths;
+  const chartMode = inDetail ? "detail" : mode;
+  // A parent rerender alone must not invalidate a pending chart click.
+  const graph = useMemo(
+    () =>
+      buildRibbons(
+        data,
+        chartMode,
+        { inflows, outflows, focus: focusPath },
+        t,
+        width,
+        grouping,
+      ),
+    [data, chartMode, inflows, outflows, focusPath, t, width, grouping],
   );
   const { ancestors } = graph;
   const focus = ancestors.at(-1);
   const items = Array.from(graph.items.values());
   const expanded = items.filter((i) => i.expanded);
   const result = graph.items.get("net-valuation");
+  function navigate(singles: FlowItem[], isolate?: FlowItem) {
+    // Apply quick clicks in order without moving targets between clicks.
+    let next: FlowPaths = paths;
+    for (const item of singles) {
+      const current =
+        next === paths
+          ? graph
+          : buildRibbons(data, chartMode, next, t, width, grouping);
+      const target = current.items.get(item.id);
+      if (target?.node?.children.length)
+        next = navigateGroup(next, current, target, width);
+    }
+    onPaths(isolate ? focusGroup(next, isolate) : next);
+  }
   function activate(item: FlowItem) {
     if (item.opensValuation) onDetail(true);
-    else if (item.node?.children.length)
-      onPaths(navigateGroup(paths, graph, item, width));
+    else if (item.node?.children.length) navigate([item]);
     else if (item.node?.target)
       open(
         item.node,
@@ -159,7 +180,7 @@ export function SourcesView({
           width={width}
           scope={inDetail ? t("reports:gainsLosses") : scopeName}
           onOpen={activate}
-          onFocus={(item) => onPaths(focusGroup(paths, item))}
+          onNavigate={navigate}
           onReset={() => {
             if (focus) onPaths({ ...paths, focus: [] });
             else if (inDetail) onDetail(false);

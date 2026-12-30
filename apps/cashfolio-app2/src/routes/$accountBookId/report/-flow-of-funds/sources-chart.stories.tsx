@@ -2,7 +2,7 @@ import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { baseOverview } from "../-page-view.story-fixtures";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
-import { smallBranchFunds } from "./fixtures";
+import { exampleFunds, smallBranchFunds } from "./fixtures";
 import { chooseFlow, clickFlow } from "./flow.story-support";
 
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
@@ -88,5 +88,72 @@ export const FocusSmallBranch: Story = {
     await waitFor(() =>
       expect(card.getByRole("button", { name: "Collapse All" })).toBeDisabled(),
     );
+  },
+};
+
+const paired = smallBranchFunds();
+const salary = paired.sources.accountStructure[0]!;
+paired.sources.accountStructure[0] = {
+  ...salary,
+  id: "income",
+  label: "Income",
+  target: undefined,
+  children: [salary],
+};
+
+export const QuickExpansions: Story = {
+  ...SmallBranch,
+  args: {
+    overview: {
+      ...baseOverview,
+      flowOfFunds: { ...baseOverview.flowOfFunds, all: paired },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    element.scrollIntoView({ block: "center" });
+    await clickFlow(element, "Income Sources", "firstNode");
+    await clickFlow(element, "Hobbies Uses", "lastNode");
+    await expect(
+      await within(element).findByText(/Expanded Income and Hobbies/),
+    ).toBeVisible();
+  },
+};
+
+const narrowFunds = exampleFunds(false);
+const housing = narrowFunds.sources.accountStructure.find(
+  (n) => n.id === "housing",
+)!;
+housing.label = "Housing and Maintenance for the Entire Household";
+
+export const Narrow: Story = {
+  args: {
+    overview: {
+      ...baseOverview,
+      flowOfFunds: { ...baseOverview.flowOfFunds, all: narrowFunds },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 390 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    const card = within(element);
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await expect(await card.findByText(/Household · .*1,?900/)).toBeVisible();
+    await expect(element.scrollWidth).toBeLessThanOrEqual(
+      element.clientWidth + 1,
+    );
+    await chooseFlow(canvasElement, /Expand Utilities/);
+    await expect(await card.findByText(/Utilities · .*300/)).toBeVisible();
+    await expect(element.scrollWidth).toBeLessThanOrEqual(
+      element.clientWidth + 1,
+    );
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
   },
 };
