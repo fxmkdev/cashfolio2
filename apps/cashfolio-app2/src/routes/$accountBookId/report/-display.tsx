@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Tooltip, UnstyledButton } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { useTranslation } from "react-i18next";
@@ -44,11 +44,8 @@ export function useReportDisplay(
     const duration = monthly
       ? t("reports:coveredMonths", { number: count })
       : t("reports:coveredYears", { count });
-    const caption = [
-      labels[model.unit],
-      duration,
-      overview.selectedPeriodLabel,
-    ].join(" · ");
+    const unitLabel = [labels[model.unit], duration].join(" · ");
+    const caption = [unitLabel, overview.selectedPeriodLabel].join(" · ");
     const warning = t("reports:partialData");
     function format(figure: Figure) {
       return figure.value === null
@@ -66,6 +63,7 @@ export function useReportDisplay(
     return {
       ...model,
       labels,
+      unitLabel,
       caption,
       range,
       closing: dates.format(to),
@@ -82,13 +80,32 @@ export function useReportDisplay(
 }
 
 export function DisplayAmount({
+  cell,
   display,
   figure,
 }: {
   display: ReportDisplay;
   figure: Figure;
+  cell?: HTMLElement;
 }) {
   const [opened, setOpened] = useState(false);
+  // AG Grid moves keyboard focus between the cells themselves.
+  useEffect(() => {
+    if (!cell) return;
+    const show = () => setOpened(true);
+    const hide = () => setOpened(false);
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") hide();
+    };
+    cell.addEventListener("focus", show);
+    cell.addEventListener("blur", hide);
+    cell.addEventListener("keydown", dismiss);
+    return () => {
+      cell.removeEventListener("focus", show);
+      cell.removeEventListener("blur", hide);
+      cell.removeEventListener("keydown", dismiss);
+    };
+  }, [cell]);
   const detail = display.detail(figure);
   const value = display.format(figure);
   return (
@@ -126,9 +143,13 @@ export function displayColumn<T>(
       const amount = data == null ? undefined : figure(data);
       return amount ? display.format(amount) : "—";
     },
-    cellRenderer: ({ data }: ICellRendererParams<T>) => {
+    cellRenderer: ({ data, eGridCell }: ICellRendererParams<T>) => {
       const amount = data == null ? undefined : figure(data);
-      return amount ? <DisplayAmount display={display} figure={amount} /> : "—";
+      return amount ? (
+        <DisplayAmount cell={eGridCell} display={display} figure={amount} />
+      ) : (
+        "—"
+      );
     },
   };
 }

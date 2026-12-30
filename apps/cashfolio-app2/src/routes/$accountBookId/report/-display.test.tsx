@@ -65,6 +65,17 @@ test("uses one divisor after drilling and retains original bar ranking and perce
   );
 });
 
+test("presents uncovered, partial and zero totals separately", () => {
+  const display = displayFor("total");
+  expect(display.detail(display.amount(0, "unavailable"))).toBe(
+    "Valuation unavailable",
+  );
+  expect(display.detail(display.amount(0, "partial"))).toBe(
+    "€0.00 over 5 years · Partial Data",
+  );
+  expect(display.detail(display.amount(0))).toBe("€0.00 over 5 years");
+});
+
 test("renders a signed, partially valued cell with the original total and accessible warning", () => {
   const display = displayFor();
   const column = displayColumn<number>(

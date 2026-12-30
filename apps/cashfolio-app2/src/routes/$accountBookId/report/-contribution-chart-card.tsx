@@ -137,6 +137,10 @@ export function ContributionChartCard(args: {
       [t("reports:totalReturn"), display.flow("totalReturn")],
     ]);
   }, [display, gainLossLabel, t]);
+  const incomplete =
+    figures && [...figures.values()].some((figure) => figure.issue);
+  const missing =
+    figures && [...figures.values()].some((figure) => figure.value === null);
   const waterfallSeries = useMemo<AgWaterfallSeriesOptions<WaterfallDatum>>(
     () => ({
       type: "waterfall",
@@ -259,11 +263,9 @@ export function ContributionChartCard(args: {
             {display.caption}
           </Text>
         )}
-        {display &&
-        figures &&
-        [...figures.values()].some((figure) => figure.issue) ? (
+        {display && incomplete && <Text c="orange">{display.warning}</Text>}
+        {display && figures && missing ? (
           <Stack gap={4}>
-            <Text c="orange">{display.warning}</Text>
             {[...figures].map(([label, figure]) => (
               <Text key={label}>
                 {label} · {display.tooltip(figure)}

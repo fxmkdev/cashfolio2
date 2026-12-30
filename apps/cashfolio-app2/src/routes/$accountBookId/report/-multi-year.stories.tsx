@@ -97,11 +97,14 @@ export const GroceryWalkthrough: Story = {
     const amount = within(row).getByRole("button", {
       name: /€600.00.*€36,000.00 over 60 months/,
     });
-    amount.focus();
+    const cell = amount.closest<HTMLElement>('[role="gridcell"]')!;
+    cell.focus();
+    await expect(cell).toHaveFocus();
     await expect(await body.findByRole("tooltip")).toHaveTextContent(
       "€36,000.00 over 60 months",
     );
     await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
     await userEvent.pointer([
       { keys: "[TouchA>]", target: amount },
       { keys: "[/TouchA]" },

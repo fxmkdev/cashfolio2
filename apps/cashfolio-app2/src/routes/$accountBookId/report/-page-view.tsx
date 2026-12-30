@@ -276,7 +276,7 @@ export function ReportPageView({
         {display && multiYear && (
           <>
             <Text size="sm">
-              {display.caption} · {display.range}
+              {display.unitLabel} · {display.range}
             </Text>
             {multiYear.yearCount < multiYear.requestedYears && (
               <Text role="status" size="sm">

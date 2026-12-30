@@ -10,6 +10,10 @@ import {
 } from "@/shared/reporting/reporting-grouping";
 import {
   isBreakdownType,
+  isAllocationBreakdownType,
+  isBreakdownChartType,
+  isAllocationChartType,
+  isGainsLossesChartType,
   type AllocationBreakdownType,
   type AllocationChartType,
   type BreakdownChartType,
@@ -56,24 +60,6 @@ export type ReportPageSessionState = {
   selectedGainsLossesChartType: GainsLossesChartType;
   drillPathByBreakdown: DrillPathByBreakdown;
 };
-
-function isAllocationBreakdownType(
-  value: unknown,
-): value is AllocationBreakdownType {
-  return value === "asset" || value === "liability";
-}
-
-function isBreakdownChartType(value: unknown): value is BreakdownChartType {
-  return value === "bar" || value === "table";
-}
-
-function isAllocationChartType(value: unknown): value is AllocationChartType {
-  return value === "donut" || value === "table";
-}
-
-function isGainsLossesChartType(value: unknown): value is GainsLossesChartType {
-  return value === "waterfall" || value === "table";
-}
 
 function normalizeDrillPath(value: unknown): string[] {
   if (!Array.isArray(value)) {
