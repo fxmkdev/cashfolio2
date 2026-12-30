@@ -201,6 +201,7 @@ export function ReportPageView({
     [source, labels],
   );
   const multiYear = overview.multiYear;
+  const noCompleteYears = multiYear?.yearCount === 0;
   const isHydrated = useHydrated();
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
@@ -295,8 +296,7 @@ export function ReportPageView({
         }
       />
 
-      {multiYear?.yearCount ===
-      0 ? null : periodFilterActionProps.noClosedMonths ? (
+      {noCompleteYears ? null : periodFilterActionProps.noClosedMonths ? (
         <Text c="dimmed">{t("noClosedMonths")}</Text>
       ) : (
         <Stack gap="lg">

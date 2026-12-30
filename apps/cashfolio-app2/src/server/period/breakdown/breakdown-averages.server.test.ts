@@ -102,6 +102,24 @@ describe("breakdown averages snapshot", () => {
     ]);
   });
 
+  it.each([undefined, "previous", "average"] as const)(
+    "skips multi-year category reads for mode %s",
+    async (mode) => {
+      for (const period of ["last-5-years", "5y-2025"]) {
+        const result = await loadBreakdownAverages({
+          ...request,
+          mode,
+          period,
+        });
+        expect(result.averages).toBeNull();
+        expect(result.periods).toEqual(mode ? [] : undefined);
+      }
+      expect(db.accountGroup.findMany).not.toHaveBeenCalled();
+      expect(db.account.findMany).not.toHaveBeenCalled();
+      expect(db.booking.findMany).not.toHaveBeenCalled();
+    },
+  );
+
   it("uses only the previous window and preserves unavailable activity", async () => {
     db.booking.findMany.mockResolvedValue([
       booking("salary", "-200"),

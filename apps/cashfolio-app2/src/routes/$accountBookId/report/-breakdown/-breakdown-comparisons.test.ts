@@ -62,6 +62,17 @@ function tooltip(series: ReturnType<typeof getBarSeries>[number]) {
 }
 
 describe("breakdown average chart markers", () => {
+  test("does not treat a span shortened to one year as 12 Months", () => {
+    expect(
+      canCompareBreakdownBars({
+        selectedGranularity: "multi-year",
+        periodDateRange: { from: "2025-01-01", to: "2025-12-31" },
+        minBookingDate: "2024-07-01",
+        maxDate: "2026-07-01",
+      }),
+    ).toBe(false);
+  });
+
   test.each(["year", "rolling"] as const)(
     "labels %s bars with the yearly average",
     (granularity) => {
