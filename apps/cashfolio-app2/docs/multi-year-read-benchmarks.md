@@ -1,13 +1,57 @@
 # Multi-year read benchmarks
 
-**Release blocked.** On the busy household, cold 5 Years and 10 Years requests
-exhaust the
-[provider budget](resource-limits.md#request-local-calculation-budgets) even
-with successful first probes. A later success after accumulating quotes does not
-clear a cold failure. Keep the three presets together behind the
-[package 5 release check](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
+**Package 5c.** The [HTTP fixture runs](multi-year-read-http.csv) cleared the 24
+cold failures recorded below under both provider plans. The picker remains
+outside this change. Keep all three presets together for the remaining
+[package 5 release checks](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
 
-## Results on December 30, 2026
+## HTTP results on December 30, 2026
+
+The code at `15b9a1732` ran on Node 26.15.1, PostgreSQL 17.12 and Redis 8.2.2 on
+macOS arm64. Each mode completed 194 reads with all completeness assertions,
+including 84 cold starts and 84 repeats. No request returned 429 or 503. Repeats
+and later fund pages required zero provider attempts. The
+[request budgets](resource-limits.md#request-local-calculation-budgets) remained
+250 attempts and 60 seconds.
+
+| Plan       | Cold successes | Requests | Peak attempts per request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
+| ---------- | -------------: | -------: | ------------------------: | -------------------: | -------------------------: | -------------: |
+| range      |          84/84 |      194 |                        97 |              4618.62 |                    4767.71 |         719760 |
+| restricted |          84/84 |      230 |                       250 |             14880.74 |                    21787.4 |         643680 |
+
+On the busy ten-year overview, 48 ranges and 13 additional stock pages completed
+in one request. Restricted plans needed 659 attempts across three requests (250,
+250, 159), including three unsupported range probes. Only the last response
+contained a report. The most expensive restricted reads were ten-year annual and
+scoped History, each with 713 attempts. Restricted plans used 36 automatic
+continuations across the 24 formerly failing cold cases. See
+[fixed multi-year reads](valuation-caching.md#fixed-multi-year-reads) for the
+cost of repeating the reader and the shared Redis requirement.
+
+These are single observations. Local unit tests overlapped part of the range run
+and lint overlapped part of the restricted run, including the slowest five-year
+fund read. Compare attempts and completeness across plans. The timings include
+machine contention and exclude live provider latency.
+
+During development, the sparse ten-year repeat detected a second fetch of 2015
+prices after Redis retention evicted them. The yearly archive now keeps those
+dates available. A separate oversized annual assertion looked only at step one's
+1,359,736 bytes. The 7,117,067-byte entry was encoded on step two. The oversized
+check now takes the maximum across the whole read.
+
+### Browser verification
+
+The Chromium [hydration test](../e2e/tests/hydration.spec.ts) seeds 130 dates
+requiring BTC/USD and USD/CHF. With an isolated E2E database, a private Redis
+instance, `PERIOD_BASE_CACHE_ENV` and `PERIOD_READ_PROVIDER=restricted`, it
+requires a real browser continuation before the Transactions grid loads. The
+local Redis lacked TimeSeries, so this also exercised checkpoint reuse despite
+failed quote writes. The
+[drill-down test](../e2e/tests/report-drilldowns.spec.ts) follows a five-year
+gain/loss link across a year boundary to Transactions and back. The existing
+monthly selector test checks ordinary SSR before hydration.
+
+## Failed baselines on December 30, 2026
 
 The [baseline](multi-year-read-baseline.csv) used `0073b79c1`. The
 [second run](multi-year-read-results.csv) used the transfer-clearing change on
@@ -80,28 +124,25 @@ another local port, set `MUTATION_TEST_ADMIN_DATABASE_URL` to the local
 maintenance database ending in `/postgres`.
 
 ```sh
-PERIOD_READ_BENCHMARK=1 pnpm test:mutations src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts --reporter=verbose --silent=false
+PERIOD_READ_PROVIDER=range PERIOD_READ_BENCHMARK=1 pnpm test:mutations src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts --reporter=verbose --silent=false
+PERIOD_READ_PROVIDER=restricted PERIOD_READ_BENCHMARK=1 pnpm test:mutations src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts --reporter=verbose --silent=false
 ```
 
 The
 [opt-in suite](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
 extends the
 [ten-year smoke test](multi-year-periods.md#repeating-the-busy-overview-measurement).
-It runs serially, reports one `BENCH` JSON record per request and exits nonzero
-on budget or completeness failures. Append `-t sparse`, `-t busy` or
-`-t oversized` to isolate a profile. For another sample repeat the command in a
-fresh process. Keep the failed rows when comparing results.
+It runs serially and reports one `BENCH` JSON record per request and a `TOTAL`
+per completed read. It exits nonzero on budget or completeness failures. Append
+`-t sparse`, `-t busy` or `-t oversized` to isolate a profile. For another
+sample repeat the command in a fresh process. Keep the failed rows when
+comparing results.
 
 For the separate statistics check, add `PERIOD_READ_PLANS=1` before
 `PERIOD_READ_BENCHMARK=1` in the same command. This runs only three-year fund
 and overview reads. It disables auto-analysis on the disposable fixture's three
 tables, first measures the new book and then analyzes Booking and Transaction.
 The regular matrix explicitly analyzes all three tables.
-
-Package 5c should repeat the matrix with fixture responses at the HTTP boundary.
-Count range calls, pagination, unsupported-plan fallback and all continuations
-against each request's unchanged budgets. A cold pass requires a complete result
-without manual priming.
 
 The
 [database fixture](../src/server/period/base-data/period-database.test-support.ts)
@@ -112,12 +153,15 @@ process receives cache resets. All financial data is synthetic. Authorization
 and the server-function transport are stubbed. The actual validators, readers,
 Prisma adapter, cache codecs, valuation logic and request budgets run locally.
 
-No HTTP calls are allowed. Deterministic provider functions charge one real
-attempt per probe and return 1 for every price and exchange rate. A Redis string
-per series and date substitutes for RedisTimeSeries. Exact date hits, request
-memoization and shared work still apply. These optimistic fixtures exercise the
-attempt cap without live subscriptions. They do not measure provider latency,
-retention, missing quotes or retries.
+[Deterministic fetch responses](../src/server/period/test-support/read-benchmark/http.ts)
+replace all network access. Each cold start rotates the synthetic key to reset
+local plan detection. Quotes equal 1. Marketstack pages contain up to 200
+records. The restricted run returns plan error 105 for ranges. The suite checks
+each physical request against the attempt ledger and rejects repeated provider
+URLs. Provider usage writes are stubbed. Redis sorted sets model TimeSeries
+predecessor reads and eviction relative to the newest sample. The older
+baselines stubbed the provider functions and exact-date storage. Neither setup
+measures live provider latency or commercial quotas.
 
 ## Cases and checks
 
@@ -153,15 +197,20 @@ the fixed windows as controls.
 
 ## Reading the measurements
 
-[Per-request results](multi-year-read-results.csv) use the following
+[HTTP results](multi-year-read-http.csv) use the following
 [measurement rules](../src/server/period/test-support/read-benchmark/measure.ts).
 
 - `cold` starts with empty Redis for each reader and window. PostgreSQL, Node
-  and OS caches are left running. After a 429, up to four independent `prime`
-  requests can fill missing quotes for diagnosis. Each has its own budget and
-  all failures still count. `repeat` reuses whatever was stored. `metrics`
-  checks the fully cached History batch when the first repeat still computed
-  metrics. `page` loads the next fund page in sequence.
+  and OS caches are left running. The failed baselines retain the diagnostic
+  `prime` rows. The current suite stops on any failed step. `repeat` reuses
+  whatever was stored. `metrics` checks the fully cached History batch when the
+  first repeat still computed metrics. `page` loads the next fund page in
+  sequence.
+- `step` counts separate server-function requests. A pending result contains
+  only a token. The last row records total requests, attempts and elapsed
+  milliseconds including response sizing and instrumentation. `ranges`, `pages`,
+  `restrictions` and `singles` count successful range starts, extra pages,
+  rejected range probes and day calls separately.
 - `baseHits` and `hits` count validated base entries and History metrics.
   `baseBytes` is the largest newly encoded base entry in UTF-8 bytes, zero if
   none. An oversized repeat with zero base hits and another encoding is a

@@ -51,10 +51,18 @@ The app uses server-side rendering (SSR) without React Server Components (RSC).
 History opts out of SSR so its client-side loader can fetch bounded batches and
 publish a recent chart while earlier history loads. Its route loader supplies a
 refresh key so router invalidation restarts loading. The surrounding
-authenticated account-book shell still uses SSR. Dependencies such as Mantine
-and TanStack Router ship `"use client"` directives for RSC consumers. These
-markers have no role in this app's bundles, but Rolldown warns for each module
-that contains one.
+authenticated account-book shell still uses SSR.
+
+Fixed multi-year links on Report (including gain/loss), Transactions and account
+ledgers run their route loaders in the browser. Each price continuation then
+crosses a real HTTP boundary. The loader publishes the complete result once and
+forwards cancellation on navigation. Month, Year and 12 Months retain their
+existing SSR behavior. See
+[multi-year pricing](valuation-caching.md#fixed-multi-year-reads).
+
+Dependencies such as Mantine and TanStack Router ship `"use client"` directives
+for RSC consumers. These markers have no role in this app's bundles, but
+Rolldown warns for each module that contains one.
 
 `vite.config.ts` filters only `MODULE_LEVEL_DIRECTIVE` warnings mentioning
 `use client` through `build.rolldownOptions.onLog`; other diagnostics retain

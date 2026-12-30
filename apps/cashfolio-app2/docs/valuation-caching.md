@@ -566,3 +566,46 @@ back for an earlier price. Any dependent summary expires within the 15-minute
 work lifetime. Quotes in another currency remain unproven and are checked
 individually. Malformed responses still fail. An incomplete range cannot
 establish a long-lived cache entry for a missing quote.
+
+## Fixed multi-year reads
+
+Overview, fund details, gain/loss, Transactions, ledger pages and annual report
+History share the
+[same probe queue](../src/server/valuation/history/probe.server.ts). Each reader
+requests prices as its original calculation encounters them. The queue replaces
+only the raw provider probe on a miss. The existing engine still applies
+publication limits, backtracking, fallback cooldowns, Decimal conversion and
+FIFO. Neither a calendar boundary nor a continuation splits the accounting
+calculation.
+
+The queue uses the Accounts Returns historical HTTP adapter and capability
+cache. Each raw series loads at most 365 dates at a time, aligned to January 1
+and capped at publication. Single dates, including December 31 of a leap year,
+use day probes. Validated Marketstack gaps allow backtracking. Unusable quotes
+and absent FX or crypto symbols on validated dates need individual checks. Only
+explicit plan restrictions disable ranges. Incomplete pages, throttling and
+other provider errors fail the read. The queue never turns those failures into
+missing quotes. Requested samples older than the 3,650-day window use yearly
+RedisTimeSeries keys `valuation:archive:v1:<year>:<raw-series-key>` expiring 24
+hours after the last write. Include those keys in operational price clears.
+
+Each [server step](../src/server/valuation/history/work.server.ts) authorizes
+the book again. Before a fetch it reserves room in the 250-attempt ledger for a
+day, timeframe or every possible stock page and stops starting batches with 25
+seconds or less left on the original 60-second deadline. Hard budget errors
+still fail. Completed quotes and validated gaps can move to another instance
+through a one-use Redis checkpoint. Its key binds the authenticated user,
+normalized reader inputs (including book, span or cursor, scope and page), book
+revision, UTC day and publication. A changed binding cannot consume another
+read's token. Recheck the revision and calendar before publishing progress or a
+result.
+
+Only an opaque continuation crosses the wire until the original reader can
+finish. The browser automatically requests the next step and stops on
+cancellation or failure. Shared storage is necessary only when a step must
+continue. Missing, expired or oversized work fails closed. The limits are 128
+steps, 15 minutes from the first step and 2 MiB per checkpoint. No sticky
+sessions or unbounded local checkpoints are needed. History still uses its
+completed metrics cache. During a multi-year read the annual calculations share
+the owning request's price queue, keeping mutable progress out of other readers'
+in-flight jobs.
