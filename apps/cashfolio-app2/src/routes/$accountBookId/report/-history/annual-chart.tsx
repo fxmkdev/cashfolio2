@@ -1,5 +1,5 @@
 import { Group, Stack, Text, VisuallyHidden } from "@mantine/core";
-import { useMemo } from "react";
+import { memo } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { LocalizedChart } from "@/components/charts/localized-chart";
@@ -15,9 +15,8 @@ type AnnualProps = HistoryViewSelection &
     "points" | "colors" | "currencyFormatter" | "locale"
   > & { seriesLabel: string };
 
-export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
-  const { overview, points, metric, seriesLabel, currencyFormatter, locale } =
-    props;
+function annualFigures(props: AnnualProps, t: TFunction<string>) {
+  const { overview, points, metric, currencyFormatter, locale } = props;
   const { balance, amount, average, issue } = annualSummary(
     overview,
     points,
@@ -68,6 +67,12 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
       value: value + (status === "partial" ? ` · ${partial}` : ""),
     };
   });
+  return { primary, line, issue, actuals, range, average };
+}
+
+export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
+  const { average, ...figures } = annualFigures(props, t);
+  const { actuals, line } = figures;
   const options = reportHistoryOptions(
     { ...props, yearly: true, annual: true, average },
     t,
@@ -79,53 +84,20 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
       return {
         heading: actual.heading,
         data: [
-          { label: seriesLabel, value: actual.value },
+          { label: props.seriesLabel, value: actual.value },
           ...(line ? [line] : []),
         ],
       };
     },
   };
-  return { options, primary, line, issue, actuals, range };
+  return { options, ...figures };
 }
 
-export function AnnualChart(props: AnnualProps) {
+export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
   const { t } = useTranslation("reports");
-  const {
-    overview,
-    points,
-    metric,
-    scope,
-    seriesLabel,
-    colors,
-    currencyFormatter,
-    locale,
-  } = props;
-  const { options, primary, line, issue, actuals, range } = useMemo(
-    () =>
-      annualChartModel(
-        {
-          overview,
-          points,
-          metric,
-          scope,
-          seriesLabel,
-          colors,
-          currencyFormatter,
-          locale,
-        },
-        t,
-      ),
-    [
-      overview,
-      points,
-      metric,
-      scope,
-      seriesLabel,
-      colors,
-      currencyFormatter,
-      locale,
-      t,
-    ],
+  const { options, primary, line, issue, actuals, range } = annualChartModel(
+    props,
+    t,
   );
   const years = (status: "partial" | "unavailable") =>
     actuals
@@ -139,7 +111,7 @@ export function AnnualChart(props: AnnualProps) {
       <Stack
         gap="xs"
         role="group"
-        aria-label={`${seriesLabel} (${range})`}
+        aria-label={`${props.seriesLabel} (${range})`}
         aria-live="polite"
       >
         <Group gap="xl">
@@ -179,4 +151,4 @@ export function AnnualChart(props: AnnualProps) {
       <LocalizedChart options={options} />
     </>
   );
-}
+});

@@ -58,10 +58,11 @@ export function matchesAnnualHistory(
     return false;
   return batch.points.every((point, index) => {
     const year = start.add({ years: index });
+    const close = year.with({ month: 12, day: 31 }).toString();
     return (
       point.periodValue === String(year.year) &&
-      point.periodEndDate.slice(0, 10) ===
-        year.with({ month: 12, day: 31 }).toString() &&
+      (point.periodEndDate === close ||
+        point.periodEndDate === `${close}T00:00:00.000Z`) &&
       (!point.incomplete || !!point.valuation)
     );
   });

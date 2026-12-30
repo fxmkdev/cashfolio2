@@ -69,7 +69,11 @@ function HistoryChart(props: ChartProps) {
   if (props.overview.multiYear)
     return (
       <AnnualChart
-        {...props}
+        overview={props.overview}
+        points={props.points}
+        colors={props.colors}
+        currencyFormatter={props.currencyFormatter}
+        locale={props.locale}
         metric={metric}
         scope={option?.value ?? "total"}
         seriesLabel={seriesLabel}

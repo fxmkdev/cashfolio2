@@ -136,6 +136,15 @@ it("retries an isolated failure and signals reload on a concurrent edit", async 
 
 it("rejects mixed snapshots, absent or echoed scopes, truncated and shifted years", () => {
   const { overview, batch } = annualFixture();
+  expect(
+    matchesAnnualHistory(overview, {
+      ...batch,
+      points: batch.points.map((point) => ({
+        ...point,
+        periodEndDate: point.periodEndDate.slice(0, 10),
+      })),
+    }),
+  ).toBe(true);
   const scoped = {
     ...batch,
     scopeSelection: {
@@ -165,6 +174,8 @@ it("rejects mixed snapshots, absent or echoed scopes, truncated and shifted year
     { points: batch.points.toReversed() },
     ...[
       { periodEndDate: "2021-12-30" },
+      { periodEndDate: "2021-12-31-invalid" },
+      { periodEndDate: "2021-12-31T23:30:00-02:00" },
       { incomplete: { balances: true, flows: false } },
     ].map((patch) => ({
       points: [{ ...batch.points[0], ...patch }, ...batch.points.slice(1)],
