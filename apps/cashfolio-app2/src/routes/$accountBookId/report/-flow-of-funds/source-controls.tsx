@@ -112,7 +112,15 @@ export function FlowBreadcrumbs({
       >
         {t("reports:up")}
       </Button>
-      <Breadcrumbs separator="/" styles={{ root: { flexWrap: "wrap" } }}>
+      <Breadcrumbs
+        styles={{
+          breadcrumb: {
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+            lineHeight: 1.4,
+          },
+        }}
+      >
         <Anchor component="button" size="sm" onClick={scope}>
           {scopeName}
         </Anchor>

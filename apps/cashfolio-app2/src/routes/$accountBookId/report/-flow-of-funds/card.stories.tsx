@@ -10,6 +10,7 @@ import {
   baseOverview,
   STORYBOOK_ACCOUNT_BOOK_ID,
 } from "../-page-view.story-fixtures";
+import { exampleFunds } from "./fixtures";
 import { clickFlow, chooseFlow, selectGrouping } from "./flow.story-support";
 
 const meta = { ...reportPageStoryMeta, title: "Screens/Report/Flow of Funds" };
@@ -206,7 +207,19 @@ export const Wide: Story = {
   },
 };
 
+const narrowFunds = exampleFunds(false);
+const housing = narrowFunds.sources.accountStructure.find(
+  (n) => n.id === "housing",
+)!;
+housing.label = "Housing and Maintenance for the Entire Household";
+
 export const Narrow: Story = {
+  args: {
+    overview: {
+      ...baseOverview,
+      flowOfFunds: { ...baseOverview.flowOfFunds, all: narrowFunds },
+    },
+  },
   decorators: [
     (Story) => (
       <div style={{ width: 390 }}>
@@ -215,14 +228,18 @@ export const Narrow: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const card = within(
-      await within(canvasElement).findByTestId("flow-of-funds"),
-    );
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    const card = within(element);
     await chooseFlow(canvasElement, /Open Housing/);
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
+    await expect(await card.findByText(/Household · .*1,?900/)).toBeVisible();
+    await expect(element.scrollWidth).toBeLessThanOrEqual(
+      element.clientWidth + 1,
+    );
     await chooseFlow(canvasElement, /Open Utilities/);
     await expect(await card.findByText(/Utilities · .*300/)).toBeVisible();
-    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
+    await expect(element.scrollWidth).toBeLessThanOrEqual(
+      element.clientWidth + 1,
+    );
     await userEvent.click(card.getByRole("button", { name: "Up" }));
     await expect(await card.findByText(/Showing Housing/)).toBeVisible();
   },
