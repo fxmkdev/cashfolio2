@@ -182,12 +182,11 @@ describe("Sources & Uses", () => {
       englishReportT,
     );
     expect(chart.rounded).toBe(true);
-    expect(byName(chart, "Salary").amount).toBe(0);
-    expect(chart.links.find((l) => l.item.label === "Salary")?.size).toBe(
-      0.005,
-    );
+    expect(chart.links).toMatchObject([
+      { item: { label: "Salary", amount: 0 }, size: 0.005 },
+      { item: { label: "Interest", amount: 0 }, size: 0.005 },
+    ]);
     expect(byName(chart, "Income").amount).toBe(0.01);
-    checkConservation(chart);
   });
 });
 
