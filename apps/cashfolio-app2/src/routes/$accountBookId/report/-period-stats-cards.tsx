@@ -1,3 +1,4 @@
+import { useDisplay } from "./-display";
 import type { summaryComparisons } from "./-summary-comparisons";
 import { useTranslation } from "react-i18next";
 import type { HistoryMetric } from "@/shared/reporting/history-metric";
@@ -10,6 +11,7 @@ export type StatCardData = {
   value: string;
   valueColor: "green" | "red" | "dimmed";
   secondaryValue?: string;
+  detail?: string;
 };
 
 type Selection = {
@@ -36,6 +38,11 @@ function StatCard({
       <Text span data-testid="stat-value" fw={700} fz="xl" c={valueColor}>
         {value}
       </Text>
+      {card.detail && (
+        <Text span size="xs" ta="center" c="dimmed">
+          {card.detail}
+        </Text>
+      )}
       {change && (
         <Text span size="sm" c="dimmed" ta="center">
           {change}
@@ -48,7 +55,20 @@ function StatCard({
       ) : null}
     </Stack>
   );
+  const display = useDisplay();
   const props = {
+    ...(display && {
+      "aria-label": [
+        label,
+        value,
+        card.detail ? display.caption : display.closing,
+        card.detail,
+        secondaryValue && t("reports:savingsRate"),
+        secondaryValue,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }),
     withBorder: true,
     radius: "md",
     p: "lg",
@@ -78,6 +98,7 @@ export function PeriodStatsCardsSection(args: {
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const renderCard = (card: StatCardData) => (
     <StatCard
       change={args.comparisons?.change(card.id)}
@@ -94,6 +115,7 @@ export function PeriodStatsCardsSection(args: {
       <Stack gap="xs">
         <Text c="dimmed" size="sm" ta="center">
           {t("reports:atEnd")}
+          {display && " · " + display.closing}
           {args.comparisons?.closingCaption &&
             ` · ${args.comparisons.closingCaption}`}
         </Text>

@@ -1,3 +1,4 @@
+import { useDisplay, DisplayAmount } from "../-display";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -83,6 +84,8 @@ export function FlowOfFundsCard({
     direction?: FundDirection;
   } | null>(null);
   const data = funds[scope];
+  const display = useDisplay();
+  const movements = display?.fundMovements(scope, data);
   const open = (
     node: FundNode,
     valuation: boolean,
@@ -141,17 +144,38 @@ export function FlowOfFundsCard({
           <Text c="dimmed">{t("reports:noCashAccounts")}</Text>
         ) : (
           <>
+            {display && movements && (
+              <Group gap="xl">
+                {(
+                  [
+                    [t("reports:inflows"), movements.inflows],
+                    [t("reports:outflows"), movements.outflows],
+                    [t("reports:netFlow"), movements.movement],
+                  ] as const
+                ).map(([label, figure]) => (
+                  <div key={label}>
+                    <Text size="sm">
+                      {label} · {display.caption}
+                    </Text>
+                    <Text fw={700} size="xl">
+                      <DisplayAmount display={display} figure={figure} />
+                    </Text>
+                  </div>
+                ))}
+              </Group>
+            )}
             {totalsPeriod && (
               <Text fw={600}>
                 {t("reports:periodTotals", { period: totalsPeriod })}
               </Text>
             )}
             <Reconciliation data={data} format={format} />
+            <ReconciliationNotes {...{ scope, data, format }} />
+            {display && <Text fw={600}>{display.caption}</Text>}
             <Breakdown
               {...flowState}
               {...{ data, grouping, colors, format, violet, open }}
             />
-            <ReconciliationNotes {...{ scope, data, format }} />
           </>
         )}
       </Stack>

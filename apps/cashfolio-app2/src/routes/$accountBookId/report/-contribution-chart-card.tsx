@@ -1,3 +1,4 @@
+import { useDisplay } from "./-display";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -100,6 +101,7 @@ export function ContributionChartCard(args: {
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const { colors, currencyFormatter, locale, stats, waterfallPalette } = args;
   const { expenses, gainsLosses, income } = stats;
   const amountCompactFormatter = useMemo(
@@ -124,6 +126,17 @@ export function ContributionChartCard(args: {
     () => getGainLossLabel(gainsLosses, t),
     [t, gainsLosses],
   );
+  const figures = useMemo(() => {
+    if (!display) return;
+    const expense = display.flow("expenses");
+    return new Map([
+      [t("reports:income"), display.flow("income")],
+      [t("reports:expenses"), display.amount(-expense.total, expense.issue)],
+      [gainLossLabel, display.flow("gainsLosses")],
+      [t("reports:savings"), display.flow("savings")],
+      [t("reports:totalReturn"), display.flow("totalReturn")],
+    ]);
+  }, [display, gainLossLabel, t]);
   const waterfallSeries = useMemo<AgWaterfallSeriesOptions<WaterfallDatum>>(
     () => ({
       type: "waterfall",
@@ -155,25 +168,35 @@ export function ContributionChartCard(args: {
               : itemType === "total"
                 ? t("reports:totalReturn")
                 : datum.label;
+          const figure = figures?.get(label);
           const amount = waterfallModel.amountByLabel[label] ?? 0;
 
           return {
             heading: label,
             data: [
               {
-                label: t("reports:total"),
-                value: currencyFormatter.format(amount),
+                label: display?.caption ?? t("reports:total"),
+                value:
+                  display && figure
+                    ? display.tooltip(figure)
+                    : currencyFormatter.format(amount),
               },
             ],
           };
         },
       },
     }),
-    [t, currencyFormatter, waterfallPalette, waterfallModel],
+    [t, currencyFormatter, waterfallPalette, waterfallModel, display, figures],
   );
   const waterfallChartOptions = useMemo<AgCartesianChartOptions>(
     () => ({
-      data: waterfallModel.data,
+      // Keep unrounded bar geometry so automatic waterfall totals do not compound rounding.
+      data: display
+        ? waterfallModel.data.map((row) => ({
+            ...row,
+            amount: row.amount / display.divisor,
+          }))
+        : waterfallModel.data,
       height: 360,
       background: {
         visible: false,
@@ -215,7 +238,13 @@ export function ContributionChartCard(args: {
         },
       },
     }),
-    [amountCompactFormatter, colors, waterfallModel.data, waterfallSeries],
+    [
+      amountCompactFormatter,
+      colors,
+      waterfallModel.data,
+      waterfallSeries,
+      display,
+    ],
   );
 
   return (
@@ -225,9 +254,27 @@ export function ContributionChartCard(args: {
         <Text c="dimmed" size="sm">
           {t("reports:contributionHelp", { result: gainLossLabel })}
         </Text>
-        <div className={classes.chartContainer}>
-          <LocalizedChart options={waterfallChartOptions} />
-        </div>
+        {display && (
+          <Text c="dimmed" size="sm">
+            {display.caption}
+          </Text>
+        )}
+        {display &&
+        figures &&
+        [...figures.values()].some((figure) => figure.issue) ? (
+          <Stack gap={4}>
+            <Text c="orange">{display.warning}</Text>
+            {[...figures].map(([label, figure]) => (
+              <Text key={label}>
+                {label} · {display.tooltip(figure)}
+              </Text>
+            ))}
+          </Stack>
+        ) : (
+          <div className={classes.chartContainer}>
+            <LocalizedChart options={waterfallChartOptions} />
+          </div>
+        )}
       </Stack>
     </Card>
   );

@@ -1,7 +1,7 @@
 import { Temporal } from "../temporal";
 import { fromUtcPlainDate, toUtcPlainDate } from "../temporal-adapters";
 
-const YEAR_SPANS = [3, 5, 10] as const;
+export const YEAR_SPANS = [3, 5, 10] as const;
 export type YearSpan = (typeof YEAR_SPANS)[number];
 export const MULTI_YEAR_PRESETS = YEAR_SPANS.map(
   (years) => `last-${years}-years` as const,

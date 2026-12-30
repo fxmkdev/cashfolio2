@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 import type { getPeriodOverview } from "@/server/period";
+import type { ReportDisplay } from "./-display";
+import { isAreaHistoryMetric } from "@/shared/reporting/history-metric";
 import type { StatCardData } from "./-period-stats-cards";
 
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
@@ -29,6 +31,7 @@ function getGainLossLabel(amount: number, t: TFunction<string>): string {
 export function buildReportPageStats(
   args: {
     overview: PeriodOverview;
+    display?: ReportDisplay;
     currencyFormatter: Intl.NumberFormat;
     savingsRateFormatter: Intl.NumberFormat;
   },
@@ -89,6 +92,30 @@ export function buildReportPageStats(
       valueColor: overview.stats.gainsLosses >= 0 ? "green" : "red",
     },
   ];
+
+  const { display } = args;
+  if (display) {
+    for (const card of statCards) {
+      if (isAreaHistoryMetric(card.id)) continue;
+      const amount = display.flow(card.id);
+      card.value = display.format(amount);
+      if (amount.value === null) card.valueColor = "dimmed";
+      card.detail =
+        card.id === "cashFlow" && !hasCashAccounts
+          ? t("reports:noCashAccounts")
+          : display.detail(amount);
+      if (amount.value === null && card.id === "gainsLosses")
+        card.label = t("reports:gainLoss");
+      if (card.id === "savings") {
+        card.secondaryValue =
+          display.savingsRate === null
+            ? "—"
+            : savingsRateFormatter.format(display.savingsRate);
+        if (display.savingsRateIssue)
+          card.secondaryValue += " · " + display.warning;
+      }
+    }
+  }
 
   const endOfPeriodStatCards: StatCardData[] = [
     {

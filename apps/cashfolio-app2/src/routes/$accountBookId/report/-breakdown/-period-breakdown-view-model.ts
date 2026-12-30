@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import type { comparisonTree } from "./-breakdown-table-rows";
 import { createChangeFormatter } from "../-history/yearly-history";
@@ -108,6 +109,7 @@ export function usePeriodBreakdownViewModel(args: {
     onBreakdownAccountDoubleClick,
   } = args;
 
+  const display = useDisplay();
   const { tree, comparison } = args;
   const activeBreakdown =
     selectedBreakdown === "expense"
@@ -145,16 +147,37 @@ export function usePeriodBreakdownViewModel(args: {
         ? t("reports:incomeGroups")
         : t("reports:subIncome");
 
-  const chartData = useMemo(
-    () =>
-      buildChartData(
-        drillState.currentNodes,
-        tree,
-        currencyFormatter,
-        percentageFormatter,
-      ),
-    [drillState.currentNodes, tree, currencyFormatter, percentageFormatter],
-  );
+  const chartData = useMemo(() => {
+    const data = buildChartData(
+      drillState.currentNodes,
+      tree,
+      currencyFormatter,
+      percentageFormatter,
+    );
+    if (!display) return data;
+    const metric = selectedBreakdown === "expense" ? "expenses" : "income";
+    return data.map((item) => {
+      const figure = display.amount(
+        item.amount,
+        overview.flowValuation?.[metric]?.[item.id],
+      );
+      return {
+        ...item,
+        originalAmount: item.amount,
+        amount: figure.value ?? 0,
+        amountTitle: display.caption,
+        amountLabel: display.tooltip(figure),
+      };
+    });
+  }, [
+    display,
+    overview,
+    selectedBreakdown,
+    drillState.currentNodes,
+    tree,
+    currencyFormatter,
+    percentageFormatter,
+  ]);
 
   const hasBreakdown = chartData.length > 0;
   const currentBreakdownNodeId =

@@ -174,7 +174,9 @@ export const PartialMonthBreakdown: Story = {
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     const chartType = within(canvas.getByLabelText("Breakdown Chart Type"));
     await userEvent.click(chartType.getByRole("radio", { name: "Table" }));
-    await expect(await canvas.findByText("Monthly Average")).toBeVisible();
+    await expect(
+      await canvas.findByText("Trailing Monthly Average"),
+    ).toBeVisible();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
   },
   tags: ["regression", "!autodocs"],

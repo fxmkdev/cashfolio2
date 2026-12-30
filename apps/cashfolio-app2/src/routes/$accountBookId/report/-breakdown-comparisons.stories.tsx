@@ -186,7 +186,7 @@ export const PeriodBreakdownComparison: Story = {
       await canvas.findByText(/Previous Period · 1 item was skipped/),
     ).toBeVisible();
     await expect(
-      await canvas.findByText(/Monthly Average · 1 item was skipped/),
+      await canvas.findByText(/Trailing Monthly Average · 1 item was skipped/),
     ).toBeVisible();
     const fees = (await table.findByText("Fees")).closest<HTMLElement>(
       '[role="row"]',
@@ -224,7 +224,7 @@ export const PeriodBreakdownComparison: Story = {
     await expect(table.getByText("Historical Average")).toBeVisible();
     await chooseComparison(canvasElement, "Off");
     await expect(table.queryByText("Change")).toBeNull();
-    await expect(table.getByText("Monthly Average")).toBeVisible();
+    await expect(table.getByText("Trailing Monthly Average")).toBeVisible();
     await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
   },

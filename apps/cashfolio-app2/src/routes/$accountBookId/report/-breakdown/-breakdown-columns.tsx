@@ -91,6 +91,8 @@ export function useBreakdownColumns({
       {
         field: "value",
         headerName: valueHeaderName,
+        autoHeaderHeight: true,
+        wrapHeaderText: true,
         initialWidth: 170,
         flex: averageTooltip || comparison ? 1 : null,
         ...((averageTooltip || comparison) && {

@@ -1,3 +1,5 @@
+import { useDisplay } from "../-display";
+import { ribbonFigure } from "./sources-chart";
 import { useTranslation } from "react-i18next";
 import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
@@ -29,6 +31,7 @@ export function FlowMenu({
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   return (
     <Menu position="bottom-end" shadow="md" width="auto" withinPortal>
       <Menu.Target>
@@ -68,13 +71,20 @@ export function FlowMenu({
                       action,
                       item.label,
                       sideName(side, detail, t),
-                      format.format(item.amount),
+                      display
+                        ? [
+                            display.caption,
+                            display.tooltip(ribbonFigure(display, item)),
+                          ].join(" · ")
+                        : format.format(item.amount),
                     ].join(" ")}
                     onClick={() => activate(item)}
                     leftSection={toggle ? <Icon size={14} /> : undefined}
                     rightSection={
                       <Text size="xs" c="dimmed">
-                        {format.format(item.amount)}
+                        {display
+                          ? display.format(ribbonFigure(display, item))
+                          : format.format(item.amount)}
                       </Text>
                     }
                   >

@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import { useTranslation } from "react-i18next";
 import type {
@@ -30,6 +31,7 @@ function toFiniteNumber(value: unknown, fallback = 0): number {
 
 export function useGainsLossesWaterfallChartOptions(args: {
   chartData: GainsLossesWaterfallDatum[];
+  totalScope?: string;
   totals: GainsLossesWaterfallTotal[];
   totalGainLoss: number;
   totalAxisLabel: string;
@@ -54,6 +56,8 @@ export function useGainsLossesWaterfallChartOptions(args: {
     currencyFormatter,
     onNodeDoubleClick,
   } = args;
+  const display = useDisplay();
+  const { totalScope } = args;
   const safeTotalGainLoss = toFiniteNumber(totalGainLoss);
   // Compare at report precision so floating-point noise adds no rounding note.
   const hasRoundingDifference = useMemo(() => {
@@ -125,8 +129,15 @@ export function useGainsLossesWaterfallChartOptions(args: {
               : {}),
             data: [
               {
-                label: t("reports:total"),
-                value: currencyFormatter.format(amount),
+                label: display?.caption ?? t("reports:total"),
+                value: display
+                  ? display.tooltip(
+                      display.flow(
+                        "gainsLosses",
+                        isAggregateItem ? totalScope : node?.id,
+                      ),
+                    )
+                  : currencyFormatter.format(amount),
               },
             ],
           };
@@ -163,6 +174,8 @@ export function useGainsLossesWaterfallChartOptions(args: {
       t,
       currencyFormatter,
       hasRoundingDifference,
+      display,
+      totalScope,
       onNodeDoubleClick,
       totalAxisLabel,
       safeTotalGainLoss,
@@ -201,10 +214,12 @@ export function useGainsLossesWaterfallChartOptions(args: {
             heading: String(node.label ?? totalAxisLabel),
             data: [
               {
-                label: t("reports:total"),
-                value: currencyFormatter.format(
-                  toFiniteNumber(node.totalGainLoss),
-                ),
+                label: display?.caption ?? t("reports:total"),
+                value: display
+                  ? display.tooltip(display.flow("gainsLosses", node.id))
+                  : currencyFormatter.format(
+                      toFiniteNumber(node.totalGainLoss),
+                    ),
               },
             ],
           };
@@ -236,6 +251,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
     [
       t,
       currencyFormatter,
+      display,
       onNodeDoubleClick,
       totalAxisLabel,
       waterfallPalette.negative,
@@ -250,7 +266,12 @@ export function useGainsLossesWaterfallChartOptions(args: {
 
   return useMemo(
     () => ({
-      data: chartData,
+      data: display
+        ? chartData.map((row) => ({
+            ...row,
+            totalGainLoss: row.totalGainLoss / display.divisor,
+          }))
+        : chartData,
       height: 440,
       background: {
         visible: false,
@@ -295,6 +316,13 @@ export function useGainsLossesWaterfallChartOptions(args: {
         },
       },
     }),
-    [amountCompactFormatter, chartData, chartSeries, colors, labelById],
+    [
+      amountCompactFormatter,
+      chartData,
+      chartSeries,
+      colors,
+      labelById,
+      display,
+    ],
   );
 }

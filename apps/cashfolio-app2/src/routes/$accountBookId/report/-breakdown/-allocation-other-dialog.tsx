@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useMemo } from "react";
@@ -28,6 +29,7 @@ export function AllocationOtherDialog({
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const columnDefs = useMemo<ColDef<PeriodBreakdownChartDatum>[]>(
     () => [
       {
@@ -93,7 +95,9 @@ export function AllocationOtherDialog({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t("reports:otherAllocation")}
+      title={[t("reports:otherAllocation"), display?.closing]
+        .filter(Boolean)
+        .join(" · ")}
       size="xl"
     >
       <Stack gap="sm">

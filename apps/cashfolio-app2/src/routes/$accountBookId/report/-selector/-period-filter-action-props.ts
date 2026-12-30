@@ -26,6 +26,7 @@ export function useReportPeriodFilterActionProps(args: {
   const maxDate = new Date(overview.maxDate);
 
   return getPeriodFilterControls({
+    offerSpans: true,
     periodMode: overview.selectedGranularity,
     requestedYears: overview.multiYear?.requestedYears,
     selectedYear: overview.selectedYear,

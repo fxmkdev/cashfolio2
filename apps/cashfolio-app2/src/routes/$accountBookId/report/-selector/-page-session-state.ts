@@ -1,3 +1,8 @@
+import {
+  YEAR_SPANS,
+  type YearSpan,
+} from "@/shared/reporting/multi-year-period";
+import type { DisplayUnit } from "@/shared/reporting/period-display";
 import { useCallback, useEffect, useState } from "react";
 import {
   isReportingGrouping,
@@ -40,6 +45,7 @@ export function isComparisonMode(value: unknown): value is ComparisonMode {
 }
 
 export type ReportPageSessionState = {
+  showAs: Partial<Record<YearSpan, DisplayUnit>>;
   comparison: ComparisonMode;
   selectedGrouping: ReportingGrouping;
   drillPathsByGrouping: Record<ReportingGrouping, GroupingDrillPaths>;
@@ -81,6 +87,7 @@ function normalizeDrillPath(value: unknown): string[] {
 
 export function getDefaultReportPageSessionState(): ReportPageSessionState {
   return {
+    showAs: {},
     comparison: "off",
     selectedGrouping: "accountStructure",
     drillPathsByGrouping: {
@@ -146,7 +153,18 @@ export function parseStoredReportPageSessionState(
       ),
     };
   };
+  const showAs: ReportPageSessionState["showAs"] = {};
+  for (const span of YEAR_SPANS) {
+    const unit = record(stored.showAs)[span];
+    if (
+      unit === "total" ||
+      unit === "annualAverage" ||
+      unit === "monthlyAverage"
+    )
+      showAs[span] = unit;
+  }
   return {
+    showAs,
     comparison: isComparisonMode(stored.comparison)
       ? stored.comparison
       : defaults.comparison,
@@ -360,6 +378,13 @@ export function useReportPageSessionState(accountBookId: string) {
   }, []);
 
   return {
+    showAs: state.showAs,
+    setShowAs(span: YearSpan, unit: DisplayUnit) {
+      setState((previous) => ({
+        ...previous,
+        showAs: { ...previous.showAs, [span]: unit },
+      }));
+    },
     ready: hydratedStorageKey === storageKey,
     comparison: state.comparison,
     setComparison,

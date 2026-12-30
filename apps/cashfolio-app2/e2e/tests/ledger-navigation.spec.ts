@@ -424,7 +424,7 @@ test("report category drilldown returns to the selected report period", async ({
   const table = page.getByTestId("period-breakdown-table");
   await expect(table).toBeVisible();
   await expect(
-    table.getByRole("columnheader", { name: "Monthly Average" }),
+    table.getByRole("columnheader", { name: "Trailing Monthly Average" }),
   ).toBeVisible();
   const group = table
     .locator(".ag-row")

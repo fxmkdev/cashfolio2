@@ -198,6 +198,7 @@ export function PeriodBreakdownCard({
       tableContent={
         isTableView ? (
           <BreakdownTable
+            metric={selectedBreakdown === "expense" ? "expenses" : "income"}
             comparison={comparison}
             totalAmount={tableTotal}
             unvaluedRows={unvaluedRows}

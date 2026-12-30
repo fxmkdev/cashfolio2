@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
@@ -17,6 +18,7 @@ export function useAllocationChartOptions(args: {
 }): AgStandaloneChartOptions<PeriodBreakdownChartDatum> {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const { chartData, colors, totalAmountLabel, onNodeDoubleClick } = args;
   return useMemo(
     () => ({
@@ -49,7 +51,18 @@ export function useAllocationChartOptions(args: {
             },
           ],
           tooltip: {
-            renderer: ({ datum }) => buildBreakdownTooltipData(datum, t),
+            renderer: ({ datum }) =>
+              buildBreakdownTooltipData(
+                display
+                  ? {
+                      ...datum,
+                      amountTitle: [t("reports:balance"), display.closing].join(
+                        " · ",
+                      ),
+                    }
+                  : datum,
+                t,
+              ),
           },
           listeners: {
             seriesNodeDoubleClick: ({ datum, event }) =>
@@ -58,6 +71,6 @@ export function useAllocationChartOptions(args: {
         },
       ],
     }),
-    [t, chartData, colors, totalAmountLabel, onNodeDoubleClick],
+    [t, display, chartData, colors, totalAmountLabel, onNodeDoubleClick],
   );
 }

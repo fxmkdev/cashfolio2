@@ -1,8 +1,13 @@
+import {
+  YEAR_SPANS,
+  type YearSpan,
+} from "@/shared/reporting/multi-year-period";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
   Divider,
+  Group,
   Popover,
   SegmentedControl,
   Stack,
@@ -45,14 +50,18 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
   // Only the open picker has a draft. The trigger and arrows use the applied period.
   const [draft, setDraft] = useState<{
     applied: PeriodMode;
+    span?: YearSpan;
     mode: PeriodMode;
   } | null>(null);
   // Back/Forward can change the applied mode and remove a picker option.
   if (draft && draft.applied !== periodMode) setDraft(null);
   const pickerMode = draft?.mode ?? null;
 
-  function setPickerMode(mode: PeriodMode | null) {
-    setDraft(mode ? { applied: periodMode, mode } : null);
+  function setPickerMode(
+    mode: PeriodMode | null,
+    span = controls.multiYear?.requestedYears,
+  ) {
+    setDraft(mode ? { applied: periodMode, mode, span } : null);
   }
 
   const showRolling =
@@ -119,7 +128,11 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
         </Popover.Target>
         <Popover.Dropdown
           p="xs"
-          className={showRolling ? classes.rollingDropdown : undefined}
+          className={
+            showRolling || controls.multiYear
+              ? classes.rollingDropdown
+              : undefined
+          }
         >
           <Stack
             gap="xs"
@@ -130,7 +143,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
               size="sm"
               aria-label={t("mode")}
               value={pickerMode ?? periodMode}
-              onChange={setPickerMode}
+              onChange={(mode) => setPickerMode(mode)}
               data={[
                 { label: t("month"), value: "month" },
                 { label: t("year"), value: "year" },
@@ -139,9 +152,40 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
                   : []),
               ]}
             />
+            {controls.offerSpans && controls.multiYear && (
+              <>
+                <Group gap={4} grow wrap="nowrap">
+                  {YEAR_SPANS.map((span) => (
+                    <Button
+                      size="xs"
+                      px={4}
+                      key={span}
+                      variant={
+                        pickerMode === "multi-year" && draft?.span === span
+                          ? "filled"
+                          : "light"
+                      }
+                      aria-pressed={
+                        pickerMode === "multi-year" && draft?.span === span
+                      }
+                      disabled={controls.multiYear?.noCompleteYears}
+                      onClick={() => setPickerMode("multi-year", span)}
+                    >
+                      {t("reports:spanYears", { number: span })}
+                    </Button>
+                  ))}
+                </Group>
+                {controls.multiYear.noCompleteYears && (
+                  <Text size="sm" c="dimmed">
+                    {t("noCompleteYears")}
+                  </Text>
+                )}
+              </>
+            )}
             {pickerMode && (
               <PeriodPickerGrid
                 mode={pickerMode}
+                span={draft?.span}
                 controls={controls}
                 onClose={closePicker}
               />
@@ -182,12 +226,14 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
 }
 
 function PeriodPickerGrid({
+  span,
   mode,
   controls,
   onClose,
 }: {
   mode: PeriodMode;
   controls: PeriodFilterActionProps;
+  span?: YearSpan;
   onClose: () => void;
 }) {
   const { t } = useTranslation("calendar");
@@ -197,7 +243,7 @@ function PeriodPickerGrid({
     if (!date) return;
     onClose();
     if (mode === "year" || mode === "multi-year")
-      controls.onYearPickerChange(date, mode);
+      controls.onYearPickerChange(date, mode, span);
     else controls.onMonthPickerChange(date, mode);
   }
 
@@ -225,16 +271,39 @@ function PeriodPickerGrid({
     );
   }
 
-  const years =
-    mode === "multi-year" && controls.multiYear ? controls.multiYear : controls;
+  const multi = mode === "multi-year" ? controls.multiYear : undefined;
+  if (multi?.noCompleteYears) return null;
+  const years = multi ?? controls;
   return (
-    <YearPicker
-      data-testid="period-year-picker"
-      value={years.selectedYearValue}
-      defaultDate={controls.yearPickerDefaultValue}
-      onChange={select}
-      minDate={years.minYearPickerDate}
-      maxDate={years.maxYearPickerDate}
-    />
+    <>
+      {controls.offerSpans && multi && span && (
+        <>
+          <Button
+            size="xs"
+            variant="light"
+            onClick={() => {
+              onClose();
+              multi.selectPreset(span);
+            }}
+          >
+            {t("reports:lastYears", { number: span })}
+          </Button>
+          <Text size="sm">{t("reports:chooseEndYear")}</Text>
+        </>
+      )}
+      <YearPicker
+        key={mode}
+        data-testid="period-year-picker"
+        value={years.selectedYearValue}
+        defaultDate={
+          multi
+            ? (multi.selectedYearValue ?? multi.latest)
+            : controls.yearPickerDefaultValue
+        }
+        onChange={select}
+        minDate={years.minYearPickerDate}
+        maxDate={years.maxYearPickerDate}
+      />
+    </>
   );
 }

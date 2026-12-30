@@ -1,3 +1,4 @@
+import { useDisplay } from "./-display";
 import { useTranslation } from "react-i18next";
 import { Alert, Grid, SimpleGrid, Stack } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
@@ -160,6 +161,7 @@ export function ReportAnalysisSection(props: Props) {
     onBreakdownAccountDoubleClick,
     onGainLossUnitAccountDoubleClick,
   } = props;
+  const display = useDisplay();
   const { selectedGrouping } = session;
   const comparisons = useCategoryComparisons(props);
   const { comparison, averages } = comparisons;
@@ -192,7 +194,9 @@ export function ReportAnalysisSection(props: Props) {
           }
           breakdownTitle={allocationBreakdown.allocationBreakdownTitle}
           breakdownSubtitle={t("reports:periodCurrency", {
-            period: allocationBreakdown.allocationBreakdownSubtitle,
+            period:
+              display?.closing ??
+              allocationBreakdown.allocationBreakdownSubtitle,
             currency: overview.referenceCurrency,
           })}
           breadcrumbs={allocationBreakdown.allocationDrillState.breadcrumbs}
@@ -256,9 +260,16 @@ export function ReportAnalysisSection(props: Props) {
             }
             breakdownTitle={breakdown.breakdownTitle}
             breakdownSubtitle={
-              averages && session.selectedChartType === "table"
-                ? t("reports:amounts", { currency: overview.referenceCurrency })
-                : breakdown.breakdownSubtitle
+              display
+                ? t("reports:periodCurrency", {
+                    period: display.caption,
+                    currency: overview.referenceCurrency,
+                  })
+                : averages && session.selectedChartType === "table"
+                  ? t("reports:amounts", {
+                      currency: overview.referenceCurrency,
+                    })
+                  : breakdown.breakdownSubtitle
             }
             breadcrumbs={breakdown.drillState.breadcrumbs}
             clampedPath={breakdown.drillState.clampedPath}
@@ -303,7 +314,7 @@ export function ReportAnalysisSection(props: Props) {
               gainsLosses.gainsLossesTableExpandedGroupsStorageKey
             }
             subtitle={t("reports:periodCurrency", {
-              period: gainsLosses.gainsLossesSubtitle,
+              period: display?.caption ?? gainsLosses.gainsLossesSubtitle,
               currency: overview.referenceCurrency,
             })}
             breadcrumbs={gainsLosses.gainsLossesDrillState.breadcrumbs}

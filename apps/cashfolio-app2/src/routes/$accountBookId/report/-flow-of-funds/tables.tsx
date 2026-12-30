@@ -1,3 +1,5 @@
+import { useDisplay, displayColumn } from "../-display";
+import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -83,6 +85,7 @@ function flatten(
   });
 }
 export function FundTable({
+  scope,
   summary,
   allocation,
   nodes,
@@ -90,6 +93,7 @@ export function FundTable({
   format,
   onOpen,
 }: {
+  scope: FundScope;
   summary: FundSummary;
   allocation: boolean;
   nodes: FundNode[];
@@ -99,6 +103,7 @@ export function FundTable({
 }) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const expansion = useExpandedGroups(storageKey);
   const column = (
     field: keyof FundAmounts,
@@ -113,6 +118,27 @@ export function FundTable({
       data?.valuationRow && (field === "inflows" || field === "outflows")
         ? ""
         : format.format(value),
+    ...(display &&
+      (field === "opening" || field === "closing"
+        ? {
+            headerName: [
+              headerName,
+              field === "opening" ? display.opening : display.closing,
+            ].join(" · "),
+            wrapHeaderText: true,
+            autoHeaderHeight: true,
+          }
+        : displayColumn<Row>(
+            display,
+            (row) => {
+              const source = row.id === "total" ? summary : row;
+              if (field === "valuation" || field === "change")
+                return display.amount(row[field]);
+              if (row.valuationRow && field !== "movement") return;
+              return display.fundMovements(scope, source)[field];
+            },
+            headerName,
+          ))),
     cellStyle: ({ data }) =>
       data?.valuationRow || field === "valuation"
         ? { color: "var(--mantine-color-violet-text)" }

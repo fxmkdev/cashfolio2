@@ -118,6 +118,7 @@ export function Breakdown({
           {...{
             nodes,
             summary: data,
+            scope,
             allocation,
             storageKey,
             format,
@@ -135,7 +136,7 @@ export function Breakdown({
           />
           {breadcrumbs(grouping, t("reports:allAccounts"))}
           <AllocationChart
-            {...{ colors, format, violet, valuations }}
+            {...{ colors, format, violet, valuations, scope }}
             nodes={allocationDrill.nodes}
             onOpen={(n, v) =>
               n.children.length

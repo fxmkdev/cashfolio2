@@ -25,6 +25,24 @@ describe("getDefaultReportPageSessionState", () => {
 });
 
 describe("parseStoredReportPageSessionState", () => {
+  test("keeps explicit units per fixed span independently of comparison and legacy paths", () => {
+    const state = parseStoredReportPageSessionState({
+      comparison: "previous",
+      showAs: {
+        3: "total",
+        5: "monthlyAverage",
+        10: "weekly",
+        12: "annualAverage",
+      },
+      drillPathByBreakdown: { expense: ["group:food"] },
+    });
+    expect(state.showAs).toEqual({ 3: "total", 5: "monthlyAverage" });
+    expect(state.comparison).toBe("previous");
+    expect(state.drillPathByBreakdown.expense).toEqual(["group:food"]);
+    expect(parseStoredReportPageSessionState({ showAs: null }).showAs).toEqual(
+      {},
+    );
+  });
   test.each(["previous", "average", "off"])(
     "remembers the %s comparison setting",
     (comparison) => {

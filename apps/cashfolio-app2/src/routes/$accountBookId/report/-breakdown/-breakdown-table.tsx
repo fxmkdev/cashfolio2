@@ -1,3 +1,5 @@
+import { useDisplay, displayColumn, type ReportDisplay } from "../-display";
+import type { BreakdownFlow } from "@/shared/reporting/period-display";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
@@ -23,6 +25,7 @@ import {
 
 import { useBreakdownColumns } from "./-breakdown-columns";
 type BreakdownTableProps = {
+  metric?: BreakdownFlow;
   comparison?: BreakdownComparison;
   averages?: CategoryAverages;
   averageLabel?: string;
@@ -37,6 +40,7 @@ type BreakdownTableProps = {
 };
 
 export function BreakdownTable({
+  metric,
   averages,
   averageLabel,
   comparison,
@@ -85,7 +89,8 @@ export function BreakdownTable({
     expandedGroupsStorageKey ?? "",
   );
 
-  const columnDefs = useBreakdownColumns({
+  const display = useDisplay();
+  const columns = useBreakdownColumns({
     displayDecimals,
     valueHeaderName,
     averageLabel,
@@ -93,6 +98,27 @@ export function BreakdownTable({
     averageTooltip,
     hasUnvaluedRows: !!unvaluedRows?.length,
   });
+  const columnDefs = useMemo(() => {
+    if (!display || !metric) return columns;
+    const figures = new Map<string, ReturnType<typeof display.flow>>();
+    function visit(rows: ReturnType<ReportDisplay["table"]>) {
+      for (const row of rows) {
+        figures.set(row.id, row.display);
+        visit(row.children);
+      }
+    }
+    visit(display.table(metric, { hierarchy }));
+    return [
+      {
+        ...columns[0],
+        ...displayColumn<BreakdownGridRow>(display, (row) =>
+          isBreakdownTotalFooterRow(row)
+            ? display.flow(metric)
+            : figures.get(row.id),
+        ),
+      },
+    ];
+  }, [display, metric, hierarchy, columns]);
   return (
     <DataGrid
       containerStyle={{ height: 440 }}

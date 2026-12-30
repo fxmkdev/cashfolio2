@@ -1,3 +1,4 @@
+import { useDisplay, displayColumn } from "../-display";
 import { useTranslation } from "react-i18next";
 import type { ColDef } from "ag-grid-enterprise";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
@@ -70,6 +71,7 @@ export function GainsLossesTable({
     expandedGroupsStorageKey,
   );
 
+  const display = useDisplay();
   const columnDefs = useMemo<ColDef<GainsLossesGridRow>[]>(
     () => [
       {
@@ -83,9 +85,15 @@ export function GainsLossesTable({
           },
         },
         filter: "agNumberColumnFilter",
+        ...(display &&
+          displayColumn<GainsLossesGridRow>(display, (row) =>
+            "rowType" in row
+              ? display.flow("gainsLosses")
+              : display.gainLoss(row).total,
+          )),
       },
     ],
-    [t, displayDecimals],
+    [t, displayDecimals, display],
   );
 
   return (

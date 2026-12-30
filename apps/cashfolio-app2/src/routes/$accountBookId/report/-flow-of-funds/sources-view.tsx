@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Group, SegmentedControl, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
@@ -41,6 +42,11 @@ export function SourcesView({
   open,
   ...chart
 }: Props) {
+  const display = useDisplay();
+  const formatFigure = (amount: number) =>
+    display
+      ? display.tooltip(display.amount(amount))
+      : chart.format.format(amount);
   const { t, i18n } = useTranslation("reports");
 
   const { ref, width } = useElementSize();
@@ -156,17 +162,17 @@ export function SourcesView({
             <Group gap="md">
               <Text size="sm" fw={500} c="var(--mantine-color-green-text)">
                 {t("reports:gainAmount", {
-                  amount: chart.format.format(graph.gains),
+                  amount: formatFigure(graph.gains),
                 })}
               </Text>
               <Text size="sm" fw={500} c="var(--mantine-color-red-text)">
                 {t("reports:lossAmount", {
-                  amount: chart.format.format(graph.losses),
+                  amount: formatFigure(graph.losses),
                 })}
               </Text>
               <Text size="sm" fw={600} c="var(--mantine-color-violet-text)">
                 {t("reports:netAmount", {
-                  amount: chart.format.format(graph.displayedChange),
+                  amount: formatFigure(graph.displayedChange),
                 })}
               </Text>
             </Group>

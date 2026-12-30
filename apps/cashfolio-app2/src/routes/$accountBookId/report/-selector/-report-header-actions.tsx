@@ -1,3 +1,4 @@
+import { useDisplay } from "../-display";
 import { Flex, Select } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,6 +23,7 @@ export function ReportHeaderActions({
   period: PeriodFilterActionProps;
 }) {
   const { t } = useTranslation("calendar");
+  const display = useDisplay();
   const isHydrated = useHydrated();
   return (
     <Flex
@@ -57,6 +59,29 @@ export function ReportHeaderActions({
           allowDeselect={false}
           onChange={(value) => {
             if (isComparisonMode(value)) session.setComparison(value);
+          }}
+        />
+      )}
+      {display && (
+        <Select
+          label={t("reports:showAs")}
+          disabled={!session.ready}
+          w={{ base: "100%", sm: "14rem" }}
+          allowDeselect={false}
+          description={
+            display.units.includes("annualAverage")
+              ? undefined
+              : t("reports:annualRequiresTwo")
+          }
+          data={display.units.map((value) => ({
+            value,
+            label: display.labels[value],
+          }))}
+          value={display.unit}
+          onChange={(value) => {
+            const unit = display.units.find((unit) => value === unit);
+            const span = display.overview.multiYear?.requestedYears;
+            if (unit && span) session.setShowAs(span, unit);
           }}
         />
       )}

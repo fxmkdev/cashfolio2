@@ -131,6 +131,8 @@ export function buildPeriodDisplay<T extends Overview>(
     units,
     unit,
     divisor,
+    amount: (total: number, issue?: ConversionIssue) =>
+      displayAmount(total, divisor, issue),
     flow,
     savingsRate,
     savingsRateIssue: income.issue ?? savings.issue,
