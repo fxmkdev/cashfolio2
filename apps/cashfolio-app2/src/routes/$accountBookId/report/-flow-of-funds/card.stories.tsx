@@ -24,9 +24,13 @@ export const Explore: Story = {
     await expect(card.getByText("Net Flow")).toBeVisible();
     element.scrollIntoView({ block: "center" });
     await clickFlow(element, "Income", "firstNode");
-    await expect(await card.findByText(/Showing Income/)).toBeVisible();
-    await userEvent.click(card.getByRole("button", { name: "Up" }));
-    await expect(card.queryByRole("button", { name: "Up" })).toBeNull();
+    await expect(
+      await card.findByText(/Expanded Income|Showing Income/),
+    ).toBeVisible();
+    await userEvent.click(card.getByText("Collapse All"));
+    await expect(
+      card.getByRole("button", { name: "Collapse All" }),
+    ).toBeDisabled();
     await expect(card.getByRole("radio", { name: "Net" })).toBeChecked();
     await userEvent.click(card.getByText("Exclude"));
     await userEvent.click(card.getByText("Cash"));
@@ -64,8 +68,8 @@ export const Explore: Story = {
 export const Dark: Story = {
   parameters: { colorScheme: "dark" },
   play: async ({ canvasElement }) => {
-    await chooseFlow(canvasElement, /Open Housing/);
-    await chooseFlow(canvasElement, /Open Utilities/);
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await chooseFlow(canvasElement, /Expand Utilities/);
     const card = within(
       await within(canvasElement).findByTestId("flow-of-funds"),
     );
@@ -169,7 +173,7 @@ export const PinnedTransactions: Story = {
   },
 };
 
-export const Wide: Story = {
+export const BothSides: Story = {
   decorators: [
     (Story) => (
       <div style={{ minWidth: 1180 }}>
@@ -181,18 +185,28 @@ export const Wide: Story = {
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     const card = within(element);
     element.scrollIntoView({ block: "center" });
-    await chooseFlow(canvasElement, /Open Income/, true);
+    await chooseFlow(canvasElement, /Expand Income/, true);
+    await chooseFlow(canvasElement, /Expand Housing/);
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
+    await clickFlow(element, "Income Sources", 0.25, 0, 2);
     await expect(await card.findByText(/Showing Income/)).toBeVisible();
-    await userEvent.click(card.getByRole("button", { name: "All Funds" }));
-    await chooseFlow(canvasElement, /Open Housing/);
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
-    await chooseFlow(canvasElement, /Open Utilities/);
-    await expect(await card.findByText(/Utilities · .*300/)).toBeVisible();
-    await userEvent.click(card.getByRole("button", { name: "Housing" }));
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
+    await chooseFlow(canvasElement, /Expand Utilities/);
+    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
     await userEvent.click(card.getByText("Table"));
     await userEvent.click(card.getByText("Chart"));
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
     await waitFor(() =>
       expect(
         JSON.parse(
@@ -201,7 +215,9 @@ export const Wide: Story = {
           ) ?? "null",
         ).paths,
       ).toMatchObject({
-        "all:focus": ["outflows", "housing"],
+        "all:inflows": ["income"],
+        "all:outflows": ["housing"],
+        "all:focus": [],
       }),
     );
   },
@@ -230,12 +246,12 @@ export const Narrow: Story = {
   play: async ({ canvasElement }) => {
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     const card = within(element);
-    await chooseFlow(canvasElement, /Open Housing/);
+    await chooseFlow(canvasElement, /Expand Housing/);
     await expect(await card.findByText(/Household · .*1,?900/)).toBeVisible();
     await expect(element.scrollWidth).toBeLessThanOrEqual(
       element.clientWidth + 1,
     );
-    await chooseFlow(canvasElement, /Open Utilities/);
+    await chooseFlow(canvasElement, /Expand Utilities/);
     await expect(await card.findByText(/Utilities · .*300/)).toBeVisible();
     await expect(element.scrollWidth).toBeLessThanOrEqual(
       element.clientWidth + 1,
@@ -271,7 +287,7 @@ export const InflowDetails: Story = {
     element.scrollIntoView({ block: "center" });
     await clickFlow(element, "Income", 0.22);
     await expect(
-      await within(element).findByText(/Showing Income/),
+      await within(element).findByText(/Expanded Income/),
     ).toBeVisible();
     await clickFlow(element, "Salary", 0.14);
     const dialog = within(

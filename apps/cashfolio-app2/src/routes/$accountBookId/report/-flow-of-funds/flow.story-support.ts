@@ -5,6 +5,7 @@ export async function clickFlow(
   label: string,
   fraction: number | "firstNode" | "lastNode",
   offsetY = 0,
+  clicks: 1 | 2 = 1,
 ) {
   const ribbon = await waitFor(async () => {
     const target = element.querySelector<HTMLElement>(
@@ -26,7 +27,7 @@ export async function clickFlow(
     );
     return { target, coords };
   });
-  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]" });
+  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]".repeat(clicks) });
 }
 
 export async function chooseFlow(

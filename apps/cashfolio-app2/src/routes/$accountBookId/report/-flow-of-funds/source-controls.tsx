@@ -3,7 +3,8 @@ import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
   IconArrowUp,
   IconChevronDown,
-  IconChevronRight,
+  IconMinus,
+  IconPlus,
 } from "@tabler/icons-react";
 import {
   directions,
@@ -11,7 +12,7 @@ import {
   type FlowGraph,
   type FlowItem,
 } from "./chart-model";
-import type { sourceNavigation } from "./flow-navigation";
+import { back, type sourceNavigation } from "./flow-navigation";
 
 // Tiny ribbons and labels that cannot fit in the plot still need a
 // keyboard and touch target. Expose the same actions in diagram order.
@@ -53,21 +54,24 @@ export function FlowMenu({
             <div key={side}>
               <Menu.Label>{sideName(side, detail, t)}</Menu.Label>
               {group.map((item) => {
-                const hasChildren =
-                  item.node?.children.length || item.opensValuation;
+                const toggle = !!item.node?.children.length;
+                const Icon = item.expanded ? IconMinus : IconPlus;
+                const action = toggle
+                  ? item.expanded
+                    ? t("reports:collapse")
+                    : t("reports:expand")
+                  : t("reports:open");
                 return (
                   <Menu.Item
                     key={item.id}
                     aria-label={[
-                      t("reports:open"),
+                      action,
                       item.label,
                       sideName(side, detail, t),
                       format.format(item.amount),
                     ].join(" ")}
                     onClick={() => activate(item)}
-                    leftSection={
-                      hasChildren ? <IconChevronRight size={14} /> : undefined
-                    }
+                    leftSection={toggle ? <Icon size={14} /> : undefined}
                     rightSection={
                       <Text size="xs" c="dimmed">
                         {format.format(item.amount)}
@@ -90,25 +94,31 @@ export function FlowBreadcrumbs({
   graph,
   scopeName,
   format,
-  onFocus,
+  paths,
+  onPaths,
   onDetail,
-}: Pick<ReturnType<typeof sourceNavigation>, "onFocus" | "onDetail"> & {
+}: Pick<
+  ReturnType<typeof sourceNavigation>,
+  "paths" | "onPaths" | "onDetail"
+> & {
   graph: FlowGraph;
   format: Intl.NumberFormat;
   scopeName: string;
 }) {
   const { t } = useTranslation("reports");
 
-  const { ancestors, focus } = graph;
+  const { ancestors } = graph;
+  const focus = ancestors.at(-1);
   if (!focus && !graph.detail) return null;
-  const scope = () => (graph.detail ? onDetail(false) : onFocus());
+  const scope = () =>
+    graph.detail ? onDetail(false) : onPaths({ ...paths, focus: [] });
   return (
     <Group gap="xs">
       <Button
         size="compact-sm"
         variant="subtle"
         leftSection={<IconArrowUp size={14} />}
-        onClick={() => (focus ? onFocus(ancestors.at(-2)) : scope())}
+        onClick={() => (focus ? onPaths(back(paths, graph)) : scope())}
       >
         {t("reports:up")}
       </Button>
@@ -126,7 +136,11 @@ export function FlowBreadcrumbs({
         </Anchor>
         {graph.detail &&
           (focus ? (
-            <Anchor component="button" size="sm" onClick={() => onFocus()}>
+            <Anchor
+              component="button"
+              size="sm"
+              onClick={() => onPaths({ ...paths, focus: [] })}
+            >
               {t("reports:gainsLosses")}
             </Anchor>
           ) : (
@@ -149,7 +163,9 @@ export function FlowBreadcrumbs({
               key={n.id}
               component="button"
               size="sm"
-              onClick={() => onFocus(n)}
+              onClick={() =>
+                onPaths({ ...paths, focus: [n.direction, ...n.path] })
+              }
             >
               {n.label}
             </Anchor>

@@ -49,3 +49,44 @@ export const SmallBranch: Story = {
     }
   },
 };
+
+export const FocusSmallBranch: Story = {
+  ...SmallBranch,
+  play: async ({ canvasElement }) => {
+    const element = await within(canvasElement).findByTestId("flow-of-funds");
+    const card = within(element);
+    element.scrollIntoView({ block: "center" });
+    const reset = async () => {
+      // In focus, the single parent is centered with a 12px gap above it.
+      const target = element.querySelector<HTMLElement>(
+        ".ag-charts-series-area",
+      )!;
+      const box = target.getBoundingClientRect();
+      await userEvent.pointer({
+        target,
+        coords: { clientX: box.left + 7, clientY: box.top + 1 },
+        keys: "[MouseLeft][MouseLeft]",
+      });
+      await waitFor(() =>
+        expect(card.queryByRole("button", { name: "Up" })).toBeNull(),
+      );
+    };
+    await clickFlow(element, "Hobbies Uses", "lastNode", 0, 2);
+    await expect(await card.findByText(/Hobbies · .*20/)).toBeVisible();
+    await reset();
+    await expect(
+      card.getByRole("button", { name: "Collapse All" }),
+    ).toBeDisabled();
+
+    await clickFlow(element, "Hobbies Uses", "lastNode");
+    await expect(await card.findByText(/Expanded Hobbies/)).toBeVisible();
+    await clickFlow(element, "→ Hobbies", 0.5, 0, 2);
+    await expect(await card.findByText(/Showing Hobbies/)).toBeVisible();
+    await reset();
+    await expect(await card.findByText(/Expanded Hobbies/)).toBeVisible();
+    await clickFlow(element, "→ Hobbies", 0.5);
+    await waitFor(() =>
+      expect(card.getByRole("button", { name: "Collapse All" })).toBeDisabled(),
+    );
+  },
+};
