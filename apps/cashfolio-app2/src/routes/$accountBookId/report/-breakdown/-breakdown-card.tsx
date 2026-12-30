@@ -194,7 +194,7 @@ export function PeriodBreakdownCard({
         <>
           {comparison && (
             <BreakdownStatus
-              comparison
+              comparisonLabel={comparison.label}
               request={comparisonRequest}
               skipped={comparison.values?.skipped ?? 0}
               hasRows={isTableView ? hasTableBreakdown : hasBreakdown}
@@ -215,12 +215,12 @@ export function PeriodBreakdownCard({
 }
 
 function BreakdownStatus({
-  comparison,
+  comparisonLabel,
   request,
   skipped,
   hasRows,
 }: {
-  comparison?: boolean;
+  comparisonLabel?: string;
   request: NonNullable<PeriodBreakdownCardProps["averages"]>;
   skipped: number;
   hasRows: boolean;
@@ -230,7 +230,7 @@ function BreakdownStatus({
   if (request.loading && hasRows)
     return (
       <Text role="status" size="sm">
-        {comparison
+        {comparisonLabel
           ? t("reports:loadingComparison")
           : t("reports:loadingAverages")}
       </Text>
@@ -240,7 +240,7 @@ function BreakdownStatus({
       <Group>
         <Text role="alert">
           {stale
-            ? comparison
+            ? comparisonLabel
               ? t("reports:comparisonStale")
               : t("reports:averagesStale")
             : request.error}
@@ -256,6 +256,7 @@ function BreakdownStatus({
   if (!skipped) return null;
   return (
     <Text role="alert" size="sm">
+      {comparisonLabel ?? t("reports:averageColumn")} ·{" "}
       {t("reports:skippedRates", { count: skipped })}
     </Text>
   );

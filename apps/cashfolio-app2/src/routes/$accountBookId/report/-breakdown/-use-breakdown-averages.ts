@@ -57,12 +57,12 @@ export function useBreakdownAverages({
   overview,
   loadBreakdownAverages,
   session,
-  hasComparisonRows,
+  hasChartRows,
 }: Pick<
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadBreakdownAverages"
 > & {
-  hasComparisonRows?: boolean;
+  hasChartRows: boolean;
   session: {
     selectedChartType: BreakdownChartType;
     selectedBreakdown: BreakdownType;
@@ -73,12 +73,7 @@ export function useBreakdownAverages({
   const visible =
     session.selectedBreakdown !== "cashFlow" &&
     (session.selectedChartType === "table" ||
-      (canCompareBreakdownBars(overview) &&
-        (hasComparisonRows ||
-          (session.selectedBreakdown === "expense"
-            ? overview.expenseBreakdown
-            : overview.incomeBreakdown
-          ).hierarchy.length > 0)));
+      (canCompareBreakdownBars(overview) && hasChartRows));
   // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();
   if (visible && opened !== overview) setOpened(overview);

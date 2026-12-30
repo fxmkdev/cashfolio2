@@ -167,7 +167,9 @@ export function ReportAnalysisSection(props: Props) {
   const { comparison } = comparisons;
   const averages = useBreakdownAverages({
     ...props,
-    hasComparisonRows: !!comparison?.values?.rows.length,
+    hasChartRows:
+      session.selectedBreakdown !== "cashFlow" &&
+      comparisons.trees[session.selectedBreakdown].hierarchy.length > 0,
   });
   const {
     breakdown,

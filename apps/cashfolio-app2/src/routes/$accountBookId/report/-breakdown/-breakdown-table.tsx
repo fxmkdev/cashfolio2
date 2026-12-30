@@ -150,7 +150,7 @@ export function BreakdownTable({
         }
 
         if (event.column.getColId() === "baseline") {
-          if (comparison?.previousPeriod && event.data.baseline != null)
+          if (comparison?.previousPeriod && event.data.baseline !== undefined)
             onAccountDoubleClick(accountId, comparison.previousPeriod);
           return;
         }

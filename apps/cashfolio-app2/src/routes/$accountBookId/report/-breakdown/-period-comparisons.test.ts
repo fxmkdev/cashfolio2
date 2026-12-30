@@ -74,10 +74,13 @@ test("merges current, previous and monthly-only activity by ID while retaining t
   ]);
 });
 
-function chart(path: string[] = [], previousPeriod?: string) {
+function chart(
+  path: string[] = [],
+  previousPeriod?: string,
+  tree = comparisonTree(current, prior, labelFor),
+) {
   const onOpen = vi.fn(),
     setPath = vi.fn();
-  const tree = comparisonTree(current, prior, labelFor);
   const options = renderChartOptions(
     () =>
       usePeriodBreakdownViewModel({
@@ -111,6 +114,33 @@ function chart(path: string[] = [], previousPeriod?: string) {
   }
   return { now, baseline, click, onOpen, setPath };
 }
+test.each([19.2, 20])(
+  "hides shares for a nonpositive net after a %s refund",
+  (refund) => {
+    const tree = comparisonTree(
+      {
+        hierarchy: [],
+        tableHierarchy: [12.8, 6.4, -refund].map((amount, i) => ({
+          id: "account:" + i,
+          label: "Category " + i,
+          kind: "account",
+          amount,
+          children: [],
+        })),
+      },
+      prior,
+      labelFor,
+    );
+    const { now } = chart([], "2026-01", tree);
+    expect(now.data?.map((row) => row.percentageLabel)).toEqual([
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
+  },
+);
+
 test("either bar drills into a comparison-only group and exposes the monthly marker on the current series", () => {
   const { now, baseline, click, setPath } = chart();
   expect(now).toMatchObject({

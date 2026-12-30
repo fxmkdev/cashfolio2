@@ -4,6 +4,7 @@ import { createChangeFormatter } from "../-history/yearly-history";
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import { moneySum, toMoneyNumber } from "@/shared/money";
 import type { getPeriodOverview } from "@/server/period";
 import {
   getBreakdownDrillState,
@@ -52,7 +53,9 @@ function buildChartData(
   const change = createChangeFormatter(currencyFormatter);
   const shareAmount = (amount: number) =>
     cashFlow ? Math.abs(amount) : amount;
-  const total = nodes.reduce((sum, node) => sum + shareAmount(node.amount), 0);
+  const total = toMoneyNumber(
+    moneySum(nodes.map((node) => shareAmount(node.amount))),
+  );
   return nodes.map((item) => {
     const percentage =
       total <= 0 ? 0 : (shareAmount(item.amount) / total) * 100;
@@ -75,9 +78,10 @@ function buildChartData(
       percentage,
       isDrillable: isBreakdownNodeDrillable(item),
       amountLabel: unavailable ? "—" : currencyFormatter.format(item.amount),
-      percentageLabel: unavailable
-        ? "—"
-        : `${percentageFormatter.format(percentage)}%`,
+      percentageLabel:
+        unavailable || total <= 0
+          ? "—"
+          : `${percentageFormatter.format(percentage)}%`,
     };
   });
 }

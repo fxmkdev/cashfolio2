@@ -12,6 +12,81 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const january = {
+  periodValue: "2026-01",
+  from: "2026-01-01",
+  to: "2026-01-31",
+};
+
+export const RefundOnlyComparison: Story = {
+  name: "Refund Monthly Marker Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: {
+      ...baseOverview,
+      minBookingDate: january.from,
+      stats: { ...baseOverview.stats, expenses: -20 },
+      expenseBreakdown: {
+        ...baseOverview.expenseBreakdown,
+        items: [],
+        hierarchy: [],
+        totalAmount: 0,
+        tableHierarchy: [
+          {
+            id: "account:refund",
+            label: "Refund",
+            kind: "account",
+            amount: -20,
+            children: [],
+          },
+        ],
+      },
+    },
+    loadBreakdownComparisons: async ({ data }) => ({
+      ...snapshot,
+      mode: data.mode,
+      periods: [january],
+      averages: {
+        count: 1,
+        from: january.from,
+        to: january.to,
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: { total: 0, skipped: 0, rows: [] },
+      },
+    }),
+    loadBreakdownAverages: fn(async () => ({
+      ...snapshot,
+      averages: {
+        count: 2,
+        from: january.from,
+        to: snapshot.periodDateRange.to,
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: {
+          total: -10,
+          skipped: 0,
+          rows: [
+            {
+              id: "account:refund",
+              name: "Refund",
+              kind: "account" as const,
+              parentId: undefined,
+              average: -10,
+            },
+          ],
+        },
+      },
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("period-breakdown-chart"),
+    ).toBeVisible();
+    await expect(await canvas.findByText("Monthly Average")).toBeVisible();
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+  },
+};
+
 export const PeriodBreakdownComparison: Story = {
   name: "Category Comparison Interaction Test",
   tags: ["regression", "!autodocs"],
@@ -19,11 +94,6 @@ export const PeriodBreakdownComparison: Story = {
     overview: { ...baseOverview, minBookingDate: "2025-12-01" },
     loadBreakdownAverages: fn(loadAverages),
     loadBreakdownComparisons: fn<LoadBreakdownComparisons>(async ({ data }) => {
-      const january = {
-        periodValue: "2026-01",
-        from: "2026-01-01",
-        to: "2026-01-31",
-      };
       const periods =
         data.mode === "previous"
           ? [january]
@@ -41,7 +111,7 @@ export const PeriodBreakdownComparison: Story = {
           from: periods[0].from,
           to: january.to,
           expense: {
-            skipped: 0,
+            skipped: 1,
             total: amount + 1320,
             rows: [
               {
@@ -65,6 +135,13 @@ export const PeriodBreakdownComparison: Story = {
                 parentId: undefined,
                 average: amount,
               },
+              {
+                id: "account:fees",
+                kind: "account",
+                name: "Fees",
+                parentId: undefined,
+                average: null,
+              },
             ],
           },
           income: { skipped: 0, total: 0, rows: [] },
@@ -84,6 +161,22 @@ export const PeriodBreakdownComparison: Story = {
     const table = within(await canvas.findByTestId("period-breakdown-table"));
     await table.findByText("Travel");
     await table.findByText("+43.9%");
+    await expect(
+      await canvas.findByText(/Previous Period · 1 item was skipped/),
+    ).toBeVisible();
+    await expect(
+      await canvas.findByText(/Monthly Average · 1 item was skipped/),
+    ).toBeVisible();
+    const fees = (await table.findByText("Fees")).closest<HTMLElement>(
+      '[role="row"]',
+    )!;
+    const unavailable = fees.querySelector<HTMLElement>('[col-id="baseline"]')!;
+    await expect(unavailable).toHaveTextContent("—");
+    await userEvent.dblClick(unavailable);
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith(
+      "fees",
+      "2026-01",
+    );
     const change = await table.findByText("Change");
     await userEvent.click(change);
     const travel = await table.findByText("-100%");
@@ -114,7 +207,7 @@ export const PeriodBreakdownComparison: Story = {
     await choose("Historical Average");
     await table.findByText("-1,500.00");
     await userEvent.dblClick(row.getByText("1,500.00"));
-    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(2);
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(3);
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     await table.findByText("Consulting");
     await expect(table.getByText("Historical Average")).toBeVisible();

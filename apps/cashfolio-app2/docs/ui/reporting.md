@@ -86,7 +86,11 @@ full width of the card for the selected breakdown.
   either bar shows both figures and the change in a single tooltip. Completed
   months retain the monthly average marker on the current bar. Either bar drills
   into a group. A previous-period category bar or cell opens that full ledger
-  period. A historical average has no ledger destination.
+  period, even when the table shows a dash for a missing rate. A historical
+  average has no ledger destination. If refunds leave a zero or negative net
+  total, show a dash for Share. Cash Flow uses the sum of absolute amounts.
+  Label skipped-conversion warnings by window so Monthly Average and the active
+  comparison remain distinguishable.
 - With comparisons off, income and expense bars and allocation donut sectors use
   the automatic category palette, with a bottom legend naming the categories at
   the current drill level. Only Cash Flow bars opt into sign-based colors: green
