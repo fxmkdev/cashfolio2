@@ -78,8 +78,11 @@ async function switchToYear(page: Page) {
     page.getByRole("radiogroup", { name: "Period Mode" }),
     "Year",
   );
+  await page
+    .getByTestId("period-year-picker")
+    .getByRole("button", { name: "2026" })
+    .click();
   await expect(picker).toHaveText("2026");
-  await page.keyboard.press("Escape");
 }
 
 test("a filtered ledger opens the linked booking in the counterparty ledger", async ({

@@ -34,14 +34,11 @@ export const PERIOD_PRESET_YTD = "ytd";
 export const PERIOD_PRESET_LAST_MONTH = "last-month";
 export const PERIOD_PRESET_LAST_YEAR = "last-year";
 
-export const PERIOD_PRESET_LAST_12_MONTHS = "last-12-months";
-
 export const PERIOD_PRESET_VALUES = [
   PERIOD_PRESET_MTD,
   PERIOD_PRESET_YTD,
   PERIOD_PRESET_LAST_MONTH,
   PERIOD_PRESET_LAST_YEAR,
-  PERIOD_PRESET_LAST_12_MONTHS,
   ...MULTI_YEAR_PRESETS,
 ] as const;
 

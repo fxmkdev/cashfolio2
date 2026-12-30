@@ -12,7 +12,6 @@ describe("isPeriodSearchValue", () => {
     expect(isPeriodSearchValue("ytd")).toBe(true);
     expect(isPeriodSearchValue("last-month")).toBe(true);
     expect(isPeriodSearchValue("last-year")).toBe(true);
-    expect(isPeriodSearchValue("last-12-months")).toBe(true);
     expect(parsePeriodSearch({ period: " 12M-2026-06 " })).toEqual({
       period: "12m-2026-06",
     });
@@ -102,6 +101,12 @@ describe("parsePeriodSearch", () => {
 describe("getPeriodValue", () => {
   test("falls back to default when search period is missing", () => {
     expect(getPeriodValue(parsePeriodSearch({}))).toBe(DEFAULT_PERIOD_VALUE);
+  });
+
+  test("falls back to Last Month for the retired moving window", () => {
+    expect(
+      getPeriodValue(parsePeriodSearch({ period: "last-12-months" })),
+    ).toBe("last-month");
   });
 
   test("returns provided value when valid", () => {

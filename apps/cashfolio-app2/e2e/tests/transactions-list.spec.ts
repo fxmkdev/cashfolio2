@@ -120,13 +120,50 @@ test("period controls preserve search context and follow browser history", async
     page.getByRole("radiogroup", { name: "Period Mode" }),
     "Year",
   );
-  await expect(picker).toHaveText(/2026/);
   await expect(page.getByTestId("period-year-picker")).toBeVisible();
+  await expect(picker).toHaveText("June 2026");
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("period-year-picker")).toBeHidden();
+  await expect(page).toHaveURL(nextUrl.href);
+  await picker.click();
+  await expect(page.getByTestId("period-month-picker")).toBeVisible();
 
   await page.goto(`/${seeded.accountBookId}/transactions`);
   await expect(picker).not.toContainText("All Periods");
   expect(new URL(page.url()).searchParams.get("period")).toBeNull();
+});
+
+test("Forward discards an open 12 Months picker when restoring a calendar month", async ({
+  page,
+}) => {
+  await page.goto(`/${seeded.accountBookId}/transactions?period=12m-2026-06`);
+  const trigger = page.getByTestId("period-picker-trigger");
+  const grid = page.getByTestId("period-month-picker");
+  const mode = page.getByRole("radiogroup", { name: "Period Mode" });
+  await trigger.click();
+  await mode.getByText("Month", { exact: true }).click();
+  await grid.getByRole("button", { name: /May/ }).click();
+  await expect(trigger).toHaveText("May 2026");
+  const mayUrl = page.url();
+  expect(new URL(mayUrl).searchParams.get("period")).toBe("2026-05");
+
+  await page.goBack();
+  await expect(trigger).toContainText("Jun 2026");
+  await trigger.click();
+  await expect(mode.getByRole("radio", { name: "12 Months" })).toBeChecked();
+  await page.goForward();
+  await expect(trigger).toHaveText("May 2026");
+  await expect(mode).toBeHidden();
+
+  await trigger.click();
+  await expect(
+    mode.getByRole("radio", { name: "Month", exact: true }),
+  ).toBeChecked();
+  await expect(grid.getByRole("button", { name: /May/ })).toHaveAttribute(
+    "data-selected",
+    "true",
+  );
+  await expect(page).toHaveURL(mayUrl);
 });
 
 test("lists transactions with booking details, carries account link context, and creates transactions", async ({

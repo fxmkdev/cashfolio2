@@ -244,17 +244,22 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Structure (default) and Asset Class. Grouping and independent drill paths are
   stored per book in session storage; category/cash-flow breakdowns retain their
   existing structure.
-  - **12 Months** opens on the latest 12 calendar months that have ended in UTC.
-    The outer arrows move the ending month by one month. The shared picker shows
-    two consecutive years, stacked on narrow screens. Hover or focus an ending
-    month in either year to preview the range. Click or press Enter to select
-    it. On touchscreens, tap to preview and choose **Apply** to confirm. The
-    arrows inside the picker browse one year at a time without changing the
-    report. The range starts no earlier than the book's start date, including a
-    partial first month. A book that starts this month shows “No completed
-    months yet.” In that state, the Report heading, browser title, picker and
-    gain/loss breadcrumb use the display language for **12 Months**. Actual date
-    ranges follow Regional Format. The Report still defaults to Last Month.
+  - In reports, Transactions, and ledgers, switching picker modes only changes
+    the grid. Selecting a period closes the picker and loads that period.
+    Dismissing the picker discards any preview and restores the active mode when
+    reopened. The outer arrows always step the active period directly.
+  - **12 Months** previews the latest 12 completed calendar months in UTC when
+    entered from Month or Year. Choose an ending month to fix the range. The
+    outer arrows move the ending month by one month. The shared picker shows two
+    consecutive years, stacked on narrow screens. Hover or focus an ending month
+    in either year to preview the range. Click or press Enter to select it. On
+    touchscreens, tap to preview and choose **Apply** to confirm. The arrows
+    inside the picker browse one year at a time without changing the report. The
+    range starts no earlier than the book's start date, including a partial
+    first month. A book that starts this month shows “No completed months yet.”
+    In that state, the Report heading, browser title, picker and gain/loss
+    breadcrumb use the display language for **12 Months**. Actual date ranges
+    follow Regional Format. The Report still defaults to Last Month.
   - The Income and Expenses tables show an average next to **Amount** for
     categories, groups and the pinned total. Month reports show **Monthly
     Average** over up to 12 complete UTC months through the report end,
@@ -651,8 +656,7 @@ controllers.
     trimming a linked range. Transactions outside the range open in their
     booking month. The net worth baseline uses the opening balance when the
     range starts at book opening, independently of Compare With.
-  - `last-12-months` follows the latest completed month. An explicit
-    `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
+  - `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
     2025 through June 2026 for a book with enough history.
   - Report links to reconciliation, ledgers and Transactions pin the ending
     month. The rolling filter uses the book's start date even for an account

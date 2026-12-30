@@ -42,6 +42,8 @@ describe("explicit period filter configuration and actions", () => {
   test("keeps an empty ledger period selected below its picker minimum", () => {
     const filter = renderFilter({ period: "2026-01" });
     expect(filter.selectedPeriod?.value).toBe("2026-01");
+    expect(filter.controls.selectedMonthValue).toBe("2026-01-01");
+    expect(filter.controls.monthPickerDefaultValue).toBe("2026-03-01");
     expect(filter.controls.minMonthPickerDate.getMonth()).toBe(2);
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     filter.controls.onPeriodStep(1);
@@ -75,22 +77,25 @@ describe("explicit period filter configuration and actions", () => {
       expect(filter.controls.canGoToNextPeriod).toBe(false);
       expect(filter.controls.clearFilterDisabled).toBe(true);
       filter.controls.onPeriodStep(-1);
-      filter.controls.onPeriodModeChange("year");
-      filter.controls.onPeriodModeChange("invalid");
       expect(filter.onPeriodChange).not.toHaveBeenCalled();
     }
   });
 
-  test("changes month/year mode and ignores invalid or unchanged modes", () => {
-    const monthly = renderFilter();
-    monthly.controls.onPeriodModeChange("month");
-    monthly.controls.onPeriodModeChange("invalid");
-    monthly.controls.onPeriodModeChange("year");
-    expect(monthly.onPeriodChange.mock.calls).toEqual([["2026"]]);
-    const yearly = renderFilter({ period: "2026" });
-    yearly.controls.onPeriodModeChange("month");
-    yearly.controls.onPeriodStep(-1);
-    expect(yearly.onPeriodChange.mock.calls).toEqual([["2026-10"]]);
+  test("uses calendar bounds when leaving a rolling period and keeps its arrows independent", () => {
+    const filter = renderFilter({
+      period: "12m-2026-05",
+      currentDate: new Date("2026-08-01"),
+    });
+    expect(filter.controls.rolling?.minDate.getMonth()).toBe(0);
+    expect(filter.controls.rolling?.maxDate.getMonth()).toBe(6);
+    expect(filter.controls.minMonthPickerDate.getMonth()).toBe(2);
+    expect(filter.controls.maxMonthPickerDate.getMonth()).toBe(9);
+    filter.controls.onPeriodStep(1);
+    filter.controls.onMonthPickerChange("2026-05-01", "month");
+    expect(filter.onPeriodChange.mock.calls).toEqual([
+      ["12m-2026-06"],
+      ["2026-05"],
+    ]);
   });
 
   test("commits valid picker values, clears, and exposes the setter to page actions", () => {
@@ -140,13 +145,21 @@ describe("explicit period filter configuration and actions", () => {
         "Period Totals · 2024–2025",
       );
       expect(filter.controls.canGoToNextPeriod).toBe(false);
-      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2024);
-      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2025);
+      expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
+        2024,
+      );
+      expect(filter.controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(
+        2025,
+      );
+      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2023);
+      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2030);
       filter.controls.onPeriodStep(-1);
-      filter.controls.onYearPickerChange("2024-01-01");
+      filter.controls.onYearPickerChange("2024-01-01", "multi-year");
+      filter.controls.onYearPickerChange("2026-01-01", "year");
       expect(filter.onPeriodChange.mock.calls).toEqual([
         ["5y-2024"],
         ["5y-2024"],
+        ["2026"],
       ]);
     },
   );
@@ -163,7 +176,9 @@ describe("explicit period filter configuration and actions", () => {
       value: "5y-2025",
       label: "2021–2025",
     });
-    expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2025);
+    expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
+      2025,
+    );
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     expect(filter.controls.canGoToNextPeriod).toBe(false);
   });

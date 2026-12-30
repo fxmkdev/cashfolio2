@@ -140,10 +140,11 @@ CI under the
 
 Extend the [shared period model](../src/shared/reporting/period.ts),
 [selector](../src/shared/reporting/period-selector-model.ts) and
-[server resolver](../src/server/period/period-selection.ts). Follow the moving
-and pinned 12 Months pattern. For example, `last-5-years` follows the calendar
-and `5y-2025` pins the last year. Distinguish a span from a single year even
-when the month is null. Validate supported lengths and end years on both sides.
+[server resolver](../src/server/period/period-selection.ts). Use the fixed end
+month in **12 Months** as a model for pinned end years. Add moving presets for
+multi-year ranges. For example, `last-5-years` follows the calendar and
+`5y-2025` pins the last year. Distinguish a span from a single year even when
+the month is null. Validate supported lengths and end years on both sides.
 
 Return the requested span separately from the resolved dates and counts so the
 picker can explain a shorter range. Use shared Temporal helpers and the

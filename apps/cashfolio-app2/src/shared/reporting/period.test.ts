@@ -12,7 +12,6 @@ import {
   getPeriodStepValue,
   getMonthPickerValue,
   getYearPickerValue,
-  getPeriodModeChangeValue,
 } from "./period-selector-model";
 
 describe("fixed spans", () => {
@@ -111,15 +110,7 @@ describe("Temporal period boundaries", () => {
 });
 
 describe("12 Months navigation", () => {
-  test("enters at the latest window and steps by ending month across years", () => {
-    expect(
-      getPeriodModeChangeValue({
-        nextMode: "rolling",
-        periodMode: "year",
-        selectedYear: 2022,
-        selectedYearMaxMonth: 11,
-      }),
-    ).toBe("last-12-months");
+  test("steps by ending month across years", () => {
     const model = buildPeriodSelectorModel({
       selectedGranularity: "rolling",
       selectedYear: 2026,

@@ -44,7 +44,7 @@ describe("resolvePeriodSelection (module extraction)", () => {
 
 describe("rolling report", () => {
   const now = new Date("2026-07-15T10:00:00Z");
-  const periodValue = "last-12-months";
+  const periodValue = "12m-2026-06";
 
   test.each([
     ["2023-02-01", "2025-07-01", "Jul 2025 – Jun 2026"],
@@ -101,7 +101,7 @@ describe("rolling report", () => {
     });
   });
 
-  test("switches windows at midnight UTC on January 1", () => {
+  test("clamps a future end month to December on January 1 UTC", () => {
     expect(
       resolvePeriodSelection({ periodValue, now: new Date("2026-01-01") }),
     ).toMatchObject({

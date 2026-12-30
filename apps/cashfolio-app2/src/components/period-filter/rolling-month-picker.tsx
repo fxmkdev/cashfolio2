@@ -16,7 +16,8 @@ import { useUserLocale } from "@/user-locale-context";
 import classes from "./period-filter-action.module.css";
 
 type RollingMonthPickerProps = {
-  value: string;
+  value: string | null;
+  defaultValue: string;
   bookStart: Date | null;
   minDate: Date;
   maxDate: Date;
@@ -26,6 +27,7 @@ type RollingMonthPickerProps = {
 
 export function RollingMonthPicker({
   value,
+  defaultValue,
   bookStart,
   minDate,
   maxDate,
@@ -39,10 +41,11 @@ export function RollingMonthPicker({
   const [draft, setDraft] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   // Browsing and previewing are independent so the grids never move under the pointer.
+  const initialEnd = value ?? defaultValue;
   const [firstYear, setFirstYear] = useState(
-    () => Temporal.PlainDate.from(value).year - 1,
+    () => Temporal.PlainDate.from(initialEnd).year - 1,
   );
-  const end = preview ?? draft ?? value;
+  const end = preview ?? draft ?? initialEnd;
   const { year, month } = Temporal.PlainDate.from(end);
   const { from, toExclusive } = getExplicitPeriodDateRange(
     rollingPeriod(year, month - 1),

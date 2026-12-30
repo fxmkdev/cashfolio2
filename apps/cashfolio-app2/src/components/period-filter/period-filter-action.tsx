@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -16,64 +17,55 @@ import {
 } from "@tabler/icons-react";
 import { SplitButtonGroup } from "@/components/controls/split-button";
 import type { PeriodMode } from "@/shared/reporting/period-selector-model";
+import type { getPeriodFilterControls } from "./period-filter-controls";
 import { RollingMonthPicker } from "./rolling-month-picker";
 import classes from "./period-filter-action.module.css";
 
-export type PeriodFilterActionProps = {
-  periodMode: PeriodMode;
-  allowRolling?: boolean;
-  noClosedMonths?: boolean;
-  selectedPeriodLabel: string;
-  pickerOpened: boolean;
-  onPickerOpenedChange: (opened: boolean) => void;
-  canGoToPreviousPeriod: boolean;
-  canGoToNextPeriod: boolean;
-  onPeriodModeChange: (nextMode: string) => void;
-  onPeriodStep: (step: -1 | 1) => void;
-  selectedMonthValue: string | null;
-  selectedYearValue: string | null;
-  monthPickerDefaultValue: string;
-  yearPickerDefaultValue: string;
-  bookStart: Date | null;
-  minMonthPickerDate: Date;
-  maxMonthPickerDate: Date;
-  minYearPickerDate: Date;
-  maxYearPickerDate: Date;
-  onMonthPickerChange: (nextValue: string | null) => void;
-  onYearPickerChange: (nextValue: string | null) => void;
+export type PeriodFilterActionProps = ReturnType<
+  typeof getPeriodFilterControls
+> & {
   clearFilterLabel?: string;
   clearFilterDisabled?: boolean;
   onClearFilter?: () => void;
 };
 
-export function PeriodFilterAction({
-  periodMode,
-  allowRolling = false,
-  noClosedMonths = false,
-  selectedPeriodLabel,
-  pickerOpened,
-  onPickerOpenedChange,
-  canGoToPreviousPeriod,
-  canGoToNextPeriod,
-  onPeriodModeChange,
-  onPeriodStep,
-  selectedMonthValue,
-  selectedYearValue,
-  monthPickerDefaultValue,
-  yearPickerDefaultValue,
-  bookStart,
-  minMonthPickerDate,
-  maxMonthPickerDate,
-  minYearPickerDate,
-  maxYearPickerDate,
-  onMonthPickerChange,
-  onYearPickerChange,
-  clearFilterLabel,
-  clearFilterDisabled = true,
-  onClearFilter,
-}: PeriodFilterActionProps) {
+export function PeriodFilterAction(controls: PeriodFilterActionProps) {
+  const {
+    periodMode,
+    rolling,
+    selectedPeriodLabel,
+    canGoToPreviousPeriod,
+    canGoToNextPeriod,
+    onPeriodStep,
+    clearFilterLabel,
+    clearFilterDisabled = true,
+    onClearFilter,
+  } = controls;
   const { t } = useTranslation("calendar");
-  const rolling = periodMode === "rolling" && !noClosedMonths;
+  // Only the open picker has a draft. The trigger and arrows use the applied period.
+  const [draft, setDraft] = useState<{
+    applied: PeriodMode;
+    mode: PeriodMode;
+  } | null>(null);
+  // Back/Forward can change the applied mode and remove a picker option.
+  if (draft && draft.applied !== periodMode) setDraft(null);
+  const pickerMode = draft?.mode ?? null;
+
+  function setPickerMode(mode: PeriodMode | null) {
+    setDraft(mode ? { applied: periodMode, mode } : null);
+  }
+
+  const showRolling =
+    pickerMode === "rolling" && rolling && !rolling.noClosedMonths;
+
+  function closePicker() {
+    setPickerMode(null);
+  }
+
+  function stepPeriod(step: -1 | 1) {
+    closePicker();
+    onPeriodStep(step);
+  }
 
   return (
     <SplitButtonGroup>
@@ -82,23 +74,23 @@ export function PeriodFilterAction({
         px="xs"
         aria-label={t("previousPeriod")}
         disabled={!canGoToPreviousPeriod}
-        onClick={() => onPeriodStep(-1)}
+        onClick={() => stepPeriod(-1)}
       >
         <IconChevronLeft size={16} />
       </Button>
       <Popover
-        opened={pickerOpened}
-        onChange={onPickerOpenedChange}
+        opened={pickerMode !== null}
+        onChange={(opened) => setPickerMode(opened ? periodMode : null)}
         position="bottom-end"
-        trapFocus={rolling}
-        returnFocus={rolling}
+        trapFocus={showRolling}
+        returnFocus
         middlewares={
-          rolling
+          showRolling
             ? { flip: true, shift: { crossAxis: true, padding: 8 } }
             : undefined
         }
         shadow="md"
-        withArrow={!rolling}
+        withArrow={!showRolling}
       >
         <Popover.Target>
           <Button
@@ -109,13 +101,17 @@ export function PeriodFilterAction({
                 ? "auto"
                 : "clamp(8.5rem, 16vw, 12rem)"
             }
-            onClick={() => onPickerOpenedChange(!pickerOpened)}
+            onClick={() =>
+              setPickerMode(pickerMode === null ? periodMode : null)
+            }
             className={classes.trigger}
             data-testid="period-picker-trigger"
           >
             <span className={classes.triggerContent}>
               <span className={classes.triggerLabel}>
-                {noClosedMonths ? t("rolling") : selectedPeriodLabel}
+                {periodMode === "rolling" && rolling?.noClosedMonths
+                  ? t("rolling")
+                  : selectedPeriodLabel}
               </span>
               <IconChevronDown size={16} />
             </span>
@@ -123,58 +119,31 @@ export function PeriodFilterAction({
         </Popover.Target>
         <Popover.Dropdown
           p="xs"
-          className={rolling ? classes.rollingDropdown : undefined}
+          className={showRolling ? classes.rollingDropdown : undefined}
         >
           <Stack
             gap="xs"
-            className={rolling ? classes.rollingContent : undefined}
+            className={showRolling ? classes.rollingContent : undefined}
           >
-            <SegmentedControl
+            <SegmentedControl<PeriodMode>
               fullWidth
               size="sm"
               aria-label={t("mode")}
-              value={periodMode}
-              onChange={onPeriodModeChange}
+              value={pickerMode ?? periodMode}
+              onChange={setPickerMode}
               data={[
                 { label: t("month"), value: "month" },
                 { label: t("year"), value: "year" },
-                ...(allowRolling || periodMode === "rolling"
-                  ? [{ label: t("rolling"), value: "rolling" }]
+                ...(rolling
+                  ? [{ label: t("rolling"), value: "rolling" as const }]
                   : []),
               ]}
             />
-            {noClosedMonths ? (
-              <Text size="sm" c="dimmed">
-                {t("noClosedMonths")}
-              </Text>
-            ) : rolling ? (
-              pickerOpened && (
-                <RollingMonthPicker
-                  value={selectedMonthValue ?? monthPickerDefaultValue}
-                  bookStart={bookStart}
-                  minDate={minMonthPickerDate}
-                  maxDate={maxMonthPickerDate}
-                  onChange={onMonthPickerChange}
-                  onCancel={() => onPickerOpenedChange(false)}
-                />
-              )
-            ) : periodMode === "month" ? (
-              <MonthPicker
-                data-testid="period-month-picker"
-                value={selectedMonthValue}
-                defaultDate={monthPickerDefaultValue}
-                onChange={onMonthPickerChange}
-                minDate={minMonthPickerDate}
-                maxDate={maxMonthPickerDate}
-              />
-            ) : (
-              <YearPicker
-                data-testid="period-year-picker"
-                value={selectedYearValue}
-                defaultDate={yearPickerDefaultValue}
-                onChange={onYearPickerChange}
-                minDate={minYearPickerDate}
-                maxDate={maxYearPickerDate}
+            {pickerMode && (
+              <PeriodPickerGrid
+                mode={pickerMode}
+                controls={controls}
+                onClose={closePicker}
               />
             )}
             {onClearFilter ? (
@@ -187,7 +156,10 @@ export function PeriodFilterAction({
                   color="gray"
                   leftSection={<IconX size={16} />}
                   disabled={clearFilterDisabled}
-                  onClick={onClearFilter}
+                  onClick={() => {
+                    closePicker();
+                    onClearFilter();
+                  }}
                 >
                   {clearFilterLabel ?? t("clear")}
                 </Button>
@@ -201,10 +173,68 @@ export function PeriodFilterAction({
         px="xs"
         aria-label={t("nextPeriod")}
         disabled={!canGoToNextPeriod}
-        onClick={() => onPeriodStep(1)}
+        onClick={() => stepPeriod(1)}
       >
         <IconChevronRight size={16} />
       </Button>
     </SplitButtonGroup>
+  );
+}
+
+function PeriodPickerGrid({
+  mode,
+  controls,
+  onClose,
+}: {
+  mode: PeriodMode;
+  controls: PeriodFilterActionProps;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("calendar");
+  const { rolling } = controls;
+
+  function select(date: string | null) {
+    if (!date) return;
+    onClose();
+    if (mode === "year" || mode === "multi-year")
+      controls.onYearPickerChange(date, mode);
+    else controls.onMonthPickerChange(date, mode);
+  }
+
+  if (mode === "rolling") {
+    if (!rolling) return null;
+    return rolling.noClosedMonths ? (
+      <Text size="sm" c="dimmed">
+        {t("noClosedMonths")}
+      </Text>
+    ) : (
+      <RollingMonthPicker {...rolling} onChange={select} onCancel={onClose} />
+    );
+  }
+
+  if (mode === "month") {
+    return (
+      <MonthPicker
+        data-testid="period-month-picker"
+        value={controls.selectedMonthValue}
+        defaultDate={controls.monthPickerDefaultValue}
+        onChange={select}
+        minDate={controls.minMonthPickerDate}
+        maxDate={controls.maxMonthPickerDate}
+      />
+    );
+  }
+
+  const years =
+    mode === "multi-year" && controls.multiYear ? controls.multiYear : controls;
+  return (
+    <YearPicker
+      data-testid="period-year-picker"
+      value={years.selectedYearValue}
+      defaultDate={controls.yearPickerDefaultValue}
+      onChange={select}
+      minDate={years.minYearPickerDate}
+      maxDate={years.maxYearPickerDate}
+    />
   );
 }
