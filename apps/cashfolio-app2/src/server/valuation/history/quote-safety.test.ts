@@ -134,12 +134,11 @@ it.each([
       rate: toMoney("71.75"),
       source: "fallback",
     });
-    expect(redis.ts.revRange).toHaveBeenCalledExactlyOnceWith(
-      archive,
-      "-",
-      date.getTime(),
-      { COUNT: 1 },
-    );
+    expect(redis.hmGet).toHaveBeenCalled();
+    for (const [key, fields] of redis.hmGet.mock.calls) {
+      expect(key).toBe(archive);
+      expect(fields.length).toBeLessThanOrEqual(1024);
+    }
     expect(mocks.fetch).toHaveBeenCalledTimes(32);
   },
 );
@@ -158,9 +157,9 @@ it("clears old exact prices together with the main series and coverage", async (
       Response.json({ data: [{ ...valid, date: "2014-11-28", close: 88 }] }),
     );
   expect(await read(date)).toEqual({ rate: toMoney(88), source: "provider" });
-  expect(redis.ts.add).toHaveBeenCalledWith(archive, date.getTime(), 88, {
-    ON_DUPLICATE: "LAST",
-    RETENTION: 0,
+  expect(await getCachedRate(archive, date.getTime())).toEqual({
+    rate: 88,
+    timestamp: date.getTime(),
   });
 });
 
@@ -180,12 +179,10 @@ it("does not serve a December 30 fallback after the December 31 publication", as
   expect(await read(date)).toEqual({ rate: toMoney(42), source: "provider" });
 });
 
-it("discards a persistent archive after TS.ADD succeeds but expiry fails", async () => {
+it("does not publish any quote after the atomic expiring write fails", async () => {
   const date = new Date("2014-11-28");
   const point = { ...valid, date: "2014-11-28", close: 51.5 };
-  redis.expire
-    .mockResolvedValueOnce(0)
-    .mockRejectedValueOnce(new Error("EXPIRE unavailable"));
+  redis.hSetEx.mockRejectedValueOnce(new Error("HSETEX unavailable"));
   mocks.fetch
     .mockImplementationOnce(restricted)
     .mockResolvedValueOnce(Response.json({ data: [point] }))
@@ -196,7 +193,6 @@ it("discards a persistent archive after TS.ADD succeeds but expiry fails", async
     rate: toMoney("51.5"),
     source: "provider",
   });
-  expect(await redis.pTTL(archive)).toBe(-1);
   expect(await getCachedRate(archive, date.getTime())).toBeNull();
   expect(await redis.pTTL(archive)).toBe(-2);
   expect(await read(date)).toEqual({
@@ -209,25 +205,27 @@ it("discards a persistent archive after TS.ADD succeeds but expiry fails", async
   });
 });
 
-it("keeps a concurrent writer's exact quote and predecessor after a delayed persistent TTL reply", async () => {
+it("publishes bounded quotes even while the first writer is waiting to set the series deadline", async () => {
   const timestamp = Date.parse("2014-11-28");
-  await redis.ts.add(archive, timestamp, 51.5);
   const observed = deferred();
   const resume = deferred();
-  const pTTL = redis.pTTL.getMockImplementation()!;
-  redis.pTTL.mockImplementationOnce(async (key: string) => {
-    const ttl = await pTTL(key);
+  const expire = redis.expire.getMockImplementation()!;
+  redis.expire.mockImplementationOnce(async (...args) => {
     observed.resolve();
     await resume.promise;
-    return ttl;
+    return expire(...args);
   });
-  const pending = getCachedRate(archive, timestamp);
+  const pending = storeCachedRate(archive, timestamp, 51.5);
   await observed.promise;
-  expect(await redis.expire(archive, 86400, "NX")).toBe(1);
+  expect(await getCachedRate(archive, timestamp)).toEqual({
+    rate: 51.5,
+    timestamp,
+  });
+  await storeCachedRate(archive, Date.parse("2010-01-01"), 13);
+  vi.setSystemTime(Date.now() + 3_600_000);
   resume.resolve();
-  expect(await pending).toBeNull();
-  expect(redis.expire).toHaveBeenCalledWith(archive, 0, "NX");
-  expect(await redis.pTTL(archive)).toBe(86_400_000);
+  await pending;
+  expect(await redis.pTTL(archive)).toBe(82_800_000);
   for (const through of [timestamp, Date.parse("2015-01-01")]) {
     expect(await getCachedRate(archive, through)).toEqual({
       rate: 51.5,
@@ -236,31 +234,46 @@ it("keeps a concurrent writer's exact quote and predecessor after a delayed pers
   }
 });
 
-it("drops orphaned samples before writing and never renews a live archive", async () => {
-  const older = Date.parse("2010-01-01");
+it("expires the sample itself after a failed series cap and cannot revive it with a later write", async () => {
+  const older = Date.parse("1999-01-01");
   const newer = Date.parse("2014-11-28");
-  await redis.ts.add(archive, older, 11);
-  await storeCachedRate(archive, newer, 51.5);
-  expect(await getCachedRate(archive, older)).toBeNull();
-  vi.setSystemTime(Date.now() + 3_600_000);
-  await storeCachedRate(archive, older, 13);
-  expect(await redis.pTTL(archive)).toBe(82_800_000);
+  redis.expire.mockRejectedValueOnce(new Error("EXPIRE unavailable"));
+  await expect(storeCachedRate(archive, older, 11)).rejects.toThrow("EXPIRE");
+  expect(await redis.pTTL(archive)).toBe(-1);
   expect(await getCachedRate(archive, older)).toEqual({
-    rate: 13,
+    rate: 11,
     timestamp: older,
   });
+  vi.setSystemTime(Date.now() + 3_600_000);
+  await storeCachedRate(archive, newer, 13);
+  expect(await getCachedRate(archive, newer - 86_400_000)).toEqual({
+    rate: 11,
+    timestamp: older,
+  });
+  vi.setSystemTime(Date.now() + 23 * 3_600_000);
+  expect(await getCachedRate(archive, older)).toBeNull();
+  expect(await getCachedRate(archive, newer - 86_400_000)).toBeNull();
   expect(await getCachedRate(archive, newer)).toEqual({
-    rate: 51.5,
+    rate: 13,
     timestamp: newer,
   });
 });
 
-it.each([0, 86_400_001])(
-  "rejects a quote with an invalid remaining lifetime of %i ms",
-  async (ttl) => {
-    const timestamp = Date.parse("2014-11-28");
-    await storeCachedRate(archive, timestamp, 51.5);
-    redis.pTTL.mockResolvedValueOnce(ttl);
-    expect(await getCachedRate(archive, timestamp)).toBeNull();
-  },
-);
+it("skips empty blocks and excludes future samples on both sides of the Unix epoch", async () => {
+  for (const [date, rate] of [
+    ["1899-12-31", 11],
+    ["1969-12-31", 17],
+    ["1970-01-02", 31],
+  ] as const)
+    await storeCachedRate(archive, Date.parse(date), rate);
+  for (const [date, source, rate] of [
+    ["1969-12-30", "1899-12-31", 11],
+    ["1970-01-01", "1969-12-31", 17],
+    ["2015-12-31", "1970-01-02", 31],
+  ] as const)
+    expect(await getCachedRate(archive, Date.parse(date))).toEqual({
+      rate,
+      timestamp: Date.parse(source),
+    });
+  expect(await getCachedRate(archive, Date.parse("1899-12-30"))).toBeNull();
+});

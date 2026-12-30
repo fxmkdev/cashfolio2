@@ -1,24 +1,51 @@
-import { ARCHIVE_PREFIX } from "../../../valuation/keys";
+import { redisClientOptions } from "../../../../redis.server";
+import { createId } from "@paralleldrive/cuid2";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { createClient } from "redis";
-import { afterAll, beforeAll, vi } from "vitest";
+import { afterAll, beforeAll, expect, vi } from "vitest";
 import { usePeriodDatabase } from "../../base-data/period-database.test-support";
 import { fixtureResponse, resetProviders } from "./http";
-import {
-  ARCHIVE_TTL_SECONDS,
-  VALUATION_SERIES_RETENTION_MS,
-} from "../../../valuation/constants";
 
-// The only Redis connection is to a fresh child on our private socket.
-// Never read REDIS_URL or clear a server supplied by the caller.
-async function startRedis() {
-  const dir = await mkdtemp("/tmp/period-read-");
-  const path = join(dir, "redis.sock");
-  const server = spawn(
+// Mirror the repository app role on a disposable socket. Only fixture setup,
+// diagnostics and resets use the unrestricted connection.
+async function appRules() {
+  const script = await readFile(
+    join(
+      import.meta.dirname,
+      "../../../../../../../infra/cashfolio-redis/entrypoint.sh",
+    ),
+    "utf8",
+  );
+  const match = /^user cashfolio-app on #\S+ (.+)$/m.exec(script);
+  if (!match) throw new Error("Could not determine the Redis app ACL.");
+  return match[1];
+}
+
+async function waitForRedis(
+  server: ReturnType<typeof spawn>,
+  exited: Promise<unknown>,
+) {
+  await Promise.race([
+    new Promise<void>((resolve) => {
+      let log = "";
+      server.stdout!.on("data", (data: Buffer) => {
+        log = (log + data.toString()).slice(-512);
+        if (log.includes("Ready to accept connections")) resolve();
+      });
+    }),
+    exited.then(() => {
+      throw new Error("Benchmark Redis exited during startup");
+    }),
+  ]);
+}
+
+function launchRedis(dir: string, path: string, acl: string) {
+  const module = process.env.PERIOD_READ_REDIS_MODULE;
+  return spawn(
     "redis-server",
     [
       "--port",
@@ -31,35 +58,63 @@ async function startRedis() {
       "no",
       "--dir",
       dir,
+      "--aclfile",
+      acl,
+      ...(module ? ["--loadmodule", module] : []),
     ],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
+}
+async function startRedis() {
+  const rules = await appRules();
+  const dir = await mkdtemp("/tmp/period-read-");
+  const path = join(dir, "redis.sock");
+  const socket = { path, reconnectStrategy: false } as const;
+  const username = "cashfolio-app";
+  const password = createId();
+  const adminPassword = createId();
+  const acl = join(dir, "users.acl");
+  await writeFile(
+    acl,
+    `user default off\nuser admin on >${adminPassword} ~* +@all\nuser ${username} on >${password} ${rules}\n`,
+    { mode: 0o600 },
+  );
+  const server = launchRedis(dir, path, acl);
+  const admin = createClient({
+    ...redisClientOptions,
+    socket,
+    username: "admin",
+    password: adminPassword,
+  });
   const client = createClient({
-    RESP: 2,
-    socket: { path, reconnectStrategy: false },
-    commandOptions: { timeout: 1000 },
+    ...redisClientOptions,
+    socket,
+    username,
+    password,
   });
   const exited = once(server, "exit");
   async function stop() {
     if (client.isOpen) client.destroy();
+    if (admin.isOpen) admin.destroy();
     if (server.kill()) await exited;
     await rm(dir, { recursive: true, force: true });
   }
   try {
-    await Promise.race([
-      new Promise<void>((resolve) => {
-        let log = "";
-        server.stdout.on("data", (data: Buffer) => {
-          log = (log + data.toString()).slice(-512);
-          if (log.includes("Ready to accept connections")) resolve();
-        });
-      }),
-      exited.then(() => {
-        throw new Error("Benchmark Redis exited during startup");
-      }),
-    ]);
+    await waitForRedis(server, exited);
+    await admin.connect();
+    for (const command of ["MULTI", "EXEC"]) {
+      expect(await admin.aclDryRun(username, [command])).toContain(
+        "no permissions",
+      );
+    }
     await client.connect();
-    return { client, stop };
+    // Fail before measuring if the module is absent or the app cannot use it.
+    await client.ts.add("smoke", 1, 42);
+    expect(await client.ts.revRange("smoke", "-", "+")).toEqual([
+      { timestamp: 1, value: 42 },
+    ]);
+    await client.del("smoke");
+    return { client, admin, stop };
   } catch (error) {
     await stop();
     throw error;
@@ -67,9 +122,10 @@ async function startRedis() {
 }
 
 let redis: Awaited<ReturnType<typeof startRedis>>;
+export const appRedis = () => redis.client;
 export const clearCaches = () => {
   resetProviders();
-  return redis.client.flushDb();
+  return redis.admin.flushDb();
 };
 export const transport = { invoke: (read: () => Promise<unknown>) => read() };
 export const peak = new Int32Array(new SharedArrayBuffer(4));
@@ -81,7 +137,8 @@ export const counters = {
   baseHits: 0,
   bases: [] as unknown[],
 };
-vi.mock("../../../../redis.server", () => ({
+vi.mock("../../../../redis.server", async (original) => ({
+  ...(await original<typeof import("../../../../redis.server")>()),
   getRedisClient: async () => redis.client,
 }));
 vi.mock("../../../../prisma.server", async () => {
@@ -125,61 +182,17 @@ vi.mock(import("../../../valuation/provider-logging"), async (original) => ({
   ...(await original()),
   logProviderInfo: () => {},
 }));
-// Homebrew Redis has no TS module. Model TS.ADD retention relative to
-// the newest sample and TS.REVRANGE predecessor reads in a sorted set.
-vi.mock(import("../../../valuation/cache.server"), async (original) => ({
-  ...(await original()),
-  async getCachedRate(key: string, timestamp: number) {
-    const options = {
-      BY: "SCORE",
-      REV: true,
-      LIMIT: { offset: 0, count: 1 },
-    } as const;
-    const [sample] = key.startsWith(ARCHIVE_PREFIX)
-      ? await readArchive(key, timestamp, options)
-      : await redis.client.zRangeWithScores(key, timestamp, "-inf", options);
-    if (!sample) return null;
-    if (sample.score === timestamp) counters.quotes++;
-    return {
-      rate: Number(sample.value.split(":")[1]),
-      timestamp: sample.score,
-    };
-  },
-  async storeCachedRate(key: string, timestamp: number, rate: number) {
-    const point = { score: timestamp, value: `${timestamp}:${rate}` };
-    if (key.startsWith(ARCHIVE_PREFIX)) {
-      await redis.client
-        .multi()
-        .expire(key, 0, "NX")
-        .zAdd(key, point)
-        .expire(key, ARCHIVE_TTL_SECONDS, "NX")
-        .exec();
-      return;
-    }
-    const [latest] = await redis.client.zRangeWithScores(key, -1, -1);
-    const floor =
-      Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
-    if (timestamp < floor)
-      throw new Error("TSDB: Timestamp is older than retention");
-    await redis.client.zAdd(key, point);
-    await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
-  },
-}));
-
-async function readArchive(
-  key: string,
-  timestamp: number,
-  options: Parameters<typeof redis.client.zRangeWithScores>[3],
-) {
-  if (!(await redis.client.exists(key))) return [];
-  const [ttl, samples] = await redis.client
-    .multi()
-    .pTTL(key)
-    .zRangeWithScores(key, timestamp, "-inf", options)
-    .execTyped();
-  if (ttl === -1) await redis.client.expire(key, 0, "NX");
-  return ttl > 0 && ttl <= ARCHIVE_TTL_SECONDS * 1000 ? samples : [];
-}
+vi.mock(import("../../../valuation/cache.server"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    async getCachedRate(key: string, timestamp: number) {
+      const sample = await actual.getCachedRate(key, timestamp);
+      if (sample?.timestamp === timestamp) counters.quotes++;
+      return sample;
+    },
+  };
+});
 
 function isBase(value: unknown) {
   return !!value && typeof value === "object" && "equityBookings" in value;
@@ -226,8 +239,25 @@ export function useBenchmark() {
   usePeriodDatabase();
   afterAll(async () => {
     await sampler?.terminate();
-    await redis?.stop();
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
+    try {
+      if (redis) {
+        // Cache errors can be recoverable in the app. Any ACL denial must
+        // still fail the benchmark, including inside a caught cache miss.
+        expect(await redis.admin.aclLog()).toEqual([]);
+        const stats = await redis.admin.info("commandstats");
+        console.info(
+          stats
+            .split("\n")
+            .filter((line) =>
+              /^cmdstat_(hsetex|hmget|hget|getdel|ts\.|set:)/i.test(line),
+            )
+            .join("\n"),
+        );
+      }
+    } finally {
+      await redis?.stop();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 }

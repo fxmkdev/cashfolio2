@@ -1,10 +1,8 @@
 import { checkResourceBudget } from "../resource-context.server";
 import { rethrowResourceError } from "../resource-error";
 import { getRedisClient } from "../../redis.server";
-import {
-  ARCHIVE_TTL_SECONDS,
-  VALUATION_SERIES_RETENTION_MS,
-} from "./constants";
+import { VALUATION_SERIES_RETENTION_MS } from "./constants";
+import { readArchiveRate, storeArchiveRate } from "./archive.server";
 import { ARCHIVE_PREFIX, getMissedAttemptCooldownCacheKey } from "./keys";
 import type {
   BacktrackedFallbackCacheEntry,
@@ -27,21 +25,8 @@ export async function getCachedRate(
     const redis = await getRedisClient();
     if (!redis || !(await redis.exists(key))) return null;
 
-    if (key.startsWith(ARCHIVE_PREFIX)) {
-      // Check the lifetime of the same snapshot as the exact or preceding quote.
-      const [ttl, [entry]] = await redis
-        .multi()
-        .pTTL(key)
-        .ts.revRange(key, "-", timestamp, { COUNT: 1 })
-        .execTyped();
-      if (ttl === -1) {
-        checkResourceBudget();
-        // Only remove a still-persistent series, even after a delayed reply.
-        await redis.expire(key, 0, "NX");
-      }
-      if (!entry || ttl <= 0 || ttl > ARCHIVE_TTL_SECONDS * 1000) return null;
-      return { rate: entry.value, timestamp: entry.timestamp };
-    }
+    if (key.startsWith(ARCHIVE_PREFIX))
+      return await readArchiveRate(redis, key, timestamp);
 
     const [exactEntry] = await redis.ts.range(key, timestamp, timestamp, {
       COUNT: 1,
@@ -78,17 +63,8 @@ export async function storeCachedRate(
   if (!redis) return;
 
   checkResourceBudget();
-  if (key.startsWith(ARCHIVE_PREFIX)) {
-    // Drop any orphan before adding a sample. Both NX guards leave an
-    // existing deadline intact, so later quotes cannot extend the archive.
-    await redis
-      .multi()
-      .expire(key, 0, "NX")
-      .ts.add(key, timestamp, rate, { ON_DUPLICATE: "LAST", RETENTION: 0 })
-      .expire(key, ARCHIVE_TTL_SECONDS, "NX")
-      .exec();
-    return;
-  }
+  if (key.startsWith(ARCHIVE_PREFIX))
+    return storeArchiveRate(redis, key, timestamp, rate);
   await redis.ts.add(key, timestamp, rate, {
     ON_DUPLICATE: "LAST",
     RETENTION: VALUATION_SERIES_RETENTION_MS,

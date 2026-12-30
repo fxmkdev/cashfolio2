@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { withUserResourceRequest } from "../../test-support/resource-request";
-import { ARCHIVE_PREFIX } from "../keys";
 import { runPriceRead } from "./work.server";
 import {
   getSecurityToCurrencyExchangeRateDetails,
@@ -29,30 +28,23 @@ vi.mock(import("../provider-logging"), async (original) => ({
 const values = new Map<string, string>();
 const deadlines = new Map<string, number>();
 
-// Dispatch queued commands together before delivering any replies. A failed
-// command in EXEC does not roll back the preceding commands.
-class Transaction {
-  private queue: (() => unknown)[] = [];
-  private enqueue(command: (...args: unknown[]) => unknown) {
-    return (...args: unknown[]): Transaction => {
-      this.queue.push(() => command(...args));
-      return this;
-    };
+function archiveFields(
+  key: string,
+): Record<string, { value: string; expires: number }> {
+  if ((deadlines.get(key) ?? Infinity) <= Date.now()) {
+    deadlines.delete(key);
+    values.delete(key);
   }
-  expire = this.enqueue(redis.expire);
-  pTTL = this.enqueue(redis.pTTL);
-  ts = {
-    add: this.enqueue(redis.ts.add),
-    revRange: this.enqueue(redis.ts.revRange),
-  };
-  exec() {
-    return Promise.all(this.queue.map((command) => command()));
-  }
-  execTyped = this.exec;
+  return JSON.parse(values.get(key) ?? "{}");
 }
-
+function archiveValue(key: string, field: string) {
+  const entry = archiveFields(key)[field];
+  return entry && entry.expires > Date.now() ? entry.value : null;
+}
 const redis = {
-  multi: () => new Transaction(),
+  hSetEx: vi.fn(),
+  hGet: vi.fn(),
+  hmGet: vi.fn(),
   get: async (key: string) => values.get(key) ?? null,
   setEx: async (key: string, _ttl: number, value: string) =>
     values.set(key, value),
@@ -96,26 +88,28 @@ beforeEach(() => {
       return 1;
     },
   );
-  redis.ts.add.mockImplementation(
-    async (key: string, timestamp: number, rate: number) => {
-      if (!key.startsWith(ARCHIVE_PREFIX)) return;
-      const samples = JSON.parse(values.get(key) ?? "{}");
-      samples[timestamp] = rate;
-      values.set(key, JSON.stringify(samples));
+  redis.hSetEx.mockImplementation(
+    async (
+      key: string,
+      fields: Record<string, number>,
+      options: { expiration: { type: "EX"; value: number } },
+    ) => {
+      const stored = archiveFields(key);
+      for (const [field, value] of Object.entries(fields)) {
+        stored[field] = {
+          value: String(value),
+          expires: Date.now() + options.expiration.value * 1000,
+        };
+      }
+      values.set(key, JSON.stringify(stored));
+      return 1;
     },
   );
-  redis.ts.revRange.mockImplementation(
-    async (key: string, _from: string, to: number) => {
-      const samples = JSON.parse(values.get(key) ?? "{}");
-      const timestamp = Math.max(
-        ...Object.keys(samples)
-          .map(Number)
-          .filter((t) => t <= to),
-      );
-      return Number.isFinite(timestamp)
-        ? [{ timestamp, value: samples[timestamp] }]
-        : [];
-    },
+  redis.hGet.mockImplementation(async (key: string, field: string) =>
+    archiveValue(key, field),
+  );
+  redis.hmGet.mockImplementation(async (key: string, fields: string[]) =>
+    fields.map((field) => archiveValue(key, field)),
   );
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-01-03T00:06:00Z"));

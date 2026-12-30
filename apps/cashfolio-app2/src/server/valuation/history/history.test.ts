@@ -274,7 +274,7 @@ it("uses bounded local data during Redis outage, then expires it and clears pric
   expect(redis.del).toHaveBeenCalledWith([
     series.key,
     historyCoverageKey(series.key),
-    `valuation:archive:v2:${series.key}`,
+    `valuation:archive:v3:${series.key}`,
   ]);
 });
 it("requires proof for every backtracked day and preserves the older-cache fallback after 30 days", () => {
