@@ -165,9 +165,10 @@ function groceries({ year, slot, on, target, spend, vary }: Payments) {
   spend(28, "card", "Credit card statement payment", total);
 }
 
-function leisureAndPersonal({ age, m, slot, spend, vary }: Payments) {
+function leisureAndPersonal({ age, year, m, slot, spend, vary }: Payments) {
   const [, , , trip, flights, hotels] = years[age]!;
-  if (age !== 7) {
+  // The break from eating out and concerts in 2020 stays on the calendar.
+  if (year !== 2020) {
     spend(
       10 + (slot % 5),
       "restaurants",
@@ -180,7 +181,7 @@ function leisureAndPersonal({ age, m, slot, spend, vary }: Payments) {
         2 + i * 5 + (slot % 3),
         "coffee",
         "Morning coffee at the station",
-        age < 6 ? "4.2" : "4.9",
+        year < 2019 ? "4.2" : "4.9",
       );
   }
 
@@ -195,16 +196,16 @@ function leisureAndPersonal({ age, m, slot, spend, vary }: Payments) {
     spend(20, "dental", "Annual dental visit", age === 9 ? "3850" : "185");
   if (slot % 7 === 2)
     spend(13, "medical", "Medical consultation", vary("93", "38", 9, 2));
-  if (age >= 5)
+  if (year >= 2018)
     spend(
       19,
       "streaming",
       "Streaming subscription",
-      age < 11 ? "12.90" : "19.90",
+      year < 2024 ? "12.90" : "19.90",
     );
   if (age >= 8 && m === 3)
     spend(13, "sports", "Climbing gym membership", "760");
-  if (slot % 5 === 0 && age !== 7)
+  if (slot % 5 === 0 && year !== 2020)
     spend(18, "tickets", "Concert tickets", vary("64", "18", 11, 2));
 }
 
@@ -277,18 +278,23 @@ function investments(target: SeedBook, first: Date, today: Date) {
       ],
     );
   }
+  // Same-day bookings can appear in either order in the ledger. Separate
+  // the exchange, initial purchases and subsequent sales by calendar day.
+  const purchaseDate = addUtcDays(first, 1);
   for (const [key, cost, quantity] of [
     ["aapl", "3250", "25"],
     ["msft", "2400", "12"],
   ] as const) {
-    post(target, first, `Initial share purchase: ${key.toUpperCase()}`, [
+    post(target, purchaseDate, `Initial share purchase: ${key.toUpperCase()}`, [
       { accountKey: "usd", value: new Decimal(cost).negated() },
       { accountKey: key, value: quantity },
     ]);
   }
   closeArchivedAccounts(target, first);
   for (const schedule of householdMonths(first, today)) {
-    portfolioMonth(target, today, schedule);
+    portfolioMonth(target, today, schedule, first);
+  }
+  for (const schedule of householdMonths(addUtcDays(purchaseDate, 1), today)) {
     tradingMonth(target, schedule);
   }
   recentExamples(target, today);
@@ -297,37 +303,48 @@ function investments(target: SeedBook, first: Date, today: Date) {
 // Move accumulated pay to savings. Draw it back during a career break or
 // large purchase. These are internal transfers and never add income.
 function manageCash(target: SeedBook) {
-  const changes = new Map<number, Decimal>();
+  const changes = new Map<number, { net: Decimal; debits: Decimal }>();
   for (const { bookings } of target.transactions) {
     for (const { accountKey, date, value } of bookings) {
       if (accountKey !== "current") continue;
       const day = date.getTime();
-      changes.set(day, (changes.get(day) ?? new Decimal(0)).plus(value));
+      const change = changes.get(day) ?? {
+        net: new Decimal(0),
+        debits: new Decimal(0),
+      };
+      change.net = change.net.plus(value);
+      if (new Decimal(value).isNegative())
+        change.debits = change.debits.plus(value);
+      changes.set(day, change);
     }
   }
   let balance = new Decimal(0);
-  for (const [day, change] of [...changes].sort(([a], [b]) => a - b)) {
-    balance = balance.plus(change);
-    if (balance.gt(16000)) {
+  for (const [day, { net, debits }] of [...changes].sort(([a], [b]) => a - b)) {
+    // Reserve all outgoing payments before counting any of today's receipts.
+    const available = balance.plus(debits);
+    balance = balance.plus(net);
+    if (available.gt(16000)) {
+      const contribution = available.minus(12000);
       transfer(
         target,
         new Date(day),
         "Emergency fund contribution",
         "current",
         "savings",
-        balance.minus(12000),
+        contribution,
       );
-      balance = new Decimal(12000);
-    } else if (balance.lt(3000)) {
+      balance = balance.minus(contribution);
+    } else if (debits.isNegative() && available.lt(3000)) {
+      const draw = new Decimal(8000).minus(available);
       transfer(
         target,
         addUtcDays(new Date(day), -1),
         "Draw from emergency fund",
         "savings",
         "current",
-        new Decimal(8000).minus(balance),
+        draw,
       );
-      balance = new Decimal(8000);
+      balance = balance.plus(draw);
     }
   }
 }

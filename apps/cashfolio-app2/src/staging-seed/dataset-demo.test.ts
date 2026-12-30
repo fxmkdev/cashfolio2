@@ -96,34 +96,48 @@ it("gives both active subgroups distinct histories and keeps the car archived", 
 it.each([
   ["2026-10-04", "2026-10-05"],
   ["2026-12-31", "2027-01-01"],
-])(
-  "keeps ordinary groceries and electricity stable after %s",
-  (before, after) => {
-    const original = household(before);
-    const refreshed = household(after);
-    const end = new Date(before);
-    // Compare the common calendar range, including the previous cutoff.
-    // The cash withdrawal and wallet purchase are seed-day examples.
-    const purchases = (book: typeof demo) =>
-      book.transactions.filter(({ bookings }) => {
-        const first = bookings[0]!;
-        return (
-          first.date >= refreshed.startDate &&
-          first.date <= end &&
-          first.accountKey !== "wallet" &&
-          bookings.some(
-            (p) =>
-              p.accountKey === "groceries" || p.accountKey === "electricity",
-          )
-        );
-      });
-    const expected = purchases(original);
-    expect(expected.length).toBeGreaterThan(700);
-    expect(purchases(refreshed)).toEqual(expected);
-  },
-);
+])("keeps regular purchases stable after %s", (before, after) => {
+  const original = household(before);
+  const refreshed = household(after);
+  const end = new Date(before);
+  // Compare the common calendar range, including the previous cutoff.
+  // The cash withdrawal and wallet purchase are seed-day examples.
+  const regular = new Set([
+    "groceries",
+    "electricity",
+    "heating",
+    "coffee",
+    "streaming",
+    "restaurants",
+    "clothing",
+    "gifts",
+    "tickets",
+    "medical",
+  ]);
+  const purchases = (book: typeof demo) =>
+    book.transactions.filter(({ bookings }) => {
+      const first = bookings[0]!;
+      return (
+        first.date >= refreshed.startDate &&
+        first.date <= end &&
+        first.accountKey !== "wallet" &&
+        bookings.some((p) => regular.has(p.accountKey))
+      );
+    });
+  const expected = purchases(original);
+  expect(expected.length).toBeGreaterThan(700);
+  expect(purchases(refreshed)).toEqual(expected);
+});
 
-it.each(["2026-01-01", "2024-02-29", "2026-10-10", "2026-12-31"])(
+it.each([
+  "2026-01-01",
+  "2024-02-29",
+  "2026-10-10",
+  "2026-12-31",
+  "2026-10-15",
+  "2026-10-19",
+  "2026-06-20",
+])(
   "funds positions and keeps market data in the last three years through %s",
   (day) => {
     const book = household(day);
@@ -139,7 +153,14 @@ it.each(["2026-01-01", "2024-02-29", "2026-10-10", "2026-12-31"])(
     const debts = new Set(["loan", "closed-car-loan", "card"]);
     const rows = book.transactions
       .flatMap((tx) => tx.bookings)
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
+      .sort((a, b) => {
+        const byDay = a.date.getTime() - b.date.getTime();
+        if (byDay) return byDay;
+        // IDs can put payments before receipts, or repayments before borrowing.
+        const adverseFirst = (p: SeedBooking) =>
+          debts.has(p.accountKey) === new Decimal(p.value).isPositive() ? 0 : 1;
+        return adverseFirst(a) - adverseFirst(b);
+      });
     expect(
       rows.filter(
         (p) =>

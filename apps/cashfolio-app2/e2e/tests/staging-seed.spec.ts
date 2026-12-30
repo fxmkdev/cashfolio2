@@ -20,6 +20,7 @@ import {
 } from "../support/grid";
 import { assertSafeWriteTarget, prisma } from "../support/db-client";
 import { expect, test } from "../support/fixtures";
+import { doubleClickHistoryPoint, historyAllRange } from "../support/history";
 import { selectSegmentedControlOption } from "../support/segmented-control";
 import { selectReportGrouping } from "../support/report-page";
 
@@ -97,12 +98,32 @@ test("synthetic household data supports reports and twelve complete years of his
   await page.goto(`/${household.id}/history?mode=year`);
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(page.locator(".ag-charts-wrapper canvas").first()).toBeVisible();
+  // The first ten years can render before the earlier batch completes.
+  await expect(historyAllRange(page)).toBeEnabled({ timeout: 60_000 });
   await expect(page.getByText("No periods available yet.")).toHaveCount(0);
   await expect(
     page
       .getByRole("radiogroup", { name: "History Period Mode" })
       .getByRole("radio", { name: "Yearly" }),
   ).toBeChecked();
+});
+
+test("Yearly History opens electricity bills for the first full year", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const household = seededBook("household");
+  const electricity = await prisma.account.findFirstOrThrow({
+    where: { accountBookId: household.id, name: "Electricity" },
+    select: { id: true },
+  });
+  await page.goto(
+    `/${household.id}/history?mode=year&metric=expenses&expenseScope=account:${electricity.id}`,
+  );
+  // The first bar is the partial opening year, July to December 2013.
+  await doubleClickHistoryPoint(page, 1);
+  await expect(page.getByTestId("period-picker-trigger")).toContainText("2014");
+  await expect(agGridRowByText(page, "Electricity bill")).toBeVisible();
 });
 
 test("historical expenses drill through Housing and Utilities to the electricity bill", async ({

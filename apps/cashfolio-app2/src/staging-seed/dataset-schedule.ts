@@ -40,6 +40,7 @@ export function portfolioMonth(
   target: SeedBook,
   today: Date,
   { month, index, on }: HouseholdMonth,
+  fundedOn?: Date,
 ) {
   on(5, (date) =>
     transfer(
@@ -52,7 +53,8 @@ export function portfolioMonth(
     ),
   );
   if (month.month === 6) {
-    on(20, (date) =>
+    on(20, (date) => {
+      if (fundedOn && date <= fundedOn) return;
       transfer(
         target,
         date,
@@ -60,8 +62,8 @@ export function portfolioMonth(
         "managed-portfolio",
         "current",
         "1000",
-      ),
-    );
+      );
+    });
   }
   // Statement value changes after cash flows, rather than automatic holding prices.
   const valuationDate = earliestDate([

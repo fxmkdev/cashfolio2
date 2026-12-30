@@ -82,8 +82,9 @@ under their original institutions.
 The household opens on July 1 thirteen years before the seed year. A refresh in
 2026 gives you July 2013 through the seed date, including all of 2014–2025. Each
 January the household events advance by one year, including changes to rent,
-work and travel. Regular grocery and electricity bills keep their dates and
-amounts across the year boundary. The wallet purchase, investment and other
+work and travel. Regular purchases such as groceries, electricity, coffee and
+streaming keep their dates and amounts across the year boundary. The break from
+eating out and concerts stays in 2020. The wallet purchase, investment and other
 accounting examples move with the seed date.
 
 The 31 expense categories include two active branches with nested groups. Expand
@@ -105,9 +106,14 @@ Try these periods with the automated fixture dated **2026-10-10**.
 
 Earlier activity uses CHF only. Three years before the seed date, the household
 uses savings to fund foreign currencies, securities, crypto and the managed
-portfolio. This keeps older reports independent of historical market prices. The
-separate fixed workloads used for performance and return comparisons still use
-their original schedules.
+portfolio. The first share purchases follow the currency exchange by one day.
+Scheduled trades start after those purchases. Savings transfers reserve the
+day's bills before counting incoming payments. This keeps running balances
+funded even when same-day debits appear first in the ledger.
+
+Earlier reports remain independent of historical market prices. The separate
+fixed workloads used for performance and return comparisons still use their
+original schedules.
 
 Staging account fixtures include explicit, curated asset classes for both active
 and archived accounts:
@@ -193,7 +199,7 @@ Emergency savings CHF to the portfolio. The following schedule starts that day.
 | Event               | Schedule                                          | Bookings                                         |
 | ------------------- | ------------------------------------------------- | ------------------------------------------------ |
 | Contribution        | Fifth of each month                               | Everyday account CHF −250; portfolio +250        |
-| Withdrawal          | June 20 each year                                 | Portfolio −1,000; Everyday account CHF +1,000    |
+| Withdrawal          | June 20 each year after initial funding           | Portfolio −1,000; Everyday account CHF +1,000    |
 | Statement valuation | Historical month-end; today for the current month | Portfolio adjustment; opposite Gain/Loss booking |
 
 Only cash flows from initial funding through today are included. Statement

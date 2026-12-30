@@ -177,7 +177,7 @@ describe("staging manually valued portfolio", () => {
           transactions.filter(({ description }) =>
             description.endsWith("withdrawal"),
           ),
-        ).toHaveLength(4);
+        ).toHaveLength(3);
       }
     },
   );
