@@ -82,7 +82,7 @@ export const ComparisonOff: Story = {
   args: { loadBreakdownAverages: fn(load) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    for (const name of ["Income", "Cash Flow", "Expenses"]) {
+    for (const name of ["Income", "Expenses"]) {
       await userEvent.click(canvas.getByRole("radio", { name }));
       await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
       await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();

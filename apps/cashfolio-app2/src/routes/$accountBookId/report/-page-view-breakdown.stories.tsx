@@ -38,18 +38,11 @@ export const BreakdownToggleSmoke: Story = {
       canvas.getByText("Top-level groups for income in the selected period"),
     ).toBeInTheDocument();
 
-    const cashFlowOption = await canvas.findByRole("radio", {
-      name: "Cash Flow",
-    });
-    await userEvent.click(cashFlowOption);
-    await expect(cashFlowOption).toBeChecked();
+    const types = within(canvas.getByLabelText("Breakdown Type"));
+    await expect(types.getAllByRole("radio")).toHaveLength(2);
+    await userEvent.click(types.getByRole("radio", { name: "Expenses" }));
     await expect(
-      canvas.getByRole("heading", { name: "Cash Flow Breakdown" }),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "Top-level account groups included in cash flow in the selected period",
-      ),
+      canvas.getByRole("heading", { name: "Expenses Breakdown" }),
     ).toBeInTheDocument();
     await expect(
       within(breakdownChartTypeControl).queryByRole("radio", {
@@ -125,8 +118,9 @@ export const BreakdownTableModeSmoke: Story = {
       canvas.queryByText(/1 item was skipped because conversion/),
     ).not.toBeInTheDocument();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-    await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
-    await expect(table.queryByText("Monthly Average")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
+    await expect(tableOption).toBeChecked();
+    await expect(await table.findByText("Travel")).toBeInTheDocument();
   },
   name: "Breakdown Table Mode Smoke Interaction Test",
   tags: ["regression", "!autodocs"],

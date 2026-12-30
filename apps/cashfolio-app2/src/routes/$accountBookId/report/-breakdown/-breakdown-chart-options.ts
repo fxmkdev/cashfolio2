@@ -30,7 +30,6 @@ export type PeriodBreakdownChartOptions =
 
 export function buildBreakdownTooltipData(
   args: PeriodBreakdownChartDatum,
-  shareLabel: string | undefined = undefined,
   t: TFunction<string>,
   comparisonLabel?: string,
 ) {
@@ -47,7 +46,7 @@ export function buildBreakdownTooltipData(
             },
           ]
         : []),
-      { label: shareLabel ?? t("reports:share"), value: args.percentageLabel },
+      { label: t("reports:share"), value: args.percentageLabel },
     ],
   };
 }
@@ -66,7 +65,6 @@ export function buildCommonChartThemeParams(colors: DashboardChartThemeColors) {
 
 type ChartArgs = {
   chartData: PeriodBreakdownChartDatum[];
-  colorBySign?: boolean;
   comparisonLabel?: string;
   colors: DashboardChartThemeColors;
   onNodeDoubleClick: (datum: PeriodBreakdownNodeDatum, event: Event) => void;
@@ -85,7 +83,6 @@ function hitsCurrentBar(amount: number, x: unknown) {
 function barSeries({
   sortedData,
   colors,
-  colorBySign,
   onNodeDoubleClick,
   comparisonLabel,
   t,
@@ -95,19 +92,12 @@ function barSeries({
 }) {
   return sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
     (datum) => {
-      const color =
-        datum.amount > 0
-          ? colors.positiveMarkerColor
-          : datum.amount < 0
-            ? colors.negativeMarkerColor
-            : colors.zeroLineColor;
       return {
         type: "bar",
         highlight: seriesHighlight.bar,
         data: [datum],
         direction: "horizontal",
         grouped: false,
-        ...(colorBySign && { fill: color, stroke: color }),
         widthRatio: 0.72,
         xKey: "id",
         yKey: "amount",
@@ -128,12 +118,7 @@ function barSeries({
           }),
         tooltip: {
           renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>
-            buildBreakdownTooltipData(
-              datum,
-              colorBySign ? t("reports:absoluteShare") : t("reports:share"),
-              t,
-              comparisonLabel,
-            ),
+            buildBreakdownTooltipData(datum, t, comparisonLabel),
         },
         listeners: {
           seriesNodeDoubleClick: ({ datum, event, coordinates }) => {
@@ -156,13 +141,7 @@ export function usePeriodBreakdownChartOptions(
 ): AgCartesianChartOptions {
   const { t } = useTranslation("reports");
 
-  const {
-    chartData,
-    colorBySign = false,
-    colors,
-    onNodeDoubleClick,
-    comparisonLabel,
-  } = args;
+  const { chartData, colors, onNodeDoubleClick, comparisonLabel } = args;
   const userLocale = useUserLocale();
   const amountCompactFormatter = useMemo(
     () =>
@@ -193,7 +172,6 @@ export function usePeriodBreakdownChartOptions(
       series: barSeries({
         sortedData,
         colors,
-        colorBySign,
         onNodeDoubleClick,
         comparisonLabel,
         t,
@@ -229,7 +207,6 @@ export function usePeriodBreakdownChartOptions(
     comparisonLabel,
     amountCompactFormatter,
     chartData,
-    colorBySign,
     colors,
     onNodeDoubleClick,
   ]);

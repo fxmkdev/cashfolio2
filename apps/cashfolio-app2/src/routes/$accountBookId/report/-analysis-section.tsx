@@ -77,7 +77,6 @@ function useAnalysisModels(
     drillPathByGainsLosses,
     expenseBreakdownHierarchy: trees.expense.hierarchy,
     incomeBreakdownHierarchy: trees.income.hierarchy,
-    cashFlowBreakdownHierarchy: overview.cashFlowBreakdown.hierarchy,
     assetBreakdownHierarchy: accountBreakdowns.assetBreakdown.hierarchy,
     liabilityBreakdownHierarchy: accountBreakdowns.liabilityBreakdown.hierarchy,
     gainsLossesBreakdownHierarchy:
@@ -88,8 +87,7 @@ function useAnalysisModels(
   });
   const breakdown = usePeriodBreakdownViewModel({
     comparison,
-    tree:
-      selectedBreakdown === "cashFlow" ? undefined : trees[selectedBreakdown],
+    tree: trees[selectedBreakdown],
     averages: averages?.data?.averages,
     accountBookId,
     overview,
@@ -281,13 +279,9 @@ export function ReportAnalysisSection(props: Props) {
               breakdown.activeBreakdown.hierarchy
             }
             tableTotal={
-              session.selectedBreakdown === "cashFlow"
-                ? undefined
-                : overview.stats[
-                    session.selectedBreakdown === "expense"
-                      ? "expenses"
-                      : "income"
-                  ]
+              session.selectedBreakdown === "expense"
+                ? overview.stats.expenses
+                : overview.stats.income
             }
             chartOptions={breakdown.chartOptions}
             onSelectedBreakdownChange={session.setSelectedBreakdown}

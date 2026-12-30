@@ -5,7 +5,7 @@ import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import type { getBreakdownAverages } from "@/server/period";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import type { ReportPageViewProps } from "../-page-view";
-import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
+import type { BreakdownChartType } from "./-breakdown-types";
 
 type Batch = Awaited<ReturnType<typeof getBreakdownAverages>>;
 export type BreakdownAverages = NonNullable<Batch["averages"]>;
@@ -44,14 +44,11 @@ export function useBreakdownAverages({
   sharedAverage: boolean;
   session: {
     selectedChartType: BreakdownChartType;
-    selectedBreakdown: BreakdownType;
   };
 }) {
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
-  const visible =
-    session.selectedBreakdown !== "cashFlow" &&
-    (sharedAverage || session.selectedChartType === "table");
+  const visible = sharedAverage || session.selectedChartType === "table";
   // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();
   if (visible && opened !== overview) setOpened(overview);

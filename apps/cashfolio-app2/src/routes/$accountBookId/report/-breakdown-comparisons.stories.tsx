@@ -244,8 +244,6 @@ export const ComparisonMarkerModes: Story = {
     await expect(canvas.getByTestId("period-breakdown-key")).toHaveTextContent(
       "Average (2 Months)",
     );
-    await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
-    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
     await canvas.findByTestId("period-breakdown-key");
     await chooseComparison(canvasElement, "Off");

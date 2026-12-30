@@ -108,7 +108,7 @@ function chart(
         },
         selectedBreakdown: "expense",
         selectedChartType: "bar",
-        drillPathByBreakdown: { income: [], expense: path, cashFlow: [] },
+        drillPathByBreakdown: { income: [], expense: path },
         setDrillPathByBreakdown: setPath,
       }).chartOptions,
   );

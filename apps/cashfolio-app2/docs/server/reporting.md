@@ -50,9 +50,8 @@ History import breakdown operations directly from their owners.
 - `breakdown/period-breakdown-buckets.ts` and `period-allocation-breakdown.ts`:
   bucket summaries and period-end allocation; `period-allocation-hierarchy.ts`
   builds the allocation grouping tree and formats its reporting metadata
-- `breakdown/period-breakdown-hierarchy.ts` and
-  `period-signed-breakdown-hierarchy.ts`: positive and signed hierarchy builders
-  with their respective pruning/discrepancy rules
+- `breakdown/period-breakdown-hierarchy.ts` builds category hierarchies and
+  tracks rounding discrepancies.
 
 Reusable holding-event and eligibility helpers live in the independent holdings
 domain and are imported directly from `holdings/events.ts`.
@@ -288,7 +287,7 @@ computations use Decimal and the existing request-local exchange-rate map.
   a single known origin determines the asset class. Mixed or unknown origins
   remain Unclassified.
 - Cash follows the dates of postings to accounts marked Include in Cash Flow.
-  Report, scoped cash breakdowns and History share `computePeriodCashFlow`.
+  The Report summary, Flow of Funds and History share `computePeriodCashFlow`.
   Opening transactions and recorded gain/loss adjustments contribute no cash
   flow. Decompose same-unit internal transfers before filtering by period. For
   an exchange, reserve external costs or receipts before matching the remaining

@@ -14,7 +14,6 @@ describe("getDefaultReportPageSessionState", () => {
       drillPathByBreakdown: {
         expense: [],
         income: [],
-        cashFlow: [],
       },
       selectedGrouping: "accountStructure",
       drillPathsByGrouping: {
@@ -79,7 +78,6 @@ describe("parseStoredReportPageSessionState", () => {
       drillPathByBreakdown: {
         expense: ["group:a"],
         income: ["group:b"],
-        cashFlow: ["group:cash"],
       },
       drillPathByAllocationBreakdown: {
         asset: ["group:c"],
@@ -97,7 +95,6 @@ describe("parseStoredReportPageSessionState", () => {
       drillPathByBreakdown: {
         expense: ["group:a"],
         income: ["group:b"],
-        cashFlow: ["group:cash"],
       },
       drillPathsByGrouping: {
         accountStructure: {
@@ -111,6 +108,22 @@ describe("parseStoredReportPageSessionState", () => {
       },
     });
   });
+
+  test.each(["bar", "table"])(
+    "falls back from Cash Flow to Expenses and preserves %s and category paths",
+    (selectedChartType) => {
+      const paths = { expense: ["group:a"], income: ["group:b"] };
+      const parsed = parseStoredReportPageSessionState({
+        selectedBreakdown: "cashFlow",
+        selectedChartType,
+        drillPathByBreakdown: { ...paths, cashFlow: ["group:cash"] },
+      });
+
+      expect(parsed.selectedBreakdown).toBe("expense");
+      expect(parsed.selectedChartType).toBe(selectedChartType);
+      expect(parsed.drillPathByBreakdown).toEqual(paths);
+    },
+  );
 
   test("keeps backward compatibility with legacy stored state", () => {
     const parsed = parseStoredReportPageSessionState({
@@ -128,7 +141,6 @@ describe("parseStoredReportPageSessionState", () => {
     expect(parsed.selectedGainsLossesChartType).toBe("waterfall");
     expect(parsed.selectedChartType).toBe("bar");
     expect(parsed.selectedAllocationChartType).toBe("donut");
-    expect(parsed.drillPathByBreakdown.cashFlow).toEqual([]);
     expect(parsed.drillPathsByGrouping.assetClass.gainsLosses).toEqual([]);
   });
 

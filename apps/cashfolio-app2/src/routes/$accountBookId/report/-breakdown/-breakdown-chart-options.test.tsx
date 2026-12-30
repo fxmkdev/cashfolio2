@@ -23,7 +23,7 @@ describe("report breakdown bar colors and legends", () => {
             ...commonArgs,
             selectedBreakdown,
             selectedChartType: "bar",
-            drillPathByBreakdown: { expense: [], income: [], cashFlow: [] },
+            drillPathByBreakdown: { expense: [], income: [] },
             setDrillPathByBreakdown: vi.fn(),
           }).chartOptions,
       );
@@ -66,7 +66,6 @@ describe("report breakdown bar colors and legends", () => {
           drillPathByBreakdown: {
             expense: ["group:housing"],
             income: [],
-            cashFlow: [],
           },
           setDrillPathByBreakdown: vi.fn(),
         }).chartOptions,
@@ -116,7 +115,7 @@ describe("report breakdown bar colors and legends", () => {
           },
           selectedBreakdown: "expense",
           selectedChartType: "bar",
-          drillPathByBreakdown: { expense: [], income: [], cashFlow: [] },
+          drillPathByBreakdown: { expense: [], income: [] },
           setDrillPathByBreakdown: vi.fn(),
         }).chartOptions,
     );
@@ -126,48 +125,6 @@ describe("report breakdown bar colors and legends", () => {
       "account:investments",
     ]);
   });
-
-  test.each(["bar", "table"] as const)(
-    "cash flow uses sign colors when the stored chart type is %s",
-    (selectedChartType) => {
-      const options = renderChartOptions(
-        () =>
-          usePeriodBreakdownViewModel({
-            ...commonArgs,
-            overview: {
-              ...baseOverview,
-              cashFlowBreakdown: {
-                ...baseOverview.cashFlowBreakdown,
-                hierarchy: [100, -50, 0].map((amount, index) => ({
-                  id: `account:cash-${index}`,
-                  label: `Cash ${index}`,
-                  kind: "account",
-                  amount,
-                  children: [],
-                })),
-              },
-            },
-            selectedBreakdown: "cashFlow",
-            selectedChartType,
-            drillPathByBreakdown: { expense: [], income: [], cashFlow: [] },
-            setDrillPathByBreakdown: vi.fn(),
-          }).chartOptions,
-      );
-      const series = getBarSeries(options);
-      expect(series).toHaveLength(3);
-      expect(series[0].data?.[0].percentage).toBeCloseTo((100 / 150) * 100);
-      expect(series[2].data?.[0].percentage).toBeCloseTo((50 / 150) * 100);
-      expect(options.tooltip?.mode).toBe("shared");
-      expect(options.legend).toMatchObject({ enabled: false });
-      expect(series.map(({ fill, stroke }) => ({ fill, stroke }))).toEqual(
-        [
-          mockColors.positiveMarkerColor,
-          mockColors.zeroLineColor,
-          mockColors.negativeMarkerColor,
-        ].map((color) => ({ fill: color, stroke: color })),
-      );
-    },
-  );
 
   test.each(["bar", "donut"] as const)(
     "the %s chart uses automatic colors and only donuts have a legend",
@@ -234,7 +191,6 @@ test("horizontal bars rank amounts, allow scrolling, and retain full-name toolti
   const options = renderChartOptions(() =>
     usePeriodBreakdownChartOptions({
       chartData,
-      colorBySign: true,
       colors: mockColors,
       onNodeDoubleClick: onOpen,
     }),
@@ -260,7 +216,7 @@ test("horizontal bars rank amounts, allow scrolling, and retain full-name toolti
     heading: "Long Category / Account 19",
     data: [
       { label: "Amount", value: "CHF 14" },
-      { label: "Share of Absolute Movement", value: "19%" },
+      { label: "Share", value: "19%" },
     ],
   });
   const listener = first.listeners!.seriesNodeDoubleClick!;

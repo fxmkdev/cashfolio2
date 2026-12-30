@@ -64,9 +64,6 @@ async function checkFeeSettlement(
     },
   });
   expect(report.stats.cashFlow).toBe(flow);
-  expect(report.cashFlowBreakdown.hierarchy).toMatchObject(
-    flow === 0 ? [] : [{ id: "account:" + feeAccount, amount: flow }],
-  );
   expect(report.flowOfFunds.cash).toMatchObject({
     opening,
     closing,

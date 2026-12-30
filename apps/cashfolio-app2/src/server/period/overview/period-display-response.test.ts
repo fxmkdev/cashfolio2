@@ -263,13 +263,11 @@ describe("multi-year overview display", () => {
         value: 0,
         issue: undefined,
       });
-      expect(report.cashFlowBreakdown.unvaluedRows?.[0]?.id).toBe(
+      expect(report.historyScopeTotals?.cashFlow).not.toHaveProperty(
         "account:missing",
       );
       if (offsets)
-        expect(
-          report.cashFlowBreakdown.tableHierarchy?.[0]?.children[0]?.amount,
-        ).toBe(0);
+        expect(report.historyScopeTotals?.cashFlow["account:bank"]).toBe(0);
     },
   );
   it("retains realized gains when the closing quote is unavailable", async () => {

@@ -63,7 +63,6 @@ export function localizedOverview(
     ...overview,
     expenseBreakdown: localizeBreakdown(overview.expenseBreakdown),
     incomeBreakdown: localizeBreakdown(overview.incomeBreakdown),
-    cashFlowBreakdown: localizeBreakdown(overview.cashFlowBreakdown),
     accountBreakdownsByGrouping: {
       accountStructure: breakdowns(
         accountBreakdownsByGrouping.accountStructure,
