@@ -847,6 +847,7 @@
     "partialPosting": "A transaction is partially posted at the as-of date.",
     "periodCurrency": "{{period}} · Amounts shown in {{currency}}",
     "periodEndRate": "Period-End Rate",
+    "periodTotals": "Period Totals · {{period}}",
     "previousNetWorth": "previous period net worth",
     "previousYear": "Previous Year",
     "pricing": "Execution pricing is incomplete.",

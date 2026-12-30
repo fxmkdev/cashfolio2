@@ -84,6 +84,38 @@ const errorStatus: StatementImportDraftStatus = {
 };
 
 describe("statement import page controller", () => {
+  test.each([
+    ["2023-12-31", "2023-12"],
+    ["2025-12-31", "5y-2025"],
+    ["2026-01-01", "2026-01"],
+  ])(
+    "uses the loaded UTC bounds when returning from an import on %s",
+    (date, period) => {
+      const search = getStatementImportSuccessLedgerSearch({
+        selectedPeriodValue: "5y-2030",
+        periodBounds: {
+          minBookingDate: "2023-07-15",
+          currentDate: "2026-12-31",
+        },
+        createdTransactions: [{ id: "repair" }],
+        transactions: [
+          {
+            description: "Repair",
+            bookings: ["1200", "-1200"].map((value, index) => ({
+              date,
+              accountId: String(index),
+              description: "",
+              unit: Unit.CURRENCY,
+              currency: "EUR",
+              value,
+            })),
+          },
+        ],
+      });
+      expect(search).toEqual({ period, transactionId: "repair" });
+    },
+  );
+
   test("moves filtered ledgers to the latest imported booking period", () => {
     const search = getStatementImportSuccessLedgerSearch({
       selectedPeriodValue: "2026-01",

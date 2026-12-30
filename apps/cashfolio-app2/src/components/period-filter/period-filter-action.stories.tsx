@@ -432,3 +432,32 @@ export const OutOfRangeLedger: Story = {
     await expect(canvas.getByRole("status")).toHaveTextContent("2026-08");
   },
 };
+
+export const PinnedLedger: Story = {
+  ...englishInteraction,
+  tags: ["regression", "!autodocs"],
+  args: {
+    initialPeriod: "5y-2025",
+    bookStart: new Date("2023-07-15"),
+    onPeriodChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    await expect(trigger).toHaveTextContent("Period Totals · 2024–2025");
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Previous Period" }),
+    );
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("5y-2024");
+    await expect(trigger).toHaveTextContent("Period Totals · 2024");
+    await userEvent.click(canvas.getByRole("button", { name: "Next Period" }));
+    await expect(args.onPeriodChange).toHaveBeenLastCalledWith("5y-2025");
+    await expect(trigger).toHaveTextContent("Period Totals · 2024–2025");
+  },
+};
+
+export const PinnedTransactions: Story = {
+  ...PinnedLedger,
+  args: { ...PinnedLedger.args, transactions: true, onPeriodChange: fn() },
+};

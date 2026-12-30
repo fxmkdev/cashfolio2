@@ -234,6 +234,11 @@ function LoadedGainLossReconciliationPageView({
         actions={<PeriodFilterAction {...periodFilter} />}
       />
       <Stack gap="lg">
+        {reconciliation.multiYear && (
+          <Title order={3}>
+            {t("reports:periodTotals", { period: reportPeriodLabel })}
+          </Title>
+        )}
         <ReconciliationStatCards
           summary={reconciliation.summary}
           currencyFormatter={currencyFormatter}

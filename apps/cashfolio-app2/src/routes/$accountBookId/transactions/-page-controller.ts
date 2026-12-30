@@ -162,6 +162,7 @@ export function useTransactionsPageController(args: {
       ? getBookingPeriodValue({
           date: latestBookingDate,
           currentPeriodValue: args.selectedPeriodValue,
+          periodBounds: loaderData.periodBounds,
         })
       : args.selectedPeriodValue;
 

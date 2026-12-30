@@ -154,10 +154,10 @@ export function buildPeriodSelectorModel(args: {
     selectedYearMonthBounds,
     canGoToPreviousPeriod: !annual
       ? selectedMonthIndex > minMonthIndex
-      : args.selectedYear > minYear,
+      : minYear <= maxYear && args.selectedYear > minYear,
     canGoToNextPeriod: !annual
       ? selectedMonthIndex < maxMonthIndex
-      : args.selectedYear < maxYear,
+      : minYear <= maxYear && args.selectedYear < maxYear,
     bookStart: args.minBookingDate,
     minMonthPickerDate: toPickerMonthDate(minMonthYear, minMonthValue),
     maxMonthPickerDate: toPickerMonthDate(currentYear, currentMonth),

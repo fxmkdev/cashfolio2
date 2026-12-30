@@ -10,13 +10,11 @@ import {
 } from "@/server/period";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { getReportPeriodLabel } from "./-selector/-period-label";
-import {
-  DEFAULT_PERIOD_VALUE,
-  getSelectedExplicitPeriodValue,
-} from "@/shared/reporting/period";
+import { getReportDetailPeriods } from "./-detail-periods";
+import { DEFAULT_PERIOD_VALUE } from "@/shared/reporting/period";
 import {
   buildNetWorthReconciliationModel,
-  getPreviousPeriodValue,
+  getBaselineSource,
 } from "./-net-worth/-net-worth-reconciliation";
 import {
   getPeriodValue,
@@ -44,18 +42,12 @@ export const Route = createFileRoute("/$accountBookId/report")({
         locale: userLocale,
       },
     });
-    const previous =
-      overview.selectedGranularity === "multi-year"
-        ? overview.periodDateRange.from > overview.minBookingDate
-        : getPreviousPeriodValue({
-            selectedGranularity: overview.selectedGranularity,
-            selectedYear: overview.selectedYear,
-            selectedMonth: overview.selectedMonth,
-            minBookingDate: new Date(overview.minBookingDate),
-          });
     const netWorthReconciliation = buildNetWorthReconciliationModel({
       baselineNetWorth: overview.flowOfFunds.all.opening,
-      baselineSource: previous ? "previous-period" : "opening-balance",
+      baselineSource: getBaselineSource(
+        overview.periodDateRange.from,
+        overview.minBookingDate,
+      ),
       currentNetWorth: overview.stats.endOfPeriodNetWorth,
       totalReturn: overview.stats.totalReturn,
     });
@@ -85,7 +77,7 @@ export function ReportPageContent() {
   const selectedPeriodValue = getPeriodValue(search);
   const { overview, netWorthReconciliation } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/$accountBookId/report" });
-  const explicitLedgerPeriodValue = getSelectedExplicitPeriodValue(overview);
+  const detail = getReportDetailPeriods(overview, selectedPeriodValue);
 
   return (
     <Suspense fallback={null}>
@@ -115,11 +107,7 @@ export function ReportPageContent() {
             params: { accountBookId },
             search: {
               transactionId,
-              period:
-                date >= overview.periodDateRange.from &&
-                date <= overview.periodDateRange.to
-                  ? explicitLedgerPeriodValue
-                  : date.slice(0, 7),
+              period: detail.transaction(date),
             },
           })
         }
@@ -129,7 +117,7 @@ export function ReportPageContent() {
             state: ledgerNavigationState,
             params: { accountBookId, accountId },
             search: {
-              period: period ?? explicitLedgerPeriodValue,
+              period: period ?? detail.ledger,
             },
           })
         }
@@ -138,12 +126,7 @@ export function ReportPageContent() {
             to: "/$accountBookId/report/gains-losses/$accountId",
             params: { accountBookId, accountId },
             search: {
-              period:
-                overview.selectedGranularity === "rolling"
-                  ? explicitLedgerPeriodValue
-                  : selectedPeriodValue === DEFAULT_PERIOD_VALUE
-                    ? undefined
-                    : selectedPeriodValue,
+              period: detail.reconciliation,
             },
           })
         }

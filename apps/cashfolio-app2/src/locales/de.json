@@ -847,6 +847,7 @@
     "partialPosting": "Eine Transaktion ist am Stichtag nur teilweise gebucht.",
     "periodCurrency": "{{period}} · Beträge in {{currency}}",
     "periodEndRate": "Kurs am Periodenende",
+    "periodTotals": "Periodensummen · {{period}}",
     "previousNetWorth": "dem Nettovermögen der Vorperiode",
     "previousYear": "Vorjahr",
     "pricing": "Die Ausführungspreise sind unvollständig.",

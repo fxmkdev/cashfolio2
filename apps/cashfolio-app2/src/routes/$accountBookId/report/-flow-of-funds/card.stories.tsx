@@ -125,6 +125,53 @@ export const Transactions: Story = {
   },
 };
 
+export const PinnedTransactions: Story = {
+  args: {
+    selectedPeriodValue: "last-5-years",
+    overview: {
+      ...baseOverview,
+      minBookingDate: "2023-07-15T00:00:00.000Z",
+      selectedPeriodValue: "last-5-years",
+      selectedPeriodSpecifier: "last-5-years",
+      selectedPeriodLabel: "2024–2025",
+      selectedGranularity: "multi-year",
+      selectedYear: 2025,
+      selectedMonth: null,
+      multiYear: { requestedYears: 5, yearCount: 2, monthCount: 24 },
+      periodDateRange: {
+        from: "2024-01-01T00:00:00.000Z",
+        to: "2025-12-31T00:00:00.000Z",
+      },
+    },
+    onFundTransaction: fn(),
+    loadFundTransactions: fn(async () => ({
+      total: 1,
+      rows: [{ ...transaction, date: "2025-12-31T00:00:00.000Z" }],
+    })),
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = within(
+      await within(canvasElement).findByTestId("flow-of-funds"),
+    );
+    await expect(card.getByText("Period Totals · 2024–2025")).toBeVisible();
+    await userEvent.click(card.getByText("Table"));
+    await userEvent.dblClick(await card.findByText("Food"));
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    );
+    await userEvent.dblClick(await dialog.findByText("Groceries"));
+    await expect(args.loadFundTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ accountId: "Food", period: "5y-2025" }),
+      }),
+    );
+    await expect(args.onFundTransaction).toHaveBeenCalledWith(
+      transaction.id,
+      "2025-12-31T00:00:00.000Z",
+    );
+  },
+};
+
 export const BothSides: Story = {
   decorators: [
     (Story) => (

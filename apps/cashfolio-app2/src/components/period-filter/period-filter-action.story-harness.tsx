@@ -15,12 +15,14 @@ export function PeriodFilterExample({
   initialPeriod,
   transactions = false,
   available = true,
-  navigationMinDate = bookMinDate,
+  bookStart = bookMinDate,
+  navigationMinDate = bookStart,
   onPeriodChange,
 }: {
   initialPeriod?: string;
   transactions?: boolean;
   available?: boolean;
+  bookStart?: Date;
   navigationMinDate?: Date;
   onPeriodChange: (period: string | undefined) => void;
 }) {
@@ -43,7 +45,7 @@ export function PeriodFilterExample({
     clampPeriod: transactions
       ? clampTransactionsExplicitPeriodToBounds
       : clampLedgerExplicitPeriodToBounds,
-    clampMinDate: bookMinDate,
+    clampMinDate: bookStart,
     navigationMinDate,
     maxDate,
     allowClear: !transactions,

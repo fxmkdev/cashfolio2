@@ -27,6 +27,6 @@ export async function loadTransactionsPageData(args: {
     rows: transactionsData.rows,
     referenceCurrency: transactionsData.referenceCurrency,
     accounts,
-    periodBounds,
+    periodBounds: { ...periodBounds, ...transactionsData.rangeBounds },
   };
 }

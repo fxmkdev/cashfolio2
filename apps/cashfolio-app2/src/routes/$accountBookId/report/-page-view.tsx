@@ -1,3 +1,4 @@
+import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
 import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
@@ -346,7 +347,16 @@ export function ReportPageView({
               overview.flowOfFunds.revision,
             ].join(":")}
             accountBookId={accountBookId}
-            period={overview.selectedPeriodValue}
+            period={
+              multiYear
+                ? getSelectedExplicitPeriodValue(overview)
+                : overview.selectedPeriodValue
+            }
+            totalsPeriod={
+              multiYear
+                ? (overview.selectedPeriodLabel ?? undefined)
+                : undefined
+            }
             funds={overview.flowOfFunds}
             hasCash={overview.hasCashAccounts}
             currency={overview.referenceCurrency}

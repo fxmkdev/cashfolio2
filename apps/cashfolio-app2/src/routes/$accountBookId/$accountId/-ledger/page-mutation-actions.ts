@@ -16,9 +16,11 @@ import {
   updateTransaction,
 } from "@/server/transactions";
 import {
+  type BookingPeriodBounds,
   getBookingPeriodValue,
   getLatestBookingDate,
 } from "@/shared/transactions/transaction-period";
+import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import type { RebookingState } from "./page-view.types";
 
 export type LedgerTransactionApi = {
@@ -50,6 +52,7 @@ export function createLedgerMutationActions(args: {
   accountBookId: string;
   accountId: string;
   selectedPeriodValue?: string;
+  periodBounds?: BookingPeriodBounds;
   setPeriodFilter: (nextPeriodValue: string | undefined) => void;
   invalidate: () => void;
   state: LedgerMutationState;
@@ -57,6 +60,18 @@ export function createLedgerMutationActions(args: {
   api?: LedgerTransactionApi;
 }) {
   const api = args.api ?? defaultTransactionApi;
+
+  async function handleUpdateTransaction(values: TransactionMutationValues) {
+    const original = args.state.editingTransactionData;
+    if (!original) return;
+
+    await api.updateTransaction({
+      data: transactionEditInput(args.accountBookId, original, values),
+    });
+    args.state.close();
+    args.pendingScrollRef.current = original.id;
+    reloadTransactionPeriod(args, values);
+  }
 
   return {
     async handleCreateTransaction(values: TransactionMutationValues) {
@@ -81,16 +96,16 @@ export function createLedgerMutationActions(args: {
       reloadSimpleTransactionPeriod(args, values);
     },
 
-    async handleUpdateTransaction(values: TransactionMutationValues) {
-      const original = args.state.editingTransactionData;
-      if (!original) return;
-
-      await api.updateTransaction({
-        data: transactionEditInput(args.accountBookId, original, values),
-      });
-      args.state.close();
-      args.pendingScrollRef.current = original.id;
-      reloadTransactionPeriod(args, values);
+    handleUpdateTransaction,
+    async handleUpdateSimpleTransaction(
+      input: Parameters<
+        typeof createUpdateTransactionPayloadFromSimpleValues
+      >[0],
+    ) {
+      if (!args.state.editingTransactionData) return;
+      await handleUpdateTransaction(
+        createUpdateTransactionPayloadFromSimpleValues(input),
+      );
     },
 
     async handleDeleteTransaction() {
@@ -125,15 +140,16 @@ export function createLedgerMutationActions(args: {
     },
 
     getTransaction: api.getTransaction,
-    updateTransaction: api.updateTransaction,
   };
 }
 
+type ReloadPeriodOptions = Pick<
+  Parameters<typeof createLedgerMutationActions>[0],
+  "selectedPeriodValue" | "periodBounds" | "setPeriodFilter" | "invalidate"
+>;
+
 function reloadTransactionPeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
+  args: ReloadPeriodOptions,
   values: TransactionMutationValues,
 ) {
   const latestBookingDate = getLatestBookingDate(values.bookings);
@@ -141,22 +157,13 @@ function reloadTransactionPeriod(
 }
 
 function reloadSimpleTransactionPeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
+  args: ReloadPeriodOptions,
   values: SimpleTransactionValues,
 ) {
   reloadDatePeriod(args, new Date(values.date));
 }
 
-function reloadDatePeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
-  date: Date | null,
-) {
+function reloadDatePeriod(args: ReloadPeriodOptions, date: Date | null) {
   if (!args.selectedPeriodValue || !date || isNaN(date.getTime())) {
     args.invalidate();
     return;
@@ -165,6 +172,7 @@ function reloadDatePeriod(
   const nextPeriodValue = getBookingPeriodValue({
     date,
     currentPeriodValue: args.selectedPeriodValue,
+    periodBounds: args.periodBounds,
   });
   if (nextPeriodValue !== args.selectedPeriodValue) {
     args.setPeriodFilter(nextPeriodValue);

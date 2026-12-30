@@ -1,6 +1,4 @@
 import { useBookNames, useRefreshBookNames } from "@/book-names-context";
-import { transactionEditInput } from "@/shared/transactions/transaction-edit";
-import type { SimpleTransactionValues } from "@/shared/transactions/transaction-input";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { useTransactionWorkflow } from "./use-transaction-workflow";
@@ -20,7 +18,6 @@ import {
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerAccountOptions } from "./page-account-options";
 import { getUnitLabel } from "./page-data";
-import { createUpdateTransactionPayloadFromSimpleValues } from "./page-edit-flow";
 import { loadLedgerPageData } from "./page-loader";
 import { createLedgerMutationActions } from "./page-mutation-actions";
 import { getStatementImportDisabledReason } from "../-statement-import";
@@ -137,6 +134,7 @@ export function useLedgerPageController(
   const actions = createLedgerMutationActions({
     accountBookId: args.accountBookId,
     accountId: account.id,
+    periodBounds: loaderData.periodBounds,
     selectedPeriodValue: args.selectedPeriodValue,
     setPeriodFilter: args.setPeriodFilter,
     invalidate: args.invalidate,
@@ -176,31 +174,6 @@ export function useLedgerPageController(
       .catch(reportLoadFailure);
   const handleEditClick = (transactionId: string) =>
     loadTransaction("edit", transactionId);
-  const handleUpdateSimpleTransaction = async (
-    values: SimpleTransactionValues,
-  ) => {
-    if (!editingTransactionData) return;
-
-    const payload = createUpdateTransactionPayloadFromSimpleValues({
-      values,
-      originalBookings: editingTransactionData.bookings,
-      allAccountOptions,
-      currentAccount: currentAccountForSimpleTransaction,
-    });
-
-    await actions.updateTransaction({
-      data: transactionEditInput(
-        args.accountBookId,
-        editingTransactionData,
-        payload,
-      ),
-    });
-
-    workflow.close();
-    args.pendingScrollRef.current = editingTransactionData.id;
-    args.invalidate();
-  };
-
   const handleSwitchToSplit = (draft: SimpleTransactionDraftValues) =>
     workflow.switchEditToSplit(draft, {
       allAccountOptions,
@@ -279,7 +252,13 @@ export function useLedgerPageController(
     onOpenImportPage: args.onOpenImportPage,
     onSubmitCreateTransaction: actions.handleCreateTransaction,
     onSwitchToSplit: handleSwitchToSplit,
-    onSubmitUpdateSimpleTransaction: handleUpdateSimpleTransaction,
+    onSubmitUpdateSimpleTransaction: (values) =>
+      actions.handleUpdateSimpleTransaction({
+        values,
+        originalBookings: editingTransactionData?.bookings,
+        allAccountOptions,
+        currentAccount: currentAccountForSimpleTransaction,
+      }),
     onSubmitUpdateTransaction: actions.handleUpdateTransaction,
     onSubmitRebookBooking: actions.handleRebookBooking,
     onConfirmDeleteTransaction: actions.handleDeleteTransaction,

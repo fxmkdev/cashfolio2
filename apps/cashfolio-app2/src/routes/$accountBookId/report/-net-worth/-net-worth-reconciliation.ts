@@ -1,4 +1,3 @@
-import { formatMonthPeriodValue } from "@/shared/reporting/period";
 import {
   moneyAdd,
   moneyIsZero,
@@ -46,37 +45,10 @@ export function buildNetWorthReconciliationModel(args: {
   };
 }
 
-export function getPreviousPeriodValue(args: {
-  selectedGranularity: "month" | "year" | "rolling";
-  selectedYear: number;
-  selectedMonth: number | null;
-  minBookingDate: Date;
-}): string | null {
-  const minYear = args.minBookingDate.getUTCFullYear();
-
-  if (args.selectedGranularity === "year") {
-    if (args.selectedYear <= minYear) {
-      return null;
-    }
-
-    return String(args.selectedYear - 1).padStart(4, "0");
-  }
-
-  const selectedMonth = args.selectedMonth ?? 0;
-  const selectedMonthIndex =
-    args.selectedYear * 12 +
-    selectedMonth -
-    (args.selectedGranularity === "rolling" ? 11 : 0);
-  const minMonthIndex =
-    args.minBookingDate.getUTCFullYear() * 12 +
-    args.minBookingDate.getUTCMonth();
-
-  if (selectedMonthIndex <= minMonthIndex) {
-    return null;
-  }
-
-  const previousMonthIndex = selectedMonthIndex - 1;
-  const previousYear = Math.floor(previousMonthIndex / 12);
-  const previousMonth = previousMonthIndex % 12;
-  return formatMonthPeriodValue(previousYear, previousMonth);
+// The baseline depends on the resolved UTC dates, independently of Compare With.
+export function getBaselineSource(
+  from: string,
+  bookStart: string,
+): NetWorthReconciliationModel["baselineSource"] {
+  return from > bookStart ? "previous-period" : "opening-balance";
 }

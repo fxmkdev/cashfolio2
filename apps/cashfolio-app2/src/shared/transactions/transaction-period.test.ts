@@ -34,6 +34,28 @@ describe("Ledger and Transactions query bounds", () => {
 });
 
 describe("transaction period helpers", () => {
+  test.each([
+    ["2023-12-31", "2023-12"],
+    ["2024-01-01", "5y-2025"],
+    ["2024-02-29", "5y-2025"],
+    ["2025-12-31", "5y-2025"],
+    ["2026-01-01", "2026-01"],
+  ])(
+    "keeps the shortened pin only for included bookings on %s",
+    (date, expected) => {
+      expect(
+        getBookingPeriodValue({
+          currentPeriodValue: "5y-2025",
+          date: new Date(date),
+          periodBounds: {
+            minBookingDate: "2023-07-15",
+            currentDate: "2026-07-15",
+          },
+        }),
+      ).toBe(expected);
+    },
+  );
+
   test("uses month periods by default", () => {
     expect(
       getBookingPeriodValue({
