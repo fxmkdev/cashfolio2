@@ -4,7 +4,7 @@ import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useUserLocale } from "@/user-locale-context";
 import type {
   BreakdownComparison,
-  useBreakdownComparisons,
+  useCategoryComparisons,
 } from "./-use-breakdown-comparisons";
 import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
@@ -28,7 +28,7 @@ import { DrilldownCardShell } from "./-drilldown-card-shell";
 
 type PeriodBreakdownCardProps = {
   comparison?: BreakdownComparison;
-  comparisonRequest: ReturnType<typeof useBreakdownComparisons>["request"];
+  comparisonRequest: ReturnType<typeof useCategoryComparisons>["request"];
   averages: ReturnType<typeof useBreakdownAverages>;
   averageLabel: string;
   selectedBreakdown: BreakdownType;
@@ -209,8 +209,9 @@ export function PeriodBreakdownCard({
               hasRows={isTableView ? hasTableBreakdown : hasBreakdown}
             />
           )}
-          {averages && (
+          {averages && !comparison?.sharedAverage && (
             <BreakdownStatus
+              averageLabel={averageLabel}
               request={averages}
               skipped={categoryAverages?.skipped ?? 0}
               hasRows={hasTableBreakdown}
@@ -225,12 +226,14 @@ export function PeriodBreakdownCard({
 
 function BreakdownStatus({
   comparisonLabel,
+  averageLabel,
   request,
   skipped,
   hasRows,
 }: {
   comparisonLabel?: string;
-  request: NonNullable<PeriodBreakdownCardProps["averages"]>;
+  averageLabel?: string;
+  request: PeriodBreakdownCardProps["comparisonRequest"];
   skipped: number;
   hasRows: boolean;
 }) {
@@ -265,7 +268,7 @@ function BreakdownStatus({
   if (!skipped) return null;
   return (
     <Text role="alert" size="sm">
-      {comparisonLabel ?? t("reports:averageColumn")} ·{" "}
+      {comparisonLabel ?? averageLabel} ·{" "}
       {t("reports:skippedRates", { count: skipped })}
     </Text>
   );

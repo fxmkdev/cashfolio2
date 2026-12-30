@@ -12,8 +12,9 @@ export const loadAverages: LoadBreakdownAverages = async () => ({
   ...snapshot,
   averages: {
     count: 12,
-    from: "2025-03-01T00:00:00.000Z",
-    to: baseOverview.periodDateRange.to,
+    ranges: [
+      { from: "2025-03-01T00:00:00.000Z", to: baseOverview.periodDateRange.to },
+    ],
     expense: {
       skipped: 1,
       total: 430.5,
@@ -78,8 +79,7 @@ export const loadComparisons: LoadBreakdownComparisons = async ({ data }) => {
     periods,
     averages: {
       count: periods.length,
-      from: periods[0].from,
-      to: january.to,
+      ranges: periods.map(({ from, to }) => ({ from, to })),
       expense: {
         skipped: 1,
         total: amount + 1320,

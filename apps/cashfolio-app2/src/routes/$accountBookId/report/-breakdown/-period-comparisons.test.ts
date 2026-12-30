@@ -80,6 +80,7 @@ function chart(
   previousPeriod?: string,
   tree = comparisonTree(current, prior, labelFor),
   averages = monthly,
+  sharedAverage = false,
 ) {
   const onOpen = vi.fn(),
     setPath = vi.fn();
@@ -87,16 +88,29 @@ function chart(
     () =>
       usePeriodBreakdownViewModel({
         ...commonArgs,
+        overview: sharedAverage
+          ? { ...commonArgs.overview, selectedGranularity: "year" }
+          : commonArgs.overview,
         currencyFormatter: new Intl.NumberFormat("en-US", {
           style: "currency",
           currency: "USD",
         }),
         onBreakdownAccountDoubleClick: onOpen,
         tree,
-        averages,
+        averages: {
+          count: sharedAverage ? 3 : 12,
+          ranges: [],
+          income: averages,
+          expense: averages,
+        },
         comparison: {
+          sharedAverage,
           values: prior,
-          label: previousPeriod ? "Previous Period" : "Historical Average",
+          label: sharedAverage
+            ? "Average (3 Years)"
+            : previousPeriod
+              ? "Previous Period"
+              : "Historical Average",
           caption: "",
           previousPeriod,
         },
@@ -162,6 +176,29 @@ test.each([19.2, 20])(
     ]);
   },
 );
+
+test("a shared yearly average keeps the marker and appears just once in paired tooltips", () => {
+  const { now, baseline } = chart(
+    ["group:leisure"],
+    undefined,
+    undefined,
+    prior,
+    true,
+  );
+  expect(now.data![0]).toMatchObject({ baseline: 800, markerValue: 800 });
+  const renderer = baseline.tooltip!.renderer!;
+  expect(
+    renderer({ datum: baseline.data![0] } as Parameters<typeof renderer>[0]),
+  ).toMatchObject({
+    heading: "Travel",
+    data: [
+      { value: "$0.00" },
+      { label: "Average (3 Years)", value: "$800.00" },
+      { label: "Change", value: "-$800.00 (-100%)" },
+      { label: "Share" },
+    ],
+  });
+});
 
 test("a refund after an idle month keeps its marker and average tooltip", () => {
   const tree = comparisonTree(

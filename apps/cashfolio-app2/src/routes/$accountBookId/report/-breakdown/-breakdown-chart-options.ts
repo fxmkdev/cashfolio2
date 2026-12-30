@@ -96,7 +96,7 @@ type SeriesArgs = Pick<
   t: TFunction<"reports">;
 };
 
-function monthlyMarker(
+function averageMarker(
   colors: DashboardChartThemeColors,
   paired: boolean,
 ): AgBarSeriesOptions<PeriodBreakdownChartDatum>["errorBar"] {
@@ -118,7 +118,7 @@ function pairedSeries(
   { sortedData, colors, onNodeDoubleClick, t }: SeriesArgs,
   comparisonLabel: string,
 ) {
-  const marker = monthlyMarker(colors, true);
+  const marker = averageMarker(colors, true);
   // A missing error-bar key drops the entire bar in a grouped series.
   // Keep the numeric domain unchanged and hide only the missing marker.
   const pairedData = sortedData.map((datum) => ({
@@ -174,7 +174,7 @@ function singleSeries({
   onNodeDoubleClick,
   t,
 }: SeriesArgs) {
-  const marker = monthlyMarker(colors, false);
+  const marker = averageMarker(colors, false);
   return sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
     (datum) => {
       const color =

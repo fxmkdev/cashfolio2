@@ -25,7 +25,7 @@ import type { PeriodGroupNode } from "./period-breakdown-state";
 
 export function comparisonWindows(periods: ComparisonPeriod[]) {
   if (!periods.length) return null;
-  const ranges = periods.map(({from, to}) => ({
+  const ranges = periods.map(({ from, to }) => ({
     queryStart: new Date(from),
     queryEndExclusive: addUtcDays(new Date(to), 1),
   }));
@@ -39,9 +39,13 @@ export function averageWindows(
 ) {
   if (granularity !== "month") {
     const start = bookStart.toISOString().slice(0, 10);
-    return comparisonWindows(flowComparisonPeriods(
-      comparisonPeriods(reportEnd.toISOString(), granularity, start), start, "average"
-    ));
+    return comparisonWindows(
+      flowComparisonPeriods(
+        comparisonPeriods(reportEnd.toISOString(), granularity, start),
+        start,
+        "average",
+      ),
+    );
   }
   const opening = toUtcPlainDate(bookStart);
   const first =

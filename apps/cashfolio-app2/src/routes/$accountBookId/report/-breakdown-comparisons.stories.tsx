@@ -46,8 +46,7 @@ export const RefundOnlyComparison: Story = {
       periods: [january],
       averages: {
         count: 1,
-        from: january.from,
-        to: january.to,
+        ranges: [january],
         income: { total: 0, skipped: 0, rows: [] },
         expense: { total: 0, skipped: 0, rows: [] },
       },
@@ -56,8 +55,7 @@ export const RefundOnlyComparison: Story = {
       ...snapshot,
       averages: {
         count: 2,
-        from: january.from,
-        to: snapshot.periodDateRange.to,
+        ranges: [{ from: january.from, to: snapshot.periodDateRange.to }],
         income: { total: 0, skipped: 0, rows: [] },
         expense: {
           total: -10,

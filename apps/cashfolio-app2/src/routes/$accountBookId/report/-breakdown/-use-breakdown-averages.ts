@@ -58,11 +58,13 @@ export function useBreakdownAverages({
   loadBreakdownAverages,
   session,
   hasChartRows,
+  sharedAverage,
 }: Pick<
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadBreakdownAverages"
 > & {
   hasChartRows: boolean;
+  sharedAverage: boolean;
   session: {
     selectedChartType: BreakdownChartType;
     selectedBreakdown: BreakdownType;
@@ -72,7 +74,8 @@ export function useBreakdownAverages({
   const { t: translateResource } = useTranslation("mutation");
   const visible =
     session.selectedBreakdown !== "cashFlow" &&
-    (session.selectedChartType === "table" ||
+    (sharedAverage ||
+      session.selectedChartType === "table" ||
       (canCompareBreakdownBars(overview) && hasChartRows));
   // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();

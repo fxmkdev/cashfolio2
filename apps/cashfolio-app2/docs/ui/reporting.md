@@ -85,17 +85,19 @@ full width of the card for the selected breakdown.
   Use the same category palette as Off at each drill level. Keep the current bar
   at full strength and fade the comparison toward the chart background. Assign
   colors and calculate shares before filtering. The category legend below the
-  chart toggles both bars and the monthly marker by category ID. Double-click an
+  chart toggles both bars and the average marker by category ID. Double-click an
   entry to isolate it, even when all entries are hidden. Restore all only when
   that entry was the sole visible category before the gesture. Shift-click and
   Shift+Enter do the same. Hovering either bar shows both figures and the change
-  in a single tooltip. Completed months retain the monthly average marker on the
-  current bar. Either bar drills into a group. A previous-period category bar or
+  in a single tooltip. Keep eligible monthly and yearly markers on the current
+  bar. When the yearly average is also the baseline, show its amount and change
+  once per tooltip and use one average column with the date ranges in its header
+  tooltip. Either bar drills into a group. A previous-period category bar or
   cell opens that full ledger period, even when the table shows a dash for a
   missing rate. A historical average has no ledger destination. If refunds leave
   a zero or negative net total, show a dash for Share. Cash Flow uses the sum of
-  absolute amounts. Label skipped-conversion warnings by window so Monthly
-  Average and the active comparison remain distinguishable.
+  absolute amounts. Label skipped-conversion warnings by window and show only
+  one warning when the average is also the comparison.
 - With comparisons off, income and expense bars and allocation donut sectors use
   the automatic category palette, with a bottom legend naming the categories at
   the current drill level. Only Cash Flow bars opt into sign-based colors: green

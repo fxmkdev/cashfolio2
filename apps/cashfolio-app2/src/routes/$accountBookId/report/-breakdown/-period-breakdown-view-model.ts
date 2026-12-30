@@ -263,6 +263,7 @@ export function usePeriodBreakdownViewModel(args: {
   const { averageLabel, comparedData } = useBreakdownComparisons({
     chartData,
     averages: args.averages,
+    sharedAverage: comparison?.sharedAverage,
     currencyFormatter,
     monthly: overview.selectedGranularity === "month",
     selectedBreakdown,

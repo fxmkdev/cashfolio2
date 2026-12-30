@@ -73,12 +73,14 @@ export function useBreakdownColumns({
   displayDecimals,
   valueHeaderName,
   comparison,
+  averageLabel,
   averageTooltip,
   hasUnvaluedRows,
 }: {
   displayDecimals: number;
   valueHeaderName: string;
   comparison?: BreakdownComparison;
+  averageLabel?: string;
   averageTooltip?: string;
   hasUnvaluedRows: boolean;
 }) {
@@ -134,7 +136,13 @@ export function useBreakdownColumns({
     };
     if (comparison) {
       columns.push(
-        referenceColumn("baseline", comparison.label, comparison.caption),
+        referenceColumn(
+          "baseline",
+          comparison.label,
+          comparison.sharedAverage && averageTooltip
+            ? averageTooltip
+            : comparison.caption,
+        ),
         changeColumn(
           locale,
           displayDecimals,
@@ -143,15 +151,14 @@ export function useBreakdownColumns({
         ),
       );
     }
-    if (averageTooltip)
-      columns.push(
-        referenceColumn("average", t("reports:averageColumn"), averageTooltip),
-      );
+    if (averageTooltip && averageLabel && !comparison?.sharedAverage)
+      columns.push(referenceColumn("average", averageLabel, averageTooltip));
     return columns;
   }, [
     displayDecimals,
     valueHeaderName,
     comparison,
+    averageLabel,
     averageTooltip,
     hasUnvaluedRows,
     locale,

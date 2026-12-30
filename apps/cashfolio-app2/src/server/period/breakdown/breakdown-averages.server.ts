@@ -23,7 +23,11 @@ import {
   calculateBreakdownAverages,
 } from "./breakdown-averages";
 
-type Request = { accountBookId: string; period: string; mode?: FlowComparisonMode };
+type Request = {
+  accountBookId: string;
+  period: string;
+  mode?: FlowComparisonMode;
+};
 
 async function loadBookingRanges(
   tx: Pick<BookReadClient, "account" | "booking">,
@@ -67,9 +71,12 @@ async function loadBookingRanges(
   return batches;
 }
 
-function monthlyBatches(bookings: EquityBooking[], periods?: ComparisonPeriod[]) {
+function monthlyBatches(
+  bookings: EquityBooking[],
+  periods?: ComparisonPeriod[],
+) {
   // Partial months leave gaps in the single read. Exclude them before conversion.
-  const buckets = Map.groupBy(bookings, ({date}) => {
+  const buckets = Map.groupBy(bookings, ({ date }) => {
     const day = toUtcPlainDate(date).toString();
     return periods
       ? periods.find(({ from, to }) => from <= day && day <= to)?.periodValue
@@ -110,7 +117,9 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
         referenceCurrency: book.referenceCurrency.toUpperCase(),
         periodDateRange: { from: from.toISOString(), to: to.toISOString() },
       };
-      const windows = periods ? comparisonWindows(periods) : averageWindows(book.startDate, to, granularity);
+      const windows = periods
+        ? comparisonWindows(periods)
+        : averageWindows(book.startDate, to, granularity);
       if (!windows) return { report, snapshot: null };
 
       const groups = await tx.accountGroup.findMany({
@@ -120,10 +129,15 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
       const batches = await loadBookingRanges(
         tx,
         accountBookId,
-        granularity === "month" ? [{
-          queryStart: windows.ranges[0].queryStart,
-          queryEndExclusive: windows.ranges[windows.ranges.length - 1].queryEndExclusive
-        }] : windows.ranges,
+        granularity === "month"
+          ? [
+              {
+                queryStart: windows.ranges[0].queryStart,
+                queryEndExclusive:
+                  windows.ranges[windows.ranges.length - 1].queryEndExclusive,
+              },
+            ]
+          : windows.ranges,
       );
       return { report, snapshot: { groups, batches, windows, granularity } };
     },

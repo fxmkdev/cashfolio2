@@ -15,9 +15,10 @@ import type { ReportPageViewProps } from "../-page-view";
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import {
   matchesBreakdownReport,
+  useBreakdownAverages,
   type CategoryAverages,
 } from "./-use-breakdown-averages";
-import type { BreakdownType } from "./-breakdown-types";
+import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 import { comparisonTree } from "./-breakdown-table-rows";
 
 type Batch = Awaited<ReturnType<typeof getBreakdownComparisons>>;
@@ -28,6 +29,7 @@ export type LoadBreakdownComparisons = (args: {
 }) => Promise<Batch>;
 
 export type BreakdownComparison = {
+  sharedAverage?: boolean;
   label: string;
   caption: string;
   previousPeriod?: string;
@@ -36,12 +38,16 @@ export type BreakdownComparison = {
 
 type ComparisonInputs = Pick<
   ReportPageViewProps,
-  "accountBookId" | "overview" | "loadBreakdownComparisons"
+  | "accountBookId"
+  | "overview"
+  | "loadBreakdownComparisons"
+  | "loadBreakdownAverages"
 > & {
   session: {
     ready: boolean;
     comparison: ComparisonMode;
     selectedBreakdown: BreakdownType;
+    selectedChartType: BreakdownChartType;
   };
   userLocale: string;
 };
@@ -50,6 +56,7 @@ function useComparisonRequest({
   accountBookId,
   overview,
   loadBreakdownComparisons,
+  loadBreakdownAverages,
   session,
 }: ComparisonInputs) {
   const { t } = useTranslation("reports");
@@ -57,6 +64,10 @@ function useComparisonRequest({
   const mode =
     session.ready && loadBreakdownComparisons ? session.comparison : "off";
   const side = session.selectedBreakdown;
+  const sharedAverage =
+    mode === "average" &&
+    overview.selectedGranularity !== "month" &&
+    !!loadBreakdownAverages;
   const periods = useMemo(
     () =>
       mode === "off"
@@ -94,7 +105,7 @@ function useComparisonRequest({
     [loadBreakdownComparisons, mode, overview, periods, accountBookId],
   );
   const request = useGainLossRequest({
-    enabled: side !== "cashFlow" && periods.length > 0,
+    enabled: !sharedAverage && side !== "cashFlow" && periods.length > 0,
     scopeKey: JSON.stringify([accountBookId, mode]),
     refreshKey: overview,
     load,
@@ -103,14 +114,52 @@ function useComparisonRequest({
       t("reports:breakdownComparisonFailed"),
   });
 
-  return { mode, side, periods, request };
+  return { mode, side, periods, request, sharedAverage };
 }
 
-export function useBreakdownComparisons(inputs: ComparisonInputs) {
+function useCategoryRequests(inputs: ComparisonInputs) {
+  const { overview } = inputs;
+  const state = useComparisonRequest(inputs);
+  const { side, sharedAverage, request, periods } = state;
+  const active =
+    side === "expense" ? overview.expenseBreakdown : overview.incomeBreakdown;
+  const baseline =
+    side === "cashFlow" ? undefined : request.data?.averages?.[side];
+  const averages = useBreakdownAverages({
+    ...inputs,
+    sharedAverage,
+    hasChartRows: baseline
+      ? !!(
+          active.tableHierarchy?.length ||
+          active.unvaluedRows?.length ||
+          baseline.rows.length ||
+          active.hierarchy.length
+        )
+      : active.hierarchy.length > 0,
+  });
+  // Yearly History and the year/rolling flow comparison use the same cutoffs.
+  if (!sharedAverage || !averages) return { ...state, averages };
+  const data = averages.data?.averages;
+  const matches = !periods.length
+    ? !data
+    : data?.count === periods.length &&
+      data.ranges.length === periods.length &&
+      data.ranges.every(
+        ({ from, to }, i) =>
+          from.slice(0, 10) === periods[i].from &&
+          to.slice(0, 10) === periods[i].to,
+      );
+  const verified =
+    averages.data && !matches ? { ...averages, data: null } : averages;
+  return { ...state, averages: verified, request: verified };
+}
+
+export function useCategoryComparisons(inputs: ComparisonInputs) {
   const { overview, session, userLocale } = inputs;
   const { t } = useTranslation("reports");
   const { labelFor } = useReportLabels();
-  const { mode, side, periods, request } = useComparisonRequest(inputs);
+  const { mode, side, periods, request, sharedAverage, averages } =
+    useCategoryRequests(inputs);
   const batch = request.data?.averages;
   const trees = useMemo(
     () => ({
@@ -127,10 +176,13 @@ export function useBreakdownComparisons(inputs: ComparisonInputs) {
     () =>
       mode !== "off" && side !== "cashFlow"
         ? {
+            sharedAverage,
             label:
               mode === "previous"
                 ? t("calendar:previousPeriod")
-                : t("reports:historicalAverage"),
+                : sharedAverage && periods.length
+                  ? t("reports:yearlyAverage", { count: periods.length })
+                  : t("reports:historicalAverage"),
             caption: flowCaption(
               mode,
               periods,
@@ -146,9 +198,18 @@ export function useBreakdownComparisons(inputs: ComparisonInputs) {
             values: batch?.[side],
           }
         : undefined,
-    [side, mode, periods, overview.selectedGranularity, userLocale, t, batch],
+    [
+      side,
+      mode,
+      periods,
+      overview.selectedGranularity,
+      userLocale,
+      t,
+      batch,
+      sharedAverage,
+    ],
   );
   // Cash Flow suspends the request. Keep prior-only paths until both trees are known.
   const pendingComparison = !session.ready || (periods.length > 0 && !batch);
-  return { comparison, trees, request, pendingComparison };
+  return { comparison, trees, request, pendingComparison, averages };
 }

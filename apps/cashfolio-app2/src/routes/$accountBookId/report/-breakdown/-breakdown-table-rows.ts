@@ -76,7 +76,7 @@ export function flattenBreakdownHierarchyRows(
       value: null,
     });
   }
-  // Append comparison-only rows after the existing current and monthly rows.
+  // Append comparison-only rows after the existing current and average rows.
   function merge(data: CategoryAverages, key: "baseline" | "average") {
     const prior = new Map(data.rows.map((row) => [row.id, row]));
     for (const row of rows) {

@@ -267,16 +267,17 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     range. The table shows **—** for fewer than two prior periods or, on Month
     reports, no complete months. Categories active only in the comparison
     periods remain visible with zero in **Amount**, even when the selected
-    period is empty. Bars show only selected-period categories. The table uses
-    the full selected-period hierarchy, including amounts that the chart hides,
-    and the pinned Amount comes from the report summary.
+    period is empty. With comparisons off, bars show only selected-period
+    categories. The table uses the full selected-period hierarchy, including
+    amounts that the chart hides, and the pinned Amount comes from the report
+    summary.
   - For completed months, years, year-to-date and **12 Months**, each Income and
     Expenses bar shows its category or group average as a vertical marker,
     including after drill-down. The scale includes averages beyond the bars. The
     bar tooltip keeps Amount and Share and adds the average and signed
     difference, including a percentage for positive averages. Unavailable
     averages have no marker. Partial opening months, month-to-date and Cash Flow
-    have no chart comparison.
+    have no average marker.
   - The first eligible chart or table loads both sets of averages in one request
     independent of the History selection. The server reads just income and
     expense bookings for the comparison periods, converts at booking dates and
@@ -288,13 +289,14 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     categories and groups, **Amount** and the average each show **—** when their
     own date range has activity but no usable conversion. A range with no
     activity contributes zero.
-  - **Compare With** defaults to **Off**, which hides summary changes. The tab
-    remembers the choice for each book. The History card keeps its own controls
-    and comparison figures in all three modes. The Income and Expenses
-    breakdowns keep their own averages in all three modes.
+  - **Compare With** defaults to **Off**, which hides summary and category
+    changes. The tab remembers the choice for each book. The History card keeps
+    its own controls and comparison figures in all three modes. The Income and
+    Expenses breakdowns keep their own averages in all three modes.
   - Income and Expenses use the same flow windows and change rules as their
-    summary cards. A separate request loads both category trees for the selected
-    comparison. Category and group IDs match across windows. The server excludes
+    summary cards. A single comparison request covers both category trees. Year
+    and **12 Months** reports reuse the existing yearly average for **Historical
+    Average**. Category and group IDs match across windows. The server excludes
     days outside each elapsed period before converting bookings, then rounds
     each category, group and book total per period. A missing category counts as
     zero. Unavailable valuations show **—** and suppress changes, even if the
@@ -302,11 +304,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     with a warning.
   - Paired bars show the current and comparison amounts at each drill level.
     Tables retain the existing order and show both amounts alongside **Change**
-    and **Monthly Average**. Sorting **Change** ranks siblings by the size of
-    the monetary change. The pinned total stays independent of expanded rows.
-    Double-clicking a category's **Previous Period** bar or cell opens the
-    previous ledger period. A partial comparison shows the matched dates but
-    opens the full month or year. Historical averages have no ledger target.
+    and any separate monthly or yearly average. Sorting **Change** ranks
+    siblings by the size of the monetary change. The pinned total stays
+    independent of expanded rows. Double-clicking a category's **Previous
+    Period** bar or cell opens the previous ledger period. A partial comparison
+    shows the matched dates but opens the full month or year. Historical
+    averages have no ledger target.
   - The six flow cards compare totals with the preceding period or the
     **Historical Average** of up to three earlier years or rolling windows, or
     12 earlier months. Averages require at least two fully covered windows and

@@ -380,16 +380,19 @@ scope for each period before averaging, counting empty periods as zero. It
 tracks skipped conversions separately for income and expenses. Chart comparisons
 use these same rows by category or group ID, including after drill-down.
 
-When Compare With is enabled, `getBreakdownComparisons` uses the same snapshot
-reader independently. The server derives eligible windows from the selected
-report and book start using the summary flow rules. It reads the span once and
-excludes bookings in gaps between partial windows before tracking activity or
-looking up rates. A previous period is one window. Historical averages divide by
-all eligible windows, including quiet ones. Each window rounds each scope
-independently. The client verifies the revision, currency, mode, report range
-and individual window dates before showing either side. A failed category
-comparison can be retried independently of History and Monthly Average. A
-mismatched snapshot instead prompts the user to reload the report.
+For year and rolling reports, Historical Average reuses the yearly breakdown
+snapshot. The client verifies its ranges against the summary flow windows.
+Previous Period and monthly Historical Average use a separate
+`getBreakdownComparisons` request with the same snapshot reader. The server
+derives eligible windows from the selected report and book start using the
+summary flow rules. For months, it reads the span once and excludes bookings in
+gaps between partial windows before tracking activity or looking up rates. A
+previous period is one window. Historical averages divide by all eligible
+windows, including quiet ones. Each window rounds each scope independently. The
+client verifies the revision, currency, mode, report range and individual window
+dates before showing either side. A failed category comparison can be retried
+independently of History and Monthly Average. A mismatched snapshot instead
+prompts the user to reload the report.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

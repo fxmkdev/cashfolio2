@@ -9,8 +9,8 @@ import type { DashboardChartThemeColors } from "@/components/charts/dashboard-ch
 import { PeriodAllocationBreakdownCard } from "./-breakdown/-allocation-breakdown-card";
 import { ContributionChartCard } from "./-contribution-chart-card";
 import { PeriodBreakdownCard } from "./-breakdown/-breakdown-card";
-import { useBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
-import { useBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
+import { useCategoryComparisons } from "./-breakdown/-use-breakdown-comparisons";
+import type { useBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { GainsLossesCard } from "./-gains-losses/-gains-losses-card";
 import { usePeriodAllocationBreakdownViewModel } from "./-breakdown/-period-allocation-breakdown-view-model";
 import { usePeriodBreakdownViewModel } from "./-breakdown/-period-breakdown-view-model";
@@ -52,7 +52,7 @@ function useAnalysisModels(
     trees,
     comparison,
     pendingComparison,
-  }: ReturnType<typeof useBreakdownComparisons>,
+  }: ReturnType<typeof useCategoryComparisons>,
 ) {
   const {
     selectedGrouping,
@@ -163,14 +163,8 @@ export function ReportAnalysisSection(props: Props) {
     onGainLossUnitAccountDoubleClick,
   } = props;
   const { selectedGrouping } = session;
-  const comparisons = useBreakdownComparisons(props);
-  const { comparison } = comparisons;
-  const averages = useBreakdownAverages({
-    ...props,
-    hasChartRows:
-      session.selectedBreakdown !== "cashFlow" &&
-      comparisons.trees[session.selectedBreakdown].hierarchy.length > 0,
-  });
+  const comparisons = useCategoryComparisons(props);
+  const { comparison, averages } = comparisons;
   const {
     breakdown,
     allocationBreakdown,

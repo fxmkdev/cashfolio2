@@ -171,7 +171,9 @@ describe("breakdown averages snapshot", () => {
         booking("groceries", "1.004", "USD", "2022-02-03"),
         booking("dining", "2.004", "USD", "2022-06-11"),
       ])
-      .mockResolvedValueOnce([booking("groceries", "3.004", "USD", "2023-04-01")]);
+      .mockResolvedValueOnce([
+        booking("groceries", "3.004", "USD", "2023-04-01"),
+      ]);
     const result = await loadBreakdownAverages({
       ...request,
       period: "2024",
