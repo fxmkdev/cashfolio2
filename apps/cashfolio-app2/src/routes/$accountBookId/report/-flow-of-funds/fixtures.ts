@@ -133,6 +133,31 @@ export function exampleFunds(cash: boolean): FundSummary {
   });
 }
 
+export function smallBranchFunds() {
+  const sources = [
+    source("Salary", 10000),
+    source("Housing", -4990),
+    node("hobbies", "Hobbies", {
+      outflows: 20,
+      movement: -20,
+      change: -20,
+      children: [
+        source("Art Classes and Supplies for Weekend Workshops", -6.25),
+        source("Books", -13.75),
+      ],
+    }),
+    source("Transport", -4990),
+  ];
+  return summary({
+    inflows: 10000,
+    outflows: 10000,
+    opening: 11000,
+    valuation: 0,
+    movement: 0,
+    sources: { accountStructure: sources, assetClass: sources },
+  });
+}
+
 export function reserveFunds(
   reserves: { name: string; inflows: number; outflows: number }[],
 ) {

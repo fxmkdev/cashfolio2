@@ -6,7 +6,12 @@ import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text } from "@mantine/core";
 import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
 import type { ChartProps } from "./charts";
-import { type Ribbon, type FlowItem, type FlowGraph } from "./chart-model";
+import {
+  flowNodeLabel,
+  type Ribbon,
+  type FlowItem,
+  type FlowGraph,
+} from "./chart-model";
 import classes from "../-page-view.module.css";
 
 type Props = ChartProps & {
@@ -16,10 +21,7 @@ type Props = ChartProps & {
   onOpen: (item: FlowItem) => void;
 };
 
-function nodeName(item: FlowItem) {
-  if (!item.node?.children.length && !item.opensValuation) return item.label;
-  return (item.expanded ? "▾ " : "▸ ") + item.label;
-}
+const pointerRange = 8;
 
 // The native tooltip and style callbacks use the formatted label on implicit
 // nodes. Keep that text unique even when a refund and payment share a name.
@@ -34,23 +36,14 @@ function nodeLabels(
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
   for (const item of items.values()) {
-    const text = nodeName(item);
-    const suffix =
-      (focused || item.expanded || item.opensValuation) && width >= 550
-        ? " · " + format.format(item.amount)
-        : "";
-    let label = text + suffix;
+    let label = flowNodeLabel(item, format, width, focused);
     let occurrence = 1;
     while (labels.has(label) || label === scope) {
       const side =
         item.direction === "inflows" ? t("reports:in") : t("reports:out");
-      label =
-        text +
-        " (" +
-        side +
-        (occurrence === 1 ? "" : " " + occurrence) +
-        ")" +
-        suffix;
+      const qualifier =
+        " (" + side + (occurrence === 1 ? "" : " " + occurrence) + ")";
+      label = flowNodeLabel(item, format, width, focused, qualifier);
       occurrence++;
     }
     names.set(item.id, label);
@@ -110,6 +103,7 @@ export function SourcesChart({
     series: [
       {
         type: "sankey",
+        nodeClickRange: pointerRange,
         highlight: seriesHighlight.sankey,
         fromKey: "from",
         toKey: "to",
@@ -124,6 +118,11 @@ export function SourcesChart({
           truncate: true,
           fontSize: 13,
           spacing: 8,
+          // Keep thin ribbons from striking through the labels.
+          fill: selected ? colors.tooltipBackgroundColor : undefined,
+          fillOpacity: 0.68,
+          cornerRadius: 3,
+          padding: selected ? 2 : 0,
         },
         node: {
           alignment: "center",
@@ -131,12 +130,15 @@ export function SourcesChart({
           width: 14,
           spacing: 24,
           cornerRadius: 3,
-          itemStyler: ({ label: key }) => {
+          itemStyler: ({ label: key, highlightState }) => {
             const item = items.get(key ?? "") ?? labels.get(key ?? "");
+            const hovered = highlightState === "highlighted-item";
             return {
               fill: color(item),
-              fillOpacity: selected && item && !item.selected ? 0.62 : 1,
-              strokeWidth: item?.expanded ? 1.5 : 0,
+              fillOpacity:
+                selected && item && !item.selected && !hovered ? 0.62 : 1,
+              strokeWidth:
+                item?.expanded || hovered ? 1.5 : item?.selected ? 0.5 : 0,
               stroke: colors.chartTextColor,
             };
           },
@@ -146,19 +148,21 @@ export function SourcesChart({
             fill: color(datum.item),
             fillOpacity:
               highlightState === "highlighted-item"
-                ? 0.55
+                ? 0.9
                 : datum.item.selected
-                  ? 0.42
+                  ? 0.68
                   : selected
                     ? 0.15
                     : 0.3,
           }),
         },
         tooltip: {
+          range: pointerRange,
           renderer: ({ datum, title, size }) => {
             const item = datum?.item ?? labels.get(String(title));
             return {
               heading: item?.label ?? scope,
+              title: datum ? name(datum.from) + " → " + name(datum.to) : "",
               data: [
                 {
                   label: t("reports:amount"),

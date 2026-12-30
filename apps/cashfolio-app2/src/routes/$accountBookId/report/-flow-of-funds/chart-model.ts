@@ -278,6 +278,29 @@ export function columnLimit(width: number) {
   return 2;
 }
 
+export function flowNodeLabel(
+  item: FlowItem,
+  format: Intl.NumberFormat,
+  width: number,
+  focused: boolean,
+  qualifier = "",
+) {
+  const expandable = item.node?.children.length || item.opensValuation;
+  const marker = expandable ? (item.expanded ? "▾ " : "▸ ") : "";
+  const name = item.label + qualifier;
+  if (
+    columnLimit(width) < 3 ||
+    !(focused || item.selected || item.opensValuation)
+  )
+    return marker + name;
+
+  // AG Charts truncates from the end. Keep the amount before long child names.
+  const amount = format.format(item.amount);
+  return item.selected && !item.expanded
+    ? marker + amount + " · " + name
+    : marker + name + " · " + amount;
+}
+
 function overviewSides(roots: Branch[], paths: FlowPaths, limit: number) {
   const sides = directions.map((side) => {
     const groups = roots.filter((b) => b.item.direction === side);

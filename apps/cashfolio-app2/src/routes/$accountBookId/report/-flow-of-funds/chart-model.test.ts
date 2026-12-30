@@ -3,11 +3,12 @@ import { describe, it, expect } from "vitest";
 import {
   buildRibbons,
   drill,
+  flowNodeLabel,
   type FlowGraph,
   type FlowPaths,
 } from "./chart-model";
 import { back, navigateGroup } from "./flow-navigation";
-import { exampleFunds, mixedValuations } from "./fixtures";
+import { exampleFunds, mixedValuations, smallBranchFunds } from "./fixtures";
 
 const empty = { inflows: [], outflows: [] };
 const both = { inflows: ["income"], outflows: ["housing"] };
@@ -30,6 +31,30 @@ function checkConservation({ links }: FlowGraph) {
 }
 
 describe("Sources & Uses", () => {
+  it("keeps localized amounts ahead of long child names and off unrelated and narrow labels", () => {
+    const data = smallBranchFunds();
+    const paths = { ...empty, outflows: ["hobbies"] };
+    const format = new Intl.NumberFormat("de-DE", {
+      style: "currency",
+      currency: "CHF",
+    });
+    const chart = buildRibbons(data, "net", paths, englishReportT, 800);
+    const child = byName(
+      chart,
+      "Art Classes and Supplies for Weekend Workshops",
+    );
+    expect(flowNodeLabel(child, format, 800, false)).toBe(
+      format.format(6.25) + " · " + child.label,
+    );
+    expect(flowNodeLabel(byName(chart, "Hobbies"), format, 800, false)).toBe(
+      "▾ Hobbies · " + format.format(20),
+    );
+    expect(flowNodeLabel(byName(chart, "Housing"), format, 800, false)).toBe(
+      "Housing",
+    );
+    expect(flowNodeLabel(child, format, 390, true)).toBe(child.label);
+  });
+
   it("adds stages outside the original links without moving, dropping or counting a parent again", () => {
     for (const cash of [true, false])
       for (const mode of ["exclude", "net", "gross"] as const) {

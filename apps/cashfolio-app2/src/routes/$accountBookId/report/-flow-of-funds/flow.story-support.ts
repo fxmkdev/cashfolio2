@@ -3,7 +3,8 @@ import { expect, userEvent, within, waitFor } from "storybook/test";
 export async function clickFlow(
   element: HTMLElement,
   label: string,
-  fraction: number | "firstNode",
+  fraction: number | "firstNode" | "lastNode",
+  offsetY = 0,
 ) {
   const ribbon = await waitFor(async () => {
     const target = element.querySelector<HTMLElement>(
@@ -11,8 +12,13 @@ export async function clickFlow(
     )!;
     const box = target.getBoundingClientRect();
     const coords = {
-      clientX: box.left + (fraction === "firstNode" ? 7 : box.width * fraction),
-      clientY: box.top + box.height * 0.5,
+      clientX:
+        fraction === "firstNode"
+          ? box.left + 7
+          : fraction === "lastNode"
+            ? box.right - 7
+            : box.left + box.width * fraction,
+      clientY: box.top + box.height * 0.5 + offsetY,
     };
     await userEvent.pointer({ target, coords });
     expect(element.querySelector(".ag-charts-tooltip")).toHaveTextContent(
