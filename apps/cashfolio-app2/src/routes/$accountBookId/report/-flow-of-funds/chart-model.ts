@@ -35,6 +35,13 @@ export type FlowItem = {
 };
 export type Ribbon = { from: string; to: string; size: number; item: FlowItem };
 export type FlowPaths = Record<FundDirection, string[]> & { focus?: string[] };
+// Keep the existing direction-first paths for ordinary responsive drill-downs.
+// An explicit double-click also hides the parent and siblings on wide charts.
+export function readFocus(path: string[] = []) {
+  const isolated = path[0] === "isolated";
+  return { isolated, path: isolated ? path.slice(1) : path };
+}
+
 export const directions = ["inflows", "outflows"] as const;
 export function sideName(
   side: FundDirection,
@@ -330,14 +337,15 @@ export function buildRibbons(
     sides.flatMap(({ expanded }) => (expanded ? [expanded.item.id] : [])),
     totals,
   );
-  const [focusSide, ...focusPath] = paths.focus ?? [];
+  const { isolated, path } = readFocus(paths.focus);
+  const [focusSide, ...focusPath] = path;
   const focus = groupPath(
     roots.filter((b) => b.item.direction === focusSide),
     focusPath,
   );
   const current = focus.at(-1);
   if (current) {
-    const parent = limit >= 3 ? focus.at(-2) : undefined;
+    const parent = !isolated && limit >= 3 ? focus.at(-2) : undefined;
     const start = parent ?? current;
     graphData.items.set(start.item.id, {
       ...start.item,

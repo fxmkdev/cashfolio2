@@ -930,7 +930,7 @@
     "savingsRate": "Tasa de ahorro",
     "security": "Valor bursátil",
     "selectEvent": "Selecciona un evento para revisar los emparejamientos de lotes según FIFO y los precios de ejecución.",
-    "selectGroup": "Selecciona un grupo para expandirlo o contraerlo. Selecciona una cuenta o categoría para ver los detalles.",
+    "selectGroup": "Selecciona un grupo para expandirlo o contraerlo. Haz doble clic en un grupo para enfocarlo o en un espacio vacío del gráfico para volver a la vista general. Selecciona una cuenta o categoría para ver los detalles.",
     "selectResult": "Selecciona {{name}} para explorar las ganancias y pérdidas.",
     "sell": "Venta",
     "share": "Participación",

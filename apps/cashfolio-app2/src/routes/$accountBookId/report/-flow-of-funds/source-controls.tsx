@@ -93,6 +93,7 @@ export function FlowMenu({
 export function FlowBreadcrumbs({
   graph,
   scopeName,
+  format,
   paths,
   onPaths,
   onDetail,
@@ -101,6 +102,7 @@ export function FlowBreadcrumbs({
   "paths" | "onPaths" | "onDetail"
 > & {
   graph: FlowGraph;
+  format: Intl.NumberFormat;
   scopeName: string;
 }) {
   const { t } = useTranslation("reports");
@@ -120,7 +122,15 @@ export function FlowBreadcrumbs({
       >
         {t("reports:up")}
       </Button>
-      <Breadcrumbs separator="/" styles={{ root: { flexWrap: "wrap" } }}>
+      <Breadcrumbs
+        styles={{
+          breadcrumb: {
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+            lineHeight: 1.4,
+          },
+        }}
+      >
         <Anchor component="button" size="sm" onClick={scope}>
           {scopeName}
         </Anchor>
@@ -146,7 +156,7 @@ export function FlowBreadcrumbs({
         {ancestors.map((n) =>
           n === focus ? (
             <Text key={n.id} size="sm" fw={600}>
-              {n.label}
+              {n.label} · {format.format(n.amount)}
             </Text>
           ) : (
             <Anchor

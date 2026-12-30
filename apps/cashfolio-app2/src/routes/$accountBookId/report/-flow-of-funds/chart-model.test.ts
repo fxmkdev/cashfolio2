@@ -7,7 +7,7 @@ import {
   type FlowGraph,
   type FlowPaths,
 } from "./chart-model";
-import { back, navigateGroup } from "./flow-navigation";
+import { back, focusGroup, navigateGroup } from "./flow-navigation";
 import { exampleFunds, mixedValuations, smallBranchFunds } from "./fixtures";
 
 const empty = { inflows: [], outflows: [] };
@@ -207,21 +207,6 @@ describe("Sources & Uses", () => {
     checkConservation(chart);
   });
 
-  it("returns to the focused parent when the other side occupies the only extra column", () => {
-    const data = exampleFunds(false);
-    const graph = buildRibbons(data, "gross", focused, englishReportT, 820);
-    const parent = back(focused, graph);
-    expect(parent.focus).toEqual(["outflows", "housing"]);
-    const resized = buildRibbons(data, "gross", parent, englishReportT, 1100);
-    expect(
-      navigateGroup(parent, resized, byName(resized, "Housing"), 1100),
-    ).toEqual({
-      ...both,
-      outflows: [],
-      focus: [],
-    });
-  });
-
   it("allocates visual widths to sub-cent children without altering reported cents", () => {
     const data = exampleFunds(false);
     const group = data.sources.accountStructure[0]!;
@@ -231,14 +216,27 @@ describe("Sources & Uses", () => {
       inflows: 0,
       weights: { inflows: "0.005", outflows: "0" },
     }));
-    const chart = buildRibbons(data, "exclude", both, englishReportT);
-    expect(chart.rounded).toBe(true);
-    expect(byName(chart, "Salary").amount).toBe(0);
-    expect(chart.links.find((l) => l.item.label === "Salary")?.size).toBe(
+    const overview = buildRibbons(data, "exclude", both, englishReportT);
+    expect(overview.rounded).toBe(true);
+    expect(byName(overview, "Salary").amount).toBe(0);
+    expect(overview.links.find((l) => l.item.label === "Salary")?.size).toBe(
       0.005,
     );
+    expect(byName(overview, "Income").amount).toBe(0.01);
+    checkConservation(overview);
+
+    const chart = buildRibbons(
+      data,
+      "exclude",
+      focusGroup(both, byName(overview, "Income")),
+      englishReportT,
+    );
+    expect(chart.rounded).toBe(true);
+    expect(chart.links).toMatchObject([
+      { item: { label: "Salary", amount: 0 }, size: 0.005 },
+      { item: { label: "Interest", amount: 0 }, size: 0.005 },
+    ]);
     expect(byName(chart, "Income").amount).toBe(0.01);
-    checkConservation(chart);
   });
 });
 

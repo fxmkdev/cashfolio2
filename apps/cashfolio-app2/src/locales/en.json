@@ -894,7 +894,7 @@
     "savingsRate": "Savings Rate",
     "security": "Security",
     "selectEvent": "Select an event to inspect its FIFO lot matches and execution pricing.",
-    "selectGroup": "Select a group to expand or collapse it. Select an account or category to see details.",
+    "selectGroup": "Select a group to expand or collapse it. Double-click a group to focus on it or empty chart space to return to the overview. Select an account or category to see details.",
     "selectResult": "Select {{name}} to explore gains and losses.",
     "sell": "Sell",
     "share": "Share",

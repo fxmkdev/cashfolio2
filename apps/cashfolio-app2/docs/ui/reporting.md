@@ -39,6 +39,10 @@ full width of the card for the selected breakdown.
   currency before the name so long names can shorten. Hover or click within 8
   pixels of a thin ribbon or node to target the nearest flow. Tooltips show the
   full name and amount.
+- Double-click a group's node or ribbon to show only the group and its immediate
+  children. The breadcrumb includes the group's amount. Double-click empty chart
+  space to return to the overview with both prior expansions. Explore Flows
+  keeps its usual expand, collapse and detail actions.
 - The Gains/Losses control applies to the Sources & Uses chart.
   - **Net** (default) shows one violet Net Gain on the left or Net Loss on the
     right. Select it to see which accounts gained or lost value. When gains and
@@ -59,11 +63,11 @@ full width of the card for the selected breakdown.
   details, including small flows and labels that do not fit. The scope and the
   balancing Increase or Decrease have no drill action.
 - The overview can show up to five columns. Deeper paths or limited space
-  trigger a focused view. It includes the immediate parent and siblings when
-  three columns fit. Up returns to the parent in the overview if its children
-  fit there, or in focus if space is limited. The scope breadcrumb restores the
-  overview with its prior expansions. Collapse All clears both branches and
-  focus within the current diagram.
+  trigger a focused view. This automatic view includes the immediate parent and
+  siblings when three columns fit. Up returns to the parent in the overview if
+  its children fit there, or in focus if space is limited. The scope breadcrumb
+  restores the overview with its prior expansions. Collapse All clears both
+  branches and focus within the current diagram.
 - AG Charts uses center alignment and data order. The chart keeps original links
   first, then adds the outer columns. Native layout can move nodes as space
   changes. Height depends on the busiest column.

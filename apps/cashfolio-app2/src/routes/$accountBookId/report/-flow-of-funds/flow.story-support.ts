@@ -5,8 +5,19 @@ export async function clickFlow(
   label: string,
   fraction: number | "firstNode" | "lastNode",
   offsetY = 0,
+  clicks: 1 | 2 = 1,
 ) {
-  const ribbon = await waitFor(async () => {
+  const ribbon = await hoverFlow(element, label, fraction, offsetY);
+  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]".repeat(clicks) });
+}
+
+export async function hoverFlow(
+  element: HTMLElement,
+  label: string,
+  fraction: number | "firstNode" | "lastNode",
+  offsetY = 0,
+) {
+  return waitFor(async () => {
     const target = element.querySelector<HTMLElement>(
       ".ag-charts-series-area",
     )!;
@@ -26,7 +37,6 @@ export async function clickFlow(
     );
     return { target, coords };
   });
-  await userEvent.pointer({ ...ribbon, keys: "[MouseLeft]" });
 }
 
 export async function chooseFlow(

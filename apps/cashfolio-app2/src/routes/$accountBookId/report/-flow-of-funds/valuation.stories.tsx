@@ -64,7 +64,15 @@ export const NetLoss: Story = {
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     element.scrollIntoView({ block: "center" });
     const card = within(element);
+    await clickFlow(element, "Net Loss", 0.8, 0, 2);
+    await expect(
+      await card.findByText(/Gains enter from the left/),
+    ).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
     await clickFlow(element, "Net Loss", 0.8);
+    await expect(
+      await card.findByText(/Gains enter from the left/),
+    ).toBeVisible();
     await chooseFlow(canvasElement, /Expand Investments Losses/, true);
     await expect(await card.findByText(/Showing Investments/)).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "Gains/Losses" }));

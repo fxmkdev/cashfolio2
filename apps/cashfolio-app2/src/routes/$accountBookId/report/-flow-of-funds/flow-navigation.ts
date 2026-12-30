@@ -3,11 +3,16 @@ import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import type { useFlowState } from "./use-flow-state";
 import {
   columnLimit,
+  readFocus,
   type FlowGraph,
   type FlowItem,
   type FlowPaths,
   type ValuationMode,
 } from "./chart-model";
+
+export function focusGroup(paths: FlowPaths, item: FlowItem): FlowPaths {
+  return { ...paths, focus: ["isolated", item.direction, ...item.path] };
+}
 
 export function back(paths: FlowPaths, graph: FlowGraph): FlowPaths {
   const parent = graph.ancestors.at(-2);
@@ -26,6 +31,7 @@ export function navigateGroup(
   const { direction, path } = item;
   if (graph.ancestors.length) {
     if (item.expanded) {
+      if (readFocus(paths.focus).isolated) return back(paths, graph);
       if (path.length === 1) return { ...paths, [direction]: [], focus: [] };
       if (item.id === graph.ancestors.at(-1)?.id) return back(paths, graph);
       return { ...paths, focus: [direction, ...path.slice(0, -1)] };
@@ -41,6 +47,8 @@ export function navigateGroup(
   return { ...paths, [direction]: path, focus: [] };
 }
 
+const emptyPath: string[] = [];
+
 // Keep the overview expansions while the focused Sankey uses its own
 // inflows, outflows and drill path. Only the active scope changes.
 export function sourceNavigation(
@@ -53,7 +61,7 @@ export function sourceNavigation(
   const root =
     scope + ":" + (grouping === "accountStructure" ? "" : grouping + ":");
   const detail = root + "valuation:";
-  const focus = paths[root + "focus"] ?? [];
+  const { path: focus } = readFocus(paths[root + "focus"]);
   const inDetail =
     valuationMode === "net" &&
     focus[0] === "valuation" &&
@@ -68,9 +76,9 @@ export function sourceNavigation(
     mode: valuationMode,
     inDetail,
     paths: {
-      inflows: paths[prefix + "inflows"] ?? [],
-      outflows: paths[prefix + "outflows"] ?? [],
-      focus: paths[prefix + "focus"] ?? [],
+      inflows: paths[prefix + "inflows"] ?? emptyPath,
+      outflows: paths[prefix + "outflows"] ?? emptyPath,
+      focus: paths[prefix + "focus"] ?? emptyPath,
     },
     onPaths(next: FlowPaths) {
       update({

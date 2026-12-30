@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from "react";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,8 @@ type Props = ChartProps & {
   scope: string;
   width: number;
   onOpen: (item: FlowItem) => void;
+  onNavigate: (singles: FlowItem[], isolate?: FlowItem) => void;
+  onReset: () => void;
 };
 
 const pointerRange = 8;
@@ -122,8 +125,112 @@ function tooltipRows(
   return rows;
 }
 
+// AG Charts emits clicks before the double-click. Keep the layout still until
+// the gesture resolves, including AG Charts' 505 ms double-tap window.
+const groupClickDelay = 510;
+
+// AG Charts chooses the target on release. A second press can begin before
+// the timeout and end after it, so suspend layout changes through release.
+function useClickTimer(graph: FlowGraph) {
+  const timer = useRef<number | undefined>(undefined);
+  const press = useRef<AbortController | undefined>(undefined);
+
+  const cancel = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    press.current?.abort();
+    press.current = undefined;
+  }, []);
+
+  function schedule(commit: () => void) {
+    cancel();
+    timer.current = window.setTimeout(commit, groupClickDelay);
+  }
+
+  function pause(commit: () => void) {
+    if (timer.current === undefined) return;
+    cancel();
+    const controller = new AbortController();
+    press.current = controller;
+    const resume = () => schedule(commit);
+    // The pointer may leave the chart before release.
+    const options = { capture: true, signal: controller.signal };
+    window.addEventListener("pointerup", resume, options);
+    window.addEventListener("pointercancel", resume, options);
+    window.addEventListener("blur", resume, { signal: controller.signal });
+  }
+
+  const pending = useRef<FlowItem[]>([]);
+  const backgroundClicks = useRef(0);
+  const clear = useCallback(() => {
+    cancel();
+    pending.current = [];
+    backgroundClicks.current = 0;
+  }, [cancel]);
+  // Switching views or navigating via the menu invalidates queued clicks.
+  useEffect(() => clear, [clear, graph]);
+
+  return { clear, schedule, pause, pending, backgroundClicks };
+}
+
+function useFlowClicks({ graph, onOpen, onNavigate, onReset }: Props) {
+  const { clear, schedule, pause, pending, backgroundClicks } =
+    useClickTimer(graph);
+
+  function commit(isolate?: FlowItem) {
+    const singles = pending.current;
+    clear();
+    const last = isolate ?? singles.at(-1);
+    if (last?.opensValuation) onOpen(last);
+    else onNavigate(singles, isolate);
+  }
+
+  const listeners: AgSankeySeriesOptions<Ribbon>["listeners"] = {
+    seriesNodeClick: ({ datum, itemId, event }) => {
+      const item = datum?.item ?? graph.items.get(String(itemId));
+      backgroundClicks.current = 0;
+      if (!item?.node && !item?.opensValuation) return;
+      if (
+        (!item.node?.children.length && !item.opensValuation) ||
+        event instanceof KeyboardEvent
+      ) {
+        if (pending.current.length) commit();
+        onOpen(item);
+        return;
+      }
+      pending.current.push(item);
+      schedule(() => commit());
+    },
+    seriesNodeDoubleClick: ({ datum, itemId }) => {
+      const item = datum?.item ?? graph.items.get(String(itemId));
+      const clicks = pending.current;
+      if (
+        !item ||
+        clicks.at(-1)?.id !== item.id ||
+        clicks.at(-2)?.id !== item.id
+      )
+        return;
+      clicks.splice(-2);
+      commit(item);
+    },
+  };
+  // AG Charts can pair nearby taps even across a thin ribbon's edge.
+  const background = {
+    click() {
+      backgroundClicks.current++;
+    },
+    doubleClick() {
+      if (backgroundClicks.current < 2) return;
+      clear();
+      onReset();
+    },
+  };
+  return { listeners, background, press: () => pause(() => commit()) };
+}
+
 export function SourcesChart(props: Props) {
-  const { graph, scope, width, onOpen, colors, format } = props;
+  const { graph, scope, width, colors, format } = props;
+  const clicks = useFlowClicks(props);
   const { t } = useTranslation("reports");
 
   const { links, items, ancestors } = graph;
@@ -139,6 +246,7 @@ export function SourcesChart(props: Props) {
   const name = (id: string) => items.get(id)?.label ?? scope;
   const options: AgStandaloneChartOptions<Ribbon> = {
     data: links,
+    listeners: clicks.background,
     height: Math.max(370, graph.density * 39 + 54),
     background: { visible: false },
     theme: { params: buildCommonChartThemeParams(colors) },
@@ -197,17 +305,12 @@ export function SourcesChart(props: Props) {
             };
           },
         },
-        listeners: {
-          seriesNodeClick: ({ datum, itemId }) => {
-            const item = datum?.item ?? items.get(String(itemId));
-            if (item?.node || item?.opensValuation) onOpen(item);
-          },
-        },
+        listeners: clicks.listeners,
       },
     ],
   };
   return links.length ? (
-    <div className={classes.chartViewport}>
+    <div className={classes.chartViewport} onPointerDownCapture={clicks.press}>
       <LocalizedChart options={options} />
     </div>
   ) : (

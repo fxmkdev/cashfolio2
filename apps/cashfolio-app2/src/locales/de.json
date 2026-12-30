@@ -894,7 +894,7 @@
     "savingsRate": "Sparquote",
     "security": "Wertpapier",
     "selectEvent": "Wählen Sie einen Vorgang aus, um die FIFO-Zuordnung und die Ausführungspreise anzuzeigen.",
-    "selectGroup": "Wählen Sie eine Gruppe, um sie auf- oder einzuklappen. Wählen Sie ein Konto oder eine Kategorie, um Details anzuzeigen.",
+    "selectGroup": "Wählen Sie eine Gruppe, um sie auf- oder einzuklappen. Doppelklicken Sie auf eine Gruppe, um sie zu fokussieren, oder auf eine freie Stelle im Diagramm, um zur Übersicht zurückzukehren. Wählen Sie ein Konto oder eine Kategorie, um Details anzuzeigen.",
     "selectResult": "Wählen Sie „{{name}}“, um Gewinne und Verluste zu untersuchen.",
     "sell": "Verkauf",
     "share": "Anteil",

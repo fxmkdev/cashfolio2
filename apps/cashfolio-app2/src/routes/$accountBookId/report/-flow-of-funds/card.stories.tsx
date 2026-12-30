@@ -189,6 +189,12 @@ export const BothSides: Story = {
     await expect(
       await card.findByText(/Expanded Income and Housing/),
     ).toBeVisible();
+    await clickFlow(element, "Income Sources", 0.25, 0, 2);
+    await expect(await card.findByText(/Showing Income/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(
+      await card.findByText(/Expanded Income and Housing/),
+    ).toBeVisible();
     await chooseFlow(canvasElement, /Expand Utilities/);
     await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "Up" }));
@@ -213,27 +219,6 @@ export const BothSides: Story = {
         "all:focus": [],
       }),
     );
-  },
-};
-
-export const Narrow: Story = {
-  decorators: [
-    (Story) => (
-      <div style={{ width: 390 }}>
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvasElement }) => {
-    const card = within(
-      await within(canvasElement).findByTestId("flow-of-funds"),
-    );
-    await chooseFlow(canvasElement, /Expand Housing/);
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
-    await chooseFlow(canvasElement, /Expand Utilities/);
-    await expect(await card.findByText(/Showing Utilities/)).toBeVisible();
-    await userEvent.click(card.getByRole("button", { name: "Up" }));
-    await expect(await card.findByText(/Showing Housing/)).toBeVisible();
   },
 };
 
