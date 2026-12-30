@@ -215,6 +215,26 @@ for the three examples, negative flows, zero income, missing rates and no cash
 accounts. Two €1 children over three years display €0.33 each and their parent
 €0.67. Verify the same result after changing grouping or drilling down.
 
+#### Display model contract
+
+Use [buildPeriodDisplay](../src/shared/reporting/period-display.ts) with the
+overview and an optional `total`, `annualAverage` or `monthlyAverage` choice. It
+selects eligible units from resolved coverage. For the History line, request
+`annualAverage` explicitly and check that it is eligible. Read
+`flow(metric, scope)` using the same scope IDs as History. The default scope is
+`total`. A figure carries its signed total, divisor, display value and optional
+conversion issue. Render a null value as **—** and mark `partial` figures with a
+warning. Keep the full divisor even when some conversions failed. Savings Rate
+uses total savings and income and inherits their conversion warnings.
+
+Use `table` with the corresponding breakdown for signed rows, keeping
+`unvaluedRows` for missing-only categories and cash accounts. Use `gainLoss` for
+the selected grouping and `fundMovements` for movement columns. The original
+overview remains available for chart ordering, shares, rounding notices, closing
+balances and reconciliation. Multi-year responses include sparse `flowValuation`
+issues by metric and scope. The global skipped count also includes balance
+conversions and cannot determine a flow's availability.
+
 ### 3. Preserve the range when opening details
 
 **Depends on 1.** Update the

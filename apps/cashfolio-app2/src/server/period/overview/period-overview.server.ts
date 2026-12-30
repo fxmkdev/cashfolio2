@@ -23,6 +23,7 @@ import {
   preparePeriodCalculationContext,
   prepareGainLossStructure,
 } from "../period-calculation-context";
+import { createFlowActivity } from "./flow-valuation";
 import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
 import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
@@ -69,7 +70,7 @@ export async function loadPeriodOverview(args: {
   let bookingsCount = 0;
   let convertedBookingsCount = 0;
   let skippedBookingsCount = 0;
-  let categoryActivity: PeriodBaseData["equityBookings"] | undefined;
+  const activity = createFlowActivity();
 
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const equityAggregation = createPeriodOverviewEquityAggregation();
@@ -89,6 +90,7 @@ export async function loadPeriodOverview(args: {
   if (!isBeforeAccountBookStart) {
     const equityBookingTotals = await processPeriodEquityBookingsFromBaseData({
       equityBookings: baseData.equityBookings,
+      activity,
       onFlow: (b, amount) => {
         addSource(
           all,
@@ -118,12 +120,10 @@ export async function loadPeriodOverview(args: {
     bookingsCount += equityBookingTotals.bookingsCount;
     convertedBookingsCount += equityBookingTotals.convertedCount;
     skippedBookingsCount += equityBookingTotals.skippedCount;
-    if (equityBookingTotals.skippedCount > 0) {
-      categoryActivity = baseData.equityBookings;
-    }
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
+      onGainActivity: selection.multiYear ? activity.recordGain : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,
@@ -164,7 +164,18 @@ export async function loadPeriodOverview(args: {
 
     const cashFlowResult = await computePeriodCashFlow({
       transactions: baseData.cashFlowTransactions,
-      onActivity: (a) => activities.push(a),
+      onActivity: (a) => {
+        activities.push(a);
+        if (!a.counterparts.length && a.transaction.bookings.length > 1) return;
+        for (const { account, date } of a.unpriced) {
+          if (date < queryStart || date >= queryEndExclusive) continue;
+          activity.skippedCash.set(account.id, {
+            accountId: account.id,
+            accountName: account.name,
+            accountGroupId: account.groupId,
+          });
+        }
+      },
       periodStart: queryStart,
       periodEndExclusive: queryEndExclusive,
       convertBookingToReference: (booking) =>
@@ -203,7 +214,7 @@ export async function loadPeriodOverview(args: {
     groupById,
     assetLiabilityAccounts,
     equityAggregation,
-    categoryActivity,
+    activity,
     realizedGainLoss,
     unrealizedGainLoss,
     cashFlow,

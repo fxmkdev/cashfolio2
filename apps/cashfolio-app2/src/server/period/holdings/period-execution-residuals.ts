@@ -1,3 +1,4 @@
+import type { FlowActivity } from "../overview/flow-valuation";
 import { Unit } from "../../../.prisma-client/enums";
 import {
   moneyAbs,
@@ -47,6 +48,7 @@ function isNonReferenceExecutionBooking(args: {
 }
 
 type ExecutionResidualArgs = {
+  onGainActivity?: FlowActivity["recordGain"];
   transactions: PeriodBaseExecutionResidualTransaction[];
   periodStart: Date;
   periodEndExclusive: Date;
@@ -85,6 +87,30 @@ export async function computeExecutionResidualRealization(
       totals,
     );
     const { executionResidualInReference, hasMissingConversion } = conversion;
+    if (args.onGainActivity) {
+      for (const b of nonExplicitBookings) {
+        if (
+          !isNonReferenceExecutionBooking({
+            ...b,
+            referenceCurrency: args.referenceCurrency,
+          })
+        )
+          continue;
+        args.onGainActivity(
+          {
+            accountId: b.accountId,
+            accountName: b.account.name,
+            sourceKind: "HOLDING",
+            unit: b.unit,
+            currency: b.currency,
+            cryptocurrency: b.cryptocurrency,
+            symbol: b.symbol,
+            tradeCurrency: b.tradeCurrency,
+          },
+          !hasMissingConversion,
+        );
+      }
+    }
     if (hasMissingConversion || isNearZero(executionResidualInReference))
       continue;
     totals.realizedGainLoss = moneyAdd(

@@ -18,6 +18,7 @@ import {
 
 function finalizeSignedBreakdownHierarchyNodes(
   childrenById: Map<string, MutableBreakdownHierarchyNode>,
+  includeZero = false,
 ): {
   hierarchy: BreakdownHierarchyNode<Money>[];
   hasHiddenAmountDiscrepancy: boolean;
@@ -34,7 +35,7 @@ function finalizeSignedBreakdownHierarchyNodes(
     if (node.kind === "account") {
       const roundedAmount = round2(node.amount);
 
-      if (moneyIsZero(roundedAmount)) {
+      if (!includeZero && moneyIsZero(roundedAmount)) {
         prunedNodeCount += 1;
         continue;
       }
@@ -56,7 +57,7 @@ function finalizeSignedBreakdownHierarchyNodes(
       hiddenAmountDiscrepancyNodeIdsInSubtree: childDiscrepancyNodeIds,
       rawDisplayedAmount: rawDisplayedChildrenAmount,
       prunedNodeCount: prunedChildNodeCount,
-    } = finalizeSignedBreakdownHierarchyNodes(node.childrenById);
+    } = finalizeSignedBreakdownHierarchyNodes(node.childrenById, includeZero);
     prunedNodeCount += prunedChildNodeCount;
 
     const roundedAmount = round2(node.amount);
@@ -109,8 +110,10 @@ function finalizeSignedBreakdownHierarchyNodes(
 
 export function buildSignedBreakdownHierarchyWithMeta(args: {
   items: BreakdownHierarchyAccumulatorItem[];
+  includeTableHierarchy?: boolean;
   groupById: Map<string, PeriodGroupNode>;
 }): {
+  tableHierarchy?: BreakdownHierarchyNode<Money>[];
   hierarchy: BreakdownHierarchyNode<Money>[];
   hasHiddenAmountDiscrepancy: boolean;
   hiddenAmountDiscrepancyNodeIds: string[];
@@ -118,7 +121,7 @@ export function buildSignedBreakdownHierarchyWithMeta(args: {
   const rootChildrenById = new Map<string, MutableBreakdownHierarchyNode>();
 
   for (const item of args.items) {
-    if (moneyIsZero(item.amount)) {
+    if (!args.includeTableHierarchy && moneyIsZero(item.amount)) {
       continue;
     }
 
@@ -155,11 +158,19 @@ export function buildSignedBreakdownHierarchyWithMeta(args: {
     hierarchy,
     hasHiddenAmountDiscrepancy,
     hiddenAmountDiscrepancyNodeIdsInSubtree,
+    prunedNodeCount,
   } = finalizeSignedBreakdownHierarchyNodes(rootChildrenById);
 
   return {
     hierarchy,
     hasHiddenAmountDiscrepancy,
+    ...(args.includeTableHierarchy &&
+      prunedNodeCount > 0 && {
+        tableHierarchy: finalizeSignedBreakdownHierarchyNodes(
+          rootChildrenById,
+          true,
+        ).hierarchy,
+      }),
     hiddenAmountDiscrepancyNodeIds: Array.from(
       hiddenAmountDiscrepancyNodeIdsInSubtree,
     ).sort((a, b) => a.localeCompare(b, "en")),

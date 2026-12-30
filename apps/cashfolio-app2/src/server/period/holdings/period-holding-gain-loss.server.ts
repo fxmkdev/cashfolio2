@@ -34,7 +34,10 @@ import {
 
 import type { PeriodBaseExecutionResidualTransaction } from "../base-data/period-base-data-types";
 
+import type { FlowActivity } from "../overview/flow-valuation";
+
 type PeriodHoldingGainLossArgs = {
+  onGainActivity?: FlowActivity["recordGain"];
   periodStart: Date;
   periodEndExclusive: Date;
   periodEnd: Date;
@@ -111,6 +114,7 @@ export async function computePeriodHoldingGainLoss(
       ),
       convertBookingToReference: args.convertBookingToReference,
       onContribution: createPeriodResidualContribution(args),
+      onGainActivity: args.onGainActivity,
     });
 
   return {
@@ -159,6 +163,7 @@ function buildInitialPeriodHoldingBalances(args: PeriodHoldingGainLossArgs) {
 async function applyTransferClearingTransactions(
   args: PeriodHoldingGainLossArgs,
   holdingGainLossState: HoldingGainLossWorkingState,
+  onSkippedItem: (item: { accountId: string }) => void,
 ) {
   const transferClearingTransactionBatch: HoldingTransaction[] = [];
   const flushTransferClearingTransactionBatch = async () => {
@@ -168,6 +173,7 @@ async function applyTransferClearingTransactions(
 
     await applyHoldingTransactionsToGainLossState({
       state: holdingGainLossState,
+      onSkippedItem,
       transactions: transferClearingTransactionBatch,
       periodStart: args.periodStart,
       periodEndExclusive: args.periodEndExclusive,
@@ -282,7 +288,13 @@ async function computeTrackedPeriodHoldings(
 ) {
   const initialHoldingBalanceByAccountId =
     buildInitialPeriodHoldingBalances(args);
+  const missing = new Set<string>();
+  const valued = new Set<string>();
+  const onSkippedItem = ({ accountId }: { accountId: string }) => {
+    missing.add(accountId);
+  };
   const holdingGainLossState = await initializeHoldingGainLossState({
+    onSkippedItem,
     holdingAccounts: trackedHoldingAccounts,
     initialBalanceByAccountId: initialHoldingBalanceByAccountId,
     initialRateDate: args.initialHoldingDate,
@@ -291,6 +303,7 @@ async function computeTrackedPeriodHoldings(
 
   await applyHoldingTransactionsToGainLossState({
     state: holdingGainLossState,
+    onSkippedItem,
     transactions: args.holdingTransactions.map((transaction) => ({
       bookings: transaction.bookings,
     })),
@@ -300,11 +313,40 @@ async function computeTrackedPeriodHoldings(
       args.convertBookingToReference(booking),
   });
 
-  await applyTransferClearingTransactions(args, holdingGainLossState);
-  return finalizeHoldingGainLossState({
+  await applyTransferClearingTransactions(
+    args,
+    holdingGainLossState,
+    onSkippedItem,
+  );
+  const result = await finalizeHoldingGainLossState({
+    onSkippedItem,
+    onAccountOpenLotValuation: args.onGainActivity
+      ? ({ accountId }) => valued.add(accountId)
+      : undefined,
     state: holdingGainLossState,
     periodEnd: args.periodEnd,
     resolveRate: args.resolveRate,
     onAccountGainLoss: createPeriodHoldingContribution(args),
   });
+  if (args.onGainActivity) {
+    for (const {
+      account: { id, ...unit },
+      realizedGainLoss,
+      lots,
+    } of holdingGainLossState.stateByHoldingAccountId.values()) {
+      const source = {
+        ...unit,
+        sourceKind: "HOLDING" as const,
+        accountId: id,
+        accountName: args.assetLiabilityAccountNameById.get(id) ?? id,
+      };
+      if (missing.has(id)) args.onGainActivity(source, false);
+      if (
+        valued.has(id) ||
+        (realizedGainLoss && (!realizedGainLoss.isZero() || !lots.length))
+      )
+        args.onGainActivity(source, true);
+    }
+  }
+  return result;
 }

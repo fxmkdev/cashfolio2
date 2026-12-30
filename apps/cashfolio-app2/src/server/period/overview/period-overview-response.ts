@@ -1,3 +1,8 @@
+import {
+  buildFlowValuation,
+  gainDisplayContributions,
+  type FlowActivity,
+} from "./flow-valuation";
 import type { ClassificationNode } from "../../../shared/classification/asset-class";
 import type { GainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
 import { toNumericMoney } from "../../money-boundary";
@@ -17,7 +22,7 @@ import { buildBreakdownHierarchyWithMeta } from "../breakdown/period-breakdown-h
 import { buildBreakdownItems } from "../breakdown/period-breakdown-buckets";
 import {
   activeRows,
-  type CategoryActivity,
+  type AccountActivity,
 } from "../breakdown/category-activity";
 import { buildPeriodEndAllocationBreakdown } from "../breakdown/period-allocation-breakdown";
 import { buildSignedBreakdownHierarchyWithMeta } from "../breakdown/period-signed-breakdown-hierarchy";
@@ -62,7 +67,7 @@ export function buildHistoryScopeTotals(
 export function categoryBreakdown(
   accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
   groupById: Map<string, PeriodGroupNode>,
-  activity: CategoryActivity[] = [],
+  activity: AccountActivity[] = [],
 ) {
   const breakdown = buildBreakdownHierarchyWithMeta({
     items: Array.from(accounts.values()),
@@ -77,6 +82,18 @@ export function categoryBreakdown(
       amount,
     })),
   );
+  return {
+    ...chart,
+    ...breakdown,
+    ...unvaluedAccounts(accounts, groupById, activity),
+  };
+}
+
+function unvaluedAccounts(
+  accounts: Map<string, BreakdownHierarchyAccumulatorItem>,
+  groupById: Map<string, PeriodGroupNode>,
+  activity: AccountActivity[],
+) {
   // A skipped booking can belong to an otherwise valued account or group.
   const missing = activity.filter(
     (booking) => !accounts.has(booking.accountId),
@@ -87,11 +104,7 @@ export function categoryBreakdown(
   const unvaluedRows = Array.from(activeRows(missing, groupById)).filter(
     (row) => !Object.hasOwn(valued, row.id),
   );
-  return {
-    ...chart,
-    ...breakdown,
-    ...(unvaluedRows.length > 0 && { unvaluedRows }),
-  };
+  return { ...(unvaluedRows.length > 0 && { unvaluedRows }) };
 }
 
 type PeriodOverviewAssetLiabilityAccount = {
@@ -108,7 +121,7 @@ type PeriodOverviewEndOfPeriodStats = {
   convertedBalanceByAccountId: Map<string, Money | null>;
 };
 
-export function buildDecimalPeriodOverview(args: {
+type OverviewArgs = {
   assetClasses?: readonly ClassificationNode[];
   selection: NormalizedPeriodSelection;
   minPeriodDate: Date;
@@ -117,7 +130,7 @@ export function buildDecimalPeriodOverview(args: {
   groupById: Map<string, PeriodGroupNode>;
   assetLiabilityAccounts: PeriodOverviewAssetLiabilityAccount[];
   equityAggregation: PeriodOverviewEquityAggregation;
-  categoryActivity?: CategoryActivity[];
+  activity?: FlowActivity;
   realizedGainLoss: Money;
   unrealizedGainLoss: Money;
   cashFlow: Money;
@@ -138,7 +151,43 @@ export function buildDecimalPeriodOverview(args: {
     groupById: Map<string, PeriodGroupNode>;
   };
   locale?: UserLocale;
-}) {
+};
+
+function cashBreakdown(args: OverviewArgs, activity?: FlowActivity) {
+  const items = args.isBeforeAccountBookStart
+    ? []
+    : Array.from(args.cashFlowAmountByAccountId.values());
+  const breakdown = buildSignedBreakdownHierarchyWithMeta({
+    items,
+    groupById: args.groupById,
+    includeTableHierarchy: !!activity,
+  });
+  const absolute = moneySum(
+    breakdown.hierarchy.map((node) => moneyAbs(node.amount)),
+  );
+  return {
+    ...breakdown,
+    ...unvaluedAccounts(
+      args.cashFlowAmountByAccountId,
+      args.groupById,
+      Array.from(activity?.skippedCash.values() ?? []),
+    ),
+    totalAmount: round2(
+      moneySum(breakdown.hierarchy.map((node) => node.amount)),
+    ),
+    items: breakdown.hierarchy.map(({ id, label, kind, amount }) => ({
+      id,
+      label,
+      kind,
+      amount,
+      percentage: absolute.isZero()
+        ? toMoney(0)
+        : round2(moneyMultiply(moneyDivide(moneyAbs(amount), absolute), 100)),
+    })),
+  };
+}
+
+export function buildDecimalPeriodOverview(args: OverviewArgs) {
   const { income, expenses, explicitGainLoss } = args.equityAggregation;
   const realizedGainLoss = args.isBeforeAccountBookStart
     ? toMoney(0)
@@ -188,64 +237,32 @@ export function buildDecimalPeriodOverview(args: {
     }),
   );
 
+  const activity = args.selection.multiYear ? args.activity : undefined;
+  const categoryActivity = Array.from(
+    args.activity?.skippedCategories.values() ?? [],
+  );
   const expenseBreakdown = categoryBreakdown(
     args.equityAggregation.expenseAmountByAccountId,
     args.groupById,
-    args.categoryActivity?.filter(
+    categoryActivity.filter(
       (booking) => booking.equityAccountSubtype === "EXPENSE",
     ),
   );
   const incomeBreakdown = categoryBreakdown(
     args.equityAggregation.incomeAmountByAccountId,
     args.groupById,
-    args.categoryActivity?.filter(
+    categoryActivity.filter(
       (booking) => booking.equityAccountSubtype === "INCOME",
     ),
   );
-  const {
-    hierarchy: cashFlowBreakdownHierarchy,
-    hasHiddenAmountDiscrepancy: cashFlowBreakdownHasHiddenAmountDiscrepancy,
-    hiddenAmountDiscrepancyNodeIds: cashFlowBreakdownDiscrepancyNodeIds,
-  } = args.isBeforeAccountBookStart
-    ? {
-        hierarchy: [],
-        hasHiddenAmountDiscrepancy: false,
-        hiddenAmountDiscrepancyNodeIds: [],
-      }
-    : buildSignedBreakdownHierarchyWithMeta({
-        items: Array.from(args.cashFlowAmountByAccountId.values()),
-        groupById: args.groupById,
-      });
-  const cashFlowTopLevelAbsoluteTotal = cashFlowBreakdownHierarchy.reduce(
-    (sum, node) => moneyAdd(sum, moneyAbs(node.amount)),
-    toMoney(0),
-  );
-  const cashFlowBreakdownItems = cashFlowBreakdownHierarchy.map((node) => ({
-    id: node.id,
-    label: node.label,
-    kind: node.kind,
-    amount: node.amount,
-    percentage:
-      toMoney(cashFlowTopLevelAbsoluteTotal).comparedTo(0) <= 0
-        ? toMoney(0)
-        : round2(
-            moneyMultiply(
-              moneyDivide(moneyAbs(node.amount), cashFlowTopLevelAbsoluteTotal),
-              100,
-            ),
-          ),
-  }));
-  const cashFlowBreakdownTotalAmount = round2(
-    cashFlowBreakdownHierarchy.reduce(
-      (sum, node) => moneyAdd(sum, node.amount),
-      toMoney(0),
-    ),
-  );
-
   const availableYears = buildAvailableYears({
     firstBookingDate: args.minPeriodDate,
     now: args.currentDay,
   });
+  const contributions = gainDisplayContributions(
+    args.gainsLossesContributions ?? [],
+    activity,
+  );
   const buildAccountBreakdowns = (grouping: ReportingGrouping) => ({
     assetBreakdown: buildPeriodEndAllocationBreakdown({
       side: "asset",
@@ -263,7 +280,8 @@ export function buildDecimalPeriodOverview(args: {
     }),
     gainsLossesBreakdown: buildGainsLossesBreakdown({
       assetClasses: args.assetClasses,
-      contributions: args.gainsLossesContributions ?? [],
+      contributions,
+      includeZero: !!activity,
       accountAttributionById: args.gainLossAccountAttributionById,
       referenceCurrency: args.referenceCurrency,
       grouping,
@@ -274,7 +292,41 @@ export function buildDecimalPeriodOverview(args: {
     }),
   });
 
+  const accountBreakdownsByGrouping = {
+    accountStructure: buildAccountBreakdowns("accountStructure"),
+    assetClass: buildAccountBreakdowns("assetClass"),
+  };
+  const historyScopeTotals =
+    args.selection.granularity === "month"
+      ? null
+      : {
+          expenses: buildHistoryScopeTotals(
+            args.equityAggregation.expenseAmountByAccountId,
+            args.groupById,
+          ),
+          income: buildHistoryScopeTotals(
+            args.equityAggregation.incomeAmountByAccountId,
+            args.groupById,
+          ),
+          cashFlow: buildHistoryScopeTotals(
+            args.cashFlowAmountByAccountId,
+            args.groupById,
+          ),
+        };
+  const flowValuation =
+    activity &&
+    historyScopeTotals &&
+    buildFlowValuation({
+      activity,
+      historyScopeTotals,
+      groupById: args.groupById,
+      gainHierarchies: Object.values(accountBreakdownsByGrouping).map(
+        (b) => b.gainsLossesBreakdown.hierarchy,
+      ),
+    });
   return {
+    ...(flowValuation &&
+      Object.keys(flowValuation).length > 0 && { flowValuation }),
     ...(args.selection.multiYear && { multiYear: args.selection.multiYear }),
     selectedPeriodValue: args.selection.periodValue,
     selectedPeriodSpecifier: args.selection.periodSpecifier,
@@ -292,23 +344,7 @@ export function buildDecimalPeriodOverview(args: {
       to: args.selection.to.toISOString(),
     },
     minBookingDate: args.minPeriodDate.toISOString(),
-    historyScopeTotals:
-      args.selection.granularity === "month"
-        ? null
-        : {
-            expenses: buildHistoryScopeTotals(
-              args.equityAggregation.expenseAmountByAccountId,
-              args.groupById,
-            ),
-            income: buildHistoryScopeTotals(
-              args.equityAggregation.incomeAmountByAccountId,
-              args.groupById,
-            ),
-            cashFlow: buildHistoryScopeTotals(
-              args.cashFlowAmountByAccountId,
-              args.groupById,
-            ),
-          },
+    historyScopeTotals,
     maxDate: args.currentDay.toISOString(),
     availableYears,
     currentMonthValue: formatMonthPeriodValue(
@@ -337,17 +373,8 @@ export function buildDecimalPeriodOverview(args: {
     },
     expenseBreakdown,
     incomeBreakdown,
-    cashFlowBreakdown: {
-      totalAmount: cashFlowBreakdownTotalAmount,
-      items: cashFlowBreakdownItems,
-      hierarchy: cashFlowBreakdownHierarchy,
-      hasHiddenAmountDiscrepancy: cashFlowBreakdownHasHiddenAmountDiscrepancy,
-      hiddenAmountDiscrepancyNodeIds: cashFlowBreakdownDiscrepancyNodeIds,
-    },
-    accountBreakdownsByGrouping: {
-      accountStructure: buildAccountBreakdowns("accountStructure"),
-      assetClass: buildAccountBreakdowns("assetClass"),
-    },
+    cashFlowBreakdown: cashBreakdown(args, activity),
+    accountBreakdownsByGrouping,
   };
 }
 export function buildPeriodOverviewResponse(
