@@ -601,14 +601,21 @@ use day probes. Validated Marketstack gaps allow backtracking. Unusable quotes
 and absent FX or crypto symbols on validated dates need individual checks. Only
 explicit plan restrictions disable ranges. Incomplete pages, throttling and
 other provider errors fail the read. The queue never turns those failures into
-missing quotes. Requested samples older than the 3,650-day window use one
-RedisTimeSeries key `valuation:archive:v2:<raw-series-key>` per series. It
-expires 24 hours after creation. One Redis transaction removes any persistent
-orphan with `EXPIRE 0 NX`, adds the quote and assigns an expiry only when the
-series has none. Adding a later quote keeps the original deadline. Readers check
-the lifetime and the latest eligible quote together in one transaction. After a
-failed expiry they reject the persistent result. Cleanup uses the same
-conditional removal, so a delayed reply cannot delete a newly expiring series.
+missing quotes.
+
+Requested samples older than the 3,650-day window use one Redis 8 hash
+`valuation:archive:v3:<raw-series-key>` per series. The
+[archive](../src/server/valuation/archive.server.ts) stores each UTC day number
+and a marker for its 1,024-day block in one `HSETEX` command. Both fields expire
+after 24 hours even if the writer stops immediately. A separate
+`EXPIRE 86400 NX` caps the whole hash without renewing an existing deadline. A
+failed field write publishes nothing. A failed key expiry leaves only
+individually expiring fields. Readers never delete data. The new namespace
+ignores earlier TimeSeries archives.
+
+An exact lookup uses `HGET`. On a miss, `HMGET` searches the eligible days in
+descending order and uses block markers to skip empty spans. Each call requests
+at most 1,024 fields. All commands use the existing Redis app permissions.
 Samples from widely separated years cannot evict one another. A lookup without a
 sufficiently recent main sample also checks the archive for the latest eligible
 predecessor. This includes requests just above the retention floor. Temporary

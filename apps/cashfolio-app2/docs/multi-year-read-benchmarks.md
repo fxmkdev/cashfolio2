@@ -7,17 +7,18 @@ outside this change. Keep all three presets together for the remaining
 
 ## HTTP results on December 30, 2026
 
-The archive fix at `6bcebf3d6` ran on Node 26.15.1, PostgreSQL 17.12 and Redis
-8.2.2 on macOS arm64. Each mode completed 194 reads with all completeness
-assertions, including 84 cold starts and 84 repeats. No request returned 429
-or 503. Repeats and later fund pages required zero provider attempts. The
+The app-role run at `fb57a565d` used Node 26.15.1, PostgreSQL 17.12, Redis
+8.12.2 and TimeSeries 8.12.0 on macOS arm64. Each mode completed 194 reads with
+all completeness assertions, including 84 cold starts and 84 repeats. No request
+returned 429 or 503. Repeats and later fund pages required zero provider
+attempts. The
 [request budgets](resource-limits.md#request-local-calculation-budgets) remained
 250 attempts and 60 seconds.
 
 | Plan       | Cold successes | Requests | Peak attempts per request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
 | ---------- | -------------: | -------: | ------------------------: | -------------------: | -------------------------: | -------------: |
-| range      |          84/84 |      194 |                        97 |              1803.92 |                    1843.81 |         793008 |
-| restricted |          84/84 |      230 |                       250 |              1195.47 |                    3509.60 |         913168 |
+| range      |          84/84 |      194 |                        97 |              1603.33 |                    1640.12 |         842864 |
+| restricted |          84/84 |      230 |                       250 |              1278.14 |                    3738.66 |         920496 |
 
 On the busy ten-year overview, 48 ranges and 13 additional stock pages completed
 in one request. Restricted plans needed 659 attempts across three requests (250,
@@ -31,15 +32,16 @@ cost of repeating the reader and the shared Redis requirement.
 These are single observations. The two modes ran sequentially. Neither
 overlapped a unit test or lint run. Compare attempts and completeness across
 plans. The timings exclude live provider latency. Compared with the
-[previous run](https://github.com/fxmkdev/cashfolio2/blob/04cca54d22ded3a5912b752b8977b83a46bc25cd/apps/cashfolio-app2/docs/multi-year-read-http.csv),
+[unrestricted run](https://github.com/fxmkdev/cashfolio2/blob/38705aa830475249c6cecc9751df02651bfd6568/apps/cashfolio-app2/docs/multi-year-read-http.csv),
+[second review run](https://github.com/fxmkdev/cashfolio2/blob/04cca54d22ded3a5912b752b8977b83a46bc25cd/apps/cashfolio-app2/docs/multi-year-read-http.csv),
 [first review run](https://github.com/fxmkdev/cashfolio2/blob/759fea98bbdfbc5095c0a8c8e05d44c58471dac8/apps/cashfolio-app2/docs/multi-year-read-http.csv)
 and the
 [pre-review run](https://github.com/fxmkdev/cashfolio2/blob/30c6dfc631cc5aa578a20b77b7facf2a16456c58/apps/cashfolio-app2/docs/multi-year-read-http.csv),
 all 424 request rows retain the same cases, statuses, continuation boundaries
-and provider counts. Peak process RSS in restricted mode was 643,680 KiB before
-review, 919,856 KiB after the first fixes, 841,168 KiB in the previous run and
-913,168 KiB in this run. These process-wide samples include earlier test
-allocations and do not isolate memory used by an individual reader.
+and provider counts. Restricted peak process RSS was 920,496 KiB with the app
+role, compared with 913,168 KiB in the last unrestricted run. These process-wide
+samples include earlier test allocations and do not isolate memory used by an
+individual reader.
 
 During development, the sparse ten-year repeat detected a second fetch of 2015
 prices after Redis retention evicted them. One expiring archive per series now
@@ -48,18 +50,41 @@ annual assertion looked only at step one's 1,359,736 bytes. The 7,117,067-byte
 entry was encoded on step two. The oversized check now takes the maximum across
 the whole read.
 
+### Redis deployment check
+
+Both modes used the versions in the
+[Redis image](../../../infra/cashfolio-redis/Dockerfile) and its
+[module manifest](https://github.com/redis/redis/blob/8.12.2/modules/modules.yaml).
+The [benchmark](../src/server/period/test-support/read-benchmark/environment.ts)
+reads the app rules from the
+[entrypoint](../../../infra/cashfolio-redis/entrypoint.sh) and starts Redis with
+a private ACL file. The default user is off. The app client authenticates as
+`cashfolio-app` with `~* +@read +@write -@dangerous`. A separate administrator
+checks that `MULTI` and `EXEC` are denied, resets fixtures and verifies the ACL
+log stays empty. The app disables the optional `CLIENT SETINFO` handshake
+because the role excludes it.
+
+The
+[permission tests](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
+exercise concurrent archive writes, an interrupted series expiry, expiring hash
+fields, a predecessor 13 years earlier, clearing and single-use checkpoints. The
+previous transaction-based archive required commands denied to the app. These
+runs use production cache functions throughout. Both ACL logs were empty. Redis
+recorded 969 range and 963 restricted `HSETEX` calls, including five control
+writes in each run. `GETDEL` ran twice in the range run and 38 times in the
+restricted run. Two calls in each run check one-use behavior and the remaining
+36 consumed real continuations. Redis reported zero rejected or failed calls for
+the measured hash, TimeSeries and checkpoint commands.
+
 ### Focused regressions
 
 The [quote tests](../src/server/valuation/history/quote-safety.test.ts) vary
 listings, dates, currencies, closes and provider errors. They check both
 provider modes, backtracking, archive clearing and predecessor lookup across
-years and the retention floor. An expiry failure after a successful archive
-write must cause a miss on the next read. Another test delays a persistent
-`PTTL` reply until a concurrent writer sets an expiry. Both the exact quote and
-its use as a predecessor must survive cleanup. Later writes must remove
-persistent orphans and preserve a valid series' original deadline. The
-[listing tests](../src/server/valuation/history/listing-safety.test.ts) check
-GBp versus GBP and partial pages with a later sole match or duplicate.
+years and the retention floor. They exercise pre-1970 prices, delayed series
+expiry, failed field writes, a failed series cap and the 24-hour field limit.
+The [listing tests](../src/server/valuation/history/listing-safety.test.ts)
+check GBp versus GBP and partial pages with a later sole match or duplicate.
 [Negative-cache tests](../src/server/valuation/history/negative-cache.test.ts)
 exercise explicit FX and crypto no-data in both reader orders on both plans.
 They also cover temporary gaps, stock backtracking and the publication boundary.
@@ -72,15 +97,15 @@ failure.
 
 ### Browser verification
 
-The local Chromium checks passed at `7758e4f52`. The
-[hydration test](../e2e/tests/hydration.spec.ts) seeds 130 dates requiring
-BTC/USD and USD/CHF. With an isolated E2E database, a private Redis instance,
-`PERIOD_BASE_CACHE_ENV` and `PERIOD_READ_PROVIDER=restricted`, it requires a
-real browser continuation before the Transactions grid loads. The local Redis
-lacked TimeSeries, so this also exercised checkpoint reuse despite failed quote
-writes. The [drill-down test](../e2e/tests/report-drilldowns.spec.ts) follows a
-five-year gain/loss link across a year boundary to Transactions and back. The
-existing monthly selector test checks ordinary SSR before hydration.
+All three local Chromium checks passed at `fb57a565d` with the same Redis app
+role. The [hydration test](../e2e/tests/hydration.spec.ts) seeds 130 dates
+requiring BTC/USD and USD/CHF. With an isolated E2E database, a private Redis
+instance, `PERIOD_BASE_CACHE_ENV` and `PERIOD_READ_PROVIDER=restricted`, it
+requires a real browser continuation before the Transactions grid loads. Redis
+recorded one `GETDEL`, 260 `TS.ADD` calls and no ACL denials. The
+[drill-down test](../e2e/tests/report-drilldowns.spec.ts) follows a five-year
+gain/loss link across a year boundary to Transactions and back. The existing
+monthly selector test checks ordinary SSR before hydration.
 
 ## Failed baselines on December 30, 2026
 
@@ -148,7 +173,9 @@ speedup on analyzed books.
 ## Reproduce
 
 Use Node 26, the workspace pnpm version, a local PostgreSQL maintenance database
-with permission to create a disposable database, and `redis-server` on PATH.
+with permission to create a disposable database, and Redis 8 with TimeSeries.
+Put `redis-server` on PATH and set `PERIOD_READ_REDIS_MODULE` to the absolute
+path of `redistimeseries.so` if the server does not load the module by default.
 After `pnpm install --frozen-lockfile` at the repository root, run from
 `apps/cashfolio-app2`. The default PostgreSQL listener is 127.0.0.1:5433. For
 another local port, set `MUTATION_TEST_ADMIN_DATABASE_URL` to the local
