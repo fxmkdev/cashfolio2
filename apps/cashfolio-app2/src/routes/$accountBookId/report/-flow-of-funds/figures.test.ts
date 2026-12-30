@@ -4,20 +4,21 @@ import { buildPeriodDisplay } from "@/shared/reporting/period-display";
 import { annualFixture } from "../-history/annual-history.test-support";
 import { buildRibbons } from "./chart-model";
 import { mixedValuations } from "./fixtures";
-import { fundFigures, ribbonFigure } from "./figures";
+import { ribbonFigure } from "./figures";
 
 const model = buildPeriodDisplay({
   ...annualFixture().overview,
   flowValuation: {
     gainsLosses: {
       total: "partial",
-      investments: "partial",
-      "gain-loss-investment:class:unit": "unavailable",
     },
     totalReturn: { total: "partial" },
   },
 });
 const summary = mixedValuations(20, 80, false);
+const root = summary.sources.accountStructure[0];
+root.valuationIssue = "partial";
+root.children[0].valuationIssue = "partial";
 const paths = { inflows: [], outflows: [] };
 test("keeps signed results and valuation warnings across net, gross and reversed detail links", () => {
   for (const mode of ["net", "gross", "detail"] as const) {
@@ -28,6 +29,7 @@ test("keeps signed results and valuation warnings across net, gross and reversed
         "all",
         mode === "gross" ? "gross" : "net",
         graph.items.get(id)!,
+        summary,
       );
     expect(project("balance")).toMatchObject({
       total: -60,
@@ -51,33 +53,35 @@ test("keeps signed results and valuation warnings across net, gross and reversed
     }
   }
 });
-test("keeps source, allocation, group and cash valuations separate even with shared IDs", () => {
-  const row = summary.allocation.accountStructure[1];
-  expect(fundFigures(model, "all", row, "allocation").change).toMatchObject({
-    value: -12,
-    issue: "partial",
+test("keeps cash valuation and change independent of book-wide gains and unavailable external flow", () => {
+  const cash = mixedValuations(10, 0, false);
+  cash.valuationIssue = "partial";
+  cash.changeIssue = "partial";
+  const display = buildPeriodDisplay({
+    ...annualFixture().overview,
+    flowValuation: {
+      cashFlow: { total: "unavailable" },
+      gainsLosses: { total: "unavailable" },
+    },
   });
-  expect(
-    fundFigures(
-      model,
-      "all",
-      { ...row, id: "gl:allocation-investment:class:unit" },
-      "valuation",
-    ).change.value,
-  ).toBeNull();
-  expect(
-    fundFigures(
-      model,
-      "all",
-      { ...row, sourceIssues: { movement: "unavailable" } },
-      "source",
-    ).change.value,
-  ).toBeNull();
-  expect(fundFigures(model, "cash", row, "allocation").valuation).toMatchObject(
-    { value: -12, issue: undefined },
-  );
-  expect(fundFigures(model, "all", summary, "source").valuation).toMatchObject({
-    value: -12,
-    issue: "partial",
+  expect(display.fundMovements("cash", cash)).toMatchObject({
+    movement: { value: null },
+    valuation: { value: 2, issue: "partial" },
+    change: { value: 2, issue: "partial" },
   });
+  for (const mode of ["net", "gross"] as const) {
+    const graph = buildRibbons(cash, mode, paths, englishReportT);
+    const balance = graph.items.get("balance")!;
+    expect(ribbonFigure(display, "cash", mode, balance, cash)).toMatchObject({
+      value: 2,
+      total: 10,
+      issue: "partial",
+    });
+    expect(
+      ribbonFigure(display, "cash", "exclude", balance, cash).value,
+    ).toBeNull();
+  }
+  expect(
+    display.fundMovements("cash", mixedValuations(10, 0, false)).valuation,
+  ).toMatchObject({ value: 2, issue: undefined });
 });

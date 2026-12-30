@@ -211,6 +211,7 @@ function purchase(mixed: boolean): Story {
     availableMovement: mixed ? 80 : 0,
     valuation,
     allocationIssue: issue,
+    valuationIssue: issue,
   };
   const skipped: FundNode = {
     ...account,
@@ -237,6 +238,7 @@ function purchase(mixed: boolean): Story {
       ...usd,
       id: "valuation",
       label: "Gains/Losses",
+      changeIssue: issue,
       change: valuation,
       movement: 0,
       children: [{ ...usd, change: valuation, movement: 0 }],

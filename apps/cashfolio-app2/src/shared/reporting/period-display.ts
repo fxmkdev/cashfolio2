@@ -1,7 +1,12 @@
 import { moneyDivide, moneyRound2, toMoneyNumber } from "../money";
 import type { BreakdownHierarchyNode } from "./breakdown-hierarchy";
 import type { MultiYearCoverage } from "./multi-year-period";
-import type { FundAmounts, FundSourceIssues, FundScope } from "./flow-of-funds";
+import type {
+  FundDisplay,
+  FundAmounts,
+  FundSourceIssues,
+  FundScope,
+} from "./flow-of-funds";
 import type { ReportingGrouping } from "./reporting-grouping";
 
 export type DisplayUnit = "total" | "annualAverage" | "monthlyAverage";
@@ -170,12 +175,13 @@ export function buildPeriodDisplay<T extends Overview>(
     },
     fundMovements(
       scope: FundScope,
-      row: FundAmounts & {
-        id?: string;
-        sourceIssues?: FundSourceIssues;
-        allocationIssue?: ConversionIssue;
-        availableMovement?: number;
-      },
+      row: FundAmounts &
+        FundDisplay & {
+          id?: string;
+          sourceIssues?: FundSourceIssues;
+          allocationIssue?: ConversionIssue;
+          availableMovement?: number;
+        },
     ) {
       // Source and allocation nodes may have the same ID. Only the summary
       // uses the canonical net flow, independent of gross source attribution.
@@ -186,7 +192,25 @@ export function buildPeriodDisplay<T extends Overview>(
       const movement = row.id
         ? (row.allocationIssue ?? row.sourceIssues?.movement)
         : issue(scope === "cash" ? "cashFlow" : "savings", "total");
+      const bookTotal = scope === "all" && !row.id;
+      const valuation = bookTotal
+        ? issue("gainsLosses", "total")
+        : row.valuationIssue;
+      const change = bookTotal
+        ? issue("totalReturn", "total")
+        : (row.changeIssue ??
+          (row.id ? row.sourceIssues?.movement : undefined));
       return {
+        valuation: displayAmount(
+          row.valuation,
+          divisor,
+          unavailable ?? valuation,
+        ),
+        change: displayAmount(
+          row.availableChange ?? row.change,
+          divisor,
+          unavailable ?? change,
+        ),
         inflows: displayAmount(
           row.inflows,
           divisor,

@@ -26,8 +26,10 @@ retains its share and drill target. Keep buttons for groups with no drawable
 movement and for zero or unavailable gains. A valuation warning follows the same
 scope in the table, chart tooltip and **Explore Flows** menu. Sankey widths are
 positive, while losses and decreases keep their sign in labels and underlying
-totals. The span picker keeps keyboard focus while browsing and returns it to
-the trigger on Escape or selection.
+totals. Cash can show a priced gain in **Total Change** even when **Net Flow**
+is unavailable. **Exclude** shows only the transaction component. The span
+picker keeps keyboard focus while browsing and returns it to the trigger on
+Escape or selection.
 
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual

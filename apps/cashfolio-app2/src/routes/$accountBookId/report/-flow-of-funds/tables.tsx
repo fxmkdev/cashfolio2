@@ -1,4 +1,3 @@
-import { fundFigures } from "./figures";
 import { useDisplay, displayColumn } from "../-display";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import type { TFunction } from "i18next";
@@ -145,16 +144,7 @@ export function FundTable({
                 (field === "inflows" || field === "outflows")
               )
                 return;
-              return fundFigures(
-                display,
-                scope,
-                source,
-                allocation
-                  ? "allocation"
-                  : row.valuationRow
-                    ? "valuation"
-                    : "source",
-              )[field];
+              return display.fundMovements(scope, source)[field];
             },
             headerName,
           ))),

@@ -22,6 +22,7 @@ function checkAllocation(
   parent: Figure,
   accountGroup = parent,
   currencyGroup = parent,
+  checkChange = false,
 ) {
   const display = buildPeriodDisplay(report);
   for (const roots of Object.values(report.flowOfFunds.all.allocation)) {
@@ -43,6 +44,13 @@ function checkAllocation(
         display.fundMovements("all", node).movement,
         node.id,
       ).toMatchObject({ value, issue });
+      if (checkChange) {
+        expect(node.change).toBe(0);
+        expect(
+          display.fundMovements("all", node).change,
+          node.id,
+        ).toMatchObject({ value, issue });
+      }
       return ids;
     }
     roots.forEach(check);
@@ -67,7 +75,26 @@ describe("multi-year clearing at the report snapshot boundary", () => {
       report,
       { A: [-8, "partial"], [clearing]: [9, "partial"] },
       [1, "partial"],
+      undefined,
+      undefined,
+      true,
     );
+  });
+  it("combines signed sub-cent partial changes before rounding", async () => {
+    const report = await snapshot([leg("send", "A", -0.03)], closing);
+    const model = buildPeriodDisplay(report, "total");
+    const group = report.flowOfFunds.all.allocation.assetClass[0];
+    expect(group.change).toBe(0);
+    expect(model.fundMovements("all", group).change).toMatchObject({
+      value: 0,
+      issue: "partial",
+    });
+    function leaves(n: FundNode): number[] {
+      return n.children.length
+        ? n.children.flatMap(leaves)
+        : [model.fundMovements("all", n).change.total];
+    }
+    expect(leaves(group)).toEqual(expect.arrayContaining([-0.02, 0.03]));
   });
   it("marks the sender and clearing unavailable when only the posting quote is missing", async () => {
     const report = await snapshot([leg("send", "A", -50)], posted);

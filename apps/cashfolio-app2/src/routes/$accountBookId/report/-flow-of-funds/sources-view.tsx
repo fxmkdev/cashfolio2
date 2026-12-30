@@ -46,7 +46,7 @@ export function SourcesView({
   open,
   ...chart
 }: Props) {
-  const display = ribbonDisplay(useDisplay(), scope, mode);
+  const display = ribbonDisplay(useDisplay(), scope, mode, data);
   const formatFigure = (amount: number) =>
     display
       ? display.tooltip(display.valuation(amount))

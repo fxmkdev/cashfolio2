@@ -1,4 +1,3 @@
-import { fundFigures } from "./figures";
 import { useDisplay } from "../-display";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import { seriesHighlight } from "@/components/charts/series-highlight";
@@ -50,12 +49,7 @@ export function AllocationChart({
         valuationBar: node.valuation,
         warning: "",
       };
-    const { movement, valuation } = fundFigures(
-      display,
-      scope,
-      node,
-      "allocation",
-    );
+    const { movement, valuation } = display.fundMovements(scope, node);
     const warning = [
       [t("reports:movement"), movement] as const,
       ...(valuations ? [[t("reports:gainsLosses"), valuation] as const] : []),
@@ -125,8 +119,7 @@ export function AllocationChart({
                     .join(" · "),
                   value: display
                     ? display.tooltip(
-                        fundFigures(display, scope, datum, "allocation")
-                          .valuation,
+                        display.fundMovements(scope, datum).valuation,
                       )
                     : format.format(datum.valuation),
                 },
@@ -136,7 +129,7 @@ export function AllocationChart({
                     .join(" · "),
                   value: display
                     ? display.tooltip(
-                        fundFigures(display, scope, datum, "allocation").change,
+                        display.fundMovements(scope, datum).change,
                       )
                     : format.format(datum.change),
                 },

@@ -249,6 +249,14 @@ priced subtotal when it differs. Affected ancestors aggregate these subtotals
 before rounding. When valuation is incomplete and no movement could be priced,
 show **—**.
 
+Read `valuation` and `change` from the same `fundMovements` projection.
+`valuationIssue` and `changeIssue` describe the row’s own scope. Cash valuation
+comes from revaluing cash positions and stays independent of book-wide gains.
+Net and Gross include that valuation in Change, while Exclude uses movement
+alone. `availableChange` supplies the priced subtotal when it differs from the
+reconciliation amount. With both balances priced, All Funds retains the exact
+balance change even when its split is incomplete.
+
 For tracked holdings, collect movement as FIFO applies the postings. Trades use
 their effective execution amounts. A transfer moves signed lot cost from sender
 to recipient, including the portion that closes opposite lots. A carry across

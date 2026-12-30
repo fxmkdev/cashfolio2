@@ -1,4 +1,11 @@
 import {
+  combine,
+  displayStatus,
+  rollup,
+  type AllocationStatus,
+  type Status,
+} from "./allocation-status";
+import {
   moneyRound2,
   moneySum,
   toMoney,
@@ -20,14 +27,12 @@ import type { BreakdownHierarchyNode } from "../../../shared/reporting/breakdown
 
 export type Amounts = Record<keyof FundAmounts, Money>;
 export type Account = { id: string; name: string; groupId: string | null };
-type AllocationStatus = "valued" | "partial" | "unavailable";
-export type Entry = Account & {
-  allocationStatus?: AllocationStatus;
-  availableMovement?: Money;
-  target?: FundNode["target"];
-  amounts: Amounts;
-  missing?: Set<FundDirection>;
-};
+export type Entry = Account &
+  AllocationStatus & {
+    target?: FundNode["target"];
+    amounts: Amounts;
+    missing?: Set<FundDirection>;
+  };
 export function empty(): Amounts {
   return {
     opening: toMoney(0),
@@ -54,6 +59,7 @@ export function scopeState(trackMissing = false) {
   return {
     sources: new Map<string, Entry>(),
     trackMissing,
+    externalMovementStatus: undefined as Status | undefined,
     missing: new Set<FundDirection>(),
     allocation: new Map<string, Entry>(),
     partial: false,
@@ -95,27 +101,15 @@ export function skipSource(
   (source.missing ??= new Set()).add(direction);
 }
 
-// No postings, fully priced postings that offset, and skipped postings
-// can all have the same zero movement. Preserve activity through both trees.
-function combineAllocation(
-  left?: AllocationStatus,
-  right?: AllocationStatus,
-): AllocationStatus | undefined {
-  if (!left) return right;
-  return !right || left === right ? left : "partial";
-}
-
 export function recordAllocation(
   scope: ScopeState,
   id: string,
   valued: boolean,
+  field: "allocationStatus" | "valuationStatus" = "allocationStatus",
 ) {
   if (!scope.trackMissing) return;
   const entry = scope.allocation.get(id)!;
-  entry.allocationStatus = combineAllocation(
-    entry.allocationStatus,
-    valued ? "valued" : "unavailable",
-  );
+  entry[field] = combine(entry[field], valued ? "valued" : "unavailable");
 }
 
 // Gross amounts are exact and nonnegative. An offsetting pair still gives
@@ -193,7 +187,12 @@ function hierarchy(
     amount: moneySum(fields.map((k) => e.amounts[k].abs())),
   })).filter((item) => {
     const entry = entries.get(item.accountId)!;
-    return !item.amount.isZero() || entry.missing || entry.allocationStatus;
+    return (
+      !item.amount.isZero() ||
+      entry.missing ||
+      entry.allocationStatus ||
+      (entry.valuationStatus && (sources || entry.valuationStatus !== "valued"))
+    );
   });
   const includeZero = items.some((item) => item.amount.isZero());
   const { hierarchy } = buildAllocationHierarchy({
@@ -205,10 +204,9 @@ function hierarchy(
     groupById: context.groupById,
   });
   function visit(node: BreakdownHierarchyNode<Money>): {
+    state: AllocationStatus;
     node: FundNode;
     exact: Amounts;
-    availableMovement: Money;
-    allocationStatus?: AllocationStatus;
   } {
     const children = node.children.map(visit);
     const entry =
@@ -218,20 +216,13 @@ function hierarchy(
     const exact = entry?.amounts ?? sum(children.map((c) => c.exact));
     const childNodes = children.map((c) => c.node);
     const issues = sources && sourceIssues(exact, entry?.missing, childNodes);
-    const allocationStatus = children.reduce<AllocationStatus | undefined>(
-      (status, child) => combineAllocation(status, child.allocationStatus),
-      entry?.allocationStatus,
-    );
-    const availableMovement =
-      entry?.availableMovement ??
-      (entry || !allocationStatus || allocationStatus === "valued"
-        ? exact.movement
-        : moneySum(children.map((child) => child.availableMovement)));
+    const state = entry ?? rollup(children);
+    const { allocationStatus, availableMovement } = state;
     return {
       exact,
-      availableMovement,
-      allocationStatus,
+      state,
       node: {
+        ...displayStatus(state, exact.change),
         id: node.id,
         label: node.label,
         accountGroupPath: node.accountGroupPath,
@@ -242,9 +233,10 @@ function hierarchy(
         ...(allocationStatus &&
           allocationStatus !== "valued" && {
             allocationIssue: allocationStatus,
-            ...(!availableMovement.eq(exact.movement) && {
-              availableMovement: moneyRound2(availableMovement).toNumber(),
-            }),
+            ...(availableMovement &&
+              !availableMovement.eq(exact.movement) && {
+                availableMovement: moneyRound2(availableMovement).toNumber(),
+              }),
           }),
         ...display(exact),
       },
@@ -280,6 +272,51 @@ function sourceHierarchies(
   return { accountStructure, assetClass };
 }
 
+function appendValuations(
+  scope: ScopeState,
+  context: Context,
+  sources: FundSummary["sources"],
+  valuation: Money,
+) {
+  const entries = new Map<string, Entry>();
+  let valuationStatus: Status | undefined;
+  for (const e of scope.allocation.values())
+    valuationStatus = combine(valuationStatus, e.valuationStatus);
+  for (const e of scope.allocation.values()) {
+    // Include measured zeros beside missing quotes so that the valuation
+    // subtree has the same priced siblings as the allocation hierarchy.
+    if (
+      e.amounts.valuation.isZero() &&
+      (!e.valuationStatus || valuationStatus === "valued")
+    )
+      continue;
+    const amounts = row(
+      entries,
+      e,
+      e.target?.kind === "clearing" ? "clearing" : "valuation",
+    );
+    amounts.valuation = e.amounts.valuation;
+    amounts.change = amounts.valuation;
+    const entry = entries.get(e.id)!;
+    entry.valuationStatus = entry.changeStatus = e.valuationStatus;
+  }
+  if (entries.size) {
+    for (const grouping of ["accountStructure", "assetClass"] as const) {
+      sources[grouping].push({
+        id: "valuation",
+        label: "Gains/Losses",
+        ...displayStatus(
+          { valuationStatus, changeStatus: valuationStatus },
+          valuation,
+        ),
+        ...display({ ...empty(), valuation, change: valuation }),
+        children: hierarchy(entries, context, grouping, true),
+      });
+    }
+  }
+  return valuationStatus;
+}
+
 export function summarize(
   scope: ScopeState,
   context: Context,
@@ -299,28 +336,28 @@ export function summarize(
     accountStructure: hierarchy(scope.allocation, context, "accountStructure"),
     assetClass: hierarchy(scope.allocation, context, "assetClass"),
   };
-  const valuationEntries = new Map<string, Entry>();
-  for (const e of scope.allocation.values()) {
-    if (e.amounts.valuation.isZero()) continue;
-    const amounts = row(
-      valuationEntries,
-      e,
-      e.target?.kind === "clearing" ? "clearing" : "valuation",
-    );
-    amounts.valuation = e.amounts.valuation;
-    amounts.change = amounts.valuation;
-  }
-  if (valuationEntries.size) {
-    for (const grouping of ["accountStructure", "assetClass"] as const) {
-      sourceNodes[grouping].push({
-        id: "valuation",
-        label: "Gains/Losses",
-        ...display({ ...empty(), valuation, change: valuation }),
-        children: hierarchy(valuationEntries, context, grouping, true),
-      });
-    }
-  }
+  const valuationStatus = appendValuations(
+    scope,
+    context,
+    sourceNodes,
+    valuation,
+  );
+  // All Funds uses the canonical overview metrics. Cash change combines
+  // external settlements only (internal transfers cancel) with cash residuals.
+  const changeStatus = combine(scope.externalMovementStatus, valuationStatus);
+  const availableChange =
+    !canonical && changeStatus === "partial"
+      ? net.plus(accounts.valuation)
+      : undefined;
   return {
+    ...displayStatus(
+      {
+        valuationStatus,
+        changeStatus: canonical ? undefined : changeStatus,
+        availableChange,
+      },
+      change,
+    ),
     ...display({ ...sources, opening, closing, movement, valuation, change }),
     ...(issues && { sourceIssues: issues }),
     afterFlow: opening.plus(movement).toNumber(),

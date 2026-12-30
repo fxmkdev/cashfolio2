@@ -347,6 +347,14 @@ computations use Decimal and the existing request-local exchange-rate map.
   remaining exchange quantity. Its account still revalues when a quote for
   another exchange leg is missing. Closing balances are read independently for
   reconciliation.
+- For complete-year spans, track availability separately for valuation, movement
+  and change. Cash combines priced external settlements with the valuation of
+  cash positions, including transfers in transit. A missing quote on one
+  position does not erase another position’s priced gain. A measured zero still
+  counts as priced activity. All Funds allocation uses the closing balance minus
+  the opening balance whenever both are known. If either is missing, sum the
+  priced movement and valuation separately from reconciliation. Aggregate these
+  decimal amounts through both hierarchies before rounding.
 - The card flags partial data, cent-level differences between gross flows and
   Net Flow, differences between account movements and Net Flow, and differences
   between the reported closing balance and opening balance plus Total Change. No
