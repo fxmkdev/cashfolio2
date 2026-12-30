@@ -34,13 +34,7 @@ export type BreakdownComparison = {
   values?: CategoryAverages;
 };
 
-export function useBreakdownComparisons({
-  accountBookId,
-  overview,
-  loadBreakdownComparisons,
-  session,
-  userLocale,
-}: Pick<
+type ComparisonInputs = Pick<
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadBreakdownComparisons"
 > & {
@@ -50,11 +44,18 @@ export function useBreakdownComparisons({
     selectedBreakdown: BreakdownType;
   };
   userLocale: string;
-}) {
+};
+
+function useComparisonRequest({
+  accountBookId,
+  overview,
+  loadBreakdownComparisons,
+  session,
+}: ComparisonInputs) {
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
-  const { labelFor } = useReportLabels();
-  const mode = session.ready ? session.comparison : "off";
+  const mode =
+    session.ready && loadBreakdownComparisons ? session.comparison : "off";
   const side = session.selectedBreakdown;
   const periods = useMemo(
     () =>
@@ -67,7 +68,6 @@ export function useBreakdownComparisons({
           ),
     [overview, mode],
   );
-  const active = mode !== "off" && !!loadBreakdownComparisons;
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (!loadBreakdownComparisons || mode === "off") return null;
@@ -94,14 +94,23 @@ export function useBreakdownComparisons({
     [loadBreakdownComparisons, mode, overview, periods, accountBookId],
   );
   const request = useGainLossRequest({
-    enabled: active && side !== "cashFlow" && periods.length > 0,
+    enabled: side !== "cashFlow" && periods.length > 0,
     scopeKey: JSON.stringify([accountBookId, mode]),
     refreshKey: overview,
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      t("reports:historyFailed"),
+      t("reports:breakdownComparisonFailed"),
   });
+
+  return { mode, side, periods, request };
+}
+
+export function useBreakdownComparisons(inputs: ComparisonInputs) {
+  const { overview, session, userLocale } = inputs;
+  const { t } = useTranslation("reports");
+  const { labelFor } = useReportLabels();
+  const { mode, side, periods, request } = useComparisonRequest(inputs);
   const batch = request.data?.averages;
   const trees = useMemo(
     () => ({
@@ -116,7 +125,7 @@ export function useBreakdownComparisons({
   );
   const comparison = useMemo<BreakdownComparison | undefined>(
     () =>
-      active && side !== "cashFlow"
+      mode !== "off" && side !== "cashFlow"
         ? {
             label:
               mode === "previous"
@@ -137,19 +146,9 @@ export function useBreakdownComparisons({
             values: batch?.[side],
           }
         : undefined,
-    [
-      active,
-      side,
-      mode,
-      periods,
-      overview.selectedGranularity,
-      userLocale,
-      t,
-      batch,
-    ],
+    [side, mode, periods, overview.selectedGranularity, userLocale, t, batch],
   );
   // Cash Flow suspends the request. Keep prior-only paths until both trees are known.
-  const pendingComparison =
-    !session.ready || (active && periods.length > 0 && !batch);
+  const pendingComparison = !session.ready || (periods.length > 0 && !batch);
   return { comparison, trees, request, pendingComparison };
 }

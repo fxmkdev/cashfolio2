@@ -641,6 +641,7 @@
     "beforeStart": "La fecha de consulta es anterior al inicio del libro.",
     "booking": "Apunte",
     "breakdownChart": "Tipo de gráfico de desglose",
+    "breakdownComparisonFailed": "No se pudieron cargar las comparaciones de categorías.",
     "breakdownType": "Tipo de desglose",
     "buy": "Compra",
     "byGroup": "Por {{grouping}}",

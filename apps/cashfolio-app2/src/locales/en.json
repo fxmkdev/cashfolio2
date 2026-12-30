@@ -609,6 +609,7 @@
     "beforeStart": "The as-of date is before book start.",
     "booking": "Booking",
     "breakdownChart": "Breakdown Chart Type",
+    "breakdownComparisonFailed": "Category comparisons could not be loaded.",
     "breakdownType": "Breakdown Type",
     "buy": "Buy",
     "byGroup": "By {{grouping}}",

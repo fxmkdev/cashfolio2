@@ -387,7 +387,9 @@ excludes bookings in gaps between partial windows before tracking activity or
 looking up rates. A previous period is one window. Historical averages divide by
 all eligible windows, including quiet ones. Each window rounds each scope
 independently. The client verifies the revision, currency, mode, report range
-and individual window dates before showing either side.
+and individual window dates before showing either side. A failed category
+comparison can be retried independently of History and Monthly Average. A
+mismatched snapshot instead prompts the user to reload the report.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

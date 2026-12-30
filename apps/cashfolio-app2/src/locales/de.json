@@ -609,6 +609,7 @@
     "beforeStart": "Der Stichtag liegt vor Beginn des Kontenbuchs.",
     "booking": "Buchung",
     "breakdownChart": "Diagrammtyp der Aufschlüsselung",
+    "breakdownComparisonFailed": "Die Kategorievergleiche konnten nicht geladen werden.",
     "breakdownType": "Art der Aufschlüsselung",
     "buy": "Kauf",
     "byGroup": "Nach {{grouping}}",

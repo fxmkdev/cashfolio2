@@ -1,9 +1,13 @@
-import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
-import { snapshot, loadAverages } from "./-breakdown.story-fixtures";
+import {
+  snapshot,
+  loadAverages,
+  loadComparisons,
+  january,
+} from "./-breakdown.story-fixtures";
 
 const meta = {
   ...reportPageStoryMeta,
@@ -11,12 +15,6 @@ const meta = {
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const january = {
-  periodValue: "2026-01",
-  from: "2026-01-01",
-  to: "2026-01-31",
-};
 
 export const RefundOnlyComparison: Story = {
   name: "Refund Monthly Marker Interaction Test",
@@ -93,96 +91,47 @@ export const RefundOnlyComparison: Story = {
   },
 };
 
+async function checkLegend(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const housing = await canvas.findByRole("button", {
+    name: "Housing",
+    pressed: true,
+  });
+  const food = canvas.getByRole("button", { name: "Food", pressed: true });
+  const travelToggle = canvas.getByRole("button", {
+    name: "Travel",
+    pressed: true,
+  });
+  await userEvent.click(housing);
+  await expect(housing).toHaveAttribute("aria-pressed", "false");
+  await expect(food).toHaveAttribute("aria-pressed", "true");
+  housing.focus();
+  await userEvent.keyboard("{Enter}");
+  await expect(housing).toHaveAttribute("aria-pressed", "true");
+  await userEvent.dblClick(housing);
+  await expect(food).toHaveAttribute("aria-pressed", "false");
+  await expect(travelToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(housing).toHaveAttribute("aria-pressed", "true");
+  await expect(canvas.queryByText("Monthly Average")).toBeNull();
+  await userEvent.dblClick(housing);
+  await expect(travelToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(food).toHaveAttribute("aria-pressed", "true");
+}
+
 export const PeriodBreakdownComparison: Story = {
   name: "Category Comparison Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     overview: { ...baseOverview, minBookingDate: "2025-12-01" },
     loadBreakdownAverages: fn(loadAverages),
-    loadBreakdownComparisons: fn<LoadBreakdownComparisons>(async ({ data }) => {
-      const periods =
-        data.mode === "previous"
-          ? [january]
-          : [
-              { periodValue: "2025-12", from: "2025-12-01", to: "2025-12-31" },
-              january,
-            ];
-      const amount = 3000 / periods.length;
-      return {
-        ...snapshot,
-        mode: data.mode,
-        periods,
-        averages: {
-          count: periods.length,
-          from: periods[0].from,
-          to: january.to,
-          expense: {
-            skipped: 1,
-            total: amount + 1320,
-            rows: [
-              {
-                id: "group:housing",
-                name: "Housing",
-                parentId: undefined,
-                kind: "group",
-                average: 1320,
-              },
-              {
-                id: "account:account-rent",
-                name: "Rent",
-                parentId: "group:housing",
-                kind: "account",
-                average: 1320,
-              },
-              {
-                id: "account:travel",
-                kind: "account",
-                name: "Travel",
-                parentId: undefined,
-                average: amount,
-              },
-              {
-                id: "account:fees",
-                kind: "account",
-                name: "Fees",
-                parentId: undefined,
-                average: null,
-              },
-            ],
-          },
-          income: { skipped: 0, total: 0, rows: [] },
-        },
-      };
-    }),
+    loadBreakdownComparisons: fn(loadComparisons),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
     await chooseComparison(canvasElement, "Previous Period");
     await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
-    const housing = await canvas.findByRole("button", {
-      name: "Housing",
-      pressed: true,
-    });
-    const food = canvas.getByRole("button", { name: "Food", pressed: true });
-    const travelToggle = canvas.getByRole("button", {
-      name: "Travel",
-      pressed: true,
-    });
-    await userEvent.click(housing);
-    await expect(housing).toHaveAttribute("aria-pressed", "false");
-    await expect(food).toHaveAttribute("aria-pressed", "true");
-    housing.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(housing).toHaveAttribute("aria-pressed", "true");
-    await userEvent.dblClick(housing);
-    await expect(food).toHaveAttribute("aria-pressed", "false");
-    await expect(travelToggle).toHaveAttribute("aria-pressed", "false");
-    await expect(housing).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.queryByText("Monthly Average")).toBeNull();
-    await userEvent.dblClick(housing);
-    await expect(travelToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(food).toHaveAttribute("aria-pressed", "true");
+    await checkLegend(canvasElement);
     await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
@@ -285,5 +234,61 @@ export const DuplicateCategoryNames: Story = {
     await expect(
       await canvas.findAllByRole("button", { name: "Food", pressed: true }),
     ).toHaveLength(2);
+  },
+};
+
+const retryComparisons = fn(loadComparisons);
+
+export const RetryComparison: Story = {
+  name: "Category Comparison Retry Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: { ...baseOverview, minBookingDate: "2025-12-01" },
+    loadBreakdownAverages: fn(loadAverages),
+    loadBreakdownComparisons: retryComparisons,
+  },
+  beforeEach: () => {
+    retryComparisons.mockRejectedValueOnce(new Error("Offline"));
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    const error = await canvas.findByText(
+      "Category comparisons could not be loaded.",
+    );
+    await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
+    await expect(
+      await canvas.findByText(/Monthly Average · 1 item was skipped/),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Travel", pressed: true }),
+    ).toBeVisible();
+    await expect(error).not.toBeInTheDocument();
+    await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const MismatchedComparisonDates: Story = {
+  name: "Stale Category Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: { ...baseOverview, minBookingDate: "2025-12-01" },
+    loadBreakdownComparisons: async (args) => ({
+      ...(await loadComparisons(args)),
+      periods: [{ ...january, to: "2026-01-28" }],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    await expect(
+      await canvas.findByText("Comparison data no longer matches this report."),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Reload Report" }),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Travel" })).toBeNull();
   },
 };
