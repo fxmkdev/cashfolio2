@@ -93,6 +93,7 @@ function snapshot(): PeriodBaseData {
           {
             ...booking,
             originatingAccountIds: ["account"],
+            postedAccountId: "account",
             description: null,
             transactionDescription: "Transfer",
             transactionId: "transaction",
@@ -184,6 +185,10 @@ describe("period snapshot cache structure", () => {
   });
 
   it("rejects malformed deeply nested account and booking data", () => {
+    const clearing = snapshot();
+    clearing.transferClearingUnitBuckets[0].bookings[0].postedAccountId =
+      123 as unknown as string;
+    expect(isPeriodBaseDataCacheEntry(clearing)).toBe(false);
     const data = snapshot();
     data.cashFlowTransactions[0].bookings[0].account.isCashAccount =
       "yes" as unknown as boolean;

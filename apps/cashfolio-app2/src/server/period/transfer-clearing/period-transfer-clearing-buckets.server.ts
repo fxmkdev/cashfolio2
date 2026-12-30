@@ -160,6 +160,9 @@ async function loadTransferClearingBookings(
     for (const booking of bookingsPage) {
       results.push({
         id: booking.id,
+        ...(booking.account?.type === AccountType.BALANCE && {
+          postedAccountId: booking.accountId,
+        }),
         originatingAccountIds:
           booking.account?.type === AccountType.BALANCE
             ? [booking.accountId]

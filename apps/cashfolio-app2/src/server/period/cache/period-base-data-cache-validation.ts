@@ -108,6 +108,7 @@ const holdingAccount = cacheObject<
 const balance = cacheObject<PeriodBaseData["endOfPeriodRawBalances"][number]>({
   accountId: cacheString,
   rawBalance: cacheMoney,
+  bookingCount: cacheOptional(cacheInteger),
 });
 const equityBooking = cacheObject<PeriodBaseData["equityBookings"][number]>({
   ...booking,
@@ -154,6 +155,7 @@ const residualBooking = cacheObject<
 });
 const clearingBooking = cacheObject<TransferClearingBooking>({
   ...booking,
+  postedAccountId: cacheOptional(cacheString),
   ...descriptions,
   transactionId: cacheOptional(nullableString),
   originatingAccountIds: cacheOptional(cacheArray(cacheString)),

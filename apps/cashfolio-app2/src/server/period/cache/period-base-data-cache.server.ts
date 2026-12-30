@@ -133,7 +133,10 @@ async function readEntry(
     cacheEnv,
     accountBookId,
     generation,
-    periodCacheKey: includeFlow ? periodCacheKey + ":report" : periodCacheKey,
+    // Require posting counts and the owner of each posted clearing leg.
+    periodCacheKey: includeFlow
+      ? periodCacheKey + (span ? ":report:3" : ":report")
+      : periodCacheKey,
   });
 
   const cached = await timeHistoryOperation("baseCacheRead", () =>

@@ -10,6 +10,8 @@ import {
   type PeriodOverviewEquityAggregation,
 } from "./period-overview-aggregation";
 
+import type { FlowActivity } from "./flow-valuation";
+
 const DEFAULT_EQUITY_CONVERSION_BATCH_SIZE = 500;
 
 type PeriodBaseEquityBooking = PeriodBaseData["equityBookings"][number];
@@ -28,7 +30,9 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
     tradeCurrency: string | null;
     date: Date;
   }) => Promise<Money | null>;
+  activity?: FlowActivity;
   conversionBatchSize?: number;
+  onSkippedFlow?: (booking: PeriodBaseEquityBooking) => void;
   onFlow?: (booking: PeriodBaseEquityBooking, amount: Money) => void;
   onRecordedAdjustment?: (
     booking: PeriodBaseEquityBooking,
@@ -92,7 +96,33 @@ export async function processPeriodEquityBookingsFromBaseData(args: {
       const booking = batch[index]!;
       const convertedValue = convertedValues[index];
 
+      if (
+        args.activity &&
+        booking.equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS
+      ) {
+        const account = explicitCounterpartAccountByTransactionId.get(
+          booking.transactionId,
+        );
+        if (account)
+          args.activity.recordGain(
+            {
+              sourceKind: "EXPLICIT",
+              accountId: account.id,
+              accountName: account.name,
+              unit: booking.unit,
+              currency: booking.currency,
+              cryptocurrency: booking.cryptocurrency,
+              symbol: booking.symbol,
+              tradeCurrency: booking.tradeCurrency,
+            },
+            convertedValue != null,
+          );
+      }
       if (convertedValue == null) {
+        if (booking.equityAccountSubtype !== EquityAccountSubtype.GAIN_LOSS) {
+          args.activity?.skippedCategories.set(booking.accountId, booking);
+          args.onSkippedFlow?.(booking);
+        }
         skippedCount += 1;
         continue;
       }

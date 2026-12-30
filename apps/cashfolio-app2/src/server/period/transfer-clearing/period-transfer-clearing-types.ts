@@ -3,6 +3,9 @@ import { Unit } from "../../../.prisma-client/enums";
 import type { EndOfPeriodBalanceAccount } from "../period-balance-stats";
 
 export type TransferClearingBooking = {
+  // Only a posted balance leg owns a movement. Category attribution may
+  // instead identify a counterpart that has not posted yet.
+  postedAccountId?: string;
   originatingAccountIds?: string[];
   id: string;
   description?: string | null;

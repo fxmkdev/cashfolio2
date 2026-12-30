@@ -6,6 +6,8 @@ import {
 } from "../../../shared/money";
 import type {
   FundAmounts,
+  FundDirection,
+  FundSourceIssues,
   FundNode,
   FundSummary,
 } from "../../../shared/reporting/flow-of-funds";
@@ -18,7 +20,14 @@ import type { BreakdownHierarchyNode } from "../../../shared/reporting/breakdown
 
 export type Amounts = Record<keyof FundAmounts, Money>;
 export type Account = { id: string; name: string; groupId: string | null };
-export type Entry = Account & { target?: FundNode["target"]; amounts: Amounts };
+type AllocationStatus = "valued" | "partial" | "unavailable";
+export type Entry = Account & {
+  allocationStatus?: AllocationStatus;
+  availableMovement?: Money;
+  target?: FundNode["target"];
+  amounts: Amounts;
+  missing?: Set<FundDirection>;
+};
 export function empty(): Amounts {
   return {
     opening: toMoney(0),
@@ -41,9 +50,11 @@ function display(row: Amounts): FundAmounts {
     fields.map((k) => [k, moneyRound2(row[k]).toNumber()]),
   ) as FundAmounts;
 }
-export function scopeState() {
+export function scopeState(trackMissing = false) {
   return {
     sources: new Map<string, Entry>(),
+    trackMissing,
+    missing: new Set<FundDirection>(),
     allocation: new Map<string, Entry>(),
     partial: false,
     estimated: false,
@@ -70,6 +81,69 @@ export function addSource(scope: ScopeState, account: Account, value: Money) {
   a.movement = a.movement.plus(value);
   a.change = a.movement;
 }
+export function skipSource(
+  scope: ScopeState,
+  signed: Money,
+  account?: Account,
+) {
+  if (!scope.trackMissing || signed.isZero()) return;
+  const direction = signed.isNegative() ? "outflows" : "inflows";
+  scope.missing.add(direction);
+  if (!account) return;
+  row(scope.sources, account, "source");
+  const source = scope.sources.get(account.id)!;
+  (source.missing ??= new Set()).add(direction);
+}
+
+// No postings, fully priced postings that offset, and skipped postings
+// can all have the same zero movement. Preserve activity through both trees.
+function combineAllocation(
+  left?: AllocationStatus,
+  right?: AllocationStatus,
+): AllocationStatus | undefined {
+  if (!left) return right;
+  return !right || left === right ? left : "partial";
+}
+
+export function recordAllocation(
+  scope: ScopeState,
+  id: string,
+  valued: boolean,
+) {
+  if (!scope.trackMissing) return;
+  const entry = scope.allocation.get(id)!;
+  entry.allocationStatus = combineAllocation(
+    entry.allocationStatus,
+    valued ? "valued" : "unavailable",
+  );
+}
+
+// Gross amounts are exact and nonnegative. An offsetting pair still gives
+// a valued movement even when the net is zero.
+function sourceIssues(
+  amounts: Amounts,
+  missing?: Set<FundDirection>,
+  children?: FundNode[],
+  summary = false,
+) {
+  const issues: FundSourceIssues = {};
+  for (const key of ["inflows", "outflows"] as const) {
+    if (
+      missing?.has(key) ||
+      children?.some((child) => child.sourceIssues?.[key])
+    ) {
+      issues[key] = amounts[key].isZero() ? "unavailable" : "partial";
+    }
+  }
+  if (!issues.inflows && !issues.outflows) return;
+  if (!summary)
+    issues.movement =
+      amounts.inflows.isZero() && amounts.outflows.isZero()
+        ? "unavailable"
+        : "partial";
+  return issues;
+}
+
 type Context = {
   groupById: Map<string, PeriodGroupNode>;
   assetClasses: PeriodBaseData["assetClasses"];
@@ -117,9 +191,14 @@ function hierarchy(
         }
       : {}),
     amount: moneySum(fields.map((k) => e.amounts[k].abs())),
-  })).filter((item) => !item.amount.isZero());
+  })).filter((item) => {
+    const entry = entries.get(item.accountId)!;
+    return !item.amount.isZero() || entry.missing || entry.allocationStatus;
+  });
+  const includeZero = items.some((item) => item.amount.isZero());
   const { hierarchy } = buildAllocationHierarchy({
     items,
+    includeZero,
     retainSubcentAmounts: true,
     grouping,
     assetClasses: context.assetClasses,
@@ -128,6 +207,8 @@ function hierarchy(
   function visit(node: BreakdownHierarchyNode<Money>): {
     node: FundNode;
     exact: Amounts;
+    availableMovement: Money;
+    allocationStatus?: AllocationStatus;
   } {
     const children = node.children.map(visit);
     const entry =
@@ -135,15 +216,36 @@ function hierarchy(
         ? entries.get(node.id.slice("account:".length))
         : undefined;
     const exact = entry?.amounts ?? sum(children.map((c) => c.exact));
+    const childNodes = children.map((c) => c.node);
+    const issues = sources && sourceIssues(exact, entry?.missing, childNodes);
+    const allocationStatus = children.reduce<AllocationStatus | undefined>(
+      (status, child) => combineAllocation(status, child.allocationStatus),
+      entry?.allocationStatus,
+    );
+    const availableMovement =
+      entry?.availableMovement ??
+      (entry || !allocationStatus || allocationStatus === "valued"
+        ? exact.movement
+        : moneySum(children.map((child) => child.availableMovement)));
     return {
       exact,
+      availableMovement,
+      allocationStatus,
       node: {
         id: node.id,
         label: node.label,
         accountGroupPath: node.accountGroupPath,
         target: entry?.target,
         ...(sources && entry && leafWeights(entry, context)),
-        children: children.map((c) => c.node),
+        children: childNodes,
+        ...(issues && { sourceIssues: issues }),
+        ...(allocationStatus &&
+          allocationStatus !== "valued" && {
+            allocationIssue: allocationStatus,
+            ...(!availableMovement.eq(exact.movement) && {
+              availableMovement: moneyRound2(availableMovement).toNumber(),
+            }),
+          }),
         ...display(exact),
       },
     };
@@ -185,6 +287,7 @@ export function summarize(
   canonical?: { valuation: Money; closing: Money },
 ): FundSummary {
   const sources = sum(Array.from(scope.sources.values(), (e) => e.amounts));
+  const issues = sourceIssues(sources, scope.missing, undefined, true);
   const accounts = sum(Array.from(scope.allocation.values(), (e) => e.amounts));
   const movement = moneyRound2(net);
   const valuation = moneyRound2(canonical?.valuation ?? accounts.valuation);
@@ -219,6 +322,7 @@ export function summarize(
   }
   return {
     ...display({ ...sources, opening, closing, movement, valuation, change }),
+    ...(issues && { sourceIssues: issues }),
     afterFlow: opening.plus(movement).toNumber(),
     difference: closing.minus(opening).minus(change).toNumber(),
     allocationDifference: moneyRound2(accounts.movement)

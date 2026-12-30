@@ -215,6 +215,71 @@ for the three examples, negative flows, zero income, missing rates and no cash
 accounts. Two €1 children over three years display €0.33 each and their parent
 €0.67. Verify the same result after changing grouping or drilling down.
 
+#### Display model contract
+
+Use [buildPeriodDisplay](../src/shared/reporting/period-display.ts) with the
+overview and an optional `total`, `annualAverage` or `monthlyAverage` choice. It
+selects eligible units from resolved coverage. For the History line, request
+`annualAverage` explicitly and check that it is eligible. Read
+`flow(metric, scope)` using the same scope IDs as History. The default scope is
+`total`. A figure carries its signed total, divisor, display value and optional
+conversion issue. Render a null value as **—** and mark `partial` figures with a
+warning. Keep the full divisor even when some conversions failed. Savings Rate
+uses total savings and income and inherits their conversion warnings.
+
+Use `table` with the corresponding breakdown for signed rows, keeping
+`unvaluedRows` for missing-only categories and cash accounts. Use `gainLoss` for
+the selected grouping and `fundMovements` for movement columns. The original
+overview remains available for chart ordering, shares, rounding notices, closing
+balances and reconciliation. Multi-year responses include sparse `flowValuation`
+issues by metric and scope. The global skipped count also includes balance
+conversions and cannot determine a flow's availability.
+
+For Flow of Funds, pass the original summary or node to `fundMovements`. Gross
+directions come from attributed sources. A split deposit can include both income
+and an expense. Each source and ancestor carries its own `sourceIssues` for the
+affected directions and movement. Allocation rows can share the same IDs without
+inheriting those warnings. Their `allocationIssue` tracks missing cash movements
+or missing balances and gain/loss inputs for All Funds. An unpriced trade can
+leave a gain in the reconciliation movement even with two priced balances. Keep
+that movement intact. For display, `availableMovement` carries the independently
+priced subtotal when it differs. Affected ancestors aggregate these subtotals
+before rounding. When valuation is incomplete and no movement could be priced,
+show **—**.
+
+For tracked holdings, collect movement as FIFO applies the postings. Trades use
+their effective execution amounts. A transfer moves signed lot cost from sender
+to recipient, including the portion that closes opposite lots. A carry across
+the period boundary uses the basis removed or added inside the period. Recorded
+statement adjustments still affect FIFO and valuation but contribute no
+movement. A priced movement that offsets another still counts as activity.
+
+While a transfer is pending at the cutoff, the holding transaction is absent.
+Use the actual balance posting in the closing clearing bucket. The posting's
+owner is distinct from the accounts used for category classification. For
+display, replay the priced in-range leg on private opening lots together with
+the other postings of that unit. Use the same chronological transfer engine for
+both sides and any onward transfers. A lot spent by a pending withdrawal is then
+unavailable to a later transfer. If no lots can be carried, the usual market
+fallback uses the overview's rate cache.
+
+When closing valuation is incomplete, the sender retains the available FIFO
+basis and clearing retains the posting's converted amount. A missing posting
+quote affects both movements. Ignore pre-period legs already reflected in the
+opening balances and keep reconciliation on its original amounts.
+
+Priced postings that offset still contribute a valued zero. Multi-year reports
+count bookings in the existing opening and closing balance queries so transfers
+between non-cash accounts remain visible too. Exclude recorded valuation
+adjustments when checking for movement. After reserving any separate fees, an
+unpriced internal exchange affects allocation alone. The net headline uses the
+overview's Savings or Cash Flow even if source attribution failed.
+
+A discarded exchange marks every affected holding, while the skipped count still
+counts individual failed conversions. A priced lot match counts as valued
+realized activity even when gains and losses offset and a remaining open lot
+lacks a closing quote.
+
 ### 3. Preserve the range when opening details
 
 **Depends on 1.** Update the

@@ -70,6 +70,7 @@ export type HoldingExecutionLotMatch = {
 };
 
 export type HoldingExecutionEvent = {
+  nonRealizing?: true;
   portion?: "transfer-fallback" | "execution";
   bookingId: string;
   bookingDescription?: string | null;
@@ -85,10 +86,14 @@ export type HoldingExecutionEvent = {
 
 export type HoldingAccountState = {
   account: HoldingRateConvertibleAccount;
+  // Observe signed flows only when replay actually changes the account.
+  onPricedMovement?: (bookingId: string, amount: Money) => void;
   lots: HoldingLot[];
   executionEvents: HoldingExecutionEvent[];
   skipped: boolean;
   realizedGainLoss?: Money;
+  hasMatchedLot?: boolean;
+  discardedExecution?: boolean;
   processedExecutionEvents?: HoldingAccountExecutionEvent[];
 };
 

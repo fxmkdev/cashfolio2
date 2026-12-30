@@ -8,10 +8,11 @@ import {
   toMoney,
   type Money,
 } from "../../shared/money";
-import { toLotAcquisitionSortKey } from "./common";
+import { toLotAcquisitionSortKey, markDiscardedExecution } from "./common";
 import { isNearZero, QUANTITY_EPSILON } from "./quantity-policy";
 import type {
   HoldingBookingConverter,
+  HoldingAccountState,
   HoldingGainLossWorkingState,
   HoldingLot,
   HoldingTransactionBooking,
@@ -35,21 +36,23 @@ function insertLotByAcquisitionOrder(args: {
   args.lots.splice(insertIndex, 0, args.lot);
 }
 
-function applyNonRealizingExecutionToLots(args: {
-  lots: HoldingLot[];
+export function applyNonRealizingExecutionToLots(args: {
+  state: Pick<HoldingAccountState, "lots" | "onPricedMovement">;
+  bookingId: string;
   quantity: Money;
   unitCostInReference: Money;
   acquisitionSortKey: string;
 }) {
   let remainingQuantity = args.quantity;
+  const { lots, onPricedMovement } = args.state;
 
   while (
     !isNearZero(remainingQuantity) &&
-    args.lots.length > 0 &&
+    lots.length > 0 &&
     toMoney(remainingQuantity).comparedTo(0) !==
-      toMoney(args.lots[0]!.quantity).comparedTo(0)
+      toMoney(lots[0]!.quantity).comparedTo(0)
   ) {
-    const lot = args.lots[0]!;
+    const lot = lots[0]!;
     const closeQuantity = MoneyDecimal.min(
       moneyAbs(remainingQuantity),
       moneyAbs(lot.quantity),
@@ -58,13 +61,20 @@ function applyNonRealizingExecutionToLots(args: {
       lot.quantity,
       moneyMultiply(toMoney(lot.quantity).comparedTo(0), closeQuantity),
     );
-    remainingQuantity = moneySubtract(
-      remainingQuantity,
-      moneyMultiply(toMoney(remainingQuantity).comparedTo(0), closeQuantity),
+    const signedClose = moneyMultiply(
+      toMoney(remainingQuantity).comparedTo(0),
+      closeQuantity,
     );
+    // A non-realizing carry removes the old lot's basis, even if today's
+    // quote differs. Only a newly opened remainder uses the incoming cost.
+    onPricedMovement?.(
+      args.bookingId,
+      moneyMultiply(signedClose, lot.unitCostInReference),
+    );
+    remainingQuantity = moneySubtract(remainingQuantity, signedClose);
 
     if (isNearZero(lot.quantity)) {
-      args.lots.shift();
+      lots.shift();
     }
   }
 
@@ -72,8 +82,12 @@ function applyNonRealizingExecutionToLots(args: {
     return;
   }
 
+  onPricedMovement?.(
+    args.bookingId,
+    moneyMultiply(remainingQuantity, args.unitCostInReference),
+  );
   insertLotByAcquisitionOrder({
-    lots: args.lots,
+    lots,
     lot: {
       quantity: remainingQuantity,
       unitCostInReference: args.unitCostInReference,
@@ -238,6 +252,7 @@ async function convertMixedPeriodCarry(args: MixedPeriodTransferArgs) {
   }
 
   if (hasMissingConversion) {
+    markDiscardedExecution(args.state, args.inPeriodHoldingBookings);
     return null;
   }
 
@@ -292,7 +307,8 @@ function applyMixedPeriodCarry(
         : executionUnitPriceInReference;
 
     applyNonRealizingExecutionToLots({
-      lots: accountState.lots,
+      state: accountState,
+      bookingId: booking.id,
       quantity: booking.value,
       unitCostInReference: lotMovementUnitCostInReference,
       acquisitionSortKey: toLotAcquisitionSortKey({

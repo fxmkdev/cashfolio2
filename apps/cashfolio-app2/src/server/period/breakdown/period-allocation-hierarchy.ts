@@ -66,6 +66,7 @@ function formatAssetClassHierarchy(
 export function buildAllocationHierarchy(args: {
   items: AllocationHierarchyItem[];
   retainSubcentAmounts?: boolean;
+  includeZero?: boolean;
   grouping?: ReportingGrouping;
   assetClasses?: readonly ClassificationNode[];
   groupById: Map<string, PeriodGroupNode>;
@@ -111,6 +112,7 @@ export function buildAllocationHierarchy(args: {
       items,
       groupById: allocationGroups,
       retainSubcentAmounts: args.retainSubcentAmounts,
+      includeZero: args.includeZero,
     }),
     assetClasses,
     accountGroupPaths,

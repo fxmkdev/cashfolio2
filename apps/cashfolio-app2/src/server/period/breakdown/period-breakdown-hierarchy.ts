@@ -119,6 +119,7 @@ function finalizeBreakdownHierarchyNodes(
 export function buildBreakdownHierarchyWithMeta(args: {
   retainSubcentAmounts?: boolean;
   includeTableHierarchy?: boolean;
+  includeZero?: boolean;
   items: BreakdownHierarchyAccumulatorItem[];
   groupById: Map<string, PeriodGroupNode>;
 }): {
@@ -130,7 +131,11 @@ export function buildBreakdownHierarchyWithMeta(args: {
   const rootChildrenById = new Map<string, MutableBreakdownHierarchyNode>();
 
   for (const item of args.items) {
-    if (!args.includeTableHierarchy && moneyIsZero(item.amount)) {
+    if (
+      !args.includeZero &&
+      !args.includeTableHierarchy &&
+      moneyIsZero(item.amount)
+    ) {
       continue;
     }
 
@@ -170,7 +175,11 @@ export function buildBreakdownHierarchyWithMeta(args: {
     prunedNodeCount,
   } = finalizeBreakdownHierarchyNodes(
     rootChildrenById,
-    args.retainSubcentAmounts ? "positiveBeforeRounding" : "positive",
+    args.includeZero
+      ? "all"
+      : args.retainSubcentAmounts
+        ? "positiveBeforeRounding"
+        : "positive",
   );
 
   return {

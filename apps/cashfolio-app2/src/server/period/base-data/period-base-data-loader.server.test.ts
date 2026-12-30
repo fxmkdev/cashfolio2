@@ -362,6 +362,27 @@ describe("period database snapshot boundary", () => {
     ).toBe(true);
   });
 
+  it("counts postings at both multi-year report boundaries in the balance queries", async () => {
+    tx.booking.groupBy.mockImplementation(async ({ where, _count }) => [
+      {
+        accountId: "usd",
+        _sum: { value: "0" },
+        ...(_count && {
+          _count: { _all: where.date.lt.getUTCFullYear() === 2026 ? 3 : 5 },
+        }),
+      },
+    ]);
+    const { data } = await loadPeriodBaseDataSnapshot({
+      accountBookId: "book",
+      period: "5y-2026",
+      now: new Date("2027-02-01"),
+      includeFlow: true,
+    });
+    expect(data.endOfPeriodRawBalances[0]?.bookingCount).toBe(5);
+    expect(data.flowOpening?.balances[0]?.bookingCount).toBe(3);
+    expect(tx.booking.groupBy).toHaveBeenCalledTimes(3);
+  });
+
   it("loads report opening balances at the book start in its first partial month", async () => {
     tx.accountBook.findUniqueOrThrow.mockResolvedValue({
       classificationSchemes: [],

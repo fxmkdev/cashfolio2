@@ -8,7 +8,20 @@ import {
 } from "../../shared/money";
 import { QUANTITY_EPSILON } from "./quantity-policy";
 
-import type { HoldingTransactionBooking } from "./types";
+import type {
+  HoldingTransactionBooking,
+  HoldingGainLossWorkingState,
+} from "./types";
+
+export function markDiscardedExecution(
+  state: HoldingGainLossWorkingState,
+  bookings: HoldingTransactionBooking[],
+) {
+  for (const { accountId } of bookings) {
+    const account = state.stateByHoldingAccountId.get(accountId);
+    if (account) account.discardedExecution = true;
+  }
+}
 
 export function isExplicitGainLossBooking(
   booking: HoldingTransactionBooking,

@@ -10,6 +10,7 @@ import {
 } from "../../shared/money";
 import { toLotAcquisitionSortKey } from "./common";
 import { applyExecutionToLots } from "./lots";
+import { applyNonRealizingExecutionToLots } from "./mixed-transfer";
 import { isNearZero, QUANTITY_EPSILON } from "./quantity-policy";
 import type {
   HoldingAccountState,
@@ -54,29 +55,38 @@ export function applyHoldingAccountExecution(
   }
 
   let lotMatches: HoldingExecutionLotMatch[] | undefined;
+  const acquisitionSortKey = toLotAcquisitionSortKey({
+    date: event.date,
+    bookingId: event.bookingId,
+    portion: event.portion,
+  });
+  if (event.nonRealizing) {
+    applyNonRealizingExecutionToLots({
+      state: args.state,
+      bookingId: event.bookingId,
+      quantity: event.quantity,
+      unitCostInReference: executionUnitPriceInReference,
+      acquisitionSortKey,
+    });
+    return 0;
+  }
   const realizedGainLossDelta = applyExecutionToLots({
     lots: args.state.lots,
     quantity: event.quantity,
     executionUnitPriceInReference,
-    acquisitionSortKey: toLotAcquisitionSortKey({
-      date: event.date,
-      bookingId: event.bookingId,
-      portion: event.portion,
-    }),
-    ...(args.onAccountExecutionEvent
-      ? {
-          onLotMatched: (lotMatch: HoldingExecutionLotMatch) => {
-            if (!lotMatches) {
-              lotMatches = [];
-            }
-            lotMatches.push(lotMatch);
-          },
-        }
-      : {}),
+    acquisitionSortKey,
+    onLotMatched: (lotMatch) => {
+      args.state.hasMatchedLot = true;
+      if (args.onAccountExecutionEvent) (lotMatches ??= []).push(lotMatch);
+    },
   });
   args.state.realizedGainLoss = moneyAdd(
     args.state.realizedGainLoss ?? toMoney(0),
     realizedGainLossDelta,
+  );
+  args.state.onPricedMovement?.(
+    event.bookingId,
+    event.effectiveReferenceAmount,
   );
   emitHoldingExecution(
     args,

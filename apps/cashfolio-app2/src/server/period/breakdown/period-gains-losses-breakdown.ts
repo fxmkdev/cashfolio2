@@ -123,10 +123,12 @@ function buildAccountMetadata(
 function buildAccountProjections(
   contributions: PeriodGainsLossesContribution[],
   accountAttributionById?: ReadonlyMap<string, GainLossAccountAttribution>,
+  includeZero = false,
 ): AccountProjection[] {
   const byAccount = new Map<string, PeriodGainsLossesContribution[]>();
   for (const contribution of contributions) {
     if (
+      !includeZero &&
       toMoney(contribution.realizedGainLoss).isZero() &&
       toMoney(contribution.unrealizedGainLoss).isZero()
     )
@@ -354,12 +356,14 @@ export function buildGainsLossesBreakdown(
     referenceCurrency: string;
     accountAttributionById?: ReadonlyMap<string, GainLossAccountAttribution>;
     grouping?: ReportingGrouping;
+    includeZero?: boolean;
     assetClasses?: readonly ClassificationNode[];
   },
 ) {
   const accounts = buildAccountProjections(
     args.contributions,
     args.accountAttributionById,
+    args.includeZero,
   );
   if (args.grouping !== "accountStructure" && args.groupById) {
     const groupByAccountId = new Map(

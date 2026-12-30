@@ -1,7 +1,7 @@
 import { getEffectivePeriodStart } from "../period-selection";
 import { toNumericMoney } from "../../money-boundary";
 import { buildFundsReport } from "../flow-of-funds/report";
-import { scopeState, addSource } from "../flow-of-funds/hierarchy";
+import { scopeState, addSource, skipSource } from "../flow-of-funds/hierarchy";
 import type { Collect } from "../flow-of-funds/contributions";
 import type { CashActivity } from "./period-cash-flow";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
@@ -23,6 +23,7 @@ import {
   preparePeriodCalculationContext,
   prepareGainLossStructure,
 } from "../period-calculation-context";
+import { createFlowActivity, gainDisplayContributions } from "./flow-valuation";
 import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
 import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
@@ -63,13 +64,13 @@ export async function loadPeriodOverview(args: {
     assetLiabilityAccounts,
   } = preparePeriodCalculationContext(baseData);
 
-  const all = scopeState();
+  const all = scopeState(!!selection.multiYear);
   const activities: CashActivity[] = [];
   let cashSkipped = 0;
   let bookingsCount = 0;
   let convertedBookingsCount = 0;
   let skippedBookingsCount = 0;
-  let categoryActivity: PeriodBaseData["equityBookings"] | undefined;
+  const activity = createFlowActivity();
 
   const exchangeRateByKey = new Map<string, Promise<Money | null>>();
   const equityAggregation = createPeriodOverviewEquityAggregation();
@@ -89,6 +90,13 @@ export async function loadPeriodOverview(args: {
   if (!isBeforeAccountBookStart) {
     const equityBookingTotals = await processPeriodEquityBookingsFromBaseData({
       equityBookings: baseData.equityBookings,
+      activity,
+      onSkippedFlow: (b) =>
+        skipSource(all, b.value.neg(), {
+          id: b.accountId,
+          name: b.accountName,
+          groupId: b.accountGroupId,
+        }),
       onFlow: (b, amount) => {
         addSource(
           all,
@@ -118,12 +126,11 @@ export async function loadPeriodOverview(args: {
     bookingsCount += equityBookingTotals.bookingsCount;
     convertedBookingsCount += equityBookingTotals.convertedCount;
     skippedBookingsCount += equityBookingTotals.skippedCount;
-    if (equityBookingTotals.skippedCount > 0) {
-      categoryActivity = baseData.equityBookings;
-    }
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
+      onGainActivity: selection.multiYear ? activity.recordGain : undefined,
+      movements: selection.multiYear ? activity : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,
@@ -164,7 +171,20 @@ export async function loadPeriodOverview(args: {
 
     const cashFlowResult = await computePeriodCashFlow({
       transactions: baseData.cashFlowTransactions,
-      onActivity: (a) => activities.push(a),
+      onActivity: (a) => {
+        activities.push(a);
+        if (!selection.multiYear) return;
+        for (const { account, date, allocationOnly } of a.unpriced) {
+          if (allocationOnly || date < queryStart || date >= queryEndExclusive)
+            continue;
+
+          activity.skippedCash.set(account.id, {
+            accountId: account.id,
+            accountName: account.name,
+            accountGroupId: account.groupId,
+          });
+        }
+      },
       periodStart: queryStart,
       periodEndExclusive: queryEndExclusive,
       convertBookingToReference: (booking) =>
@@ -203,7 +223,7 @@ export async function loadPeriodOverview(args: {
     groupById,
     assetLiabilityAccounts,
     equityAggregation,
-    categoryActivity,
+    activity,
     realizedGainLoss,
     unrealizedGainLoss,
     cashFlow,
@@ -223,6 +243,7 @@ export async function loadPeriodOverview(args: {
   });
   const flowOfFunds = await buildFundsReport({
     base: baseData,
+    activity,
     all,
     activities,
     collect: args.collect,
@@ -230,7 +251,10 @@ export async function loadPeriodOverview(args: {
     stats: overview.stats,
     skipped: skippedBookingsCount,
     cashSkipped,
-    contributions: [...gainsLossesContributionByKey.values()],
+    contributions: gainDisplayContributions(
+      [...gainsLossesContributionByKey.values()],
+      selection.multiYear ? activity : undefined,
+    ),
     closing: endOfPeriodBalanceStats.convertedBalanceByAccountId,
     convert: (input) =>
       convertBookingValueToReference({ ...input, exchangeRateByKey }),

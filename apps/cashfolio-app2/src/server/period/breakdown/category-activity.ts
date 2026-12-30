@@ -10,8 +10,10 @@ export type CategoryActivity = Pick<
   "accountId" | "accountName" | "accountGroupId" | "equityAccountSubtype"
 >;
 
+export type AccountActivity = Omit<CategoryActivity, "equityAccountSubtype">;
+
 export function activeRows(
-  bookings: CategoryActivity[],
+  bookings: AccountActivity[],
   groupById: Map<string, PeriodGroupNode>,
 ) {
   const rows = new Map<

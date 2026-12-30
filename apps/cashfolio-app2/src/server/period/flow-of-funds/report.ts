@@ -6,11 +6,18 @@ import type { PeriodBaseData } from "../base-data/period-base-data-types";
 import type { GainLossContributionAccumulator } from "../breakdown/period-gains-losses-contributions";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
 import type { CashActivity } from "../overview/period-cash-flow";
+import type { FlowActivity } from "../overview/flow-valuation";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing-hierarchy";
 import { allocateCash, cashClearingGroup } from "./cash-allocation";
 import { fundRevision, type Collect } from "./contributions";
-import { row, scopeState, summarize, type ScopeState } from "./hierarchy";
+import {
+  row,
+  recordAllocation,
+  scopeState,
+  summarize,
+  type ScopeState,
+} from "./hierarchy";
 
 type Convert = Parameters<
   typeof computeEndOfPeriodBalanceStatsWithConvertedBalances
@@ -18,6 +25,7 @@ type Convert = Parameters<
 
 type ReportArgs = {
   base: PeriodBaseData;
+  activity: FlowActivity;
   all: ScopeState;
   activities: CashActivity[];
   collect?: Collect;
@@ -91,7 +99,7 @@ function prepareAllocations(
       cashClearingGroup,
     ].map((g) => [g.id, g]),
   );
-  const cash = scopeState();
+  const cash = scopeState(!!base.selection.multiYear);
   cash.partial = !!args.cashSkipped;
   all.partial = !!(args.skipped - args.cashSkipped || opening.skippedCount);
   const cashIds = new Set(
@@ -126,10 +134,29 @@ function prepareAllocations(
   return { groupById, incomplete, cash };
 }
 
+// Reference-currency transfers between non-cash accounts need not appear in
+// either transaction stream. Both balance snapshots already group by account.
+function postedAccounts(base: PeriodBaseData) {
+  const posted = new Set<string>();
+  if (!base.selection.multiYear || !base.flowOpening) return posted;
+  const excluded = new Map(
+    base.flowOpening.balances.map((b) => [b.accountId, b.bookingCount ?? 0]),
+  );
+  // Recorded gain/loss adjustments are valuations, not movements.
+  for (const { accountId } of base.explicitCounterparts)
+    excluded.set(accountId, (excluded.get(accountId) ?? 0) + 1);
+  for (const { accountId, bookingCount } of base.endOfPeriodRawBalances)
+    if (bookingCount && bookingCount > (excluded.get(accountId) ?? 0))
+      posted.add(accountId);
+  return posted;
+}
+
 function allocateAll(
-  { all, contributions }: ReportArgs,
+  { all, contributions, activity, base }: ReportArgs,
   incomplete: Set<string>,
+  cash: ScopeState,
 ) {
+  const posted = postedAccounts(base);
   for (const contribution of contributions) {
     const {
       accountId: id,
@@ -145,12 +172,37 @@ function allocateAll(
       });
     a.valuation = a.valuation.plus(realizedGainLoss).plus(unrealizedGainLoss);
   }
-  for (const [id, { amounts: a }] of all.allocation) {
-    if (incomplete.has(id)) continue;
-    // The canonical account G/L already includes recorded amounts, carried
-    // basis and execution residuals. Remove it once to isolate reallocations.
-    a.change = a.closing.minus(a.opening);
-    a.movement = a.change.minus(a.valuation);
+  for (const [id, entry] of all.allocation) {
+    const a = entry.amounts;
+    if (!incomplete.has(id)) {
+      // Reconciliation always uses the original change and recorded G/L.
+      a.change = a.closing.minus(a.opening);
+      a.movement = a.change.minus(a.valuation);
+    }
+    if (!all.trackMissing) continue;
+    const priced = activity.pricedMovements.get(id);
+    if (
+      incomplete.has(id) ||
+      activity.gains.gainsLosses.missing.has(id) ||
+      activity.missingMovements.has(id)
+    ) {
+      // The residual can contain unseparated gains. Only independently
+      // priced trades and carried basis contribute to the display subtotal.
+      all.partial = true;
+      entry.availableMovement = priced ?? toMoney(0);
+      recordAllocation(all, id, false);
+      if (priced !== undefined) recordAllocation(all, id, true);
+    } else {
+      const cashStatus = cash.allocation.get(id)?.allocationStatus;
+      if (
+        !a.movement.isZero() ||
+        priced !== undefined ||
+        posted.has(id) ||
+        cashStatus === "valued" ||
+        cashStatus === "partial"
+      )
+        recordAllocation(all, id, true);
+    }
   }
 }
 
@@ -190,7 +242,6 @@ export async function buildFundsReport(args: ReportArgs): Promise<FlowOfFunds> {
   const opening = await loadOpening(args);
   const { start, openingDate, openingBuckets, raw } = opening;
   const { groupById, incomplete, cash } = prepareAllocations(args, opening);
-  allocateAll(args, incomplete);
   await collectClearing(args, opening);
   await allocateCash({
     scope: cash,
@@ -208,6 +259,7 @@ export async function buildFundsReport(args: ReportArgs): Promise<FlowOfFunds> {
       return value === null ? null : toMoney(value);
     },
   });
+  allocateAll(args, incomplete, cash);
   const context = {
     groupById,
     assetClasses: base.assetClasses,

@@ -47,7 +47,7 @@ export async function computePeriodCashFlow(args: {
       const amount = await convert(leg);
       if (amount == null) {
         // Allocation still needs the native quantity for an incomplete position.
-        parts.unpriced.push(leg);
+        parts.unpriced.push(counterpart ? { ...leg, counterpart } : leg);
         skippedCount++;
         continue;
       }
