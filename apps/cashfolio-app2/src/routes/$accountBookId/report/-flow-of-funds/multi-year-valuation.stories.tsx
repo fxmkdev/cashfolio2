@@ -4,7 +4,7 @@ import type { FundNode, FundSummary } from "@/shared/reporting/flow-of-funds";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { groceries } from "../-multi-year.story-fixtures";
 import { exampleFunds } from "./fixtures";
-import { selectGrouping } from "./flow.story-support";
+import { clickFlow, selectGrouping } from "./flow.story-support";
 
 const meta = {
   ...reportPageStoryMeta,
@@ -255,6 +255,36 @@ export const PricedCashGain: Story = {
   },
 };
 
+export const FocusedValuation: Story = {
+  ...PricedCashGain,
+  name: "Focused Cash Valuation Unit Interaction Test",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const element = canvas.getByTestId("flow-of-funds");
+    const card = within(element);
+    await userEvent.click(card.getByText("Cash"));
+    await userEvent.click(card.getByText("Gross"));
+    element.scrollIntoView({ block: "center" });
+    await clickFlow(element, "Gains Sources", "firstNode", 0, 2);
+    await expect(
+      await card.findByText(
+        /Gains · Annual Average · 5 years.*€2.00 ⚠ · €10.00 over 5 years · Partial Data/,
+      ),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Show As" }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("option", {
+        name: "Monthly Average",
+      }),
+    );
+    await expect(
+      await card.findByText(
+        /Gains · Monthly Average · 60 months.*€0.17 ⚠ · €10.00 over 60 months · Partial Data/,
+      ),
+    ).toBeVisible();
+    await expect(card.getByText(/Showing Gains/)).toBeVisible();
+  },
+};
 const sender: FundNode = {
   ...unpriced,
   id: "sender",

@@ -169,7 +169,7 @@ export function SourcesView({
       {(inDetail || focus) && (
         <Group justify="space-between" gap="xs">
           <FlowBreadcrumbs
-            {...{ graph, scopeName, paths, onPaths, onDetail }}
+            {...{ graph, display, scopeName, paths, onPaths, onDetail }}
             format={chart.format}
           />
           {inDetail && !focus && (

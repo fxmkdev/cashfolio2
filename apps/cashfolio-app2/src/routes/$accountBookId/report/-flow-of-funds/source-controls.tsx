@@ -102,6 +102,7 @@ export function FlowMenu({
 
 export function FlowBreadcrumbs({
   graph,
+  display,
   scopeName,
   format,
   paths,
@@ -112,6 +113,7 @@ export function FlowBreadcrumbs({
   "paths" | "onPaths" | "onDetail"
 > & {
   graph: FlowGraph;
+  display: RibbonDisplay;
   format: Intl.NumberFormat;
   scopeName: string;
 }) {
@@ -166,7 +168,12 @@ export function FlowBreadcrumbs({
         {ancestors.map((n) =>
           n === focus ? (
             <Text key={n.id} size="sm" fw={600}>
-              {n.label} · {format.format(n.amount)}
+              {n.label} ·{" "}
+              {display
+                ? [display.caption, display.tooltip(display.ribbon(n))].join(
+                    " · ",
+                  )
+                : format.format(n.amount)}
             </Text>
           ) : (
             <Anchor
