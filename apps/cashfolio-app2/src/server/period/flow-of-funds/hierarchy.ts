@@ -161,12 +161,23 @@ function leafWeights(entry: Entry, context: Context) {
     };
 }
 
+// Offsetting adjustments can be the only priced evidence for an
+// incomplete valuation or change. Idle zeros have no activity status.
+function needsValuationZeros(entries: Map<string, Entry>) {
+  for (const { valuationStatus, changeStatus } of entries.values()) {
+    if (valuationStatus && valuationStatus !== "valued") return true;
+    if (changeStatus && changeStatus !== "valued") return true;
+  }
+  return false;
+}
+
 function hierarchy(
   entries: Map<string, Entry>,
   context: Context,
   grouping: ReportingGrouping,
   sources = false,
 ): FundNode[] {
+  const retainValuationZeros = sources || needsValuationZeros(entries);
   // Rank by gross activity to retain offsetting siblings, then roll up the
   // individual columns from exact leaves instead of adding displayed amounts.
   const items = Array.from(entries.values(), (e) => ({
@@ -191,7 +202,7 @@ function hierarchy(
       !item.amount.isZero() ||
       entry.missing ||
       entry.allocationStatus ||
-      (entry.valuationStatus && (sources || entry.valuationStatus !== "valued"))
+      (entry.valuationStatus && retainValuationZeros)
     );
   });
   const includeZero = items.some((item) => item.amount.isZero());

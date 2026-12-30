@@ -281,9 +281,12 @@ opening balances and keep reconciliation on its original amounts.
 Priced postings that offset still contribute a valued zero. Multi-year reports
 count bookings in the existing opening and closing balance queries so transfers
 between non-cash accounts remain visible too. Exclude recorded valuation
-adjustments when checking for movement. After reserving any separate fees, an
-unpriced internal exchange affects allocation alone. The net headline uses the
-overview's Savings or Cash Flow even if source attribution failed.
+adjustments when checking for movement. When priced adjustments cancel out
+beside an unpriced account, both Allocation and Sources & Uses retain the
+measured zero in the group's valuation and change. Idle zero balances contribute
+no pricing evidence. After reserving any separate fees, an unpriced internal
+exchange affects allocation alone. The net headline uses the overview's Savings
+or Cash Flow even if source attribution failed.
 
 A discarded exchange marks every affected holding, while the skipped count still
 counts individual failed conversions. A priced lot match counts as valued

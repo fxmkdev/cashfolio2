@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EquityAccountSubtype } from "../../../.prisma-client/enums";
 import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
 import {
   book,
@@ -13,7 +14,99 @@ import { missingRate, nodes } from "./period-display.test-support";
 
 afterEach(() => vi.restoreAllMocks());
 
+async function loadAdjustmentReport(adjustments: number[], net: number) {
+  const transactions = adjustments.map((amount, i) => ({
+    id: String(i),
+    bookings: [
+      leg("Bank", amount),
+      leg("GL", -amount, date, EquityAccountSubtype.GAIN_LOSS),
+    ],
+  }));
+  const input = book(transactions, {
+    Bank: [0, net],
+    Missing: [100, 100, "USD"],
+    Idle: [0, 0],
+  });
+  input.explicitCounterparts = transactions.map(({ id }) => ({
+    transactionId: id,
+    accountId: "Bank",
+    accountName: "Bank",
+  }));
+  input.endOfPeriodRawBalances.find(
+    (b) => b.accountId === "Bank",
+  )!.bookingCount = adjustments.length;
+  const base = fiveYears(input);
+  await missingRate("USD", base.selection.to);
+  return load(base);
+}
+
 describe("scoped change and valuation availability", () => {
+  it.each([
+    { adjustments: [50, -50], net: 0 },
+    { adjustments: [50], net: 50 },
+    { adjustments: [-50], net: -50 },
+    { adjustments: [], net: 0 },
+  ])(
+    "rolls up recorded adjustments $adjustments beside a missing quote",
+    async ({ adjustments, net }) => {
+      const report = await loadAdjustmentReport(adjustments, net);
+      const model = buildPeriodDisplay(report);
+      const priced = { value: net / 5, total: net, issue: undefined };
+      const missing = { value: null, issue: "unavailable" };
+      const subtotal = adjustments.length
+        ? { ...priced, issue: "partial" }
+        : missing;
+      for (const scope of ["cash", "all"] as const) {
+        const summary = report.flowOfFunds[scope];
+        expect(model.fundMovements(scope, summary)).toMatchObject({
+          valuation: subtotal,
+          change: subtotal,
+          movement: { value: 0, issue: undefined },
+        });
+        expect(summary).toMatchObject({
+          movement: 0,
+          difference: -80,
+          allocationDifference: 0,
+        });
+        for (const grouping of ["accountStructure", "assetClass"] as const) {
+          const sources = summary.sources[grouping];
+          expect(sources.map((n) => n.id)).toEqual(["valuation"]);
+          for (const section of ["sources", "allocation"] as const) {
+            const roots = summary[section][grouping];
+            expect(roots).toHaveLength(1);
+            expect(model.fundMovements(scope, roots[0]!)).toMatchObject({
+              valuation: subtotal,
+              change: subtotal,
+            });
+            const rows = nodes(roots);
+            const ids = rows.map((n) => n.id);
+            expect(ids).not.toContain("account:Idle");
+            expect(ids.includes("account:Bank")).toBe(!!adjustments.length);
+            expect(ids).toContain("account:Missing");
+            for (const row of rows) {
+              const children = nodes([row]).map((n) => n.id);
+              const hasMissing = children.includes("account:Missing");
+              const amount = hasMissing
+                ? children.includes("account:Bank")
+                  ? subtotal
+                  : missing
+                : priced;
+              const movement =
+                scope === "all" && section === "allocation" && hasMissing
+                  ? missing
+                  : { value: 0, issue: undefined };
+              expect(model.fundMovements(scope, row), row.id).toMatchObject({
+                valuation: amount,
+                change: amount,
+                movement,
+              });
+            }
+          }
+        }
+      }
+    },
+  );
+
   it.each(["opening", "closing"] as const)(
     "keeps a missing %s balance distinct from a priced allocation sibling",
     async (boundary) => {
