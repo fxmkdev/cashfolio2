@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { withUserResourceRequest } from "../../test-support/resource-request";
+import { ARCHIVE_PREFIX } from "../keys";
 import { runPriceRead } from "./work.server";
 import {
   getSecurityToCurrencyExchangeRateDetails,
@@ -26,7 +27,32 @@ vi.mock(import("../provider-logging"), async (original) => ({
 }));
 
 const values = new Map<string, string>();
+const deadlines = new Map<string, number>();
+
+// Dispatch queued commands together before delivering any replies. A failed
+// command in EXEC does not roll back the preceding commands.
+class Transaction {
+  private queue: (() => unknown)[] = [];
+  private enqueue(command: (...args: unknown[]) => unknown) {
+    return (...args: unknown[]): Transaction => {
+      this.queue.push(() => command(...args));
+      return this;
+    };
+  }
+  expire = this.enqueue(redis.expire);
+  pTTL = this.enqueue(redis.pTTL);
+  ts = {
+    add: this.enqueue(redis.ts.add),
+    revRange: this.enqueue(redis.ts.revRange),
+  };
+  exec() {
+    return Promise.all(this.queue.map((command) => command()));
+  }
+  execTyped = this.exec;
+}
+
 const redis = {
+  multi: () => new Transaction(),
   get: async (key: string) => values.get(key) ?? null,
   setEx: async (key: string, _ttl: number, value: string) =>
     values.set(key, value),
@@ -40,7 +66,10 @@ const redis = {
   },
   exists: async (key: string) => (values.has(key) ? 1 : 0),
   del: async (keys: string | string[]) => {
-    for (const key of [keys].flat()) values.delete(key);
+    for (const key of [keys].flat()) {
+      deadlines.delete(key);
+      values.delete(key);
+    }
   },
   expire: vi.fn(),
   pTTL: vi.fn(),
@@ -52,8 +81,41 @@ let serial = 0;
 beforeEach(() => {
   values.clear();
   vi.resetAllMocks();
-  redis.pTTL.mockImplementation(async (key: string) =>
-    values.has(key) ? 86_000_000 : -2,
+  deadlines.clear();
+  redis.pTTL.mockImplementation(async (key: string) => {
+    if (!values.has(key)) return -2;
+    const deadline = deadlines.get(key);
+    return deadline === undefined ? -1 : deadline - Date.now();
+  });
+  redis.expire.mockImplementation(
+    async (key: string, seconds: number, condition: string) => {
+      if (!values.has(key) || (condition === "NX" && deadlines.has(key)))
+        return 0;
+      if (seconds === 0) values.delete(key);
+      else deadlines.set(key, Date.now() + seconds * 1000);
+      return 1;
+    },
+  );
+  redis.ts.add.mockImplementation(
+    async (key: string, timestamp: number, rate: number) => {
+      if (!key.startsWith(ARCHIVE_PREFIX)) return;
+      const samples = JSON.parse(values.get(key) ?? "{}");
+      samples[timestamp] = rate;
+      values.set(key, JSON.stringify(samples));
+    },
+  );
+  redis.ts.revRange.mockImplementation(
+    async (key: string, _from: string, to: number) => {
+      const samples = JSON.parse(values.get(key) ?? "{}");
+      const timestamp = Math.max(
+        ...Object.keys(samples)
+          .map(Number)
+          .filter((t) => t <= to),
+      );
+      return Number.isFinite(timestamp)
+        ? [{ timestamp, value: samples[timestamp] }]
+        : [];
+    },
   );
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-01-03T00:06:00Z"));

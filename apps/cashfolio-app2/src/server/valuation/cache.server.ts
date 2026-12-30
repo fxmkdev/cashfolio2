@@ -1,7 +1,10 @@
 import { checkResourceBudget } from "../resource-context.server";
 import { rethrowResourceError } from "../resource-error";
 import { getRedisClient } from "../../redis.server";
-import { VALUATION_SERIES_RETENTION_MS } from "./constants";
+import {
+  ARCHIVE_TTL_SECONDS,
+  VALUATION_SERIES_RETENTION_MS,
+} from "./constants";
 import { ARCHIVE_PREFIX, getMissedAttemptCooldownCacheKey } from "./keys";
 import type {
   BacktrackedFallbackCacheEntry,
@@ -22,17 +25,23 @@ export async function getCachedRate(
 ): Promise<CachedRateResult | null> {
   try {
     const redis = await getRedisClient();
-    if (!redis) return null;
+    if (!redis || !(await redis.exists(key))) return null;
 
     if (key.startsWith(ARCHIVE_PREFIX)) {
-      // A failed EXPIRE after TS.ADD must never create a permanent source.
-      const ttl = await redis.pTTL(key);
+      // Check the lifetime of the same snapshot as the exact or preceding quote.
+      const [ttl, [entry]] = await redis
+        .multi()
+        .pTTL(key)
+        .ts.revRange(key, "-", timestamp, { COUNT: 1 })
+        .execTyped();
       if (ttl === -1) {
         checkResourceBudget();
-        await redis.del(key);
+        // Only remove a still-persistent series, even after a delayed reply.
+        await redis.expire(key, 0, "NX");
       }
-      if (!(ttl > 0 && ttl <= 86_400_000)) return null;
-    } else if (!(await redis.exists(key))) return null;
+      if (!entry || ttl <= 0 || ttl > ARCHIVE_TTL_SECONDS * 1000) return null;
+      return { rate: entry.value, timestamp: entry.timestamp };
+    }
 
     const [exactEntry] = await redis.ts.range(key, timestamp, timestamp, {
       COUNT: 1,
@@ -69,14 +78,21 @@ export async function storeCachedRate(
   if (!redis) return;
 
   checkResourceBudget();
-  // An archive holds all older years for a fixed 24-hour lifetime. Its
-  // samples must not evict one another as dates jump across decades.
-  const archive = key.startsWith(ARCHIVE_PREFIX);
+  if (key.startsWith(ARCHIVE_PREFIX)) {
+    // Drop any orphan before adding a sample. Both NX guards leave an
+    // existing deadline intact, so later quotes cannot extend the archive.
+    await redis
+      .multi()
+      .expire(key, 0, "NX")
+      .ts.add(key, timestamp, rate, { ON_DUPLICATE: "LAST", RETENTION: 0 })
+      .expire(key, ARCHIVE_TTL_SECONDS, "NX")
+      .exec();
+    return;
+  }
   await redis.ts.add(key, timestamp, rate, {
     ON_DUPLICATE: "LAST",
-    RETENTION: archive ? 0 : VALUATION_SERIES_RETENTION_MS,
+    RETENTION: VALUATION_SERIES_RETENTION_MS,
   });
-  if (archive) await redis.expire(key, 86400, "NX");
 }
 
 export async function getBacktrackedFallbackFromCache(

@@ -8,7 +8,10 @@ import { createClient } from "redis";
 import { afterAll, beforeAll, vi } from "vitest";
 import { usePeriodDatabase } from "../../base-data/period-database.test-support";
 import { fixtureResponse, resetProviders } from "./http";
-import { VALUATION_SERIES_RETENTION_MS } from "../../../valuation/constants";
+import {
+  ARCHIVE_TTL_SECONDS,
+  VALUATION_SERIES_RETENTION_MS,
+} from "../../../valuation/constants";
 
 // The only Redis connection is to a fresh child on our private socket.
 // Never read REDIS_URL or clear a server supplied by the caller.
@@ -127,12 +130,14 @@ vi.mock(import("../../../valuation/provider-logging"), async (original) => ({
 vi.mock(import("../../../valuation/cache.server"), async (original) => ({
   ...(await original()),
   async getCachedRate(key: string, timestamp: number) {
-    const [sample] = await redis.client.zRangeWithScores(
-      key,
-      timestamp,
-      "-inf",
-      { BY: "SCORE", REV: true, LIMIT: { offset: 0, count: 1 } },
-    );
+    const options = {
+      BY: "SCORE",
+      REV: true,
+      LIMIT: { offset: 0, count: 1 },
+    } as const;
+    const [sample] = key.startsWith(ARCHIVE_PREFIX)
+      ? await readArchive(key, timestamp, options)
+      : await redis.client.zRangeWithScores(key, timestamp, "-inf", options);
     if (!sample) return null;
     if (sample.score === timestamp) counters.quotes++;
     return {
@@ -141,21 +146,40 @@ vi.mock(import("../../../valuation/cache.server"), async (original) => ({
     };
   },
   async storeCachedRate(key: string, timestamp: number, rate: number) {
+    const point = { score: timestamp, value: `${timestamp}:${rate}` };
+    if (key.startsWith(ARCHIVE_PREFIX)) {
+      await redis.client
+        .multi()
+        .expire(key, 0, "NX")
+        .zAdd(key, point)
+        .expire(key, ARCHIVE_TTL_SECONDS, "NX")
+        .exec();
+      return;
+    }
     const [latest] = await redis.client.zRangeWithScores(key, -1, -1);
-    const archive = key.startsWith(ARCHIVE_PREFIX);
-    const floor = archive
-      ? -Infinity
-      : Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
+    const floor =
+      Math.max(timestamp, latest?.score ?? 0) - VALUATION_SERIES_RETENTION_MS;
     if (timestamp < floor)
       throw new Error("TSDB: Timestamp is older than retention");
-    await redis.client.zAdd(key, {
-      score: timestamp,
-      value: `${timestamp}:${rate}`,
-    });
-    if (archive) await redis.client.expire(key, 86400, "NX");
-    else await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
+    await redis.client.zAdd(key, point);
+    await redis.client.zRemRangeByScore(key, "-inf", floor - 1);
   },
 }));
+
+async function readArchive(
+  key: string,
+  timestamp: number,
+  options: Parameters<typeof redis.client.zRangeWithScores>[3],
+) {
+  if (!(await redis.client.exists(key))) return [];
+  const [ttl, samples] = await redis.client
+    .multi()
+    .pTTL(key)
+    .zRangeWithScores(key, timestamp, "-inf", options)
+    .execTyped();
+  if (ttl === -1) await redis.client.expire(key, 0, "NX");
+  return ttl > 0 && ttl <= ARCHIVE_TTL_SECONDS * 1000 ? samples : [];
+}
 
 function isBase(value: unknown) {
   return !!value && typeof value === "object" && "equityBookings" in value;

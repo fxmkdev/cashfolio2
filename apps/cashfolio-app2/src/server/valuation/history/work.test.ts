@@ -212,10 +212,7 @@ it("keeps old quotes separately and expires their storage", async () => {
   const key = redis.ts.add.mock.calls[0][0];
   expect(key).toContain("archive:v2:");
   expect(redis.expire).toHaveBeenCalledWith(key, 86400, "NX");
-  values.set(key, "sample");
-  redis.ts.range.mockResolvedValue([
-    { timestamp: date.getTime(), value: 0.925 },
-  ]);
+  expect(await redis.pTTL(key)).toBe(86_400_000);
   expect(
     await request(() =>
       runPriceRead("ledger", query, undefined, () => usd(date)),

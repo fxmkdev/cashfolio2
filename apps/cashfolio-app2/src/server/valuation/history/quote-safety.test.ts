@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { deferred } from "../../test-support/deferred";
 import { toMoney } from "../../../shared/money";
 import { archiveSeriesKey, getSecurityRedisSeriesKey } from "../keys";
 import { VALUATION_SERIES_RETENTION_MS } from "../constants";
@@ -13,6 +14,7 @@ import {
   restricted,
   runPriceRead,
 } from "./work.test-support";
+import { getCachedRate, storeCachedRate } from "../cache.server";
 import { clearHistorySeries } from "./cache.server";
 
 const symbol = "ABC";
@@ -124,11 +126,7 @@ it.each([
       expect(date.getTime()).toBeGreaterThan(
         Date.parse("2026-01-02") - VALUATION_SERIES_RETENTION_MS,
       );
-    values.set(archive, "sample");
-    redis.ts.range.mockResolvedValue([]);
-    redis.ts.revRange.mockResolvedValue([
-      { timestamp: Date.parse(previous), value: 71.75 },
-    ]);
+    await storeCachedRate(archive, Date.parse(previous), 71.75);
     mocks.fetch
       .mockImplementationOnce(restricted)
       .mockImplementation(() => Response.json({ data: [] }));
@@ -148,10 +146,7 @@ it.each([
 
 it("clears old exact prices together with the main series and coverage", async () => {
   const date = new Date("2014-11-28");
-  values.set(archive, "sample");
-  redis.ts.range.mockResolvedValue([
-    { timestamp: date.getTime(), value: 71.75 },
-  ]);
+  await storeCachedRate(archive, date.getTime(), 71.75);
   expect(await read(date)).toEqual({
     rate: toMoney("71.75"),
     source: "timeSeries",
@@ -188,10 +183,9 @@ it("does not serve a December 30 fallback after the December 31 publication", as
 it("discards a persistent archive after TS.ADD succeeds but expiry fails", async () => {
   const date = new Date("2014-11-28");
   const point = { ...valid, date: "2014-11-28", close: 51.5 };
-  redis.ts.add.mockImplementationOnce(async (key: string) =>
-    values.set(key, "sample"),
-  );
-  redis.expire.mockRejectedValueOnce(new Error("EXPIRE unavailable"));
+  redis.expire
+    .mockResolvedValueOnce(0)
+    .mockRejectedValueOnce(new Error("EXPIRE unavailable"));
   mocks.fetch
     .mockImplementationOnce(restricted)
     .mockResolvedValueOnce(Response.json({ data: [point] }))
@@ -202,15 +196,71 @@ it("discards a persistent archive after TS.ADD succeeds but expiry fails", async
     rate: toMoney("51.5"),
     source: "provider",
   });
-  expect(values.has(archive)).toBe(true);
-  redis.pTTL.mockResolvedValueOnce(-1);
-  redis.ts.range.mockResolvedValue([
-    { timestamp: date.getTime(), value: 51.5 },
-  ]);
+  expect(await redis.pTTL(archive)).toBe(-1);
+  expect(await getCachedRate(archive, date.getTime())).toBeNull();
+  expect(await redis.pTTL(archive)).toBe(-2);
   expect(await read(date)).toEqual({
     rate: toMoney("53.25"),
     source: "provider",
   });
-  expect(redis.ts.range).not.toHaveBeenCalled();
-  expect(values.has(archive)).toBe(false);
+  expect(await getCachedRate(archive, date.getTime())).toEqual({
+    rate: 53.25,
+    timestamp: date.getTime(),
+  });
 });
+
+it("keeps a concurrent writer's exact quote and predecessor after a delayed persistent TTL reply", async () => {
+  const timestamp = Date.parse("2014-11-28");
+  await redis.ts.add(archive, timestamp, 51.5);
+  const observed = deferred();
+  const resume = deferred();
+  const pTTL = redis.pTTL.getMockImplementation()!;
+  redis.pTTL.mockImplementationOnce(async (key: string) => {
+    const ttl = await pTTL(key);
+    observed.resolve();
+    await resume.promise;
+    return ttl;
+  });
+  const pending = getCachedRate(archive, timestamp);
+  await observed.promise;
+  expect(await redis.expire(archive, 86400, "NX")).toBe(1);
+  resume.resolve();
+  expect(await pending).toBeNull();
+  expect(redis.expire).toHaveBeenCalledWith(archive, 0, "NX");
+  expect(await redis.pTTL(archive)).toBe(86_400_000);
+  for (const through of [timestamp, Date.parse("2015-01-01")]) {
+    expect(await getCachedRate(archive, through)).toEqual({
+      rate: 51.5,
+      timestamp,
+    });
+  }
+});
+
+it("drops orphaned samples before writing and never renews a live archive", async () => {
+  const older = Date.parse("2010-01-01");
+  const newer = Date.parse("2014-11-28");
+  await redis.ts.add(archive, older, 11);
+  await storeCachedRate(archive, newer, 51.5);
+  expect(await getCachedRate(archive, older)).toBeNull();
+  vi.setSystemTime(Date.now() + 3_600_000);
+  await storeCachedRate(archive, older, 13);
+  expect(await redis.pTTL(archive)).toBe(82_800_000);
+  expect(await getCachedRate(archive, older)).toEqual({
+    rate: 13,
+    timestamp: older,
+  });
+  expect(await getCachedRate(archive, newer)).toEqual({
+    rate: 51.5,
+    timestamp: newer,
+  });
+});
+
+it.each([0, 86_400_001])(
+  "rejects a quote with an invalid remaining lifetime of %i ms",
+  async (ttl) => {
+    const timestamp = Date.parse("2014-11-28");
+    await storeCachedRate(archive, timestamp, 51.5);
+    redis.pTTL.mockResolvedValueOnce(ttl);
+    expect(await getCachedRate(archive, timestamp)).toBeNull();
+  },
+);
