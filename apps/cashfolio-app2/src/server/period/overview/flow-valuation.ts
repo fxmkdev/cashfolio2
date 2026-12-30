@@ -34,6 +34,7 @@ export function createFlowActivity() {
     skippedCategories: new Map<string, CategoryActivity>(),
     skippedCash: new Map<string, AccountActivity>(),
     pricedMovements: new Map<string, Money>(),
+    missingMovements: new Set<string>(),
     gains,
     gainSources,
     recordGain(

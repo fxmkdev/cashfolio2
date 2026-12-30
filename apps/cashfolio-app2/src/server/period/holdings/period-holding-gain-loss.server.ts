@@ -24,9 +24,11 @@ import {
 
 import { isNearZero } from "../../holdings/quantity-policy";
 import { isExplicitGainLossBooking } from "../../holdings/common";
+import { applyNonRealizingExecutionToLots } from "../../holdings/mixed-transfer";
 import type {
   HoldingRateConvertibleAccount,
   HoldingTransaction,
+  HoldingLot,
 } from "../../holdings/types";
 import type { TransferClearingUnitBucket } from "../transfer-clearing/period-transfer-clearing.server";
 import {
@@ -40,7 +42,7 @@ import type { FlowActivity } from "../overview/flow-valuation";
 
 type PeriodHoldingGainLossArgs = {
   onGainActivity?: FlowActivity["recordGain"];
-  pricedMovements?: FlowActivity["pricedMovements"];
+  movements?: Pick<FlowActivity, "pricedMovements" | "missingMovements">;
   periodStart: Date;
   periodEndExclusive: Date;
   periodEnd: Date;
@@ -168,6 +170,7 @@ async function applyTransferClearingTransactions(
   holdingGainLossState: HoldingGainLossWorkingState,
   onSkippedItem: (item: HoldingSkippedItem) => void,
 ) {
+  const pending = new Map<string, string>();
   const transferClearingTransactionBatch: HoldingTransaction[] = [];
   const flushTransferClearingTransactionBatch = async () => {
     if (transferClearingTransactionBatch.length === 0) {
@@ -201,6 +204,14 @@ async function applyTransferClearingTransactions(
         continue;
       }
 
+      if (
+        args.movements &&
+        booking.postedAccountId &&
+        holdingGainLossState.stateByHoldingAccountId.has(
+          booking.postedAccountId,
+        )
+      )
+        pending.set(booking.id, booking.postedAccountId);
       transferClearingTransactionBatch.push({
         bookings: [
           toTransferClearingHoldingBooking(
@@ -220,6 +231,7 @@ async function applyTransferClearingTransactions(
   }
 
   await flushTransferClearingTransactionBatch();
+  return pending;
 }
 
 function createPeriodHoldingContribution(
@@ -286,10 +298,15 @@ function toTransferClearingHoldingBooking(
 }
 
 function observePricedMovements(
-  { pricedMovements, holdingTransactions }: PeriodHoldingGainLossArgs,
+  { movements, holdingTransactions }: PeriodHoldingGainLossArgs,
   state: HoldingGainLossWorkingState,
+  pending: Map<string, string>,
 ) {
-  if (!pricedMovements) return;
+  if (!movements) return;
+  const { pricedMovements } = movements;
+  function add(id: string, amount: Money) {
+    pricedMovements.set(id, moneyAdd(pricedMovements.get(id) ?? 0, amount));
+  }
   // The balance side of a statement adjustment still participates in FIFO.
   // Exclude it before recording either the amount or evidence of a movement.
   const adjustments = new Set<string>();
@@ -297,10 +314,50 @@ function observePricedMovements(
     if (bookings.some(isExplicitGainLossBooking))
       for (const booking of bookings) adjustments.add(booking.id);
   }
+  // Pending transactions only replay under the virtual account. Project the
+  // posted leg against a private FIFO copy, including any intervening trades.
+  // Never drain the canonical lots or infer an unposted counterpart.
+  const projected = new Map<
+    string,
+    { lots: HoldingLot[]; openingCost?: Money }
+  >();
+  for (const owner of new Set(pending.values())) {
+    const source = state.stateByHoldingAccountId.get(owner);
+    if (source && !source.skipped)
+      projected.set(owner, {
+        lots: source.lots.map((lot) => ({ ...lot })),
+        openingCost: source.lots[0]?.unitCostInReference,
+      });
+  }
   for (const [id, account] of state.stateByHoldingAccountId) {
-    account.onPricedMovement = (bookingId, amount) => {
-      if (!adjustments.has(bookingId))
-        pricedMovements.set(id, moneyAdd(pricedMovements.get(id) ?? 0, amount));
+    account.onPricedMovement = (bookingId, amount, lot) => {
+      const inventory = projected.get(id);
+      if (inventory)
+        applyNonRealizingExecutionToLots({
+          state: inventory,
+          bookingId,
+          ...lot,
+        });
+      if (!adjustments.has(bookingId)) add(id, amount);
+      const owner = pending.get(bookingId);
+      if (!owner) return;
+      const source = projected.get(owner);
+      if (!source) return;
+      pending.delete(bookingId);
+      const quantity = lot.quantity.neg();
+      applyNonRealizingExecutionToLots({
+        state: {
+          lots: source.lots,
+          onPricedMovement: (_, value) => add(owner, value),
+        },
+        bookingId,
+        quantity,
+        unitCostInReference:
+          quantity.gt(0) && source.openingCost
+            ? source.openingCost
+            : lot.unitCostInReference,
+        acquisitionSortKey: lot.acquisitionSortKey,
+      });
     };
   }
 }
@@ -333,12 +390,12 @@ async function computeTrackedPeriodHoldings(
       args.convertBookingToReference(booking),
   });
 
-  await applyTransferClearingTransactions(
+  const pending = await applyTransferClearingTransactions(
     args,
     holdingGainLossState,
     onSkippedItem,
   );
-  observePricedMovements(args, holdingGainLossState);
+  observePricedMovements(args, holdingGainLossState, pending);
   const result = await finalizeHoldingGainLossState({
     onSkippedItem,
     onAccountOpenLotValuation,
@@ -348,6 +405,10 @@ async function computeTrackedPeriodHoldings(
     onAccountGainLoss: createPeriodHoldingContribution(args),
   });
   record(holdingGainLossState);
+  // Unpriced clearing bookings never emitted a movement. Their owners are
+  // incomplete for allocation only, independent of the actual gain result.
+  for (const owner of pending.values())
+    args.movements?.missingMovements.add(owner);
   return result;
 }
 

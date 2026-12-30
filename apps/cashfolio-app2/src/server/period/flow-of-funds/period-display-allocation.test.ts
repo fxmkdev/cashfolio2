@@ -56,18 +56,6 @@ describe("multi-year allocation movements", () => {
           CHF: [paid, 0],
         }),
       );
-      const usd = base.baseAssetLiabilityAccounts[0]!;
-      base.holdingAccountsResolved = [{ ...usd, unit: "CURRENCY" }];
-      base.holdingTransactions = purchases.map(({ id, bookings }) => ({
-        id,
-        bookings: bookings.map((b) => ({
-          ...b,
-          id: id + b.id,
-          accountId: b.account.id,
-          accountType: b.account.type,
-          equityAccountSubtype: null,
-        })),
-      }));
       const report = await load(base);
       const { all } = report.flowOfFunds;
       const model = buildPeriodDisplay(report);
@@ -198,11 +186,11 @@ describe("multi-year allocation movements", () => {
           expect(n.movement).toBe(mixed ? -18 : 0);
         }
       }
-      for (const n of nodes(all.allocation.accountStructure))
-        expect(model.fundMovements("all", n).movement).toMatchObject({
-          value: -16,
-          issue: undefined,
-        });
+      for (const roots of Object.values(all.allocation))
+        for (const n of nodes(roots))
+          expect(model.fundMovements("all", n).movement).toMatchObject(
+            expected,
+          );
     },
   );
 
@@ -236,11 +224,29 @@ describe("multi-year allocation movements", () => {
     "keeps a missing %s balance distinct from a priced allocation sibling",
     async (boundary) => {
       const opening = boundary === "opening";
+      const amount = opening ? 50 : -50;
       const base = fiveYears(
-        book([], {
-          Missing: opening ? [100, 0, "USD"] : [0, 100, "USD"],
-          Priced: opening ? [0, 50, "USD"] : [50, 0, "USD"],
-        }),
+        book(
+          [
+            {
+              id: "priced",
+              bookings: [
+                leg("Priced", amount, date, null, "USD"),
+                leg(
+                  "Category",
+                  -amount,
+                  date,
+                  opening ? income : expense,
+                  "USD",
+                ),
+              ],
+            },
+          ],
+          {
+            Missing: [100, 100, "USD"],
+            Priced: opening ? [0, 50, "USD"] : [50, 0, "USD"],
+          },
+        ),
       );
       await missingRate(
         "USD",
@@ -251,7 +257,7 @@ describe("multi-year allocation movements", () => {
       const { all } = report.flowOfFunds;
       expect(all.partial).toBe(true);
       expect(model.fundMovements("all", all).movement).toMatchObject({
-        value: 0,
+        value: opening ? 9 : -9,
         issue: undefined,
       });
       for (const roots of Object.values(all.allocation)) {
@@ -269,7 +275,7 @@ describe("multi-year allocation movements", () => {
             });
           else
             expect(figure).toMatchObject({
-              value: opening ? 9 : -8,
+              value: opening ? 9 : -9,
               issue: n.id === "account:Priced" ? undefined : "partial",
             });
         }

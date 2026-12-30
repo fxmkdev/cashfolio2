@@ -133,9 +133,9 @@ async function readEntry(
     cacheEnv,
     accountBookId,
     generation,
-    // Earlier multi-year snapshots lack posting counts for zero-net movements.
+    // Require posting counts and the owner of each posted clearing leg.
     periodCacheKey: includeFlow
-      ? periodCacheKey + (span ? ":report:2" : ":report")
+      ? periodCacheKey + (span ? ":report:3" : ":report")
       : periodCacheKey,
   });
 

@@ -254,6 +254,15 @@ the period boundary uses the basis removed or added inside the period. Recorded
 statement adjustments still affect FIFO and valuation but contribute no
 movement. A priced movement that offsets another still counts as activity.
 
+While a transfer is pending at the cutoff, the holding transaction is absent.
+Use the actual balance posting in the closing clearing bucket. The posting's
+owner is distinct from the accounts used for category classification. Replay
+only in-range quantities against a copy of the owner's lots for display. When
+closing valuation is incomplete, the sender retains the available FIFO basis and
+clearing retains the posting's converted amount. A missing posting quote affects
+both movements. Ignore pre-period legs already reflected in the opening balances
+and keep reconciliation on its original amounts.
+
 Priced postings that offset still contribute a valued zero. Multi-year reports
 count bookings in the existing opening and closing balance queries so transfers
 between non-cash accounts remain visible too. Exclude recorded valuation

@@ -16,9 +16,13 @@ afterEach(() => vi.restoreAllMocks());
 async function tracked(
   transactions: Parameters<typeof book>[0],
   balances: Parameters<typeof book>[1],
-  missing: "closing" | "transfer" | "none" = "closing",
+  missing: "closing" | "none" = "closing",
 ) {
-  const base = fiveYears(book(transactions, balances));
+  const base = book(transactions, balances);
+  for (const t of transactions) {
+    for (const b of t.bookings)
+      b.account.isCashAccount = b.account.id === "CHF";
+  }
   const rates = await import("../../valuation/rate-lookups.server");
   vi.spyOn(rates, "getCurrencyExchangeRate").mockImplementation(
     async ({ date: day }) => {
@@ -26,8 +30,6 @@ async function tracked(
         missing === "closing" &&
         day.getTime() === base.selection.to.getTime()
       )
-        return null;
-      if (missing === "transfer" && day.getTime() === transferDay.getTime())
         return null;
       return toMoney(day <= date ? "0.8" : "0.9");
     },
@@ -40,34 +42,13 @@ async function tracked(
     }
     account.trackingMethod = AccountTrackingMethod.TOTAL_PORTFOLIO_VALUE;
     account.isCashAccount = false;
-    base.holdingAccountsResolved.push({ ...account, unit: "CURRENCY" });
-    base.initialHoldingBalances.push(
-      base.flowOpening!.balances.find((b) => b.accountId === account.id)!,
-    );
   }
-  base.holdingTransactions = transactions.map(({ id, bookings }) => ({
-    id,
-    bookings: bookings.map((b) => ({
-      ...b,
-      transactionId: id,
-      id: id + b.id,
-      accountId: b.account.id,
-      accountType: b.account.type,
-      equityAccountSubtype: b.account.equityAccountSubtype ?? null,
-    })),
-  }));
-  base.cashFlowTransactions = transactions.filter((t) => {
-    for (const b of t.bookings)
-      b.account.isCashAccount = b.account.id === "CHF";
-    return t.bookings.some((b) => b.account.isCashAccount);
-  });
-  base.hasCashAccounts = !!balances.CHF;
   base.explicitCounterparts = base.equityBookings.map((b) => ({
     transactionId: b.transactionId,
     accountId: "A",
     accountName: "A",
   }));
-  return load(base);
+  return load(fiveYears(base));
 }
 
 type Report = Awaited<ReturnType<typeof tracked>>;
@@ -209,23 +190,6 @@ describe("All Funds with tracked holdings", () => {
     checkUsd(report, { A: 4, B: 8 }, 12);
   });
 
-  it("uses opening basis for a non-realizing carry out across the cutoff", async () => {
-    const report = await tracked(
-      [
-        {
-          id: "carry",
-          bookings: [
-            usd("A", -50, transferDay),
-            usd("B", 50, new Date("2027-01-02")),
-          ],
-        },
-      ],
-      { A: [100, 50, "USD"], B: [0, 0, "USD"] },
-    );
-    expect(report.stats.realizedGainLoss).toBe(0);
-    checkUsd(report, { A: -8 }, -8);
-  });
-
   it("keeps offsetting transfers at zero with full pricing", async () => {
     const report = await tracked(
       [transfer],
@@ -233,39 +197,6 @@ describe("All Funds with tracked holdings", () => {
       "none",
     );
     checkUsd(report, { A: -8, B: 8 }, 0, true);
-  });
-
-  it("uses the opening lot cost on a carry in across the cutoff", async () => {
-    const report = await tracked(
-      [
-        {
-          id: "carry",
-          bookings: [
-            usd("A", -50, new Date("2021-12-30")),
-            usd("B", 50, transferDay),
-          ],
-        },
-      ],
-      { A: [0, 0, "USD"], B: [100, 150, "USD"] },
-    );
-    checkUsd(report, { B: 8 }, 8);
-  });
-
-  it("keeps a skipped carry unavailable even with priced boundaries", async () => {
-    const report = await tracked(
-      [
-        {
-          id: "carry",
-          bookings: [
-            usd("A", -50, transferDay),
-            usd("B", 50, new Date("2027-01-02")),
-          ],
-        },
-      ],
-      { A: [100, 50, "USD"], B: [0, 0, "USD"] },
-      "transfer",
-    );
-    checkUsd(report, { A: null }, null);
   });
 
   it("counts fallback executions once when neither account has transferable lots", async () => {

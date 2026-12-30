@@ -36,8 +36,8 @@ function insertLotByAcquisitionOrder(args: {
   args.lots.splice(insertIndex, 0, args.lot);
 }
 
-function applyNonRealizingExecutionToLots(args: {
-  state: HoldingAccountState;
+export function applyNonRealizingExecutionToLots(args: {
+  state: Pick<HoldingAccountState, "lots" | "onPricedMovement">;
   bookingId: string;
   quantity: Money;
   unitCostInReference: Money;
@@ -70,6 +70,7 @@ function applyNonRealizingExecutionToLots(args: {
     onPricedMovement?.(
       args.bookingId,
       moneyMultiply(signedClose, lot.unitCostInReference),
+      { ...lot, quantity: signedClose },
     );
     remainingQuantity = moneySubtract(remainingQuantity, signedClose);
 
@@ -85,6 +86,11 @@ function applyNonRealizingExecutionToLots(args: {
   onPricedMovement?.(
     args.bookingId,
     moneyMultiply(remainingQuantity, args.unitCostInReference),
+    {
+      quantity: remainingQuantity,
+      unitCostInReference: args.unitCostInReference,
+      acquisitionSortKey: args.acquisitionSortKey,
+    },
   );
   insertLotByAcquisitionOrder({
     lots,

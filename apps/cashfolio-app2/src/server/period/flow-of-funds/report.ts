@@ -181,7 +181,11 @@ function allocateAll(
     }
     if (!all.trackMissing) continue;
     const priced = activity.pricedMovements.get(id);
-    if (incomplete.has(id) || activity.gains.gainsLosses.missing.has(id)) {
+    if (
+      incomplete.has(id) ||
+      activity.gains.gainsLosses.missing.has(id) ||
+      activity.missingMovements.has(id)
+    ) {
       // The residual can contain unseparated gains. Only independently
       // priced trades and carried basis contribute to the display subtotal.
       all.partial = true;

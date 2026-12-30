@@ -54,15 +54,16 @@ export function applyHoldingAccountExecution(
   }
 
   let lotMatches: HoldingExecutionLotMatch[] | undefined;
+  const acquisitionSortKey = toLotAcquisitionSortKey({
+    date: event.date,
+    bookingId: event.bookingId,
+    portion: event.portion,
+  });
   const realizedGainLossDelta = applyExecutionToLots({
     lots: args.state.lots,
     quantity: event.quantity,
     executionUnitPriceInReference,
-    acquisitionSortKey: toLotAcquisitionSortKey({
-      date: event.date,
-      bookingId: event.bookingId,
-      portion: event.portion,
-    }),
+    acquisitionSortKey,
     onLotMatched: (lotMatch) => {
       args.state.hasMatchedLot = true;
       if (args.onAccountExecutionEvent) (lotMatches ??= []).push(lotMatch);
@@ -75,6 +76,11 @@ export function applyHoldingAccountExecution(
   args.state.onPricedMovement?.(
     event.bookingId,
     event.effectiveReferenceAmount,
+    {
+      quantity: event.quantity,
+      unitCostInReference: executionUnitPriceInReference,
+      acquisitionSortKey,
+    },
   );
   emitHoldingExecution(
     args,

@@ -130,9 +130,7 @@ export async function loadPeriodOverview(args: {
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
       onGainActivity: selection.multiYear ? activity.recordGain : undefined,
-      pricedMovements: selection.multiYear
-        ? activity.pricedMovements
-        : undefined,
+      movements: selection.multiYear ? activity : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
       initialHoldingDate,

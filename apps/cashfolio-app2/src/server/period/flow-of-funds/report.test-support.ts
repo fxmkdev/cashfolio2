@@ -4,6 +4,8 @@ import {
   Unit,
 } from "../../../.prisma-client/enums";
 import { toMoney } from "../../../shared/money";
+import { filterConvertibleHoldingAccounts } from "../../holdings/events";
+import { selectHistoryPeriodInputs } from "../base-data/history-period-inputs";
 import type {
   PeriodBaseCashFlowTransaction,
   PeriodBaseData,
@@ -107,7 +109,36 @@ export function fiveYears(base: PeriodBaseData) {
     initialHoldingDate: new Date("2021-12-31"),
     queryEndExclusive: new Date("2027-01-01"),
   };
-  return base;
+  const accounts = base.baseAssetLiabilityAccounts;
+  base.holdingAccountsResolved = filterConvertibleHoldingAccounts(
+    accounts,
+    base.referenceCurrency,
+  );
+  const holdings = new Set(base.holdingAccountsResolved.map((a) => a.id));
+  base.initialHoldingBalances = base.flowOpening!.balances.filter((b) =>
+    holdings.has(b.accountId),
+  );
+  base.holdingTransactions = base.cashFlowTransactions.map(
+    ({ id, bookings }) => ({
+      id,
+      bookings: bookings.map((b) => ({
+        ...b,
+        id: id + b.id,
+        transactionId: id,
+        accountId: b.account.id,
+        accountType: b.account.type,
+        equityAccountSubtype: b.account.equityAccountSubtype ?? null,
+      })),
+    }),
+  );
+  const cash = new Set(
+    accounts.filter((a) => a.isCashAccount).map((a) => a.id),
+  );
+  base.hasCashAccounts = cash.size > 0;
+  return {
+    ...base,
+    ...selectHistoryPeriodInputs(base, base.selection, holdings, cash),
+  };
 }
 
 const load = (baseData: PeriodBaseData) =>

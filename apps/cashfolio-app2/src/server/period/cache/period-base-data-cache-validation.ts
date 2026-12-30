@@ -155,6 +155,7 @@ const residualBooking = cacheObject<
 });
 const clearingBooking = cacheObject<TransferClearingBooking>({
   ...booking,
+  postedAccountId: cacheOptional(cacheString),
   ...descriptions,
   transactionId: cacheOptional(nullableString),
   originatingAccountIds: cacheOptional(cacheArray(cacheString)),
