@@ -82,10 +82,16 @@ export const Monthly: Story = {
     );
     await waitFor(() =>
       expect(
-        details.getByText(/Periods without activity count as zero/),
+        details.getByText(
+          /Each period counts equally, even when a metric’s value is zero/,
+        ),
       ).toBeVisible(),
     );
-    await expect(details.getByText(/up to 12 earlier periods/)).toBeVisible();
+    await expect(
+      details.getByText(
+        /up to 12 earlier periods that start on or after the first day of the account book/,
+      ),
+    ).toBeVisible();
     await expect(details.getByText(/Dec 1.*31, 2025/)).toBeVisible();
     await expect(details.getByText(/Jan 1.*31, 2026/)).toBeVisible();
     await expect(details.getByText(/balances on Jan 31, 2026/)).toBeVisible();

@@ -642,7 +642,7 @@
     "collapseAll": "Alle einklappen",
     "comparedWith": "Verglichen mit {{baseline}}",
     "compareWith": "Vergleichen mit",
-    "comparisonAverage": "Der Durchschnitt berücksichtigt bis zu {{limit}} frühere Zeiträume mit vollständigen Daten. Alle zählen gleich viel, Zeiträume ohne Buchungen zählen als null.",
+    "comparisonAverage": "Der Durchschnitt umfasst bis zu {{limit}} frühere Zeiträume, die frühestens am ersten Tag des Kontenbuchs beginnen. Jeder Zeitraum zählt gleich viel, auch wenn die jeweilige Kennzahl null ist.",
     "comparisonBalances": "Für Nettovermögen, Vermögen und Verbindlichkeiten gilt der Stand vom {{date}} als Vergleichswert.",
     "comparisonHelp": "Vergleichsdetails anzeigen",
     "comparisonMonths_one": "Durchschnitt ({{count}} Monat)",

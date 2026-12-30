@@ -674,7 +674,7 @@
     "collapseAll": "Contraer todo",
     "comparedWith": "En comparación con {{baseline}}",
     "compareWith": "Comparar con",
-    "comparisonAverage": "El promedio da el mismo peso a un máximo de {{limit}} períodos anteriores con datos completos. Los períodos sin actividad cuentan como cero.",
+    "comparisonAverage": "El promedio incluye hasta {{limit}} períodos anteriores que comienzan a partir del primer día del libro de cuentas. Cada período tiene el mismo peso, incluso si el valor de una métrica es cero.",
     "comparisonBalances": "El patrimonio neto, los activos y los pasivos se comparan con sus saldos al {{date}}.",
     "comparisonHelp": "Mostrar detalles de la comparación",
     "comparisonMonths_one": "Promedio ({{count}} mes)",

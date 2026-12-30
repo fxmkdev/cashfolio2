@@ -642,7 +642,7 @@
     "collapseAll": "Collapse All",
     "comparedWith": "Compared with {{baseline}}",
     "compareWith": "Compare With",
-    "comparisonAverage": "We average up to {{limit}} earlier periods with full history. Each counts equally. Periods without activity count as zero.",
+    "comparisonAverage": "We average up to {{limit}} earlier periods that start on or after the first day of the account book. Each period counts equally, even when a metric’s value is zero.",
     "comparisonBalances": "Net worth, assets and liabilities are compared with their balances on {{date}}.",
     "comparisonHelp": "Show Comparison Details",
     "comparisonMonths_one": "Average ({{count}} Month)",
