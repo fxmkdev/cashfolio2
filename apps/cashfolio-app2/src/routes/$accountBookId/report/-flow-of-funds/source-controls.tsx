@@ -1,5 +1,4 @@
-import { useDisplay } from "../-display";
-import { ribbonFigure } from "./sources-chart";
+import type { RibbonDisplay } from "./figures";
 import { useTranslation } from "react-i18next";
 import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
@@ -19,19 +18,20 @@ import { back, type sourceNavigation } from "./flow-navigation";
 // Tiny ribbons and labels that cannot fit in the plot still need a
 // keyboard and touch target. Expose the same actions in diagram order.
 export function FlowMenu({
+  display,
   items,
   activate,
   format,
   detail,
 }: {
   items: FlowItem[];
+  display: RibbonDisplay;
   activate: (item: FlowItem) => void;
   format: Intl.NumberFormat;
   detail: boolean;
 }) {
   const { t } = useTranslation("reports");
 
-  const display = useDisplay();
   return (
     <Menu position="bottom-end" shadow="md" width="auto" withinPortal>
       <Menu.Target>
@@ -74,7 +74,7 @@ export function FlowMenu({
                       display
                         ? [
                             display.caption,
-                            display.tooltip(ribbonFigure(display, item)),
+                            display.tooltip(display.ribbon(item)),
                           ].join(" · ")
                         : format.format(item.amount),
                     ].join(" ")}
@@ -83,7 +83,7 @@ export function FlowMenu({
                     rightSection={
                       <Text size="xs" c="dimmed">
                         {display
-                          ? display.format(ribbonFigure(display, item))
+                          ? display.format(display.ribbon(item))
                           : format.format(item.amount)}
                       </Text>
                     }

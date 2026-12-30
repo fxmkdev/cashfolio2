@@ -1,3 +1,6 @@
+import { Button, Group } from "@mantine/core";
+import { useDisplay } from "../-display";
+import { getReportNodeLabel } from "../-breakdown/-account-label";
 import { useTranslation } from "react-i18next";
 import type { MouseEventHandler } from "react";
 import { IconChartBar, IconTable } from "@tabler/icons-react";
@@ -28,6 +31,7 @@ type GainsLossesCardProps = {
   hasGainsLosses: boolean;
   emptyMessage: string;
   hierarchy: GainsLossesBreakdownNode[];
+  currentNodes: GainsLossesBreakdownNode[];
   chartOptions: AgCartesianChartOptions;
   onSelectedChartTypeChange: (value: GainsLossesChartType) => void;
   onDrillPathChange: (nextPath: string[]) => void;
@@ -58,6 +62,7 @@ export function GainsLossesCard({
   hasGainsLosses,
   emptyMessage,
   hierarchy,
+  currentNodes,
   chartOptions,
   onSelectedChartTypeChange,
   onDrillPathChange,
@@ -66,8 +71,16 @@ export function GainsLossesCard({
 }: GainsLossesCardProps) {
   const { t } = useTranslation("reports");
 
+  const display = useDisplay();
   const isTableView = selectedChartType === "table";
   const hasTableBreakdown = hierarchy.length > 0;
+  const nonDrawable = display
+    ? currentNodes.filter(
+        (node) =>
+          node.totalGainLoss === 0 ||
+          display.gainLoss(node).total.value === null,
+      )
+    : [];
 
   return (
     <DrilldownCardShell
@@ -79,6 +92,38 @@ export function GainsLossesCard({
       hasData={isTableView ? hasTableBreakdown : hasGainsLosses}
       emptyMessage={emptyMessage}
       displayMode={isTableView ? "table" : "chart"}
+      chartKey={
+        display &&
+        nonDrawable.length > 0 && (
+          <Group gap="xs">
+            {nonDrawable.map((node) => {
+              const figure = display.gainLoss(node).total;
+
+              const label = getReportNodeLabel(node);
+              return (
+                <Button
+                  key={node.id}
+                  variant="light"
+                  size="compact-sm"
+                  title={display.detail(figure)}
+                  aria-label={[
+                    label,
+                    display.caption,
+                    display.tooltip(figure),
+                  ].join(" · ")}
+                  onClick={() =>
+                    node.account
+                      ? onUnitAccountDoubleClick?.(node.account.id)
+                      : onDrillPathChange([...clampedPath, node.id])
+                  }
+                >
+                  {label} · {display.format(figure)}
+                </Button>
+              );
+            })}
+          </Group>
+        )
+      }
       chartOptions={chartOptions}
       tableContent={
         isTableView ? (

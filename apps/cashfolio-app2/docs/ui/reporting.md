@@ -21,6 +21,14 @@ indicates partial conversion. A dash indicates an unavailable value. Savings
 Rate uses total savings divided by total income. Keep closing balances and
 allocation dated and unscaled in both groupings.
 
+Plot unrounded amounts divided by the covered count so that even a small average
+retains its share and drill target. Keep buttons for groups with no drawable
+movement and for zero or unavailable gains. A valuation warning follows the same
+scope in the table, chart tooltip and **Explore Flows** menu. Sankey widths are
+positive, while losses and decreases keep their sign in labels and underlying
+totals. The span picker keeps keyboard focus while browsing and returns it to
+the trigger on Escape or selection.
+
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual
 amounts. Annual History always shows actual years and, for eligible flows, the

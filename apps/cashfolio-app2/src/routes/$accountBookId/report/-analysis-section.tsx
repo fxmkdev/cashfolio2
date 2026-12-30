@@ -322,6 +322,7 @@ export function ReportAnalysisSection(props: Props) {
             hasGainsLosses={gainsLosses.hasGainsLosses}
             emptyMessage={gainsLosses.emptyGainsLossesMessage}
             hierarchy={accountBreakdowns.gainsLossesBreakdown.hierarchy}
+            currentNodes={gainsLosses.gainsLossesDrillState.currentNodes}
             chartOptions={gainsLosses.gainsLossesChartOptions}
             onSelectedChartTypeChange={session.setSelectedGainsLossesChartType}
             onDrillPathChange={gainsLosses.updateGainsLossesDrillPath}

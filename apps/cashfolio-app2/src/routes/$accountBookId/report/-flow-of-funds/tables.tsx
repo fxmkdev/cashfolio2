@@ -1,3 +1,4 @@
+import { fundFigures } from "./figures";
 import { useDisplay, displayColumn } from "../-display";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import type { TFunction } from "i18next";
@@ -72,6 +73,7 @@ type Row = FundNode & {
 };
 function flatten(
   nodes: FundNode[],
+  valuationLabel: string,
   parentId?: string,
   valuation = false,
 ): Row[] {
@@ -79,8 +81,14 @@ function flatten(
     const valuationRow = valuation || n.id === "valuation";
     const id = valuationRow ? "gl:" + n.id : n.id;
     return [
-      { ...n, id, name: n.label, parentId, valuationRow },
-      ...flatten(n.children, id, valuationRow),
+      {
+        ...n,
+        id,
+        name: n.id === "valuation" ? valuationLabel : n.label,
+        parentId,
+        valuationRow,
+      },
+      ...flatten(n.children, valuationLabel, id, valuationRow),
     ];
   });
 }
@@ -132,10 +140,21 @@ export function FundTable({
             display,
             (row) => {
               const source = row.id === "total" ? summary : row;
-              if (field === "valuation" || field === "change")
-                return display.amount(row[field]);
-              if (row.valuationRow && field !== "movement") return;
-              return display.fundMovements(scope, source)[field];
+              if (
+                row.valuationRow &&
+                (field === "inflows" || field === "outflows")
+              )
+                return;
+              return fundFigures(
+                display,
+                scope,
+                source,
+                allocation
+                  ? "allocation"
+                  : row.valuationRow
+                    ? "valuation"
+                    : "source",
+              )[field];
             },
             headerName,
           ))),
@@ -171,7 +190,7 @@ export function FundTable({
       containerStyle={{ height: 440 }}
       treeData
       treeDataParentIdField="parentId"
-      rowData={flatten(nodes)}
+      rowData={flatten(nodes, t("reports:gainsLosses"))}
       columnDefs={columns}
       getRowId={({ data }) => data.id}
       {...expansion}

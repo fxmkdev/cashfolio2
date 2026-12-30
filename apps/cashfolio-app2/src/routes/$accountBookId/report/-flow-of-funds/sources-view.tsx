@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ribbonDisplay } from "./figures";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Group, SegmentedControl, Text } from "@mantine/core";
@@ -6,6 +7,7 @@ import { useElementSize } from "@mantine/hooks";
 import { IconFold } from "@tabler/icons-react";
 import type {
   FundDirection,
+  FundScope,
   FundNode,
   FundSummary,
 } from "@/shared/reporting/flow-of-funds";
@@ -22,6 +24,7 @@ type Props = ChartProps &
     data: FundSummary;
     grouping: ReportingGrouping;
     scopeName: string;
+    scope: FundScope;
     open: (
       node: FundNode,
       valuation: boolean,
@@ -33,6 +36,7 @@ export function SourcesView({
   data,
   grouping,
   scopeName,
+  scope,
   paths,
   onPaths,
   mode,
@@ -42,10 +46,10 @@ export function SourcesView({
   open,
   ...chart
 }: Props) {
-  const display = useDisplay();
+  const display = ribbonDisplay(useDisplay(), scope, mode);
   const formatFigure = (amount: number) =>
     display
-      ? display.tooltip(display.amount(amount))
+      ? display.tooltip(display.valuation(amount))
       : chart.format.format(amount);
   const { t, i18n } = useTranslation("reports");
 
@@ -129,6 +133,7 @@ export function SourcesView({
         <Group gap="xs">
           {!!items.length && (
             <FlowMenu
+              display={display}
               detail={inDetail}
               items={items}
               activate={activate}
@@ -152,6 +157,15 @@ export function SourcesView({
           </Button>
         </Group>
       </Group>
+      {display &&
+        mode !== "exclude" &&
+        !inDetail &&
+        display.valuation(data.valuation).issue && (
+          <Text size="sm">
+            {t("reports:gainsLosses")} · {display.caption} ·{" "}
+            {formatFigure(data.valuation)}
+          </Text>
+        )}
       {(inDetail || focus) && (
         <Group justify="space-between" gap="xs">
           <FlowBreadcrumbs
@@ -167,7 +181,7 @@ export function SourcesView({
               </Text>
               <Text size="sm" fw={500} c="var(--mantine-color-red-text)">
                 {t("reports:lossAmount", {
-                  amount: formatFigure(graph.losses),
+                  amount: formatFigure(display ? -graph.losses : graph.losses),
                 })}
               </Text>
               <Text size="sm" fw={600} c="var(--mantine-color-violet-text)">
@@ -181,6 +195,7 @@ export function SourcesView({
       )}
       <div ref={ref}>
         <SourcesChart
+          display={display}
           {...chart}
           graph={graph}
           width={width}

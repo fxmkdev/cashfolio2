@@ -68,8 +68,19 @@ export function useGainsLossesWaterfallChartOptions(args: {
     return Number((safeTotalGainLoss - displayedTotal).toFixed(2)) !== 0;
   }, [chartData, safeTotalGainLoss]);
   const labelById = useMemo(
-    () => new Map(chartData.map((datum) => [datum.id, datum.label])),
-    [chartData],
+    () =>
+      new Map(
+        chartData.map((datum) => {
+          const figure = display?.flow("gainsLosses", datum.id);
+          return [
+            datum.id,
+            display && figure?.issue
+              ? [datum.label, display.format(figure)].join(" · ")
+              : datum.label,
+          ];
+        }),
+      ),
+    [chartData, display],
   );
   const userLocale = useUserLocale();
   const amountCompactFormatter = useMemo(
@@ -269,7 +280,10 @@ export function useGainsLossesWaterfallChartOptions(args: {
       data: display
         ? chartData.map((row) => ({
             ...row,
-            totalGainLoss: row.totalGainLoss / display.divisor,
+            totalGainLoss:
+              display.flow("gainsLosses", row.id).value === null
+                ? null
+                : row.totalGainLoss / display.divisor,
           }))
         : chartData,
       height: 440,

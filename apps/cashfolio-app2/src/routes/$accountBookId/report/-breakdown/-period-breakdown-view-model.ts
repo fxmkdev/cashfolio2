@@ -164,7 +164,7 @@ export function usePeriodBreakdownViewModel(args: {
       return {
         ...item,
         originalAmount: item.amount,
-        amount: figure.value ?? 0,
+        amount: figure.value === null ? 0 : figure.total / figure.divisor,
         amountTitle: display.caption,
         amountLabel: display.tooltip(figure),
       };

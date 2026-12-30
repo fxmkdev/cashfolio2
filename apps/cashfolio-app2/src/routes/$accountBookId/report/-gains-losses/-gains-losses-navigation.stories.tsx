@@ -96,6 +96,7 @@ function NavigationHarness({
         hasGainsLosses={model.hasGainsLosses}
         emptyMessage={model.emptyGainsLossesMessage}
         hierarchy={hierarchy}
+        currentNodes={model.gainsLossesDrillState.currentNodes}
         chartOptions={{
           ...model.gainsLossesChartOptions,
           animation: { enabled: false },

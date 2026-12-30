@@ -21,17 +21,50 @@ const currencyFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "EUR",
 });
-function displayFor(unit?: DisplayUnit, count = 5) {
+function displayFor(
+  unit?: DisplayUnit,
+  count = 5,
+  language: "en" | "de" | "es" = "en",
+) {
   let result: ReportDisplay | undefined;
   function Harness() {
     const { overview } = annualFixture(count);
     result = useReportDisplay(overview, unit, currencyFormatter);
     return null;
   }
-  renderReport(<Harness />);
+  renderReport(<Harness />, language);
   if (!result) throw new Error("Missing fixed-span display");
   return result;
 }
+
+test.each([
+  [
+    "de",
+    "Jahresdurchschnitt · 5 Jahre",
+    "in 5 Jahren",
+    "Unvollständige Daten",
+    "Bewertung nicht verfügbar",
+  ],
+  [
+    "es",
+    "Promedio anual · 5 años",
+    "en 5 años",
+    "Datos parciales",
+    "Valoración no disponible",
+  ],
+] as const)(
+  "localizes %s chart units and signed total warnings independently of the number locale",
+  (language, caption, over, warning, missing) => {
+    const display = displayFor("annualAverage", 5, language);
+    expect(display.caption).toBe(caption + " · 2021–2025");
+    expect(display.tooltip(display.amount(-60, "partial"))).toBe(
+      "-€12.00 ⚠ · -€60.00 " + over + " · " + warning,
+    );
+    expect(display.tooltip(display.amount(0, "unavailable"))).toBe(
+      "— · " + missing,
+    );
+  },
+);
 
 test("uses one divisor after drilling and retains original bar ranking and percentages", () => {
   const display = displayFor("monthlyAverage");
@@ -54,7 +87,8 @@ test("uses one divisor after drilling and retains original bar ranking and perce
       amountLabel: "€15.00 · €900.00 over 60 months",
     });
     expect(food.data?.[0].percentage).toBeCloseTo(64.2857);
-    expect(dining.data?.[0].amount).toBe(8.33);
+    expect(dining.data?.[0].amount).toBeCloseTo(500 / 60, 8);
+    expect(dining.data?.[0].amountLabel).toContain("€8.33");
     expect(food.errorBar).toBeUndefined();
     return null;
   }
@@ -63,6 +97,58 @@ test("uses one divisor after drilling and retains original bar ranking and perce
       <Bars />
     </DisplayContext>,
   );
+});
+
+test("sub-cent monthly bars retain shares and two independent drill targets", () => {
+  const display = displayFor("monthlyAverage", 10);
+  const open = vi.fn();
+  function Bars() {
+    const overview = {
+      ...display.overview,
+      expenseBreakdown: {
+        ...display.overview.expenseBreakdown,
+        hierarchy: ["a", "b"].map((label) => ({
+          label,
+          id: "account:" + label,
+          kind: "account" as const,
+          amount: 0.3,
+          children: [],
+        })),
+      },
+    };
+    const { chartOptions } = usePeriodBreakdownViewModel({
+      ...commonArgs,
+      overview,
+      currencyFormatter,
+      selectedBreakdown: "expense",
+      selectedChartType: "bar",
+      drillPathByBreakdown: { expense: [], income: [] },
+      setDrillPathByBreakdown: vi.fn(),
+      onBreakdownAccountDoubleClick: open,
+    });
+    const series = getBarSeries(chartOptions);
+    expect(series).toHaveLength(2);
+    for (const bar of series) {
+      const datum = bar.data?.[0];
+      expect(datum).toMatchObject({
+        amount: 0.0025,
+        percentage: 50,
+        amountLabel: "€0.00 · €0.30 over 120 months",
+      });
+      const drill = bar.listeners?.seriesNodeDoubleClick;
+      if (!drill) throw new Error("Missing drill action");
+      drill({ datum, event: new Event("dblclick") } as Parameters<
+        typeof drill
+      >[0]);
+    }
+    return null;
+  }
+  renderReport(
+    <DisplayContext value={display}>
+      <Bars />
+    </DisplayContext>,
+  );
+  expect(open.mock.calls).toEqual([["a"], ["b"]]);
 });
 
 test("presents uncovered, partial and zero totals separately", () => {

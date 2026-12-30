@@ -1,3 +1,4 @@
+import { fundFigures } from "./figures";
 import { useDisplay } from "../-display";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import { seriesHighlight } from "@/components/charts/series-highlight";
@@ -41,60 +42,67 @@ export function AllocationChart({
   const { t } = useTranslation("reports");
 
   const display = useDisplay();
-  const movement = (node: FundNode) =>
-    display?.fundMovements(scope, node).movement;
-  const visible = (node: FundNode): boolean =>
-    !!(
-      (display
-        ? node.allocationIssue || node.availableMovement || node.movement
-        : node.movement) ||
-      (valuations && node.valuation)
+  function project(node: FundNode) {
+    if (!display)
+      return {
+        ...node,
+        bar: node.movement,
+        valuationBar: node.valuation,
+        warning: "",
+      };
+    const { movement, valuation } = fundFigures(
+      display,
+      scope,
+      node,
+      "allocation",
     );
+    const warning = [
+      [t("reports:movement"), movement] as const,
+      ...(valuations ? [[t("reports:gainsLosses"), valuation] as const] : []),
+    ]
+      .filter(([, figure]) => figure.issue)
+      .map(([label, figure]) => label + " · " + display.tooltip(figure))
+      .join(" · ");
+    return {
+      ...node,
+      bar: movement.value === null ? null : movement.total / display.divisor,
+      valuationBar:
+        valuation.value === null ? null : valuation.total / display.divisor,
+      warning,
+    };
+  }
+  const plotted = nodes.map(project);
+  const drawable = (node: ChartNode) =>
+    !!(node.bar || (valuations && node.valuationBar));
   const hasActivity = (node: FundNode): boolean =>
-    visible(node) || node.children.some(hasActivity);
-  // Zero-length bars cannot receive a double-click.
-  const offsetGroups = nodes.filter(
-    (n) => !visible(n) && n.children.some(hasActivity),
+    !!(
+      node.movement ||
+      (valuations && node.valuation) ||
+      (display && node.allocationIssue)
+    ) || node.children.some(hasActivity);
+  const offsetGroups = plotted.filter(
+    (n) =>
+      !drawable(n) &&
+      n.children.length &&
+      (n.warning || n.children.some(hasActivity)),
   );
-  const ranked = nodes
-    .filter(visible)
+  const data = plotted
+    .filter((n) => drawable(n) || n.warning)
     .sort((a, b) =>
       valuations ? b.change - a.change : b.movement - a.movement,
     );
-  const data = display
-    ? ranked.map((node) => ({
-        ...node,
-        bar:
-          movement(node)?.value === null
-            ? null
-            : (node.availableMovement ?? node.movement) / display.divisor,
-        valuationBar: node.valuation / display.divisor,
-      }))
-    : ranked;
   const labels = new Map(
-    data.map((n) => {
-      const figure = movement(n);
-      const label = getReportNodeLabel(n);
-      return [
-        n.id,
-        display && figure?.issue
-          ? [label, display.format(figure), display.detail(figure)].join(" · ")
-          : label,
-      ];
-    }),
+    data.map((n) => [
+      n.id,
+      [getReportNodeLabel(n), n.warning].filter(Boolean).join(" · "),
+    ]),
   );
   const series = (valuation: boolean): AgBarSeriesOptions<ChartNode> => ({
     type: "bar",
     highlight: seriesHighlight.bar,
     direction: "horizontal",
     xKey: "id",
-    yKey: display
-      ? valuation
-        ? "valuationBar"
-        : "bar"
-      : valuation
-        ? "valuation"
-        : "movement",
+    yKey: valuation ? "valuationBar" : "bar",
     yName: valuation ? t("reports:gainsLosses") : t("reports:movement"),
     fill: valuation ? violet : colors.incomeFillColor,
     tooltip: {
@@ -112,15 +120,24 @@ export function AllocationChart({
           ...(valuations
             ? [
                 {
-                  label: t("reports:gainsLosses"),
+                  label: [t("reports:gainsLosses"), display?.caption]
+                    .filter(Boolean)
+                    .join(" · "),
                   value: display
-                    ? display.tooltip(display.amount(datum.valuation))
+                    ? display.tooltip(
+                        fundFigures(display, scope, datum, "allocation")
+                          .valuation,
+                      )
                     : format.format(datum.valuation),
                 },
                 {
-                  label: t("reports:change"),
+                  label: [t("reports:change"), display?.caption]
+                    .filter(Boolean)
+                    .join(" · "),
                   value: display
-                    ? display.tooltip(display.amount(datum.change))
+                    ? display.tooltip(
+                        fundFigures(display, scope, datum, "allocation").change,
+                      )
                     : format.format(datum.change),
                 },
               ]
@@ -175,6 +192,7 @@ export function AllocationChart({
           {offsetGroups.map((n) => (
             <Button
               key={n.id}
+              title={n.warning || undefined}
               variant="light"
               size="compact-sm"
               onClick={() => onOpen(n, false)}

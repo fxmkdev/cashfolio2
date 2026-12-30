@@ -91,7 +91,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
         opened={pickerMode !== null}
         onChange={(opened) => setPickerMode(opened ? periodMode : null)}
         position="bottom-end"
-        trapFocus={showRolling}
+        trapFocus={controls.offerSpans || showRolling}
         returnFocus
         middlewares={
           showRolling
@@ -160,6 +160,11 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
                       size="xs"
                       px={4}
                       key={span}
+                      data-autofocus={
+                        span ===
+                          (controls.multiYear?.requestedYears ??
+                            YEAR_SPANS[0]) || undefined
+                      }
                       variant={
                         pickerMode === "multi-year" && draft?.span === span
                           ? "filled"

@@ -153,7 +153,16 @@ export function Breakdown({
         </>
       ) : (
         <SourcesView
-          {...{ scopeName, colors, format, violet, open, data, grouping }}
+          {...{
+            scope,
+            scopeName,
+            colors,
+            format,
+            violet,
+            open,
+            data,
+            grouping,
+          }}
           {...sourceNavigation(state, update, nodes, grouping)}
         />
       )}

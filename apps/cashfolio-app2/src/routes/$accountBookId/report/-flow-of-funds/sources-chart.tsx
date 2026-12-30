@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useDisplay, type ReportDisplay } from "../-display";
+import type { RibbonDisplay } from "./figures";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ import classes from "../-page-view.module.css";
 
 type Props = ChartProps & {
   graph: FlowGraph;
+  display: RibbonDisplay;
   scope: string;
   width: number;
   onOpen: (item: FlowItem) => void;
@@ -40,12 +41,12 @@ function nodeLabels(
   width: number,
   format: Intl.NumberFormat,
   t: TFunction<string>,
-  display?: ReportDisplay,
+  display: RibbonDisplay,
 ) {
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
   for (const item of items.values()) {
-    const amount = display?.format(ribbonFigure(display, item));
+    const amount = display?.format(display.ribbon(item));
     let label = flowNodeLabel(item, format, width, focused, "", amount);
     let occurrence = 1;
     while (labels.has(label) || label === scope) {
@@ -60,10 +61,6 @@ function nodeLabels(
     labels.set(label, item);
   }
   return { names, labels };
-}
-
-export function ribbonFigure(display: ReportDisplay, item: FlowItem) {
-  return display.amount(item.amount, item.node?.sourceIssues?.[item.direction]);
 }
 
 function flowStyles(
@@ -241,7 +238,7 @@ export function SourcesChart(props: Props) {
   const clicks = useFlowClicks(props);
   const { t } = useTranslation("reports");
 
-  const display = useDisplay();
+  const { display } = props;
   const { links, items, ancestors } = graph;
   const selected = Array.from(items.values()).some((item) => item.expanded);
   const { names, labels } = nodeLabels(
@@ -272,7 +269,7 @@ export function SourcesChart(props: Props) {
             amount: display
               ? [
                   display.caption,
-                  display.tooltip(ribbonFigure(display, link.item)),
+                  display.tooltip(display.ribbon(link.item)),
                 ].join(" · ")
               : format.format(link.item.amount),
           });
@@ -320,7 +317,7 @@ export function SourcesChart(props: Props) {
                 item,
                 display
                   ? display.tooltip(
-                      item ? ribbonFigure(display, item) : display.amount(size),
+                      item ? display.ribbon(item) : display.amount(size),
                     )
                   : format.format(item?.amount ?? size),
                 t,

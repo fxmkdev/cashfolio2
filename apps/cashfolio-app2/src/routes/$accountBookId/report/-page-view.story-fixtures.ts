@@ -36,6 +36,7 @@ export function clearReportStorySessionStorage(accountBookId: string) {
     `cashfolio:periodExpandedGroups:${accountBookId}:allocation:liability`,
     `cashfolio:periodExpandedGroups:${accountBookId}:gains-losses`,
     ...["accountStructure", "assetClass"].flatMap((grouping) => [
+      `cashfolio:flowOfFunds:${accountBookId}:all:${grouping}`,
       `cashfolio:periodExpandedGroups:${accountBookId}:allocation:asset:${grouping}`,
       `cashfolio:periodExpandedGroups:${accountBookId}:allocation:liability:${grouping}`,
       `cashfolio:periodExpandedGroups:${accountBookId}:gains-losses:v3:${grouping}`,
