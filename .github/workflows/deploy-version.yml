@@ -122,6 +122,15 @@ jobs:
           role: ${{ vars.NEON_ROLE_NAME || 'neondb_owner' }}
           api_key: ${{ secrets.NEON_API_KEY }}
           expires_at: ${{ env.EXPIRES_AT }}
+      - name: Diagnose Neon preview provisioning failure
+        if: failure() && steps.neon.outcome == 'failure'
+        timeout-minutes: 2
+        run: node scripts/preview-diagnostics.mts neon
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_STAGING_PROJECT_ID: ${{ vars.NEON_STAGING_PROJECT_ID }}
+          NEON_STAGING_BRANCH_ID: ${{ vars.NEON_STAGING_BRANCH_ID }}
+          NEON_BRANCH_NAME: ${{ inputs.neon_branch_name }}
       - name: Run Neon branch post-provision hook
         if:
           ${{ inputs.prepare_preview_environment && steps.neon.outputs.created

@@ -357,7 +357,7 @@ new command without modifying data.
 ## Preview resource cleanup
 
 Closed-PR preview resource cleanup is documented in
-[Preview cleanup](../../../docs/preview-cleanup.md), including daily recovery,
+[Preview cleanup](../../../docs/preview-cleanup.md), including hourly recovery,
 manual dry runs, and the deployment/cleanup lock.
 
 ## Provider usage cleanup
