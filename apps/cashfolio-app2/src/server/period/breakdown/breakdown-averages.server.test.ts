@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { moneyMultiply, type Money } from "../../../shared/money";
+import { withResourceRequest } from "../../resource-context.server";
 import { averageWindows } from "./breakdown-averages";
 import { loadBreakdownAverages } from "./breakdown-averages.server";
 
@@ -245,6 +246,24 @@ describe("breakdown averages snapshot", () => {
       ],
       expense: { total: 700 },
     });
+  });
+
+  it("stops reading prior years when the report request is cancelled", async () => {
+    const controller = new AbortController();
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      ...book,
+      startDate: new Date("2020-01-01"),
+    });
+    db.booking.findMany.mockImplementationOnce(async () => {
+      controller.abort();
+      return [];
+    });
+    const response = await withResourceRequest(controller.signal, async () => {
+      await loadBreakdownAverages({ ...request, period: "2024" });
+      return new Response();
+    });
+    expect(response.status).toBe(503);
+    expect(db.booking.findMany).toHaveBeenCalledTimes(1);
   });
 
   it("skips the booking query when fewer than two prior years are covered", async () => {

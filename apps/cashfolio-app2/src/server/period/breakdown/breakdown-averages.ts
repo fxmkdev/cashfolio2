@@ -67,6 +67,31 @@ type AverageInputs = {
   >[0]["convertBookingToReference"];
 };
 
+function averageRows(
+  bookings: EquityBooking[],
+  groupById: Map<string, PeriodGroupNode>,
+  amounts: Map<string, Money>,
+  count: number,
+) {
+  const rows = Array.from(activeRows(bookings, groupById), (row) => {
+    const amount = amounts.get(row.id);
+    return {
+      ...row,
+      average: amount === undefined ? null : moneyDivide(amount, count),
+    };
+  });
+  rows.sort((a, b) => {
+    if (a.average === null && b.average !== null) return 1;
+    if (b.average === null && a.average !== null) return -1;
+    return (
+      a.average?.comparedTo(b.average ?? 0) ||
+      a.name.localeCompare(b.name, "en") ||
+      a.id.localeCompare(b.id)
+    );
+  });
+  return rows;
+}
+
 async function categoryAverages(
   side: "income" | "expense",
   groupById: Map<string, PeriodGroupNode>,
@@ -112,28 +137,12 @@ async function categoryAverages(
       amounts.set(id, moneyAdd(amounts.get(id) ?? 0, value));
     }
   }
-  const rows = Array.from(activeRows(bookings, groupById), (row) => {
-    const amount = amounts.get(row.id);
-    return {
-      ...row,
-      average: amount === undefined ? null : moneyDivide(amount, count),
-    };
-  });
-  rows.sort((a, b) => {
-    if (a.average === null && b.average !== null) return 1;
-    if (b.average === null && a.average !== null) return -1;
-    return (
-      a.average?.comparedTo(b.average ?? 0) ||
-      a.name.localeCompare(b.name, "en") ||
-      a.id.localeCompare(b.id)
-    );
-  });
   return {
     total:
       skipped > 0 && skipped === bookings.length
         ? null
         : moneyDivide(total, count),
-    rows,
+    rows: averageRows(bookings, groupById, amounts, count),
     skipped,
   };
 }
