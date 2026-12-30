@@ -34,7 +34,7 @@ const loadInvestments = fn(async () => ({
 }));
 
 async function checkInvestmentDetails(canvasElement: HTMLElement) {
-  await chooseFlow(canvasElement, /Expand ETF Uses/);
+  await chooseFlow(canvasElement, /Open ETF Uses/);
   await chooseFlow(canvasElement, /Open Brokerage \/ Investments Uses .*400/);
   const dialog = within(
     await within(canvasElement.ownerDocument.body).findByRole("dialog", {
@@ -77,10 +77,8 @@ export const CashGrouping: Story = {
       await expect(await card.findByText(hint)).toBeVisible();
     }
     await selectGrouping(canvasElement, "Asset Class");
-    await chooseFlow(canvasElement, /Expand Equities Uses/);
-    await expect(
-      await card.findByText(/Expanded Equities|Showing Equities/),
-    ).toBeVisible();
+    await chooseFlow(canvasElement, /Open Equities Uses/);
+    await expect(await card.findByText(/Showing Equities/)).toBeVisible();
     await userEvent.click(card.getByText("Table"));
     await expect(await card.findByText("Equities")).toBeVisible();
     const housing = card.getByText("Housing").closest('[role="row"]')!;
@@ -91,13 +89,9 @@ export const CashGrouping: Story = {
     await expect(await card.findByText("Investments")).toBeVisible();
     await expect(card.queryByText("Equities")).toBeNull();
     await userEvent.click(card.getByText("Chart"));
-    await expect(
-      card.getByRole("button", { name: "Collapse All" }),
-    ).toBeDisabled();
+    await expect(card.queryByRole("button", { name: "Up" })).toBeNull();
     await selectGrouping(canvasElement, "Asset Class");
-    await expect(
-      await card.findByText(/Expanded Equities|Showing Equities/),
-    ).toBeVisible();
+    await expect(await card.findByText(/Showing Equities/)).toBeVisible();
     await userEvent.click(card.getByText("Table"));
     await expect(await card.findByText("Equities")).toBeVisible();
     await expect(card.queryByText("Rent")).toBeNull();

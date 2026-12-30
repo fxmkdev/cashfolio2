@@ -32,21 +32,21 @@ export const NetGain: Story = {
     const element = await within(canvasElement).findByTestId("flow-of-funds");
     element.scrollIntoView({ block: "center" });
     const card = within(element);
-    await chooseFlow(canvasElement, /Expand Income/);
-    await chooseFlow(canvasElement, /Expand Housing/);
     await chooseFlow(canvasElement, /Open Net Gain Sources/, true);
     await expect(
       await card.findByText(/Gains enter from the left/),
     ).toBeVisible();
-    await chooseFlow(canvasElement, /Expand Investments Gains/);
+    await chooseFlow(canvasElement, /Open Investments Gains/);
     await chooseFlow(canvasElement, /Open Stocks Gains/);
     await expect(args.onGainLossUnitAccountDoubleClick).toHaveBeenCalledWith(
       "stocks",
     );
     await userEvent.click(card.getByRole("button", { name: "Up" }));
     await expect(
-      await card.findByText(/Expanded Income and Housing/),
+      await card.findByText(/Gains enter from the left/),
     ).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await expect(card.queryByRole("button", { name: "Up" })).toBeNull();
   },
 };
 
@@ -65,7 +65,7 @@ export const NetLoss: Story = {
     element.scrollIntoView({ block: "center" });
     const card = within(element);
     await clickFlow(element, "Net Loss", 0.8);
-    await chooseFlow(canvasElement, /Expand Investments Losses/, true);
+    await chooseFlow(canvasElement, /Open Investments Losses/, true);
     await expect(await card.findByText(/Showing Investments/)).toBeVisible();
     await userEvent.click(card.getByRole("button", { name: "Gains/Losses" }));
     await expect(
@@ -116,10 +116,10 @@ export const Gross: Story = {
     await chooseFlow(canvasElement, /Open Net Gain/);
     await userEvent.click(card.getByText("Gross"));
     await expect(card.queryByRole("button", { name: "Up" })).toBeNull();
-    await chooseFlow(canvasElement, /Expand Gains Sources/);
-    await chooseFlow(canvasElement, /Expand Losses Uses/);
-    await expect(
-      await card.findByText(/Expanded Gains and Losses/),
-    ).toBeVisible();
+    await chooseFlow(canvasElement, /Open Gains Sources/);
+    await expect(await card.findByText(/Showing Gains/)).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Up" }));
+    await chooseFlow(canvasElement, /Open Losses Uses/);
+    await expect(await card.findByText(/Showing Losses/)).toBeVisible();
   },
 };

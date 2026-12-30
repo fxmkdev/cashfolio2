@@ -30,11 +30,8 @@ export type FlowItem = {
   valuation: boolean;
   node?: FundNode;
   opensValuation?: boolean;
-  expanded: boolean;
-  selected: boolean;
 };
 export type Ribbon = { from: string; to: string; size: number; item: FlowItem };
-export type FlowPaths = Record<FundDirection, string[]> & { focus?: string[] };
 export const directions = ["inflows", "outflows"] as const;
 export function sideName(
   side: FundDirection,
@@ -97,8 +94,6 @@ function branches(
                 : t("reports:losses")
               : getReportNodeLabel(node),
           amount: moneyRound2(weight).toNumber(),
-          expanded: false,
-          selected: false,
         },
       },
     ];
@@ -153,8 +148,6 @@ function resultBranch(
       amount: moneyRound2(net.abs()).toNumber(),
       valuation: kind !== "change",
       opensValuation,
-      expanded: false,
-      selected: false,
     },
   };
 }
@@ -222,34 +215,36 @@ function scopeLinks(
   };
 }
 
-function graph(
-  overviewExpanded: string[],
-  totals: Omit<ReturnType<typeof scopeLinks>, "roots">,
+export function buildRibbons(
+  summary: FundSummary,
+  mode: ValuationMode | "detail",
+  path: string[],
+  t: TFunction<string>,
+  grouping: ReportingGrouping = "accountStructure",
 ) {
+  const { roots, ...totals } = scopeLinks(summary, mode, grouping, t);
+  const [side, ...ids] = path;
+  const groups = groupPath(
+    roots.filter((b) => b.item.direction === side),
+    ids,
+  );
+  const ancestors = groups.map((b) => b.item);
+  const current = groups.at(-1);
+  const focus = current?.item;
   const links: Ribbon[] = [];
   const items = new Map<string, FlowItem>();
   let density = 0;
   let rounded = false;
-  function stage(
-    parent: Branch | undefined,
-    children: Branch[],
-    expanded?: Branch,
-  ) {
-    const hub = parent?.item.id ?? "funds";
+  function stage(children: Branch[]) {
+    const hub = focus?.id ?? "funds";
     const sum = moneySum(children.map((c) => c.item.amount));
     const target =
-      parent?.item.amount ??
-      moneyRound2(moneySum(children.map((c) => c.weight)));
+      focus?.amount ?? moneyRound2(moneySum(children.map((c) => c.weight)));
     if (!sum.eq(target) || children.some((c) => c.item.amount === 0))
       rounded = true;
     density = Math.max(density, children.length);
-    for (const child of children) {
-      const item = {
-        ...child.item,
-        expanded: expanded === child,
-        selected: expanded === child || (!!parent && !expanded),
-      };
-      const size = child.weight.toNumber();
+    for (const { item, weight } of children) {
+      const size = weight.toNumber();
       if (size <= 0) continue;
       items.set(item.id, item);
       const [from, to] =
@@ -257,103 +252,13 @@ function graph(
       links.push({ from, to, size, item });
     }
   }
-  function result(ancestors: FlowItem[]) {
-    return {
-      links,
-      items,
-      density,
-      rounded,
-      ancestors,
-      ...totals,
-      overviewExpanded,
-    };
-  }
-  return { items, stage, result };
-}
-
-export function columnLimit(width: number) {
-  if (width >= 1000) return 5;
-  if (width >= 780) return 4;
-  if (width >= 550) return 3;
-  return 2;
-}
-
-export function flowNodeLabel(
-  item: FlowItem,
-  format: Intl.NumberFormat,
-  width: number,
-  focused: boolean,
-  qualifier = "",
-) {
-  const expandable = item.node?.children.length || item.opensValuation;
-  const marker = expandable ? (item.expanded ? "▾ " : "▸ ") : "";
-  const name = item.label + qualifier;
-  if (
-    columnLimit(width) < 3 ||
-    !(focused || item.selected || item.opensValuation)
-  )
-    return marker + name;
-
-  // AG Charts truncates from the end. Keep the amount before long child names.
-  const amount = format.format(item.amount);
-  return item.selected && !item.expanded
-    ? marker + amount + " · " + name
-    : marker + name + " · " + amount;
-}
-
-function overviewSides(roots: Branch[], paths: FlowPaths, limit: number) {
-  const sides = directions.map((side) => {
-    const groups = roots.filter((b) => b.item.direction === side);
-    return { groups, expanded: groupPath(groups, paths[side]).at(0) };
-  });
-  // Keep stored paths on resize. Suppress extra stages until they fit again.
-  let available = limit - 3;
-  for (const side of sides) {
-    if (available <= 0) side.expanded = undefined;
-    if (side.expanded) available--;
-  }
-  return sides;
-}
-
-export function buildRibbons(
-  summary: FundSummary,
-  mode: ValuationMode | "detail",
-  paths: FlowPaths,
-  t: TFunction<string>,
-  width = Infinity,
-  grouping: ReportingGrouping = "accountStructure",
-) {
-  const { roots, ...totals } = scopeLinks(summary, mode, grouping, t);
-  const limit = columnLimit(width);
-  const sides = overviewSides(roots, paths, limit);
-  const graphData = graph(
-    sides.flatMap(({ expanded }) => (expanded ? [expanded.item.id] : [])),
-    totals,
-  );
-  const [focusSide, ...focusPath] = paths.focus ?? [];
-  const focus = groupPath(
-    roots.filter((b) => b.item.direction === focusSide),
-    focusPath,
-  );
-  const current = focus.at(-1);
   if (current) {
-    const parent = limit >= 3 ? focus.at(-2) : undefined;
-    const start = parent ?? current;
-    graphData.items.set(start.item.id, {
-      ...start.item,
-      expanded: true,
-      selected: true,
-    });
-    if (parent) graphData.stage(parent, parent.children, current);
-    graphData.stage(current, current.children);
-    return graphData.result(focus.map((b) => b.item));
+    items.set(current.item.id, current.item);
+    stage(current.children);
+  } else {
+    for (const direction of directions)
+      stage(roots.filter((b) => b.item.direction === direction));
   }
-  for (const side of sides) {
-    graphData.stage(undefined, side.groups, side.expanded);
-  }
-  for (const { expanded } of sides) {
-    if (expanded) graphData.stage(expanded, expanded.children);
-  }
-  return graphData.result([]);
+  return { links, items, density, rounded, ancestors, focus, ...totals };
 }
 export type FlowGraph = ReturnType<typeof buildRibbons>;

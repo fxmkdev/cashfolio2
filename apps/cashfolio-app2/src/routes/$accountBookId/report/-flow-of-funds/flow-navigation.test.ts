@@ -1,3 +1,5 @@
+import { englishReportT } from "@/shared/reporting/report-test-support";
+import { buildRibbons } from "./chart-model";
 import { describe, expect, it } from "vitest";
 import { sourceNavigation } from "./flow-navigation";
 import { deserialize } from "./use-flow-state";
@@ -18,9 +20,13 @@ describe("stored Sankey preferences", () => {
     }
   });
 
-  it("restores the correct scope, focused path and overview expansions across reloads", () => {
+  it("restores focus by scope and grouping and ignores old overview expansions", () => {
     const data = mixedValuations(1200, 900);
-    let state = deserialize();
+    let state = deserialize(
+      JSON.stringify({
+        paths: { "all:inflows": ["income"], "all:outflows": ["housing"] },
+      }),
+    );
     const view = (
       grouping: "accountStructure" | "assetClass" = "accountStructure",
     ) =>
@@ -32,48 +38,59 @@ describe("stored Sankey preferences", () => {
         data.sources[grouping],
         grouping,
       );
-    const overview = { inflows: ["income"], outflows: ["housing"], focus: [] };
-    view().onPaths(overview);
-    view().onDetail(true);
-    const drill = {
-      inflows: [],
-      outflows: [],
-      focus: ["outflows", "investments"],
-    };
-    view().onPaths(drill);
-    expect(view()).toMatchObject({ inDetail: true, paths: drill });
-    expect(view("assetClass")).toMatchObject({
-      inDetail: false,
-      paths: { inflows: [], outflows: [], focus: [] },
-    });
-    view("assetClass").onDetail(true);
-    const assetDrill = { ...drill, focus: ["inflows", "equities"] };
-    view("assetClass").onPaths(assetDrill);
-    expect(view()).toMatchObject({ inDetail: true, paths: drill });
+    expect(view().path).toEqual([]);
+    const overview = buildRibbons(data, "net", [], englishReportT);
+    const housing = overview.links.find(
+      (l) => l.item.label === "Housing",
+    )!.item;
+    view().onFocus(housing);
+    expect(view().path).toEqual(["outflows", "housing"]);
+    expect(view("assetClass").path).toEqual([]);
     state.scope = "cash";
-    expect(view()).toMatchObject({
-      inDetail: false,
-      paths: { inflows: [], outflows: [], focus: [] },
-    });
+    expect(view().path).toEqual([]);
     state.scope = "all";
-    expect(view("assetClass")).toMatchObject({
-      inDetail: true,
-      paths: assetDrill,
-    });
-    expect(view()).toMatchObject({ inDetail: true, paths: drill });
-    view().onDetail(false);
-    expect(view()).toMatchObject({ inDetail: false, paths: overview });
-    view().onDetail(true);
-    expect(view().paths.focus).toEqual([]);
     view().onMode("gross");
-    expect(view()).toMatchObject({ inDetail: false, paths: overview });
-    view().onPaths({
-      ...overview,
-      inflows: ["valuation"],
-      focus: ["inflows", "valuation"],
-    });
+    expect(view().path).toEqual(["outflows", "housing"]);
+    view().onFocus();
+    expect(view().path).toEqual([]);
+    const gains = buildRibbons(data, "gross", [], englishReportT).links.find(
+      (l) => l.item.label === "Gains",
+    )!.item;
+    view().onFocus(gains);
+    expect(view().path).toEqual(["inflows", "valuation"]);
     view().onMode("exclude");
-    expect(view().paths).toEqual({ ...overview, inflows: [] });
+    expect(view().path).toEqual([]);
+  });
+
+  it("keeps net detail separate and resets it on exit or mode change", () => {
+    const data = mixedValuations(1200, 900);
+    let state = deserialize();
+    const view = () =>
+      sourceNavigation(
+        state,
+        (patch) => {
+          state = { ...state, ...patch };
+        },
+        data.sources.accountStructure,
+        "accountStructure",
+      );
+    const detail = buildRibbons(data, "detail", [], englishReportT);
+    const losses = detail.links.find(
+      (l) => l.item.direction === "outflows" && l.item.node,
+    )!.item;
+    view().onDetail(true);
+    view().onFocus(losses);
+    expect(view()).toMatchObject({
+      inDetail: true,
+      path: ["outflows", "investments"],
+    });
+    view().onDetail(false);
+    expect(view()).toMatchObject({ inDetail: false, path: [] });
+    view().onDetail(true);
+    expect(view().path).toEqual([]);
+    view().onFocus(losses);
+    view().onMode("gross");
+    expect(view()).toMatchObject({ inDetail: false, path: [] });
     view().onMode("net");
     view().onDetail(true);
     data.sources.accountStructure = [];

@@ -5,22 +5,6 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
-## Report comparisons
-
-When **Compare With** is active, the subtitle under the period title shows the
-previous date range or the historical average’s period count and range. For a
-month or year in progress, the subtitle gives the cutoff. **Show Comparison
-Details** lists the exact dates used, including shorter months, and explains
-which periods qualify. Each period must start on or after the book’s first day
-and counts equally. A zero value counts toward that metric’s average. For
-example, a month without bookings can still have unrealized gains. The dates
-come from the same validated history as the summary cards.
-
-Net Worth, Assets and Liabilities always use the prior closing balance. Keep its
-date above those cards and in the popover, even when there are too few periods
-to average. Hide the subtitle when comparisons are off or unavailable for the
-report type.
-
 ## Flow of Funds
 
 Flow of Funds is the last card on the Report page. It spans the full width below
@@ -31,14 +15,10 @@ every chart and table view. The amounts stack on narrow screens, leaving the
 full width of the card for the selected breakdown.
 
 - Sources & Uses shows a Sankey with sources on the left and uses on the right.
-  Select a group once to add a column of children. Its original amount and
-  siblings stay visible. Triangles identify drill-downs. Select the group again
-  to collapse it, or select a different group on that side. The two sides expand
-  independently. Expanded branches use stronger colors and outlined nodes. When
-  at least three columns fit, immediate children show the amount in the report
-  currency before the name so long names can shorten. Hover or click within 8
-  pixels of a thin ribbon or node to target the nearest flow. Tooltips show the
-  full name and amount.
+  Triangles identify groups. Select a group to show only that group and its
+  immediate children, scaled to the group's total at every screen width. The
+  breadcrumb shows the selected group's name and amount. Up returns one level.
+  Select an ancestor to return to it or the scope to see the overview.
 - The Gains/Losses control applies to the Sources & Uses chart.
   - **Net** (default) shows one violet Net Gain on the left or Net Loss on the
     right. Select it to see which accounts gained or lost value. When gains and
@@ -58,15 +38,9 @@ full width of the card for the selected breakdown.
 - Explore Flows provides keyboard and touch access to the same groups and
   details, including small flows and labels that do not fit. The scope and the
   balancing Increase or Decrease have no drill action.
-- The overview can show up to five columns. Deeper paths or limited space
-  trigger a focused view. It includes the immediate parent and siblings when
-  three columns fit. Up returns to the parent in the overview if its children
-  fit there, or in focus if space is limited. The scope breadcrumb restores the
-  overview with its prior expansions. Collapse All clears both branches and
-  focus within the current diagram.
-- AG Charts uses center alignment and data order. The chart keeps original links
-  first, then adds the outer columns. Native layout can move nodes as space
-  changes. Height depends on the busiest column.
+- AG Charts uses center alignment and data order. The overview has three columns
+  and each group breakdown has two. Height depends on the busiest column. On
+  narrow screens, Explore Flows still shows individual amounts.
 - In Cash, the chart and Explore Flows show the net flow for each financial
   account before grouping. For example, receiving 3,000 from a reserve and
   returning 2,000 shows a single inflow of 1,000. Select it to see both

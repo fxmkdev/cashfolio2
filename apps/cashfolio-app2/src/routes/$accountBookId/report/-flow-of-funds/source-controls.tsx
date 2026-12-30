@@ -3,8 +3,7 @@ import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
 import {
   IconArrowUp,
   IconChevronDown,
-  IconMinus,
-  IconPlus,
+  IconChevronRight,
 } from "@tabler/icons-react";
 import {
   directions,
@@ -12,7 +11,7 @@ import {
   type FlowGraph,
   type FlowItem,
 } from "./chart-model";
-import { back, type sourceNavigation } from "./flow-navigation";
+import type { sourceNavigation } from "./flow-navigation";
 
 // Tiny ribbons and labels that cannot fit in the plot still need a
 // keyboard and touch target. Expose the same actions in diagram order.
@@ -54,24 +53,21 @@ export function FlowMenu({
             <div key={side}>
               <Menu.Label>{sideName(side, detail, t)}</Menu.Label>
               {group.map((item) => {
-                const toggle = !!item.node?.children.length;
-                const Icon = item.expanded ? IconMinus : IconPlus;
-                const action = toggle
-                  ? item.expanded
-                    ? t("reports:collapse")
-                    : t("reports:expand")
-                  : t("reports:open");
+                const hasChildren =
+                  item.node?.children.length || item.opensValuation;
                 return (
                   <Menu.Item
                     key={item.id}
                     aria-label={[
-                      action,
+                      t("reports:open"),
                       item.label,
                       sideName(side, detail, t),
                       format.format(item.amount),
                     ].join(" ")}
                     onClick={() => activate(item)}
-                    leftSection={toggle ? <Icon size={14} /> : undefined}
+                    leftSection={
+                      hasChildren ? <IconChevronRight size={14} /> : undefined
+                    }
                     rightSection={
                       <Text size="xs" c="dimmed">
                         {format.format(item.amount)}
@@ -93,30 +89,26 @@ export function FlowMenu({
 export function FlowBreadcrumbs({
   graph,
   scopeName,
-  paths,
-  onPaths,
+  format,
+  onFocus,
   onDetail,
-}: Pick<
-  ReturnType<typeof sourceNavigation>,
-  "paths" | "onPaths" | "onDetail"
-> & {
+}: Pick<ReturnType<typeof sourceNavigation>, "onFocus" | "onDetail"> & {
   graph: FlowGraph;
+  format: Intl.NumberFormat;
   scopeName: string;
 }) {
   const { t } = useTranslation("reports");
 
-  const { ancestors } = graph;
-  const focus = ancestors.at(-1);
+  const { ancestors, focus } = graph;
   if (!focus && !graph.detail) return null;
-  const scope = () =>
-    graph.detail ? onDetail(false) : onPaths({ ...paths, focus: [] });
+  const scope = () => (graph.detail ? onDetail(false) : onFocus());
   return (
     <Group gap="xs">
       <Button
         size="compact-sm"
         variant="subtle"
         leftSection={<IconArrowUp size={14} />}
-        onClick={() => (focus ? onPaths(back(paths, graph)) : scope())}
+        onClick={() => (focus ? onFocus(ancestors.at(-2)) : scope())}
       >
         {t("reports:up")}
       </Button>
@@ -126,11 +118,7 @@ export function FlowBreadcrumbs({
         </Anchor>
         {graph.detail &&
           (focus ? (
-            <Anchor
-              component="button"
-              size="sm"
-              onClick={() => onPaths({ ...paths, focus: [] })}
-            >
+            <Anchor component="button" size="sm" onClick={() => onFocus()}>
               {t("reports:gainsLosses")}
             </Anchor>
           ) : (
@@ -146,16 +134,14 @@ export function FlowBreadcrumbs({
         {ancestors.map((n) =>
           n === focus ? (
             <Text key={n.id} size="sm" fw={600}>
-              {n.label}
+              {n.label} · {format.format(n.amount)}
             </Text>
           ) : (
             <Anchor
               key={n.id}
               component="button"
               size="sm"
-              onClick={() =>
-                onPaths({ ...paths, focus: [n.direction, ...n.path] })
-              }
+              onClick={() => onFocus(n)}
             >
               {n.label}
             </Anchor>

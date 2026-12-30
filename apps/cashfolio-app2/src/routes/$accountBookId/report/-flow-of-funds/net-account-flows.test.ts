@@ -3,8 +3,6 @@ import { englishReportT } from "@/shared/reporting/report-test-support";
 import { buildRibbons } from "./chart-model";
 import { reserveFunds } from "./fixtures";
 
-const empty = { inflows: [], outflows: [] };
-
 describe("Cash account flows", () => {
   const reserves = reserveFunds([
     { name: "A", inflows: 3000, outflows: 2000 },
@@ -15,8 +13,7 @@ describe("Cash account flows", () => {
   it.each(["exclude", "net", "gross"] as const)(
     "nets accounts independently with Gains/Losses set to %s",
     (mode) => {
-      const paths = { inflows: ["reserves"], outflows: ["reserves"] };
-      const graph = buildRibbons(reserves, mode, paths, englishReportT);
+      const graph = buildRibbons(reserves, mode, [], englishReportT);
       expect(
         graph.links.map(({ item, size }) => [
           item.label,
@@ -28,29 +25,47 @@ describe("Cash account flows", () => {
         ["Reserves", "inflows", 1000, 1000],
         ["Decrease", "inflows", 1400, 1400],
         ["Reserves", "outflows", 2400, 2400],
-        ["A", "inflows", 1000, 1000],
-        ["B", "outflows", 2400, 2400],
       ]);
+      for (const [side, label, size] of [
+        ["inflows", "A", 1000],
+        ["outflows", "B", 2400],
+      ] as const) {
+        const focused = buildRibbons(
+          reserves,
+          mode,
+          [side, "reserves"],
+          englishReportT,
+        );
+        expect(focused.links).toMatchObject([
+          { item: { label, direction: side, amount: size }, size },
+        ]);
+      }
       expect(graph.displayedChange).toBe(reserves.movement);
     },
   );
 
   it("keeps opposite directions across asset class and currency levels", () => {
-    const paths = { inflows: ["unclassified"], outflows: ["unclassified"] };
-    const graph = buildRibbons(
-      reserves,
-      "net",
-      paths,
-      englishReportT,
-      1200,
-      "assetClass",
-    );
-    for (const label of ["Unclassified", "CHF"]) {
-      expect(
-        graph.links.filter((l) => l.item.label === label).map((l) => l.size),
-      ).toEqual([1000, 2400]);
+    for (const [side, size] of [
+      ["inflows", 1000],
+      ["outflows", 2400],
+    ] as const) {
+      const graph = buildRibbons(
+        reserves,
+        "net",
+        [side, "unclassified"],
+        englishReportT,
+        "assetClass",
+      );
+      expect(graph.focus).toMatchObject({
+        label: "Unclassified",
+        direction: side,
+        amount: size,
+      });
+      expect(graph.links).toMatchObject([
+        { item: { label: "CHF", direction: side }, size },
+      ]);
+      expect(graph.displayedChange).toBe(reserves.movement);
     }
-    expect(graph.displayedChange).toBe(reserves.movement);
   });
 
   it("keeps a fractional outflow even when both gross amounts round to the same value", () => {
@@ -58,7 +73,7 @@ describe("Cash account flows", () => {
     const graph = buildRibbons(
       data,
       "exclude",
-      { ...empty, outflows: ["reserves"] },
+      ["outflows", "reserves"],
       englishReportT,
     );
     expect(graph.links.find((l) => l.item.label === "D")).toMatchObject({
@@ -70,7 +85,7 @@ describe("Cash account flows", () => {
 
   it("distinguishes full offsets from a period without transactions", () => {
     const data = reserveFunds([{ name: "C", inflows: 500, outflows: 500 }]);
-    expect(buildRibbons(data, "exclude", empty, englishReportT)).toMatchObject({
+    expect(buildRibbons(data, "exclude", [], englishReportT)).toMatchObject({
       links: [],
       netted: true,
       displayedChange: 0,

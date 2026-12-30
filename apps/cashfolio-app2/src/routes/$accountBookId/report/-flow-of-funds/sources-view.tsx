@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button, Group, SegmentedControl, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { IconFold } from "@tabler/icons-react";
 import type {
   FundDirection,
   FundNode,
@@ -11,7 +10,6 @@ import type { ChartProps } from "./charts";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
 import { buildRibbons, type FlowItem } from "./chart-model";
 import type { sourceNavigation } from "./flow-navigation";
-import { navigateGroup } from "./flow-navigation";
 import { FlowMenu, FlowBreadcrumbs } from "./source-controls";
 import { SourcesChart } from "./sources-chart";
 
@@ -31,8 +29,8 @@ export function SourcesView({
   data,
   grouping,
   scopeName,
-  paths,
-  onPaths,
+  path,
+  onFocus,
   mode,
   onMode,
   inDetail,
@@ -40,26 +38,22 @@ export function SourcesView({
   open,
   ...chart
 }: Props) {
-  const { t, i18n } = useTranslation("reports");
+  const { t } = useTranslation("reports");
 
   const { ref, width } = useElementSize();
   const graph = buildRibbons(
     data,
     inDetail ? "detail" : mode,
-    paths,
+    path,
     t,
-    width,
     grouping,
   );
-  const { ancestors } = graph;
-  const focus = ancestors.at(-1);
-  const items = Array.from(graph.items.values());
-  const expanded = items.filter((i) => i.expanded);
+  const { focus } = graph;
+  const items = graph.links.map((link) => link.item);
   const result = graph.items.get("net-valuation");
   function activate(item: FlowItem) {
     if (item.opensValuation) onDetail(true);
-    else if (item.node?.children.length)
-      onPaths(navigateGroup(paths, graph, item, width));
+    else if (item.node?.children.length) onFocus(item);
     else if (item.node?.target)
       open(
         item.node,
@@ -99,36 +93,19 @@ export function SourcesView({
             </Button>
           )}
         </Group>
-        <Group gap="xs">
-          {!!items.length && (
-            <FlowMenu
-              detail={inDetail}
-              items={items}
-              activate={activate}
-              format={chart.format}
-            />
-          )}
-          <Button
-            size="compact-sm"
-            variant="subtle"
-            color="gray"
-            leftSection={<IconFold size={15} />}
-            disabled={
-              !expanded.length &&
-              !paths.inflows.length &&
-              !paths.outflows.length &&
-              !paths.focus?.length
-            }
-            onClick={() => onPaths({ inflows: [], outflows: [] })}
-          >
-            {t("reports:collapseAll")}
-          </Button>
-        </Group>
+        {!!items.length && (
+          <FlowMenu
+            detail={inDetail}
+            items={items}
+            activate={activate}
+            format={chart.format}
+          />
+        )}
       </Group>
       {(inDetail || focus) && (
         <Group justify="space-between" gap="xs">
           <FlowBreadcrumbs
-            {...{ graph, scopeName, paths, onPaths, onDetail }}
+            {...{ graph, scopeName, onFocus, onDetail, format: chart.format }}
           />
           {inDetail && !focus && (
             <Group gap="md">
@@ -162,15 +139,7 @@ export function SourcesView({
       </div>
       {!!items.length && (
         <Text size="xs" c="dimmed" aria-live="polite">
-          {focus
-            ? t("reports:showing", { name: focus.label })
-            : expanded.length
-              ? t("reports:expanded", {
-                  names: new Intl.ListFormat(i18n.language).format(
-                    expanded.map((n) => n.label),
-                  ),
-                })
-              : null}{" "}
+          {focus && t("reports:showing", { name: focus.label })}{" "}
           {inDetail && !focus ? t("reports:flowDirections") : null}{" "}
           {result && t("reports:selectResult", { name: result.label })}{" "}
           {t("reports:selectGroup")}
