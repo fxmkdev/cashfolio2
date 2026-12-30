@@ -325,6 +325,28 @@ exactly two annual points and divide the total by two for the reference line.
 Switching Show As keeps the same points, scale and line. A failed chart leaves
 the report usable.
 
+#### Annual History contract
+
+For fixed multi-year links the Period card sends `annualReport: true` on the
+existing yearly History request. The exclusive cursor is the year after the
+resolved cutoff. The page size is the actual year count. The first batch
+supplies all metric totals and scope options, including offsetting and unpriced
+activity. A scoped request uses the same window. Neither request loads an
+opening balance, earlier comparisons or monthly points.
+
+Annual report metrics use a separate cache key because standalone History
+retains its original scope rules. Incomplete years stay out of the cache. Their
+`incomplete` flags describe the whole point and `valuation` identifies partial
+or unavailable figures after applying the selected scope. Show a warning for a
+priced subtotal and a gap for a missing valuation. An inactive year remains
+zero.
+
+Keep the original overview stable across Show As changes. The card reads the
+selected scope's signed total and eligible Annual Average from
+`buildPeriodDisplay`. Year-end balances have no reference line. Retry a failed
+request inside the card and offer Reload Report for a changed revision,
+currency, scope or window.
+
 ### 5. Release 3 Years, 5 Years and 10 Years
 
 **Depends on 2–4.** Wire the shared picker and Show As into the

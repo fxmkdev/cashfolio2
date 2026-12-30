@@ -11,6 +11,69 @@ import {
 
 describe("getPeriodHistory", () => {
   beforeEach(resetHistory);
+
+  test.each([3, 5, 10, 2])(
+    "serializes %i annual report points with scoped issues and no opening query",
+    async (pageSize) => {
+      loadPeriodHistoryPointContext.mockResolvedValue({
+        revision: "revision",
+        referenceCurrency: "CHF",
+        accountBookStartDate: new Date(
+          pageSize === 2 ? "2023-07-15" : "2016-01-01",
+        ),
+        holdingAccountsResolved: [],
+        hasCashAccounts: true,
+        netWorthScopes: [],
+      });
+      const original = loadPeriodHistoryPoint.getMockImplementation()!;
+      loadPeriodHistoryPoint.mockImplementation(async (args) => ({
+        ...(await original(args)),
+        selectedPeriodEnd: new Date(`${args.period}-12-31`),
+        incomplete: { balances: false, flows: true },
+        valuation: {
+          expenses: args.period === "2025" ? "partial" : "unavailable",
+        },
+        scopedMetricValue: args.period === "2025" ? -45 : 0,
+      }));
+      const result = await getPeriodHistory({
+        data: {
+          accountBookId: "book",
+          annualReport: true,
+          granularity: "year",
+          pageSize,
+          before: "2026",
+          scopedMetric: "expenses",
+          expenseScope: "group:expense-g",
+        },
+      });
+      expect(loadHistoryOpeningBalancePoint).not.toHaveBeenCalled();
+      expect(result.points.map((p) => p.periodValue)).toEqual(
+        Array.from({ length: pageSize }, (_, i) => String(2026 - pageSize + i)),
+      );
+      const points = JSON.parse(JSON.stringify(result.points));
+      expect(points[0]).toMatchObject({
+        expenses: 0,
+        valuation: { expenses: "unavailable" },
+      });
+      expect(points.at(-1)).toMatchObject({
+        expenses: -45,
+        incomplete: { balances: false, flows: true },
+        valuation: { expenses: "partial" },
+      });
+    },
+  );
+
+  test.each([
+    { granularity: "month", before: "2026-01" },
+    { granularity: "year" },
+    { granularity: "year", before: "2026", annualReport: "yes" },
+  ])("rejects invalid annual windows %j", async (change) => {
+    await expect(
+      getPeriodHistory({
+        data: { accountBookId: "book", annualReport: true, ...change },
+      }),
+    ).rejects.toThrow("Invalid annual report window");
+  });
   afterEach(cleanupHistory);
 
   test.each(["month", "year"] as const)(

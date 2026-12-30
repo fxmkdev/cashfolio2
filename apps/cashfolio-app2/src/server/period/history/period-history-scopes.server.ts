@@ -83,7 +83,7 @@ export function buildNetWorthHistoryScopeOptions(args: {
   ];
 }
 
-function hasGroupInPath(args: {
+export function hasGroupInPath(args: {
   accountGroupId: string | null;
   targetGroupId: string;
   groupById: Map<string, { parentGroupId: string | null }>;
@@ -276,6 +276,7 @@ export function buildHistoryGainLossScopeOptions(args: {
 }
 
 export function buildHistoryScopeOptions(args: {
+  annualActivity?: import("../breakdown/category-activity").AccountActivity[];
   amountByAccountId: Map<string, BreakdownHierarchyAccumulatorItem>;
   allAccountGroups: Array<{
     id: string;
@@ -283,10 +284,21 @@ export function buildHistoryScopeOptions(args: {
     parentGroupId: string | null;
   }>;
 }): HistoryScopeOption[] {
-  const nonZeroItems = Array.from(args.amountByAccountId.values()).filter(
-    (item) => toMoney(item.amount).equals(0) === false,
-  );
-  if (nonZeroItems.length === 0) {
+  const items = args.annualActivity
+    ? [
+        ...args.amountByAccountId.values(),
+        ...args.annualActivity.map(
+          ({ accountId, accountName, accountGroupId }) => ({
+            accountId,
+            accountName,
+            groupId: accountGroupId,
+          }),
+        ),
+      ]
+    : Array.from(args.amountByAccountId.values()).filter(
+        (item) => !toMoney(item.amount).isZero(),
+      );
+  if (items.length === 0) {
     return [];
   }
 
@@ -309,7 +321,7 @@ export function buildHistoryScopeOptions(args: {
     HistoryScopeOption
   >();
 
-  for (const item of nonZeroItems) {
+  for (const item of items) {
     const accountValue = `account:${item.accountId}` as const;
     const accountLabel = item.groupId
       ? `${resolveGroupPath(item.groupId)} / ${item.accountName}`

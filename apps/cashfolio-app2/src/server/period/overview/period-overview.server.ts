@@ -23,7 +23,11 @@ import {
   preparePeriodCalculationContext,
   prepareGainLossStructure,
 } from "../period-calculation-context";
-import { createFlowActivity, gainDisplayContributions } from "./flow-valuation";
+import {
+  createFlowActivity,
+  gainDisplayContributions,
+  recordSkippedCash,
+} from "./flow-valuation";
 import { buildDecimalPeriodOverview } from "./period-overview-response";
 import { computePeriodCashFlow } from "./period-cash-flow";
 import type { BreakdownHierarchyAccumulatorItem } from "../breakdown/period-breakdown-state";
@@ -174,16 +178,7 @@ export async function loadPeriodOverview(args: {
       onActivity: (a) => {
         activities.push(a);
         if (!selection.multiYear) return;
-        for (const { account, date, allocationOnly } of a.unpriced) {
-          if (allocationOnly || date < queryStart || date >= queryEndExclusive)
-            continue;
-
-          activity.skippedCash.set(account.id, {
-            accountId: account.id,
-            accountName: account.name,
-            accountGroupId: account.groupId,
-          });
-        }
+        recordSkippedCash(activity, a.unpriced, queryStart, queryEndExclusive);
       },
       periodStart: queryStart,
       periodEndExclusive: queryEndExclusive,

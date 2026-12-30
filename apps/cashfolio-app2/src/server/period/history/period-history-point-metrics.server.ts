@@ -44,6 +44,7 @@ export async function loadPeriodHistoryPointMetricsWithCacheability(
     loadHistoryPointValuations({
       baseData,
       valuationContext: args.valuationContext,
+      annualReport: args.annualReport,
     }),
   );
   const started = performance.now();

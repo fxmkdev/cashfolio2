@@ -49,6 +49,16 @@ export function isHistoryMetricsCacheEntry(
 
   const record = value as Partial<PeriodHistoryPointMetrics>;
   return (
+    // Retry must recalculate incomplete points, even if a stale entry
+    // survived in Redis. Both batch hits and the second read use this guard.
+    (record.incomplete === undefined ||
+      (record.incomplete?.balances === false &&
+        record.incomplete.flows === false)) &&
+    (record.valuation === undefined ||
+      (typeof record.valuation === "object" &&
+        record.valuation !== null &&
+        !Array.isArray(record.valuation) &&
+        Object.keys(record.valuation).length === 0)) &&
     isCachedMoney(record.totalReturn) &&
     isCachedMoney(record.savings) &&
     isCachedMoney(record.cashFlow) &&

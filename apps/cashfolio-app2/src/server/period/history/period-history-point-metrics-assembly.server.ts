@@ -1,3 +1,5 @@
+import { annualValuation } from "./annual-valuation.server";
+import { gainDisplayContributions } from "../overview/flow-valuation";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
 import { prepareGainLossStructure } from "../period-calculation-context";
 import { toMoney, moneyAdd, moneySum } from "../../../shared/money";
@@ -54,6 +56,7 @@ export function assembleHistoryPointMetrics(args: {
   const referenceCurrency = baseData.referenceCurrency;
   const {
     equityAggregation,
+    activity,
     gainsLossesContributionByKey,
     holdingGainLossTotals,
     endOfPeriodBalanceStats,
@@ -87,15 +90,21 @@ export function assembleHistoryPointMetrics(args: {
     convertedBalanceByAccountId:
       endOfPeriodBalanceStats.convertedBalanceByAccountId,
   });
+  const skipped = activity && Array.from(activity.skippedCategories.values());
   const cashFlowScopeOptions = buildHistoryScopeOptions({
+    annualActivity: activity && Array.from(activity.skippedCash.values()),
     amountByAccountId: cashFlowResult.cashFlowAmountByAccountId,
     allAccountGroups,
   });
   const incomeScopeOptions = buildHistoryScopeOptions({
+    annualActivity: skipped?.filter((a) => a.equityAccountSubtype === "INCOME"),
     amountByAccountId: equityAggregation.incomeAmountByAccountId,
     allAccountGroups,
   });
   const expenseScopeOptions = buildHistoryScopeOptions({
+    annualActivity: skipped?.filter(
+      (a) => a.equityAccountSubtype === "EXPENSE",
+    ),
     amountByAccountId: equityAggregation.expenseAmountByAccountId,
     allAccountGroups,
   });
@@ -105,20 +114,25 @@ export function assembleHistoryPointMetrics(args: {
     ),
     groups: allAccountGroups.filter((group) => group.id.startsWith("virtual:")),
   });
-  const gainsLossesBreakdown = buildGainsLossesBreakdown({
-    assetClasses: baseData.assetClasses,
-    contributions: Array.from(gainsLossesContributionByKey.values()),
-    accountAttributionById: buildGainLossAccountAttribution(baseData, [
-      ...gainsLossesContributionByKey.values(),
-    ]),
+  const contributions = gainDisplayContributions(
+    Array.from(gainsLossesContributionByKey.values()),
+    activity,
+  );
+  const gains = {
+    contributions,
+    includeZero: !!activity,
+    accountAttributionById: buildGainLossAccountAttribution(
+      baseData,
+      contributions,
+    ),
     referenceCurrency,
+  };
+  const gainsLossesBreakdown = buildGainsLossesBreakdown({
+    ...gains,
+    assetClasses: baseData.assetClasses,
   });
   const accountStructureGainsLossesBreakdown = buildGainsLossesBreakdown({
-    contributions: Array.from(gainsLossesContributionByKey.values()),
-    accountAttributionById: buildGainLossAccountAttribution(baseData, [
-      ...gainsLossesContributionByKey.values(),
-    ]),
-    referenceCurrency,
+    ...gains,
     grouping: "accountStructure",
     ...prepareGainLossStructure(baseData),
   });
@@ -149,6 +163,10 @@ export function assembleHistoryPointMetrics(args: {
   return {
     metrics: {
       incomplete: args.valuations.incomplete,
+      valuation: annualValuation(args.valuations, args.metricScopeFilter, [
+        gainsLossesBreakdown.hierarchy,
+        accountStructureGainsLossesBreakdown.hierarchy,
+      ]),
       totalReturn: roundedTotalReturn,
       savings: roundedSavings,
       cashFlow: roundedCashFlow,

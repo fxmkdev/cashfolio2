@@ -174,6 +174,7 @@ export function reportHistoryOptions(
     average,
     seriesLabel,
     yearly = false,
+    annual = false,
     colors,
     currencyFormatter,
     locale,
@@ -183,6 +184,7 @@ export function reportHistoryOptions(
     average: number | null;
     seriesLabel?: string;
     yearly?: boolean;
+    annual?: boolean;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -208,7 +210,7 @@ export function reportHistoryOptions(
       timeZone: "UTC",
     }),
     categoryKey: yearly ? ("year" as const) : ("month" as const),
-    selectedPeriod: yearly ? points.at(-1)?.periodValue : undefined,
+    selectedPeriod: yearly && !annual ? points.at(-1)?.periodValue : undefined,
   };
   const context = {
     selectedMetricKey: metric,
@@ -222,6 +224,8 @@ export function reportHistoryOptions(
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
+        ...(annual &&
+          point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]: category.format(periodMetricDate),
       };

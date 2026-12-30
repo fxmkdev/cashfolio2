@@ -51,6 +51,22 @@ export function createFlowActivity() {
 }
 export type FlowActivity = ReturnType<typeof createFlowActivity>;
 
+export function recordSkippedCash(
+  activity: FlowActivity,
+  unpriced: import("./period-cash-flow").CashActivity["unpriced"],
+  from: Date,
+  toExclusive: Date,
+) {
+  for (const { account, date, allocationOnly } of unpriced) {
+    if (allocationOnly || date < from || date >= toExclusive) continue;
+    activity.skippedCash.set(account.id, {
+      accountId: account.id,
+      accountName: account.name,
+      accountGroupId: account.groupId,
+    });
+  }
+}
+
 // Keep accounts with offsetting or skipped activity in both gain hierarchies.
 // The zero is the converted subtotal only. Availability travels separately.
 export function gainDisplayContributions(

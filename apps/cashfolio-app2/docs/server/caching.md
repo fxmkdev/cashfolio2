@@ -62,6 +62,10 @@ environment namespaces and preserves global valuation caches.
   while refreshing balances, transfer clearing and gains from the earliest
   affected leg onward. Browser validation, shared work, base data, write checks
   and final batch verification still use the full book revision.
+- Multi-year Period History prefixes the metrics scope key with `annual:` for
+  both totals and selected scopes. Its options include missing-only and
+  offsetting activity. Standalone History and prior-period comparisons use their
+  existing keys. Incomplete points remain ineligible for reuse.
 - Base-data v14 uses the effective book start for opening holdings in partial
   periods and includes equity subtypes on cash transaction legs. Report
   snapshots append `:report` to the Redis key and use a separate flag in the

@@ -1,3 +1,7 @@
+import {
+  createFlowActivity,
+  recordSkippedCash,
+} from "../overview/flow-valuation";
 import { getEffectivePeriodStart } from "../period-selection";
 import { recordHistorySource } from "../../history-performance.server";
 import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-balance-stats";
@@ -24,10 +28,12 @@ function isPermanentValuationSource(source: ValuationRateSource): boolean {
 
 export async function loadHistoryPointValuations(args: {
   baseData: PeriodBaseData;
+  annualReport?: boolean;
   valuationContext?: HistoryValuationContext;
 }) {
   const { baseData } = args;
   const selection = baseData.selection;
+  const activity = args.annualReport ? createFlowActivity() : undefined;
   const referenceCurrency = baseData.referenceCurrency;
   const exchangeRateByKey =
     args.valuationContext?.exchangeRateByKey ??
@@ -47,6 +53,7 @@ export async function loadHistoryPointValuations(args: {
 
   const equityTotals = await processPeriodEquityBookingsFromBaseData({
     equityBookings: baseData.equityBookings,
+    activity,
     explicitCounterparts: baseData.explicitCounterparts,
     equityAggregation,
     gainsLossesContributionByKey,
@@ -79,6 +86,7 @@ export async function loadHistoryPointValuations(args: {
         referenceCurrency,
         transferClearingBatchSize: TRANSFER_CLEARING_TRANSACTIONS_BATCH_SIZE,
         holdingAccounts: baseData.holdingAccountsResolved,
+        onGainActivity: activity?.recordGain,
         transferClearingHoldingAccounts,
         transferClearingUnitBuckets: baseData.transferClearingUnitBuckets,
         assetLiabilityAccountNameById,
@@ -121,6 +129,15 @@ export async function loadHistoryPointValuations(args: {
       }),
       computePeriodCashFlow({
         transactions: baseData.cashFlowTransactions,
+        onActivity: activity
+          ? ({ unpriced }) =>
+              recordSkippedCash(
+                activity,
+                unpriced,
+                selection.from,
+                selection.queryEndExclusive,
+              )
+          : undefined,
         periodStart: selection.from,
         periodEndExclusive: selection.queryEndExclusive,
         convertBookingToReference: async (booking) => {
@@ -138,9 +155,11 @@ export async function loadHistoryPointValuations(args: {
   const flows =
     equityTotals.skippedCount > 0 ||
     holdingGainLossTotals.skippedCount > 0 ||
-    cashFlowResult.skippedCount > 0;
+    cashFlowResult.skippedCount > 0 ||
+    !!activity?.gains.gainsLosses.missing.size;
   const balances = endOfPeriodBalanceStats.skippedCount > 0;
   return {
+    activity,
     incomplete: flows || balances ? { flows, balances } : undefined,
     equityAggregation,
     gainsLossesContributionByKey,

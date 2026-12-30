@@ -1,3 +1,5 @@
+import { annualHistoryWindow, matchesAnnualHistory } from "./annual-history";
+import { resourceFailure } from "@/shared/resources/resource-error";
 import { resourceMessage } from "@/components/dialogs/resource-message";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,6 +41,7 @@ export type LoadReportHistory = (args: {
     accountBookId: string;
     locale: UserLocale;
     granularity: "month" | "year";
+    annualReport?: true;
     comparisonPeriod?: string;
     pageSize: number;
     before?: string;
@@ -57,7 +60,8 @@ export type HistoryRequestProps = Pick<
 };
 
 type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
-type BatchKind = "report" | "average" | "comparison" | "previousMonth";
+type BatchKind =
+  "annual" | "report" | "average" | "comparison" | "previousMonth";
 
 function matchesScope(
   batch: ReportHistoryBatch,
@@ -82,6 +86,10 @@ export function useReportHistory(
   const metric = selection?.metric;
   const scope = selection?.scope;
   const range = useMemo(() => {
+    if (overview.multiYear)
+      return kind === "annual" && overview.multiYear.yearCount
+        ? overview
+        : undefined;
     if (kind !== "average") return overview;
     const periodDateRange =
       metric !== "netWorth" && earlierAverageRange(overview);
@@ -93,13 +101,16 @@ export function useReportHistory(
       const comparison = kind === "comparison" || kind === "previousMonth";
       const monthly = range.selectedGranularity === "month";
       const months = kind === "previousMonth" ? 1 : COMPARISON_MONTHS;
-      const window = comparison
-        ? {
-            granularity: monthly ? ("month" as const) : ("year" as const),
-            comparisonPeriod: getSelectedExplicitPeriodValue(range),
-            pageSize: monthly ? months : COMPARISON_YEARS,
-          }
-        : { granularity: "month" as const, ...reportHistoryWindow(range) };
+      const window =
+        kind === "annual"
+          ? annualHistoryWindow(range)
+          : comparison
+            ? {
+                granularity: monthly ? ("month" as const) : ("year" as const),
+                comparisonPeriod: getSelectedExplicitPeriodValue(range),
+                pageSize: monthly ? months : COMPARISON_YEARS,
+              }
+            : { granularity: "month" as const, ...reportHistoryWindow(range) };
       const batch = await loadHistory({
         data: {
           accountBookId,
@@ -109,7 +120,17 @@ export function useReportHistory(
         },
         signal,
         fetch: fetchWithResourceErrors,
+      }).catch((error: unknown) => {
+        if (
+          kind === "annual" &&
+          resourceFailure(error)?.code === "history_revision_changed"
+        )
+          return null;
+        throw error;
       });
+      if (!batch) return null;
+      if (kind === "annual")
+        return matchesAnnualHistory(range, batch, metric, scope) ? batch : null;
       const matches = comparison
         ? matchesComparisons(range, batch, months)
         : matchesReportHistory(range, batch);
@@ -117,14 +138,18 @@ export function useReportHistory(
     },
     [accountBookId, locale, range, loadHistory, metric, scope, kind],
   );
+  const source = useMemo(
+    () => ({ overview, loadHistory }),
+    [overview, loadHistory],
+  );
   return useGainLossRequest({
     enabled: enabled && !!loadHistory && !!range && reportHasStarted(overview),
     scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
-    refreshKey: overview,
+    refreshKey: source,
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      (kind === "comparison" || kind === "previousMonth"
+      (kind === "annual" || kind === "comparison" || kind === "previousMonth"
         ? t("reports:historyFailed")
         : t("reports:monthlyFailed")),
   });
