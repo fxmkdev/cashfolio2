@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { DEFAULT_PERIOD_VALUE } from "@/shared/reporting/period";
 import { ReportPageView } from "./-page-view";
 import {
@@ -29,3 +29,17 @@ export const reportPageStoryMeta = {
     onGainLossUnitAccountDoubleClick: fn(),
   },
 } satisfies Meta<typeof ReportPageView>;
+
+export async function chooseComparison(
+  canvasElement: HTMLElement,
+  name: "Off" | "Previous Period" | "Historical Average",
+) {
+  await userEvent.click(
+    within(canvasElement).getByRole("combobox", { name: "Compare With" }),
+  );
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole("option", {
+      name,
+    }),
+  );
+}

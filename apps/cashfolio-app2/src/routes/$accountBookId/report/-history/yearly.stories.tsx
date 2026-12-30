@@ -2,7 +2,10 @@ import type { StoryObj } from "@storybook/react-vite";
 import { Box } from "@mantine/core";
 import { ReportPageView } from "../-page-view";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { reportPageStoryMeta } from "../-page-view.story-meta";
+import {
+  chooseComparison,
+  reportPageStoryMeta,
+} from "../-page-view.story-meta";
 import { monthlyHistory, selectGroceries } from "./card.story-helpers";
 import {
   historyBatch,
@@ -29,6 +32,7 @@ export const Yearly: Story = {
   args: { loadHistory: fn(loadWithPriorMonths) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
     const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     const selector = await selectGroceries(history);
@@ -80,14 +84,8 @@ export const SharedComparisons: Story = {
     await history.findByText("Total");
     await userEvent.click(history.getByText("Yearly"));
     await history.findByText("Average (3 Years)");
-    const compare = canvas.getByRole("combobox", { name: "Compare With" });
-    for (const name of ["Historical Average", "Off"]) {
-      await userEvent.click(compare);
-      await userEvent.click(
-        await within(canvasElement.ownerDocument.body).findByRole("option", {
-          name,
-        }),
-      );
+    for (const name of ["Historical Average", "Off"] as const) {
+      await chooseComparison(canvasElement, name);
       await expect(history.getByText("Average (3 Years)")).toBeVisible();
       await expect(history.getByText("Previous Year")).toBeVisible();
       await expect(

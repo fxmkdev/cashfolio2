@@ -266,11 +266,11 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     chart hides, and the pinned Amount comes from the report summary.
   - In a completed single month, each Income and Expenses bar has a vertical
     **Monthly Average** marker for its category or group, including after
-    drill-down. The scale includes averages beyond the bars. Hovering the key
-    shows the window. The bar tooltip keeps Amount and Share and adds the
-    average and signed difference, including a percentage for positive averages.
-    Unavailable averages have no marker. Partial opening months, month-to-date,
-    yearly and rolling reports, and Cash Flow have no chart comparison.
+    drill-down. The scale includes averages beyond the bars. The bar tooltip
+    keeps Amount and Share and adds the average and signed difference, including
+    a percentage for positive averages. Unavailable averages have no marker.
+    Partial opening months, month-to-date, yearly and rolling reports, and Cash
+    Flow have no chart comparison.
   - The first eligible chart or table loads both sets of averages in one request
     independent of the History selection. The server reads just income and
     expense bookings for the window, converts at booking dates and rounds each
@@ -282,10 +282,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     groups, **Amount** and **Monthly Average** each show **—** when their own
     date range has activity but no usable conversion. A range with no activity
     contributes zero.
-  - **Compare With** defaults to **Previous Period**. The tab remembers the
-    choice for each book. **Off** hides summary changes. The History card keeps
-    its own controls and comparison figures in all three modes. The Income and
-    Expenses tables keep their independent trailing monthly averages.
+  - **Compare With** defaults to **Off**, which hides summary changes. The tab
+    remembers the choice for each book. The History card keeps its own controls
+    and comparison figures in all three modes. The Income and Expenses tables
+    keep their independent trailing monthly averages.
   - The six flow cards compare totals with the preceding period or the
     **Historical Average** of up to three earlier years or rolling windows, or
     12 earlier months. Averages require at least two fully covered windows and
