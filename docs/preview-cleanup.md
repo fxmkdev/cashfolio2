@@ -52,10 +52,12 @@ permits `pull_request` for compatibility with the earlier close handler. Update
 the policy and monitor together if the workflow path changes.
 
 **Monitor preview cleanup** runs independently at minute 43 each hour and on
-manual request. It fails with a link to the run if the latest completed
-`pull_request_target` cleanup failed to start. Inspect the run annotations,
-check the policy, and reconcile missed previews manually. A successful manual or
-scheduled run does not clear the alert. Verify recovery by closing a
+manual request. It checks for `pull_request_target` startup failures since the
+previous completed scheduled monitor run was created. The first scan starts at
+monitor creation. Manual checks leave the scheduled window unchanged. If any
+close failed to start, the monitor fails with a link to the latest blocked run,
+even if a subsequent close succeeded. Inspect the run annotations, check the
+policy, and reconcile missed previews manually. Verify recovery by closing a
 same-repository preview PR and checking both deletion outcomes.
 
 If Neon provisioning fails, the deploy job reports the project branch count, the

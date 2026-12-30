@@ -29,16 +29,33 @@ export async function diagnoseNeon(env: NodeJS.ProcessEnv, request = api()) {
 }
 
 export async function checkStartup(token: string, request = api()) {
-  // Scheduled and manual successes must never hide a blocked close trigger.
+  const workflows = `https://api.github.com/repos/${repository}/actions/workflows`;
+  const monitor = `${workflows}/monitor-preview-cleanup.yml`;
+  // Use the previous schedule's creation time so delayed runs do not leave
+  // gaps. Manual diagnostics must not advance the scheduled scan.
+  const previous = new URL(
+    `${monitor}/runs?event=schedule&status=completed&per_page=1`,
+  );
+  const [last] = array(record(await request(previous, token)).workflow_runs);
+  const start =
+    last === undefined
+      ? record(await request(new URL(monitor), token))
+      : record(last);
+
+  // Filter failures on GitHub before limiting results. A later successful
+  // close in the same interval must not mask a blocked one.
   const url = new URL(
-    `https://api.github.com/repos/${repository}/actions/workflows/cleanup-preview.yml/runs?event=pull_request_target&status=completed&per_page=1`,
+    `${workflows}/cleanup-preview.yml/runs?event=pull_request_target&status=startup_failure&per_page=1`,
+  );
+  url.searchParams.set(
+    "created",
+    `>=${new Date(text(start.created_at)).toISOString()}`,
   );
   const runs = array(record(await request(url, token)).workflow_runs);
   if (!runs.length) return;
   const run = record(runs[0]);
-  if (text(run.conclusion) !== "startup_failure") return;
-  if (!Number.isSafeInteger(run.id))
-    throw new Error("Invalid workflow run ID.");
+  if (run.conclusion !== "startup_failure" || !Number.isSafeInteger(run.id))
+    throw new Error("Invalid startup failure response.");
   throw new Error(
     `PR-close cleanup failed to start. Check the Actions event policy and annotations at https://github.com/${repository}/actions/runs/${run.id}`,
   );

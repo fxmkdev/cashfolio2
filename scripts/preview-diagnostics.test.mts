@@ -43,11 +43,22 @@ test("a missing branch suggests checking capacity without asserting a quota erro
   );
 });
 
-test("a blocked PR-close trigger raises an alert with the failed run URL", async () => {
+test("a later successful close cannot mask a startup failure between scheduled scans", async () => {
   await assert.rejects(
     checkStartup("token", async (url) => {
+      if (url.pathname.endsWith("/monitor-preview-cleanup.yml/runs")) {
+        assert.equal(url.searchParams.get("event"), "schedule");
+        assert.equal(url.searchParams.get("status"), "completed");
+        assert.equal(url.searchParams.get("per_page"), "1");
+        return { workflow_runs: [{ created_at: "2026-12-30T09:43:00Z" }] };
+      }
+      assert.ok(url.pathname.endsWith("/cleanup-preview.yml/runs"));
       assert.equal(url.searchParams.get("event"), "pull_request_target");
-      assert.equal(url.searchParams.get("status"), "completed");
+      assert.equal(url.searchParams.get("status"), "startup_failure");
+      assert.equal(
+        url.searchParams.get("created"),
+        ">=2026-12-30T09:43:00.000Z",
+      );
       assert.equal(url.searchParams.get("per_page"), "1");
       return { workflow_runs: [{ id: 123, conclusion: "startup_failure" }] };
     }),
@@ -55,10 +66,24 @@ test("a blocked PR-close trigger raises an alert with the failed run URL", async
   );
 });
 
-test("no prior close, success and normal job failures do not raise startup alerts", async () => {
-  for (const conclusion of [undefined, "success", "failure", "skipped"]) {
-    await checkStartup("token", async () => ({
-      workflow_runs: conclusion ? [{ id: 1, conclusion }] : [],
-    }));
-  }
+test("first scan starts at monitor creation and ignores historical blocked runs", async () => {
+  const urls: URL[] = [];
+  await checkStartup("token", async (url) => {
+    urls.push(url);
+    if (url.pathname.endsWith("/monitor-preview-cleanup.yml"))
+      return { created_at: "2026-12-30T10:00:00+01:00" };
+    return { workflow_runs: [] };
+  });
+  assert.equal(urls.length, 3);
+  assert.equal(
+    urls[2].searchParams.get("created"),
+    ">=2026-12-30T09:00:00.000Z",
+  );
+});
+
+test("an incomplete monitor history fails visibly instead of skipping the interval", async () => {
+  await assert.rejects(
+    checkStartup("token", async () => ({ workflow_runs: [{}] })),
+    /Missing API identifier/,
+  );
 });
