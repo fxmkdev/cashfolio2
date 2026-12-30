@@ -3,6 +3,8 @@ import { fetchProviderResponse } from "../providers/request.server";
 import { recordValuationProviderRequest } from "../provider-usage.server";
 import {
   parseMarketstackEodResponse,
+  validateMarketstackDayPage,
+  marketstackPageTotal,
   isNoDataProviderError,
 } from "../provider-response-parsers";
 import { Temporal } from "../../../shared/temporal";
@@ -132,6 +134,16 @@ export async function fetchHistory(
     try {
       const body: unknown = await response.json();
       if (
+        response.ok &&
+        provider === "MARKETSTACK" &&
+        object(body) &&
+        body.error
+      ) {
+        const count = Array.isArray(body.data) ? body.data.length : 0;
+        validateMarketstackDayPage(body.pagination, count);
+        if (count) throw new Error("Conflicting stock history response.");
+      }
+      if (
         (response.ok || response.status === 403) &&
         object(body) &&
         restricted(body.error) &&
@@ -153,7 +165,10 @@ export async function fetchHistory(
         object(body.error) &&
         isNoDataProviderError({
           code:
-            typeof body.error.code === "number" ? body.error.code : undefined,
+            typeof body.error.code === "number" ||
+            typeof body.error.code === "string"
+              ? body.error.code
+              : undefined,
           info:
             typeof body.error.info === "string"
               ? body.error.info
@@ -185,24 +200,19 @@ export async function fetchHistory(
       if (provider === "MARKETSTACK") {
         if (!Array.isArray(body.data))
           throw new Error("Invalid stock history response.");
-        const pagination = body.pagination;
         if (
-          task.mode === "range" &&
-          (!object(pagination) ||
-            !Number.isSafeInteger(pagination.total) ||
-            !Number.isSafeInteger(pagination.count) ||
-            pagination.offset !== offset ||
-            pagination.count !== body.data.length)
-        )
-          throw new Error("Invalid stock history pagination.");
-        if (object(pagination)) {
-          if (
-            typeof pagination.total !== "number" ||
-            pagination.total < offset + body.data.length ||
-            (expectedTotal !== undefined && pagination.total !== expectedTotal)
-          )
+          task.mode === "range" ||
+          body.pagination !== undefined ||
+          offset > 0
+        ) {
+          const total = marketstackPageTotal(
+            body.pagination,
+            body.data.length,
+            offset,
+          );
+          if (expectedTotal !== undefined && total !== expectedTotal)
             throw new Error("Inconsistent stock history pagination.");
-          expectedTotal = pagination.total;
+          expectedTotal = total;
         }
         const seen = new Set<string>();
         for (const item of body.data) {
@@ -216,14 +226,6 @@ export async function fetchHistory(
             throw new Error("Unexpected stock history symbol.");
           for (const target of targets) {
             const key = `${target.key}:${date}`;
-            if (
-              typeof item.price_currency === "string" &&
-              item.price_currency.trim() &&
-              item.price_currency.trim().toUpperCase() !== target.currency
-            ) {
-              (unavailable[target.key] ??= []).push(date);
-              continue;
-            }
             if (item.close === null) {
               (unavailable[target.key] ??= []).push(date);
               continue;
@@ -258,9 +260,8 @@ export async function fetchHistory(
           httpStatus: response.status,
         });
         if (
-          object(pagination) &&
-          typeof pagination.total === "number" &&
-          offset + body.data.length < pagination.total
+          expectedTotal !== undefined &&
+          offset + body.data.length < expectedTotal
         ) {
           if (!body.data.length)
             throw new Error("Stock history pagination made no progress.");

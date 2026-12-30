@@ -30,7 +30,9 @@ const redis = {
   get: async (key: string) => values.get(key) ?? null,
   setEx: async (key: string, _ttl: number, value: string) =>
     values.set(key, value),
-  set: async (key: string, value: string) => values.set(key, value),
+  set: async (key: string, value: string, options?: { NX?: boolean }) => {
+    if (!options?.NX || !values.has(key)) values.set(key, value);
+  },
   getDel: async (key: string) => {
     const v = values.get(key);
     values.delete(key);
@@ -41,6 +43,7 @@ const redis = {
     for (const key of [keys].flat()) values.delete(key);
   },
   expire: vi.fn(),
+  pTTL: vi.fn(),
   ts: { add: vi.fn(), range: vi.fn(), revRange: vi.fn() },
 };
 const query = { accountBookId: "book", period: "10y-2025" };
@@ -49,6 +52,9 @@ let serial = 0;
 beforeEach(() => {
   values.clear();
   vi.resetAllMocks();
+  redis.pTTL.mockImplementation(async (key: string) =>
+    values.has(key) ? 86_000_000 : -2,
+  );
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-01-03T00:06:00Z"));
   vi.stubGlobal("fetch", mocks.fetch);

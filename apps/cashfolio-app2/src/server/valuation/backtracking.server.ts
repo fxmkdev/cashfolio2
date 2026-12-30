@@ -20,7 +20,7 @@ import {
   clearMissedAttemptForSeriesTimestamp,
   getBacktrackedFallbackFromCache,
   getCachedRate,
-  hasRecentMissedAttemptForSeriesTimestamp,
+  getRecentMissForSeriesTimestamp,
   storeBacktrackedFallbackInCache,
   storeCachedRate,
   storeMissedAttemptForSeriesTimestamp,
@@ -76,15 +76,8 @@ type RateWithBacktrackingDeps = {
     ttlSeconds: number,
   ) => Promise<void>;
   clearBacktrackedFallbackFromCache: (key: string) => Promise<void>;
-  hasRecentMissedAttemptForSeriesTimestamp: (
-    seriesKey: string,
-    timestamp: number,
-  ) => Promise<boolean>;
-  storeMissedAttemptForSeriesTimestamp: (args: {
-    seriesKey: string;
-    timestamp: number;
-    ttlSeconds: number;
-  }) => Promise<void>;
+  getRecentMissForSeriesTimestamp: typeof getRecentMissForSeriesTimestamp;
+  storeMissedAttemptForSeriesTimestamp: typeof storeMissedAttemptForSeriesTimestamp;
   clearMissedAttemptForSeriesTimestamp: (
     seriesKey: string,
     timestamp: number,
@@ -104,7 +97,7 @@ const defaultDeps: RateWithBacktrackingDeps = {
   getBacktrackedFallbackFromCache,
   storeBacktrackedFallbackInCache,
   clearBacktrackedFallbackFromCache,
-  hasRecentMissedAttemptForSeriesTimestamp,
+  getRecentMissForSeriesTimestamp,
   storeMissedAttemptForSeriesTimestamp,
   clearMissedAttemptForSeriesTimestamp,
 };
@@ -164,7 +157,9 @@ export async function getRateWithBacktrackingDetails(
   // A pre-publication fallback must not mask a newly fetchable close.
   const backtrackedFallbackCacheKey = work
     ? `${args.backtrackedFallbackCacheKey}:report:${latestFetchableTimestamp}`
-    : args.backtrackedFallbackCacheKey;
+    : args.series && latestFetchableTimestamp < requestedTimestamp
+      ? `${args.backtrackedFallbackCacheKey}:as-of:${latestFetchableTimestamp}`
+      : args.backtrackedFallbackCacheKey;
   const stopOnExplicitNoData = args.stopOnExplicitNoData ?? true;
 
   // RedisTimeSeries measures retention from the newest sample, which can
@@ -202,6 +197,17 @@ export async function getRateWithBacktrackingDetails(
       }
       await deps.clearBacktrackedFallbackFromCache(backtrackedFallbackCacheKey);
     } else {
+      // Another reader may have confirmed explicit no-data while this
+      // temporary rate was live. An exact stored quote still wins above.
+      if (
+        stopOnExplicitNoData &&
+        (await deps.getRecentMissForSeriesTimestamp(
+          key,
+          latestFetchableTimestamp,
+        )) === "noData"
+      ) {
+        return { rate: null, source: "missing" };
+      }
       return { rate: cachedBacktrackedFallback.rate, source: "fallback" };
     }
   }
@@ -228,12 +234,13 @@ export async function getRateWithBacktrackingDetails(
       return { rate: cached.rate, source: "fallback" };
     }
 
-    const hasRecentMissedAttempt =
-      await deps.hasRecentMissedAttemptForSeriesTimestamp(
-        key,
-        currentTimestamp,
-      );
-    if (hasRecentMissedAttempt) {
+    const miss = await deps.getRecentMissForSeriesTimestamp(
+      key,
+      currentTimestamp,
+    );
+    if (miss === "noData" && stopOnExplicitNoData)
+      return { rate: null, source: "missing" };
+    if (miss) {
       requestedDate = deps.subUtcDay(requestedDate);
       continue;
     }
@@ -264,6 +271,7 @@ export async function getRateWithBacktrackingDetails(
     );
     if (fetchedRate === NO_DATA_FETCH_RESULT) {
       await deps.storeMissedAttemptForSeriesTimestamp({
+        kind: "noData",
         seriesKey: key,
         timestamp: currentTimestamp,
         ttlSeconds: deps.missedAttemptCooldownTtlSeconds,
@@ -320,6 +328,7 @@ export async function getRateWithBacktrackingDetails(
     }
 
     await deps.storeMissedAttemptForSeriesTimestamp({
+      kind: "unavailable",
       seriesKey: key,
       timestamp: currentTimestamp,
       ttlSeconds: deps.missedAttemptCooldownTtlSeconds,

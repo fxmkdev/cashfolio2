@@ -12,6 +12,7 @@ export type CoinLayerHistoricalResponse = {
 };
 
 export type MarketstackEodResponse = {
+  pagination?: unknown;
   data?: Array<{
     symbol?: string;
     date?: string;
@@ -21,8 +22,10 @@ export type MarketstackEodResponse = {
     exchange_currency?: string;
     exchange?: unknown;
   }>;
-  error?: { code?: string | number; message?: string };
+  error?: { code?: string | number; message?: string; info?: string };
 };
+
+export type ValuationMiss = "noData" | "unavailable";
 
 export type CachedRateResult = {
   rate: number;

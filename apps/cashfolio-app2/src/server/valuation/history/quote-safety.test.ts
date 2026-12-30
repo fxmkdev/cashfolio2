@@ -184,3 +184,33 @@ it("does not serve a December 30 fallback after the December 31 publication", as
   vi.setSystemTime(new Date("2026-01-01T00:05:00Z"));
   expect(await read(date)).toEqual({ rate: toMoney(42), source: "provider" });
 });
+
+it("discards a persistent archive after TS.ADD succeeds but expiry fails", async () => {
+  const date = new Date("2014-11-28");
+  const point = { ...valid, date: "2014-11-28", close: 51.5 };
+  redis.ts.add.mockImplementationOnce(async (key: string) =>
+    values.set(key, "sample"),
+  );
+  redis.expire.mockRejectedValueOnce(new Error("EXPIRE unavailable"));
+  mocks.fetch
+    .mockImplementationOnce(restricted)
+    .mockResolvedValueOnce(Response.json({ data: [point] }))
+    .mockResolvedValueOnce(
+      Response.json({ data: [{ ...point, close: 53.25 }] }),
+    );
+  expect(await read(date)).toEqual({
+    rate: toMoney("51.5"),
+    source: "provider",
+  });
+  expect(values.has(archive)).toBe(true);
+  redis.pTTL.mockResolvedValueOnce(-1);
+  redis.ts.range.mockResolvedValue([
+    { timestamp: date.getTime(), value: 51.5 },
+  ]);
+  expect(await read(date)).toEqual({
+    rate: toMoney("53.25"),
+    source: "provider",
+  });
+  expect(redis.ts.range).not.toHaveBeenCalled();
+  expect(values.has(archive)).toBe(false);
+});

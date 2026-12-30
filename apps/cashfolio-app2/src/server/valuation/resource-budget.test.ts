@@ -5,7 +5,7 @@ const cache = vi.hoisted(() => ({
   getBacktrackedFallbackFromCache: vi.fn(),
   storeBacktrackedFallbackInCache: vi.fn(),
   clearBacktrackedFallbackFromCache: vi.fn(),
-  hasRecentMissedAttemptForSeriesTimestamp: vi.fn(),
+  getRecentMissForSeriesTimestamp: vi.fn(),
   storeMissedAttemptForSeriesTimestamp: vi.fn(),
   clearMissedAttemptForSeriesTimestamp: vi.fn(),
 }));
@@ -50,7 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   cache.getCachedRate.mockResolvedValue(null);
   cache.getBacktrackedFallbackFromCache.mockResolvedValue(null);
-  cache.hasRecentMissedAttemptForSeriesTimestamp.mockResolvedValue(false);
+  cache.getRecentMissForSeriesTimestamp.mockResolvedValue(null);
   wire.mockImplementation(async () => new Response("1"));
   vi.stubGlobal("fetch", wire);
 });

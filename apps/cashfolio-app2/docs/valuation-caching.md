@@ -175,16 +175,21 @@ Backward compatibility is preserved for older entries missing `kind` (treated as
 ## Redis Miss-Attempt Cooldown Cache
 
 Implementation: `src/server/valuation/cache.server.ts`
-(`hasRecentMissedAttemptForSeriesTimestamp`,
-`storeMissedAttemptForSeriesTimestamp`, `clearMissedAttemptForSeriesTimestamp`)
+(`getRecentMissForSeriesTimestamp`, `storeMissedAttemptForSeriesTimestamp`,
+`clearMissedAttemptForSeriesTimestamp`)
 
 This cache suppresses repeated provider calls for a series/day that recently
 returned no usable result during backtracking.
 
 - key format:
-  - `valuation:miss-cooldown:<SERIES_KEY>:<TIMESTAMP>`
+  - `valuation:miss-cooldown:v2:<SERIES_KEY>:<TIMESTAMP>`
 - value:
-  - sentinel `"1"`
+  - `noData` for explicit no-data, `unavailable` for an unusable quote. Ordinary
+    and fixed multi-year reads share the day marker. Explicit no-data stops FX
+    and crypto lookups even if the other reader cached a temporary rate. Stocks
+    continue backtracking for either kind. A concurrent `unavailable` write
+    cannot replace `noData`. Prior untyped markers expire on the original
+    schedule and cannot suppress a probe.
 - TTL:
   - `MISSED_ATTEMPT_COOLDOWN_TTL_SECONDS = 3600` (1 hour)
 - lifecycle:
@@ -197,7 +202,7 @@ returned no usable result during backtracking.
 | ------------- | --------------------------------------------------------- | ------------------------------- | ------------------------------------------ | --------------------------- |
 | TimeSeries    | Historical price/rate source of truth                     | `series + day timestamp`        | Numeric daily rate                         | Long retention (`10 years`) |
 | Fallback      | Fast answer for one requested day after backtracking      | `series + requested timestamp`  | `{ kind: "rate" }` or `{ kind: "noData" }` | Short TTL (`1 hour`)        |
-| Miss-cooldown | Prevent repeated failed provider calls for one probed day | `series + probed day timestamp` | Sentinel `"1"` (recent miss marker)        | Short TTL (`1 hour`)        |
+| Miss-cooldown | Prevent repeated failed provider calls for one probed day | `series + probed day timestamp` | `noData` or `unavailable`                  | Short TTL (`1 hour`)        |
 
 Plain-language summary:
 
@@ -233,14 +238,16 @@ Behavior for a request date:
    - clear stale fallback key
    - return cached prior rate
 6. If fallback key exists:
-   - `kind: "rate"`: return cached fallback rate
+   - `kind: "rate"`: return the fallback unless the latest probe has explicit
+     no-data for FX or crypto
    - `kind: "noData"`:
      - return `null` when `stopOnExplicitNoData = true`
      - otherwise clear fallback and continue
 7. Backtrack day-by-day up to `MAX_BACKTRACK_DAYS` (30):
    - if an older cached TimeSeries point is now in range, reuse and store
      fallback `kind: "rate"` with source `fallback`
-   - if miss-cooldown key exists for that day, skip provider call and continue
+   - if the probed day has explicit no-data, stop for FX or crypto
+   - for any other cooldown skip the call and continue backtracking
    - otherwise call provider via in-flight dedup map (`series + timestamp`)
    - on numeric rate:
      - store in TimeSeries
@@ -274,7 +281,8 @@ flowchart TD
   J -->|NoData + stop| L["Return null"]
   J -->|NoData + continue or miss| M["Backtracking loop"]
   M --> N{"Miss cooldown key exists?"}
-  N -->|Yes| O["Skip provider call and step back 1 day"]
+  N -->|NoData + stop| L
+  N -->|Other cooldown| O["Skip provider call and step back 1 day"]
   N -->|No| P["Fetch provider via in-flight dedup map"]
   P --> Q{"Result type"}
   Q -->|Number| R["Store TimeSeries, clear miss cooldown, update/clear fallback, return"]
@@ -326,8 +334,12 @@ Provider behavior:
     reads
   - explicit no-data is mapped to `NO_DATA_FETCH_RESULT`
   - checks symbol, date, `price_currency` and legacy currency fields on each
-    listing. Mismatches are unusable (`null`). A second matching close makes the
-    response ambiguous and fails the request.
+    listing. Mixed-case units retain their meaning. For example, `GBp` cannot
+    supply a `GBP` close. Mismatches are unusable (`null`). A second matching
+    close makes the response ambiguous and fails the request.
+  - a single probe rejects incomplete pagination before selecting a price or
+    recording a miss. The grouped History adapter validates and loads all
+    advertised pages, including on day-only plans.
   - non-positive close prices are treated as unusable (`null`)
 
 Provider calls are logged with sanitized context so API keys are never logged.
@@ -591,12 +603,14 @@ explicit plan restrictions disable ranges. Incomplete pages, throttling and
 other provider errors fail the read. The queue never turns those failures into
 missing quotes. Requested samples older than the 3,650-day window use one
 RedisTimeSeries key `valuation:archive:v2:<raw-series-key>` per series. It
-expires 24 hours after creation. Samples from widely separated years cannot
-evict one another. A lookup without a sufficiently recent main sample also
-checks the archive for the latest eligible predecessor. This includes requests
-just above the retention floor. Temporary fallback keys append
+expires 24 hours after creation. Reads check its remaining lifetime and discard
+persistent archives after failed expiry writes. Samples from widely separated
+years cannot evict one another. A lookup without a sufficiently recent main
+sample also checks the archive for the latest eligible predecessor. This
+includes requests just above the retention floor. Temporary fallback keys append
 `:report:<latest-fetchable-timestamp>` so a carried close cannot hide a newly
-published quote.
+published quote. Ordinary provider reads also isolate dates beyond publication
+with an `:as-of:<latest-fetchable-timestamp>` suffix.
 
 Each [server step](../src/server/valuation/history/work.server.ts) authorizes
 the book again. Before a fetch it reserves room in the 250-attempt ledger for a
