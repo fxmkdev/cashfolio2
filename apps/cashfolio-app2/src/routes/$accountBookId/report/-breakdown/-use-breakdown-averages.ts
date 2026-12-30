@@ -41,18 +41,15 @@ export function canCompareBreakdownBars(
   const { from, to } = overview.periodDateRange;
   const start = toUtcPlainDate(new Date(from));
   const end = toUtcPlainDate(new Date(to));
-  if (
-    from < overview.minBookingDate ||
-    to >= overview.maxDate ||
-    start.day !== 1
-  )
-    return false;
+  if (from < overview.minBookingDate || start.day !== 1) return false;
+  const closed = to < overview.maxDate;
   if (overview.selectedGranularity === "year") {
-    // Prior years end at the same cutoff, including for year to date.
-    return start.month === 1 && start.year === end.year;
+    // On January 1 the report clamps YTD to that day in every compared year.
+    const firstDay = from === to && to === overview.maxDate;
+    return start.month === 1 && start.year === end.year && (closed || firstDay);
   }
   const months = overview.selectedGranularity === "month" ? 1 : 12;
-  return start.add({ months }).equals(end.add({ days: 1 }));
+  return closed && start.add({ months }).equals(end.add({ days: 1 }));
 }
 
 export function useBreakdownAverages({

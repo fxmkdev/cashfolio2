@@ -174,6 +174,25 @@ test.each([
   },
 );
 
+test.each([
+  ["year", "2026-01-01", "2026-01-01", true],
+  ["year", "2026-01-01", "2026-01-02", false],
+  ["rolling", "2025-03-01", "2026-02-28", false],
+] as const)(
+  "when the %s cutoff is today, only a one-day January 1 YTD report is comparable (%s to %s)",
+  (selectedGranularity, from, to, comparable) => {
+    const maxDate = new Date(to).toISOString();
+    expect(
+      canCompareBreakdownBars({
+        ...baseOverview,
+        selectedGranularity,
+        periodDateRange: { from: new Date(from).toISOString(), to: maxDate },
+        maxDate,
+      }),
+    ).toBe(comparable);
+  },
+);
+
 test("only a full, closed UTC month since book opening is comparable", () => {
   const periodDateRange = {
     from: "2024-02-01T00:00:00.000Z",
