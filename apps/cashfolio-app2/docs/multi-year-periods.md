@@ -190,9 +190,10 @@ It times two full `10y-2025` overview reads under the request budget and checks
 their equity booking counts against PostgreSQL. It reports Prisma model
 operations, serialization, cache entries, JSON response size and process peak
 RSS. The cache is in memory and deterministic quotes require zero provider
-requests. A repeat with zero entries is another cache miss. Packages 5 and 7
-should extend the measurements to real isolated Redis, provider attempt
-accounting and their other readers before release.
+requests. A repeat with zero entries is another cache miss. The
+[package 5 matrix](multi-year-read-benchmarks.md#reproduce) extends this smoke
+test to isolated Redis, provider attempt accounting and the other readers. For
+package 7, repeat the matrix with the longer histories before release.
 
 ### 2. Derive display amounts from the overview
 

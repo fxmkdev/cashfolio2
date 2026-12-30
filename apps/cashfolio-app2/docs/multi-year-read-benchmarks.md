@@ -112,12 +112,13 @@ monthly selector test checks ordinary SSR before hydration.
 The [baseline](multi-year-read-baseline.csv) used `0073b79c1`. The
 [second run](multi-year-read-results.csv) used the transfer-clearing change on
 top of `1cf23c7fe`. Both used Node 26.15.1, PostgreSQL 17.12 and Redis 8.2.2 on
-macOS arm64. Each full matrix includes 230 requests with the same outcome
-counts. Of 84 cold reads, 60 completed and 24 failed. Another 12 diagnostic
-requests failed. All 194 successful responses passed their completeness checks,
-including all 84 repeats. No full-matrix request timed out. Cold failures on
-both large profiles affected overview, annual and scoped History, gain/loss,
-Transactions and fund details. The ledger passed.
+macOS arm64. Both baselines stubbed the provider functions and exact-date
+storage. Each full matrix includes 230 requests with the same outcome counts. Of
+84 cold reads, 60 completed and 24 failed. Another 12 diagnostic requests
+failed. All 194 successful responses passed their completeness checks, including
+all 84 repeats. No full-matrix request timed out. Cold failures on both large
+profiles affected overview, annual and scoped History, gain/loss, Transactions
+and fund details. The ledger passed.
 
 The table shows the second run. Attempts and RSS are maxima across readers for
 that window. A failed overview time measures rejection.
@@ -216,12 +217,17 @@ replace all network access. Each cold start rotates the synthetic key to reset
 local plan detection. Quotes equal 1. Marketstack pages contain up to 200
 records. The restricted run returns plan error 105 for ranges. The suite checks
 each physical request against the attempt ledger and rejects repeated provider
-URLs. Provider usage writes are stubbed. Redis sorted sets model TimeSeries
-predecessor reads and eviction relative to the newest sample. The archive
-adapter uses Redis transactions to pair the lifetime and sample reads, remove
-persistent orphans and assign the original expiry. The older baselines stubbed
-the provider functions and exact-date storage. Neither setup measures live
-provider latency or commercial quotas.
+URLs. Provider usage writes are stubbed. The measurements exclude live provider
+latency and commercial quotas.
+
+The suite runs the [production cache](../src/server/valuation/cache.server.ts)
+as `cashfolio-app`. RedisTimeSeries handles `TS.ADD`, `TS.RANGE` and
+`TS.REVRANGE`. For older quotes, the
+[archive](../src/server/valuation/archive.server.ts) uses `HSETEX` to publish
+the price and block marker with their expirations, then `EXPIRE NX` to cap the
+series lifetime. Reads use `HGET` and bounded `HMGET`. Keep the
+[app permissions](#redis-deployment-check) unchanged. The suite verifies that
+`MULTI` and `EXEC` are denied and fails on any logged ACL violation.
 
 ## Cases and checks
 
