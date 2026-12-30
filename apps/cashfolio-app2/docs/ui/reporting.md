@@ -94,12 +94,13 @@ full width of the card for the selected breakdown.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
   total, show a dash for Share. Cash Flow uses the sum of absolute amounts.
-- Double-click a current bar to drill into a group or open the current ledger.
-  Only a Previous Period cell in the table opens the previous ledger, even when
-  the cell shows a dash for a missing rate. Historical averages have no ledger
-  destination. When the yearly average is the baseline, keep one average column
-  with date ranges in its header tooltip. Label skipped-conversion warnings by
-  window and show only one warning for a shared average.
+- Double-click a current bar to drill into a group or open the current ledger. A
+  marker outside the current bar never opens a ledger. Only a Previous Period
+  cell in the table opens the previous ledger, even when the cell shows a dash
+  for a missing rate. Historical averages have no ledger destination. When the
+  yearly average is the baseline, keep one average column with date ranges in
+  its header tooltip. Label skipped-conversion warnings by window and show only
+  one warning for a shared average.
 - AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
   `itemType` to identify aggregate bars and the existing contribution model to
   format Savings and Total Return. Aggregate bars do not drill down.

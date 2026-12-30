@@ -113,11 +113,15 @@ function chart(
       }).chartOptions,
   );
   const bars = getBarSeries(options);
-  function click(series: (typeof bars)[number]) {
+  function click(
+    series: (typeof bars)[number],
+    x = series.data![0].amount / 2,
+  ) {
     const listener = series.listeners!.seriesNodeDoubleClick!;
     listener({
       datum: series.data!.at(-1),
       event: new Event("dblclick"),
+      coordinates: { x: { value: x } },
     } as Parameters<typeof listener>[0]);
   }
   return { bars, click, onOpen, setPath, options };
@@ -245,6 +249,45 @@ test("double-click drills into groups and only opens current ledgers", () => {
   drilled.click(drilled.bars[0]);
   expect(drilled.onOpen.mock.calls).toEqual([["account-rent"]]);
 });
+
+test.each([
+  [0, 800],
+  [100, 800],
+  [-100, -800],
+  [-100, 800],
+  [100, -800],
+])(
+  "a marker at %s current and %s prior does not open a ledger",
+  (amount, average) => {
+    const tree = comparisonTree(
+      {
+        hierarchy:
+          amount === 0
+            ? []
+            : [
+                {
+                  id: travel.id,
+                  kind: "account",
+                  label: travel.name,
+                  amount,
+                  children: [],
+                },
+              ],
+      },
+      {
+        total: average,
+        skipped: 0,
+        rows: [{ ...travel, parentId: undefined, average }],
+      },
+      labelFor,
+    );
+    const { bars, click, onOpen } = chart([], "2026-01", tree);
+    click(bars[0], average);
+    expect(onOpen).not.toHaveBeenCalled();
+    click(bars[0], amount / 2);
+    expect(onOpen).toHaveBeenCalledTimes(amount === 0 ? 0 : 1);
+  },
+);
 
 test("a comparison beyond the current bar uses its own value and preserves the share", () => {
   const tree = comparisonTree(

@@ -66,6 +66,92 @@ export const RefundOnlyComparison: Story = {
   },
 };
 
+export const ComparisonMarkerNavigation: Story = {
+  name: "Comparison Marker Navigation Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: {
+      ...baseOverview,
+      minBookingDate: january.from,
+      expenseBreakdown: {
+        ...baseOverview.expenseBreakdown,
+        tableHierarchy: [
+          {
+            id: "account:rent",
+            label: "Rent",
+            kind: "account",
+            amount: 1000,
+            children: [],
+          },
+          {
+            id: "account:food",
+            label: "Food",
+            kind: "account",
+            amount: 250,
+            children: [],
+          },
+        ],
+      },
+    },
+    loadBreakdownComparisons: async ({ data }) => ({
+      ...snapshot,
+      mode: data.mode,
+      periods: [january],
+      averages: {
+        count: 1,
+        ranges: [january],
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: {
+          total: 1000,
+          skipped: 0,
+          rows: ["Food", "Travel"].map((name) => ({
+            id: "account:" + name.toLowerCase(),
+            name,
+            kind: "account" as const,
+            parentId: undefined,
+            average: 500,
+          })),
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    await canvas.findByTestId("period-breakdown-key");
+    const chart = canvas.getByTestId("period-breakdown-chart");
+    chart.scrollIntoView({ block: "center" });
+    async function doubleClick(label: string, x: number, y: number) {
+      const hit = await waitFor(async () => {
+        const target = chart.querySelector<HTMLElement>(
+          ".ag-charts-series-area",
+        )!;
+        const box = target.getBoundingClientRect();
+        const coords = {
+          clientX: box.left + box.width * x,
+          clientY: box.top + box.height * y,
+        };
+        await userEvent.pointer({ target, coords });
+        const tooltip = chart.querySelector(".ag-charts-tooltip");
+        expect(tooltip).toBeVisible();
+        expect(tooltip).toHaveTextContent(label);
+        expect(tooltip).toHaveTextContent("500.00");
+        return { target, coords };
+      });
+      await userEvent.pointer({ ...hit, keys: "[MouseLeft][MouseLeft]" });
+    }
+    // Rent sets the scale to 1,000. Both markers sit halfway across it.
+    await doubleClick("Travel", 0.5, 5 / 6);
+    await doubleClick("Food", 0.5, 0.5);
+    await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
+    await doubleClick("Food", 0.125, 0.5);
+    await waitFor(() =>
+      expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith("food"),
+    );
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(1);
+  },
+};
+
 export const PeriodBreakdownComparison: Story = {
   name: "Category Comparison Interaction Test",
   tags: ["regression", "!autodocs"],

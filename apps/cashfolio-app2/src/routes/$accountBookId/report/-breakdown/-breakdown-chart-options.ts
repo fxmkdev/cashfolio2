@@ -72,6 +72,16 @@ type ChartArgs = {
   onNodeDoubleClick: (datum: PeriodBreakdownNodeDatum, event: Event) => void;
 };
 
+// AG Charts also reports a hit on the comparison tick as a bar double-click.
+function hitsCurrentBar(amount: number, x: unknown) {
+  return (
+    typeof x === "number" &&
+    amount !== 0 &&
+    x >= Math.min(0, amount) &&
+    x <= Math.max(0, amount)
+  );
+}
+
 function barSeries({
   sortedData,
   colors,
@@ -126,8 +136,15 @@ function barSeries({
             ),
         },
         listeners: {
-          seriesNodeDoubleClick: ({ datum, event }) =>
-            onNodeDoubleClick(datum, event),
+          seriesNodeDoubleClick: ({ datum, event, coordinates }) => {
+            if (
+              datum.kind === "account" &&
+              datum.baseline != null &&
+              !hitsCurrentBar(datum.amount, coordinates?.x?.value)
+            )
+              return;
+            onNodeDoubleClick(datum, event);
+          },
         },
       };
     },
