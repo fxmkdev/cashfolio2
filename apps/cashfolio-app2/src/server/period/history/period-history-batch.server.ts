@@ -60,9 +60,8 @@ type HistoryBatchInput = {
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
 };
 
-// A prior year cut short at the report date must never read or populate
-// the full year's base data or metrics caches.
-async function loadPartialYears(args: HistoryBatchInput, cutoffs: Date[]) {
+// Partial months and years must bypass full-period base data and metrics caches.
+async function loadPartialPeriods(args: HistoryBatchInput, cutoffs: Date[]) {
   const { data, context, activeMetricScopeFilter, periodValues } = args;
   const valuationContext: HistoryValuationContext = {
     exchangeRateByKey: new Map(),
@@ -95,7 +94,7 @@ async function loadPartialYears(args: HistoryBatchInput, cutoffs: Date[]) {
 }
 
 export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
-  if (args.cutoffs) return loadPartialYears(args, args.cutoffs);
+  if (args.cutoffs) return loadPartialPeriods(args, args.cutoffs);
   const { data, context, periodValues, activeMetricScopeFilter } = args;
   let openingCacheable = true;
   const metrics = await readPeriodHistoryMetricsBatch({

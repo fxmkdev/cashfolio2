@@ -60,9 +60,7 @@ test("report page shows KPI waterfall and updated income/expenses wording", asyn
     ),
   ).toBeVisible();
 
-  await expect(
-    page.getByText("As of period end (last day)", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("As of period end (last day)")).toBeVisible();
 
   const parseStatCardAmount = async (
     metric: "netWorth" | "assets" | "liabilities",
@@ -70,7 +68,7 @@ test("report page shows KPI waterfall and updated income/expenses wording", asyn
   ) => {
     const card = page.getByTestId(`period-stat-card-${metric}`);
     await expect(card.getByText(label, { exact: true })).toBeVisible();
-    const valueText = (await card.getByText(/\d/).innerText()).trim();
+    const valueText = (await card.getByTestId("stat-value").innerText()).trim();
     const numericMatch = valueText.match(/-?\d[\d'’]*(?:[.,]\d+)?/);
     if (!numericMatch) {
       throw new Error(`Could not parse stat amount from "${valueText}"`);

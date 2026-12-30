@@ -12,12 +12,11 @@ import {
 } from "@mantine/core";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
+import type { useHistoryView } from "./use-history-view";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
 import {
-  isHistoryScopedMetric,
   type HistoryViewSelection,
   type HistoryScopeOption,
 } from "@/shared/reporting/history-scope";
@@ -31,18 +30,13 @@ import { historySummary } from "./summary";
 import { yearlySummary } from "./yearly-history";
 import { YearlyFigures } from "./yearly-figures";
 import styles from "./card.module.css";
-import {
+import type {
   useReportHistory,
-  type HistoryRequestProps,
+  HistoryRequestProps,
 } from "./use-report-history";
 
-export type ReportHistoryView = HistoryViewSelection & {
-  resetForPeriod?: string;
-};
-
-type HistoryProps = HistoryRequestProps & {
-  view: ReportHistoryView;
-  onChange: (selection: ReportHistoryView) => void;
+type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
+  view: HistoryViewSelection;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
 };
@@ -197,7 +191,7 @@ function HistoryContent({
       {...props}
       points={data.points}
       earlierPoints={yearly ? undefined : extra.data?.points}
-      comparisons={yearly ? extra.data?.points : undefined}
+      comparisons={yearly ? (extra.data?.points ?? []) : undefined}
     />
   );
 }
@@ -242,73 +236,16 @@ function HistoryFigures({
   );
 }
 
-const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
-  cashFlow: [],
-  income: [],
-  expenses: [],
-  netWorth: [],
-  gainsLosses: [],
-};
-function useHistoryView(props: HistoryProps, yearly: boolean) {
-  const {
-    view: { metric, scope, resetForPeriod },
-    onChange,
-  } = props;
-  const totals = useReportHistory(props, "report");
-  const average = useReportHistory(props, "average", undefined, !yearly);
-  const options = useHistoryScopeLabels(
-    totals.data?.scopeOptions ?? emptyOptions,
-  );
-  const selection =
-    isHistoryScopedMetric(metric) && scope !== "total"
-      ? { metric, scope }
-      : undefined;
-  const option =
-    selection && options[selection.metric].find((item) => item.value === scope);
-  // Yearly flow totals come from the report. Only scoped closing balances
-  // need the selected period's monthly series while Yearly is open.
-  const needsSeries = !!option && (!yearly || metric === "netWorth");
-  const scoped = useReportHistory(props, "report", selection, needsSeries);
-  const scopedAverage = useReportHistory(
-    props,
-    "average",
-    selection,
-    !yearly && !!option,
-  );
-  const request = needsSeries ? scoped : totals;
-  const comparison = useReportHistory(
-    props,
-    "yearly",
-    option ? selection : undefined,
-    yearly && !!request.data?.points.length,
-  );
-  // Bounded History batches can echo an absent scope. Check the period's
-  // options before requesting it or showing its label.
-  const missing = !!(totals.data && selection && !option);
-  const period = props.overview.selectedPeriodValue;
-  useEffect(() => {
-    if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
-  }, [missing, metric, period, onChange]);
-  return {
-    options,
-    option,
-    request,
-    extra: yearly ? comparison : option ? scopedAverage : average,
-    showFallback: resetForPeriod === period,
-  };
-}
-
-export function ReportHistoryCard(props: HistoryProps) {
+export function ReportHistoryCard(
+  props: Omit<HistoryProps, "view"> & {
+    history: ReturnType<typeof useHistoryView>;
+  },
+) {
   const { t } = useTranslation("reports");
-  const [yearly, setYearly] = useState(false);
-  const { options, option, request, extra, showFallback } = useHistoryView(
-    props,
-    yearly,
-  );
-  const {
-    view: { metric },
-    onChange,
-  } = props;
+  const { yearly, setYearly, options, option, request, extra, showFallback } =
+    props.history;
+  const { view, onChange } = props.history;
+  const { metric } = view;
   return (
     <Card
       component="section"
@@ -351,6 +288,7 @@ export function ReportHistoryCard(props: HistoryProps) {
         )}
         <HistoryContent
           {...props}
+          view={view}
           request={request}
           extra={extra}
           yearly={yearly}

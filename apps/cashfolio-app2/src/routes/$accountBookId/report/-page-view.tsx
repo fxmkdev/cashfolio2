@@ -4,6 +4,8 @@ import type { LoadFundTransactions } from "@/shared/reporting/flow-of-funds";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 import { FlowOfFundsCard } from "./-flow-of-funds/card";
 import {
+  Button,
+  Group,
   Flex,
   Select,
   Stack,
@@ -13,10 +15,11 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { ReportAnalysisSection } from "./-analysis-section";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
-import { ReportHistoryCard, type ReportHistoryView } from "./-history/card";
+import { useHistoryView } from "./-history/use-history-view";
+import { summaryComparisons } from "./-summary-comparisons";
+import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
@@ -41,7 +44,11 @@ import {
   PeriodSkippedValuationWarning,
 } from "./-page-warning";
 import { PeriodStatsCardsSection } from "./-period-stats-cards";
-import { useReportPageSessionState } from "./-selector/-page-session-state";
+import {
+  useReportPageSessionState,
+  isComparisonMode,
+  type ComparisonMode,
+} from "./-selector/-page-session-state";
 import { useReportPeriodFilterActionProps } from "./-selector/-period-filter-action-props";
 import {
   isReportingGrouping,
@@ -67,6 +74,7 @@ export type ReportPageViewProps = {
 };
 
 function ReportSummary({
+  comparison,
   accountBookId,
   overview,
   loadHistory,
@@ -74,25 +82,31 @@ function ReportSummary({
   currencyFormatter,
   userLocale,
 }: Pick<ReportPageViewProps, "accountBookId" | "overview" | "loadHistory"> & {
+  comparison: ComparisonMode;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
   userLocale: UserLocale;
 }) {
   const { t } = useTranslation("reports");
 
-  const [view, setView] = useState<ReportHistoryView>({
-    metric: DEFAULT_HISTORY_METRIC,
-    scope: "total",
-  });
-  // Clear the notice even when navigating through a month without History.
-  if (
-    view.resetForPeriod &&
-    view.resetForPeriod !== overview.selectedPeriodValue
-  ) {
-    setView({ metric: view.metric, scope: "total" });
-  }
-  const showHistory =
-    overview.selectedGranularity !== "month" && loadHistory !== undefined;
+  const history = useHistoryView(
+    { accountBookId, overview, loadHistory, locale: userLocale },
+    comparison,
+  );
+  const { showHistory, bookComparison, view, onChange: setView } = history;
+  const { loading, error, data, retry } = bookComparison;
+  const showComparison = comparison !== "off" && !!loadHistory;
+  const stale = data === null;
+  const comparisons =
+    showComparison && !loading && !error && !stale
+      ? summaryComparisons(
+          overview,
+          comparison,
+          data?.points ?? [],
+          currencyFormatter,
+          t,
+        )
+      : undefined;
   const savingsRateFormatter = useMemo(
     () =>
       new Intl.NumberFormat(userLocale, {
@@ -114,7 +128,27 @@ function ReportSummary({
 
   return (
     <>
+      {showComparison && loading && (
+        <Text role="status" size="sm" c="dimmed" ta="center">
+          {t("reports:loadingComparison")}
+        </Text>
+      )}
+      {showComparison && (error || stale) && (
+        <Group justify="center">
+          <Text role="alert" size="sm">
+            {stale ? t("reports:comparisonStale") : error}
+          </Text>
+          <Button
+            variant="light"
+            size="xs"
+            onClick={stale ? () => window.location.reload() : retry}
+          >
+            {stale ? t("reports:reload") : t("reports:retry")}
+          </Button>
+        </Group>
+      )}
       <PeriodStatsCardsSection
+        comparisons={comparisons}
         selection={
           showHistory
             ? {
@@ -128,18 +162,16 @@ function ReportSummary({
       />
       <PeriodSkippedValuationWarning
         skippedBookingsCount={overview.skippedBookingsCount}
+        incompleteComparison={comparisons?.incomplete}
       />
 
       {showHistory ? (
         <ReportHistoryCard
-          accountBookId={accountBookId}
           overview={overview}
-          loadHistory={loadHistory}
-          view={view}
-          onChange={setView}
           colors={colors}
           currencyFormatter={currencyFormatter}
           locale={userLocale}
+          history={history}
         />
       ) : null}
     </>
@@ -220,6 +252,8 @@ export function ReportPageView({
         actions={
           <Flex
             gap="sm"
+            wrap="wrap"
+            maw="100%"
             direction={{ base: "column", sm: "row" }}
             align={{ base: "stretch", sm: "flex-end" }}
             w={{ base: "100%", sm: "auto" }}
@@ -233,6 +267,21 @@ export function ReportPageView({
               allowDeselect={false}
               onChange={(value) => {
                 if (isReportingGrouping(value)) setSelectedGrouping(value);
+              }}
+            />
+            <Select
+              label={t("reports:compareWith")}
+              disabled={!session.ready}
+              w={{ base: "100%", sm: "14rem" }}
+              data={[
+                { value: "previous", label: t("previousPeriod") },
+                { value: "average", label: t("reports:historicalAverage") },
+                { value: "off", label: t("reports:comparisonOff") },
+              ]}
+              value={session.comparison}
+              allowDeselect={false}
+              onChange={(value) => {
+                if (isComparisonMode(value)) session.setComparison(value);
               }}
             />
             <PeriodFilterAction {...periodFilterActionProps} />
@@ -250,6 +299,7 @@ export function ReportPageView({
           />
 
           <ReportSummary
+            comparison={session.ready ? session.comparison : "off"}
             key={accountBookId}
             accountBookId={accountBookId}
             overview={source}

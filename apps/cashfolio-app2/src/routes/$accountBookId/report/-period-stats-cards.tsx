@@ -1,3 +1,4 @@
+import type { summaryComparisons } from "./-summary-comparisons";
 import { useTranslation } from "react-i18next";
 import type { HistoryMetric } from "@/shared/reporting/history-metric";
 import classes from "./-page-view.module.css";
@@ -19,22 +20,30 @@ type Selection = {
 function StatCard({
   card,
   selection,
+  change,
 }: {
+  change?: string;
   card: StatCardData;
   selection?: Selection;
 }) {
+  const { t } = useTranslation("reports");
   const { id, label, value, valueColor, secondaryValue } = card;
   const content = (
     <Stack component="span" gap={4} align="center" maw="100%">
       <Text span c="dimmed" fw={600} ta="center">
         {label}
       </Text>
-      <Text span fw={700} fz="xl" c={valueColor}>
+      <Text span data-testid="stat-value" fw={700} fz="xl" c={valueColor}>
         {value}
       </Text>
+      {change && (
+        <Text span size="sm" c="dimmed" ta="center">
+          {change}
+        </Text>
+      )}
       {secondaryValue ? (
         <Text span c="dimmed" fw={500} fz="sm" ta="center">
-          {secondaryValue}
+          {t("reports:savingsRate")} <span>{secondaryValue}</span>
         </Text>
       ) : null}
     </Stack>
@@ -43,6 +52,7 @@ function StatCard({
     withBorder: true,
     radius: "md",
     p: "lg",
+    className: selection ? classes.metricButton : classes.staticMetric,
     "data-testid": `period-stat-card-${id}`,
   };
   return selection ? (
@@ -50,7 +60,6 @@ function StatCard({
       {...props}
       component="button"
       type="button"
-      className={classes.metricButton}
       aria-pressed={selection.metric === id}
       onClick={() => selection.onChange(id)}
     >
@@ -64,21 +73,36 @@ function StatCard({
 export function PeriodStatsCardsSection(args: {
   statCards: StatCardData[];
   endOfPeriodStatCards: StatCardData[];
+  comparisons?: ReturnType<typeof summaryComparisons>;
   selection?: Selection;
 }) {
   const { t } = useTranslation("reports");
 
   const renderCard = (card: StatCardData) => (
-    <StatCard key={card.id} card={card} selection={args.selection} />
+    <StatCard
+      change={args.comparisons?.change(card.id)}
+      key={card.id}
+      card={card}
+      selection={args.selection}
+    />
   );
   return (
     <>
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 6 }} spacing="lg">
-        {args.statCards.map(renderCard)}
-      </SimpleGrid>
+      <Stack gap="xs">
+        {args.comparisons && (
+          <Text role="status" c="dimmed" size="sm" ta="center">
+            {args.comparisons.caption}
+          </Text>
+        )}
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 6 }} spacing="lg">
+          {args.statCards.map(renderCard)}
+        </SimpleGrid>
+      </Stack>
       <Stack gap="xs">
         <Text c="dimmed" size="sm" ta="center">
           {t("reports:atEnd")}
+          {args.comparisons?.closingCaption &&
+            ` · ${args.comparisons.closingCaption}`}
         </Text>
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
           {args.endOfPeriodStatCards.map(renderCard)}

@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useState } from "react";
+import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
+import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
+import {
+  isHistoryScopedMetric,
+  type HistoryViewSelection,
+} from "@/shared/reporting/history-scope";
+import type { ComparisonMode } from "../-selector/-page-session-state";
+import type { ReportHistoryBatch } from "./monthly-history";
+import { priorWindows } from "./yearly-history";
+import {
+  useReportHistory,
+  type HistoryRequestProps,
+} from "./use-report-history";
+
+type ReportHistoryView = HistoryViewSelection & { resetForPeriod?: string };
+
+const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
+  cashFlow: [],
+  income: [],
+  expenses: [],
+  netWorth: [],
+  gainsLosses: [],
+};
+
+function useBookComparison(
+  props: HistoryRequestProps,
+  comparisonMode: ComparisonMode,
+  count: number,
+  chartNeedsTotals: boolean,
+) {
+  const { overview } = props;
+  const monthly = overview.selectedGranularity === "month";
+  // Only reuse a successful average. A failed or cancelled request for
+  // twelve months must not block switching back to a single month.
+  const [expanded, setExpanded] = useState<typeof overview>();
+  const useSingleMonth =
+    monthly &&
+    (count === 1 || (comparisonMode === "previous" && expanded !== overview));
+  const bookComparison = useReportHistory(
+    props,
+    useSingleMonth ? "previousMonth" : "comparison",
+    undefined,
+    count > 0 && (comparisonMode !== "off" || chartNeedsTotals),
+  );
+  if (expanded && (expanded !== overview || comparisonMode === "off"))
+    setExpanded(undefined);
+  else if (
+    !expanded &&
+    monthly &&
+    count > 1 &&
+    comparisonMode === "average" &&
+    bookComparison.data
+  )
+    setExpanded(overview);
+
+  return bookComparison;
+}
+
+function useChartSeries(
+  props: HistoryRequestProps,
+  showHistory: boolean,
+  yearly: boolean,
+) {
+  const [view, onChange] = useState<ReportHistoryView>({
+    metric: DEFAULT_HISTORY_METRIC,
+    scope: "total",
+  });
+  const { metric, scope, resetForPeriod } = view;
+  const totals = useReportHistory(props, "report", undefined, showHistory);
+  const average = useReportHistory(
+    props,
+    "average",
+    undefined,
+    showHistory && !yearly,
+  );
+  const options = useHistoryScopeLabels(
+    totals.data?.scopeOptions ?? emptyOptions,
+  );
+  const selection =
+    isHistoryScopedMetric(metric) && scope !== "total"
+      ? { metric, scope }
+      : undefined;
+  const option =
+    selection && options[selection.metric].find((item) => item.value === scope);
+  // Yearly flow totals come from the report. Only scoped closing balances
+  // need the selected period's monthly series while Yearly is open.
+  const needsSeries = !!option && (!yearly || metric === "netWorth");
+  const scoped = useReportHistory(props, "report", selection, needsSeries);
+  const scopedAverage = useReportHistory(
+    props,
+    "average",
+    selection,
+    !yearly && !!option,
+  );
+  const request = needsSeries ? scoped : totals;
+
+  // Bounded History batches can echo an absent scope. Check the period's
+  // options before requesting it or showing its label.
+  const missing = !!(totals.data && selection && !option);
+  const period = props.overview.selectedPeriodValue;
+  useEffect(() => {
+    if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
+  }, [missing, metric, period, onChange]);
+
+  if (resetForPeriod && resetForPeriod !== period)
+    onChange({ metric, scope: "total" });
+  return {
+    view,
+    onChange,
+    request,
+    options,
+    option,
+    selection,
+    monthlyAverage: option ? scopedAverage : average,
+    showFallback: resetForPeriod === period,
+  };
+}
+
+export function useHistoryView(
+  props: HistoryRequestProps,
+  comparisonMode: ComparisonMode,
+) {
+  const { overview } = props;
+  const showHistory =
+    overview.selectedGranularity !== "month" && !!props.loadHistory;
+  const [yearly, setYearly] = useState(false);
+  if (!showHistory && yearly) setYearly(false);
+  const series = useChartSeries(props, showHistory, yearly);
+  const count = useMemo(() => priorWindows(overview).length, [overview]);
+  const needsYearly =
+    yearly && showHistory && !!series.request.data?.points.length;
+  const bookComparison = useBookComparison(
+    props,
+    comparisonMode,
+    count,
+    needsYearly && !series.option,
+  );
+  const scopedComparison = useReportHistory(
+    props,
+    "comparison",
+    series.selection,
+    count > 0 && needsYearly && !!series.option,
+  );
+  const comparison = series.option ? scopedComparison : bookComparison;
+  return {
+    ...series,
+    showHistory,
+    yearly,
+    setYearly,
+    bookComparison,
+    extra: yearly ? comparison : series.monthlyAverage,
+  };
+}

@@ -33,14 +33,20 @@ export const Yearly: Story = {
     await history.findByText("Total");
     const selector = await selectGroceries(history);
     await history.findByText(/600\.00/);
+    const expenses = canvas.getByTestId("period-stat-card-expenses");
+    await expect(expenses).toHaveTextContent(/4,300\.00.*358\.3%/);
     await expect(args.loadHistory).not.toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ granularity: "year" }),
+        data: expect.objectContaining({
+          granularity: "year",
+          scopedMetric: "expenses",
+        }),
       }),
     );
     await userEvent.click(history.getByText("Yearly"));
     await history.findByText("Average (3 Years)");
     await expect(selector).toHaveValue("Groceries");
+    await expect(expenses).toHaveTextContent(/4,300\.00.*358\.3%/);
     await expect(history.getByText(/600\.00/)).toBeVisible();
     await expect(history.getByText(/100\.00.*\+20%/)).toBeVisible();
     await expect(history.getByText(/200\.00.*\+50%/)).toBeVisible();
@@ -60,6 +66,41 @@ export const Yearly: Story = {
       await history.findByText("Monthly Average (Last 12 Complete Months)"),
     ).toBeVisible();
     await expect(selector).toHaveValue("Groceries");
+  },
+};
+
+const sharedLoad = fn(loadWithPriorMonths);
+export const SharedComparisons: Story = {
+  name: "Shared Comparisons Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { loadHistory: sharedLoad },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await history.findByText("Total");
+    await userEvent.click(history.getByText("Yearly"));
+    await history.findByText("Average (3 Years)");
+    const compare = canvas.getByRole("combobox", { name: "Compare With" });
+    for (const name of ["Historical Average", "Off"]) {
+      await userEvent.click(compare);
+      await userEvent.click(
+        await within(canvasElement.ownerDocument.body).findByRole("option", {
+          name,
+        }),
+      );
+      await expect(history.getByText("Average (3 Years)")).toBeVisible();
+      await expect(history.getByText("Previous Year")).toBeVisible();
+      await expect(
+        canvas
+          .getByTestId("period-stat-card-expenses")
+          .textContent?.includes("%"),
+      ).toBe(name !== "Off");
+    }
+    await expect(
+      sharedLoad.mock.calls.filter(
+        ([request]) => request.data.comparisonPeriod,
+      ),
+    ).toHaveLength(1);
   },
 };
 

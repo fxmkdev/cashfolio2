@@ -83,6 +83,7 @@ describe("loadPeriodHistoryPointMetrics", () => {
         equityAggregation.income = 0;
         equityAggregation.expenses = 0;
         equityAggregation.explicitGainLoss = 0;
+        return { skippedCount: 0 };
       },
     );
     computePeriodHoldingGainLoss.mockResolvedValue({
@@ -220,6 +221,7 @@ describe("loadPeriodHistoryPointMetrics", () => {
         equityAggregation.income = 0;
         equityAggregation.expenses = 0;
         equityAggregation.explicitGainLoss = 0;
+        return { skippedCount: 0 };
       },
     );
     computePeriodHoldingGainLoss.mockResolvedValue({
@@ -271,5 +273,15 @@ describe("loadPeriodHistoryPointMetrics", () => {
         parentValue: "group:virtual:transfer-clearing:currency",
       },
     ]);
+
+    convertBookingValueToReferenceDetails.mockResolvedValue({
+      value: null,
+      source: "missing",
+    });
+    const partial = await loadPeriodHistoryPointMetrics({
+      accountBookId: "book-1",
+      period: "2026-02",
+    });
+    expect(partial.incomplete).toEqual({ flows: false, balances: true });
   });
 });

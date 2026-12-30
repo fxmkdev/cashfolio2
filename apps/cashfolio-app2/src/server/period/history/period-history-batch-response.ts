@@ -93,6 +93,7 @@ function mapPoint(
 ): PeriodHistoryPoint {
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
+    incomplete: point.incomplete,
     periodValue: point.selectedPeriodValue,
     periodLabel: point.selectedPeriodLabel,
     periodEndDate: point.selectedPeriodEnd.toISOString(),

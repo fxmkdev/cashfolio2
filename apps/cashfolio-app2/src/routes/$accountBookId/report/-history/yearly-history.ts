@@ -8,7 +8,7 @@ import {
   isAreaHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
-import { yearlyComparisons } from "@/shared/reporting/yearly-comparisons";
+import { comparisonPeriods } from "@/shared/reporting/comparison-periods";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
@@ -26,19 +26,21 @@ type Overview = Pick<
   | "bookRevision"
 >;
 
-function priorWindows(overview: Overview) {
-  return yearlyComparisons(
+export function priorWindows(overview: Overview, months?: number) {
+  return comparisonPeriods(
     overview.periodDateRange.to,
-    overview.selectedGranularity === "rolling",
+    overview.selectedGranularity,
     overview.minBookingDate,
+    months,
   );
 }
 
 export function matchesComparisons(
   overview: Overview,
   batch: ReportHistoryBatch,
+  months?: number,
 ) {
-  const windows = priorWindows(overview);
+  const windows = priorWindows(overview, months);
   return (
     !!overview.bookRevision &&
     batch.revision === overview.bookRevision &&
@@ -58,6 +60,45 @@ export function difference(value: number, baseline: number) {
     amount: toMoneyNumber(change),
     rate: baseline > 0 ? toMoneyNumber(moneyDivide(change, baseline)) : null,
   };
+}
+
+export function createChangeFormatter(currencyFormatter: Intl.NumberFormat) {
+  const { locale, currency, minimumFractionDigits, maximumFractionDigits } =
+    currencyFormatter.resolvedOptions();
+  const amountFormat = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits,
+    maximumFractionDigits,
+    signDisplay: "exceptZero",
+  });
+  const percentFormat = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
+  return (value: number, baseline: number) => {
+    const delta = difference(value, baseline);
+    return (
+      amountFormat.format(delta.amount) +
+      (delta.rate !== null ? ` (${percentFormat.format(delta.rate)})` : "")
+    );
+  };
+}
+
+export function comparisonBaseline(
+  points: PeriodHistoryPoint[],
+  metric: HistoryMetric,
+) {
+  const previous = points.at(-1)?.[metric] ?? null;
+  const count = points.length;
+  const average =
+    !isAreaHistoryMetric(metric) && count >= 2
+      ? toMoneyNumber(
+          moneyDivide(moneySum(points.map((point) => point[metric])), count),
+        )
+      : null;
+  return { previous, average, count };
 }
 
 export function yearlySummary(
@@ -83,14 +124,7 @@ export function yearlySummary(
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
     return [{ ...point, periodLabel: label(from, to) }];
   });
-  const previous = points.at(-1)?.[metric] ?? null;
-  const count = points.length;
-  const average =
-    !balance && count >= 2
-      ? toMoneyNumber(
-          moneyDivide(moneySum(points.map((point) => point[metric])), count),
-        )
-      : null;
+  const { previous, average, count } = comparisonBaseline(points, metric);
   const { from, to } = overview.periodDateRange;
   const range = label(
     from > overview.minBookingDate ? from : overview.minBookingDate,

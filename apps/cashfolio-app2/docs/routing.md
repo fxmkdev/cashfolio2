@@ -239,7 +239,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   search validation and loader data used by nested report pages
 - `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
   contribution, allocation, and gains/losses breakdown cards. Group Accounts By
-  sits beside the period control and switches Assets, Liabilities, Gain/Loss and
+  sits beside Compare With and switches Assets, Liabilities, Gain/Loss and
   financial accounts in both Flow of Funds views together between Account
   Structure (default) and Asset Class. Grouping and independent drill paths are
   stored per book in session storage; category/cash-flow breakdowns retain their
@@ -282,6 +282,24 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     groups, **Amount** and **Monthly Average** each show **—** when their own
     date range has activity but no usable conversion. A range with no activity
     contributes zero.
+  - **Compare With** defaults to **Previous Period**. The tab remembers the
+    choice for each book. **Off** hides summary changes. The History card keeps
+    its own controls and comparison figures in all three modes. The Income and
+    Expenses tables keep their independent trailing monthly averages.
+  - The six flow cards compare totals with the preceding period or the
+    **Historical Average** of up to three earlier years or rolling windows, or
+    12 earlier months. Averages require at least two fully covered windows and
+    include zero activity. The selected period never counts. Completed months
+    compare through month end. Months in progress match the report's cutoff day,
+    capped at each earlier month's last day. Years and rolling windows follow
+    the Yearly History rules below.
+  - Net Worth, Assets and Liabilities compare with the prior closing date even
+    in average mode. The closing date can fall in a partial opening period.
+    Cards show the signed change and, for a positive baseline, its percentage.
+    Savings Rate stays separate. A dash and a shared explanation indicate
+    insufficient history. If a baseline skipped valuations, a shared warning
+    explains that changes use available values. A failed request offers Retry. A
+    report mismatch offers Reload Report.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
@@ -306,11 +324,14 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     never counts. Balance charts compare closing values on available dates,
     including in the opening year, without an average. An unavailable previous
     value displays **—**.
-  - **Yearly** requests earlier periods on demand. The server derives the
-    comparison dates from the selected report. Partial years use separate
-    snapshots with the cutoff applied before querying bookings and balances,
-    bypassing the full-year caches. The monthly report data remains the source
-    of picker options and the selected period's closing balances.
+  - Summary cards and **Yearly** share one book comparison request across all
+    nine metrics. Scoped chart requests stay separate. Month reports request one
+    previous month or up to 12 for the average, without a chart. The server
+    derives the comparison dates from the selected report. Partial months and
+    years use separate snapshots with the cutoff applied before querying
+    bookings and balances, bypassing full-period caches. The monthly report data
+    remains the source of picker options and the selected period's closing
+    balances.
   - Monthly bars show flows. The total uses Report's full period, including
     refunds and partial months. **Monthly Average (Last 12 Complete Months)**
     excludes the month in progress. It uses the last 12 complete UTC calendar
@@ -332,7 +353,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     total reuses the original data. The card checks the selection, book
     revision, reference currency, months and closing dates on every load,
     including Retry. On a mismatch it offers Reload Report and hides the chart.
-    Monthly reports keep static summaries and skip the request.
+    Month reports skip the History chart requests. Their summary cards still
+    load the selected comparison.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -453,6 +475,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - Report overview modules
     - `$accountBookId/report/-page-view.tsx` composes the header, summary,
       analysis and Flow of Funds card.
+    - `$accountBookId/report/-history/use-history-view.ts` coordinates chart
+      requests and book comparisons. `-summary-comparisons.ts` selects the
+      baseline and formats changes for the summary cards.
     - `$accountBookId/report/-analysis-section.tsx` owns the analysis cards and
       synchronizes their drill paths with the active hierarchies.
     - `$accountBookId/report/-flow-of-funds/` owns the reconciliation, chart

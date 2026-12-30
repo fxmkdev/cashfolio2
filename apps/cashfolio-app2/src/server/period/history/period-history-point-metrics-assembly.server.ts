@@ -148,6 +148,7 @@ export function assembleHistoryPointMetrics(args: {
 
   return {
     metrics: {
+      incomplete: args.valuations.incomplete,
       totalReturn: roundedTotalReturn,
       savings: roundedSavings,
       cashFlow: roundedCashFlow,

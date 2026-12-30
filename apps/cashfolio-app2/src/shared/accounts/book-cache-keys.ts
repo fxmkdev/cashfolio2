@@ -13,7 +13,7 @@ import {
 export const PERIOD_BASE_CACHE_ENTRY_PREFIX = `${PERIOD_BASE_CACHE_FAMILY}:v14`;
 export const PERIOD_BASE_CACHE_INDEX_PREFIX = `${PERIOD_BASE_CACHE_INDEX_FAMILY}:v14`;
 export const PERIOD_CACHE_GENERATION_PREFIX = `${PERIOD_CACHE_GENERATION_FAMILY}:v1`;
-export const PERIOD_HISTORY_METRICS_CACHE_ENTRY_PREFIX = `${PERIOD_HISTORY_METRICS_CACHE_FAMILY}:v18`;
+export const PERIOD_HISTORY_METRICS_CACHE_ENTRY_PREFIX = `${PERIOD_HISTORY_METRICS_CACHE_FAMILY}:v19`;
 
 type BookCacheScope = { cacheEnv: string; accountBookId: string };
 type BookCacheGenerationScope = BookCacheScope & { generation: string };

@@ -7,6 +7,7 @@ import {
 describe("getDefaultReportPageSessionState", () => {
   test("defaults gains/losses chart to waterfall with empty drill path", () => {
     expect(getDefaultReportPageSessionState()).toMatchObject({
+      comparison: "previous",
       selectedGainsLossesChartType: "waterfall",
       selectedChartType: "bar",
       selectedAllocationChartType: "donut",
@@ -25,6 +26,18 @@ describe("getDefaultReportPageSessionState", () => {
 });
 
 describe("parseStoredReportPageSessionState", () => {
+  test.each(["previous", "average", "off"])(
+    "remembers %s and ignores invalid comparison values",
+    (comparison) => {
+      expect(parseStoredReportPageSessionState({ comparison }).comparison).toBe(
+        comparison,
+      );
+      expect(
+        parseStoredReportPageSessionState({ comparison: "invalid" }).comparison,
+      ).toBe("previous");
+      expect(parseStoredReportPageSessionState({}).comparison).toBe("previous");
+    },
+  );
   test("restores independent grouping paths and sanitizes malformed state", () => {
     const parsed = parseStoredReportPageSessionState({
       selectedGrouping: "assetClass",

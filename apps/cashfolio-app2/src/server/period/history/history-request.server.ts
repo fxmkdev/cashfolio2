@@ -14,7 +14,8 @@ import {
   withHistoryDiagnostics,
 } from "../../history-performance.server";
 import { getHistoryWindow } from "./history-window";
-import { yearlyComparisons } from "../../../shared/reporting/yearly-comparisons";
+import { comparisonPeriods } from "../../../shared/reporting/comparison-periods";
+import { toUtcPlainDate } from "../../../shared/temporal-adapters";
 import { resolvePeriodSelection } from "../period-selection";
 import {
   getHistoryMetricScopeFilter,
@@ -103,16 +104,22 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     firstBookingDate: minDate,
     now,
   });
-  const rolling = selected.granularity === "rolling";
-  const end = selected.to.toISOString();
-  const windows = yearlyComparisons(end, rolling, minDate.toISOString());
+  const end = toUtcPlainDate(selected.to);
+  const windows = comparisonPeriods(
+    end.toString(),
+    selected.granularity,
+    minDate.toISOString(),
+    data.pageSize,
+  );
+  const partial =
+    selected.granularity === "month"
+      ? end.day !== end.daysInMonth
+      : selected.granularity === "year" &&
+        !(end.month === 12 && end.day === 31);
   return {
     values: windows.map((w) => w.periodValue),
     nextBefore: undefined,
-    cutoffs:
-      !rolling && !end.startsWith(`${selected.year}-12-31`)
-        ? windows.map((w) => new Date(w.to))
-        : undefined,
+    cutoffs: partial ? windows.map((w) => new Date(w.to)) : undefined,
   };
 }
 

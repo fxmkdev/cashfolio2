@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
+import { COMPARISON_MONTHS } from "@/shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "@/shared/reporting/yearly-comparisons";
 import { matchesComparisons } from "./yearly-history";
 import type {
@@ -52,11 +53,11 @@ export type HistoryRequestProps = Pick<
   "accountBookId" | "overview"
 > & {
   locale: UserLocale;
-  loadHistory: LoadReportHistory;
+  loadHistory?: LoadReportHistory;
 };
 
 type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
-type BatchKind = "report" | "average" | "yearly";
+type BatchKind = "report" | "average" | "comparison" | "previousMonth";
 
 function matchesScope(
   batch: ReportHistoryBatch,
@@ -88,15 +89,17 @@ export function useReportHistory(
   }, [overview, kind, metric]);
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!range) return null;
-      const window =
-        kind === "yearly"
-          ? {
-              granularity: "year" as const,
-              comparisonPeriod: getSelectedExplicitPeriodValue(range),
-              pageSize: COMPARISON_YEARS,
-            }
-          : { granularity: "month" as const, ...reportHistoryWindow(range) };
+      if (!range || !loadHistory) return null;
+      const comparison = kind === "comparison" || kind === "previousMonth";
+      const monthly = range.selectedGranularity === "month";
+      const months = kind === "previousMonth" ? 1 : COMPARISON_MONTHS;
+      const window = comparison
+        ? {
+            granularity: monthly ? ("month" as const) : ("year" as const),
+            comparisonPeriod: getSelectedExplicitPeriodValue(range),
+            pageSize: monthly ? months : COMPARISON_YEARS,
+          }
+        : { granularity: "month" as const, ...reportHistoryWindow(range) };
       const batch = await loadHistory({
         data: {
           accountBookId,
@@ -107,22 +110,21 @@ export function useReportHistory(
         signal,
         fetch: fetchWithResourceErrors,
       });
-      const matches =
-        kind === "yearly"
-          ? matchesComparisons(range, batch)
-          : matchesReportHistory(range, batch);
+      const matches = comparison
+        ? matchesComparisons(range, batch, months)
+        : matchesReportHistory(range, batch);
       return matches && matchesScope(batch, metric, scope) ? batch : null;
     },
     [accountBookId, locale, range, loadHistory, metric, scope, kind],
   );
   return useGainLossRequest({
-    enabled: enabled && !!range && reportHasStarted(overview),
+    enabled: enabled && !!loadHistory && !!range && reportHasStarted(overview),
     scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
     refreshKey: overview,
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      (kind === "yearly"
+      (kind === "comparison" || kind === "previousMonth"
         ? t("reports:historyFailed")
         : t("reports:monthlyFailed")),
   });

@@ -32,10 +32,6 @@ beforeEach(() => {
     netWorthScopes: [],
     hasCashAccounts: true,
   });
-});
-afterEach(cleanupHistory);
-
-it("computes scoped YTD windows from bounded snapshots even for inactive categories", async () => {
   snapshots.mockImplementation(({ comparisonEnd }) => [
     { data: { selection: { to: comparisonEnd } } },
   ]);
@@ -43,6 +39,7 @@ it("computes scoped YTD windows from bounded snapshots even for inactive categor
     totalReturn: 1,
     income: 1,
     expenses: 500,
+    incomplete: { flows: true, balances: false },
     savings: 1,
     cashFlow: 1,
     gainsLosses: 1,
@@ -58,6 +55,51 @@ it("computes scoped YTD windows from bounded snapshots even for inactive categor
     },
     scopedMetricValue: 0,
   });
+});
+afterEach(cleanupHistory);
+
+it("uses the prior closed month without querying an opening balance", async () => {
+  const result = await getPeriodHistory({
+    data: {
+      ...data,
+      granularity: "month",
+      comparisonPeriod: "2026-02",
+      pageSize: 1,
+    },
+  });
+  expect(result.points.map((p) => p.periodValue)).toEqual(["2026-01"]);
+  expect(loadHistoryOpeningBalancePoint).not.toHaveBeenCalled();
+  expect(snapshots).not.toHaveBeenCalled();
+});
+
+it.each([1, 12])(
+  "uses separate cutoff snapshots for %i prior months",
+  async (pageSize) => {
+    const result = await getPeriodHistory({
+      data: {
+        ...data,
+        granularity: "month",
+        comparisonPeriod: "2026-03",
+        pageSize,
+      },
+    });
+    expect(result.points).toHaveLength(pageSize);
+    expect(result.points.at(-1)).toMatchObject({
+      periodValue: "2026-02",
+      periodEndDate: "2026-02-17T00:00:00.000Z",
+      expenses: 500,
+      incomplete: { flows: true, balances: false },
+    });
+    expect(
+      result.points.every((p) => p.periodEndDate.slice(8, 10) === "17"),
+    ).toBe(true);
+    expect(snapshots).toHaveBeenCalledTimes(pageSize);
+    expect(loadPeriodHistoryPoint).not.toHaveBeenCalled();
+    expect(result.freshness?.validUntil).toBe(0);
+  },
+);
+
+it("computes scoped YTD windows from bounded snapshots even for inactive categories", async () => {
   const result = await getPeriodHistory({
     data: {
       ...data,
@@ -106,6 +148,13 @@ it.each([
 it.each([
   { comparisonPeriod: "2025-12" },
   { comparisonPeriod: "ytd" },
+  { comparisonPeriod: "2026-03", granularity: "month", pageSize: 2 },
+  {
+    comparisonPeriod: "2026-03",
+    granularity: "month",
+    pageSize: 1,
+    before: "2025-12",
+  },
   { before: "2024" },
   { pageSize: 4 },
   { granularity: "month" },

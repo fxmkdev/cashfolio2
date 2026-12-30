@@ -5,7 +5,6 @@ import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
-import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
 import {
   december,
@@ -252,21 +251,6 @@ export const GermanMobile: Story = {
       history.getByText("Monatsdurchschnitt (2 vollständige Monate)"),
     ).toBeVisible();
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
-  },
-};
-export const Monthly: Story = {
-  args: {
-    overview: deriveOverviewFromSelectedPeriodValue("2026-02"),
-    selectedPeriodValue: "2026-02",
-    loadHistory: fn<LoadReportHistory>(),
-  },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("heading", { name: "History" })).toBeNull();
-    await expect(
-      canvas.getByTestId("period-stat-card-expenses"),
-    ).not.toHaveAttribute("aria-pressed");
-    await expect(args.loadHistory).not.toHaveBeenCalled();
   },
 };
 export const NoCashAccounts: Story = {

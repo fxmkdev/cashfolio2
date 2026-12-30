@@ -7,6 +7,7 @@ import type { HistoryOpeningBalancePoint } from "./period-history-opening-balanc
 export type PeriodHistoryGranularity = "month" | "year";
 
 export type PeriodHistoryPoint = {
+  incomplete?: { flows: boolean; balances: boolean };
   periodValue: string;
   periodLabel: string;
   periodEndDate: string;
