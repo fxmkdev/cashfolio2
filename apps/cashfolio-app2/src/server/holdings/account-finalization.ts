@@ -72,6 +72,10 @@ export function applyHoldingAccountExecution(
     args.state.realizedGainLoss ?? toMoney(0),
     realizedGainLossDelta,
   );
+  args.state.onPricedMovement?.(
+    event.bookingId,
+    event.effectiveReferenceAmount,
+  );
   emitHoldingExecution(
     args,
     executionUnitPriceInReference,

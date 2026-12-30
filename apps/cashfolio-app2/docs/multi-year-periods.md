@@ -244,7 +244,15 @@ or missing balances and gain/loss inputs for All Funds. An unpriced trade can
 leave a gain in the reconciliation movement even with two priced balances. Keep
 that movement intact. For display, `availableMovement` carries the independently
 priced subtotal when it differs. Affected ancestors aggregate these subtotals
-before rounding. An account with no priced movement shows **—**.
+before rounding. When valuation is incomplete and no movement could be priced,
+show **—**.
+
+For tracked holdings, collect movement as FIFO applies the postings. Trades use
+their effective execution amounts. A transfer moves signed lot cost from sender
+to recipient, including the portion that closes opposite lots. A carry across
+the period boundary uses the basis removed or added inside the period. Recorded
+statement adjustments still affect FIFO and valuation but contribute no
+movement. A priced movement that offsets another still counts as activity.
 
 Priced postings that offset still contribute a valued zero. Multi-year reports
 count bookings in the existing opening and closing balance queries so transfers

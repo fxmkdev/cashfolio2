@@ -157,13 +157,18 @@ export function applyHoldingTransfer(args: {
       continue;
     }
 
-    transferPool.push(
-      ...drainTransferLots({
-        lots: state.lots,
-        quantity: moneyAbs(booking.value),
-        lotSign,
-      }).map((lot) => ({ ...lot, transferSourceBookingId: booking.id })),
-    );
+    const drained = drainTransferLots({
+      lots: state.lots,
+      quantity: moneyAbs(booking.value),
+      lotSign,
+    });
+    for (const lot of drained) {
+      state.onPricedMovement?.(
+        booking.id,
+        moneyMultiply(lot.quantity.neg(), lot.unitCostInReference),
+      );
+      transferPool.push({ ...lot, transferSourceBookingId: booking.id });
+    }
   }
 
   for (const booking of destinationBookings) {

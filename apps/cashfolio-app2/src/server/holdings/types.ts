@@ -85,6 +85,8 @@ export type HoldingExecutionEvent = {
 
 export type HoldingAccountState = {
   account: HoldingRateConvertibleAccount;
+  // Observe signed flows only when replay actually changes the account.
+  onPricedMovement?: (bookingId: string, amount: Money) => void;
   lots: HoldingLot[];
   executionEvents: HoldingExecutionEvent[];
   skipped: boolean;

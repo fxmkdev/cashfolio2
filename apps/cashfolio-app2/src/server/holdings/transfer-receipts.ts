@@ -52,6 +52,11 @@ export function receiveHoldingTransfer(args: HoldingTransferReceiptArgs) {
       totals,
     );
     const movedQuantity = moneyMultiply(sign, magnitude);
+    // The full carried basis enters once, including any opposite lots closed.
+    state.onPricedMovement?.(
+      booking.id,
+      moneyMultiply(movedQuantity, carried.unitCostInReference),
+    );
     insertTransferredRemainder(state, carried, movedQuantity, closedQuantity);
     carried.quantity = moneySubtract(carried.quantity, movedQuantity);
     remaining = moneySubtract(remaining, magnitude);

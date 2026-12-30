@@ -180,10 +180,10 @@ function allocateAll(
       a.movement = a.change.minus(a.valuation);
     }
     if (!all.trackMissing) continue;
-    const priced = activity.pricedExecutions.get(id);
+    const priced = activity.pricedMovements.get(id);
     if (incomplete.has(id) || activity.gains.gainsLosses.missing.has(id)) {
       // The residual can contain unseparated gains. Only independently
-      // priced executions can contribute to this account's display subtotal.
+      // priced trades and carried basis contribute to the display subtotal.
       all.partial = true;
       entry.availableMovement = priced ?? toMoney(0);
       recordAllocation(all, id, false);

@@ -23,6 +23,7 @@ import {
 } from "../breakdown/period-gains-losses-contributions";
 
 import { isNearZero } from "../../holdings/quantity-policy";
+import { isExplicitGainLossBooking } from "../../holdings/common";
 import type {
   HoldingRateConvertibleAccount,
   HoldingTransaction,
@@ -39,7 +40,7 @@ import type { FlowActivity } from "../overview/flow-valuation";
 
 type PeriodHoldingGainLossArgs = {
   onGainActivity?: FlowActivity["recordGain"];
-  pricedExecutions?: FlowActivity["pricedExecutions"];
+  pricedMovements?: FlowActivity["pricedMovements"];
   periodStart: Date;
   periodEndExclusive: Date;
   periodEnd: Date;
@@ -284,6 +285,26 @@ function toTransferClearingHoldingBooking(
   };
 }
 
+function observePricedMovements(
+  { pricedMovements, holdingTransactions }: PeriodHoldingGainLossArgs,
+  state: HoldingGainLossWorkingState,
+) {
+  if (!pricedMovements) return;
+  // The balance side of a statement adjustment still participates in FIFO.
+  // Exclude it before recording either the amount or evidence of a movement.
+  const adjustments = new Set<string>();
+  for (const { bookings } of holdingTransactions) {
+    if (bookings.some(isExplicitGainLossBooking))
+      for (const booking of bookings) adjustments.add(booking.id);
+  }
+  for (const [id, account] of state.stateByHoldingAccountId) {
+    account.onPricedMovement = (bookingId, amount) => {
+      if (!adjustments.has(bookingId))
+        pricedMovements.set(id, moneyAdd(pricedMovements.get(id) ?? 0, amount));
+    };
+  }
+}
+
 async function computeTrackedPeriodHoldings(
   args: PeriodHoldingGainLossArgs,
   trackedHoldingAccounts: HoldingRateConvertibleAccount[],
@@ -317,20 +338,9 @@ async function computeTrackedPeriodHoldings(
     holdingGainLossState,
     onSkippedItem,
   );
-  const { pricedExecutions } = args;
+  observePricedMovements(args, holdingGainLossState);
   const result = await finalizeHoldingGainLossState({
     onSkippedItem,
-    onAccountExecutionEvent: pricedExecutions
-      ? ({ accountId, effectiveReferenceAmount }) => {
-          pricedExecutions.set(
-            accountId,
-            moneyAdd(
-              pricedExecutions.get(accountId) ?? 0,
-              effectiveReferenceAmount,
-            ),
-          );
-        }
-      : undefined,
     onAccountOpenLotValuation,
     state: holdingGainLossState,
     periodEnd: args.periodEnd,
