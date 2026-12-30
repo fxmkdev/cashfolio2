@@ -79,6 +79,7 @@ function chart(
   path: string[] = [],
   previousPeriod?: string,
   tree = comparisonTree(current, prior, labelFor),
+  averages = monthly,
 ) {
   const onOpen = vi.fn(),
     setPath = vi.fn();
@@ -92,7 +93,7 @@ function chart(
         }),
         onBreakdownAccountDoubleClick: onOpen,
         tree,
-        averages: monthly,
+        averages,
         comparison: {
           values: prior,
           label: previousPeriod ? "Previous Period" : "Historical Average",
@@ -161,6 +162,37 @@ test.each([19.2, 20])(
     ]);
   },
 );
+
+test("a refund after an idle month keeps its marker and average tooltip", () => {
+  const tree = comparisonTree(
+    {
+      hierarchy: [],
+      tableHierarchy: [
+        {
+          id: travel.id,
+          label: travel.name,
+          kind: "account",
+          amount: -20,
+          children: [],
+        },
+      ],
+    },
+    { skipped: 0, total: 0, rows: [] },
+    labelFor,
+  );
+  const { now } = chart([], "2026-01", tree, {
+    total: -10,
+    skipped: 0,
+    rows: [{ ...travel, parentId: undefined, average: -10 }],
+  });
+  expect(now.errorBar?.yLowerKey).toBe("markerValue");
+  expect(now.data?.[0]).toMatchObject({
+    current: -20,
+    baseline: 0,
+    markerValue: -10,
+    comparison: { average: "-$10.00", difference: "-$10.00" },
+  });
+});
 
 test("either bar drills into a comparison-only group and exposes the monthly marker on the current series", () => {
   const { now, baseline, click, setPath } = chart();

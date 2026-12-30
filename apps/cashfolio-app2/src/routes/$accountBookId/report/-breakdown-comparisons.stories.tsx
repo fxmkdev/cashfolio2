@@ -1,7 +1,7 @@
 import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { reportPageStoryMeta } from "./-page-view.story-meta";
+import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import { snapshot, loadAverages } from "./-breakdown.story-fixtures";
 
@@ -79,11 +79,17 @@ export const RefundOnlyComparison: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
     await expect(
       await canvas.findByTestId("period-breakdown-chart"),
     ).toBeVisible();
-    await expect(await canvas.findByText("Monthly Average")).toBeVisible();
-    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await expect(
+      await canvas.findByRole("button", { name: "Refund", pressed: true }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1),
+    );
+    await expect(canvas.queryByText("Monthly Average")).toBeNull();
   },
 };
 
@@ -151,7 +157,8 @@ export const PeriodBreakdownComparison: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText("Monthly Average");
+    await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
+    await chooseComparison(canvasElement, "Previous Period");
     await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
     const housing = await canvas.findByRole("button", {
       name: "Housing",
@@ -175,7 +182,7 @@ export const PeriodBreakdownComparison: Story = {
     await expect(canvas.queryByText("Monthly Average")).toBeNull();
     await userEvent.dblClick(housing);
     await expect(travelToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByText("Monthly Average")).toBeVisible();
+    await expect(food).toHaveAttribute("aria-pressed", "true");
     await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
@@ -218,24 +225,14 @@ export const PeriodBreakdownComparison: Story = {
     await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith(
       "travel",
     );
-    const choose = async (name: string) => {
-      await userEvent.click(
-        canvas.getByRole("combobox", { name: "Compare With" }),
-      );
-      await userEvent.click(
-        await within(canvasElement.ownerDocument.body).findByRole("option", {
-          name,
-        }),
-      );
-    };
-    await choose("Historical Average");
+    await chooseComparison(canvasElement, "Historical Average");
     await table.findByText("-1,500.00");
     await userEvent.dblClick(row.getByText("1,500.00"));
     await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(3);
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     await table.findByText("Consulting");
     await expect(table.getByText("Historical Average")).toBeVisible();
-    await choose("Off");
+    await chooseComparison(canvasElement, "Off");
     await expect(table.queryByText("Change")).toBeNull();
     await expect(table.getByText("Monthly Average")).toBeVisible();
     await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
@@ -262,6 +259,7 @@ export const DuplicateCategoryNames: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Historical Average");
     await canvas.findByRole("button", { name: "Travel", pressed: true });
     const [one, two] = canvas.getAllByRole("button", {
       name: "Food",
