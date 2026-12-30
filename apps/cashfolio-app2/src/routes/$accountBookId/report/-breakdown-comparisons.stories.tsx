@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const RefundOnlyComparison: Story = {
-  name: "Refund Monthly Marker Interaction Test",
+  name: "Refund Previous Period Marker Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     overview: {
@@ -51,27 +51,7 @@ export const RefundOnlyComparison: Story = {
         expense: { total: 0, skipped: 0, rows: [] },
       },
     }),
-    loadBreakdownAverages: fn(async () => ({
-      ...snapshot,
-      averages: {
-        count: 2,
-        ranges: [{ from: january.from, to: snapshot.periodDateRange.to }],
-        income: { total: 0, skipped: 0, rows: [] },
-        expense: {
-          total: -10,
-          skipped: 0,
-          rows: [
-            {
-              id: "account:refund",
-              name: "Refund",
-              kind: "account" as const,
-              parentId: undefined,
-              average: -10,
-            },
-          ],
-        },
-      },
-    })),
+    loadBreakdownAverages: fn(loadAverages),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -80,41 +60,97 @@ export const RefundOnlyComparison: Story = {
       await canvas.findByTestId("period-breakdown-chart"),
     ).toBeVisible();
     await expect(
-      await canvas.findByRole("button", { name: "Refund", pressed: true }),
-    ).toBeVisible();
-    await waitFor(() =>
-      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1),
-    );
-    await expect(canvas.queryByText("Monthly Average")).toBeNull();
+      await canvas.findByTestId("period-breakdown-key"),
+    ).toHaveTextContent("Current Period");
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
   },
 };
 
-async function checkLegend(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement);
-  const housing = await canvas.findByRole("button", {
-    name: "Housing",
-    pressed: true,
-  });
-  const food = canvas.getByRole("button", { name: "Food", pressed: true });
-  const travelToggle = canvas.getByRole("button", {
-    name: "Travel",
-    pressed: true,
-  });
-  await userEvent.click(housing);
-  await expect(housing).toHaveAttribute("aria-pressed", "false");
-  await expect(food).toHaveAttribute("aria-pressed", "true");
-  housing.focus();
-  await userEvent.keyboard("{Enter}");
-  await expect(housing).toHaveAttribute("aria-pressed", "true");
-  await userEvent.dblClick(housing);
-  await expect(food).toHaveAttribute("aria-pressed", "false");
-  await expect(travelToggle).toHaveAttribute("aria-pressed", "false");
-  await expect(housing).toHaveAttribute("aria-pressed", "true");
-  await expect(canvas.queryByText("Monthly Average")).toBeNull();
-  await userEvent.dblClick(housing);
-  await expect(travelToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(food).toHaveAttribute("aria-pressed", "true");
-}
+export const ComparisonMarkerNavigation: Story = {
+  name: "Comparison Marker Navigation Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: {
+      ...baseOverview,
+      minBookingDate: january.from,
+      expenseBreakdown: {
+        ...baseOverview.expenseBreakdown,
+        tableHierarchy: [
+          {
+            id: "account:rent",
+            label: "Rent",
+            kind: "account",
+            amount: 1000,
+            children: [],
+          },
+          {
+            id: "account:food",
+            label: "Food",
+            kind: "account",
+            amount: 250,
+            children: [],
+          },
+        ],
+      },
+    },
+    loadBreakdownComparisons: async ({ data }) => ({
+      ...snapshot,
+      mode: data.mode,
+      periods: [january],
+      averages: {
+        count: 1,
+        ranges: [january],
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: {
+          total: 1000,
+          skipped: 0,
+          rows: ["Food", "Travel"].map((name) => ({
+            id: "account:" + name.toLowerCase(),
+            name,
+            kind: "account" as const,
+            parentId: undefined,
+            average: 500,
+          })),
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    await canvas.findByTestId("period-breakdown-key");
+    const chart = canvas.getByTestId("period-breakdown-chart");
+    chart.scrollIntoView({ block: "center" });
+    async function doubleClick(label: string, x: number, y: number) {
+      const hit = await waitFor(async () => {
+        const target = chart.querySelector<HTMLElement>(
+          ".ag-charts-series-area",
+        )!;
+        const box = target.getBoundingClientRect();
+        const coords = {
+          clientX: box.left + box.width * x,
+          clientY: box.top + box.height * y,
+        };
+        await userEvent.pointer({ target, coords });
+        const tooltip = chart.querySelector(".ag-charts-tooltip");
+        expect(tooltip).toBeVisible();
+        expect(tooltip).toHaveTextContent(label);
+        expect(tooltip).toHaveTextContent("500.00");
+        return { target, coords };
+      });
+      await userEvent.pointer({ ...hit, keys: "[MouseLeft][MouseLeft]" });
+    }
+    // Rent sets the scale to 1,000. Both markers sit halfway across it.
+    await doubleClick("Travel", 0.5, 5 / 6);
+    await doubleClick("Food", 0.5, 0.5);
+    await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
+    await doubleClick("Food", 0.125, 0.5);
+    await waitFor(() =>
+      expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith("food"),
+    );
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(1);
+  },
+};
 
 export const PeriodBreakdownComparison: Story = {
   name: "Category Comparison Interaction Test",
@@ -129,7 +165,13 @@ export const PeriodBreakdownComparison: Story = {
     await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
     await chooseComparison(canvasElement, "Previous Period");
     await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
-    await checkLegend(canvasElement);
+    const key = await canvas.findByTestId("period-breakdown-key");
+    await expect(key).toHaveTextContent("Current Period");
+    await expect(key).toHaveTextContent(/Compared with .*2026/);
+    await expect(
+      canvas.queryByRole("button", { name: "Housing", pressed: true }),
+    ).toBeNull();
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
@@ -137,6 +179,7 @@ export const PeriodBreakdownComparison: Story = {
       }),
     );
     const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await expect(key).not.toBeInTheDocument();
     await table.findByText("Travel");
     await table.findByText("+43.9%");
     await expect(
@@ -187,94 +230,27 @@ export const PeriodBreakdownComparison: Story = {
   },
 };
 
-export const IsolateFromEmptyLegend: Story = {
-  name: "Isolate From Empty Legend Interaction Test",
+export const ComparisonMarkerModes: Story = {
+  name: "Comparison Marker Modes Interaction Test",
   tags: ["regression", "!autodocs"],
   args: PeriodBreakdownComparison.args,
-  play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
-    const canvas = within(canvasElement);
-    await chooseComparison(canvasElement, "Previous Period");
-    await user.click(canvas.getByRole("radio", { name: "Income" }));
-    const legend = within(
-      await canvas.findByRole("group", { name: "Income Breakdown" }),
-    );
-    const salary = legend.getByRole("button", { name: "Salary" });
-    const entries = legend.getAllByRole("button");
-    await expect(entries.length).toBeGreaterThan(1);
-
-    const gestures = [
-      async () => {
-        salary.focus();
-        await user.keyboard("{Shift>}{Enter}{/Shift}");
-      },
-      () => user.dblClick(salary),
-      async () => {
-        await user.keyboard("{Shift>}");
-        await user.click(salary);
-        await user.keyboard("{/Shift}");
-      },
-    ];
-    for (const isolate of gestures) {
-      for (const entry of entries) await user.click(entry);
-      await expect(
-        legend.queryAllByRole("button", { pressed: true }),
-      ).toHaveLength(0);
-      await isolate();
-      await expect(legend.getByRole("button", { pressed: true })).toBe(salary);
-      await isolate();
-      await expect(
-        legend.getAllByRole("button", { pressed: true }),
-      ).toHaveLength(entries.length);
-    }
-  },
-};
-
-export const DuplicateCategoryNames: Story = {
-  name: "Same Name Category Legend Interaction Test",
-  tags: ["regression", "!autodocs"],
-  parameters: { colorScheme: "dark" },
-  args: {
-    ...PeriodBreakdownComparison.args,
-    overview: {
-      ...baseOverview,
-      minBookingDate: "2025-12-01",
-      expenseBreakdown: {
-        ...baseOverview.expenseBreakdown,
-        hierarchy: baseOverview.expenseBreakdown.hierarchy.map((row) =>
-          row.id === "group:transport" ? { ...row, label: "Food" } : row,
-        ),
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await chooseComparison(canvasElement, "Historical Average");
-    await canvas.findByRole("button", { name: "Travel", pressed: true });
-    const [one, two] = canvas.getAllByRole("button", {
-      name: "Food",
-      pressed: true,
-    });
-    await userEvent.click(one);
-    await expect(one).toHaveAttribute("aria-pressed", "false");
-    await expect(two).toHaveAttribute("aria-pressed", "true");
-    two.focus();
-    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     await expect(
-      canvas.getByRole("button", { name: "Housing" }),
-    ).toHaveAttribute("aria-pressed", "false");
-    await expect(two).toHaveAttribute("aria-pressed", "true");
-    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
-    await expect(one).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(two);
+      await canvas.findByTestId("period-breakdown-key"),
+    ).toHaveTextContent("Average (2 Months)");
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
-    await expect(
-      await canvas.findByRole("button", { name: "Salary", pressed: true }),
-    ).toBeVisible();
+    await expect(canvas.getByTestId("period-breakdown-key")).toHaveTextContent(
+      "Average (2 Months)",
+    );
+    await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
-    await expect(
-      await canvas.findAllByRole("button", { name: "Food", pressed: true }),
-    ).toHaveLength(2);
+    await canvas.findByTestId("period-breakdown-key");
+    await chooseComparison(canvasElement, "Off");
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
   },
 };
 
@@ -298,16 +274,14 @@ export const RetryComparison: Story = {
       "Category comparisons could not be loaded.",
     );
     await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
-    await expect(
-      await canvas.findByText(/Monthly Average · 1 item was skipped/),
-    ).toBeVisible();
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
     await expect(
-      await canvas.findByRole("button", { name: "Travel", pressed: true }),
+      await canvas.findByTestId("period-breakdown-key"),
     ).toBeVisible();
     await expect(error).not.toBeInTheDocument();
     await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
-    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
   },
 };
 
@@ -330,6 +304,6 @@ export const MismatchedComparisonDates: Story = {
     await expect(
       canvas.getByRole("button", { name: "Reload Report" }),
     ).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Travel" })).toBeNull();
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
   },
 };

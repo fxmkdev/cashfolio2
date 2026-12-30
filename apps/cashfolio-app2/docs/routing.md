@@ -276,17 +276,16 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     categories. The table uses the full selected-period hierarchy, including
     amounts that the chart hides, and the pinned Amount comes from the report
     summary.
-  - For completed months, years, year-to-date and **12 Months**, each Income and
-    Expenses bar shows its category or group average as a vertical marker,
-    including after drill-down. The scale includes averages beyond the bars. The
-    bar tooltip keeps Amount and Share and adds the average and signed
-    difference, including a percentage for positive averages. Unavailable
-    averages have no marker. Partial opening months, month-to-date and Cash Flow
-    have no average marker.
-  - The first eligible chart or table loads both sets of averages in one request
-    independent of the History selection. The server reads just income and
-    expense bookings for the comparison periods, converts at booking dates and
-    rounds each period's category, group and book total before averaging.
+  - At each drill level, Income and Expenses show one bar per category. When
+    **Compare With** is active, a vertical marker shows the selected comparison.
+    The scale includes markers beyond the bars. The tooltip adds the comparison
+    amount and signed change to Amount and Share, including a percentage for
+    positive baselines. Unavailable comparisons, **Off** and Cash Flow have no
+    markers.
+  - Opening the table or selecting a shared yearly average loads income and
+    expense averages together, independently of History. The server reads income
+    and expense bookings for the comparison periods, converts at booking dates
+    and rounds each period's category, group and book total before averaging.
     Switching views reuses the result. The client checks the book revision,
     reference currency and report dates. Existing amounts remain available if
     the request fails. If conversion rates are missing, the affected breakdown
@@ -297,7 +296,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - **Compare With** defaults to **Off**, which hides summary and category
     changes. The tab remembers the choice for each book. The History card keeps
     its own controls and comparison figures in all three modes. The Income and
-    Expenses breakdowns keep their own averages in all three modes.
+    Expenses tables keep their own averages in all three modes.
   - Income and Expenses use the same flow windows and change rules as their
     summary cards. A single comparison request covers both category trees. Year
     and **12 Months** reports reuse the existing yearly average for **Historical
@@ -307,12 +306,11 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     zero. Unavailable valuations show **—** and suppress changes, even if the
     summary has a numeric total. Partial conversions show the available amounts
     with a warning.
-  - Paired bars show the current and comparison amounts at each drill level.
-    Tables retain the existing order and show both amounts alongside **Change**
+  - Tables retain the existing order and show both amounts alongside **Change**
     and any separate monthly or yearly average. Sorting **Change** ranks
     siblings by the size of the monetary change. The pinned total stays
     independent of expanded rows. Double-clicking a category's **Previous
-    Period** bar or cell opens the previous ledger period. A partial comparison
+    Period** table cell opens the previous ledger period. A partial comparison
     shows the matched dates but opens the full month or year. Historical
     averages have no ledger target.
   - The six flow cards compare totals with the preceding period or the

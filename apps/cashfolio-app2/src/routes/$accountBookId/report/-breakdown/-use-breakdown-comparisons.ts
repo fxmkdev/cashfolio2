@@ -118,25 +118,9 @@ function useComparisonRequest({
 }
 
 function useCategoryRequests(inputs: ComparisonInputs) {
-  const { overview } = inputs;
   const state = useComparisonRequest(inputs);
-  const { side, sharedAverage, request, periods } = state;
-  const active =
-    side === "expense" ? overview.expenseBreakdown : overview.incomeBreakdown;
-  const baseline =
-    side === "cashFlow" ? undefined : request.data?.averages?.[side];
-  const averages = useBreakdownAverages({
-    ...inputs,
-    sharedAverage,
-    hasChartRows: baseline
-      ? !!(
-          active.tableHierarchy?.length ||
-          active.unvaluedRows?.length ||
-          baseline.rows.length ||
-          active.hierarchy.length
-        )
-      : active.hierarchy.length > 0,
-  });
+  const { sharedAverage, periods } = state;
+  const averages = useBreakdownAverages({ ...inputs, sharedAverage });
   // Yearly History and the year/rolling flow comparison use the same cutoffs.
   if (!sharedAverage || !averages) return { ...state, averages };
   const data = averages.data?.averages;

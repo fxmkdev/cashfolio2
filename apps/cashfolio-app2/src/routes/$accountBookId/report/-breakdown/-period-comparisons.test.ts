@@ -1,4 +1,3 @@
-import { _Theme } from "ag-charts-community";
 import { test, expect, vi } from "vitest";
 import {
   commonArgs,
@@ -79,7 +78,6 @@ function chart(
   path: string[] = [],
   previousPeriod?: string,
   tree = comparisonTree(current, prior, labelFor),
-  averages = monthly,
   sharedAverage = false,
 ) {
   const onOpen = vi.fn(),
@@ -97,12 +95,6 @@ function chart(
         }),
         onBreakdownAccountDoubleClick: onOpen,
         tree,
-        averages: {
-          count: sharedAverage ? 3 : 12,
-          ranges: [],
-          income: averages,
-          expense: averages,
-        },
         comparison: {
           sharedAverage,
           values: prior,
@@ -120,33 +112,55 @@ function chart(
         setDrillPathByBreakdown: setPath,
       }).chartOptions,
   );
-  const [now, baseline] = getBarSeries(options);
-  function click(series: typeof now) {
+  const bars = getBarSeries(options);
+  function click(
+    series: (typeof bars)[number],
+    x = series.data![0].amount / 2,
+  ) {
     const listener = series.listeners!.seriesNodeDoubleClick!;
     listener({
       datum: series.data!.at(-1),
       event: new Event("dblclick"),
+      coordinates: { x: { value: x } },
     } as Parameters<typeof listener>[0]);
   }
-  return { now, baseline, click, onOpen, setPath, options };
+  return { bars, click, onOpen, setPath, options };
 }
+
+function tooltip(series: ReturnType<typeof getBarSeries>[number]) {
+  const renderer = series.tooltip!.renderer!;
+  return renderer({ datum: series.data![0] } as Parameters<typeof renderer>[0]);
+}
+
 test.each(["2026-01", undefined])(
-  "uses the category palette and mutes only the comparison for %s",
+  "shows one bar and one comparison marker per category for %s",
   (period) => {
-    const { now, baseline, options } = chart([], period);
+    const { bars, options } = chart([], period);
     expect(options.legend?.enabled).toBe(false);
-    expect(now.fillOpacity).toBe(1);
-    expect(baseline.fillOpacity).toBe(0.55);
-    const { fills } = _Theme.getChartTheme("ag-default").palette;
-    for (const series of [now, baseline]) {
-      const style = series.itemStyler!;
-      series.data!.forEach((datum, i) => {
-        expect(style({ datum } as Parameters<typeof style>[0])).toMatchObject({
-          fill: fills[i],
-          stroke: fills[i],
-        });
+    expect(bars).toHaveLength(current.hierarchy.length + 1);
+    for (const bar of bars) {
+      expect(bar.data).toHaveLength(1);
+      expect(bar.fill).toBeUndefined();
+      expect(bar).toMatchObject({
+        grouped: false,
+        yKey: "amount",
+        errorBar: {
+          yLowerKey: "baseline",
+          yUpperKey: "baseline",
+          cap: { length: 20, strokeWidth: 3 },
+        },
       });
     }
+    expect(bars[0].data![0]).toMatchObject({
+      amount: 1900,
+      baseline: 0,
+      changeLabel: "+$1,900.00",
+    });
+    expect(bars.at(-1)?.data?.[0]).toMatchObject({
+      id: "group:leisure",
+      amount: 0,
+      baseline: 800,
+    });
   },
 );
 
@@ -167,8 +181,8 @@ test.each([19.2, 20])(
       prior,
       labelFor,
     );
-    const { now } = chart([], "2026-01", tree);
-    expect(now.data?.map((row) => row.percentageLabel)).toEqual([
+    const { bars } = chart([], "2026-01", tree);
+    expect(bars.map((bar) => bar.data![0].percentageLabel)).toEqual([
       "—",
       "—",
       "—",
@@ -177,30 +191,29 @@ test.each([19.2, 20])(
   },
 );
 
-test("a shared yearly average keeps the marker and appears just once in paired tooltips", () => {
-  const { now, baseline } = chart(
-    ["group:leisure"],
-    undefined,
-    undefined,
-    prior,
-    true,
-  );
-  expect(now.data![0]).toMatchObject({ baseline: 800, markerValue: 800 });
-  const renderer = baseline.tooltip!.renderer!;
-  expect(
-    renderer({ datum: baseline.data![0] } as Parameters<typeof renderer>[0]),
-  ).toMatchObject({
-    heading: "Travel",
-    data: [
-      { value: "$0.00" },
-      { label: "Average (3 Years)", value: "$800.00" },
-      { label: "Change", value: "-$800.00 (-100%)" },
-      { label: "Share" },
-    ],
-  });
-});
+test.each([
+  ["2026-01", false, "Previous Period"],
+  [undefined, false, "Historical Average"],
+  [undefined, true, "Average (3 Years)"],
+] as const)(
+  "shows only the selected comparison in the tooltip for %s (shared average %s)",
+  (period, shared, label) => {
+    const { bars } = chart(["group:leisure"], period, undefined, shared);
+    expect(bars).toHaveLength(1);
+    expect(bars[0].data![0]).toMatchObject({ baseline: 800, amount: 0 });
+    expect(tooltip(bars[0])).toMatchObject({
+      heading: "Travel",
+      data: [
+        { value: "$0.00" },
+        { label, value: "$800.00" },
+        { label: "Change", value: "-$800.00 (-100%)" },
+        { label: "Share" },
+      ],
+    });
+  },
+);
 
-test("a refund after an idle month keeps its marker and average tooltip", () => {
+test("a refund after an idle month has a zero marker and no percentage change", () => {
   const tree = comparisonTree(
     {
       hierarchy: [],
@@ -217,77 +230,96 @@ test("a refund after an idle month keeps its marker and average tooltip", () => 
     { skipped: 0, total: 0, rows: [] },
     labelFor,
   );
-  const { now } = chart([], "2026-01", tree, {
-    total: -10,
-    skipped: 0,
-    rows: [{ ...travel, parentId: undefined, average: -10 }],
-  });
-  expect(now.errorBar?.yLowerKey).toBe("markerValue");
-  expect(now.data?.[0]).toMatchObject({
-    current: -20,
+  const { bars } = chart([], "2026-01", tree);
+  expect(bars[0].errorBar?.yLowerKey).toBe("baseline");
+  expect(bars[0].data?.[0]).toMatchObject({
+    amount: -20,
     baseline: 0,
-    markerValue: -10,
-    comparison: { average: "-$10.00", difference: "-$10.00" },
+    changeLabel: "-$20.00",
   });
 });
 
-test("either bar drills into a comparison-only group and exposes the monthly marker on the current series", () => {
-  const { now, baseline, click, setPath } = chart();
-  expect(now).toMatchObject({
-    grouped: true,
-    yKey: "current",
-    errorBar: { yLowerKey: "markerValue" },
-  });
-  expect(baseline).toMatchObject({
-    grouped: true,
-    yKey: "baseline",
-    yName: "Historical Average",
-  });
-  expect(baseline.errorBar).toBeUndefined();
-  expect(now.data![0].changeLabel).toBe("+$1,900.00");
-  const style = now.errorBar!.itemStyler!;
-  expect(now.data![0].markerValue).toBe(1900);
-  expect(
-    style({ datum: now.data![0] } as Parameters<typeof style>[0]),
-  ).toMatchObject({ visible: false });
-  expect(now.data!.at(-1)?.markerValue).toBe(100);
-  expect(
-    style({ datum: now.data!.at(-1) } as Parameters<typeof style>[0]),
-  ).toEqual({});
-  expect(now.data!.at(-1)).toMatchObject({
-    id: "group:leisure",
-    current: 0,
-    baseline: 800,
-    average: 100,
-  });
-  click(baseline);
+test("double-click drills into groups and only opens current ledgers", () => {
+  const { bars, click, setPath } = chart([], "2026-01");
+  click(bars[0]);
   expect(setPath.mock.calls[0][0]({ expense: [] })).toEqual({
-    expense: ["group:leisure"],
+    expense: ["group:housing"],
   });
+  const drilled = chart(["group:housing"], "2026-01");
+  drilled.click(drilled.bars[0]);
+  expect(drilled.onOpen.mock.calls).toEqual([["account-rent"]]);
 });
-test("tooltips distinguish the period change from the monthly average and both bars open the right ledger", () => {
-  const { now, baseline, click, onOpen } = chart(["group:leisure"], "2026-01");
-  const renderer = baseline.tooltip!.renderer!;
-  expect(
-    renderer({ datum: baseline.data![0] } as Parameters<typeof renderer>[0]),
-  ).toMatchObject({
-    heading: "Travel",
+
+test.each([
+  [0, 800],
+  [100, 800],
+  [-100, -800],
+  [-100, 800],
+  [100, -800],
+])(
+  "a marker at %s current and %s prior does not open a ledger",
+  (amount, average) => {
+    const tree = comparisonTree(
+      {
+        hierarchy:
+          amount === 0
+            ? []
+            : [
+                {
+                  id: travel.id,
+                  kind: "account",
+                  label: travel.name,
+                  amount,
+                  children: [],
+                },
+              ],
+      },
+      {
+        total: average,
+        skipped: 0,
+        rows: [{ ...travel, parentId: undefined, average }],
+      },
+      labelFor,
+    );
+    const { bars, click, onOpen } = chart([], "2026-01", tree);
+    click(bars[0], average);
+    expect(onOpen).not.toHaveBeenCalled();
+    click(bars[0], amount / 2);
+    expect(onOpen).toHaveBeenCalledTimes(amount === 0 ? 0 : 1);
+  },
+);
+
+test("a comparison beyond the current bar uses its own value and preserves the share", () => {
+  const tree = comparisonTree(
+    current,
+    {
+      ...prior,
+      rows: [
+        {
+          id: "group:housing",
+          kind: "group",
+          name: "Housing",
+          parentId: undefined,
+          average: 2500,
+        },
+      ],
+    },
+    labelFor,
+  );
+  const { bars } = chart([], undefined, tree);
+  const housing = bars[0];
+  expect(housing.data![0]).toMatchObject({ amount: 1900, baseline: 2500 });
+  expect(tooltip(housing)).toEqual({
+    heading: "Housing",
     data: [
-      { value: "$0.00" },
-      { label: "Previous Period", value: "$800.00" },
-      { label: "Change", value: "-$800.00 (-100%)" },
-      { label: "Share" },
-      { label: "Monthly Average", value: "$100.00" },
-      { label: "Difference from Average", value: "-$100.00 (-100%)" },
+      { label: "Amount", value: "$1,900.00" },
+      { label: "Historical Average", value: "$2,500.00" },
+      { label: "Change", value: "-$600.00 (-24%)" },
+      { label: "Share", value: housing.data![0].percentageLabel },
     ],
   });
-  click(baseline);
-  click(now);
-  expect(onOpen.mock.calls).toEqual([["travel", "2026-01"], ["travel"]]);
-  const historical = chart(["group:leisure"]);
-  historical.click(historical.baseline);
-  expect(historical.onOpen).not.toHaveBeenCalled();
 });
+
 test("an unvalued amount on either side stays unavailable", () => {
   const tree = comparisonTree(
     {
@@ -304,6 +336,18 @@ test("an unvalued amount on either side stays unavailable", () => {
     { ...prior, rows: [{ ...travel, parentId: undefined, average: null }] },
     labelFor,
   );
+  const { bars } = chart([], "2026-01", tree);
+  expect(bars[0].data![0]).toMatchObject({
+    amountLabel: "—",
+    changeLabel: "—",
+    baseline: 0,
+  });
+  expect(bars[1].errorBar).toBeUndefined();
+  expect(bars[1].data![0]).toMatchObject({
+    amountLabel: "$0.00",
+    changeLabel: "—",
+    baselineLabel: "—",
+  });
   expect(tree.byId?.get("account:fees")).toMatchObject({
     value: null,
     baseline: 0,

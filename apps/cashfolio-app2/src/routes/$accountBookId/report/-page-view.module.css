@@ -17,29 +17,6 @@
   border-radius: 4px;
 }
 
-.categoryToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 3px;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  border-radius: var(--mantine-radius-sm);
-}
-
-.categoryToggle:hover {
-  background: var(--mantine-color-default-hover);
-}
-
-.categoryToggle[aria-pressed="false"] {
-  text-decoration: line-through;
-  color: var(--mantine-color-dimmed);
-}
-
-.categoryToggle[aria-pressed="false"] > :first-child {
-  opacity: 0.4;
-}
-
 .chartContainer {
   margin-top: 20px;
   width: 100%;

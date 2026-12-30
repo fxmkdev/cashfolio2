@@ -20,23 +20,20 @@ export function renderChartOptions(
 
 export function getBarSeries(options: PeriodBreakdownChartOptions) {
   const series = options.series ?? [];
-  expect(series.length).toBeGreaterThan(1);
+  expect(series.length).toBeGreaterThan(0);
   return series.map((item) => {
     if (item.type !== "bar") throw new Error("Expected a bar series");
     return item;
   });
 }
 
-export function expectCategoryColorsAndLegend(
-  options: PeriodBreakdownChartOptions,
-) {
-  expect(options.legend).toMatchObject({ enabled: true, position: "bottom" });
+export function expectCategoryBars(options: PeriodBreakdownChartOptions) {
+  expect(options.legend).toMatchObject({ enabled: false });
   for (const item of getBarSeries(options)) {
     expect(item.data).toHaveLength(1);
     expect(item).not.toHaveProperty("fill");
     expect(item).not.toHaveProperty("stroke");
-    expect(item.showInLegend).toBe(true);
-    expect(item.legendItemName).toBeUndefined();
+    expect(item.errorBar).toBeUndefined();
     expect(item.yName).toBe(item.data?.[0].label);
     const renderer = item.tooltip?.renderer;
     if (!renderer) throw new Error("Expected a tooltip renderer");

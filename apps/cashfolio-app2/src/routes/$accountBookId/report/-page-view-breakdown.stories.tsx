@@ -89,11 +89,12 @@ export const BreakdownTableModeSmoke: Story = {
     const tableOption = within(breakdownChartTypeControl).getByRole("radio", {
       name: "Table",
     });
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
+    await userEvent.click(tableOption);
     await expect(
       await canvas.findByText(/1 item was skipped because conversion/),
     ).toBeVisible();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-    await userEvent.click(tableOption);
     await expect(tableOption).toBeChecked();
     const breakdownTable = canvas.getByTestId("period-breakdown-table");
     await expect(breakdownTable).toBeInTheDocument();

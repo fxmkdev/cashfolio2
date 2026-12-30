@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import {
   baseOverview,
@@ -77,21 +77,17 @@ const load: LoadBreakdownAverages = async () => ({
   },
 });
 
-export const MonthlyAverageMarkers: Story = {
-  name: "Monthly Average Markers Interaction Test",
+export const ComparisonOff: Story = {
+  name: "Comparison Off Interaction Test",
   args: { loadBreakdownAverages: fn(load) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => {
-      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-      expect(canvas.queryByText("Loading averages…")).toBeNull();
-    });
     for (const name of ["Income", "Cash Flow", "Expenses"]) {
       await userEvent.click(canvas.getByRole("radio", { name }));
       await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
-      await expect(canvas.queryByText("Monthly Average")).toBeNull();
+      await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     }
-    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
   },
   tags: ["regression", "!autodocs"],
 };
@@ -128,12 +124,13 @@ export const YearlyAverageMarkers: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => {
-      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-      expect(canvas.queryByText("Loading averages…")).toBeNull();
-    });
-    await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
-    await expect(canvas.queryByText("Average (3 Years)")).toBeNull();
+    await chooseComparison(canvasElement, "Historical Average");
+    await expect(
+      await canvas.findByTestId("period-breakdown-key"),
+    ).toHaveTextContent("Average (3 Years)");
+    await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+    await chooseComparison(canvasElement, "Off");
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     const chartType = within(canvas.getByLabelText("Breakdown Chart Type"));
     await userEvent.click(chartType.getByRole("radio", { name: "Table" }));

@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import { resourceMessage } from "@/components/dialogs/resource-message";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import type { getBreakdownAverages } from "@/server/period";
@@ -32,39 +31,16 @@ export function matchesBreakdownReport(
   );
 }
 
-export function canCompareBreakdownBars(
-  overview: Pick<
-    ReportPageViewProps["overview"],
-    "selectedGranularity" | "periodDateRange" | "minBookingDate" | "maxDate"
-  >,
-) {
-  if (overview.selectedGranularity === "multi-year") return false;
-  const { from, to } = overview.periodDateRange;
-  const start = toUtcPlainDate(new Date(from));
-  const end = toUtcPlainDate(new Date(to));
-  if (from < overview.minBookingDate || start.day !== 1) return false;
-  const closed = to < overview.maxDate;
-  if (overview.selectedGranularity === "year") {
-    // On January 1 the report clamps YTD to that day in every compared year.
-    const firstDay = from === to && to === overview.maxDate;
-    return start.month === 1 && start.year === end.year && (closed || firstDay);
-  }
-  const months = overview.selectedGranularity === "month" ? 1 : 12;
-  return closed && start.add({ months }).equals(end.add({ days: 1 }));
-}
-
 export function useBreakdownAverages({
   accountBookId,
   overview,
   loadBreakdownAverages,
   session,
-  hasChartRows,
   sharedAverage,
 }: Pick<
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadBreakdownAverages"
 > & {
-  hasChartRows: boolean;
   sharedAverage: boolean;
   session: {
     selectedChartType: BreakdownChartType;
@@ -75,9 +51,7 @@ export function useBreakdownAverages({
   const { t: translateResource } = useTranslation("mutation");
   const visible =
     session.selectedBreakdown !== "cashFlow" &&
-    (sharedAverage ||
-      session.selectedChartType === "table" ||
-      (canCompareBreakdownBars(overview) && hasChartRows));
+    (sharedAverage || session.selectedChartType === "table");
   // Reuse the same snapshot across charts, tables and drill levels.
   const [opened, setOpened] = useState<typeof overview>();
   if (visible && opened !== overview) setOpened(overview);

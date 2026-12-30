@@ -27,6 +27,7 @@ type DrilldownCardShellProps = {
   hasData: boolean;
   emptyMessage: string;
   displayMode: "chart" | "table";
+  chartKey?: ReactNode;
   chartOptions?: PeriodBreakdownChartOptions;
   tableContent?: ReactNode;
   chartContainerTestId?: string;
@@ -48,6 +49,7 @@ export function DrilldownCardShell({
   hasData,
   emptyMessage,
   displayMode,
+  chartKey,
   chartOptions,
   tableContent,
   chartContainerTestId,
@@ -150,6 +152,7 @@ export function DrilldownCardShell({
           </Alert>
         ) : null}
 
+        {hasData && displayMode === "chart" && chartKey}
         {hasData ? (
           displayMode === "chart" ? (
             <div
