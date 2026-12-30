@@ -1,0 +1,50 @@
+import { expect, test, vi } from "vitest";
+import { getPeriodFilterControls } from "./period-filter-controls";
+
+test("previews the latest completed month across New Year and only commits a fixed end month", () => {
+  const onPeriodChange = vi.fn();
+  const bookStart = new Date("2023-07-01");
+  const currentDate = new Date("2026-01-01");
+  const controls = getPeriodFilterControls({
+    periodMode: "year",
+    selectedYear: 2024,
+    selectedMonth: null,
+    selectedPeriodLabel: "2024",
+    minBookingDate: bookStart,
+    maxDate: currentDate,
+    rollingBounds: { bookStart, currentDate },
+    onPeriodChange,
+  });
+
+  expect(controls.rolling).toMatchObject({
+    value: null,
+    defaultValue: "2025-12-01",
+    noClosedMonths: false,
+  });
+  expect(controls.monthPickerDefaultValue).toBe("2024-12-01");
+  expect(controls.selectedMonthValue).toBeNull();
+  expect(onPeriodChange).not.toHaveBeenCalled();
+  controls.onMonthPickerChange("2025-12-01", "rolling");
+  expect(onPeriodChange.mock.calls).toEqual([["12m-2025-12"]]);
+});
+
+test("keeps calendar modes available when a January book has no closed months", () => {
+  const bookStart = new Date("2026-01-05");
+  const currentDate = new Date("2026-01-15");
+  const controls = getPeriodFilterControls({
+    periodMode: "rolling",
+    selectedYear: 2025,
+    selectedMonth: 11,
+    selectedPeriodLabel: "12 Months",
+    minBookingDate: bookStart,
+    maxDate: currentDate,
+    rollingBounds: { bookStart, currentDate },
+    onPeriodChange: vi.fn(),
+  });
+
+  expect(controls.rolling?.noClosedMonths).toBe(true);
+  expect(controls.yearPickerDefaultValue).toBe("2026-01-01");
+  expect(controls.monthPickerDefaultValue).toBe("2026-01-01");
+  expect(controls.canGoToPreviousPeriod).toBe(false);
+  expect(controls.canGoToNextPeriod).toBe(false);
+});

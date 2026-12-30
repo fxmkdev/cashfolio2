@@ -120,9 +120,13 @@ test("period controls preserve search context and follow browser history", async
     page.getByRole("radiogroup", { name: "Period Mode" }),
     "Year",
   );
-  await expect(picker).toHaveText(/2026/);
   await expect(page.getByTestId("period-year-picker")).toBeVisible();
+  await expect(picker).toHaveText("June 2026");
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("period-year-picker")).toBeHidden();
+  await expect(page).toHaveURL(nextUrl.href);
+  await picker.click();
+  await expect(page.getByTestId("period-month-picker")).toBeVisible();
 
   await page.goto(`/${seeded.accountBookId}/transactions`);
   await expect(picker).not.toContainText("All Periods");

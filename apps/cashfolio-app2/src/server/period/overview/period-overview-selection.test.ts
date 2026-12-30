@@ -87,7 +87,7 @@ describe("getPeriodOverview", () => {
     vi.setSystemTime(new Date("2026-01-31T23:59:59Z"));
     const data = {
       accountBookId: "book-1",
-      period: "last-12-months",
+      period: "12m-2026-01",
       locale: "en-US",
     } as const;
     expect((await getPeriodOverview({ data })).selectedPeriodLabel).toBeNull();

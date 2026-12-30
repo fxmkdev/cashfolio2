@@ -2,7 +2,6 @@ import { addUtcDays } from "@/shared/date";
 import { exampleFunds } from "./-flow-of-funds/fixtures";
 import {
   PERIOD_MONTH_NAMES,
-  PERIOD_PRESET_LAST_12_MONTHS,
   formatExplicitPeriodSelectionLabel,
   getExplicitPeriodDateRange,
   parseRollingPeriod,
@@ -58,16 +57,14 @@ export function deriveOverviewFromSelectedPeriodValue(
   const lastMonthDate = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
 
   const rolling = parseRollingPeriod(selectedPeriodValue);
-  if (rolling || selectedPeriodValue === PERIOD_PRESET_LAST_12_MONTHS) {
+  if (rolling) {
     const start = new Date(baseOverview.minBookingDate);
     const end = resolveRollingEnd(rolling, maxDate, start);
     const { from, toExclusive } = getExplicitPeriodDateRange(end, start);
     return {
       ...baseOverview,
       selectedPeriodValue,
-      selectedPeriodSpecifier: rolling
-        ? "rolling"
-        : PERIOD_PRESET_LAST_12_MONTHS,
+      selectedPeriodSpecifier: "rolling",
       selectedGranularity: "rolling",
       selectedPeriodLabel: formatExplicitPeriodSelectionLabel(
         end,

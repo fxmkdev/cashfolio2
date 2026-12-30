@@ -19,7 +19,6 @@ import {
   formatRollingPeriodLabel,
   parseRollingPeriod,
   resolveRollingEnd,
-  PERIOD_PRESET_LAST_12_MONTHS,
   type ExplicitPeriodSelection,
   parseExplicitMonthPeriod,
   parseExplicitYearPeriod,
@@ -245,7 +244,7 @@ export function resolvePeriodSelection(args: {
     };
   }
   const requested = parseRollingPeriod(normalizedPeriodValue);
-  if (requested || normalizedPeriodValue === PERIOD_PRESET_LAST_12_MONTHS) {
+  if (requested) {
     const end = resolveRollingEnd(requested, now, firstBookingDateForClamping);
     const range = getExplicitPeriodDateRange(end, firstBookingDateForClamping);
     const to = addUtcDays(range.toExclusive, -1);
@@ -253,8 +252,8 @@ export function resolvePeriodSelection(args: {
     const from = range.from > to ? startOfUtcMonth(to) : range.from;
     return {
       granularity: "rolling",
-      periodSpecifier: requested ? "rolling" : PERIOD_PRESET_LAST_12_MONTHS,
-      periodValue: requested ? end.value : PERIOD_PRESET_LAST_12_MONTHS,
+      periodSpecifier: "rolling",
+      periodValue: end.value,
       year: end.year,
       month: end.month,
       from,

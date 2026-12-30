@@ -77,9 +77,9 @@ environment namespaces and preserves global valuation caches.
   snapshots are not reused; their entries and indexes expire after 24 hours.
   Account-book deletion cleans up both old and current cache versions.
 
-- For preset periods (`mtd`, `ytd`, `last-month`, `last-year`,
-  `last-12-months`), `periodCacheKey` uses resolved concrete ranges
-  (`granularity:from:to`) to avoid key aliasing across day/month boundaries.
+- For preset periods (`mtd`, `ytd`, `last-month`, `last-year`), `periodCacheKey`
+  uses resolved concrete ranges (`granularity:from:to`) to avoid key aliasing
+  across day/month boundaries.
 - Fixed multi-year requests use the normalized request, UTC book start and
   resolved first and last days for both in-flight and Redis keys. This preserves
   the requested span even when a short book yields identical dates. Capture the

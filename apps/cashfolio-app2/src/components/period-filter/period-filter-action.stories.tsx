@@ -202,6 +202,38 @@ export const SwissGermanDates: Story = {
   },
 };
 
+export const BrowseWithoutLoading: Story = {
+  ...englishInteraction,
+  name: "Browse Without Loading Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { initialPeriod: "2026-05", onPeriodChange: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    await userEvent.click(trigger);
+    await userEvent.click(await body.findByRole("radio", { name: "Year" }));
+    await expect(trigger).toHaveTextContent("May 2026");
+    await userEvent.keyboard("{Escape}");
+    await expect(body.queryByTestId("period-year-picker")).toBeNull();
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("radio", { name: "Month" }),
+    ).toBeChecked();
+    await userEvent.click(body.getByRole("radio", { name: "Year" }));
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await userEvent.click(
+      within(await body.findByTestId("period-year-picker")).getByRole(
+        "button",
+        { name: "2026" },
+      ),
+    );
+    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("2026");
+    await expect(trigger).toHaveTextContent(/^2026$/);
+  },
+};
+
 export const FilteredLedgerView: Story = {
   render: (args) => (
     <>
@@ -239,7 +271,7 @@ export const FilteredLedger: Story = {
     await expect(canvas.getByRole("status")).toHaveTextContent("2026-05");
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await userEvent.click(await body.findByRole("radio", { name: "Year" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(/^2026$/);
+    await expect(canvas.getByRole("status")).toHaveTextContent("2026-05");
     await expectStableWidth();
     await userEvent.click(
       within(await body.findByTestId("period-year-picker")).getByRole(
@@ -255,7 +287,7 @@ export const FilteredLedger: Story = {
     );
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await userEvent.click(await body.findByRole("radio", { name: "Month" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("2025-12");
+    await expect(canvas.getByRole("status")).toHaveTextContent(/^2025$/);
     await userEvent.click(
       within(await body.findByTestId("period-month-picker")).getByRole(
         "button",

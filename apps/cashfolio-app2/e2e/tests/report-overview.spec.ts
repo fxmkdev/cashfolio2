@@ -322,8 +322,17 @@ test("period picker opens on the selected page and shows history only for the ye
   const periodModeControl = page.getByRole("radiogroup", {
     name: "Period Mode",
   });
+  const monthlyUrl = page.url();
   await periodModeControl.getByText("Year", { exact: true }).click();
-  await expect(periodPickerTrigger).toContainText("2025");
+  const year = page
+    .getByTestId("period-year-picker")
+    .getByRole("button", { name: "2025" });
+  await expect(year).toBeVisible();
+  await expect(page).toHaveURL(monthlyUrl);
+  await expect(periodPickerTrigger).toHaveText("April 2025");
+  await expect(history).toHaveCount(0);
+  await year.click();
+  await expect(periodPickerTrigger).toHaveText("2025");
 
   await expect(history.locator("canvas").first()).toBeVisible();
   await page.getByTestId("period-stat-card-netWorth").click();

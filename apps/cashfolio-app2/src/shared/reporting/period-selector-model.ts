@@ -8,7 +8,6 @@ import { fromLocalPlainDate } from "../temporal-adapters";
 import { toUtcPlainDate } from "../temporal-adapters";
 import {
   formatMonthPeriodValue,
-  PERIOD_PRESET_LAST_12_MONTHS,
   rollingPeriod,
   type ExplicitPeriodSelection,
 } from "@/shared/reporting/period";
@@ -164,29 +163,6 @@ export function buildPeriodSelectorModel(args: {
     minYearPickerDate: toPickerYearDate(minYear),
     maxYearPickerDate: toPickerYearDate(maxYear),
   };
-}
-
-export function getPeriodModeChangeValue(args: {
-  nextMode: string;
-  periodMode: PeriodMode;
-  selectedYear: number;
-  selectedYearMaxMonth: number;
-}): string | null {
-  if (args.nextMode === "rolling" && args.periodMode !== "rolling")
-    return PERIOD_PRESET_LAST_12_MONTHS;
-  if (args.nextMode !== "month" && args.nextMode !== "year") {
-    return null;
-  }
-
-  if (args.nextMode === args.periodMode) {
-    return null;
-  }
-
-  if (args.nextMode === "year") {
-    return String(args.selectedYear);
-  }
-
-  return formatMonthPeriodValue(args.selectedYear, args.selectedYearMaxMonth);
 }
 
 export function getPeriodStepValue(args: {

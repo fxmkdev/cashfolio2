@@ -9,18 +9,11 @@ import {
   resolveMultiYearRange,
 } from "@/shared/reporting/multi-year-period";
 import {
-  formatMonthPeriodValue,
   parseRollingPeriod,
   resolveRollingEnd,
 } from "@/shared/reporting/period";
-import {
-  buildPeriodSelectorModel,
-  getMonthPickerValue,
-  getPeriodModeChangeValue,
-  getPeriodStepValue,
-  getYearPickerValue,
-  type PeriodMode,
-} from "@/shared/reporting/period-selector-model";
+import type { PeriodMode } from "@/shared/reporting/period-selector-model";
+import { getPeriodFilterControls } from "./period-filter-controls";
 import type { UserLocale } from "@/user-locale";
 import type { PeriodFilterActionProps } from "./period-filter-action";
 
@@ -84,7 +77,6 @@ export function useExplicitPeriodFilter({
   onPeriodChange,
 }: ExplicitPeriodFilterOptions) {
   const { t } = useTranslation("calendar");
-  const [pickerOpened, setPickerOpened] = useState(false);
   const [unfilteredPeriodMode, setUnfilteredPeriodMode] =
     useState<PeriodMode>("month");
   const selectedPeriod = useMemo<PeriodSelection | null>(() => {
@@ -158,109 +150,42 @@ export function useExplicitPeriodFilter({
   const periodMode = selectedPeriod?.granularity ?? unfilteredPeriodMode;
   const selectedYear = selectedPeriod?.year ?? maxDate.getUTCFullYear();
   const selectedMonth = selectedPeriod?.month ?? maxDate.getUTCMonth();
-  const model = useMemo(
-    () =>
-      buildPeriodSelectorModel({
-        selectedGranularity: periodMode,
-        selectedYear,
-        selectedMonth: periodMode !== "year" ? selectedMonth : null,
-        minBookingDate:
-          periodMode === "rolling"
-            ? clampMinDate
-            : periodMode === "multi-year"
-              ? multiYearNavigationStart(clampMinDate, navigationMinDate)
-              : navigationMinDate,
-        maxDate:
-          periodMode === "rolling" || periodMode === "multi-year"
-            ? currentDate
-            : maxDate,
-      }),
-    [
-      clampMinDate,
-      currentDate,
-      maxDate,
-      navigationMinDate,
-      periodMode,
-      selectedMonth,
-      selectedYear,
-    ],
-  );
   const hasPeriodFilter = available && selectedPeriod != null;
-  const monthPickerDefaultValue =
-    formatMonthPeriodValue(selectedYear, selectedMonth) + "-01";
-  const yearPickerDefaultValue = `${String(selectedYear).padStart(4, "0")}-01-01`;
-
   const controls: PeriodFilterActionProps = {
-    periodMode,
-    noClosedMonths:
-      periodMode === "rolling" && model.minMonthIndex > model.maxMonthIndex,
-    selectedPeriodLabel:
-      periodMode === "multi-year"
-        ? selectedPeriod?.label
-          ? t("reports:periodTotals", { period: selectedPeriod.label })
-          : t("noCompleteYears")
-        : (selectedPeriod?.label ?? t("all")),
-    pickerOpened,
-    onPickerOpenedChange: setPickerOpened,
-    canGoToPreviousPeriod: hasPeriodFilter && model.canGoToPreviousPeriod,
-    canGoToNextPeriod: hasPeriodFilter && model.canGoToNextPeriod,
-    onPeriodModeChange: (nextMode) => {
-      if (!hasPeriodFilter) {
-        if (nextMode === "month" || nextMode === "year") {
-          setUnfilteredPeriodMode(nextMode);
-        }
-        return;
-      }
-      const value = getPeriodModeChangeValue({
-        nextMode,
-        periodMode,
-        selectedYear,
-        selectedYearMaxMonth:
-          periodMode === "rolling"
-            ? selectedMonth
-            : model.selectedYearMonthBounds.maxMonth,
-      });
-      if (value) setPeriodFilter(value);
-    },
-    onPeriodStep: (step) => {
-      if (!hasPeriodFilter) return;
-      setPickerOpened(false);
-      const value = getPeriodStepValue({
-        ...model,
-        step,
-        selectedYear,
-        requestedYears,
-      });
-      if (value) setPeriodFilter(value);
-    },
-    selectedMonthValue: hasPeriodFilter ? monthPickerDefaultValue : null,
-    selectedYearValue: hasPeriodFilter ? yearPickerDefaultValue : null,
-    monthPickerDefaultValue,
-    yearPickerDefaultValue,
-    bookStart: model.bookStart,
-    minMonthPickerDate: model.minMonthPickerDate,
-    maxMonthPickerDate: model.maxMonthPickerDate,
-    minYearPickerDate: model.minYearPickerDate,
-    maxYearPickerDate: model.maxYearPickerDate,
-    onMonthPickerChange: (nextValue) => {
-      const value = getMonthPickerValue(nextValue, periodMode);
-      if (!value) return;
-      setPeriodFilter(value);
-      setPickerOpened(false);
-    },
-    onYearPickerChange: (nextValue) => {
-      const value = getYearPickerValue(nextValue, requestedYears);
-      if (!value) return;
-      setPeriodFilter(value);
-      setPickerOpened(false);
-    },
+    ...getPeriodFilterControls({
+      periodMode,
+      selectedYear,
+      selectedMonth,
+      requestedYears,
+      multiYearBounds:
+        periodMode === "multi-year"
+          ? {
+              navigationStart: multiYearNavigationStart(
+                clampMinDate,
+                navigationMinDate,
+              ),
+              currentDate,
+            }
+          : undefined,
+      selectedPeriodLabel:
+        periodMode === "multi-year"
+          ? selectedPeriod?.label
+            ? t("reports:periodTotals", { period: selectedPeriod.label })
+            : t("noCompleteYears")
+          : (selectedPeriod?.label ?? t("all")),
+      hasPeriodFilter,
+      minBookingDate: navigationMinDate,
+      maxDate,
+      rollingBounds:
+        periodMode === "rolling"
+          ? { bookStart: clampMinDate, currentDate }
+          : undefined,
+      onPeriodChange: setPeriodFilter,
+    }),
     ...(allowClear
       ? {
           clearFilterDisabled: !hasPeriodFilter,
-          onClearFilter: () => {
-            setPickerOpened(false);
-            setPeriodFilter(undefined);
-          },
+          onClearFilter: () => setPeriodFilter(undefined),
         }
       : {}),
   };

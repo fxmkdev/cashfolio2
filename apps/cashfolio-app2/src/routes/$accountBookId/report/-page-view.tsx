@@ -297,7 +297,7 @@ export function ReportPageView({
         }
       />
 
-      {noCompleteYears ? null : periodFilterActionProps.noClosedMonths ? (
+      {noCompleteYears ? null : overview.selectedPeriodLabel === null ? (
         <Text c="dimmed">{t("noClosedMonths")}</Text>
       ) : (
         <Stack gap="lg">

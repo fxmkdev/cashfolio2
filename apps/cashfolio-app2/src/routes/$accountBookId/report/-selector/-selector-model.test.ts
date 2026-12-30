@@ -3,7 +3,6 @@ import { formatMonthPeriodValue } from "@/shared/reporting/period";
 import {
   buildPeriodSelectorModel,
   getMonthPickerValue,
-  getPeriodModeChangeValue,
   getPeriodStepValue,
   getYearPickerValue,
 } from "./-selector-model";
@@ -42,49 +41,6 @@ describe("buildPeriodSelectorModel", () => {
       minMonth: 2,
       maxMonth: 11,
     });
-  });
-});
-
-describe("getPeriodModeChangeValue", () => {
-  test("returns a year value when switching month to year", () => {
-    expect(
-      getPeriodModeChangeValue({
-        nextMode: "year",
-        periodMode: "month",
-        selectedYear: 2026,
-        selectedYearMaxMonth: 2,
-      }),
-    ).toBe("2026");
-  });
-
-  test("returns a month value when switching year to month", () => {
-    expect(
-      getPeriodModeChangeValue({
-        nextMode: "month",
-        periodMode: "year",
-        selectedYear: 2024,
-        selectedYearMaxMonth: 10,
-      }),
-    ).toBe(formatMonthPeriodValue(2024, 10));
-  });
-
-  test("returns null for invalid or unchanged mode", () => {
-    expect(
-      getPeriodModeChangeValue({
-        nextMode: "week",
-        periodMode: "month",
-        selectedYear: 2026,
-        selectedYearMaxMonth: 2,
-      }),
-    ).toBeNull();
-    expect(
-      getPeriodModeChangeValue({
-        nextMode: "month",
-        periodMode: "month",
-        selectedYear: 2026,
-        selectedYearMaxMonth: 2,
-      }),
-    ).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@ import type { StoryObj } from "@storybook/react-vite";
 import { Box, Text } from "@mantine/core";
 import { useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import {
   formatMonthPeriodValue,
   DEFAULT_PERIOD_VALUE,
@@ -204,14 +204,12 @@ export const RollingReport: Story = {
       await screen.findByRole("radio", { name: "12 Months" }),
     );
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      "last-12-months",
+      DEFAULT_PERIOD_VALUE,
     );
-    await expect(
-      canvas.getByRole("heading", { name: "Mar 2025 – Feb 2026" }),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Next Period" }),
-    ).toBeDisabled();
+    await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
+      "February 2026",
+    );
+    await waitFor(() => expect(screen.getByText("Preview")).toBeVisible());
     const picker = await screen.findByTestId("period-month-picker");
     const month = (name: string) =>
       within(picker).getByRole("button", { name });
@@ -228,7 +226,7 @@ export const RollingReport: Story = {
     await expect(month("January 2025")).toHaveAttribute("data-in-range");
     await expect(month("March 2025")).toHaveAttribute("data-last-in-range");
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      "last-12-months",
+      DEFAULT_PERIOD_VALUE,
     );
     await userEvent.unhover(month("March 2025"));
     await expect(month("February 2026")).toHaveAttribute("data-last-in-range");
@@ -247,9 +245,9 @@ export const RollingReport: Story = {
 
 export const NoCompletedMonths: Story = {
   args: {
-    selectedPeriodValue: "last-12-months",
+    selectedPeriodValue: "12m-2026-02",
     overview: {
-      ...deriveOverviewFromSelectedPeriodValue("last-12-months"),
+      ...deriveOverviewFromSelectedPeriodValue("12m-2026-02"),
       minBookingDate: "2026-03-15T00:00:00.000Z",
       selectedPeriodLabel: null,
     },
@@ -263,6 +261,23 @@ export const NoCompletedMonths: Story = {
     await expect(canvas.queryByTestId("period-analysis-section")).toBeNull();
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(screen.queryByTestId("period-month-picker")).toBeNull();
+    await userEvent.click(await screen.findByRole("radio", { name: "Month" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("period-month-picker")).toBeVisible(),
+    );
+    await expect(
+      within(screen.getByTestId("period-month-picker")).getByRole("button", {
+        name: /Mar/,
+      }),
+    ).toBeEnabled();
+    await userEvent.click(screen.getByRole("radio", { name: "12 Months" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("dialog")).getByText(
+          "No completed months yet.",
+        ),
+      ).toBeVisible(),
+    );
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(
       canvas.getByRole("button", { name: "Previous Period" }),
@@ -302,6 +317,15 @@ export const RouteSmoke: Story = {
     const yearModeOption = await screen.findByRole("radio", { name: "Year" });
     await userEvent.click(yearModeOption);
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
+      DEFAULT_PERIOD_VALUE,
+    );
+    await userEvent.click(
+      within(await screen.findByTestId("period-year-picker")).getByRole(
+        "button",
+        { name: "2026" },
+      ),
+    );
+    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
       "2026",
     );
     await expect(
@@ -331,7 +355,7 @@ export const RouteSmoke: Story = {
     });
     await userEvent.click(monthModeOption);
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      "2024-12",
+      /^2024$/,
     );
 
     const monthPicker = await screen.findByTestId("period-month-picker");
