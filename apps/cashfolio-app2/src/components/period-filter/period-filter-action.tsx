@@ -43,7 +43,18 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
   } = controls;
   const { t } = useTranslation("calendar");
   // Only the open picker has a draft. The trigger and arrows use the applied period.
-  const [pickerMode, setPickerMode] = useState<PeriodMode | null>(null);
+  const [draft, setDraft] = useState<{
+    applied: PeriodMode;
+    mode: PeriodMode;
+  } | null>(null);
+  // Back/Forward can change the applied mode and remove a picker option.
+  if (draft && draft.applied !== periodMode) setDraft(null);
+  const pickerMode = draft?.mode ?? null;
+
+  function setPickerMode(mode: PeriodMode | null) {
+    setDraft(mode ? { applied: periodMode, mode } : null);
+  }
+
   const showRolling =
     pickerMode === "rolling" && rolling && !rolling.noClosedMonths;
 
@@ -185,7 +196,8 @@ function PeriodPickerGrid({
   function select(date: string | null) {
     if (!date) return;
     onClose();
-    if (mode === "year") controls.onYearPickerChange(date);
+    if (mode === "year" || mode === "multi-year")
+      controls.onYearPickerChange(date, mode);
     else controls.onMonthPickerChange(date, mode);
   }
 
@@ -213,14 +225,16 @@ function PeriodPickerGrid({
     );
   }
 
+  const years =
+    mode === "multi-year" && controls.multiYear ? controls.multiYear : controls;
   return (
     <YearPicker
       data-testid="period-year-picker"
-      value={controls.selectedYearValue}
+      value={years.selectedYearValue}
       defaultDate={controls.yearPickerDefaultValue}
       onChange={select}
-      minDate={controls.minYearPickerDate}
-      maxDate={controls.maxYearPickerDate}
+      minDate={years.minYearPickerDate}
+      maxDate={years.maxYearPickerDate}
     />
   );
 }

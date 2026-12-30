@@ -1,6 +1,13 @@
 import buttonStyles from "@mantine/core/styles/Button.css?inline";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import { PeriodFilterExample } from "./period-filter-action.story-harness";
 
 const meta = {
@@ -71,6 +78,45 @@ export const RollingKeyboard: Story = {
     await expect(
       reopened.getByRole("button", { name: "February 2025" }),
     ).toHaveAttribute("data-last-in-range");
+  },
+};
+
+export const RestoredCalendarPeriod: Story = {
+  ...englishInteraction,
+  name: "Restored Calendar Period Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    initialPeriod: "12m-2026-06",
+    transactions: true,
+    onPeriodChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("radio", { name: "12 Months" }),
+    ).toBeChecked();
+
+    // Simulate an external period change without a pointer-down outside the picker.
+    await fireEvent.click(
+      canvas.getByRole("button", { name: "Open August ledger period" }),
+    );
+    await expect(trigger).toHaveTextContent("August 2026");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await userEvent.click(trigger);
+    await expect(
+      await body.findByRole("radio", { name: "Month" }),
+    ).toBeChecked();
+    await expect(body.queryByRole("radio", { name: "12 Months" })).toBeNull();
+    await expect(
+      within(await body.findByTestId("period-month-picker")).getByRole(
+        "button",
+        { name: /Aug/ },
+      ),
+    ).toHaveAttribute("data-selected", "true");
+    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
   },
 };
 
