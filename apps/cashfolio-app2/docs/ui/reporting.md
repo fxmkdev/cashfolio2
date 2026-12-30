@@ -34,7 +34,11 @@ full width of the card for the selected breakdown.
   Select a group once to add a column of children. Its original amount and
   siblings stay visible. Triangles identify drill-downs. Select the group again
   to collapse it, or select a different group on that side. The two sides expand
-  independently. The active branches stay highlighted.
+  independently. Expanded branches use stronger colors and outlined nodes. When
+  at least three columns fit, immediate children show the amount in the report
+  currency before the name so long names can shorten. Hover or click within 8
+  pixels of a thin ribbon or node to target the nearest flow. Tooltips show the
+  full name and amount.
 - The Gains/Losses control applies to the Sources & Uses chart.
   - **Net** (default) shows one violet Net Gain on the left or Net Loss on the
     right. Select it to see which accounts gained or lost value. When gains and

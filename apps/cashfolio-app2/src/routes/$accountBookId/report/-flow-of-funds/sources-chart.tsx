@@ -1,12 +1,21 @@
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { AgStandaloneChartOptions } from "ag-charts-community";
+import type {
+  AgSankeySeriesOptions,
+  AgStandaloneChartOptions,
+} from "ag-charts-community";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import { Text } from "@mantine/core";
 import { buildCommonChartThemeParams } from "../-breakdown/-breakdown-chart-options";
 import type { ChartProps } from "./charts";
-import { type Ribbon, type FlowItem, type FlowGraph } from "./chart-model";
+import {
+  flowNodeLabel,
+  sideName,
+  type Ribbon,
+  type FlowItem,
+  type FlowGraph,
+} from "./chart-model";
 import classes from "../-page-view.module.css";
 
 type Props = ChartProps & {
@@ -16,10 +25,7 @@ type Props = ChartProps & {
   onOpen: (item: FlowItem) => void;
 };
 
-function nodeName(item: FlowItem) {
-  if (!item.node?.children.length && !item.opensValuation) return item.label;
-  return (item.expanded ? "▾ " : "▸ ") + item.label;
-}
+const pointerRange = 8;
 
 // The native tooltip and style callbacks use the formatted label on implicit
 // nodes. Keep that text unique even when a refund and payment share a name.
@@ -34,23 +40,14 @@ function nodeLabels(
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
   for (const item of items.values()) {
-    const text = nodeName(item);
-    const suffix =
-      (focused || item.expanded || item.opensValuation) && width >= 550
-        ? " · " + format.format(item.amount)
-        : "";
-    let label = text + suffix;
+    let label = flowNodeLabel(item, format, width, focused);
     let occurrence = 1;
     while (labels.has(label) || label === scope) {
       const side =
         item.direction === "inflows" ? t("reports:in") : t("reports:out");
-      label =
-        text +
-        " (" +
-        side +
-        (occurrence === 1 ? "" : " " + occurrence) +
-        ")" +
-        suffix;
+      const qualifier =
+        " (" + side + (occurrence === 1 ? "" : " " + occurrence) + ")";
+      label = flowNodeLabel(item, format, width, focused, qualifier);
       occurrence++;
     }
     names.set(item.id, label);
@@ -59,19 +56,12 @@ function nodeLabels(
   return { names, labels };
 }
 
-export function SourcesChart({
-  graph,
-  scope,
-  width,
-  onOpen,
-  colors,
-  format,
-  violet,
-}: Props) {
-  const { t } = useTranslation("reports");
-
-  const { links, items, ancestors } = graph;
-  const selected = Array.from(items.values()).some((item) => item.expanded);
+function flowStyles(
+  { graph, colors, violet }: Props,
+  labels: Map<string, FlowItem>,
+  selected: boolean,
+): Pick<AgSankeySeriesOptions<Ribbon>, "node" | "link"> {
+  const { items } = graph;
   const color = (item?: FlowItem) => {
     if (!item) return graph.detail ? violet : colors.incomeFillColor;
     if (item.valuation && (!graph.detail || !item.node)) return violet;
@@ -80,6 +70,64 @@ export function SourcesChart({
       ? colors.positiveMarkerColor
       : colors.negativeMarkerColor;
   };
+  return {
+    node: {
+      alignment: "center",
+      sort: "data",
+      width: 14,
+      spacing: 24,
+      cornerRadius: 3,
+      itemStyler: ({ label: key, highlightState }) => {
+        const item = items.get(key ?? "") ?? labels.get(key ?? "");
+        const hovered = highlightState === "highlighted-item";
+        return {
+          fill: color(item),
+          fillOpacity:
+            selected && item && !item.selected && !hovered ? 0.62 : 1,
+          strokeWidth:
+            item?.expanded || hovered ? 1.5 : item?.selected ? 0.5 : 0,
+          stroke: colors.chartTextColor,
+        };
+      },
+    },
+    link: {
+      itemStyler: ({ datum, highlightState }) => ({
+        fill: color(datum.item),
+        fillOpacity:
+          highlightState === "highlighted-item"
+            ? 0.9
+            : datum.item.selected
+              ? 0.68
+              : selected
+                ? 0.15
+                : 0.3,
+      }),
+    },
+  };
+}
+
+function tooltipRows(
+  item: FlowItem | undefined,
+  amount: string,
+  t: TFunction<string>,
+) {
+  const rows = [{ label: t("reports:amount"), value: amount }];
+  if (item?.opensValuation)
+    rows.push({ label: t("reports:details"), value: t("reports:viewGains") });
+  if (item?.node?.children.length)
+    rows.push({
+      label: t("reports:group"),
+      value: item.expanded ? t("reports:collapse") : t("reports:expand"),
+    });
+  return rows;
+}
+
+export function SourcesChart(props: Props) {
+  const { graph, scope, width, onOpen, colors, format } = props;
+  const { t } = useTranslation("reports");
+
+  const { links, items, ancestors } = graph;
+  const selected = Array.from(items.values()).some((item) => item.expanded);
   const { names, labels } = nodeLabels(
     items,
     scope,
@@ -110,6 +158,7 @@ export function SourcesChart({
     series: [
       {
         type: "sankey",
+        nodeClickRange: pointerRange,
         highlight: seriesHighlight.sankey,
         fromKey: "from",
         toKey: "to",
@@ -124,65 +173,27 @@ export function SourcesChart({
           truncate: true,
           fontSize: 13,
           spacing: 8,
-        },
-        node: {
-          alignment: "center",
-          sort: "data",
-          width: 14,
-          spacing: 24,
+          // Keep thin ribbons from striking through the labels.
+          fill: selected ? colors.tooltipBackgroundColor : undefined,
+          fillOpacity: 0.68,
           cornerRadius: 3,
-          itemStyler: ({ label: key }) => {
-            const item = items.get(key ?? "") ?? labels.get(key ?? "");
-            return {
-              fill: color(item),
-              fillOpacity: selected && item && !item.selected ? 0.62 : 1,
-              strokeWidth: item?.expanded ? 1.5 : 0,
-              stroke: colors.chartTextColor,
-            };
-          },
+          padding: selected ? 2 : 0,
         },
-        link: {
-          itemStyler: ({ datum, highlightState }) => ({
-            fill: color(datum.item),
-            fillOpacity:
-              highlightState === "highlighted-item"
-                ? 0.55
-                : datum.item.selected
-                  ? 0.42
-                  : selected
-                    ? 0.15
-                    : 0.3,
-          }),
-        },
+        ...flowStyles(props, labels, selected),
         tooltip: {
+          range: pointerRange,
           renderer: ({ datum, title, size }) => {
             const item = datum?.item ?? labels.get(String(title));
             return {
               heading: item?.label ?? scope,
-              data: [
-                {
-                  label: t("reports:amount"),
-                  value: format.format(item?.amount ?? size),
-                },
-                ...(item?.opensValuation
-                  ? [
-                      {
-                        label: t("reports:details"),
-                        value: t("reports:viewGains"),
-                      },
-                    ]
-                  : []),
-                ...(item?.node?.children.length
-                  ? [
-                      {
-                        label: t("reports:group"),
-                        value: item.expanded
-                          ? t("reports:collapse")
-                          : t("reports:expand"),
-                      },
-                    ]
-                  : []),
-              ],
+              // Implicit node titles include amounts. Show the side instead so
+              // a payment and refund with the same name stay distinguishable.
+              title: datum
+                ? name(datum.from) + " → " + name(datum.to)
+                : item?.node
+                  ? sideName(item.direction, graph.detail, t)
+                  : "",
+              data: tooltipRows(item, format.format(item?.amount ?? size), t),
             };
           },
         },
