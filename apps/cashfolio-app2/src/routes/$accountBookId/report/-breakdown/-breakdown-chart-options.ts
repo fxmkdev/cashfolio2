@@ -23,6 +23,7 @@ export type PeriodBreakdownChartDatum = {
   isDrillable: boolean;
   average?: number;
   markerValue?: number;
+  categoryColor?: string;
   comparison?: { averageLabel: string; average: string; difference: string };
   amountLabel: string;
   percentageLabel: string;
@@ -135,11 +136,13 @@ function pairedSeries(
     xKey: "id",
     yKey: previous ? "baseline" : "current",
     yName: previous ? comparisonLabel : t("reports:currentPeriod"),
-    ...(previous
-      ? { fill: colors.zeroLineColor, fillOpacity: 0.65 }
-      : sortedData.some((d) => d.average != null)
-        ? { errorBar: marker }
-        : {}),
+    itemStyler: ({ datum }) => ({
+      fill: datum.categoryColor,
+      stroke: datum.categoryColor,
+    }),
+    fillOpacity: previous ? 0.55 : 1,
+    ...(!previous &&
+      sortedData.some((d) => d.average != null) && { errorBar: marker }),
     tooltip: {
       renderer: ({ datum }) => {
         const result = buildBreakdownTooltipData(datum, undefined, t);
@@ -237,7 +240,9 @@ export function usePeriodBreakdownChartOptions(
   );
 
   return useMemo(() => {
-    const sortedData = [...chartData].sort((a, b) => b.amount - a.amount);
+    const sortedData = comparisonLabel
+      ? chartData
+      : [...chartData].sort((a, b) => b.amount - a.amount);
     const labelById = new Map(
       sortedData.map((datum) => [datum.id, datum.label]),
     );
@@ -256,8 +261,8 @@ export function usePeriodBreakdownChartOptions(
       background: { visible: false },
       theme: { params: buildCommonChartThemeParams(colors) },
       legend: {
-        enabled: !colorBySign,
-        position: comparisonLabel ? "top" : "bottom",
+        enabled: !colorBySign && !comparisonLabel,
+        position: "bottom",
       },
       tooltip: {
         mode:

@@ -153,6 +153,30 @@ export const PeriodBreakdownComparison: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText("Monthly Average");
     await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
+    const housing = await canvas.findByRole("button", {
+      name: "Housing",
+      pressed: true,
+    });
+    const food = canvas.getByRole("button", { name: "Food", pressed: true });
+    const travelToggle = canvas.getByRole("button", {
+      name: "Travel",
+      pressed: true,
+    });
+    await userEvent.click(housing);
+    await expect(housing).toHaveAttribute("aria-pressed", "false");
+    await expect(food).toHaveAttribute("aria-pressed", "true");
+    housing.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(housing).toHaveAttribute("aria-pressed", "true");
+    await userEvent.dblClick(housing);
+    await expect(food).toHaveAttribute("aria-pressed", "false");
+    await expect(travelToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(housing).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.queryByText("Monthly Average")).toBeNull();
+    await userEvent.dblClick(housing);
+    await expect(travelToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByText("Monthly Average")).toBeVisible();
+    await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
         name: "Table",
@@ -216,5 +240,52 @@ export const PeriodBreakdownComparison: Story = {
     await expect(table.getByText("Monthly Average")).toBeVisible();
     await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const DuplicateCategoryNames: Story = {
+  name: "Same Name Category Legend Interaction Test",
+  tags: ["regression", "!autodocs"],
+  parameters: { colorScheme: "dark" },
+  args: {
+    ...PeriodBreakdownComparison.args,
+    overview: {
+      ...baseOverview,
+      minBookingDate: "2025-12-01",
+      expenseBreakdown: {
+        ...baseOverview.expenseBreakdown,
+        hierarchy: baseOverview.expenseBreakdown.hierarchy.map((row) =>
+          row.id === "group:transport" ? { ...row, label: "Food" } : row,
+        ),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("button", { name: "Travel", pressed: true });
+    const [one, two] = canvas.getAllByRole("button", {
+      name: "Food",
+      pressed: true,
+    });
+    await userEvent.click(one);
+    await expect(one).toHaveAttribute("aria-pressed", "false");
+    await expect(two).toHaveAttribute("aria-pressed", "true");
+    two.focus();
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+    await expect(
+      canvas.getByRole("button", { name: "Housing" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    await expect(two).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+    await expect(one).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(two);
+    await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Salary", pressed: true }),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
+    await expect(
+      await canvas.findAllByRole("button", { name: "Food", pressed: true }),
+    ).toHaveLength(2);
   },
 };

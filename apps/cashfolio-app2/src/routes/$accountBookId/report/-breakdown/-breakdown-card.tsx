@@ -9,6 +9,10 @@ import type {
 import type { useBreakdownAverages } from "./-use-breakdown-averages";
 import type { ReactNode } from "react";
 import type { PeriodBreakdownChartOptions } from "./-breakdown-chart-options";
+import {
+  ComparisonLegend,
+  type ComparisonLegendModel,
+} from "./-comparison-legend";
 import { BreakdownTable } from "./-breakdown-table";
 import type { UnvaluedRow } from "./-breakdown-table-rows";
 import {
@@ -42,6 +46,7 @@ type PeriodBreakdownCardProps = {
   tableTotal?: number;
   unvaluedRows?: UnvaluedRow[];
   chartOptions: PeriodBreakdownChartOptions;
+  categoryLegend?: ComparisonLegendModel;
   onSelectedBreakdownChange: (value: BreakdownType) => void;
   onSelectedChartTypeChange: (value: BreakdownChartType) => void;
   onDrillPathChange: (nextPath: string[]) => void;
@@ -74,6 +79,7 @@ export function PeriodBreakdownCard({
   tableTotal,
   unvaluedRows,
   chartOptions,
+  categoryLegend,
   onSelectedBreakdownChange,
   onSelectedChartTypeChange,
   onDrillPathChange,
@@ -192,6 +198,9 @@ export function PeriodBreakdownCard({
       headerControls={controls}
       footer={
         <>
+          {!isTableView && categoryLegend && (
+            <ComparisonLegend model={categoryLegend} label={breakdownTitle} />
+          )}
           {comparison && (
             <BreakdownStatus
               comparisonLabel={comparison.label}

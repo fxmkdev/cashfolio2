@@ -1,3 +1,4 @@
+import { _Theme } from "ag-charts-community";
 import { test, expect, vi } from "vitest";
 import {
   commonArgs,
@@ -112,8 +113,28 @@ function chart(
       event: new Event("dblclick"),
     } as Parameters<typeof listener>[0]);
   }
-  return { now, baseline, click, onOpen, setPath };
+  return { now, baseline, click, onOpen, setPath, options };
 }
+test.each(["2026-01", undefined])(
+  "uses the category palette and mutes only the comparison for %s",
+  (period) => {
+    const { now, baseline, options } = chart([], period);
+    expect(options.legend?.enabled).toBe(false);
+    expect(now.fillOpacity).toBe(1);
+    expect(baseline.fillOpacity).toBe(0.55);
+    const { fills } = _Theme.getChartTheme("ag-default").palette;
+    for (const series of [now, baseline]) {
+      const style = series.itemStyler!;
+      series.data!.forEach((datum, i) => {
+        expect(style({ datum } as Parameters<typeof style>[0])).toMatchObject({
+          fill: fills[i],
+          stroke: fills[i],
+        });
+      });
+    }
+  },
+);
+
 test.each([19.2, 20])(
   "hides shares for a nonpositive net after a %s refund",
   (refund) => {

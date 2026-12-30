@@ -81,26 +81,30 @@ full width of the card for the selected breakdown.
 
 ## Period Breakdown Drill-Down Pattern
 
-- With Compare With enabled, Income and Expenses use paired horizontal bars. The
-  legend distinguishes the current amount from the muted comparison. Hovering
-  either bar shows both figures and the change in a single tooltip. Completed
-  months retain the monthly average marker on the current bar. Either bar drills
-  into a group. A previous-period category bar or cell opens that full ledger
-  period, even when the table shows a dash for a missing rate. A historical
-  average has no ledger destination. If refunds leave a zero or negative net
-  total, show a dash for Share. Cash Flow uses the sum of absolute amounts.
-  Label skipped-conversion warnings by window so Monthly Average and the active
-  comparison remain distinguishable.
+- When Compare With is enabled, Income and Expenses use paired horizontal bars.
+  Use the same category palette as Off at each drill level. Keep the current bar
+  at full strength and fade the comparison toward the chart background. Assign
+  colors and calculate shares before filtering. The category legend below the
+  chart toggles both bars and the monthly marker by category ID. Double-click an
+  entry to isolate it or restore all categories. Shift-click or Shift+Enter
+  provides the same action. Hovering either bar shows both figures and the
+  change in a single tooltip. Completed months retain the monthly average marker
+  on the current bar. Either bar drills into a group. A previous-period category
+  bar or cell opens that full ledger period, even when the table shows a dash
+  for a missing rate. A historical average has no ledger destination. If refunds
+  leave a zero or negative net total, show a dash for Share. Cash Flow uses the
+  sum of absolute amounts. Label skipped-conversion warnings by window so
+  Monthly Average and the active comparison remain distinguishable.
 - With comparisons off, income and expense bars and allocation donut sectors use
   the automatic category palette, with a bottom legend naming the categories at
   the current drill level. Only Cash Flow bars opt into sign-based colors: green
   for positive amounts, red for negative amounts, and gray for zero; they do not
   show a category legend.
-- Use each bar series' `yName` for its category legend text. Reserve
-  `legendItemName` for intentionally linked series: AG Charts groups legend
-  interactions by that name, so sibling accounts and groups with identical
-  labels must not share it. Keep the custom tooltip's amount field named
-  `Amount`.
+- For single bars, use each series' `yName` for its category legend text.
+  Reserve `legendItemName` for intentionally linked series. AG Charts groups
+  legend interactions by that name, so sibling accounts and groups with
+  identical labels must not share it. Keep the custom tooltip's amount field
+  named `Amount`.
 - AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
   `itemType` to identify aggregate bars and the existing contribution model to
   format Savings and Total Return. Aggregate bars do not drill down.

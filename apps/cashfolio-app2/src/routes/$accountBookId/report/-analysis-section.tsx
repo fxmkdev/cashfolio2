@@ -296,6 +296,7 @@ export function ReportAnalysisSection(props: Props) {
                   ]
             }
             chartOptions={breakdown.chartOptions}
+            categoryLegend={breakdown.categoryLegend}
             onSelectedBreakdownChange={session.setSelectedBreakdown}
             onSelectedChartTypeChange={session.setSelectedChartType}
             onDrillPathChange={breakdown.updateSelectedBreakdownPath}

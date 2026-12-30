@@ -1,3 +1,7 @@
+import {
+  useComparisonLegend,
+  type ComparisonLegendModel,
+} from "./-comparison-legend";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import type { comparisonTree } from "./-breakdown-table-rows";
 import { createChangeFormatter } from "../-history/yearly-history";
@@ -38,6 +42,7 @@ export type PeriodBreakdownViewModel = {
   hasBreakdownAmountDiscrepancy: boolean;
   hasBreakdown: boolean;
   emptyBreakdownMessage: string;
+  categoryLegend?: ComparisonLegendModel;
   chartOptions: ReturnType<typeof usePeriodBreakdownChartOptions>;
   updateSelectedBreakdownPath: (nextPath: string[]) => void;
   handleChartContainerDoubleClick: (() => void) | null;
@@ -263,8 +268,20 @@ export function usePeriodBreakdownViewModel(args: {
     selectedBreakdown,
     selectedChartType,
   });
+  const { visible, legend: categoryLegend } = useComparisonLegend(
+    comparedData,
+    comparison?.values
+      ? JSON.stringify([
+          accountBookId,
+          overview.selectedPeriodValue,
+          selectedBreakdown,
+          drillState.clampedPath,
+          comparison.previousPeriod,
+        ])
+      : undefined,
+  );
   const chartOptions = usePeriodBreakdownChartOptions({
-    chartData: comparedData,
+    chartData: visible,
     comparisonLabel: comparison?.values ? comparison.label : undefined,
     colorBySign: selectedBreakdown === "cashFlow",
     colors,
@@ -273,6 +290,7 @@ export function usePeriodBreakdownViewModel(args: {
 
   const handleChartContainerDoubleClick = useMemo(() => {
     if (
+      visible.length === 0 ||
       chartData.length !== 1 ||
       (comparison?.values && chartData[0].kind !== "group")
     ) {
@@ -285,7 +303,7 @@ export function usePeriodBreakdownViewModel(args: {
         handleNodeDoubleClick(onlyNode);
       }
     };
-  }, [chartData, handleNodeDoubleClick, comparison?.values]);
+  }, [chartData, handleNodeDoubleClick, comparison?.values, visible.length]);
 
   const emptyBreakdownMessage =
     selectedBreakdown === "expense"
@@ -306,6 +324,7 @@ export function usePeriodBreakdownViewModel(args: {
     hasBreakdown,
     emptyBreakdownMessage,
     chartOptions,
+    categoryLegend,
     updateSelectedBreakdownPath,
     handleChartContainerDoubleClick,
   };
