@@ -7,11 +7,13 @@ function renderFigures(
   previous: number | null,
   average: number | null,
   balance = false,
+  showComparisons = true,
 ) {
   return renderReport(
     <MantineProvider>
       <YearlyFigures
         balance={balance}
+        showComparisons={showComparisons}
         seriesLabel={balance ? "Net Worth" : "Expenses / Groceries"}
         currencyFormatter={
           new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" })
@@ -28,6 +30,13 @@ function renderFigures(
     </MantineProvider>,
   );
 }
+
+it("keeps actuals without earlier years or changes while averaging", () => {
+  const markup = renderFigures(2800, 2600, false, false);
+  expect(markup).toContain("€3,000.00");
+  expect(markup).toContain("Jan 1 – Jun 15, 2026");
+  expect(markup).not.toMatch(/Previous Year|Average|%/);
+});
 
 it("shows both signed differences for the selected category", () => {
   const markup = renderFigures(2800, 2600);

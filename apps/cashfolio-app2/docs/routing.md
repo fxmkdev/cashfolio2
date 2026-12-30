@@ -280,6 +280,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     Yearly shows the selected period alone. Cancel outstanding comparison and
     trailing reads and ignore late replies. Returning to Total restores the
     saved comparison and the usual History and table windows described below.
+    Preserve paths found only in comparison data until that data returns.
   - The Income and Expenses tables show an average next to **Amount** for
     categories, groups and the pinned total. Month reports show **Trailing
     Monthly Average** over up to 12 complete UTC months through the report end,

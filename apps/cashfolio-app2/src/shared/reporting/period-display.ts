@@ -1,6 +1,7 @@
 import { moneyDivide, moneyRound2, toMoneyNumber } from "../money";
 import type { BreakdownHierarchyNode } from "./breakdown-hierarchy";
 import { toUtcPlainDate } from "../temporal-adapters";
+import type { ExplicitPeriodSelection } from "./period";
 import type { MultiYearCoverage } from "./multi-year-period";
 import type {
   FundDisplay,
@@ -32,7 +33,7 @@ type GainNode = {
 
 type Overview = {
   multiYear?: MultiYearCoverage;
-  selectedGranularity?: string;
+  selectedGranularity?: ExplicitPeriodSelection["granularity"];
   minBookingDate?: string;
   periodDateRange?: { from: string; to: string };
   stats: Record<PeriodFlow, number>;

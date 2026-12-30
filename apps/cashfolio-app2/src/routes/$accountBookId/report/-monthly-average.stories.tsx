@@ -80,6 +80,7 @@ export const RestoredYear: Story = {
         showAs: { year: "monthlyAverage" },
         comparison: "average",
         selectedChartType: "table",
+        drillPathByBreakdown: { expense: ["group:prior"] },
       }),
     );
     return <ReportPageView {...args} />;
@@ -108,6 +109,9 @@ export const RestoredYear: Story = {
       name: /Monthly Average · 2 months/,
     });
     await expect(load).toHaveBeenCalledTimes(1);
+    await expect(
+      sessionStorage.getItem("cashfolio:reportPageState:" + args.accountBookId),
+    ).toContain("group:prior");
     const selector = await selectGroceries(history);
     await history.findByText(/600\.00/);
     await userEvent.click(history.getByText("Yearly"));
