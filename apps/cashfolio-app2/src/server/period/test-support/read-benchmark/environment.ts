@@ -1,0 +1,186 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+import { createClient } from "redis";
+import { afterAll, beforeAll, vi } from "vitest";
+import { usePeriodDatabase } from "../../base-data/period-database.test-support";
+import { consumeProviderAttempt } from "../../../resource-context.server";
+
+// The only Redis connection is to a fresh child on our private socket.
+// Never read REDIS_URL or clear a server supplied by the caller.
+async function startRedis() {
+  const dir = await mkdtemp("/tmp/period-read-");
+  const path = join(dir, "redis.sock");
+  const server = spawn(
+    "redis-server",
+    [
+      "--port",
+      "0",
+      "--unixsocket",
+      path,
+      "--save",
+      "",
+      "--appendonly",
+      "no",
+      "--dir",
+      dir,
+    ],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  const client = createClient({
+    RESP: 2,
+    socket: { path, reconnectStrategy: false },
+    commandOptions: { timeout: 1000 },
+  });
+  const exited = once(server, "exit");
+  async function stop() {
+    if (client.isOpen) client.destroy();
+    if (server.kill()) await exited;
+    await rm(dir, { recursive: true, force: true });
+  }
+  try {
+    await Promise.race([
+      new Promise<void>((resolve) => {
+        let log = "";
+        server.stdout.on("data", (data: Buffer) => {
+          log = (log + data.toString()).slice(-512);
+          if (log.includes("Ready to accept connections")) resolve();
+        });
+      }),
+      exited.then(() => {
+        throw new Error("Benchmark Redis exited during startup");
+      }),
+    ]);
+    await client.connect();
+    return { client, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+let redis: Awaited<ReturnType<typeof startRedis>>;
+export const clearCaches = () => redis.client.flushDb();
+export const peak = new Int32Array(new SharedArrayBuffer(4));
+
+export const counters = {
+  sql: 0,
+  quotes: 0,
+  hits: 0,
+  baseHits: 0,
+  bases: [] as unknown[],
+};
+vi.mock("../../../../redis.server", () => ({
+  getRedisClient: async () => redis.client,
+}));
+vi.mock("../../../../prisma.server", async () => {
+  const { PrismaClient } = await import("../../../../.prisma-client/client");
+  const { PrismaPg } = await import("@prisma/adapter-pg");
+  const connectionString = process.env.DATABASE_URL;
+  if (
+    !connectionString ||
+    !/^\/period_snapshot_test_[a-f0-9]+$/.test(
+      new URL(connectionString).pathname,
+    )
+  )
+    throw new Error("Expected disposable database");
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+    log: [{ emit: "event", level: "query" }],
+  });
+  prisma.$on("query", () => {
+    counters.sql++;
+  });
+  return { prisma };
+});
+vi.mock("../../../../account-books/functions.server", () => ({
+  ensureAuthorizedForAccountBookId: async () => ({ userId: "benchmark" }),
+}));
+vi.mock("@tanstack/react-start", () => ({
+  createServerFn: () => ({
+    validator: (validate: (input: unknown) => unknown) => ({
+      handler:
+        (read: (args: { data: unknown }) => unknown) =>
+        ({ data }: { data: unknown }) =>
+          read({ data: validate(data) }),
+    }),
+  }),
+}));
+
+// Keep production conversion, backtracking, shared work and attempt accounting.
+// Stub only a successful first probe and exact-date storage (no RedisTimeSeries).
+async function quote() {
+  consumeProviderAttempt();
+  return 1;
+}
+vi.mock("../../../valuation/providers.server", () => ({
+  fetchUsdToCurrencyRateFromCurrencyLayer: quote,
+  fetchUsdPerCryptocurrencyRateFromCoinLayer: quote,
+  fetchSecurityPriceFromMarketstack: quote,
+}));
+vi.mock(import("../../../valuation/cache.server"), async (original) => ({
+  ...(await original()),
+  async getCachedRate(key: string, timestamp: number) {
+    const rate = await redis.client.get(`quote:${key}:${timestamp}`);
+    if (rate === null) return null;
+    counters.quotes++;
+    return { rate: Number(rate), timestamp };
+  },
+  async storeCachedRate(key: string, timestamp: number, rate: number) {
+    await redis.client.set(`quote:${key}:${timestamp}`, String(rate));
+  },
+}));
+
+function isBase(value: unknown) {
+  return !!value && typeof value === "object" && "equityBookings" in value;
+}
+vi.mock(import("../../../money-cache-read"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    async readValidatedMoneyCache<T>(
+      args: Parameters<typeof actual.readValidatedMoneyCache<T>>[0],
+    ) {
+      const result = await actual.readValidatedMoneyCache(args);
+      if (isBase(result)) counters.baseHits++;
+      else if (result && typeof result === "object" && "totalReturn" in result)
+        counters.hits++;
+      return result;
+    },
+  };
+});
+vi.mock(import("../../../money-cache-codec"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    encodeMoneyCache(value: unknown) {
+      const encoded = actual.encodeMoneyCache(value);
+      if (isBase(value)) counters.bases.push(encoded);
+      return encoded;
+    },
+  };
+});
+
+export function useBenchmark() {
+  let sampler: Worker | undefined;
+  beforeAll(async () => {
+    vi.stubGlobal("fetch", () => {
+      throw new Error("Network disabled during read benchmarks");
+    });
+    vi.stubEnv("PERIOD_BASE_CACHE_ENV", "benchmark");
+    vi.doUnmock("../../../valuation/rate-lookups.server");
+    redis = await startRedis();
+    sampler = new Worker(join(import.meta.dirname, "rss-worker.ts"), {
+      workerData: peak,
+    });
+    await once(sampler, "message");
+  });
+  usePeriodDatabase();
+  afterAll(async () => {
+    await sampler?.terminate();
+    await redis?.stop();
+    vi.unstubAllGlobals();
+  });
+}

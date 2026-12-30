@@ -467,12 +467,17 @@ keep their standalone queries.
 Paged equity and transaction queries cover the contiguous range. Equity bookings
 and cash legs belong to their own dates. Holding candidates require a holding
 leg in the period and completion before its exclusive end. Execution residuals
-belong to the completion period. All selected transactions retain every leg. A
-single grouped query finds transactions whose first and last booking dates span
-a cutoff, including transfers that span the entire window. Clearing still uses
-the eligible legs before each cutoff. More than 1,000 spanning transactions
-trigger the original paged query per cutoff. Base entries remain individually
-reusable by period overview.
+belong to the completion period. All selected transactions retain every leg.
+Base entries remain individually reusable by period overview.
+
+[Transfer clearing](../../src/server/period/transfer-clearing/period-transfer-clearing-buckets.server.ts)
+groups all bookings in the book by transaction ID. A transaction crosses a
+cutoff if its first leg posts before the cutoff and its last leg posts on or
+after it. This includes transfers spanning the entire window. The reader pages
+through matching spans in transaction ID order, up to 1,000 at a time. For each
+cutoff it selects the IDs that cross that cutoff and pages through their
+eligible posted legs in booking ID order, excluding the cutoff itself. Both
+steps use the same read-only, repeatable-read snapshot for every page.
 
 History releases the transaction before valuation. Its endpoint checks the book
 revision before returning a response, and the client loader rejects batches with

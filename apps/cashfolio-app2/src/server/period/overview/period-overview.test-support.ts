@@ -189,19 +189,7 @@ function isTransferClearingBookingQuery(args: unknown): boolean {
     return false;
   }
 
-  if (!("transaction" in where)) {
-    return false;
-  }
-  const transaction = where.transaction;
-  if (
-    typeof transaction !== "object" ||
-    transaction === null ||
-    !("bookings" in transaction)
-  ) {
-    return false;
-  }
-
-  return true;
+  return "transactionId" in where;
 }
 
 type BreakdownHierarchyTestNode = {
@@ -230,7 +218,26 @@ function findBreakdownNodeById(
 const resetOverview = () => {
   vi.clearAllMocks();
   prisma.$executeRaw.mockResolvedValue(0);
-  prisma.$transaction.mockImplementation(async (load) => load(prisma));
+  // Let each test supply the posted legs through findMany independently
+  // of its account-balance groupBy fixtures.
+  prisma.$transaction.mockImplementation(async (load) =>
+    load({
+      ...prisma,
+      booking: {
+        ...prisma.booking,
+        groupBy: (args: { by: string[] }) =>
+          args.by.includes("transactionId")
+            ? [
+                {
+                  transactionId: "crossing",
+                  _min: { date: new Date("2000-01-01") },
+                  _max: { date: new Date("2100-01-01") },
+                },
+              ]
+            : prisma.booking.groupBy(args),
+      },
+    }),
+  );
   vi.useFakeTimers();
 
   prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
