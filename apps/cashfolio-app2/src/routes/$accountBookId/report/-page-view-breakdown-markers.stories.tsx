@@ -1,5 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import type {
@@ -78,13 +78,15 @@ export const MonthlyAverageMarkers: Story = {
   args: { loadBreakdownAverages: fn(load) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Monthly Average")).toBeVisible();
-    await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
-    await expect(canvas.getByText("Monthly Average")).toBeVisible();
-    await userEvent.click(canvas.getByRole("radio", { name: "Cash Flow" }));
-    await expect(canvas.queryByText("Monthly Average")).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
-    await expect(canvas.getByText("Monthly Average")).toBeVisible();
+    await waitFor(() => {
+      expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
+      expect(canvas.queryByText("Loading monthly averages…")).toBeNull();
+    });
+    for (const name of ["Income", "Cash Flow", "Expenses"]) {
+      await userEvent.click(canvas.getByRole("radio", { name }));
+      await expect(canvas.getByTestId("period-breakdown-chart")).toBeVisible();
+      await expect(canvas.queryByText("Monthly Average")).toBeNull();
+    }
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
   },
   tags: ["regression", "!autodocs"],

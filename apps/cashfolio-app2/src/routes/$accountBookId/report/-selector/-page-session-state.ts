@@ -84,7 +84,7 @@ function normalizeDrillPath(value: unknown): string[] {
 
 export function getDefaultReportPageSessionState(): ReportPageSessionState {
   return {
-    comparison: "previous",
+    comparison: "off",
     selectedGrouping: "accountStructure",
     drillPathsByGrouping: {
       accountStructure: {
