@@ -168,7 +168,11 @@ export function buildPeriodDisplay<T extends Overview>(
     },
     fundMovements(
       scope: FundScope,
-      row: FundAmounts & { id?: string; sourceIssues?: FundSourceIssues },
+      row: FundAmounts & {
+        id?: string;
+        sourceIssues?: FundSourceIssues;
+        allocationIssue?: ConversionIssue;
+      },
     ) {
       // Source and allocation nodes may have the same ID. Only the summary
       // uses the canonical net flow, independent of gross source attribution.
@@ -177,7 +181,7 @@ export function buildPeriodDisplay<T extends Overview>(
           ? "unavailable"
           : undefined;
       const movement = row.id
-        ? row.sourceIssues?.movement
+        ? (row.allocationIssue ?? row.sourceIssues?.movement)
         : issue(scope === "cash" ? "cashFlow" : "savings", "total");
       return {
         inflows: displayAmount(

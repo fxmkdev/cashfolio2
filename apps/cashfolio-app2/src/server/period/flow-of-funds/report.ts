@@ -10,7 +10,13 @@ import { computeEndOfPeriodBalanceStatsWithConvertedBalances } from "../period-b
 import { buildTransferClearingVirtualHierarchy } from "../transfer-clearing/period-transfer-clearing-hierarchy";
 import { allocateCash, cashClearingGroup } from "./cash-allocation";
 import { fundRevision, type Collect } from "./contributions";
-import { row, scopeState, summarize, type ScopeState } from "./hierarchy";
+import {
+  row,
+  recordAllocation,
+  scopeState,
+  summarize,
+  type ScopeState,
+} from "./hierarchy";
 
 type Convert = Parameters<
   typeof computeEndOfPeriodBalanceStatsWithConvertedBalances
@@ -146,11 +152,15 @@ function allocateAll(
     a.valuation = a.valuation.plus(realizedGainLoss).plus(unrealizedGainLoss);
   }
   for (const [id, { amounts: a }] of all.allocation) {
-    if (incomplete.has(id)) continue;
+    if (incomplete.has(id)) {
+      recordAllocation(all, id, false);
+      continue;
+    }
     // The canonical account G/L already includes recorded amounts, carried
     // basis and execution residuals. Remove it once to isolate reallocations.
     a.change = a.closing.minus(a.opening);
     a.movement = a.change.minus(a.valuation);
+    if (!a.movement.isZero()) recordAllocation(all, id, true);
   }
 }
 

@@ -92,6 +92,24 @@ function book(
     hasCashAccounts: true,
   };
 }
+export function fiveYears(base: PeriodBaseData) {
+  base.periodValue = "5y-2026";
+  base.selection = {
+    ...base.selection,
+    periodValue: base.periodValue,
+    periodSpecifier: "multi-year",
+    granularity: "multi-year",
+    month: null,
+    multiYear: { requestedYears: 5, yearCount: 5, monthCount: 60 },
+    from: new Date("2022-01-01"),
+    to: new Date("2026-12-31"),
+    minPeriodDate: new Date("2022-01-01"),
+    initialHoldingDate: new Date("2021-12-31"),
+    queryEndExclusive: new Date("2027-01-01"),
+  };
+  return base;
+}
+
 const load = (baseData: PeriodBaseData) =>
   loadPeriodOverview({ accountBookId: "book-1", baseData });
 const income = EquityAccountSubtype.INCOME,

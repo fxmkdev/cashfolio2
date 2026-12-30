@@ -239,8 +239,11 @@ For Flow of Funds, pass the original summary or node to `fundMovements`. Gross
 directions come from attributed sources. A split deposit can include both income
 and an expense. Each source and ancestor carries its own `sourceIssues` for the
 affected directions and movement. Allocation rows can share the same IDs without
-inheriting those warnings. The net headline uses the overview's Savings or Cash
-Flow even if source attribution failed.
+inheriting those warnings. Their `allocationIssue` tracks missing cash movements
+or missing opening and closing values for All Funds. Keep available movement
+subtotals even when priced postings offset. After reserving any separate fees,
+an unpriced internal exchange affects allocation alone. The net headline uses
+the overview's Savings or Cash Flow even if source attribution failed.
 
 A discarded exchange marks every affected holding, while the skipped count still
 counts individual failed conversions. A priced lot match counts as valued

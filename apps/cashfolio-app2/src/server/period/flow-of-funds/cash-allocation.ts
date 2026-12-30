@@ -4,7 +4,13 @@ import type { PeriodBaseAssetLiabilityAccount } from "../base-data/period-base-d
 import type { CashActivity } from "../overview/period-cash-flow";
 import type { CashBooking, ConvertCash, Transfer } from "./cash-transfers";
 import type { Collect } from "./contributions";
-import { addSource, skipSource, row, type ScopeState } from "./hierarchy";
+import {
+  addSource,
+  skipSource,
+  recordAllocation,
+  row,
+  type ScopeState,
+} from "./hierarchy";
 
 type CashArgs = {
   accounts: PeriodBaseAssetLiabilityAccount[];
@@ -24,7 +30,7 @@ function skipSettlement(
   counterparts: CashBooking[],
   amount: Money,
 ) {
-  if (!scope.missing) return;
+  if (!scope.trackMissing) return;
   if (!counterparts.length) skipSource(scope, amount);
   // A failed weight invalidates the entire split. Each counterpart carries
   // the opposite sign of its gross source, even for a net deposit.
@@ -142,6 +148,13 @@ function cashLedger(args: CashArgs) {
     }));
     position.quantity = position.quantity.plus(leg.value);
     const market = settlement === undefined ? await convert(leg) : settlement;
+    // Recorded adjustments affect valuation only, even without a quote.
+    if (!internalValue?.isZero() && !leg.value.isZero())
+      recordAllocation(
+        scope,
+        leg.account.id,
+        market != null && internalValue !== null,
+      );
     if (market == null || internalValue === null) {
       scope.partial = true;
       position.missing = true;
@@ -217,6 +230,8 @@ async function allocateTransfer(
   const a = row(scope.allocation, clearing, "clearing");
   if (opening) a.opening = a.opening.plus(opening);
   if (closing) a.closing = a.closing.plus(closing);
+  if (!pendingAtStart || !pendingAtEnd)
+    recordAllocation(scope, clearing.id, sent !== null && received !== null);
   if (sent && received) {
     const movement = sent.minus(received);
     a.movement = a.movement.plus(movement);
@@ -244,7 +259,7 @@ export async function allocateCash(args: CashArgs) {
     for (const leg of activity.unpriced) {
       if (leg.date < start || leg.date >= end) continue;
       await post(leg, { settlement: null });
-      if (activity.counterparts.length || transaction.bookings.length === 1) {
+      if (!leg.allocationOnly) {
         skipSettlement(
           scope,
           leg.counterpart ? [leg.counterpart] : activity.counterparts,

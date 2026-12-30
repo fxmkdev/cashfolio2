@@ -20,7 +20,9 @@ import type { BreakdownHierarchyNode } from "../../../shared/reporting/breakdown
 
 export type Amounts = Record<keyof FundAmounts, Money>;
 export type Account = { id: string; name: string; groupId: string | null };
+type AllocationStatus = "valued" | "partial" | "unavailable";
 export type Entry = Account & {
+  allocationStatus?: AllocationStatus;
   target?: FundNode["target"];
   amounts: Amounts;
   missing?: Set<FundDirection>;
@@ -50,7 +52,8 @@ function display(row: Amounts): FundAmounts {
 export function scopeState(trackMissing = false) {
   return {
     sources: new Map<string, Entry>(),
-    missing: trackMissing ? new Set<FundDirection>() : undefined,
+    trackMissing,
+    missing: new Set<FundDirection>(),
     allocation: new Map<string, Entry>(),
     partial: false,
     estimated: false,
@@ -82,13 +85,36 @@ export function skipSource(
   signed: Money,
   account?: Account,
 ) {
-  if (!scope.missing || signed.isZero()) return;
+  if (!scope.trackMissing || signed.isZero()) return;
   const direction = signed.isNegative() ? "outflows" : "inflows";
   scope.missing.add(direction);
   if (!account) return;
   row(scope.sources, account, "source");
   const source = scope.sources.get(account.id)!;
   (source.missing ??= new Set()).add(direction);
+}
+
+// No postings, fully priced postings that offset, and skipped postings
+// can all have the same zero movement. Preserve activity through both trees.
+function combineAllocation(
+  left?: AllocationStatus,
+  right?: AllocationStatus,
+): AllocationStatus | undefined {
+  if (!left) return right;
+  return !right || left === right ? left : "partial";
+}
+
+export function recordAllocation(
+  scope: ScopeState,
+  id: string,
+  valued: boolean,
+) {
+  if (!scope.trackMissing) return;
+  const entry = scope.allocation.get(id)!;
+  entry.allocationStatus = combineAllocation(
+    entry.allocationStatus,
+    valued ? "valued" : "unavailable",
+  );
 }
 
 // Gross amounts are exact and nonnegative. An offsetting pair still gives
@@ -164,9 +190,10 @@ function hierarchy(
         }
       : {}),
     amount: moneySum(fields.map((k) => e.amounts[k].abs())),
-  })).filter(
-    (item) => !item.amount.isZero() || entries.get(item.accountId)?.missing,
-  );
+  })).filter((item) => {
+    const entry = entries.get(item.accountId)!;
+    return !item.amount.isZero() || entry.missing || entry.allocationStatus;
+  });
   const includeZero = items.some((item) => item.amount.isZero());
   const { hierarchy } = buildAllocationHierarchy({
     items,
@@ -179,6 +206,7 @@ function hierarchy(
   function visit(node: BreakdownHierarchyNode<Money>): {
     node: FundNode;
     exact: Amounts;
+    allocationStatus?: AllocationStatus;
   } {
     const children = node.children.map(visit);
     const entry =
@@ -188,8 +216,13 @@ function hierarchy(
     const exact = entry?.amounts ?? sum(children.map((c) => c.exact));
     const childNodes = children.map((c) => c.node);
     const issues = sources && sourceIssues(exact, entry?.missing, childNodes);
+    const allocationStatus = children.reduce<AllocationStatus | undefined>(
+      (status, child) => combineAllocation(status, child.allocationStatus),
+      entry?.allocationStatus,
+    );
     return {
       exact,
+      allocationStatus,
       node: {
         id: node.id,
         label: node.label,
@@ -198,6 +231,10 @@ function hierarchy(
         ...(sources && entry && leafWeights(entry, context)),
         children: childNodes,
         ...(issues && { sourceIssues: issues }),
+        ...(allocationStatus &&
+          allocationStatus !== "valued" && {
+            allocationIssue: allocationStatus,
+          }),
         ...display(exact),
       },
     };

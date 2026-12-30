@@ -27,7 +27,10 @@ export type CashParts = {
   external: (CashBooking & { counterpart?: CashBooking })[];
   counterparts: CashBooking[];
   adjustments: CashBooking[];
-  unpriced: (CashBooking & { counterpart?: CashBooking })[];
+  unpriced: (CashBooking & {
+    counterpart?: CashBooking;
+    allocationOnly?: boolean;
+  })[];
   estimated: boolean;
 };
 
@@ -80,15 +83,7 @@ export async function splitCash(
     return parts;
   }
   const residual = matchNative(cash, parts);
-  // If no exchange ratio can be established, keep the known native
-  // transfers and invalidate the basis of the remaining cash postings.
-  return (
-    (await matchExchange(residual, parts, convert)) ?? {
-      ...parts,
-      // A fully settled fee has no exchange quantity left to price.
-      unpriced: residual.filter((leg) => !leg.value.isZero()),
-    }
-  );
+  return matchExchange(residual, parts, convert);
 }
 
 type Identified = CashBooking & { id: string };
@@ -145,13 +140,20 @@ async function matchExchange(
     parts.transfers.push(ordered(outgoing[0]!, incoming[0]!));
     return parts;
   }
-  return estimateExchange(
+  const matched = await estimateExchange(
     parts,
     convert,
     incoming,
     outgoing,
     internal ? [] : counterparts,
   );
+  if (matched) return matched;
+  // Once fees have been reserved, an unpriced exchange only affects the
+  // allocation. The external fee still has its own settlement and quote.
+  parts.unpriced = residual
+    .filter((leg) => !leg.value.isZero())
+    .map((leg) => ({ ...leg, allocationOnly: internal }));
+  return parts;
 }
 
 // A fee can be charged on each side of an exchange. Resolve every currency

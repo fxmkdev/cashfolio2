@@ -15,6 +15,7 @@ export type FundAmounts = {
   closing: number;
 };
 export type FundNode = FundAmounts & {
+  allocationIssue?: "partial" | "unavailable";
   sourceIssues?: FundSourceIssues;
   id: string;
   label: string;

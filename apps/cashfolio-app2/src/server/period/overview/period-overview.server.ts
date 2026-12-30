@@ -172,13 +172,10 @@ export async function loadPeriodOverview(args: {
       transactions: baseData.cashFlowTransactions,
       onActivity: (a) => {
         activities.push(a);
-        if (
-          !selection.multiYear ||
-          (!a.counterparts.length && a.transaction.bookings.length > 1)
-        )
-          return;
-        for (const { account, date } of a.unpriced) {
-          if (date < queryStart || date >= queryEndExclusive) continue;
+        if (!selection.multiYear) return;
+        for (const { account, date, allocationOnly } of a.unpriced) {
+          if (allocationOnly || date < queryStart || date >= queryEndExclusive)
+            continue;
 
           activity.skippedCash.set(account.id, {
             accountId: account.id,

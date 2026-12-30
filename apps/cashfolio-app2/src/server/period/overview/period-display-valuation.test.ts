@@ -3,13 +3,13 @@ import { toMoney, type Money } from "../../../shared/money";
 import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
 import {
   book,
+  fiveYears,
   date,
   expense,
   income,
   leg,
   load,
 } from "../flow-of-funds/report.test-support";
-import type { PeriodBaseData } from "../base-data/period-base-data-types";
 
 vi.mock("../../valuation/reference-conversion.server", () => ({
   convertBookingValueToReference: async ({
@@ -23,23 +23,6 @@ vi.mock("../../valuation/reference-conversion.server", () => ({
     date.getUTCFullYear() === 2026 ? null : toMoney(1),
 }));
 
-function fiveYears(base: PeriodBaseData) {
-  base.periodValue = "5y-2026";
-  base.selection = {
-    ...base.selection,
-    periodValue: base.periodValue,
-    periodSpecifier: "multi-year",
-    granularity: "multi-year",
-    month: null,
-    multiYear: { requestedYears: 5, yearCount: 5, monthCount: 60 },
-    from: new Date("2022-01-01"),
-    to: new Date("2026-12-31"),
-    minPeriodDate: new Date("2022-01-01"),
-    initialHoldingDate: new Date("2021-12-31"),
-    queryEndExclusive: new Date("2027-01-01"),
-  };
-  return base;
-}
 describe("multi-year fund attribution", () => {
   it("preserves gross split outflows beside a missing withdrawal", async () => {
     const base = fiveYears(
@@ -105,13 +88,14 @@ describe("multi-year fund attribution", () => {
       const allocation = funds.allocation.accountStructure.find(
         (n) => n.id === "group:group",
       )!;
-      expect(
-        model.fundMovements(scope, allocation).movement.issue,
-      ).toBeUndefined();
+      expect(model.fundMovements(scope, allocation).movement.issue).toBe(
+        "partial",
+      );
+      expect(allocation.sourceIssues).toBeUndefined();
     }
   });
 
-  it("carries a cash source warning through investment and class ancestors only", async () => {
+  it("keeps cash source and allocation warnings independent through investment and class ancestors", async () => {
     const loan = {
       ...leg("Loan", 50),
       account: {
@@ -150,7 +134,8 @@ describe("multi-year fund attribution", () => {
     expect(allocation.assetClass[0]?.id).toBe(asset.id);
     expect(
       display.fundMovements("cash", allocation.assetClass[0]!).movement.issue,
-    ).toBeUndefined();
+    ).toBe("partial");
+    expect(allocation.assetClass[0]?.sourceIssues).toBeUndefined();
   });
 
   it("flags both discarded gross sources when a split weight fails, preserving the net", async () => {
