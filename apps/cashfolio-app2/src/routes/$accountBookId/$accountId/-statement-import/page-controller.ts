@@ -18,6 +18,7 @@ export {
 
 export function getStatementImportSuccessLedgerSearch(args: {
   selectedPeriodValue?: string;
+  bookStart?: Date;
   transactions: TransactionMutationValues[];
   createdTransactions: { id: string }[];
 }): LedgerSearch {
@@ -43,6 +44,7 @@ export function getStatementImportSuccessLedgerSearch(args: {
       ? getBookingPeriodValue({
           date: latestBookingDate,
           currentPeriodValue: args.selectedPeriodValue,
+          bookStart: args.bookStart,
         })
       : args.selectedPeriodValue;
 

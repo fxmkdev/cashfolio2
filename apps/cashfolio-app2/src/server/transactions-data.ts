@@ -42,7 +42,8 @@ export const getTransactionsData = createServerFn({ method: "GET" })
       select: { referenceCurrency: true, startDate: true },
     });
     const bookStart =
-      data.period.granularity === "rolling"
+      data.period.granularity === "rolling" ||
+      data.period.granularity === "multi-year"
         ? (await book).startDate
         : undefined;
     const periodRange = resolveBookingPeriodRange(

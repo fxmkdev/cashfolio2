@@ -206,6 +206,37 @@ it("uses the closed-month cutoff for both rows and eligibility on future rolling
     expect(query.where.date.lt).toEqual(cutoff);
 });
 
+it.each(["5y-2025", "5y-2030"])(
+  "bounds %s before rendering a late-created category ledger",
+  async (period) => {
+    db.accountBook.findUniqueOrThrow.mockResolvedValue({
+      startDate: new Date("2023-07-15"),
+      referenceCurrency: "CHF",
+    });
+    db.account.findUnique.mockResolvedValue({
+      ...ledgerAccount,
+      type: AccountType.EQUITY,
+      equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+    });
+    db.booking.findFirst.mockResolvedValue({ date: new Date("2025-12-31") });
+    const page = await getLedgerPageData({ data: { ...data, period } });
+    expect(db.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ...data,
+          date: { gte: new Date("2024-01-01"), lt: new Date("2026-01-01") },
+        },
+      }),
+    );
+    expect(db.booking.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { ...data, date: { lt: new Date("2024-01-01") } },
+      }),
+    );
+    expect(page.periodBounds.minBookingDate).toBe("2023-07-15T00:00:00.000Z");
+  },
+);
+
 it("converts equity values only after commit and ignores client-supplied flags", async () => {
   db.account.findUnique.mockResolvedValue({
     ...ledgerAccount,

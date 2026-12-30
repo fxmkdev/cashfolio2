@@ -111,6 +111,71 @@ describe("explicit period filter configuration and actions", () => {
     ]);
   });
 
+  test.each([
+    ["Ledger", parseLedgerExplicitPeriod, clampLedgerExplicitPeriodToBounds],
+    [
+      "Transactions",
+      parseTransactionsExplicitPeriod,
+      clampTransactionsExplicitPeriodToBounds,
+    ],
+  ] as const)(
+    "keeps the shortened span through %s selection and navigation",
+    (_, parsePeriod, clampPeriod) => {
+      const bookStart = new Date("2023-07-15");
+      const filter = renderFilter({
+        period: "5y-2025",
+        parsePeriod,
+        clampPeriod,
+        clampMinDate: bookStart,
+        navigationMinDate: bookStart,
+        currentDate: new Date("2026-07-15"),
+        maxDate: new Date("2030-01-01"),
+      });
+      expect(filter.selectedPeriod).toMatchObject({
+        value: "5y-2025",
+        label: "2024–2025",
+        month: null,
+      });
+      expect(filter.controls.selectedPeriodLabel).toBe(
+        "Period Totals · 2024–2025",
+      );
+      expect(filter.controls.canGoToNextPeriod).toBe(false);
+      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2024);
+      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2025);
+      filter.controls.onPeriodStep(-1);
+      filter.controls.onYearPickerChange("2024-01-01");
+      expect(filter.onPeriodChange.mock.calls).toEqual([
+        ["5y-2024"],
+        ["5y-2024"],
+      ]);
+    },
+  );
+
+  test("limits balance account browsing without trimming the selected years", () => {
+    const filter = renderFilter({
+      period: "5y-2029",
+      clampMinDate: new Date("2010-01-01"),
+      navigationMinDate: new Date("2025-07-01"),
+      currentDate: new Date("2026-07-15"),
+      maxDate: new Date("2030-01-01"),
+    });
+    expect(filter.selectedPeriod).toMatchObject({
+      value: "5y-2025",
+      label: "2021–2025",
+    });
+    expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2025);
+    expect(filter.controls.canGoToPreviousPeriod).toBe(false);
+    expect(filter.controls.canGoToNextPeriod).toBe(false);
+  });
+
+  test("keeps the empty multi-year selection distinct from All Periods", () => {
+    const filter = renderFilter({ period: "3y-2025" });
+    expect(filter.hasPeriodFilter).toBe(true);
+    expect(filter.controls.selectedPeriodLabel).toBe("No complete years yet");
+    expect(filter.controls.canGoToPreviousPeriod).toBe(false);
+    expect(filter.controls.canGoToNextPeriod).toBe(false);
+  });
+
   test("uses the configured locale for labels", () => {
     const filter = renderFilter({ locale: "de-CH" });
     expect(filter.controls.selectedPeriodLabel).toBe("Mai 2026");

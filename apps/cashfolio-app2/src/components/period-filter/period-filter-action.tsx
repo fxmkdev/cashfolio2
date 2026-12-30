@@ -104,7 +104,11 @@ export function PeriodFilterAction({
           <Button
             variant="default"
             justify="center"
-            w={periodMode === "rolling" ? "auto" : "clamp(8.5rem, 16vw, 12rem)"}
+            w={
+              periodMode === "rolling" || periodMode === "multi-year"
+                ? "auto"
+                : "clamp(8.5rem, 16vw, 12rem)"
+            }
             onClick={() => onPickerOpenedChange(!pickerOpened)}
             className={classes.trigger}
             data-testid="period-picker-trigger"

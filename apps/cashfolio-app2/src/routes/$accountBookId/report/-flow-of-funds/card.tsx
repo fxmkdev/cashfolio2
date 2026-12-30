@@ -42,6 +42,7 @@ function findFundNode(
 type Props = {
   accountBookId: string;
   period: string;
+  totalsPeriod?: string;
   funds: FlowOfFunds;
   hasCash: boolean;
   currency: string;
@@ -57,6 +58,7 @@ type Props = {
 export function FlowOfFundsCard({
   accountBookId,
   period,
+  totalsPeriod,
   funds,
   hasCash,
   currency,
@@ -139,6 +141,11 @@ export function FlowOfFundsCard({
           <Text c="dimmed">{t("reports:noCashAccounts")}</Text>
         ) : (
           <>
+            {totalsPeriod && (
+              <Text fw={600}>
+                {t("reports:periodTotals", { period: totalsPeriod })}
+              </Text>
+            )}
             <Reconciliation data={data} format={format} />
             <Breakdown
               {...flowState}
@@ -152,7 +159,14 @@ export function FlowOfFundsCard({
         <FundTransactions
           load={load}
           onValuation={onValuation}
-          title={detailTitle(selected, details.direction)}
+          title={
+            totalsPeriod
+              ? [
+                  detailTitle(selected, details.direction),
+                  t("reports:periodTotals", { period: totalsPeriod }),
+                ].join(" · ")
+              : detailTitle(selected, details.direction)
+          }
           query={{
             accountBookId,
             period,

@@ -640,6 +640,17 @@ controllers.
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Multi-year links skip comparisons,
     trailing averages and the existing monthly History requests.
+  - Multi-year links to the ledger, gain/loss explanation and Transactions pin
+    the requested span and resolved end year. Flow of Funds uses the same pin
+    when loading transaction details. **Period Totals** shows the actual years.
+    Amounts and events stay in full. For a book opened July 15, 2023, `5y-2025`
+    selects January 1, 2024 through December 31, 2025 even after a year change.
+    Loaders and filters use the book start and closed UTC years, even for a
+    category first used in 2025. A balance account's first booking limits the
+    end years offered for navigation without trimming a linked range.
+    Transactions outside the range open in their booking month. The net worth
+    baseline uses the opening balance when the range starts at book opening,
+    independently of Compare With.
   - `last-12-months` follows the latest completed month. An explicit
     `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
     2025 through June 2026 for a book with enough history.

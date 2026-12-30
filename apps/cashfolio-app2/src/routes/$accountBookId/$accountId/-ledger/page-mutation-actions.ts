@@ -50,6 +50,7 @@ export function createLedgerMutationActions(args: {
   accountBookId: string;
   accountId: string;
   selectedPeriodValue?: string;
+  bookStart?: Date;
   setPeriodFilter: (nextPeriodValue: string | undefined) => void;
   invalidate: () => void;
   state: LedgerMutationState;
@@ -129,11 +130,13 @@ export function createLedgerMutationActions(args: {
   };
 }
 
+type ReloadPeriodOptions = Pick<
+  Parameters<typeof createLedgerMutationActions>[0],
+  "selectedPeriodValue" | "bookStart" | "setPeriodFilter" | "invalidate"
+>;
+
 function reloadTransactionPeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
+  args: ReloadPeriodOptions,
   values: TransactionMutationValues,
 ) {
   const latestBookingDate = getLatestBookingDate(values.bookings);
@@ -141,22 +144,13 @@ function reloadTransactionPeriod(
 }
 
 function reloadSimpleTransactionPeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
+  args: ReloadPeriodOptions,
   values: SimpleTransactionValues,
 ) {
   reloadDatePeriod(args, new Date(values.date));
 }
 
-function reloadDatePeriod(
-  args: Pick<
-    Parameters<typeof createLedgerMutationActions>[0],
-    "selectedPeriodValue" | "setPeriodFilter" | "invalidate"
-  >,
-  date: Date | null,
-) {
+function reloadDatePeriod(args: ReloadPeriodOptions, date: Date | null) {
   if (!args.selectedPeriodValue || !date || isNaN(date.getTime())) {
     args.invalidate();
     return;
@@ -165,6 +159,7 @@ function reloadDatePeriod(
   const nextPeriodValue = getBookingPeriodValue({
     date,
     currentPeriodValue: args.selectedPeriodValue,
+    bookStart: args.bookStart,
   });
   if (nextPeriodValue !== args.selectedPeriodValue) {
     args.setPeriodFilter(nextPeriodValue);

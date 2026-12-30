@@ -1,5 +1,13 @@
+import { fromUtcPlainDate, toUtcPlainDate } from "@/shared/temporal-adapters";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type YearSpan,
+  multiYearLabel,
+  multiYearPeriod,
+  parseMultiYearPeriod,
+  resolveMultiYearRange,
+} from "@/shared/reporting/multi-year-period";
 import {
   formatMonthPeriodValue,
   parseRollingPeriod,
@@ -22,6 +30,7 @@ type PeriodSelection = {
   year: number;
   month: number | null;
   label: string;
+  requestedYears?: YearSpan;
 };
 
 type ExplicitPeriodFilterOptions = {
@@ -47,6 +56,19 @@ type ExplicitPeriodFilterOptions = {
   onPeriodChange: (value: string | undefined) => void;
 };
 
+// Empty years before a balance account's first booking remain in the
+// selected range. Its first active year only limits browsing end years.
+function multiYearNavigationStart(
+  bookStart: Date | null,
+  firstBooking: Date | null,
+) {
+  if (!firstBooking || !bookStart) return bookStart;
+  const january = fromUtcPlainDate(
+    toUtcPlainDate(firstBooking).with({ month: 1, day: 1 }),
+  );
+  return january > bookStart ? january : bookStart;
+}
+
 export function useExplicitPeriodFilter({
   available,
   period,
@@ -65,37 +87,55 @@ export function useExplicitPeriodFilter({
   const [pickerOpened, setPickerOpened] = useState(false);
   const [unfilteredPeriodMode, setUnfilteredPeriodMode] =
     useState<PeriodMode>("month");
-  const rawSelectedPeriod = useMemo(
-    () => (available ? parsePeriod(period ?? defaultPeriod, locale) : null),
-    [available, defaultPeriod, locale, parsePeriod, period],
-  );
-  const clampedPeriodValue = useMemo(() => {
-    if (!rawSelectedPeriod) return null;
-    if (rawSelectedPeriod.granularity === "rolling") {
-      return resolveRollingEnd(
-        parseRollingPeriod(rawSelectedPeriod.value),
+  const selectedPeriod = useMemo<PeriodSelection | null>(() => {
+    if (!available) return null;
+    const value = period ?? defaultPeriod;
+    const pin = value && parseMultiYearPeriod(value);
+    if (pin) {
+      const { year, multiYear } = resolveMultiYearRange(
+        pin,
         currentDate,
         clampMinDate,
-      ).value;
+      );
+      return {
+        ...multiYearPeriod(pin.requestedYears, year),
+        label: multiYearLabel(year, multiYear.yearCount),
+      };
     }
-    return clampPeriod({
-      selectedPeriod: rawSelectedPeriod,
-      minBookingDate: clampMinDate,
-      maxDate,
-    });
-  }, [clampMinDate, clampPeriod, currentDate, maxDate, rawSelectedPeriod]);
-  const selectedPeriod = useMemo(
-    () =>
-      clampedPeriodValue
-        ? parsePeriod(clampedPeriodValue, locale, clampMinDate)
-        : null,
-    [clampMinDate, clampedPeriodValue, locale, parsePeriod],
-  );
+    const raw = parsePeriod(value, locale);
+    if (!raw) return null;
+    const clamped =
+      raw.granularity === "rolling"
+        ? resolveRollingEnd(
+            parseRollingPeriod(raw.value),
+            currentDate,
+            clampMinDate,
+          ).value
+        : clampPeriod({
+            selectedPeriod: raw,
+            minBookingDate: clampMinDate,
+            maxDate,
+          });
+    return parsePeriod(clamped, locale, clampMinDate);
+  }, [
+    available,
+    period,
+    defaultPeriod,
+    currentDate,
+    clampMinDate,
+    parsePeriod,
+    locale,
+    clampPeriod,
+    maxDate,
+  ]);
+  const clampedPeriodValue = selectedPeriod?.value;
+  const requestedYears = selectedPeriod?.requestedYears;
 
   useEffect(() => {
     if (selectedPeriod)
       setUnfilteredPeriodMode(
-        selectedPeriod.granularity === "rolling"
+        selectedPeriod.granularity === "rolling" ||
+          selectedPeriod.granularity === "multi-year"
           ? "month"
           : selectedPeriod.granularity,
       );
@@ -108,19 +148,12 @@ export function useExplicitPeriodFilter({
     if (
       available &&
       period &&
-      rawSelectedPeriod &&
       clampedPeriodValue &&
       period !== clampedPeriodValue
     ) {
       setPeriodFilter(clampedPeriodValue);
     }
-  }, [
-    available,
-    clampedPeriodValue,
-    period,
-    rawSelectedPeriod,
-    setPeriodFilter,
-  ]);
+  }, [available, clampedPeriodValue, period, setPeriodFilter]);
 
   const periodMode = selectedPeriod?.granularity ?? unfilteredPeriodMode;
   const selectedYear = selectedPeriod?.year ?? maxDate.getUTCFullYear();
@@ -132,8 +165,15 @@ export function useExplicitPeriodFilter({
         selectedYear,
         selectedMonth: periodMode !== "year" ? selectedMonth : null,
         minBookingDate:
-          periodMode === "rolling" ? clampMinDate : navigationMinDate,
-        maxDate: periodMode === "rolling" ? currentDate : maxDate,
+          periodMode === "rolling"
+            ? clampMinDate
+            : periodMode === "multi-year"
+              ? multiYearNavigationStart(clampMinDate, navigationMinDate)
+              : navigationMinDate,
+        maxDate:
+          periodMode === "rolling" || periodMode === "multi-year"
+            ? currentDate
+            : maxDate,
       }),
     [
       clampMinDate,
@@ -154,7 +194,12 @@ export function useExplicitPeriodFilter({
     periodMode,
     noClosedMonths:
       periodMode === "rolling" && model.minMonthIndex > model.maxMonthIndex,
-    selectedPeriodLabel: selectedPeriod?.label ?? t("all"),
+    selectedPeriodLabel:
+      periodMode === "multi-year"
+        ? selectedPeriod?.label
+          ? t("reports:periodTotals", { period: selectedPeriod.label })
+          : t("noCompleteYears")
+        : (selectedPeriod?.label ?? t("all")),
     pickerOpened,
     onPickerOpenedChange: setPickerOpened,
     canGoToPreviousPeriod: hasPeriodFilter && model.canGoToPreviousPeriod,
@@ -180,7 +225,12 @@ export function useExplicitPeriodFilter({
     onPeriodStep: (step) => {
       if (!hasPeriodFilter) return;
       setPickerOpened(false);
-      const value = getPeriodStepValue({ ...model, step, selectedYear });
+      const value = getPeriodStepValue({
+        ...model,
+        step,
+        selectedYear,
+        requestedYears,
+      });
       if (value) setPeriodFilter(value);
     },
     selectedMonthValue: hasPeriodFilter ? monthPickerDefaultValue : null,
@@ -199,7 +249,7 @@ export function useExplicitPeriodFilter({
       setPickerOpened(false);
     },
     onYearPickerChange: (nextValue) => {
-      const value = getYearPickerValue(nextValue);
+      const value = getYearPickerValue(nextValue, requestedYears);
       if (!value) return;
       setPeriodFilter(value);
       setPickerOpened(false);

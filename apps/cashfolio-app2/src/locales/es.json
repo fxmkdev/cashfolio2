@@ -883,6 +883,7 @@
     "partialPosting": "A la fecha de consulta, una transacción está registrada solo en parte.",
     "periodCurrency": "{{period}} · Importes en {{currency}}",
     "periodEndRate": "Valor unitario al cierre",
+    "periodTotals": "Totales del período · {{period}}",
     "previousNetWorth": "patrimonio neto del período anterior",
     "previousYear": "Año anterior",
     "pricing": "Faltan datos de precios de ejecución.",

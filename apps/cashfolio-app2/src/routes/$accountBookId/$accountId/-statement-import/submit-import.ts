@@ -6,11 +6,13 @@ import { getStatementImportSuccessLedgerSearch } from "./page-controller";
 export async function submitImport({
   transactions,
   period,
+  bookStart,
   create,
   openLedger,
 }: {
   transactions: TransactionMutationValues[];
   period?: string;
+  bookStart?: Date;
   create: () => Promise<{ id: string }[]>;
   openLedger: (search: LedgerSearch) => Promise<void>;
 }) {
@@ -31,6 +33,7 @@ export async function submitImport({
   return async () => {
     const search = getStatementImportSuccessLedgerSearch({
       selectedPeriodValue: period,
+      bookStart,
       transactions,
       createdTransactions,
     });

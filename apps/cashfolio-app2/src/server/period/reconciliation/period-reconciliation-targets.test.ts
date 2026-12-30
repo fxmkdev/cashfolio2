@@ -1,4 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  resolvePeriodSelection,
+  getPeriodEndExclusive,
+} from "../period-selection";
+import { addUtcDays } from "../../../shared/date";
 import { Unit } from "../../../.prisma-client/enums";
 import { toMoney } from "../../../shared/money";
 import {
@@ -15,6 +20,66 @@ beforeEach(resetReconciliationFixture);
 afterEach(cleanupReconciliationFixture);
 
 describe("getPeriodGainLossReconciliation", () => {
+  it("reconciles a shortened multi-year pin in actual amounts", async () => {
+    const minPeriodDate = new Date("2023-07-15");
+    const period = "5y-2025";
+    const selection = resolvePeriodSelection({
+      periodValue: period,
+      firstBookingDate: minPeriodDate,
+    });
+    baseData.selection = {
+      ...selection,
+      minPeriodDate,
+      initialHoldingDate: addUtcDays(selection.from, -1),
+      queryEndExclusive: getPeriodEndExclusive(selection.to),
+      isBeforeAccountBookStart: false,
+    };
+    const accountId = "cash";
+    setAccounts([{ id: accountId, unit: Unit.CURRENCY, currency: "CHF" }]);
+    loadAccountGainLossSources.mockResolvedValue({
+      node: {
+        label: "Cash",
+        realizedGainLoss: toMoney(1200),
+        unrealizedGainLoss: toMoney(0),
+        totalGainLoss: toMoney(1200),
+        account: {
+          kind: "account",
+          recordedGainLoss: toMoney(1200),
+          calculatedRealizedGainLoss: toMoney(0),
+        },
+      },
+      recordedAdjustments: [
+        {
+          id: "adjustment",
+          date: "2025-12-31T00:00:00.000Z",
+          transactionId: "tx",
+          description: null,
+          amount: toMoney(1200),
+        },
+      ],
+      executionResiduals: [],
+    });
+    const page = await getPeriodGainLossReconciliationPageData({
+      data: { accountBookId: "book-1", accountId, period },
+    });
+    expect(page).toMatchObject({
+      reportPeriodValue: period,
+      reportPeriodLabel: "2024–2025",
+      reconciliation: {
+        multiYear: { requestedYears: 5, yearCount: 2, monthCount: 24 },
+        periodDateRange: {
+          from: "2024-01-01T00:00:00.000Z",
+          to: "2025-12-31T00:00:00.000Z",
+        },
+        summary: { totalGainLoss: 1200 },
+        sources: {
+          recordedGainLoss: 1200,
+          recordedAdjustments: [{ transactionId: "tx", amount: 1200 }],
+        },
+      },
+    });
+  });
+
   it("returns no breadcrumb date for a rolling period before the book opened", async () => {
     baseData.selection = {
       ...baseData.selection,

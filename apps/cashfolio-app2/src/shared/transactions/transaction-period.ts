@@ -13,21 +13,29 @@ export function resolveBookingPeriodRange(
   bookStart: Date | undefined,
   today: Date,
 ) {
-  if (period.granularity !== "rolling")
-    return getExplicitPeriodDateRange(period);
-  const end = resolveRollingEnd(period, today, bookStart);
-  return getExplicitPeriodDateRange(end, bookStart);
+  const selection =
+    period.granularity === "rolling"
+      ? resolveRollingEnd(period, today, bookStart)
+      : period;
+  return getExplicitPeriodDateRange(selection, bookStart, today);
 }
 
 export function getBookingPeriodValue(args: {
   date: Date;
   currentPeriodValue?: string;
+  bookStart?: Date;
 }): string {
   const currentPeriod = args.currentPeriodValue
     ? parseExplicitPeriodSelection(args.currentPeriodValue)
     : null;
-  if (currentPeriod?.granularity === "rolling") {
-    const { from, toExclusive } = getExplicitPeriodDateRange(currentPeriod);
+  if (
+    currentPeriod?.granularity === "rolling" ||
+    currentPeriod?.granularity === "multi-year"
+  ) {
+    const { from, toExclusive } = getExplicitPeriodDateRange(
+      currentPeriod,
+      args.bookStart,
+    );
     if (args.date >= from && args.date < toExclusive)
       return currentPeriod.value;
   }
