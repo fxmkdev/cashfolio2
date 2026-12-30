@@ -1,7 +1,3 @@
-import {
-  useComparisonLegend,
-  type ComparisonLegendModel,
-} from "./-comparison-legend";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import type { comparisonTree } from "./-breakdown-table-rows";
 import { createChangeFormatter } from "../-history/yearly-history";
@@ -22,7 +18,6 @@ import {
 } from "./-breakdown-chart-options";
 import type { BreakdownChartType, BreakdownType } from "./-breakdown-types";
 import type { BreakdownAverages } from "./-use-breakdown-averages";
-import { useBreakdownComparisons } from "./-breakdown-comparisons";
 
 type PeriodOverview = Awaited<ReturnType<typeof getPeriodOverview>>;
 
@@ -42,7 +37,6 @@ export type PeriodBreakdownViewModel = {
   hasBreakdownAmountDiscrepancy: boolean;
   hasBreakdown: boolean;
   emptyBreakdownMessage: string;
-  categoryLegend?: ComparisonLegendModel;
   chartOptions: ReturnType<typeof usePeriodBreakdownChartOptions>;
   updateSelectedBreakdownPath: (nextPath: string[]) => void;
   handleChartContainerDoubleClick: (() => void) | null;
@@ -70,7 +64,6 @@ function buildChartData(
     return {
       id: item.id,
       ...(row && {
-        current: row.value,
         baseline,
         baselineLabel:
           baseline == null ? "—" : currencyFormatter.format(baseline),
@@ -232,7 +225,7 @@ export function usePeriodBreakdownViewModel(args: {
   );
 
   const handleNodeDoubleClick = useCallback(
-    (datum: PeriodBreakdownNodeDatum, _event?: Event, previous = false) => {
+    (datum: PeriodBreakdownNodeDatum) => {
       if (datum.kind === "group") {
         if (!datum.isDrillable || drillState.clampedPath.includes(datum.id)) {
           return;
@@ -247,42 +240,23 @@ export function usePeriodBreakdownViewModel(args: {
         return;
       }
 
-      if (previous) {
-        if (comparison?.previousPeriod)
-          onBreakdownAccountDoubleClick(accountId, comparison.previousPeriod);
-      } else onBreakdownAccountDoubleClick(accountId);
+      onBreakdownAccountDoubleClick(accountId);
     },
     [
-      comparison?.previousPeriod,
       drillState.clampedPath,
       onBreakdownAccountDoubleClick,
       updateSelectedBreakdownPath,
     ],
   );
 
-  const { averageLabel, comparedData } = useBreakdownComparisons({
-    chartData,
-    averages: args.averages,
-    sharedAverage: comparison?.sharedAverage,
-    currencyFormatter,
-    monthly: overview.selectedGranularity === "month",
-    selectedBreakdown,
-    selectedChartType,
-  });
-  const { visible, legend: categoryLegend } = useComparisonLegend(
-    comparedData,
-    comparison?.values
-      ? JSON.stringify([
-          accountBookId,
-          overview.selectedPeriodValue,
-          selectedBreakdown,
-          drillState.clampedPath,
-          comparison.previousPeriod,
-        ])
-      : undefined,
-  );
+  const averageLabel =
+    overview.selectedGranularity === "month"
+      ? t("reports:averageColumn")
+      : args.averages
+        ? t("reports:yearlyAverage", { count: args.averages.count })
+        : t("reports:historicalAverage");
   const chartOptions = usePeriodBreakdownChartOptions({
-    chartData: visible,
+    chartData,
     comparisonLabel: comparison?.values ? comparison.label : undefined,
     colorBySign: selectedBreakdown === "cashFlow",
     colors,
@@ -291,7 +265,6 @@ export function usePeriodBreakdownViewModel(args: {
 
   const handleChartContainerDoubleClick = useMemo(() => {
     if (
-      visible.length === 0 ||
       chartData.length !== 1 ||
       (comparison?.values && chartData[0].kind !== "group")
     ) {
@@ -304,7 +277,7 @@ export function usePeriodBreakdownViewModel(args: {
         handleNodeDoubleClick(onlyNode);
       }
     };
-  }, [chartData, handleNodeDoubleClick, comparison?.values, visible.length]);
+  }, [chartData, handleNodeDoubleClick, comparison?.values]);
 
   const emptyBreakdownMessage =
     selectedBreakdown === "expense"
@@ -325,7 +298,6 @@ export function usePeriodBreakdownViewModel(args: {
     hasBreakdown,
     emptyBreakdownMessage,
     chartOptions,
-    categoryLegend,
     updateSelectedBreakdownPath,
     handleChartContainerDoubleClick,
   };

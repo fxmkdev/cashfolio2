@@ -81,33 +81,25 @@ full width of the card for the selected breakdown.
 
 ## Period Breakdown Drill-Down Pattern
 
-- When Compare With is enabled, Income and Expenses use paired horizontal bars.
-  Use the same category palette as Off at each drill level. Keep the current bar
-  at full strength and fade the comparison toward the chart background. Assign
-  colors and calculate shares before filtering. The category legend below the
-  chart toggles both bars and the average marker by category ID. Double-click an
-  entry to isolate it, even when all entries are hidden. Restore all only when
-  that entry was the sole visible category before the gesture. Shift-click and
-  Shift+Enter do the same. Hovering either bar shows both figures and the change
-  in a single tooltip. Keep eligible monthly and yearly markers on the current
-  bar. When the yearly average is also the baseline, show its amount and change
-  once per tooltip and use one average column with the date ranges in its header
-  tooltip. Either bar drills into a group. A previous-period category bar or
-  cell opens that full ledger period, even when the table shows a dash for a
-  missing rate. A historical average has no ledger destination. If refunds leave
-  a zero or negative net total, show a dash for Share. Cash Flow uses the sum of
-  absolute amounts. Label skipped-conversion warnings by window and show only
-  one warning when the average is also the comparison.
-- With comparisons off, income and expense bars and allocation donut sectors use
-  the automatic category palette, with a bottom legend naming the categories at
-  the current drill level. Only Cash Flow bars opt into sign-based colors: green
-  for positive amounts, red for negative amounts, and gray for zero; they do not
-  show a category legend.
-- For single bars, use each series' `yName` for its category legend text.
-  Reserve `legendItemName` for intentionally linked series. AG Charts groups
-  legend interactions by that name, so sibling accounts and groups with
-  identical labels must not share it. Keep the custom tooltip's amount field
-  named `Amount`.
+- Income and Expenses use one horizontal bar per category at every drill level.
+  Use the automatic category palette and label categories on the axis. Omit the
+  category legend in all comparison modes. Allocation donuts keep their bottom
+  legend. Cash Flow bars use green for positive amounts, red for negative
+  amounts and gray for zero.
+- When Compare With is enabled, show a compact key above the bars for the
+  current period and the selected comparison. Use one vertical tick at the
+  previous amount or historical average, including zero. Keep categories with
+  only prior activity. Omit the tick for an unavailable comparison, when Compare
+  With is Off and for Cash Flow.
+- The tooltip shows Amount and Share. During comparison, include the baseline
+  and signed change once in the tooltip. If refunds leave a zero or negative net
+  total, show a dash for Share. Cash Flow uses the sum of absolute amounts.
+- Double-click a current bar to drill into a group or open the current ledger.
+  Only a Previous Period cell in the table opens the previous ledger, even when
+  the cell shows a dash for a missing rate. Historical averages have no ledger
+  destination. When the yearly average is the baseline, keep one average column
+  with date ranges in its header tooltip. Label skipped-conversion warnings by
+  window and show only one warning for a shared average.
 - AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
   `itemType` to identify aggregate bars and the existing contribution model to
   format Savings and Total Return. Aggregate bars do not drill down.

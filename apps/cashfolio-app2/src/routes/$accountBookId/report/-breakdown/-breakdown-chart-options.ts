@@ -15,16 +15,11 @@ export type PeriodBreakdownChartDatum = {
   label: string;
   kind: "group" | "account" | "other";
   amount: number;
-  current?: number | null;
   baseline?: number | null;
   baselineLabel?: string;
   changeLabel?: string;
   percentage: number;
   isDrillable: boolean;
-  average?: number;
-  markerValue?: number;
-  categoryColor?: string;
-  comparison?: { averageLabel: string; average: string; difference: string };
   amountLabel: string;
   percentageLabel: string;
 };
@@ -34,32 +29,25 @@ export type PeriodBreakdownChartOptions =
   AgStandaloneChartOptions<PeriodBreakdownChartDatum> | AgCartesianChartOptions;
 
 export function buildBreakdownTooltipData(
-  args: {
-    comparison?: PeriodBreakdownChartDatum["comparison"];
-    label: string;
-    amountLabel: string;
-    percentageLabel: string;
-  },
+  args: PeriodBreakdownChartDatum,
   shareLabel: string | undefined = undefined,
   t: TFunction<string>,
+  comparisonLabel?: string,
 ) {
   return {
     heading: args.label,
     data: [
       { label: t("reports:amount"), value: args.amountLabel },
-      { label: shareLabel ?? t("reports:share"), value: args.percentageLabel },
-      ...(args.comparison
+      ...(comparisonLabel
         ? [
+            { label: comparisonLabel, value: args.baselineLabel ?? "—" },
             {
-              label: args.comparison.averageLabel,
-              value: args.comparison.average,
-            },
-            {
-              label: t("reports:differenceFromAverage"),
-              value: args.comparison.difference,
+              label: t("reports:categoryChange"),
+              value: args.changeLabel ?? "—",
             },
           ]
         : []),
+      { label: shareLabel ?? t("reports:share"), value: args.percentageLabel },
     ],
   };
 }
@@ -81,100 +69,20 @@ type ChartArgs = {
   colorBySign?: boolean;
   comparisonLabel?: string;
   colors: DashboardChartThemeColors;
-  onNodeDoubleClick: (
-    datum: PeriodBreakdownNodeDatum,
-    event: Event,
-    previous?: boolean,
-  ) => void;
+  onNodeDoubleClick: (datum: PeriodBreakdownNodeDatum, event: Event) => void;
 };
 
-type SeriesArgs = Pick<
-  ChartArgs,
-  "colors" | "onNodeDoubleClick" | "colorBySign"
-> & {
-  sortedData: PeriodBreakdownChartDatum[];
-  t: TFunction<"reports">;
-};
-
-function averageMarker(
-  colors: DashboardChartThemeColors,
-  paired: boolean,
-): AgBarSeriesOptions<PeriodBreakdownChartDatum>["errorBar"] {
-  return {
-    yLowerKey: paired ? "markerValue" : "average",
-    yUpperKey: paired ? "markerValue" : "average",
-    itemStyler: ({ datum }) =>
-      datum.average == null ? { visible: false, cap: { visible: false } } : {},
-    stroke: colors.chartTextColor,
-    cap: {
-      length: paired ? 14 : 20,
-      strokeWidth: 3,
-      stroke: colors.chartTextColor,
-    },
-  };
-}
-
-function pairedSeries(
-  { sortedData, colors, onNodeDoubleClick, t }: SeriesArgs,
-  comparisonLabel: string,
-) {
-  const marker = averageMarker(colors, true);
-  // A missing error-bar key drops the entire bar in a grouped series.
-  // Keep the numeric domain unchanged and hide only the missing marker.
-  const pairedData = sortedData.map((datum) => ({
-    ...datum,
-    markerValue: datum.average ?? datum.amount,
-  }));
-  const paired = (
-    previous: boolean,
-  ): AgBarSeriesOptions<PeriodBreakdownChartDatum> => ({
-    type: "bar",
-    direction: "horizontal",
-    grouped: true,
-    data: pairedData,
-    highlight: seriesHighlight.bar,
-    xKey: "id",
-    yKey: previous ? "baseline" : "current",
-    yName: previous ? comparisonLabel : t("reports:currentPeriod"),
-    itemStyler: ({ datum }) => ({
-      fill: datum.categoryColor,
-      stroke: datum.categoryColor,
-    }),
-    fillOpacity: previous ? 0.55 : 1,
-    ...(!previous &&
-      sortedData.some((d) => d.average != null) && { errorBar: marker }),
-    tooltip: {
-      renderer: ({ datum }) => {
-        const result = buildBreakdownTooltipData(datum, undefined, t);
-        result.data.splice(
-          1,
-          0,
-          { label: comparisonLabel, value: datum.baselineLabel ?? "—" },
-          {
-            label: t("reports:categoryChange"),
-            value: datum.changeLabel ?? "—",
-          },
-        );
-        return result;
-      },
-    },
-    listeners: {
-      seriesNodeDoubleClick: ({ datum, event }) =>
-        onNodeDoubleClick(datum, event, previous),
-    },
-  });
-
-  return [paired(false), paired(true)];
-}
-
-function singleSeries({
+function barSeries({
   sortedData,
   colors,
   colorBySign,
   onNodeDoubleClick,
+  comparisonLabel,
   t,
-}: SeriesArgs) {
-  const marker = averageMarker(colors, false);
+}: Omit<ChartArgs, "chartData"> & {
+  sortedData: PeriodBreakdownChartDatum[];
+  t: TFunction<"reports">;
+}) {
   return sortedData.map<AgBarSeriesOptions<PeriodBreakdownChartDatum>>(
     (datum) => {
       const color =
@@ -194,23 +102,32 @@ function singleSeries({
         xKey: "id",
         yKey: "amount",
         yName: datum.label,
-        // Coincident caps draw one vertical tick on the bar's own value axis.
-        // Its domain and visibility then follow the series, including legend toggles.
-        ...(datum.average != null && {
-          errorBar: marker,
-        }),
-        showInLegend: !colorBySign,
+        // Coincident caps mark the comparison on the bar's own value axis.
+        ...(comparisonLabel &&
+          datum.baseline != null && {
+            errorBar: {
+              yLowerKey: "baseline",
+              yUpperKey: "baseline",
+              stroke: colors.chartTextColor,
+              cap: {
+                length: 20,
+                strokeWidth: 3,
+                stroke: colors.chartTextColor,
+              },
+            },
+          }),
         tooltip: {
           renderer: ({ datum }: { datum: PeriodBreakdownChartDatum }) =>
             buildBreakdownTooltipData(
               datum,
               colorBySign ? t("reports:absoluteShare") : t("reports:share"),
               t,
+              comparisonLabel,
             ),
         },
         listeners: {
           seriesNodeDoubleClick: ({ datum, event }) =>
-            onNodeDoubleClick(datum as PeriodBreakdownChartDatum, event),
+            onNodeDoubleClick(datum, event),
         },
       };
     },
@@ -240,30 +157,15 @@ export function usePeriodBreakdownChartOptions(
   );
 
   return useMemo(() => {
-    const sortedData = comparisonLabel
-      ? chartData
-      : [...chartData].sort((a, b) => b.amount - a.amount);
+    const sortedData = [...chartData].sort((a, b) => b.amount - a.amount);
     const labelById = new Map(
       sortedData.map((datum) => [datum.id, datum.label]),
     );
-    const seriesArgs = {
-      sortedData,
-      colors,
-      colorBySign,
-      onNodeDoubleClick,
-      t,
-    };
     return {
-      height: Math.max(
-        440,
-        sortedData.length * (comparisonLabel ? 48 : 40) + 140,
-      ),
+      height: Math.max(440, sortedData.length * 40 + 140),
       background: { visible: false },
       theme: { params: buildCommonChartThemeParams(colors) },
-      legend: {
-        enabled: !colorBySign && !comparisonLabel,
-        position: "bottom",
-      },
+      legend: { enabled: false },
       tooltip: {
         mode:
           !comparisonLabel &&
@@ -271,9 +173,14 @@ export function usePeriodBreakdownChartOptions(
             ? "shared"
             : "single",
       },
-      series: comparisonLabel
-        ? pairedSeries(seriesArgs, comparisonLabel)
-        : singleSeries(seriesArgs),
+      series: barSeries({
+        sortedData,
+        colors,
+        colorBySign,
+        onNodeDoubleClick,
+        comparisonLabel,
+        t,
+      }),
       axes: {
         y: {
           type: "category",

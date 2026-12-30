@@ -368,7 +368,7 @@ transaction list.
 
 ## Reporting data-loading boundary
 
-The Income and Expenses tables and bar charts share one read-only snapshot in
+The Income and Expenses tables share one read-only snapshot in
 `breakdown/breakdown-averages.server.ts`. Both use the same book settings,
 revision, groups and paginated category bookings. Month reports load up to 12
 complete months in one range. Year and rolling reports use `yearlyComparisons`
@@ -377,8 +377,8 @@ query so year-to-date cutoffs exclude later bookings in each prior year. The
 queries omit transaction descriptions and holdings. After the snapshot closes,
 the server shares the rate cache across both sides and rounds totals at each
 scope for each period before averaging, counting empty periods as zero. It
-tracks skipped conversions separately for income and expenses. Chart comparisons
-use these same rows by category or group ID, including after drill-down.
+tracks skipped conversions separately for income and expenses. Charts match the
+selected comparison by category or group ID, including after drill-down.
 
 For year and rolling reports, Historical Average reuses the yearly breakdown
 snapshot. The client verifies its ranges against the summary flow windows.

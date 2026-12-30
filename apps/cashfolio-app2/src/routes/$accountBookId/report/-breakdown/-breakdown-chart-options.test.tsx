@@ -1,4 +1,3 @@
-import { _ModuleSupport } from "ag-charts-community";
 import { describe, expect, test, vi } from "vitest";
 import { mockColors } from "../../history/-chart-test-helpers";
 import { baseOverview } from "../-page-view.story-fixtures";
@@ -11,12 +10,12 @@ import {
   commonArgs,
   renderChartOptions,
   getBarSeries,
-  expectCategoryColorsAndLegend,
+  expectCategoryBars,
 } from "./-breakdown-chart-test-helpers";
 
 describe("report breakdown bar colors and legends", () => {
   test.each(["expense", "income"] as const)(
-    "%s uses the category palette with a bottom legend",
+    "%s uses the category palette without a legend",
     (selectedBreakdown) => {
       const options = renderChartOptions(
         () =>
@@ -28,7 +27,7 @@ describe("report breakdown bar colors and legends", () => {
             setDrillPathByBreakdown: vi.fn(),
           }).chartOptions,
       );
-      expectCategoryColorsAndLegend(options);
+      expectCategoryBars(options);
     },
   );
 
@@ -57,7 +56,7 @@ describe("report breakdown bar colors and legends", () => {
     },
   );
 
-  test("drilled-down expense legends name the visible child categories", () => {
+  test("drilled-down expense bars name the visible child categories", () => {
     const options = renderChartOptions(
       () =>
         usePeriodBreakdownViewModel({
@@ -72,7 +71,7 @@ describe("report breakdown bar colors and legends", () => {
           setDrillPathByBreakdown: vi.fn(),
         }).chartOptions,
     );
-    expectCategoryColorsAndLegend(options);
+    expectCategoryBars(options);
     expect(options.tooltip?.mode).toBe("shared");
     expect(getBarSeries(options).map((series) => series.yName)).toEqual([
       "Rent",
@@ -80,90 +79,53 @@ describe("report breakdown bar colors and legends", () => {
     ]);
   });
 
-  test.each([0, 1])(
-    "legend interactions target only category %i when a group and account share a name",
-    (selectedIndex) => {
-      const options = renderChartOptions(
-        () =>
-          usePeriodBreakdownViewModel({
-            ...commonArgs,
-            overview: {
-              ...baseOverview,
-              expenseBreakdown: {
-                ...baseOverview.expenseBreakdown,
-                hierarchy: [
-                  {
-                    id: "group:investments",
-                    label: "Investments",
-                    kind: "group",
-                    amount: 100,
-                    children: [
-                      {
-                        id: "account:fund-fees",
-                        label: "Fund Fees",
-                        kind: "account",
-                        amount: 100,
-                        children: [],
-                      },
-                    ],
-                  },
-                  {
-                    id: "account:investments",
-                    label: "Investments",
-                    kind: "account",
-                    amount: 50,
-                    children: [],
-                  },
-                ],
-              },
+  test("accounts and groups with the same name retain distinct bars", () => {
+    const options = renderChartOptions(
+      () =>
+        usePeriodBreakdownViewModel({
+          ...commonArgs,
+          overview: {
+            ...baseOverview,
+            expenseBreakdown: {
+              ...baseOverview.expenseBreakdown,
+              hierarchy: [
+                {
+                  id: "group:investments",
+                  label: "Investments",
+                  kind: "group",
+                  amount: 100,
+                  children: [
+                    {
+                      id: "account:fund-fees",
+                      label: "Fund Fees",
+                      kind: "account",
+                      amount: 100,
+                      children: [],
+                    },
+                  ],
+                },
+                {
+                  id: "account:investments",
+                  label: "Investments",
+                  kind: "account",
+                  amount: 50,
+                  children: [],
+                },
+              ],
             },
-            selectedBreakdown: "expense",
-            selectedChartType: "bar",
-            drillPathByBreakdown: { expense: [], income: [], cashFlow: [] },
-            setDrillPathByBreakdown: vi.fn(),
-          }).chartOptions,
-      );
-      const series = getBarSeries(options).map((properties, index) => ({
-        id: `series-${index}`,
-        properties,
-        toggleSeriesItem: vi.fn(),
-      }));
-      const selectedSeries = series[selectedIndex];
-      const otherSeries = series[1 - selectedIndex];
-      const event = {
-        legendType: "category" as const,
-        enabled: false,
-        series: selectedSeries,
-        itemId: "amount",
-        legendItemName: selectedSeries.properties.legendItemName,
-      };
-      // Exercise the installed AG Charts handlers; shared legendItemName values
-      // link otherwise independent series even when their IDs differ.
-      for (const item of series) {
-        _ModuleSupport.Series.prototype.onLegendItemClick.call(
-          item as unknown as _ModuleSupport.UnknownSeries,
-          event,
-        );
-      }
-      expect(selectedSeries.toggleSeriesItem).toHaveBeenCalledOnce();
-      expect(otherSeries.toggleSeriesItem).not.toHaveBeenCalled();
-
-      for (const item of series) {
-        item.toggleSeriesItem.mockClear();
-        _ModuleSupport.Series.prototype.onLegendItemDoubleClick.call(
-          item as unknown as _ModuleSupport.UnknownSeries,
-          { ...event, enabled: true, numVisibleItems: 2 },
-        );
-      }
-      expect(selectedSeries.toggleSeriesItem.mock.calls[0]?.[0]).toBe(true);
-      expect(otherSeries.toggleSeriesItem.mock.calls[0]?.[0]).toBe(false);
-      expectCategoryColorsAndLegend(options);
-      expect(series.map((item) => item.properties.yName)).toEqual([
-        "Investments",
-        "Investments",
-      ]);
-    },
-  );
+          },
+          selectedBreakdown: "expense",
+          selectedChartType: "bar",
+          drillPathByBreakdown: { expense: [], income: [], cashFlow: [] },
+          setDrillPathByBreakdown: vi.fn(),
+        }).chartOptions,
+    );
+    expectCategoryBars(options);
+    expect(getBarSeries(options).map((item) => item.data?.[0].id)).toEqual([
+      "group:investments",
+      "account:investments",
+    ]);
+  });
 
   test.each(["bar", "table"] as const)(
     "cash flow uses sign colors when the stored chart type is %s",
@@ -197,9 +159,6 @@ describe("report breakdown bar colors and legends", () => {
       expect(series[2].data?.[0].percentage).toBeCloseTo((50 / 150) * 100);
       expect(options.tooltip?.mode).toBe("shared");
       expect(options.legend).toMatchObject({ enabled: false });
-      for (const item of series) {
-        expect(item.showInLegend).toBe(false);
-      }
       expect(series.map(({ fill, stroke }) => ({ fill, stroke }))).toEqual(
         [
           mockColors.positiveMarkerColor,
@@ -211,7 +170,7 @@ describe("report breakdown bar colors and legends", () => {
   );
 
   test.each(["bar", "donut"] as const)(
-    "the shared hook defaults to automatic colors and a bottom legend for %s",
+    "the %s chart uses automatic colors and only donuts have a legend",
     (selectedChartType) => {
       const chartData = [100, 50].map((amount, index) => ({
         id: `account:${index}`,
@@ -238,7 +197,7 @@ describe("report breakdown bar colors and legends", () => {
               }),
             );
       if (selectedChartType === "bar") {
-        expectCategoryColorsAndLegend(options);
+        expectCategoryBars(options);
       } else {
         expect(options.legend).toMatchObject({ position: "bottom" });
         expect(options.legend?.enabled).not.toBe(false);
