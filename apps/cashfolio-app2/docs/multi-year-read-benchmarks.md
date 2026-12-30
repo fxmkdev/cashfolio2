@@ -7,17 +7,17 @@ outside this change. Keep all three presets together for the remaining
 
 ## HTTP results on December 30, 2026
 
-The code at `15b9a1732` ran on Node 26.15.1, PostgreSQL 17.12 and Redis 8.2.2 on
-macOS arm64. Each mode completed 194 reads with all completeness assertions,
-including 84 cold starts and 84 repeats. No request returned 429 or 503. Repeats
-and later fund pages required zero provider attempts. The
+The review fixes at `8bac7833a` ran on Node 26.15.1, PostgreSQL 17.12 and Redis
+8.2.2 on macOS arm64. Each mode completed 194 reads with all completeness
+assertions, including 84 cold starts and 84 repeats. No request returned 429
+or 503. Repeats and later fund pages required zero provider attempts. The
 [request budgets](resource-limits.md#request-local-calculation-budgets) remained
 250 attempts and 60 seconds.
 
 | Plan       | Cold successes | Requests | Peak attempts per request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
 | ---------- | -------------: | -------: | ------------------------: | -------------------: | -------------------------: | -------------: |
-| range      |          84/84 |      194 |                        97 |              4618.62 |                    4767.71 |         719760 |
-| restricted |          84/84 |      230 |                       250 |             14880.74 |                    21787.4 |         643680 |
+| range      |          84/84 |      194 |                        97 |              1664.44 |                    1705.11 |         678416 |
+| restricted |          84/84 |      230 |                       250 |              1249.61 |                    3613.46 |         919856 |
 
 On the busy ten-year overview, 48 ranges and 13 additional stock pages completed
 in one request. Restricted plans needed 659 attempts across three requests (250,
@@ -28,16 +28,34 @@ continuations across the 24 formerly failing cold cases. See
 [fixed multi-year reads](valuation-caching.md#fixed-multi-year-reads) for the
 cost of repeating the reader and the shared Redis requirement.
 
-These are single observations. Local unit tests overlapped part of the range run
-and lint overlapped part of the restricted run, including the slowest five-year
-fund read. Compare attempts and completeness across plans. The timings include
-machine contention and exclude live provider latency.
+These are single observations. The two modes ran sequentially. Neither
+overlapped a unit test or lint run. Compare attempts and completeness across
+plans. The timings exclude live provider latency. Compared with the
+[pre-review run](https://github.com/fxmkdev/cashfolio2/blob/30c6dfc631cc5aa578a20b77b7facf2a16456c58/apps/cashfolio-app2/docs/multi-year-read-http.csv),
+all 424 request rows retain the same cases, statuses, continuation boundaries
+and provider counts. Peak process RSS in restricted mode rose from 643,680 to
+919,856 KiB. These process-wide samples include earlier test allocations and do
+not isolate memory used by an individual reader.
 
 During development, the sparse ten-year repeat detected a second fetch of 2015
-prices after Redis retention evicted them. The yearly archive now keeps those
-dates available. A separate oversized annual assertion looked only at step one's
-1,359,736 bytes. The 7,117,067-byte entry was encoded on step two. The oversized
-check now takes the maximum across the whole read.
+prices after Redis retention evicted them. One expiring archive per series now
+keeps those dates and earlier predecessors available. A separate oversized
+annual assertion looked only at step one's 1,359,736 bytes. The 7,117,067-byte
+entry was encoded on step two. The oversized check now takes the maximum across
+the whole read.
+
+### Focused regressions
+
+The [quote tests](../src/server/valuation/history/quote-safety.test.ts) vary
+listings, dates, currencies, closes and provider errors. They check both
+provider modes, backtracking, archive clearing and predecessor lookup across
+years and the retention floor. The
+[annual cache test](../src/server/period/cache/annual-publication.test.ts)
+delays the last year across the January 1 publication and reads it again with a
+different close. The
+[continuation tests](../src/server/period/history/annual-continuation.test.ts)
+distinguish a revision change during or between steps from a transient Redis
+failure.
 
 ### Browser verification
 
