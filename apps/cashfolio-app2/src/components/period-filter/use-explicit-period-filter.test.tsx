@@ -42,6 +42,8 @@ describe("explicit period filter configuration and actions", () => {
   test("keeps an empty ledger period selected below its picker minimum", () => {
     const filter = renderFilter({ period: "2026-01" });
     expect(filter.selectedPeriod?.value).toBe("2026-01");
+    expect(filter.controls.selectedMonthValue).toBe("2026-01-01");
+    expect(filter.controls.monthPickerDefaultValue).toBe("2026-03-01");
     expect(filter.controls.minMonthPickerDate.getMonth()).toBe(2);
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     filter.controls.onPeriodStep(1);

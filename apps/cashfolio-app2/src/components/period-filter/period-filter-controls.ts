@@ -120,29 +120,27 @@ function getCalendarPickerProps(
   periodMode: PeriodMode,
   hasPeriodFilter: boolean,
 ) {
-  // A rolling end month can fall outside the calendar's selectable dates.
-  const calendarDate = fromMonthIndex(
-    periodMode === "rolling"
-      ? Math.max(
-          calendar.minMonthIndex,
-          Math.min(calendar.selectedMonthIndex, calendar.maxMonthIndex),
-        )
-      : calendar.selectedMonthIndex,
+  // A linked period can predate the book or the ledger's first booking.
+  // Only limit the page shown when browsing, keeping the applied value intact.
+  const selected = fromMonthIndex(calendar.selectedMonthIndex);
+  const page = fromMonthIndex(
+    Math.max(
+      calendar.minMonthIndex,
+      Math.min(calendar.selectedMonthIndex, calendar.maxMonthIndex),
+    ),
   );
-  const yearPickerDefaultValue =
-    formatMonthPeriodValue(calendarDate.year, 0) + "-01";
-
-  const monthPickerDefaultValue =
-    formatMonthPeriodValue(calendarDate.year, calendarDate.month) + "-01";
   return {
     selectedMonthValue:
       hasPeriodFilter && periodMode === "month"
-        ? monthPickerDefaultValue
+        ? formatMonthPeriodValue(selected.year, selected.month) + "-01"
         : null,
     selectedYearValue:
-      hasPeriodFilter && periodMode === "year" ? yearPickerDefaultValue : null,
-    monthPickerDefaultValue,
-    yearPickerDefaultValue,
+      hasPeriodFilter && periodMode === "year"
+        ? formatMonthPeriodValue(selected.year, 0) + "-01"
+        : null,
+    monthPickerDefaultValue:
+      formatMonthPeriodValue(page.year, page.month) + "-01",
+    yearPickerDefaultValue: formatMonthPeriodValue(page.year, 0) + "-01",
     minMonthPickerDate: calendar.minMonthPickerDate,
     maxMonthPickerDate: calendar.maxMonthPickerDate,
     minYearPickerDate: calendar.minYearPickerDate,

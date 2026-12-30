@@ -73,3 +73,34 @@ test("preserves a linked multi-year span until a single calendar year is chosen"
     ["2026"],
   ]);
 });
+
+test.each(["year", "multi-year"] as const)(
+  "opens Month at the book start when the applied %s ends before it",
+  (periodMode) => {
+    const onPeriodChange = vi.fn();
+    const selectedPeriodLabel =
+      periodMode === "year" ? "2025" : "No complete years yet";
+    const controls = getPeriodFilterControls({
+      periodMode,
+      requestedYears: periodMode === "multi-year" ? 5 : undefined,
+      selectedYear: 2025,
+      selectedMonth: null,
+      selectedPeriodLabel,
+      minBookingDate: new Date("2026-03-11"),
+      maxDate: new Date("2026-07-15"),
+      onPeriodChange,
+    });
+
+    expect(controls.monthPickerDefaultValue).toBe("2026-03-01");
+    expect(controls.selectedMonthValue).toBeNull();
+    expect(controls.selectedPeriodLabel).toBe(selectedPeriodLabel);
+    expect(controls.canGoToNextPeriod).toBe(periodMode === "year");
+    if (periodMode === "year") {
+      expect(controls.selectedYearValue).toBe("2025-01-01");
+    } else {
+      expect(controls.multiYear?.selectedYearValue).toBe("2025-01-01");
+      expect(controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(2025);
+    }
+    expect(onPeriodChange).not.toHaveBeenCalled();
+  },
+);
