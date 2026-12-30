@@ -122,16 +122,19 @@ export function ContributionChartCard(args: {
       ),
     [t, expenses, gainsLosses, income],
   );
-  const gainLossLabel = useMemo(
-    () => getGainLossLabel(gainsLosses, t),
-    [t, gainsLosses],
-  );
+  const gainLossLabel =
+    display?.flow("gainsLosses").value === null
+      ? t("reports:gainLoss")
+      : getGainLossLabel(gainsLosses, t);
   const figures = useMemo(() => {
     if (!display) return;
     const expense = display.flow("expenses");
     return new Map([
       [t("reports:income"), display.flow("income")],
-      [t("reports:expenses"), display.amount(-expense.total, expense.issue)],
+      [
+        t("reports:expenses"),
+        display.amount(-expense.total || 0, expense.issue),
+      ],
       [gainLossLabel, display.flow("gainsLosses")],
       [t("reports:savings"), display.flow("savings")],
       [t("reports:totalReturn"), display.flow("totalReturn")],

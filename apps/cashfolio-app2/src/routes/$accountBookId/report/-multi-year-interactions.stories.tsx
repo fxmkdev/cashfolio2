@@ -272,6 +272,12 @@ function purchase(mixed: boolean): Story {
       const card = within(canvasElement).getByTestId("flow-of-funds");
       const funds = within(card);
       const expected = mixed ? "€2.00 ⚠" : "—";
+      if (!mixed)
+        await expect(
+          within(canvasElement).getByText(
+            "Gain/Loss · — · Valuation unavailable",
+          ),
+        ).toBeVisible();
       await expect(
         funds.getByText(/Gains\/Losses · Annual Average/),
       ).toHaveTextContent(expected);

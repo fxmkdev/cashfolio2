@@ -63,11 +63,12 @@ export function ribbonFigure(
   item: FlowItem,
 ) {
   const { node, amount, direction } = item;
+  const negative = amount === 0 ? 0 : -amount;
   const incoming = direction === "inflows";
   if (item.valuation) {
     const positive = item.id === "balance" ? !incoming : incoming;
     return model.amount(
-      positive ? amount : -amount,
+      positive ? amount : negative,
       gainIssue(model, scope, node?.id),
     );
   }
@@ -78,11 +79,11 @@ export function ribbonFigure(
         : mode === "exclude"
           ? "savings"
           : "totalReturn";
-    return model.amount(incoming ? -amount : amount, model.flow(metric).issue);
+    return model.amount(incoming ? negative : amount, model.flow(metric).issue);
   }
   const netted = node.netWeight !== undefined;
   return model.amount(
-    netted && !incoming ? -amount : amount,
+    netted && !incoming ? negative : amount,
     node.sourceIssues?.[netted ? "movement" : direction],
   );
 }

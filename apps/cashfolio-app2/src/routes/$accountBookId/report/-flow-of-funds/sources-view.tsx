@@ -181,7 +181,9 @@ export function SourcesView({
               </Text>
               <Text size="sm" fw={500} c="var(--mantine-color-red-text)">
                 {t("reports:lossAmount", {
-                  amount: formatFigure(display ? -graph.losses : graph.losses),
+                  amount: formatFigure(
+                    display && graph.losses ? -graph.losses : graph.losses,
+                  ),
                 })}
               </Text>
               <Text size="sm" fw={600} c="var(--mantine-color-violet-text)">

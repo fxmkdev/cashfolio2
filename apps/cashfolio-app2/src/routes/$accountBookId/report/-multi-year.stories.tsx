@@ -1,3 +1,4 @@
+import { mixedValuations } from "./-flow-of-funds/fixtures";
 import { Picker, groceries } from "./-multi-year.story-fixtures";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -305,6 +306,8 @@ export const EmptyBook: Story = {
 };
 
 function localized(language: string, label: string, monthly: string): Story {
+  const overview = groceries(10);
+  const german = language === "de";
   return {
     decorators: [
       (Story) => (
@@ -320,8 +323,14 @@ function localized(language: string, label: string, monthly: string): Story {
     },
     args: {
       overview: {
-        ...groceries(10),
+        ...overview,
+        flowOfFunds: {
+          ...overview.flowOfFunds,
+          all: mixedValuations(20, 80, false),
+        },
+        stats: { ...overview.stats, gainsLosses: -60 },
         flowValuation: {
+          gainsLosses: { total: "partial" },
           expenses: { total: "partial", "account:groceries": "partial" },
           income: { total: "unavailable" },
         },
@@ -349,6 +358,29 @@ function localized(language: string, label: string, monthly: string): Story {
       await expect(
         canvas.getByTestId("period-stat-card-assets"),
       ).toHaveTextContent("€310,000.00");
+      const funds = within(canvas.getByTestId("flow-of-funds"));
+      await userEvent.click(
+        funds.getByRole("button", {
+          name: german ? "Zahlungsströme erkunden" : "Explorar flujos",
+        }),
+      );
+      const loss = await within(canvasElement.ownerDocument.body).findByRole(
+        "menuitem",
+        { name: german ? /Nettoverlust/ : /Pérdida neta/ },
+      );
+      await expect(loss).toHaveAccessibleName(
+        german
+          ? /Monatsdurchschnitt · 120 Monate.*-€0.50 ⚠ · -€60.00 in 120 Monaten · Unvollständige Daten/
+          : /Promedio mensual · 120 meses.*-€0.50 ⚠ · -€60.00 en 120 meses · Datos parciales/,
+      );
+      await userEvent.click(loss);
+      await expect(
+        await funds.findByText(
+          german
+            ? /Verluste -€0.67 ⚠ · -€80.00/
+            : /Pérdidas de -€0.67 ⚠ · -€80.00/,
+        ),
+      ).toBeVisible();
     },
   };
 }
