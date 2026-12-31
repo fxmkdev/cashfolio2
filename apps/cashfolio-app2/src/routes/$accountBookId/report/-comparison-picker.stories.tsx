@@ -235,3 +235,27 @@ export const CustomMonths: Story = {
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },
 };
+
+export const OpeningMonth: Story = {
+  name: "Previous Period With Only a Closing Balance",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "2026-03",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("2026-03"),
+      periodDateRange: { from: "2026-03-01", to: "2026-03-15" },
+      minBookingDate: "2026-02-10",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Compare With" }));
+    const choices = within(await canvas.findByTestId("comparison-choices"));
+    await expect(
+      choices.getByRole("button", { name: "Previous Period" }),
+    ).toHaveAccessibleDescription("Closing Balance · Feb 15, 2026");
+    await expect(
+      choices.queryByRole("button", { name: "Select Another Period" }),
+    ).toBeNull();
+  },
+};

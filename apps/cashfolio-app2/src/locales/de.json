@@ -753,7 +753,7 @@
     "inflowTitle": "{{name}} · Zuflüsse",
     "initialRate": "Anfangskurs",
     "insufficientAverage": "Für einen Durchschnitt sind mindestens zwei vergleichbare Zeiträume erforderlich.",
-    "insufficientPrevious": "Für den Vergleich mit dem vorherigen Zeitraum fehlen Verlaufsdaten.",
+    "insufficientPrevious": "Für den Vergleich der Gesamtsummen fehlen Verlaufsdaten.",
     "invalidExecutionPrice": "Aus den umgerechneten Werten ließ sich kein Ausführungspreis ermitteln.",
     "investmentSpan": "Anlagedauer: {{start}} – {{end}}",
     "lastYears": "Letzte {{number}} vollständige Jahre",

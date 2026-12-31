@@ -89,3 +89,32 @@ it("pauses comparisons when there are no completed days", () => {
     allowAverage: false,
   });
 });
+
+it("pauses Previous Period until the book covers the matching closing date", () => {
+  const report = {
+    ...baseOverview,
+    periodDateRange: { from: "2026-03-01", to: "2026-03-15" },
+    selectedMonth: 2,
+  };
+  function options(minBookingDate: string) {
+    return comparisonOptions({ ...report, minBookingDate }, "previous", true);
+  }
+  expect(options("2026-02-18")).toMatchObject({
+    mode: "off",
+    showPrevious: false,
+    previous: undefined,
+  });
+  for (const opening of ["2026-02-10", "2026-02-15"]) {
+    expect(options(opening)).toMatchObject({
+      mode: "previous",
+      showPrevious: true,
+      balanceOnly: true,
+      previous: { to: "2026-02-15" },
+    });
+  }
+  expect(options("2026-02-01T00:00:00.000Z")).toMatchObject({
+    mode: "previous",
+    showPrevious: true,
+    balanceOnly: false,
+  });
+});

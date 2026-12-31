@@ -788,7 +788,7 @@
     "inflowTitle": "{{name}} · Entradas",
     "initialRate": "Valor unitario inicial",
     "insufficientAverage": "El promedio requiere al menos dos períodos comparables.",
-    "insufficientPrevious": "No hay suficiente historial para comparar con el período anterior.",
+    "insufficientPrevious": "No hay suficiente historial para comparar los totales de los períodos.",
     "invalidExecutionPrice": "No se pudo determinar el precio de ejecución a partir de los valores convertidos.",
     "investmentSpan": "Período de inversión: {{start}} – {{end}}",
     "lastYears": "Últimos {{number}} años completos",

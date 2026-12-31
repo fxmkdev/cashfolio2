@@ -134,6 +134,11 @@ reports. **Previous Period** steps back by the report duration. **Same Period
 Last Year** steps back one year. If both yield the same dates, keep the active
 shortcut or prefer Previous Period. Apply shortcuts immediately.
 
+Hide Previous Period and pause a saved choice if the comparison closing date
+predates the book. If the book opened during the previous period, label the
+shortcut **Closing Balance** with its date. Only balances can be compared until
+the whole interval is covered.
+
 **Select Another Period** asks for a starting month or year. Highlight the same
 number of units as the report and preview the exact dates before **Apply**. The
 comparison must start earlier and be covered by the book. It can overlap the

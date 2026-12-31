@@ -753,7 +753,7 @@
     "inflowTitle": "{{name}} · Inflows",
     "initialRate": "Initial Rate",
     "insufficientAverage": "An average needs at least two comparable periods.",
-    "insufficientPrevious": "There isn’t enough history to compare with the previous period.",
+    "insufficientPrevious": "There isn’t enough history to compare period totals.",
     "invalidExecutionPrice": "Execution price could not be derived from converted values.",
     "investmentSpan": "Investment span: {{start}} – {{end}}",
     "lastYears": "Last {{number}} Complete Years",

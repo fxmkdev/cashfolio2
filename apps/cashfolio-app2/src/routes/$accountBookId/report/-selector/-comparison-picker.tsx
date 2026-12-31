@@ -25,11 +25,19 @@ import { useUserLocale } from "@/user-locale-context";
 import { comparisonLabel, type ComparisonOptions } from "./-comparison-options";
 import classes from "./-report-header.module.css";
 
-function datesFor(period: ComparisonPeriod, locale: string) {
-  return new Intl.DateTimeFormat(locale, {
+function datesFor(
+  period: ComparisonPeriod,
+  locale: string,
+  closingLabel?: string,
+) {
+  const dates = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "UTC",
-  }).formatRange(new Date(period.from), new Date(period.to));
+  });
+  const end = new Date(period.to);
+  return closingLabel
+    ? [closingLabel, dates.format(end)].join(" · ")
+    : dates.formatRange(new Date(period.from), end);
 }
 
 type Props = {
@@ -143,10 +151,14 @@ function ComparisonChoices({
   } = options;
   const dates = manual && datesFor(manual.period, locale);
   function choice(value: ComparisonMode, period?: ComparisonPeriod) {
+    const closingLabel =
+      value === "previous" && options.balanceOnly
+        ? t("closingBalance")
+        : undefined;
     return (
       <PeriodChoice
         label={comparisonLabel(value, t, locale)}
-        dates={period && datesFor(period, locale)}
+        dates={period && datesFor(period, locale, closingLabel)}
         selected={mode === value}
         autoFocus={mobile && !returning && mode === value}
         onClick={() => choose(value)}

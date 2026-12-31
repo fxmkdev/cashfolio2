@@ -64,7 +64,9 @@ export function comparisonOptions(
     !!lastYear &&
     lastYear.from === previous?.from &&
     lastYear.to === previous.to;
-  const allowPrevious = hasDays && (!multiYear || !!previous);
+  // A book opened mid-period may cover the closing balance but not the flows.
+  const allowPrevious = !!previous;
+  const balanceOnly = !!previous && previous.from < minBookingDate.slice(0, 10);
   function selection(): {
     mode: ComparisonMode;
     manual?: { value: ManualComparison; period: ComparisonPeriod };
@@ -92,6 +94,7 @@ export function comparisonOptions(
     mode,
     manual,
     previous,
+    balanceOnly,
     lastYear,
     allowAverage,
     showPrevious: allowPrevious && (!duplicate || mode !== "lastYear"),

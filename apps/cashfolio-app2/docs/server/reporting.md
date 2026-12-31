@@ -22,9 +22,9 @@ the selected interval. The two clipped edge points use exact dates.
 Summary and category requests resolve a single comparison against the report and
 book start with `comparisonCalendar`. Previous Period shifts by the number of
 calendar units. Same Period Last Year shifts by one year. A manual selection
-encodes a complete span of the same unit and count. Reject starts before book
-opening or on or after the report start. Overlap is allowed. Lifetime reports
-have no comparison window.
+encodes a complete span of the same unit and count. For manual and last-year
+comparisons, reject starts before book opening or on or after the report start.
+Overlap is allowed. Lifetime reports have no comparison window.
 
 History accepts `comparisonMode` for last year or a manual range only with a
 pinned `comparisonPeriod` and a page size of one. Single months and years use
