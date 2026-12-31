@@ -94,7 +94,7 @@ export const RestoredYear: Story = {
     );
     await expect(
       canvas.getByRole("combobox", { name: "Compare With" }),
-    ).toHaveValue("Off");
+    ).toHaveValue("No Comparison");
     await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
@@ -168,10 +168,12 @@ export const ShortRolling: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const control = canvas.getByRole("combobox", { name: "Show As" });
+    await userEvent.click(canvas.getByRole("button", { name: "View" }));
+    const control = await canvas.findByRole("combobox", { name: "Show As" });
     await waitFor(() => expect(control).toBeEnabled());
     await expect(control).toHaveValue("Total");
     await choose(canvasElement, "Monthly Average");
+    await userEvent.keyboard("{Escape}");
     const funds = within(canvas.getByTestId("flow-of-funds"));
     const amount = funds.getAllByRole("button", {
       name: /Monthly Average · 2 months.*over 2 months/,

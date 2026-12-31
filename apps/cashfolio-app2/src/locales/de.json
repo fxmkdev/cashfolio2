@@ -649,7 +649,7 @@
     "comparisonHelp": "Vergleichsdetails anzeigen",
     "comparisonMonths_one": "Durchschnitt ({{count}} Monat)",
     "comparisonMonths_other": "Durchschnitt ({{count}} Monate)",
-    "comparisonOff": "Aus",
+    "comparisonOff": "Kein Vergleich",
     "comparisonPrevious": "Für Einnahmen, Ausgaben und weitere Summen gilt der vorherige Zeitraum. Bei laufenden Zeiträumen zählen nur die entsprechenden Tage.",
     "comparisonStale": "Die Vergleichsdaten passen nicht mehr zu diesem Bericht.",
     "comparisonThroughDate": "{{range}}, jeweils bis zum {{date}}",

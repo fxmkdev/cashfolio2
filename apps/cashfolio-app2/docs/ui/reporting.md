@@ -29,6 +29,21 @@ includes dates through yesterday UTC. The current month or year stays empty
 until its first day closes. Direct booking searches include today and scheduled
 entries. Report links keep the exact dates shown in the report.
 
+### Report header
+
+The period heading opens the shared picker. It stays pinned with the navigation
+arrows and report controls as you scroll. Coverage dates and availability
+messages appear at the top. The display unit and any active comparison stay
+visible throughout the report.
+
+When the report gets narrower, **View** holds **Group Accounts By** and
+**Compare With**. On phones it also holds **Show As**. The available report
+width accounts for the sidebar.
+
+Changing the period from the header keeps the current card in view, even when
+History appears or disappears above it. If the card itself disappears, return to
+the summary or the empty report.
+
 ## Complete calendar years
 
 Short books exclude a partial opening year. All complete years count, including
@@ -120,12 +135,14 @@ Keep the existing month-to-date and year-to-date comparisons.
 
 When **Compare With** is active, the subtitle under the period title shows the
 previous date range or the historical average’s period count and range. For a
-month or year in progress, the subtitle gives the cutoff. **Show Comparison
-Details** lists the exact dates used, including shorter months, and explains
-which periods qualify. Each period must start on or after the book’s first day
-and counts equally. A zero value counts toward that metric’s average. For
-example, a month without bookings can still have unrealized gains. The dates
-come from the same validated history as the summary cards.
+month or year in progress, the subtitle gives the cutoff. On narrow screens, the
+comparison name stays visible and the full subtitle moves into the details
+popover when dates are available. **Show Comparison Details** lists the exact
+dates used, including shorter months, and explains which periods qualify. Each
+period must start on or after the book’s first day and counts equally. A zero
+value counts toward that metric’s average. For example, a month without bookings
+can still have unrealized gains. The dates come from the same validated history
+as the summary cards.
 
 Earlier History periods carry a shared warning for incomplete flows. They do not
 identify which individual flow is missing a conversion. For example, if none of
@@ -235,7 +252,7 @@ select Cash in Flow of Funds.
   current period and the selected comparison. Use one vertical tick at the
   previous amount or historical average, including zero. Keep categories with
   only prior activity. Omit the tick for an unavailable comparison or when
-  Compare With is Off.
+  **Compare With** is set to **No Comparison**.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
   total, show a dash for Share.
@@ -322,16 +339,10 @@ select Cash in Flow of Funds.
   side/path when toggling chart mode or breakdown side. When a comparison is
   active, wait for the combined category tree before pruning saved Income or
   Expenses paths. A group can exist only in the comparison window.
-- Report's **Group Accounts By** selector sits beside the period control and
-  uses a compact 13rem width on desktop. Below the `sm` breakpoint, the selector
-  fills the available width and the period control moves to the next row. It
-  applies together to Assets, Liabilities, Gains/Losses and Flow of Funds charts
-  and tables. It defaults to Account Structure and uses per-book session
-  storage. Income and Expenses always use their category hierarchies.
-- The shared period control keeps the same width for month, year, and All
-  Periods labels. Its trigger uses Mantine's `w` prop with
-  `clamp(8.5rem, 16vw, 12rem)` so its responsive width takes precedence over
-  Mantine's default button width regardless of stylesheet load order.
+- **Group Accounts By** in the [report header](#report-header) applies together
+  to Assets, Liabilities, Gains/Losses and Flow of Funds charts and tables. It
+  defaults to Account Structure and uses per-book session storage. Income and
+  Expenses always use their category hierarchies.
 - Preserve allocation and G/L drill paths separately per grouping, and namespace
   expanded-table storage by grouping. Legacy allocation paths belong to Account
   Structure; legacy G/L paths belong to Asset Class. Chart type choices survive

@@ -32,7 +32,7 @@ export const reportPageStoryMeta = {
 
 export async function chooseComparison(
   canvasElement: HTMLElement,
-  name: "Off" | "Previous Period" | "Historical Average",
+  name: "No Comparison" | "Previous Period" | "Historical Average",
 ) {
   await userEvent.click(
     within(canvasElement).getByRole("combobox", { name: "Compare With" }),

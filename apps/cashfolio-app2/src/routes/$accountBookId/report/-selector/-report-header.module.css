@@ -1,0 +1,95 @@
+.panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.toolbar {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0px);
+  z-index: 90;
+  background: var(--mantine-color-body);
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  --period-heading-size: clamp(1rem, 2.3cqi, 1.625rem);
+}
+
+.details {
+  margin-bottom: var(--mantine-spacing-lg);
+}
+
+.details:not(:empty) {
+  padding-top: 0.375rem;
+}
+
+.context:not(:empty) {
+  padding-inline: 0.25rem;
+}
+
+.input {
+  field-sizing: content;
+  width: auto;
+  font-weight: 500;
+  padding-inline: 1.875rem 1.625rem;
+}
+
+.input:enabled:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.mobile,
+.view,
+.compactComparison {
+  display: none;
+}
+
+@container report (width < 60rem) {
+  .secondary {
+    display: none;
+  }
+
+  .view,
+  .compactComparison {
+    display: inline-flex;
+  }
+
+  .viewLabel {
+    margin-inline-start: 0.375rem;
+  }
+}
+
+@container report (width >= 60rem) {
+  .panel {
+    display: none;
+  }
+}
+
+@container report (width < 43rem) {
+  .unit,
+  .fullCaption,
+  .viewLabel {
+    display: none;
+  }
+
+  .mobile {
+    display: block;
+  }
+
+  .context {
+    column-gap: 0.5rem;
+    row-gap: 0;
+  }
+
+  .context > .mobile:not(:last-child)::after {
+    content: " ·";
+  }
+}
+
+@container report (width < 21rem) {
+  .toolbar {
+    --period-heading-size: 0.875rem;
+  }
+
+  .context .mobile {
+    font-size: var(--mantine-font-size-xs);
+  }
+}

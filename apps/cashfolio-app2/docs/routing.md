@@ -246,12 +246,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
 - `$accountBookId/report/route.tsx` - period layout route with shared period
   search validation and loader data used by nested report pages
 - `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
-  contribution, allocation, and gains/losses breakdown cards. Group Accounts By
-  sits beside Compare With and switches Assets, Liabilities, Gain/Loss and
-  financial accounts in both Flow of Funds views together between Account
-  Structure (default) and Asset Class. Grouping and independent drill paths are
-  stored per book in session storage. Expenses and Income retain their category
-  structure.
+  contribution, allocation, and gains/losses breakdown cards. **Group Accounts
+  By** in the [report header](ui/reporting.md#report-header) switches Assets,
+  Liabilities, Gain/Loss and financial accounts in both Flow of Funds views
+  together between Account Structure (default) and Asset Class. Grouping and
+  independent drill paths are stored per book in session storage. Expenses and
+  Income retain their category structure.
   - Reports, Transactions and eligible ledgers share
     [Quick Picks and free selection](ui/reporting.md#period-selection). Only a
     Quick Pick, Apply or a navigation arrow changes the URL. Each arrow moves by
@@ -292,7 +292,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     **Compare With** is active, a vertical marker shows the selected comparison.
     The scale includes markers beyond the bars. The tooltip adds the comparison
     amount and signed change to Amount and Share, including a percentage for
-    positive baselines. Unavailable comparisons and **Off** have no markers.
+    positive baselines. Unavailable comparisons and **No Comparison** have no
+    markers.
   - Opening the table or selecting a shared yearly average loads income and
     expense averages together, independently of History. The server reads income
     and expense bookings for the comparison periods, converts at booking dates
@@ -304,10 +305,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     categories and groups, **Amount** and the average each show **—** when their
     own date range has activity but no usable conversion. A range with no
     activity contributes zero.
-  - **Compare With** defaults to **Off**, which hides summary and category
-    changes. The tab remembers the choice for each book. The History card keeps
-    its own controls and comparison figures in all three modes. The Income and
-    Expenses tables keep their own averages in all three modes.
+  - **Compare With** defaults to **No Comparison**, which hides summary and
+    category changes. The tab remembers the choice for each book. The History
+    card keeps its own controls and comparison figures in all three modes. The
+    Income and Expenses tables keep their own averages in all three modes.
   - Income and Expenses use the same flow windows and change rules as their
     summary cards. A single comparison request covers both category trees. Year
     and **12 Months** reports reuse the existing yearly average for **Historical

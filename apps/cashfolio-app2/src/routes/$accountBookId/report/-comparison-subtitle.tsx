@@ -10,11 +10,14 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { summaryComparisons } from "./-summary-comparisons";
+import classes from "./-selector/-report-header.module.css";
 
 export function ComparisonSubtitle({
   comparisons,
+  mode,
 }: {
   comparisons: ReturnType<typeof summaryComparisons>;
+  mode: "average" | "previous";
 }) {
   const { t } = useTranslation("reports");
   const { caption, explanation, ranges, closingDate } = comparisons;
@@ -23,9 +26,23 @@ export function ComparisonSubtitle({
 
   return (
     <Group gap={4} wrap="nowrap">
-      <Text role="status" c="dimmed" size="sm">
+      <Text
+        role="status"
+        c="dimmed"
+        size="sm"
+        className={
+          closingDate && ranges.length ? classes.fullCaption : undefined
+        }
+      >
         {caption}
       </Text>
+      {closingDate && ranges.length > 0 && (
+        <Text role="status" size="sm" className={classes.mobile}>
+          {mode === "average"
+            ? t("historicalAverage")
+            : t("calendar:previousPeriod")}
+        </Text>
+      )}
       {closingDate && (
         <Popover
           width="min(22rem, calc(100vw - 24px))"
@@ -57,6 +74,9 @@ export function ComparisonSubtitle({
             >
               {ranges.length > 0 && (
                 <>
+                  <Text size="sm" fw={500}>
+                    {caption}
+                  </Text>
                   <Text size="sm">{explanation}</Text>
                   <Stack gap={2}>
                     {ranges.map((range) => (

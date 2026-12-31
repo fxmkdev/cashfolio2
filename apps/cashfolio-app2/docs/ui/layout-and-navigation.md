@@ -230,7 +230,9 @@ render trees in extracted `*PageView` components.
 ## Top Page Header Pattern
 
 - Use `TopPageHeader` (`src/components/layout/top-page-header.tsx`) for
-  page-level headers on account-book routes.
+  page-level headers on account-book routes. The
+  [report overview](reporting.md#report-header) uses its own pinned header so
+  the period picker can serve as the heading while coverage details scroll away.
 - Keep layout props centralized in `TopPageHeader`. The default layout uses
   `mb="lg"`, `justify="space-between"`, `align="center"`, `mih={36}`, and
   `flex="0 0 auto"`. Headers retain their full content height inside constrained

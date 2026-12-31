@@ -86,7 +86,7 @@ export const SharedComparisons: Story = {
     await history.findByText("Total");
     await userEvent.click(history.getByText("Yearly"));
     await history.findByText("Average (3 Years)");
-    for (const name of ["Historical Average", "Off"] as const) {
+    for (const name of ["Historical Average", "No Comparison"] as const) {
       await chooseComparison(canvasElement, name);
       await expect(history.getByText("Average (3 Years)")).toBeVisible();
       await expect(history.getByText("Previous Year")).toBeVisible();
@@ -94,7 +94,7 @@ export const SharedComparisons: Story = {
         canvas
           .getByTestId("period-stat-card-expenses")
           .textContent?.includes("%"),
-      ).toBe(name !== "Off");
+      ).toBe(name !== "No Comparison");
     }
     await expect(
       sharedLoad.mock.calls.filter(

@@ -19,6 +19,7 @@ import type { BreakdownBreadcrumb } from "./-breakdown-drill";
 import classes from "../-page-view.module.css";
 
 type DrilldownCardShellProps = {
+  section: "allocation" | "breakdown" | "gains";
   title: string;
   subtitle: string;
   breadcrumbs: BreakdownBreadcrumb[];
@@ -41,6 +42,7 @@ type DrilldownCardShellProps = {
 };
 
 export function DrilldownCardShell({
+  section,
   title,
   subtitle,
   breadcrumbs,
@@ -64,7 +66,7 @@ export function DrilldownCardShell({
   const { t } = useTranslation("reports");
 
   return (
-    <Card withBorder radius="md" p="md">
+    <Card withBorder radius="md" p="md" data-report-section={section}>
       <Stack gap="sm">
         <Group justify="space-between" align="center">
           <Title order={4}>{title}</Title>

@@ -1,5 +1,5 @@
 import { Box, type BoxProps } from "@mantine/core";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
 const PAGE_SHELL_STYLE: CSSProperties = {
   display: "flex",
@@ -14,6 +14,7 @@ function joinClassNames(...classNames: Array<string | undefined>) {
 }
 
 export type PageShellProps = Omit<BoxProps, "children" | "style"> & {
+  ref?: Ref<HTMLDivElement>;
   children: ReactNode;
   style?: CSSProperties;
 };

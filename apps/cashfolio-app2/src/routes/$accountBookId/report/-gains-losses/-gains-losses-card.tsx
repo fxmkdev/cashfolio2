@@ -84,6 +84,7 @@ export function GainsLossesCard({
 
   return (
     <DrilldownCardShell
+      section="gains"
       title={t("reports:gainsBreakdown")}
       subtitle={subtitle}
       breadcrumbs={breadcrumbs}

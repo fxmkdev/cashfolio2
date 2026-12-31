@@ -51,7 +51,7 @@ export const Monthly: Story = {
     ).not.toHaveAttribute("aria-pressed");
     const compare = canvas.getByRole("combobox", { name: "Compare With" });
     const expenses = canvas.getByTestId("period-stat-card-expenses");
-    await expect(compare).toHaveValue("Off");
+    await expect(compare).toHaveValue("No Comparison");
     await expect(expenses).not.toHaveTextContent("%");
     await expect(args.loadHistory).not.toHaveBeenCalled();
     await chooseComparison(canvasElement, "Previous Period");
@@ -105,7 +105,7 @@ export const Monthly: Story = {
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
     await header.findByText(/Compared with Jan 1.*31, 2026/);
     await expect(header.queryByText(/Average \(2 Months\)/)).toBeNull();
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(
       header.queryByRole("button", { name: "Show Comparison Details" }),
     ).toBeNull();
@@ -128,18 +128,22 @@ export const GermanMobile: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
+    const view = canvas.getByRole("button", { name: "Ansicht" });
+    await userEvent.click(view);
     await userEvent.click(
-      canvas.getByRole("combobox", { name: "Vergleichen mit" }),
+      await canvas.findByRole("combobox", { name: "Vergleichen mit" }),
     );
     await userEvent.click(
       await body.findByRole("option", { name: "Historischer Durchschnitt" }),
     );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(view).toHaveFocus());
     const help = await canvas.findByRole("button", {
       name: "Vergleichsdetails anzeigen",
     });
     await expect(
-      canvas.getByText(/Durchschnitt \(2 Monate\).*2025.*2026/),
-    ).toBeVisible();
+      within(help.closest("header")!).getByRole("status"),
+    ).toHaveTextContent("Historischer Durchschnitt");
     await userEvent.click(help);
     const dialog = await body.findByRole("dialog", {
       name: "Vergleichsdetails anzeigen",
@@ -151,6 +155,9 @@ export const GermanMobile: Story = {
         window.innerWidth,
       );
     });
+    await expect(dialog).toHaveTextContent(
+      /Durchschnitt \(2 Monate\).*2025.*2026/,
+    );
     await expect(dialog).toHaveTextContent(/Stand vom 31\.01\.2026/);
   },
 };
@@ -187,7 +194,7 @@ export const IncompletePreviousMonth: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).toHaveTextContent("+CHF 50.00 (+100%)");
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(warning).not.toBeInTheDocument();
   },
 };
