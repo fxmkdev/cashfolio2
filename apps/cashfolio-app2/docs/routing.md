@@ -376,14 +376,17 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     never counts. Balance charts compare closing values on available dates,
     including in the opening year, without an average. An unavailable previous
     value displays **—**.
-  - Summary cards and **Yearly** share one book comparison request across all
-    nine metrics. Scoped chart requests stay separate. Month reports request one
-    previous month or up to 12 for the average, without a chart. The server
-    derives the comparison dates from the selected report. Partial months and
-    years use separate snapshots with the cutoff applied before querying
-    bookings and balances, bypassing full-period caches. The monthly report data
-    remains the source of picker options and the selected period's closing
-    balances.
+  - For **Previous Period** and **Historical Average**, summary cards and
+    **Yearly** share one book comparison request across all nine metrics.
+    Choosing a specific period loads just that period for the cards. **Yearly**
+    fetches its own prior years. Scoped chart requests also stay separate. Month
+    reports omit the History chart. They request the previous month, a specific
+    earlier month or up to 12 months for the average. The server derives the
+    comparison dates from the selected report and comparison choice. Partial
+    months and years use separate snapshots with the cutoff applied before
+    querying bookings and balances, bypassing full-period caches. The monthly
+    report data remains the source of picker options and the selected period's
+    closing balances.
   - Monthly bars show flows. The total uses Report's full period, including
     refunds and partial months. **Trailing Monthly Average (Last 12 Complete
     Months)** excludes the month in progress. It uses the last 12 complete UTC
