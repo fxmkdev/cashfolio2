@@ -5,6 +5,76 @@ cold failures recorded below under both provider plans. The picker remains
 outside this change. Keep all three presets together for the remaining
 [package 5 release checks](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
 
+## Lifetime checks on December 31, 2026
+
+Package 7 extends the
+[HTTP fixture](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
+with a separate book per profile opened July 15, 1922. All Time ends December
+30, 2026 (105 annual points). All Complete Years covers 1923–2025 (103 years,
+1,236 months). Both use six History pages for totals and six for the selected
+grocery account. Other readers use one logical window, preserving the original
+FIFO, transfer clearing and opening positions. The four original controls use
+their unchanged 2015 books. The [request rows](multi-year-read-lifetime.csv) use
+the same measurement rules as package 5. For History a new step with
+`pending=false` completes a page. Totals appear only after the final page.
+
+The two serial runs used Node 26.15.1, PostgreSQL 17.12 and Redis 8.12.2 with
+its bundled TimeSeries module on macOS arm64. The Redis app ACL, private socket,
+disposable PostgreSQL database and deterministic HTTP responses follow the
+procedure below. No provider traffic leaves the fixture. The results are single
+observations. Peak RSS includes earlier allocations in the same process.
+
+| Plan       | Window             | Cold successes | Requests | Peak attempts/request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
+| ---------- | ------------------ | -------------: | -------: | --------------------: | -------------------: | -------------------------: | -------------: |
+| range      | Fixed controls     |          84/84 |      194 |                    97 |              1564.96 |                    1596.56 |         906208 |
+| range      | All Time           |          21/21 |      144 |                   156 |              1898.32 |                    4529.79 |         982960 |
+| range      | All Complete Years |          21/21 |      144 |                   158 |              1773.63 |                    4376.54 |         994272 |
+| restricted | Fixed controls     |          84/84 |      230 |                   250 |              1259.69 |                    3595.39 |         922912 |
+| restricted | All Time           |          21/21 |      176 |                   250 |              1438.97 |                    5593.85 |        1014608 |
+| restricted | All Complete Years |          21/21 |      168 |                   250 |              1491.83 |                    4111.29 |         968976 |
+
+Each plan completed 294 logical reads. All 1,056 requests returned 200 within
+the 60-second and 250-attempt budgets. Repeats, warm metrics and later fund
+pages required zero attempts. The range run used eight quote continuations, the
+restricted run 100. Neither ACL log showed a denial, and Redis reported no
+failed or rejected TimeSeries commands.
+
+The busy All Time overview used 73 attempts in range mode and 785 across four
+restricted requests (250, 250, 250, 35). Only the last response carried report
+data. Its 15,496,379-byte base bypassed Redis on both cold and repeat reads. The
+two largest restricted All Time History reads each used 1,407 attempts across
+nine requests for each large profile. Oversized All Time Transactions returned
+14,583,298 bytes. The largest per-request SQL count was 716.
+
+The longer fixtures preserve the busy household's daily activity from 2015
+through July 2026. Earlier years include opening positions and sparse grocery
+bookings. They exercise long price histories without simulating a century of
+daily trading. Each long fixture also adds a pending transfer across the All
+Time cutoff and a separate expense today. The independent posting checks include
+the pending transaction's other leg and exclude today's standalone expense. The
+gain/loss check selects the active Apple account by identity and checks all its
+execution IDs and closing quantity. Transactions still checks every posting,
+including the archived account with the same name.
+
+### Issues found during measurement
+
+- A 100-year page of the busy scope exhausted the 2 MiB quote checkpoint on the
+  fifth step. The report now requests at most 20 years per page, below the
+  unchanged 100-year endpoint limit. The browser validates all pages before it
+  displays the chart. Parallel valuation tasks finish before a continuation
+  closes its request.
+- A pre-1970 lookup sent a negative timestamp to RedisTimeSeries. Those dates
+  now bypass TimeSeries and use the existing archive. The fixture rejects any
+  failed or rejected TimeSeries command.
+- The original gain/loss expectation pooled two Apple accounts, and the cold
+  assertion counted hits from earlier continuation steps as pre-existing
+  entries. Both fixture checks now reflect the specific account and request. The
+  first run failed these checks or the checkpoint guard on both large lifetime
+  profiles. The [diagnostic rows](multi-year-read-lifetime-diagnostics.csv)
+  capture the requests before each failure. The fifth scoped request threw
+  before producing a row. The two fixture assertions failed after the final
+  request returned. Only completed reruns appear in the results table.
+
 ## HTTP results on December 30, 2026
 
 The app-role run at `fb57a565d` used Node 26.15.1, PostgreSQL 17.12, Redis
@@ -257,9 +327,10 @@ use all PostgreSQL postings loaded separately before timing.
 - Compare every repairs detail page with independently dated postings and
   amounts. Ten busy years require two pages of 50 and 10 rows.
 
-For package 7, reuse the fixtures and counters. Extend the window inputs and
-expectations for partial years and histories longer than one page, then rerun
-the fixed windows as controls.
+The same commands now include both
+[lifetime windows](#lifetime-checks-on-december-31-2026). Use
+`-t 'lifetime busy'` to isolate a long profile. Moving presets use the UTC day
+of the run, so their cutoffs, point counts and provider counts can change.
 
 ## Reading the measurements
 

@@ -1,3 +1,8 @@
+import { REPORT_HISTORY_YEARS } from "@/shared/reporting/history-window-policy";
+import {
+  createHistoryScopeOptionsWithTotal,
+  sortGainLossScopeOptions,
+} from "@/shared/reporting/history-scope-options";
 import type { HistoryRequestProps } from "./use-report-history";
 import type { ReportHistoryBatch } from "./monthly-history";
 import type {
@@ -17,8 +22,11 @@ export function annualHistoryWindow(overview: Overview) {
     granularity: "year" as const,
     annualReport: true as const,
     overviewRevision: overview.bookRevision,
-    before: String(end.add({ days: 1 }).year),
-    pageSize: overview.multiYear!.yearCount,
+    before: String(end.year + 1),
+    ...(overview.multiYear?.lifetime && {
+      lifetimePeriod: overview.multiYear.pin,
+    }),
+    pageSize: Math.min(REPORT_HISTORY_YEARS, overview.multiYear!.yearCount),
   };
 }
 
@@ -30,43 +38,124 @@ const scopedMetrics = [
   "netWorth",
 ] as const;
 
+function matchesPage(
+  overview: Overview,
+  batch: ReportHistoryBatch,
+  before: number,
+  size: number,
+  metric?: HistoryScopedMetric,
+  scope?: HistoryScopeSelection,
+) {
+  const { periodDateRange, multiYear } = overview;
+  const first = periodDateRange.from.slice(0, 10);
+  const last = periodDateRange.to.slice(0, 10);
+  if (
+    !overview.bookRevision ||
+    batch.revision !== overview.bookRevision ||
+    (batch.freshness && batch.freshness.revision !== batch.revision) ||
+    batch.referenceCurrency !== overview.referenceCurrency ||
+    batch.points.length !== size ||
+    !size ||
+    !scopedMetrics.every(
+      (key) => batch.scopeSelection[key] === (key === metric ? scope : "total"),
+    )
+  )
+    return false;
+  return batch.points.every((point, index) => {
+    const year = String(before - size + index);
+    const start = year + "-01-01",
+      end = year + "-12-31";
+    const close = end > last ? last : end;
+    return (
+      point.periodValue === year &&
+      (multiYear?.lifetime
+        ? point.periodStartDate === (start < first ? first : start)
+        : start >= first && end <= last) &&
+      (point.periodEndDate === close ||
+        point.periodEndDate === close + "T00:00:00.000Z") &&
+      (!point.incomplete || !!point.valuation)
+    );
+  });
+}
+
 export function matchesAnnualHistory(
   overview: Overview,
   batch: ReportHistoryBatch,
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,
 ) {
-  const { periodDateRange, multiYear, bookRevision, referenceCurrency } =
-    overview;
-  const start = toUtcPlainDate(new Date(periodDateRange.from));
-  if (
-    !bookRevision ||
-    batch.revision !== bookRevision ||
-    batch.referenceCurrency !== referenceCurrency ||
-    !multiYear?.yearCount ||
-    batch.points.length !== multiYear.yearCount ||
-    start.dayOfYear !== 1 ||
-    start
-      .add({ years: multiYear.yearCount })
-      .subtract({ days: 1 })
-      .toString() !== periodDateRange.to.slice(0, 10) ||
-    !scopedMetrics.every(
-      (key) => batch.scopeSelection[key] === (key === metric ? scope : "total"),
-    ) ||
-    (metric &&
-      !batch.scopeOptions[metric].some((option) => option.value === scope))
-  )
-    return false;
-  return batch.points.every((point, index) => {
-    const year = start.add({ years: index });
-    const close = year.with({ month: 12, day: 31 }).toString();
-    return (
-      point.periodValue === String(year.year) &&
-      (point.periodEndDate === close ||
-        point.periodEndDate === `${close}T00:00:00.000Z`) &&
-      (!point.incomplete || !!point.valuation)
-    );
-  });
+  const { from, to } = overview.periodDateRange;
+  const before = Number(to.slice(0, 4)) + 1;
+  const size = before - Number(from.slice(0, 4));
+  return (
+    size === overview.multiYear?.yearCount &&
+    matchesPage(overview, batch, before, size, metric, scope) &&
+    (!metric ||
+      batch.scopeOptions[metric].some((option) => option.value === scope))
+  );
+}
+
+function mergePages(pages: ReportHistoryBatch[]) {
+  if (pages.length === 1) return pages[0];
+  const scopeOptions = { ...pages[0].scopeOptions };
+  for (const key of scopedMetrics) {
+    const options = pages.flatMap((page) => page.scopeOptions[key]);
+    scopeOptions[key] =
+      key === "gainsLosses"
+        ? createHistoryScopeOptionsWithTotal(
+            sortGainLossScopeOptions(options),
+            { sort: "none" },
+          )
+        : createHistoryScopeOptionsWithTotal(options);
+  }
+  return {
+    ...pages[0],
+    scopeOptions,
+    nextBefore: undefined,
+    points: pages.toReversed().flatMap((page) => page.points),
+  };
+}
+
+// Validate each page before following its cursor. A scope can be absent
+// throughout a page, so check membership only after merging the whole range.
+export async function loadAnnualHistory(
+  overview: Overview,
+  read: (
+    window: ReturnType<typeof annualHistoryWindow>,
+  ) => Promise<ReportHistoryBatch>,
+  metric?: HistoryScopedMetric,
+  scope?: HistoryScopeSelection,
+) {
+  let window = annualHistoryWindow(overview);
+  let remaining = overview.multiYear!.yearCount;
+  const pages: ReportHistoryBatch[] = [];
+  while (remaining > 0) {
+    const page = await read(window);
+    const { before, pageSize } = window;
+    if (!matchesPage(overview, page, Number(before), pageSize, metric, scope))
+      return null;
+    remaining -= pageSize;
+    const next = remaining ? String(Number(before) - pageSize) : undefined;
+    if (overview.multiYear?.lifetime && page.nextBefore !== next) return null;
+    const identity = pages[0]?.freshness;
+    if (
+      pages.length &&
+      (identity?.userId !== page.freshness?.userId ||
+        identity?.utcDay !== page.freshness?.utcDay ||
+        identity?.publication !== page.freshness?.publication)
+    )
+      return null;
+    pages.push(page);
+    if (!page.nextBefore || !remaining) break;
+    window = {
+      ...window,
+      before: page.nextBefore,
+      pageSize: Math.min(remaining, REPORT_HISTORY_YEARS),
+    };
+  }
+  if (!pages.length) return null;
+  const merged = mergePages(pages);
+  return matchesAnnualHistory(overview, merged, metric, scope) ? merged : null;
 }
 
 export function annualSummary(

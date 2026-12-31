@@ -1,3 +1,4 @@
+import { LIFETIME_PRESETS } from "../../../shared/reporting/lifetime-period";
 import {
   isYearSpan,
   type MultiYearCoverage,
@@ -55,6 +56,18 @@ const descriptions = {
   transactionDescription: cacheOptional(nullableString),
 };
 
+const fixedSpan = cacheObject({
+  requestedYears: isYearSpan,
+  yearCount: cacheInteger,
+  monthCount: cacheInteger,
+});
+const lifetimeSpan = cacheObject({
+  lifetime: cacheEnum(LIFETIME_PRESETS),
+  pin: cacheString,
+  partialYears: cacheBoolean,
+  yearCount: cacheInteger,
+  monthCount: cacheInteger,
+});
 const selection = cacheObject<PeriodBaseData["selection"]>({
   periodValue: cacheString,
   label: cacheString,
@@ -67,11 +80,8 @@ const selection = cacheObject<PeriodBaseData["selection"]>({
   ]),
   granularity: cacheEnum(["month", "year", "rolling", "multi-year"]),
   multiYear: cacheOptional(
-    cacheObject<MultiYearCoverage>({
-      requestedYears: isYearSpan,
-      yearCount: cacheInteger,
-      monthCount: cacheInteger,
-    }),
+    (value): value is MultiYearCoverage =>
+      fixedSpan(value) || lifetimeSpan(value),
   ),
   year: cacheInteger,
   month: cacheNullable(cacheInteger),

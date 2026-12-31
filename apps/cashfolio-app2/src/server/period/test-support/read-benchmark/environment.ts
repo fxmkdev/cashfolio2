@@ -245,6 +245,10 @@ export function useBenchmark() {
         // still fail the benchmark, including inside a caught cache miss.
         expect(await redis.admin.aclLog()).toEqual([]);
         const stats = await redis.admin.info("commandstats");
+        for (const line of stats
+          .split("\n")
+          .filter((line) => /^cmdstat_ts\./i.test(line)))
+          expect(line).toMatch(/rejected_calls=0,failed_calls=0/);
         console.info(
           stats
             .split("\n")

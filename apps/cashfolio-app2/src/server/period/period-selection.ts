@@ -1,4 +1,8 @@
 import {
+  resolveLifetimeRange,
+  lifetimeLabel,
+} from "../../shared/reporting/lifetime-period";
+import {
   multiYearLabel,
   multiYearPeriod,
   parseMultiYearRequest,
@@ -203,6 +207,8 @@ export function buildPeriodLabel(
   if (base.granularity === "rolling") {
     return formatRollingPeriodLabel(base.from, base.to, locale);
   }
+  if (base.multiYear?.lifetime === "all-time")
+    return lifetimeLabel(base.from, base.to, locale);
   if (base.multiYear)
     return multiYearLabel(base.year, base.multiYear.yearCount);
   return String(base.year);
@@ -223,6 +229,24 @@ export function resolvePeriodSelection(args: {
         ? startOfUtcDay(args.firstBookingDate)
         : null;
   const span = parseMultiYearRequest(normalizedPeriodValue);
+  if (span && "lifetime" in span) {
+    const { year, multiYear, from, toExclusive } = resolveLifetimeRange(
+      span,
+      now,
+      firstBookingDateForClamping,
+    );
+    const selection = {
+      granularity: "multi-year",
+      periodSpecifier: span.year === null ? span.lifetime : "multi-year",
+      periodValue: span.value,
+      year,
+      month: null,
+      multiYear,
+      from,
+      to: addUtcDays(toExclusive, -1),
+    } as const;
+    return { ...selection, label: buildPeriodLabel(selection, args.locale) };
+  }
   if (span) {
     const { year, multiYear, from, toExclusive } = resolveMultiYearRange(
       span,

@@ -1,3 +1,4 @@
+import { parseLifetimePeriod } from "../../../shared/reporting/lifetime-period";
 import { assertRecord, requireStringField } from "../../input-validation";
 import { parseExplicitPeriodSelectionFromUnknown } from "../../../shared/reporting/period";
 import { COMPARISON_MONTHS } from "../../../shared/reporting/comparison-periods";
@@ -19,6 +20,7 @@ import {
 } from "../../../user-locale";
 
 export type HistoryInput = {
+  lifetimePeriod?: string;
   annualReport?: boolean;
   overviewRevision?: string;
   comparisonPeriod?: string;
@@ -87,8 +89,16 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       comparison)
   )
     throw new Error("Invalid annual report window.");
+  if (
+    data.lifetimePeriod !== undefined &&
+    (data.annualReport !== true ||
+      typeof data.lifetimePeriod !== "string" ||
+      !parseLifetimePeriod(data.lifetimePeriod))
+  )
+    throw new Error("Invalid lifetime History period.");
   return {
     ...book,
+    ...(data.lifetimePeriod && { lifetimePeriod: data.lifetimePeriod }),
     ...(data.annualReport === true && {
       annualReport: true,
       overviewRevision: requireStringField(data, "overviewRevision"),

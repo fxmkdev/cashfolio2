@@ -1,9 +1,5 @@
-import {
-  displayRangeKey,
-  DisplayContext,
-  useReportDisplay,
-  useDisplay,
-} from "./-display";
+import { displayRangeKey } from "./-selector/-show-as";
+import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
@@ -16,7 +12,6 @@ import {
   Group,
   Stack,
   Text,
-  Title,
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
@@ -28,7 +23,10 @@ import { summaryComparisons } from "./-summary-comparisons";
 import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
-import { ReportHeaderActions } from "./-selector/-report-header-actions";
+import {
+  ReportHeaderActions,
+  ReportHeading,
+} from "./-selector/-report-header-actions";
 import { ComparisonSubtitle } from "./-comparison-subtitle";
 import {
   TopPageHeader,
@@ -230,7 +228,7 @@ export function ReportPageView({
     [source, labels],
   );
   const multiYear = overview.multiYear;
-  const noCompleteYears = multiYear?.yearCount === 0;
+  const emptyMultiYear = multiYear?.yearCount === 0;
   const userLocale = useUserLocale();
   const session = useReportPageSessionState(accountBookId);
   const theme = useMantineTheme();
@@ -276,9 +274,10 @@ export function ReportPageView({
   const display = useReportDisplay(overview, requested, currencyFormatter);
   // Pricing evidence applies at divisor one too. Only earlier windows depend
   // on whether the user is viewing totals or an average.
-  const pricedDisplay = display?.units.includes("monthlyAverage")
-    ? display
-    : undefined;
+  const pricedDisplay =
+    multiYear || display?.units.includes("monthlyAverage")
+      ? display
+      : undefined;
   const allowExtras =
     !multiYear && display?.unit !== "monthlyAverage" && session.ready;
   const periodFilterActionProps = useReportPeriodFilterActionProps({
@@ -287,24 +286,10 @@ export function ReportPageView({
   });
   const header = {
     heading: (
-      <div>
-        <Title order={2}>{periodFilterActionProps.selectedPeriodLabel}</Title>
-        {display && (
-          <>
-            <Text size="sm">
-              {display.unitLabel} · {display.range}
-            </Text>
-            {multiYear && multiYear.yearCount < multiYear.requestedYears && (
-              <Text role="status" size="sm">
-                {t("reports:availableYears", {
-                  available: multiYear.yearCount,
-                  requested: multiYear.requestedYears,
-                })}
-              </Text>
-            )}
-          </>
-        )}
-      </div>
+      <ReportHeading
+        label={periodFilterActionProps.selectedPeriodLabel}
+        display={display}
+      />
     ),
     actions: (
       <ReportHeaderActions
@@ -314,14 +299,14 @@ export function ReportPageView({
       />
     ),
   };
-  const hasReport = !noCompleteYears && overview.selectedPeriodLabel !== null;
+  const hasReport = !emptyMultiYear && overview.selectedPeriodLabel !== null;
   return (
     <DisplayContext value={pricedDisplay}>
       <PageShell>
         {!hasReport ? (
           <>
             <TopPageHeader {...header} />
-            {!noCompleteYears && <Text c="dimmed">{t("noClosedMonths")}</Text>}
+            {!emptyMultiYear && <Text c="dimmed">{t("noClosedMonths")}</Text>}
           </>
         ) : (
           <>
@@ -363,6 +348,7 @@ export function ReportPageView({
               <FlowOfFundsCard
                 key={[
                   accountBookId,
+                  overview.selectedPeriodValue,
                   overview.periodDateRange.from,
                   overview.periodDateRange.to,
                   overview.flowOfFunds.revision,

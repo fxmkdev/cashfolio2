@@ -43,13 +43,23 @@ export function getBookingPeriodValue(args: {
     const today = args.periodBounds
       ? new Date(args.periodBounds.currentDate)
       : new Date();
-    const { from, toExclusive, year } = resolveMultiYearRange(
-      currentPeriod,
-      today,
-      bookStart,
-    );
-    if (args.date >= from && args.date < toExclusive)
-      return multiYearPeriod(currentPeriod.requestedYears, year).value;
+    if ("lifetime" in currentPeriod) {
+      const { from, toExclusive } = getExplicitPeriodDateRange(
+        currentPeriod,
+        bookStart,
+        today,
+      );
+      if (args.date >= from && args.date < toExclusive)
+        return currentPeriod.value;
+    } else {
+      const { from, toExclusive, year } = resolveMultiYearRange(
+        currentPeriod,
+        today,
+        bookStart,
+      );
+      if (args.date >= from && args.date < toExclusive)
+        return multiYearPeriod(currentPeriod.requestedYears, year).value;
+    }
   }
   if (currentPeriod?.granularity === "rolling") {
     const { from, toExclusive } = getExplicitPeriodDateRange(

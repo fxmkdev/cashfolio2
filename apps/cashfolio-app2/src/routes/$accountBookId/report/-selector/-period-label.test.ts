@@ -22,6 +22,16 @@ test("distinguishes empty multi-year direct links from 12 Months", () => {
   );
 });
 
+test.each([
+  ["en", "No completed days yet"],
+  ["de", "Noch keine abgeschlossenen Tage"],
+  ["es", "Aún no hay días completos"],
+] as const)("uses the %s All Time empty state", (language, label) => {
+  expect(
+    getReportPeriodLabel(null, createAppI18n(language).t, true, true),
+  ).toBe(label);
+});
+
 test("preserves the regional format when a date range exists", () => {
   const range = "Mar 2025 – Feb 2026";
   expect(getReportPeriodLabel(range, createAppI18n("de").t)).toBe(range);

@@ -22,6 +22,9 @@ export function getReportDetailPeriods(
           ? undefined
           : selectedPeriodValue,
     transaction: (date: string) =>
-      date >= from && date <= to ? pin : date.slice(0, 7),
+      date.slice(0, 10) >= from.slice(0, 10) &&
+      date.slice(0, 10) <= to.slice(0, 10)
+        ? pin
+        : date.slice(0, 7),
   };
 }

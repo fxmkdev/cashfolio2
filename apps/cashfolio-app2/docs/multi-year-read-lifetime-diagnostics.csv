@@ -1,0 +1,13 @@
+mode,profile,period,reader,page,phase,step,pending,status,ms,sql,attempts,ranges,pages,restrictions,singles,bytes,rssKiB,baseBytes,baseHits,hits,quotes,totalRequests,totalAttempts,totalMs
+range,busy,all-time,scoped,,cold,1,true,200,359.7,504,152,92,30,0,30,43,855424,19747,0,0,0,,,
+range,busy,all-time,scoped,,cold,2,true,200,476.01,530,152,91,31,0,30,43,857504,19743,21,0,227,,,
+range,busy,all-time,scoped,,cold,3,true,200,571.18,507,156,95,31,0,30,43,858288,19739,23,19,239,,,
+range,busy,all-time,scoped,,cold,4,true,200,749.46,508,152,91,31,0,30,43,856704,19743,24,38,260,,,
+range,oversized,all-time,gain,,cold,1,false,200,1856.18,275,73,57,16,0,0,3434,980384,21245379,0,0,244,1,73,1902.82
+restricted,busy,all-time,annual,,cold,1,true,200,577,1032,250,0,0,3,247,43,691408,19747,0,0,0,,,
+restricted,busy,all-time,annual,,cold,2,true,200,1068.43,1037,250,0,0,0,250,43,663392,19743,43,0,457,,,
+restricted,busy,all-time,annual,,cold,3,true,200,577.72,296,250,0,0,0,250,43,702288,1383862,45,40,538,,,
+restricted,busy,all-time,annual,,cold,4,true,200,527.7,195,250,0,0,0,250,43,768096,1359738,11,81,485,,,
+restricted,busy,all-time,annual,,cold,5,true,200,652.29,189,250,0,0,0,250,43,781728,1362222,8,88,788,,,
+restricted,busy,all-time,annual,,cold,6,false,200,380.38,16,127,0,0,0,127,58974,760592,0,8,92,688,,,
+restricted,busy,all-time,annual,,cold,7,false,200,136.25,127,30,0,0,0,30,22662,760720,22163,0,0,11,7,1407,3947.31

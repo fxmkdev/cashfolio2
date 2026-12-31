@@ -145,10 +145,10 @@ it("never publishes or caches a failed later page", async () => {
   expect(values.size).toBe(0);
 });
 
-async function pending() {
+async function pending(input = query) {
   mocks.fetch.mockImplementationOnce(restricted).mockImplementation(single);
   const result = await request(() =>
-    runPriceRead("overview", query, undefined, async () => {
+    runPriceRead("overview", input, undefined, async () => {
       for (let i = 0; i < 248; i++) consumeProviderAttempt();
       await usd(day);
       await usd(addUtcDays(day, 1));
@@ -184,6 +184,33 @@ it("resumes once across request contexts with no duplicate probes or mixed users
   expect(mocks.fetch).toHaveBeenCalledTimes(3);
   await expect(resume()).rejects.toThrow("expired");
 });
+
+it.each([
+  "all-time",
+  "all-complete-years",
+  "all-time_2012-07-15_2025-12-31",
+  "all-complete-years_2013-01-01_2025-12-31",
+])(
+  "binds %s continuations to user, exact period and UTC day",
+  async (period) => {
+    const input = { ...query, period };
+    const token = await pending(input);
+    const read = vi.fn(async () => true);
+    const resume = (value = period, user = "user") =>
+      request(
+        () =>
+          runPriceRead("overview", { ...input, period: value }, token, read),
+        user,
+      );
+    await expect(resume("all-time_2012-07-15_2025-12-30")).rejects.toThrow(
+      "expired",
+    );
+    await expect(resume(period, "other")).rejects.toThrow("expired");
+    vi.setSystemTime(new Date("2026-01-04T00:00:00Z"));
+    await expect(resume()).rejects.toThrow("expired");
+    expect(read).not.toHaveBeenCalled();
+  },
+);
 
 it("rejects changed publication, expired work, corrupt input and unbound continuations", async () => {
   const token = await pending();

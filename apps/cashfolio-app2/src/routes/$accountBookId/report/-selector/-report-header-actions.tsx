@@ -1,5 +1,6 @@
 import type { ReportDisplay } from "../-display";
-import { Flex, Select } from "@mantine/core";
+import type { TFunction } from "i18next";
+import { Flex, Select, Title, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
   PeriodFilterAction,
@@ -14,6 +15,61 @@ import {
   isComparisonMode,
   type useReportPageSessionState,
 } from "./-page-session-state";
+
+export function ReportHeading({
+  label,
+  display,
+}: {
+  label: string;
+  display?: ReportDisplay;
+}) {
+  const { t } = useTranslation("calendar");
+  const coverage = display?.overview.multiYear;
+  const preset = coverage?.lifetime;
+  const name =
+    preset === "all-time"
+      ? t("allTime")
+      : preset === "all-complete-years"
+        ? t("allCompleteYears")
+        : undefined;
+  return (
+    <div>
+      <Title order={2}>{label}</Title>
+      {display && (
+        <Text size="sm">
+          {[
+            name,
+            display.unitLabel,
+            preset === "all-time" ? undefined : display.range,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      )}
+      {coverage?.requestedYears &&
+        coverage.yearCount < coverage.requestedYears && (
+          <Text role="status" size="sm">
+            {t("reports:availableYears", {
+              available: coverage.yearCount,
+              requested: coverage.requestedYears,
+            })}
+          </Text>
+        )}
+    </div>
+  );
+}
+
+function unitDescription(display: ReportDisplay, t: TFunction<"calendar">) {
+  const coverage = display.overview.multiYear;
+  if (!display.units.includes("monthlyAverage"))
+    return coverage?.lifetime
+      ? t("reports:wholeUnitsRequired")
+      : t("reports:monthlyRequiresTwo");
+  if (coverage && !display.units.includes("annualAverage"))
+    return coverage.lifetime === "all-time"
+      ? t("reports:wholeYearsRequired")
+      : t("reports:annualRequiresTwo");
+}
 
 export function ReportHeaderActions({
   session,
@@ -70,14 +126,7 @@ export function ReportHeaderActions({
           disabled={!session.ready || display.units.length === 1}
           w={{ base: "100%", sm: "14rem" }}
           allowDeselect={false}
-          description={
-            !display.units.includes("monthlyAverage")
-              ? t("reports:monthlyRequiresTwo")
-              : display.overview.multiYear &&
-                  !display.units.includes("annualAverage")
-                ? t("reports:annualRequiresTwo")
-                : undefined
-          }
+          description={unitDescription(display, t)}
           data={display.units.map((value) => ({
             value,
             label: display.labels[value],

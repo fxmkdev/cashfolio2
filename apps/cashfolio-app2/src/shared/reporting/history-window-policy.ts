@@ -1,5 +1,9 @@
 import { RESOURCE_LIMITS } from "../resources/resource-limits";
 
+// Keep the quote checkpoint for a page of yearly valuations bounded.
+// A century of prices for several holdings can exceed the 2 MiB limit.
+export const REPORT_HISTORY_YEARS = Math.min(20, RESOURCE_LIMITS.historyYears);
+
 export type HistoryGranularity = "month" | "year";
 
 export function readHistoryPageSize(

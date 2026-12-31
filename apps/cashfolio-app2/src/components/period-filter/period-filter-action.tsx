@@ -1,3 +1,4 @@
+import { LIFETIME_PRESETS } from "@/shared/reporting/lifetime-period";
 import {
   YEAR_SPANS,
   type YearSpan,
@@ -180,6 +181,27 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
                     </Button>
                   ))}
                 </Group>
+                {LIFETIME_PRESETS.map((kind) => (
+                  <Button
+                    key={kind}
+                    size="xs"
+                    fullWidth
+                    variant={
+                      controls.multiYear?.lifetime === kind ? "filled" : "light"
+                    }
+                    aria-pressed={controls.multiYear?.lifetime === kind}
+                    disabled={
+                      kind === "all-complete-years" &&
+                      controls.multiYear?.noCompleteYears
+                    }
+                    onClick={() => {
+                      closePicker();
+                      controls.multiYear?.selectLifetime(kind);
+                    }}
+                  >
+                    {kind === "all-time" ? t("allTime") : t("allCompleteYears")}
+                  </Button>
+                ))}
                 {controls.multiYear.noCompleteYears && (
                   <Text size="sm" c="dimmed">
                     {t("noCompleteYears")}
@@ -187,7 +209,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
                 )}
               </>
             )}
-            {pickerMode && (
+            {pickerMode && (pickerMode !== "multi-year" || draft?.span) && (
               <PeriodPickerGrid
                 mode={pickerMode}
                 span={draft?.span}

@@ -215,3 +215,36 @@ describe("explicit period filter configuration and actions", () => {
     expect(filter.controls.selectedPeriodLabel).toBe("Mai 2026");
   });
 });
+
+test.each([
+  ["all-time_2012-07-15_2026-07-14", /Jul 15, 2012.*Jul 14, 2026/],
+  ["all-complete-years_2013-01-01_2025-12-31", /Jan 1, 2013.*Dec 31, 2025/],
+] as const)(
+  "preserves lifetime totals for %s even before the account's first booking",
+  (period, label) => {
+    for (const [parsePeriod, clampPeriod] of [
+      [parseLedgerExplicitPeriod, clampLedgerExplicitPeriodToBounds],
+      [
+        parseTransactionsExplicitPeriod,
+        clampTransactionsExplicitPeriodToBounds,
+      ],
+    ] as const) {
+      const filter = renderFilter({
+        period,
+        locale: "en-US",
+        clampMinDate: new Date("2012-07-15"),
+        parsePeriod,
+        clampPeriod,
+        currentDate: new Date("2027-01-01"),
+      });
+      expect(filter.selectedPeriod?.value).toBe(period);
+      expect(filter.controls.selectedPeriodLabel).toContain("Period Totals");
+      expect(filter.controls.selectedPeriodLabel).toMatch(label);
+      expect(filter.controls.canGoToNextPeriod).toBe(false);
+      expect(filter.controls.canGoToPreviousPeriod).toBe(false);
+      filter.controls.onPeriodStep(1);
+      filter.controls.onPeriodStep(-1);
+      expect(filter.onPeriodChange).not.toHaveBeenCalled();
+    }
+  },
+);

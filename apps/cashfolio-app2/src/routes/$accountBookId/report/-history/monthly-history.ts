@@ -96,6 +96,8 @@ export function reportHistoryWindow({
 
 export type ReportHistoryBatch = Pick<
   PeriodHistoryBatchResponse,
+  | "nextBefore"
+  | "freshness"
   | "revision"
   | "referenceCurrency"
   | "points"
@@ -176,6 +178,7 @@ export function reportHistoryOptions(
     seriesLabel,
     yearly = false,
     annual = false,
+    annualLabels,
     colors,
     currencyFormatter,
     locale,
@@ -186,6 +189,7 @@ export function reportHistoryOptions(
     seriesLabel?: string;
     yearly?: boolean;
     annual?: boolean;
+    annualLabels?: string[];
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -242,14 +246,15 @@ export function reportHistoryOptions(
     };
   }
   return {
-    data: points.map((point) => {
+    data: points.map((point, index) => {
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
         ...(yearly &&
           point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
-        [args.categoryKey]: category.format(periodMetricDate),
+        [args.categoryKey]:
+          annualLabels?.[index] ?? category.format(periodMetricDate),
       };
     }),
     height: MONTHLY_CHART_HEIGHT,

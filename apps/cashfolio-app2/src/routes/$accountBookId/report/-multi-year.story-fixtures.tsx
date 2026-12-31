@@ -76,7 +76,7 @@ export function Picker({
       onPeriodChange={(value) => {
         args.onPeriodChange(value);
         const request = parseMultiYearRequest(value);
-        if (request)
+        if (request && !("lifetime" in request))
           setOverview(
             groceries(
               request.requestedYears,

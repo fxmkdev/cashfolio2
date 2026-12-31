@@ -53,11 +53,11 @@ publish a recent chart while earlier history loads. Its route loader supplies a
 refresh key so router invalidation restarts loading. The surrounding
 authenticated account-book shell still uses SSR.
 
-Fixed multi-year links on Report (including gain/loss), Transactions and account
-ledgers run their route loaders in the browser. Each price continuation then
-crosses a real HTTP boundary. The loader publishes the complete result once and
-forwards cancellation on navigation. Month, Year and 12 Months retain their
-existing SSR behavior. See
+Fixed and lifetime multi-year links on Report (including gain/loss),
+Transactions and account ledgers run their route loaders in the browser. Each
+price continuation then crosses a real HTTP boundary. The loader publishes the
+complete result once and forwards cancellation on navigation. Month, Year and 12
+Months retain their existing SSR behavior. See
 [multi-year pricing](valuation-caching.md#fixed-multi-year-reads).
 
 Dependencies such as Mantine and TanStack Router ship `"use client"` directives
@@ -660,33 +660,41 @@ controllers.
     Month default. Choosing a span in the picker previews complete end years.
     Apply the moving preset or select a specific year to navigate. Closing the
     picker leaves the report unchanged.
+  - `all-time` includes the book start through yesterday UTC. A fresh tab
+    defaults to Total. `all-complete-years` includes every complete calendar
+    year since opening and follows the fixed spans' defaults. They retain
+    distinct identities even when the dates match. Both pin the inclusive dates
+    in one parameter for details, for example `all-time_2012-07-15_2026-07-14`
+    and `all-complete-years_2013-01-01_2025-12-31`. Reject out-of-book or future
+    bounds before reading bookings. The overview supplies `multiYear.lifetime`,
+    `pin`, the annual point count, `partialYears` and the whole-month count.
   - **Show As** is a tab preference per book and requested span. Moving and
     pinned links for the same span share it. Only `period` goes into search. A
-    fresh tab defaults to Annual Average for two or more complete years. One
-    year defaults to Total and also supports Monthly Average. An ineligible
-    preference is retained for the next eligible range. With no complete years,
-    span choices are disabled and direct links show **No complete years yet**.
-    Switching units preserves grouping, expansion, drill paths and History
-    scope. Returning to Month or a shorter report in Total restores the
-    comparison preference.
-  - The overview returns `multiYear.requestedYears`, `yearCount` and
+    fresh tab on a complete-year preset defaults to Annual Average for two or
+    more complete years. One year defaults to Total and also supports Monthly
+    Average. An ineligible preference is retained for the next eligible range.
+    With no complete years, span choices are disabled and direct links show **No
+    complete years yet**. Switching units preserves grouping, expansion, drill
+    paths and History scope. Returning to Month or a shorter report in Total
+    restores the comparison preference.
+  - The fixed-span overview returns `multiYear.requestedYears`, `yearCount` and
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Multi-year links skip comparisons,
     trailing averages and the existing monthly History requests. Their
     [annual History card](multi-year-periods.md#annual-history-contract) shows
     the actual years and uses the selected scope's overview average for flows.
-  - Multi-year links to the ledger, gain/loss explanation and Transactions pin
-    the requested span and resolved end year. Flow of Funds uses the same pin
-    when loading transaction details. **Period Totals** shows the actual years.
-    Amounts and events stay in full. For a book opened July 15, 2023, `5y-2025`
-    selects January 1, 2024 through December 31, 2025 even after a year change.
-    Filters and post-edit navigation use the booking query's book start and UTC
-    day, even across midnight or for a category first used in 2025. A balance
-    account's first booking limits the end years offered for navigation without
-    trimming a linked range. Transactions outside the range open in their
-    booking month. The net worth baseline uses the opening balance when the
-    range starts at book opening, independently of Compare With.
+  - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
+    pin the requested span and resolved end year. Flow of Funds uses the same
+    pin when loading transaction details. **Period Totals** shows the actual
+    years. Amounts and events stay in full. For a book opened July 15, 2023,
+    `5y-2025` selects January 1, 2024 through December 31, 2025 even after a
+    year change. Filters and post-edit navigation use the booking query's book
+    start and UTC day, even across midnight or for a category first used
+    in 2025. A balance account's first booking limits the end years offered for
+    navigation without trimming a linked range. Transactions outside the range
+    open in their booking month. The net worth baseline uses the opening balance
+    when the range starts at book opening, independently of Compare With.
   - `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
     2025 through June 2026 for a book with enough history.
   - Report links to reconciliation, ledgers and Transactions pin the ending

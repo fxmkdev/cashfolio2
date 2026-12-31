@@ -1,3 +1,8 @@
+import {
+  lifetimePin,
+  parseLifetimePeriod,
+  resolveLifetimeRange,
+} from "../../../shared/reporting/lifetime-period";
 import { runPriceRead } from "../../valuation/history/work.server";
 import { ensureAuthorizedForAccountBookId } from "../../../account-books/functions.server";
 import { prisma } from "../../../prisma.server";
@@ -94,6 +99,30 @@ async function reportBatch(stats: Record<string, unknown>) {
 }
 
 function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
+  if (data.lifetimePeriod) {
+    const pin = parseLifetimePeriod(data.lifetimePeriod)!;
+    const { from, year } = resolveLifetimeRange(pin, now, minDate);
+    if (Number(data.before) <= toUtcPlainDate(from).year)
+      throw new Error("Invalid lifetime History cursor.");
+    // The exclusive cursor can fall in next year for the current partial year.
+    const window = getHistoryWindow({
+      ...data,
+      minDate: from,
+      maxDate: new Date(`${year + 1}-01-01`),
+    });
+    const values = window.values.map((value) => {
+      const first = value + "-01-01";
+      const last = value + "-12-31";
+      if (first >= pin.from && last <= pin.to) return value;
+      // Reuse the exact-date base and metric keys for clipped edge years.
+      return lifetimePin(
+        pin.lifetime,
+        first < pin.from ? pin.from : first,
+        last > pin.to ? pin.to : last,
+      );
+    });
+    return { ...window, values, cutoffs: undefined };
+  }
   if (!data.comparisonPeriod)
     return {
       ...getHistoryWindow({ ...data, minDate, maxDate: now }),

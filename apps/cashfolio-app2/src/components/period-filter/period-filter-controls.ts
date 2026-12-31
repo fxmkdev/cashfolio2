@@ -1,3 +1,4 @@
+import type { LifetimePreset } from "@/shared/reporting/lifetime-period";
 import type { YearSpan } from "@/shared/reporting/multi-year-period";
 import { formatMonthPeriodValue } from "@/shared/reporting/period";
 import {
@@ -12,6 +13,7 @@ import {
 
 type PeriodFilterOptions = {
   periodMode: PeriodMode;
+  lifetime?: LifetimePreset;
   requestedYears?: YearSpan;
   selectedYear: number;
   selectedMonth: number | null;
@@ -28,6 +30,7 @@ type PeriodFilterOptions = {
 export function getPeriodFilterControls({
   periodMode,
   requestedYears,
+  lifetime,
   selectedYear,
   selectedMonth,
   selectedPeriodLabel,
@@ -80,10 +83,11 @@ export function getPeriodFilterControls({
     periodMode,
     offerSpans,
     selectedPeriodLabel,
-    canGoToPreviousPeriod: hasPeriodFilter && active.canGoToPreviousPeriod,
-    canGoToNextPeriod: hasPeriodFilter && active.canGoToNextPeriod,
+    canGoToPreviousPeriod:
+      !lifetime && hasPeriodFilter && active.canGoToPreviousPeriod,
+    canGoToNextPeriod: !lifetime && hasPeriodFilter && active.canGoToNextPeriod,
     onPeriodStep(step: -1 | 1) {
-      if (!hasPeriodFilter) return;
+      if (!hasPeriodFilter || lifetime) return;
       const value = getPeriodStepValue({
         ...active,
         selectedYear,
@@ -95,6 +99,11 @@ export function getPeriodFilterControls({
     ...getCalendarPickerProps(calendar, periodMode, hasPeriodFilter),
     multiYear: multiYear && {
       requestedYears,
+      lifetime,
+      selectLifetime(kind: LifetimePreset) {
+        if (kind === "all-time" || multiYear.minYear <= multiYear.maxYear)
+          onPeriodChange(kind);
+      },
       noCompleteYears: multiYear.minYear > multiYear.maxYear,
       latest: formatMonthPeriodValue(multiYear.maxYear, 0) + "-01",
       selectPreset(years: YearSpan) {

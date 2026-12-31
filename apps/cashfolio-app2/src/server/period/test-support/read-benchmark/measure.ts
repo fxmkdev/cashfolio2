@@ -128,6 +128,12 @@ async function measure<T>(
   return {
     ...steps[0],
     attempts,
+    // Only the first request starts cold. Continuations can reuse years
+    // completed in earlier steps. A warm read spans all History pages.
+    hits:
+      phase === "cold"
+        ? steps[0].hits
+        : steps.reduce((sum, s) => sum + s.hits, 0),
     baseBytes: Math.max(...steps.map((step) => step.baseBytes)),
   };
 }

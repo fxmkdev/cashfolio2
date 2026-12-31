@@ -106,6 +106,18 @@ describe.runIf(process.env.PERIOD_READ_BENCHMARK === "1")(
       expect(await client.getDel("checkpoint")).toBeNull();
     });
     it.each(profiles)(
+      "lifetime %s",
+      async (profile) => {
+        const { readers } = await import("./readers");
+        const fixture = await seed(profile, true);
+        for (const window of ["all-time", "all-complete-years"] as const) {
+          const e = expected(fixture, window);
+          for (const reader of Object.values(readers)) await reader(e);
+        }
+      },
+      900_000,
+    );
+    it.each(profiles)(
       "%s",
       async (profile) => {
         // Load readers after the disposable database URL and provider fixtures.

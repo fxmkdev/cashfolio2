@@ -80,6 +80,7 @@ function GainLossReconciliationPage() {
           pageData.reportPeriodLabel,
           t,
           !!parseMultiYearRequest(pageData.reportPeriodValue),
+          pageData.reportPeriodValue === "all-time",
         )}
         reportPeriodValue={pageData.reportPeriodValue}
         selectedPeriodValue={selectedPeriodValue}

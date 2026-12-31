@@ -70,6 +70,7 @@ export const Route = createFileRoute("/$accountBookId/report")({
           loaderData.overview.selectedPeriodLabel,
           match.context.i18n.t,
           !!loaderData.overview.multiYear,
+          loaderData.overview.multiYear?.lifetime === "all-time",
         ),
     ),
   component: ReportLayout,
