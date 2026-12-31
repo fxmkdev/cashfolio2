@@ -94,19 +94,25 @@ export const getBreakdownAverages = createServerFn({ method: "GET" })
     return loadBreakdownAverages(data);
   });
 
-export const getBreakdownComparisons = createServerFn({ method: "GET" })
-  .validator((data: PeriodReadRequest & { mode: "previous" | "average" }) =>
-    readBreakdownComparisonInput(data),
+const getBreakdownComparisonsStep = createServerFn({ method: "GET" })
+  .validator(
+    (data: PeriodReadRequest & { mode: "previous" | "average" } & ReadCursor) =>
+      stepInput(data, readBreakdownComparisonInput(data)),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data: { query: data, continuation } }) => {
     const { ensureAuthorizedForAccountBookId } =
       await import("../account-books/functions.server");
     await ensureAuthorizedForAccountBookId(data.accountBookId);
     startReadBudget();
     const { loadBreakdownAverages } =
       await import("./period/breakdown/breakdown-averages.server");
-    return loadBreakdownAverages(data);
+    return runPriceRead("getBreakdownComparisons", data, continuation, () =>
+      loadBreakdownAverages(data),
+    );
   });
+export const getBreakdownComparisons = completeRead(
+  getBreakdownComparisonsStep,
+);
 
 export function buildBreakdownHierarchy(
   args: Parameters<typeof buildBreakdownHierarchyDecimal>[0],

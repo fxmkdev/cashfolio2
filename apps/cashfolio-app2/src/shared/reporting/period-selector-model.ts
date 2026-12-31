@@ -139,6 +139,7 @@ function calendarBounds(args: PickerInput) {
     available(s) && !before(s.to, navigationStart);
   return {
     today,
+    report,
     min,
     max,
     navigationStart,
@@ -187,9 +188,13 @@ function appliedRange(args: PickerInput, bounds: Bounds): Selection {
   return selectedUnits(periodMode === "year" ? "years" : "months", date);
 }
 
-function selectionValue(s: Selection, { lastMonth, firstYear, today }: Bounds) {
+function selectionValue(
+  s: Selection,
+  { lastMonth, firstYear, today, report, min }: Bounds,
+) {
   const { unit, from, to } = s;
   const { count } = calendarSpan(unit, from, to);
+  if (!report && before(from, min)) return rangeValue(unit, min, to);
   if (count === 1)
     return unit === "years"
       ? String(to.year)
@@ -236,10 +241,30 @@ function adjacentChoice(
   }
   return {
     value: custom
-      ? rangeValue(unit, target.from, target.to)
+      ? rangeValue(unit, clamp(target).from, target.to)
       : selectionValue(target, bounds),
     selection: clamp(target),
   };
+}
+
+type Choice = { value: string; selection: Selection; selected: boolean };
+
+// Keep the active shortcut, then prefer the first familiar calendar label.
+function distinctChoices<K extends string>(picks: Record<K, Choice | null>) {
+  const byRange = new Map<string, Choice>();
+  for (const name in picks) {
+    const choice = picks[name];
+    if (!choice) continue;
+    const { from, to } = choice.selection;
+    const key = from.toString() + "/" + to.toString();
+    if (choice.selected || !byRange.has(key)) byRange.set(key, choice);
+  }
+  const visible = new Set(byRange.values());
+  for (const key in picks) {
+    const choice = picks[key];
+    if (choice && !visible.has(choice)) picks[key] = null;
+  }
+  return picks;
 }
 
 function quickPicks(
@@ -289,11 +314,16 @@ function quickPicks(
   }
   const twelve = trailing("months", lastMonth, 12);
   return {
-    currentMonth: shortcut(selectedUnits("months", today)),
-    lastMonth: shortcut(selectedUnits("months", lastMonth), "last-month"),
-    currentYear: shortcut(selectedUnits("years", today)),
-    lastYear: shortcut(selectedUnits("years", lastYear), "last-year"),
-    lastTwelve: before(twelve.from, min) ? null : shortcut(twelve),
+    noClosedMonths: !canApply(selectedUnits("months", lastMonth)),
+    ...distinctChoices({
+      currentMonth: shortcut(selectedUnits("months", today)),
+      lastMonth: shortcut(selectedUnits("months", lastMonth), "last-month"),
+      currentYear: shortcut(selectedUnits("years", today)),
+      lastYear: shortcut(selectedUnits("years", lastYear), "last-year"),
+      lastTwelve: before(twelve.from, min) ? null : shortcut(twelve),
+      complete: lifetimeChoice("all-complete-years"),
+      all: lifetimeChoice("all-time"),
+    }),
     spans: ([3, 5, 10] as const).map((n) => ({
       n,
       choice:
@@ -301,8 +331,6 @@ function quickPicks(
           ? shortcut(trailing("years", lastYear, n), "last-" + n + "-years")
           : null,
     })),
-    complete: lifetimeChoice("all-complete-years"),
-    all: lifetimeChoice("all-time"),
   };
 }
 

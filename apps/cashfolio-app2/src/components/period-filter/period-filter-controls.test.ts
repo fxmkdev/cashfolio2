@@ -1,3 +1,5 @@
+import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
+import { resolveBookingPeriodRange } from "@/shared/transactions/transaction-period";
 import { expect, test, vi } from "vitest";
 import { Temporal } from "@/shared/temporal";
 import { selectedUnits } from "@/shared/reporting/period-selector-model";
@@ -128,4 +130,51 @@ test("a ledger can span the first booking but cannot select a range entirely bef
       selectedUnits("months", start, Temporal.PlainDate.from("2026-07-01")),
     ),
   ).toBe(true);
+});
+
+test.each([
+  ["months", "lastMonth", "2026-04-01"],
+  ["years", "currentYear", "2027-01-01"],
+] as const)(
+  "pins the actual booking start for opening %s",
+  (unit, pick, exclusive) => {
+    const opening = new Date("2026-03-15");
+    const today = new Date("2026-04-15");
+    const { picker } = controls({
+      report: false,
+      minBookingDate: opening,
+      maxDate: today,
+    });
+    const value = picker.value(
+      selectedUnits(unit, Temporal.PlainDate.from("2026-03-01")),
+    );
+    expect(picker.picks[pick]?.value).toBe(value);
+    expect(picker.picks[pick]?.selection.from.toString()).toBe("2026-03-15");
+    expect(
+      resolveBookingPeriodRange(
+        parseExplicitPeriodSelection(value)!,
+        opening,
+        today,
+      ),
+    ).toEqual({ from: opening, toExclusive: new Date(exclusive) });
+  },
+);
+
+test("retains one shortcut for the same dates, preferring the active period", () => {
+  const minBookingDate = new Date("2025-01-01");
+  const { picks } = controls({ minBookingDate }).picker;
+  expect(picks.lastYear?.value).toBe("last-year");
+  expect(picks.complete).toBeNull();
+  const active = controls({
+    minBookingDate,
+    periodMode: "multi-year",
+    lifetime: "all-complete-years",
+  }).picker.picks;
+  expect(active.complete?.selected).toBe(true);
+  expect(active.lastYear).toBeNull();
+  const short = controls({ minBookingDate: new Date("2026-07-05") }).picker
+    .picks;
+  expect(short.currentMonth).toBeTruthy();
+  expect(short.currentYear).toBeNull();
+  expect(short.all).toBeNull();
 });

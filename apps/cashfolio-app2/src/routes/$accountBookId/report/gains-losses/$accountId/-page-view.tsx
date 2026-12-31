@@ -233,19 +233,30 @@ function LoadedGainLossReconciliationPageView({
     [reconciliation.realizedEvents, selectedEventId],
   );
 
+  const header = (
+    <TopPageHeader
+      heading={
+        <GainLossPageBreadcrumbs
+          accountBookId={accountBookId}
+          reportPeriodLabel={reportPeriodLabel}
+          reportPeriodValue={reportPeriodValue}
+          heading={heading}
+        />
+      }
+      actions={<PeriodFilterAction {...periodFilter} />}
+    />
+  );
+  if (from > to) {
+    return (
+      <PageShell>
+        {header}
+        <Text c="dimmed">{t("calendar:noCompletedDays")}</Text>
+      </PageShell>
+    );
+  }
   return (
     <PageShell>
-      <TopPageHeader
-        heading={
-          <GainLossPageBreadcrumbs
-            accountBookId={accountBookId}
-            reportPeriodLabel={reportPeriodLabel}
-            reportPeriodValue={reportPeriodValue}
-            heading={heading}
-          />
-        }
-        actions={<PeriodFilterAction {...periodFilter} />}
-      />
+      {header}
       <Stack gap="lg">
         {totalsPeriod && (
           <Title order={3}>

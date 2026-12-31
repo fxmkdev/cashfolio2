@@ -98,10 +98,19 @@ export const BrowseWithoutLoading: Story = {
   play: async ({ canvasElement, args }) => {
     const body = await free(canvasElement);
     await userEvent.click(body.getByRole("button", { name: "April 2025" }));
-    await userEvent.click(body.getByRole("button", { name: "Quick Picks" }));
-    await userEvent.click(
+    body.getByRole("button", { name: "Quick Picks" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
       body.getByRole("button", { name: "Select Another Period" }),
+    ).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByTestId("period-picker-trigger"),
+      ).toHaveFocus(),
     );
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await free(canvasElement);
     await expect(
       within(body.getByTestId("period-month-picker")).getByRole("button", {
         name: "May 2026",

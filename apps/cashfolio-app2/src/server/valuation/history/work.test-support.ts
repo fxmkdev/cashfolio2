@@ -8,12 +8,16 @@ import {
 
 const mocks = vi.hoisted(() => ({
   revision: vi.fn(),
+  transaction: vi.fn(),
   redis: vi.fn(),
   fetch: vi.fn(),
   usage: vi.fn(),
 }));
 vi.mock("../../../prisma.server", () => ({
-  prisma: { accountBook: { findUniqueOrThrow: mocks.revision } },
+  prisma: {
+    $transaction: mocks.transaction,
+    accountBook: { findUniqueOrThrow: mocks.revision },
+  },
 }));
 vi.mock("../../../redis.server", () => ({ getRedisClient: mocks.redis }));
 vi.mock("../provider-usage-db.server", () => ({

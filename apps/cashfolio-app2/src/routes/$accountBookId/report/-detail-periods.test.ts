@@ -215,3 +215,18 @@ test("opening a partial July report keeps scheduled bookings outside every detai
   expect(range(pin).toExclusive).toEqual(new Date("2026-07-15"));
   expect(range("2026-07").toExclusive).toEqual(new Date("2026-08-01"));
 });
+
+test.each(["month", "year"] as const)(
+  "omits %s detail links before the first day closes",
+  (selectedGranularity) => {
+    const details = getReportDetailPeriods({
+      selectedGranularity,
+      selectedYear: 2026,
+      selectedMonth: selectedGranularity === "year" ? null : 0,
+      periodDateRange: { from: "2026-01-01", to: "2025-12-31" },
+    });
+    expect(details.ledger).toBeUndefined();
+    expect(details.reconciliation).toBeUndefined();
+    expect(details.transaction("2026-01-01")).toBeUndefined();
+  },
+);

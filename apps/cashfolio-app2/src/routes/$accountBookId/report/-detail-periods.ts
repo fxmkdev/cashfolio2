@@ -12,9 +12,14 @@ export function getReportDetailPeriods(
   const { from, to } = overview.periodDateRange;
   const opening = overview.minBookingDate?.slice(0, 10);
   const start =
-    opening && opening > from.slice(0, 10) && opening <= to.slice(0, 10)
-      ? opening
-      : from.slice(0, 10);
+    opening && opening > from.slice(0, 10) ? opening : from.slice(0, 10);
+  if (start > to.slice(0, 10)) {
+    return {
+      ledger: undefined,
+      reconciliation: undefined,
+      transaction: () => undefined,
+    };
+  }
   const first = Temporal.PlainDate.from(start);
   const last = Temporal.PlainDate.from(to.slice(0, 10));
   const year = overview.selectedGranularity === "year";

@@ -21,8 +21,10 @@ the selected interval. The two clipped edge points use exact dates.
 
 For complete custom or fixed ranges, Previous Period requests one preceding
 window when available. Summary and category queries use the same adjacent
-calendar dates. Changing the display unit reuses the source totals. Lifetime and
-partial custom selections have no previous window.
+calendar dates. Category comparisons resume long price reads across authorized
+requests using the same quote checkpoints as the overview. Changing the display
+unit reuses the source totals. Lifetime and partial custom selections have no
+previous window.
 
 ## Fixed multi-year reports
 

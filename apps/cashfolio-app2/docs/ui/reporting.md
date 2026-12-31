@@ -12,17 +12,22 @@ Picks** shows the dates next to each choice. Selecting a row applies it
 immediately. **Last 12 Months** ends with the most recently completed UTC month.
 The last 3, 5 and 10 complete years end in December. Omit shortcuts that would
 duplicate **All Complete Years** or promise more history than the book contains.
+For matching dates, keep the active choice or the first calendar shortcut. For
+example, **Last Year** replaces **All Complete Years** on a book with one
+complete year unless the lifetime preset is selected.
 
 Use **Select Another Period** for free selection. **Months** precedes **Years**.
 Choose one unit or two endpoints in either order. The preview includes both
 endpoints, even across calendar pages. **Apply** commits the draft. Cancel,
-Escape and returning to Quick Picks discard it.
+Escape and returning to Quick Picks discard it. Returning restores focus to
+**Select Another Period**.
 
 Previous and Next show the destination dates and move by the selected number of
 calendar units. July 2025 through June 2026 moves back to July 2024 through
 June 2025. Disable a direction that would shorten the requested step. A report
-includes dates through yesterday UTC. Direct booking searches include today and
-scheduled entries. Report links keep the exact dates shown in the report.
+includes dates through yesterday UTC. The current month or year stays empty
+until its first day closes. Direct booking searches include today and scheduled
+entries. Report links keep the exact dates shown in the report.
 
 ## Complete calendar years
 

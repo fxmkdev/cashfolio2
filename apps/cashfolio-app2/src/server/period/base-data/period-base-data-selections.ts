@@ -34,6 +34,7 @@ export function resolveSelections(
       initialHoldingDate: addUtcDays(getEffectivePeriodStart(bounds), -1),
       isBeforeAccountBookStart:
         selection.multiYear?.yearCount === 0 ||
+        selection.to < selection.from ||
         selection.to < accountBookStartDate,
     };
   });

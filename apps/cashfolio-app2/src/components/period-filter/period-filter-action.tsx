@@ -39,10 +39,12 @@ function QuickPicks({
   picker,
   choose,
   browse,
+  returning,
 }: {
   picker: CalendarSelection;
   choose: (value: string) => void;
   browse: () => void;
+  returning: boolean;
 }) {
   const { t } = useTranslation("calendar");
   const locale = useUserLocale();
@@ -86,7 +88,7 @@ function QuickPicks({
       {row(t("lastMonth"), picks.lastMonth)}
       {row(t("thisYear"), picks.currentYear)}
       {row(t("lastYear"), picks.lastYear)}
-      {(picks.lastTwelve || picks.complete || !picks.lastMonth) && (
+      {(picks.lastTwelve || picks.complete || picks.noClosedMonths) && (
         <>
           <Divider my={4} />
           <Text size="xs" fw={600} c="dimmed" px="xs" py={4}>
@@ -97,7 +99,7 @@ function QuickPicks({
             row(t("reports:lastYears", { number: n }), choice),
           )}
           {row(t("allCompleteYears"), picks.complete)}
-          {!picks.lastMonth && !picks.complete && (
+          {picks.noClosedMonths && !picks.complete && (
             <Text size="sm" c="dimmed" px="xs">
               {picker.empty ? t("noCompletedDays") : t("noClosedMonths")}
             </Text>
@@ -112,6 +114,7 @@ function QuickPicks({
         px="xs"
         fullWidth
         disabled={picker.empty}
+        autoFocus={returning}
         onClick={browse}
         rightSection={<IconChevronRight size={16} />}
       >
@@ -125,7 +128,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
   const { picker, onClearFilter, selectedPeriodLabel } = controls;
   const locale = useUserLocale();
   const { t } = useTranslation("calendar");
-  const [panel, setPanel] = useState<"quick" | "free" | null>(null);
+  const [panel, setPanel] = useState<"quick" | "free" | "back" | null>(null);
   const [applied, setApplied] = useState(selectedPeriodLabel);
   if (applied !== selectedPeriodLabel) {
     setApplied(selectedPeriodLabel);
@@ -209,7 +212,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
             <FreeSelection
               picker={picker}
               choose={choose}
-              back={() => setPanel("quick")}
+              back={() => setPanel("back")}
               cancel={close}
             />
           ) : (
@@ -217,6 +220,7 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
               <QuickPicks
                 picker={picker}
                 choose={choose}
+                returning={panel === "back"}
                 browse={() => setPanel("free")}
               />
               {onClearFilter && (

@@ -335,9 +335,7 @@ function resolveSingleUnit(
     to = isCurrentYear ? addUtcDays(now, -1) : endOfUtcYear(year);
   }
 
-  if (to < from) {
-    to = from;
-  }
+  // On the first UTC day, [from, to + 1 day) is empty. Never include today.
 
   const periodValue =
     base.granularity === "month"

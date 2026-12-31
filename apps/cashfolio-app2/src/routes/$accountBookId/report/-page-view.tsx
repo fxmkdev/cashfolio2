@@ -1,6 +1,11 @@
 import { priorWindows } from "./-history/yearly-history";
 import { displayRangeKey } from "./-selector/-show-as";
-import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
+import {
+  DisplayContext,
+  reportDates,
+  useReportDisplay,
+  useDisplay,
+} from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
@@ -309,14 +314,25 @@ export function ReportPageView({
       />
     ),
   };
-  const hasReport = !emptyMultiYear && overview.selectedPeriodLabel !== null;
+  const { from, to } = reportDates(
+    overview.periodDateRange,
+    overview.minBookingDate,
+  );
+  const hasReport =
+    !emptyMultiYear && overview.selectedPeriodLabel !== null && from <= to;
   return (
     <DisplayContext value={pricedDisplay}>
       <PageShell>
         {!hasReport ? (
           <>
             <TopPageHeader {...header} />
-            {!emptyMultiYear && <Text c="dimmed">{t("noClosedMonths")}</Text>}
+            {!emptyMultiYear && (
+              <Text c="dimmed">
+                {overview.selectedGranularity === "rolling"
+                  ? t("noClosedMonths")
+                  : t("noCompletedDays")}
+              </Text>
+            )}
           </>
         ) : (
           <>
