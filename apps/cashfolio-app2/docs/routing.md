@@ -400,9 +400,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     monthly average only. These months never add bars or picker options.
     Switching to Yearly drops that request, so an error loading the monthly
     average cannot block the yearly comparison. Monthly requests the same dates
-    for a selected scope, skipping earlier months for Net Worth. Yearly takes
-    scoped flow totals directly from the report. Switching back to a monthly
-    total reuses the original data. The card checks the selection, book
+    for a selected scope. Balance charts skip the earlier months used only for
+    flow averages, so failure to load those months cannot hide balances. Yearly
+    takes scoped flow totals directly from the report. Switching back to a
+    monthly total reuses the original data. The card checks the selection, book
     revision, reference currency, months and closing dates on every load,
     including Retry. On a mismatch it offers Reload Report and hides the chart.
     Month reports use the last validated point for scoped figures. A month in
