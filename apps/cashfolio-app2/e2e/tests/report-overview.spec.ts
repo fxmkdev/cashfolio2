@@ -68,14 +68,18 @@ test("report page shows KPI waterfall and updated income/expenses wording", asyn
   ) => {
     const card = page.getByTestId(`period-stat-card-${metric}`);
     await expect(card.getByText(label, { exact: true })).toBeVisible();
-    const valueText = (await card.getByTestId("stat-value").innerText()).trim();
-    const numericMatch = valueText.match(/-?\d[\d'’]*(?:[.,]\d+)?/);
+    // The accounting identity holds at currency precision, before display rounding.
+    const valueText = (await card.getAttribute("aria-label")) ?? "";
+    const numericMatch = valueText.match(/-?\d[\d'’,.\s]*/);
     if (!numericMatch) {
       throw new Error(`Could not parse stat amount from "${valueText}"`);
     }
 
     const parsedMagnitude = Number(
-      numericMatch[0].replace(/[’']/g, "").replace(",", "."),
+      numericMatch[0]
+        .trim()
+        .replace(/[’'\s]|[.,](?=\d{3}\b)/g, "")
+        .replace(",", "."),
     );
     const isNegative = valueText.includes("-") || valueText.includes("−");
 

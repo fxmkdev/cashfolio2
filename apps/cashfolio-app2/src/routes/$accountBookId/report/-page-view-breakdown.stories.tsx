@@ -102,7 +102,7 @@ export const BreakdownTableModeSmoke: Story = {
       await table.findByText("Trailing Monthly Average"),
     ).toBeInTheDocument();
     await expect(await table.findByText("Travel")).toBeInTheDocument();
-    await expect(await table.findByText("430.50")).toBeInTheDocument();
+    await expect(await table.findByText("431")).toBeInTheDocument();
     await expect(
       canvas.getByText(/1 item was skipped because conversion/),
     ).toBeVisible();
@@ -199,13 +199,13 @@ export const SignedBreakdownAmounts: Story = {
     const table = within(await canvas.findByTestId("period-breakdown-table"));
     await expect(await table.findByText("Travel")).toBeVisible();
     await expect(table.getByText("Refund")).toBeVisible();
-    await expect(table.getAllByText("-20.00")).toHaveLength(2);
-    await expect(table.getByText("0.00")).toBeVisible();
-    await expect(table.getByText("-10.00")).toBeVisible();
+    await expect(table.getAllByText("-20")).toHaveLength(2);
+    await expect(table.getByText("0")).toBeVisible();
+    await expect(table.getByText("-10")).toBeVisible();
     await expect(table.getByText("Groceries")).toBeVisible();
     await expect(table.getByText("—")).toBeVisible();
-    await expect(table.getByText("30.00")).toBeVisible();
-    await expect(table.getByText("35.00")).toBeVisible();
+    await expect(table.getByText("30")).toBeVisible();
+    await expect(table.getByText("35")).toBeVisible();
   },
   tags: ["regression", "!autodocs"],
 };

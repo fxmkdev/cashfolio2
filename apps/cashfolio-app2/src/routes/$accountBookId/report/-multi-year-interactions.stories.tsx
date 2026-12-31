@@ -98,14 +98,14 @@ export const ExpandedAccounts: Story = {
       await waitFor(() => {
         for (const id of [label, "bank", "total"]) {
           expect(cell(card(), id, "movement")).toHaveTextContent(value);
-          expect(cell(card(), id, "opening")).toHaveTextContent("240,800.00");
-          expect(cell(card(), id, "closing")).toHaveTextContent("245,000.00");
+          expect(cell(card(), id, "opening")).toHaveTextContent("240,800");
+          expect(cell(card(), id, "closing")).toHaveTextContent("245,000");
         }
       });
     }
     for (const [label, unit, value] of [
-      ["Deposits", "Monthly Average", "€41.67"],
-      ["Currency", "Total", "€2,500.00"],
+      ["Deposits", "Monthly Average", "€42"],
+      ["Currency", "Total", "€2,500"],
     ]) {
       if (label === "Currency")
         await selectGrouping(canvasElement, "Asset Class");
@@ -114,7 +114,7 @@ export const ExpandedAccounts: Story = {
       await userEvent.click(
         row.querySelector<HTMLElement>(".ag-group-contracted")!,
       );
-      await check(label, label === "Currency" ? "€41.67" : "€500.00");
+      await check(label, label === "Currency" ? "€42" : "€500");
       await userEvent.click(canvas.getByRole("combobox", { name: "Show As" }));
       await userEvent.click(
         await within(canvasElement.ownerDocument.body).findByRole("option", {
@@ -128,9 +128,9 @@ export const ExpandedAccounts: Story = {
       "bank",
     );
     await userEvent.click(await canvas.findByRole("button", { name: "Back" }));
-    await check("Currency", "€2,500.00");
+    await check("Currency", "€2,500");
     await selectGrouping(canvasElement, "Account Structure");
-    await check("Deposits", "€2,500.00");
+    await check("Deposits", "€2,500");
   },
 };
 
@@ -262,7 +262,7 @@ function purchase(mixed: boolean): Story {
     play: async ({ canvasElement }) => {
       const card = within(canvasElement).getByTestId("flow-of-funds");
       const funds = within(card);
-      const expected = mixed ? "€2.00 ⚠" : "—";
+      const expected = mixed ? "€2 ⚠" : "—";
       if (!mixed)
         await expect(
           within(canvasElement).getByText(
@@ -364,9 +364,7 @@ export const ZeroGains: Story = {
     );
     await waitFor(() => {
       expect(cell(table, missing.id, "totalGainLoss")).toHaveTextContent("—");
-      expect(cell(table, priced.id, "totalGainLoss")).toHaveTextContent(
-        "€0.00",
-      );
+      expect(cell(table, priced.id, "totalGainLoss")).toHaveTextContent("€0");
     });
   },
 };

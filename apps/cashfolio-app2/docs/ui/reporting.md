@@ -5,6 +5,26 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Amount formatting
+
+Use `reportAmount` in the Report route for analytical amounts. Show whole
+currency units in tables, embedded History figures and monetary changes. Summary
+cards use compact notation from 100,000. Labels inside charts use it from
+10,000. Apply the thresholds to the absolute value after dividing by the period
+count. Use the user’s locale and up to three significant digits. If the locale
+has no abbreviation at that scale, keep all whole digits. Keep chart axes and
+percentages at their existing precision.
+
+Show a nonzero magnitude below one as `<$1` or `-<$1` in US dollars. Preserve
+zero, missing values and partial conversion warnings. Calculate each label from
+its own total and divisor. Rounded rows can differ from a rounded total.
+Sorting, filtering, chart geometry and calculations use the underlying values.
+
+Hover, focus or tap a card or grid amount to see standard currency precision. A
+tap on a card also selects its metric when History is available. Escape
+dismisses the tooltip. Keep standard precision in chart tooltips, transaction
+lists, gain/loss details and the Flow of Funds reconciliation.
+
 ## Period selection
 
 Reports, Transactions and eligible ledgers share the same picker. **Quick
@@ -105,9 +125,11 @@ Rate uses total savings divided by total income. Keep closing balances and
 allocation dated and unscaled in both groupings.
 
 Pass the overview and the requested unit (`total`, `annualAverage` or
-`monthlyAverage`). The model divides each signed total independently and rounds
-once. For example, two €1 expenses over three years each display €0.33 per year
-and their parent displays €0.67. A partial conversion keeps the full divisor.
+`monthlyAverage`). The model divides each signed total independently. For
+example, two €1 expenses over three years each show €0.33 per year on inspection
+and their parent shows €0.67. Use the original total and divisor for the
+whole-unit label to avoid rounding twice. A partial conversion keeps the full
+divisor.
 
 Use `flow(metric, scope)` with a History scope ID or the default `total`. Use
 `table` for signed Income and Expenses rows and retain `unvaluedRows` for

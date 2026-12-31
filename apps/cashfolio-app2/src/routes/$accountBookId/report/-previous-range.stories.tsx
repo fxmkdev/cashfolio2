@@ -79,9 +79,9 @@ export const PreviousRange: Story = {
     const canvas = within(canvasElement);
     await chooseComparison(canvasElement, "Previous Period");
     const card = canvas.getByTestId("period-stat-card-expenses");
-    await waitFor(() => expect(card).toHaveTextContent("+€6,000.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€6,000 (+100%)"));
     await showAs(canvasElement, "Monthly Average");
-    await waitFor(() => expect(card).toHaveTextContent("+€500.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€500 (+100%)"));
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
         name: "Table",
@@ -92,10 +92,10 @@ export const PreviousRange: Story = {
       ".ag-row",
     )!;
     await expect(prior.querySelector('[col-id="baseline"]')).toHaveTextContent(
-      "500.00",
+      "500",
     );
     await showAs(canvasElement, "Total");
-    await waitFor(() => expect(card).toHaveTextContent("+€18,000.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€18,000 (+100%)"));
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };

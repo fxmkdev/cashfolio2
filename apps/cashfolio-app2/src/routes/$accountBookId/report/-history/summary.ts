@@ -1,3 +1,4 @@
+import { reportAmount } from "../-amount-format";
 import type { TFunction } from "i18next";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
 import { moneyDivide, moneySum, toMoneyNumber } from "@/shared/money";
@@ -17,9 +18,12 @@ export function formatHistoryActual(
   issue: ConversionIssue | undefined,
   currency: Intl.NumberFormat,
   t: TFunction<string>,
+  rounded = false,
 ) {
   if (issue === "unavailable") return "— · " + t("reports:valuationMissing");
-  const amount = currency.format(value);
+  const amount = rounded
+    ? reportAmount(currency, value)
+    : currency.format(value);
   return issue ? [amount, t("reports:partialData")].join(" · ") : amount;
 }
 

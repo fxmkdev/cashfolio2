@@ -40,13 +40,9 @@
   color: var(--mantine-color-dimmed);
 }
 
-.staticMetric,
 .metricButton {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.metricButton {
   cursor: pointer;
   font: inherit;
   text-align: center;

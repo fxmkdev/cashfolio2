@@ -1,3 +1,5 @@
+import { amountColumn, AmountButton } from "../-amount";
+import { reportAmount } from "../-amount-format";
 import { moneyDivide, toMoneyNumber } from "@/shared/money";
 import { Stack, Text } from "@mantine/core";
 import { useMemo } from "react";
@@ -51,19 +53,27 @@ function changeColumn(
         : toMoneyNumber(
             moneyDivide(difference(data.value, data.baseline).amount, divisor),
           ),
-    valueFormatter: ({ value }) => (value == null ? "—" : signed.format(value)),
+    valueFormatter: ({ value }) =>
+      value == null ? "—" : reportAmount(signed, value),
     cellRenderer: ({
       data,
       valueFormatted,
+      value,
+      eGridCell,
     }: ICellRendererParams<BreakdownGridRow>) => {
       if (data?.value == null || data.baseline == null) return "—";
       const { rate } = difference(data.value, data.baseline);
       return (
         <Stack gap={0} align="flex-end" justify="center" h="100%">
-          <Text size="sm" lh={1.3}>
-            {valueFormatted}
-            {data.partial && " ⚠"}
-          </Text>
+          <AmountButton
+            cell={eGridCell}
+            detail={signed.format(value) + (data.partial ? " ⚠" : "")}
+          >
+            <Text span size="sm" lh={1.3}>
+              {valueFormatted}
+              {data.partial && " ⚠"}
+            </Text>
+          </AmountButton>
           {rate != null && (
             <Text size="xs" lh={1.3} c="dimmed">
               {percent.format(rate)}
@@ -81,7 +91,6 @@ export function useBreakdownColumns({
   comparison,
   averageLabel,
   averageTooltip,
-  hasUnvaluedRows,
 }: {
   divisor?: number;
   displayDecimals: number;
@@ -89,11 +98,14 @@ export function useBreakdownColumns({
   comparison?: BreakdownComparison;
   averageLabel?: string;
   averageTooltip?: string;
-  hasUnvaluedRows: boolean;
 }) {
   const locale = useUserLocale();
   const { t } = useTranslation("reports");
   return useMemo<ColDef<BreakdownGridRow>[]>(() => {
+    const formatter = createDisplayNumberFormatter({
+      locale,
+      decimals: displayDecimals,
+    });
     const columns: ColDef<BreakdownGridRow>[] = [
       {
         field: "value",
@@ -107,15 +119,7 @@ export function useBreakdownColumns({
           maxWidth: 170,
         }),
         type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: () => displayDecimals,
-          },
-        },
-        ...(hasUnvaluedRows && {
-          cellRenderer: ({ value, valueFormatted }: ICellRendererParams) =>
-            value == null ? "—" : valueFormatted,
-        }),
+        ...amountColumn<BreakdownGridRow>(formatter),
         filter: "agNumberColumnFilter",
       },
     ];
@@ -124,10 +128,6 @@ export function useBreakdownColumns({
       headerName: string,
       headerTooltip: string,
     ): ColDef<BreakdownGridRow> => {
-      const formatter = createDisplayNumberFormatter({
-        locale,
-        decimals: displayDecimals,
-      });
       return {
         field,
         ...(field === "baseline" &&
@@ -146,8 +146,7 @@ export function useBreakdownColumns({
         autoHeaderHeight: true,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
-        valueFormatter: ({ value }) =>
-          value == null ? "—" : formatter.format(value),
+        ...amountColumn<BreakdownGridRow>(formatter),
       };
     };
     if (comparison) {
@@ -178,7 +177,6 @@ export function useBreakdownColumns({
     comparison,
     averageLabel,
     averageTooltip,
-    hasUnvaluedRows,
     locale,
     t,
   ]);

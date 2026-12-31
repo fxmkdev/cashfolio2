@@ -1,3 +1,6 @@
+import { amountColumn } from "../-amount";
+import { createDisplayNumberFormatter } from "@/shared/units/unit-format";
+import { useUserLocale } from "@/user-locale-context";
 import { useDisplay, displayColumn } from "../-display";
 import { useTranslation } from "react-i18next";
 import type { ColDef } from "ag-grid-enterprise";
@@ -72,6 +75,7 @@ export function GainsLossesTable({
   );
 
   const display = useDisplay();
+  const locale = useUserLocale();
   const columnDefs = useMemo<ColDef<GainsLossesGridRow>[]>(
     () => [
       {
@@ -79,11 +83,9 @@ export function GainsLossesTable({
         headerName: t("reports:total"),
         initialWidth: 170,
         type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: () => displayDecimals,
-          },
-        },
+        ...amountColumn<GainsLossesGridRow>(
+          createDisplayNumberFormatter({ locale, decimals: displayDecimals }),
+        ),
         filter: "agNumberColumnFilter",
         ...(display &&
           displayColumn<GainsLossesGridRow>(display, (row) =>
@@ -93,7 +95,7 @@ export function GainsLossesTable({
           )),
       },
     ],
-    [t, displayDecimals, display],
+    [t, displayDecimals, display, locale],
   );
 
   return (

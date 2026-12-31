@@ -158,7 +158,7 @@ export const July2012: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(show()).toHaveValue("Total");
     await expect(show()).toBeDisabled();
-    await expect(expenses()).toHaveTextContent("€1,590.00");
+    await expect(expenses()).toHaveTextContent("€1,590");
     await expect(
       canvas.queryByRole("button", { name: "Compare With" }),
     ).toBeNull();
@@ -178,7 +178,7 @@ export const July2012: Story = {
     await userEvent.click(
       await body.findByRole("option", { name: "Monthly Average" }),
     );
-    await expect(expenses()).toHaveTextContent("€10.00");
+    await expect(expenses()).toHaveTextContent("€10");
     await userEvent.dblClick(canvas.getByTestId("period-breakdown-chart"));
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {

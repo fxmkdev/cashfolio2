@@ -1,3 +1,4 @@
+import { useAmountTooltip } from "./-amount";
 import { useDisplay } from "./-display";
 import type { summaryComparisons } from "./-summary-comparisons";
 import { useTranslation } from "react-i18next";
@@ -6,12 +7,14 @@ import {
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import classes from "./-page-view.module.css";
-import { Card, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Card, Tooltip, SimpleGrid, Stack, Text } from "@mantine/core";
 
 export type StatCardData = {
   id: HistoryMetric;
   label: string;
   value: string;
+  precise: string;
+  preciseDetail?: string;
   valueColor: "green" | "red" | "dimmed";
   secondaryValue?: string;
   detail?: string;
@@ -26,8 +29,10 @@ function StatCard({
   card,
   selection,
   change,
+  preciseChange,
 }: {
   change?: string;
+  preciseChange?: string;
   card: StatCardData;
   selection?: Selection;
 }) {
@@ -59,39 +64,46 @@ function StatCard({
     </Stack>
   );
   const display = useDisplay();
+  const { opened, events } = useAmountTooltip();
+  const detail = card.preciseDetail || card.detail;
+  const precise = [card.precise, detail, preciseChange]
+    .filter(Boolean)
+    .join(" · ");
   const props = {
-    ...(display && {
-      "aria-label": [
-        label,
-        value,
-        isAreaHistoryMetric(id) ? display.closing : display.caption,
-        card.detail,
-        change,
-        secondaryValue && t("reports:savingsRate"),
-        secondaryValue,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }),
+    "aria-label": [
+      label,
+      card.precise,
+      display && (isAreaHistoryMetric(id) ? display.closing : display.caption),
+      detail,
+      preciseChange,
+      secondaryValue && t("reports:savingsRate"),
+      secondaryValue,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     withBorder: true,
     radius: "md",
     p: "lg",
-    className: selection ? classes.metricButton : classes.staticMetric,
+    className: classes.metricButton,
     "data-testid": `period-stat-card-${id}`,
     "data-report-section": `stat-${id}`,
   };
-  return selection ? (
-    <Card
-      {...props}
-      component="button"
-      type="button"
-      aria-pressed={selection.metric === id}
-      onClick={() => selection.onChange(id)}
-    >
-      {content}
-    </Card>
-  ) : (
-    <Card {...props}>{content}</Card>
+  return (
+    <Tooltip label={precise} opened={opened} multiline maw={340}>
+      <Card
+        {...props}
+        {...events}
+        component="button"
+        type="button"
+        aria-pressed={selection && selection.metric === id}
+        onClick={() => {
+          events.onClick();
+          selection?.onChange(id);
+        }}
+      >
+        {content}
+      </Card>
+    </Tooltip>
   );
 }
 
@@ -106,7 +118,8 @@ export function PeriodStatsCardsSection(args: {
   const display = useDisplay();
   const renderCard = (card: StatCardData) => (
     <StatCard
-      change={args.comparisons?.change(card.id)}
+      change={args.comparisons?.change(card.id, "rounded")}
+      preciseChange={args.comparisons?.change(card.id)}
       key={card.id}
       card={card}
       selection={args.selection}

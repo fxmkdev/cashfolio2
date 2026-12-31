@@ -33,7 +33,8 @@ function renderFigures(
 
 it("keeps actuals without earlier years or changes while averaging", () => {
   const markup = renderFigures(2800, 2600, false, false);
-  expect(markup).toContain("€3,000.00");
+  expect(markup).toContain('aria-label="€3,000.00"');
+  expect(markup).toContain(">€3,000</button>");
   expect(markup).toContain("Jan 1 – Jun 15, 2026");
   expect(markup).not.toMatch(/Previous Year|Average|%/);
 });
@@ -43,6 +44,7 @@ it("shows both signed differences for the selected category", () => {
   expect(markup).toContain('aria-label="Expenses / Groceries"');
   expect(markup).toContain("Average (3 Years)");
   expect(markup).toContain("+€200.00 (+7.1%)");
+  expect(markup).toContain(">+€200 (+7.1%)</button>");
   expect(markup).toContain("+€400.00 (+15.4%)");
 });
 

@@ -220,7 +220,9 @@ test("renders a signed, partially valued cell with the original total and access
   expect(display.tooltip(display.amount(0, "unavailable"))).toBe(
     "— · Valuation unavailable",
   );
-  expect(display.format(display.amount(0))).toBe("€0.00");
+  expect(display.format(display.amount(0))).toBe("€0");
+  expect(display.format(display.amount(7.49))).toBe("€1");
+  expect(display.format(display.amount(-0.01))).toBe("-<€1");
 });
 
 test("restores only eligible choices and keeps the closing date and rate independent of the unit", () => {
@@ -244,13 +246,9 @@ test("restores only eligible choices and keeps the closing date and rate indepen
       statCards.find((card) => card.id === "savings")?.secondaryValue,
     ).toBe("31.25%");
     expect(statCards.find((card) => card.id === "expenses")?.value).toBe(
-      unit === "total"
-        ? "€1,200.00"
-        : unit === "annualAverage"
-          ? "€240.00"
-          : "€20.00",
+      unit === "total" ? "€1,200" : unit === "annualAverage" ? "€240" : "€20",
     );
     expect(display.closing).toBe("Dec 31, 2025");
-    expect(endOfPeriodStatCards[0].value).toBe("€245,000.00");
+    expect(endOfPeriodStatCards[0].value).toBe("€245K");
   }
 });

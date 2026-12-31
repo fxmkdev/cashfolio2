@@ -1,3 +1,4 @@
+import { reportAmount } from "../-amount-format";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
 import {
   moneyDivide,
@@ -90,10 +91,19 @@ export function createChangeFormatter(currencyFormatter: Intl.NumberFormat) {
     maximumFractionDigits: 1,
     signDisplay: "exceptZero",
   });
-  return (value: number, baseline: number, divisor = 1) => {
+  return (
+    value: number,
+    baseline: number,
+    divisor = 1,
+    precision: "standard" | "rounded" = "standard",
+  ) => {
     const delta = difference(value, baseline);
     return (
-      amountFormat.format(toMoneyNumber(moneyDivide(delta.amount, divisor))) +
+      (precision === "rounded"
+        ? reportAmount(amountFormat, delta.amount, "table", divisor)
+        : amountFormat.format(
+            toMoneyNumber(moneyDivide(delta.amount, divisor)),
+          )) +
       (delta.rate !== null ? ` (${percentFormat.format(delta.rate)})` : "")
     );
   };

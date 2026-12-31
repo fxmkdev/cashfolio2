@@ -155,10 +155,15 @@ export function summaryComparisons(
       currencyFormatter.resolvedOptions().locale,
       t,
     ),
-    change(metric: HistoryMetric) {
+    change(
+      metric: HistoryMetric,
+      precision: "standard" | "rounded" = "standard",
+    ) {
       if (metric === "cashFlow" && !overview.hasCashAccounts) return undefined;
       if (isAreaHistoryMetric(metric)) {
-        return close ? formatChange(balances[metric], close[metric]) : "—";
+        return close
+          ? formatChange(balances[metric], close[metric], 1, precision)
+          : "—";
       }
       const issue = overview.flowValuation?.[metric]?.total;
       if (issue === "unavailable") return undefined;
@@ -167,7 +172,8 @@ export function summaryComparisons(
       ];
       if (baseline === null) return "—";
       return (
-        formatChange(stats[metric], baseline, divisor) + (issue ? " ⚠" : "")
+        formatChange(stats[metric], baseline, divisor, precision) +
+        (issue ? " ⚠" : "")
       );
     },
   };

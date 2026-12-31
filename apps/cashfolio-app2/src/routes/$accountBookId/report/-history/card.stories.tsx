@@ -44,8 +44,21 @@ export const YearToDate: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-totalReturn"),
     ).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
+    const netWorth = canvas.getByTestId("period-stat-card-netWorth");
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(within(netWorth).getByTestId("stat-value")).toHaveTextContent(
+      /245K$/,
+    );
+    await userEvent.pointer([
+      { keys: "[TouchA>]", target: netWorth },
+      { keys: "[/TouchA]" },
+    ]);
     await expect(selector).toHaveValue("Net Worth");
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(
+      "245,000.00",
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
     await userEvent.click(selector);
     await userEvent.click(
       await canvas.findByRole("option", {
@@ -80,8 +93,8 @@ export const Groceries: Story = {
     await expect(
       history.getByText("Trailing Monthly Average (2 complete months)"),
     ).toBeVisible();
-    await expect(history.getByText(/600\.00/)).toBeVisible();
-    await expect(history.getByText(/225\.00/)).toBeVisible();
+    await expect(history.getByText(/600/)).toBeVisible();
+    await expect(history.getByText(/225/)).toBeVisible();
     await expect(args.loadHistory).toHaveBeenLastCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -109,12 +122,12 @@ export const TrailingAverage: Story = {
     await history.findByText(
       "Trailing Monthly Average (Last 12 Complete Months)",
     );
-    await expect(history.getByText(/250\.00/)).toBeVisible();
+    await expect(history.getByText(/250/)).toBeVisible();
     await selectGroceries(history);
     await history.findByRole("group", { name: "Expenses / Food / Groceries" });
     // March is partial. Its 150 contributes to the total but not the average.
-    await expect(history.getByText(/600\.00/)).toBeVisible();
-    await expect(history.getByText(/100\.00/)).toBeVisible();
+    await expect(history.getByText(/600/)).toBeVisible();
+    await expect(history.getByText(/100/)).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -194,9 +207,7 @@ function changeYear(available: boolean): Story {
       await expect(
         history.getByText("Trailing Monthly Average (3 complete months)"),
       ).toBeVisible();
-      await expect(
-        history.getByText(available ? /300\.00/ : /150\.00/),
-      ).toBeVisible();
+      await expect(history.getByText(available ? /300/ : /150/)).toBeVisible();
       await userEvent.click(
         canvas.getByRole("button", { name: "Previous Period" }),
       );

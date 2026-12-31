@@ -188,6 +188,7 @@ export function ReportAnalysisSection(props: Props) {
         />
 
         <PeriodAllocationBreakdownCard
+          currencyFormatter={currencyFormatter}
           totalAmount={
             allocationBreakdown.activeAllocationBreakdown.totalAmount
           }

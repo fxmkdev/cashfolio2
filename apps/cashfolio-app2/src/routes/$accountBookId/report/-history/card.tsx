@@ -1,3 +1,5 @@
+import { RoundedAmount } from "../-amount";
+import { ActualAmount } from "./actual-amount";
 import { monthlySeries } from "./annual-history";
 import { toUtcPlainDate, fromUtcPlainDate } from "@/shared/temporal-adapters";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
@@ -31,7 +33,7 @@ import {
   reportHistoryOptions,
   type ReportHistoryBatch,
 } from "./monthly-history";
-import { formatHistoryActual, historySummary } from "./summary";
+import { historySummary } from "./summary";
 import { yearlySummary } from "./yearly-history";
 import { AnnualChart } from "./annual-chart";
 import { YearlyFigures } from "./yearly-figures";
@@ -297,12 +299,11 @@ function HistoryFigures({
           </Text>
         )}
         <Text size="lg" fw={600}>
-          {formatHistoryActual(
-            summary.closingBalance ?? summary.total,
-            summary.issue,
-            currencyFormatter,
-            t,
-          )}
+          <ActualAmount
+            value={summary.closingBalance ?? summary.total}
+            issue={summary.issue}
+            format={currencyFormatter}
+          />
         </Text>
       </div>
       {showTrailing && "count" in summary && (
@@ -318,9 +319,7 @@ function HistoryFigures({
             </Text>
           )}
           <Text size="lg" fw={600}>
-            {summary.average === null
-              ? "—"
-              : currencyFormatter.format(summary.average)}
+            <RoundedAmount value={summary.average} format={currencyFormatter} />
           </Text>
         </div>
       )}

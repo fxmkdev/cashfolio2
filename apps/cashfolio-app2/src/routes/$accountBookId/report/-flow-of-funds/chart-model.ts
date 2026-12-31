@@ -1,3 +1,4 @@
+import { reportAmount } from "../-amount-format";
 import type { TFunction } from "i18next";
 import type {
   FundDirection,
@@ -303,7 +304,7 @@ export function flowNodeLabel(
     return marker + name;
 
   // AG Charts truncates from the end. Keep the amount before long child names.
-  const amount = displayedAmount ?? format.format(item.amount);
+  const amount = displayedAmount ?? reportAmount(format, item.amount, "chart");
   return item.selected && !item.expanded
     ? marker + amount + " · " + name
     : marker + name + " · " + amount;

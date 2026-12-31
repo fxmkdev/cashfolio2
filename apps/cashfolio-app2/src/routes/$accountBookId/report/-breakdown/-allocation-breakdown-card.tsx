@@ -34,6 +34,7 @@ type PeriodAllocationBreakdownCardProps = {
   hasBreakdownAmountDiscrepancy: boolean;
   hasBreakdown: boolean;
   displayDecimals: number;
+  currencyFormatter: Intl.NumberFormat;
   emptyBreakdownMessage: string;
   breakdownHierarchy: BreakdownHierarchyNode[];
   chartOptions: PeriodBreakdownChartOptions;
@@ -69,6 +70,7 @@ export function PeriodAllocationBreakdownCard({
   hasBreakdownAmountDiscrepancy,
   hasBreakdown,
   displayDecimals,
+  currencyFormatter,
   emptyBreakdownMessage,
   breakdownHierarchy,
   chartOptions,
@@ -162,6 +164,7 @@ export function PeriodAllocationBreakdownCard({
           ) : null}
           {otherSubtotal && onCloseOtherDetails && onOtherRowOpen ? (
             <AllocationOtherDialog
+              currencyFormatter={currencyFormatter}
               opened={isOtherDetailsOpen}
               onClose={onCloseOtherDetails}
               rows={otherRows}

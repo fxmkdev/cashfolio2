@@ -161,11 +161,11 @@ export const MissingBoundary: Story = {
         for (const field of ["change", "valuation"])
           check(element, "missing", field, "—");
         for (const row of [id, "total"]) {
-          check(element, row, "valuation", "€1.00 ⚠");
-          check(element, row, "change", "-€8.00 ⚠");
-          check(element, row, "opening", "120.00");
+          check(element, row, "valuation", "€1 ⚠");
+          check(element, row, "change", "-€8 ⚠");
+          check(element, row, "opening", "120");
         }
-        check(element, "priced", "change", "-€8.00");
+        check(element, "priced", "change", "-€8");
       });
     }
   },
@@ -245,8 +245,8 @@ export const PricedCashGain: Story = {
         await waitFor(() => {
           check(element, "total", "movement", "—");
           for (const field of ["valuation", "change"]) {
-            check(element, "total", field, "€2.00 ⚠");
-            check(element, id, field, "€2.00");
+            check(element, "total", field, "€2 ⚠");
+            check(element, id, field, "€2");
           }
         });
       }
@@ -268,7 +268,7 @@ export const FocusedValuation: Story = {
     await clickFlow(element, "Gains Sources", "firstNode", 0, 2);
     await expect(
       await card.findByText(
-        /Gains · Annual Average · 5 years.*€2.00 ⚠ · €10.00 over 5 years · Partial Data/,
+        /Gains · Annual Average · 5 years.*€2 ⚠ · €10 over 5 years · Partial Data/,
       ),
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("combobox", { name: "Show As" }));
@@ -279,7 +279,7 @@ export const FocusedValuation: Story = {
     );
     await expect(
       await card.findByText(
-        /Gains · Monthly Average · 60 months.*€0.17 ⚠ · €10.00 over 60 months · Partial Data/,
+        /Gains · Monthly Average · 60 months.*<€1 ⚠ · €10 over 60 months · Partial Data/,
       ),
     ).toBeVisible();
     await expect(card.getByText(/Showing Gains/)).toBeVisible();
@@ -356,9 +356,9 @@ export const ClearingChanges: Story = {
       if (id.startsWith("class"))
         await selectGrouping(canvasElement, "Asset Class");
       await waitFor(() => {
-        check(element, "sender", "change", "-€8.00 ⚠");
-        check(element, "clearing", "change", "€9.00 ⚠");
-        check(element, id, "change", "€1.00 ⚠");
+        check(element, "sender", "change", "-€8 ⚠");
+        check(element, "clearing", "change", "€9 ⚠");
+        check(element, id, "change", "€1 ⚠");
         check(element, "total", "change", "—");
       });
     }

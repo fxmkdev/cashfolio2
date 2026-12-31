@@ -114,7 +114,6 @@ export function BreakdownTable({
     averageLabel,
     comparison,
     averageTooltip,
-    hasUnvaluedRows: !!unvaluedRows?.length,
   });
   const columnDefs = useMemo(() => {
     if (!display || !metric) return columns;

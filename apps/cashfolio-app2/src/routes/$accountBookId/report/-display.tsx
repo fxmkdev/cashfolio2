@@ -1,6 +1,7 @@
 import { displayRangeKey } from "./-selector/-show-as";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { Tooltip, UnstyledButton } from "@mantine/core";
+import { createContext, useContext, useMemo } from "react";
+import { AmountButton } from "./-amount";
+import { reportAmount, type AmountContext } from "./-amount-format";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { useTranslation } from "react-i18next";
 import {
@@ -77,15 +78,27 @@ export function useReportDisplay(
       coverage ? overview.selectedPeriodLabel : range,
     ].join(" · ");
     const warning = t("reports:partialData");
-    function format(figure: Figure) {
+    function format(
+      figure: Figure,
+      context: AmountContext | "standard" = "table",
+    ) {
       return figure.value === null
         ? "—"
-        : currency.format(figure.value) + (figure.issue ? " ⚠" : "");
+        : (context === "standard"
+            ? currency.format(figure.value)
+            : reportAmount(currency, figure.total, context, figure.divisor)) +
+            (figure.issue ? " ⚠" : "");
     }
-    function detail(figure: Figure) {
+    function detail(
+      figure: Figure,
+      context: AmountContext | "standard" = "standard",
+    ) {
       if (figure.value === null) return t("reports:valuationMissing");
       if (!count) return figure.issue ? warning : "";
-      const amount = currency.format(figure.total);
+      const amount =
+        context === "standard"
+          ? currency.format(figure.total)
+          : reportAmount(currency, figure.total, context);
       const text = monthly
         ? t("reports:overMonths", { amount, number: model.divisor })
         : t("reports:overYears", { amount, count });
@@ -105,8 +118,15 @@ export function useReportDisplay(
       format,
       detail,
       totals: t("reports:periodTotals", { period: range }),
+      summary(figure: Figure) {
+        return [format(figure, "chart"), detail(figure, "chart")]
+          .filter(Boolean)
+          .join(" · ");
+      },
       tooltip(figure: Figure) {
-        return [format(figure), detail(figure)].filter(Boolean).join(" · ");
+        return [format(figure, "standard"), detail(figure)]
+          .filter(Boolean)
+          .join(" · ");
       },
     };
   }, [overview, requested, currency, t]);
@@ -121,49 +141,15 @@ export function DisplayAmount({
   figure: Figure;
   cell?: HTMLElement;
 }) {
-  const [opened, setOpened] = useState(false);
-  // AG Grid moves keyboard focus between the cells themselves.
-  useEffect(() => {
-    if (!cell) return;
-    const show = () => setOpened(true);
-    const hide = () => setOpened(false);
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") hide();
-    };
-    cell.addEventListener("focus", show);
-    cell.addEventListener("blur", hide);
-    cell.addEventListener("keydown", dismiss);
-    return () => {
-      cell.removeEventListener("focus", show);
-      cell.removeEventListener("blur", hide);
-      cell.removeEventListener("keydown", dismiss);
-    };
-  }, [cell]);
-  const detail = display.detail(figure);
-  const value = display.format(figure);
+  const detail = display.tooltip(figure);
   return (
-    <Tooltip
-      label={detail || display.caption}
-      opened={opened}
-      multiline
-      maw={280}
+    <AmountButton
+      cell={cell}
+      detail={detail}
+      label={[display.caption, detail].join(" · ")}
     >
-      <UnstyledButton
-        aria-label={[display.caption, display.tooltip(figure)].join(" · ")}
-        fz="inherit"
-        fw="inherit"
-        onFocus={() => setOpened(true)}
-        onBlur={() => setOpened(false)}
-        onClick={() => setOpened(true)}
-        onMouseEnter={() => setOpened(true)}
-        onMouseLeave={() => setOpened(false)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setOpened(false);
-        }}
-      >
-        {value}
-      </UnstyledButton>
-    </Tooltip>
+      {display.format(figure)}
+    </AmountButton>
   );
 }
 

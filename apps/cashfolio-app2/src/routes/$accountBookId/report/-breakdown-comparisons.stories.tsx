@@ -205,8 +205,8 @@ export const PeriodBreakdownComparison: Story = {
     await waitFor(() => expect(travelRow).toHaveAttribute("row-index", "0"));
     const row = within(travelRow);
     await expect(row.getByText("Travel")).toBeVisible();
-    await expect(row.getByText("30.50")).toBeVisible();
-    await userEvent.dblClick(row.getByText("3,000.00"));
+    await expect(row.getByText("31")).toBeVisible();
+    await userEvent.dblClick(row.getByText("3,000"));
     await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith(
       "travel",
       "2026-01",
@@ -216,8 +216,8 @@ export const PeriodBreakdownComparison: Story = {
       "travel",
     );
     await chooseComparison(canvasElement, "Historical Average");
-    await table.findByText("-1,500.00");
-    await userEvent.dblClick(row.getByText("1,500.00"));
+    await table.findByText("-1,500");
+    await userEvent.dblClick(row.getByText("1,500"));
     await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledTimes(3);
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     await table.findByText("Consulting");

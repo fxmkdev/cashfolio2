@@ -1,3 +1,4 @@
+import { amountColumn } from "../-amount";
 import { useDisplay, displayColumn } from "../-display";
 import type { FundScope } from "@/shared/reporting/flow-of-funds";
 import type { TFunction } from "i18next";
@@ -121,10 +122,13 @@ export function FundTable({
     initialWidth: 166,
     type: "numericColumn",
     filter: "agNumberColumnFilter",
-    valueFormatter: ({ value, data }) =>
-      data?.valuationRow && (field === "inflows" || field === "outflows")
-        ? ""
-        : format.format(value),
+    ...amountColumn<Row>(format, ""),
+    ...(field === "inflows" || field === "outflows"
+      ? {
+          valueGetter: ({ data }: { data?: Row }) =>
+            data?.valuationRow ? null : data?.[field],
+        }
+      : {}),
     ...(display &&
       (field === "opening" || field === "closing"
         ? {

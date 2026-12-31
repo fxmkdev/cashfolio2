@@ -103,13 +103,13 @@ test("Report moves overdrafts and overpayments between allocation sides and pres
   ).toHaveCount(0);
   await expect(
     page.getByTestId("period-stat-card-assets").getByTestId("stat-value"),
-  ).toContainText("20.00");
+  ).toContainText(/20$/);
   await expect(
     page.getByTestId("period-stat-card-liabilities").getByTestId("stat-value"),
-  ).toContainText("50.00");
+  ).toContainText(/50$/);
   await expect(
     page.getByTestId("period-stat-card-netWorth").getByTestId("stat-value"),
-  ).toContainText("30.00");
+  ).toContainText(/30$/);
   await expect(page.getByText(/excluded from allocation/)).toHaveCount(0);
   await selectSegmentedControlOption(allocationType, "Liabilities");
   const bankRow = table.getByText(seeded.cashAccount.name, { exact: true });
@@ -209,8 +209,8 @@ test("Report excludes zero balances and shows the correct side at each period en
   await page.goto(`/${seeded.accountBookId}/report?period=2026-01`);
   await expect(
     page.getByTestId("period-stat-card-assets").getByTestId("stat-value"),
-  ).toContainText("100.00");
+  ).toContainText(/100$/);
   await expect(
     page.getByTestId("period-stat-card-liabilities").getByTestId("stat-value"),
-  ).toContainText("40.00");
+  ).toContainText(/40$/);
 });

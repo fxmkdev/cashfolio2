@@ -113,11 +113,11 @@ export const RestoredYear: Story = {
       sessionStorage.getItem("cashfolio:reportPageState:" + args.accountBookId),
     ).toContain("group:prior");
     const selector = await selectGroceries(history);
-    await history.findByText(/600\.00/);
+    await history.findByText(/600/);
     await userEvent.click(history.getByText("Yearly"));
     await expect(selector).toHaveValue("Groceries");
     await expect(history.queryByText("Previous Year")).toBeNull();
-    await expect(history.getByText(/600\.00/)).toBeVisible();
+    await expect(history.getByText(/600/)).toBeVisible();
     await expect(load).toHaveBeenCalledTimes(2);
     await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();

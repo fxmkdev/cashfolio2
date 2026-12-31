@@ -106,7 +106,7 @@ export function GainsLossesCard({
                   key={node.id}
                   variant="light"
                   size="compact-sm"
-                  title={display.detail(figure)}
+                  title={display.tooltip(figure)}
                   aria-label={[
                     label,
                     display.caption,
@@ -118,7 +118,7 @@ export function GainsLossesCard({
                       : onDrillPathChange([...clampedPath, node.id])
                   }
                 >
-                  {label} · {display.format(figure)}
+                  {label} · {display.format(figure, "chart")}
                 </Button>
               );
             })}

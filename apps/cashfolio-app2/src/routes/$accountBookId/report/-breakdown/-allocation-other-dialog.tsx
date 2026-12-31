@@ -1,3 +1,4 @@
+import { amountColumn } from "../-amount";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
@@ -16,12 +17,14 @@ import {
 
 export function AllocationOtherDialog({
   opened,
+  currencyFormatter,
   onClose,
   rows,
   subtotal,
   onRowOpen,
 }: {
   opened: boolean;
+  currencyFormatter: Intl.NumberFormat;
   onClose: () => void;
   rows: PeriodBreakdownChartDatum[];
   subtotal: PeriodBreakdownChartDatum;
@@ -46,7 +49,7 @@ export function AllocationOtherDialog({
         headerName: t("reports:amount"),
         initialWidth: 160,
         type: FORMATTED_NUMERIC_COLUMN,
-        valueFormatter: ({ data }) => data?.amountLabel ?? "",
+        ...amountColumn<PeriodBreakdownChartDatum>(currencyFormatter),
       },
       {
         field: "percentage",
@@ -85,7 +88,7 @@ export function AllocationOtherDialog({
         },
       },
     ],
-    [t, onRowOpen],
+    [t, onRowOpen, currencyFormatter],
   );
   const subtotalRows = useMemo(
     () => [{ ...subtotal, label: t("reports:subtotal") }],

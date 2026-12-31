@@ -1,4 +1,5 @@
-import { formatHistoryActual } from "./summary";
+import { RoundedAmount, AmountButton } from "../-amount";
+import { ActualAmount } from "./actual-amount";
 import { Group, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { createChangeFormatter, type yearlySummary } from "./yearly-history";
@@ -25,11 +26,13 @@ export function YearlyFigures({
           {label}
         </Text>
         <Text size="lg" fw={600}>
-          {baseline === null ? "—" : currencyFormatter.format(baseline)}
+          <RoundedAmount value={baseline} format={currencyFormatter} />
         </Text>
         {baseline !== null && issue !== "unavailable" && (
           <Text size="sm">
-            {formatChange(current, baseline)}
+            <AmountButton detail={formatChange(current, baseline)}>
+              {formatChange(current, baseline, 1, "rounded")}
+            </AmountButton>
             {issue && " ⚠"}
           </Text>
         )}
@@ -49,7 +52,11 @@ export function YearlyFigures({
           {balance ? t("reports:closingBalance") : t("reports:total")}
         </Text>
         <Text size="lg" fw={600}>
-          {formatHistoryActual(current, issue, currencyFormatter, t)}
+          <ActualAmount
+            value={current}
+            issue={issue}
+            format={currencyFormatter}
+          />
         </Text>
         <Text size="sm">{range}</Text>
       </div>
