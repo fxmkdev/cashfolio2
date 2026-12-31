@@ -8,6 +8,7 @@ import {
 } from "@/shared/reporting/lifetime-period";
 import { addUtcDays } from "@/shared/date";
 import { annualFixture } from "./-history/annual-history.test-support";
+import { monthlyActuals } from "./-history/card.story-fixtures";
 import { groceries } from "./-multi-year.story-fixtures";
 import { ReportPageView, type ReportPageViewProps } from "./-page-view";
 import { reportPageStoryMeta } from "./-page-view.story-meta";
@@ -96,6 +97,7 @@ function Walkthrough(args: ReportPageViewProps) {
 }
 
 const history = fn<LoadReportHistory>(async ({ data }) => {
+  if (data.granularity === "month") return monthlyActuals(data);
   const { batch } = annualFixture(data.pageSize);
   const first = Number(data.before) - data.pageSize;
   return {
@@ -134,6 +136,11 @@ export const July2012: Story = {
     }
     const show = () => canvas.getByRole("combobox", { name: "Show As" });
     const expenses = () => canvas.getByTestId("period-stat-card-expenses");
+    const initial = within(
+      await canvas.findByRole("region", { name: "Monthly History" }),
+    );
+    await initial.findByText("Feb 2026");
+    await expect(history).toHaveBeenCalledTimes(1);
     await choose("All Time");
     await canvas.findByRole("heading", { name: /Jul 15, 2012.*Jul 14, 2026/ });
     const trigger = canvas.getByTestId("period-picker-trigger");
@@ -184,7 +191,7 @@ export const July2012: Story = {
       "groceries",
       "all-complete-years_2013-01-01_2025-12-31",
     );
-    await expect(history).toHaveBeenCalledTimes(2);
+    await expect(history).toHaveBeenCalledTimes(3);
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
     await choose("All Time");
