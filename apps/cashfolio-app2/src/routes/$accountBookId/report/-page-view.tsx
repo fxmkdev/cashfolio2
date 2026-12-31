@@ -1,11 +1,6 @@
 import { priorWindows } from "./-history/yearly-history";
 import { displayRangeKey } from "./-selector/-show-as";
-import {
-  DisplayContext,
-  reportDates,
-  useReportDisplay,
-  useDisplay,
-} from "./-display";
+import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
@@ -314,10 +309,8 @@ export function ReportPageView({
       />
     ),
   };
-  const { from, to } = reportDates(
-    overview.periodDateRange,
-    overview.minBookingDate,
-  );
+  // A closed calendar period before book opening still has an empty History view.
+  const { from, to } = overview.periodDateRange;
   const hasReport =
     !emptyMultiYear && overview.selectedPeriodLabel !== null && from <= to;
   return (

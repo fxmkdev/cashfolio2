@@ -174,3 +174,32 @@ export const BeforeBookStart: Story = {
     await expect(args.loadHistory).not.toHaveBeenCalled();
   },
 };
+
+export const FirstDayOfYear: Story = {
+  name: "First UTC Day Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "ytd",
+    overview: {
+      ...olderBook,
+      selectedPeriodValue: "ytd",
+      selectedPeriodSpecifier: "ytd",
+      periodDateRange: { from: "2026-01-01", to: "2025-12-31" },
+      maxDate: "2026-01-01",
+    },
+    loadHistory: fn(loadWithPriorMonths),
+    onPeriodChange: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("No completed days yet"),
+    ).toBeVisible();
+    await expect(canvas.queryByTestId("period-stat-card-netWorth")).toBeNull();
+    await expect(args.loadHistory).not.toHaveBeenCalled();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Previous Period" }),
+    );
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("2025");
+  },
+};
