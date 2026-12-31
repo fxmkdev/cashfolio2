@@ -16,9 +16,13 @@ to the ledger.
 
 ## Account Book Settings
 
-Use one scrolling page with left-aligned General and Members sections. Owners
-save the General form separately. Discard Changes restores the saved values.
-Warn before leaving with edits. Viewers see read-only book details.
+Center the 744px maximum-width column in the space beside the sidebar. Keep the
+title, sections and form left-aligned within it. Limit the form to 520px. Use
+48px between sections on desktop and 32px on phones. Keep the 16px below the
+deletion divider.
+
+Owners save the General form separately. Discard Changes restores the saved
+values. Warn before leaving with edits. Viewers see read-only book details.
 
 In **Members**, Owners open **Invite a Viewer** to generate a single-use link.
 Copy the link before closing the dialog and share it with the invited person.

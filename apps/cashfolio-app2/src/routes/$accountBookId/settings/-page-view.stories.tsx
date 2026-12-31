@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Box, Stack, Title } from "@mantine/core";
-import { expect, fn, userEvent, within } from "storybook/test";
+import {
+  AccountBookShellSmokeHarness,
+  resetDesktopRailPreference,
+} from "../-route-shell.story-fixtures";
+import { SettingsLayout } from "./-settings-layout";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { SettingsPageView } from "./-page-view";
 import { Members } from "./-members";
 import { SettingsActions } from "./-settings-actions";
@@ -24,12 +28,10 @@ const meta = {
     },
     onSubmit: fn(async () => undefined),
   },
+  loaders: [resetDesktopRailPreference],
   render: (args) => (
-    <Box p="md" maw={776}>
-      <Stack gap="xl">
-        <Title order={2}>Account Book Settings</Title>
-        <Title order={3}>General</Title>
-        <SettingsPageView {...args} />
+    <AccountBookShellSmokeHarness>
+      <SettingsLayout general={<SettingsPageView {...args} />}>
         <Members
           onInvite={fn(async () => "demo-link")}
           onCancel={fn()}
@@ -49,8 +51,8 @@ const meta = {
           viewerCount={1}
           onDelete={fn(async () => undefined)}
         />
-      </Stack>
-    </Box>
+      </SettingsLayout>
+    </AccountBookShellSmokeHarness>
   ),
 } satisfies Meta<typeof SettingsPageView>;
 
@@ -97,6 +99,57 @@ export const GeneralMobile: Story = {
   ...General,
   globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
 };
+export const GermanMobile: Story = {
+  globals: {
+    language: "de",
+    viewport: { value: "cashfolioMobile", isRotated: false },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByRole("heading", {
+      name: "Kontenbucheinstellungen",
+    });
+    const pane = title.closest<HTMLElement>(".cf-page-shell")!;
+    const remove = canvas.getByRole("button", { name: "Kontenbuch löschen…" });
+    remove.scrollIntoView({ block: "nearest" });
+    await expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth);
+    await expect(remove.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      window.innerHeight,
+    );
+  },
+};
+export const CenteredLayout: Story = {
+  name: "Centered Settings Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByRole("heading", {
+      name: "Account Book Settings",
+    });
+    const pane = title.closest<HTMLElement>(".cf-page-shell")!;
+    const invite = canvas.getByRole("button", { name: "Invite a Viewer" });
+    const save = canvas.getByRole("button", { name: "Save Changes" });
+    const checkLayout = () => {
+      const left = title.getBoundingClientRect().left;
+      const { right, top } = invite.getBoundingClientRect();
+      expect(right - left).toBeCloseTo(744, 0);
+      expect(left - pane.getBoundingClientRect().left).toBeCloseTo(
+        (pane.clientWidth - 744) / 2,
+        0,
+      );
+      expect(top - save.getBoundingClientRect().bottom).toBeCloseTo(48, 0);
+    };
+    await waitFor(checkLayout);
+    const initialWidth = pane.clientWidth;
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Collapse Sidebar" }),
+    );
+    await waitFor(() => {
+      expect(pane.clientWidth).toBeGreaterThan(initialWidth);
+      checkLayout();
+    });
+  },
+};
 export const GeneralDark: Story = {
   ...General,
   parameters: { colorScheme: "dark" },
@@ -116,6 +169,26 @@ export const Discard: Story = {
     await expect(
       canvas.getByRole("button", { name: "Save Changes" }),
     ).toBeDisabled();
+  },
+};
+export const DraftNavigation: Story = {
+  name: "Unsaved Settings Navigation Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const name = canvas.getByLabelText(/Account Book Name/);
+    await userEvent.type(name, " draft");
+    await userEvent.click(canvas.getByRole("link", { name: "Asset Classes" }));
+    const dialog = await body.findByRole("dialog", { name: "Discard Changes" });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await expect(name).toHaveValue("Household draft");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Discard Changes" }),
+    );
   },
 };
 export const Invite: Story = {
