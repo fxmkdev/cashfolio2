@@ -21,6 +21,7 @@ import { CurrencySelect } from "@/components/controls/unit-select";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
+  formatUtcDate,
   getDateInputValueFormat,
   normalizeDateInputValue,
   startOfUtcDay,
@@ -33,11 +34,19 @@ type SettingsPageData = Awaited<ReturnType<typeof loadSettingsPageData>>;
 type SettingsFormValues = {
   name: string;
   referenceCurrency: string | null;
-  startDate: Date | string | null;
+  startDate: string | null;
 };
 
+function settingsFormValues(settings: SettingsPageData): SettingsFormValues {
+  return {
+    name: settings.name,
+    referenceCurrency: settings.referenceCurrency,
+    startDate: formatUtcDate(settings.startDate),
+  };
+}
+
 function validateStartDate(
-  value: Date | string | null,
+  value: string | null,
   t: TFunction<"notifications">,
 ) {
   const startDate = normalizeDateInputValue(value);
@@ -99,12 +108,15 @@ function SettingsFormFields(args: {
 
       <DateInput
         valueFormat={getDateInputValueFormat(userLocale)}
-        dateParser={(value) => normalizeDateInputValue(value, userLocale)}
+        dateParser={(value) => {
+          const day = normalizeDateInputValue(value, userLocale);
+          return day ? formatUtcDate(day) : null;
+        }}
         label={t("onboarding:startDate")}
         withAsterisk
         description={t("startHint")}
         inputWrapperOrder={["label", "input", "description", "error"]}
-        maxDate={startOfUtcDay(new Date())}
+        maxDate={formatUtcDate(new Date())}
         disabled={args.isDisabled}
         {...args.form.getInputProps("startDate")}
       />
@@ -137,8 +149,7 @@ function SettingsFormFields(args: {
   );
 }
 
-export function SettingsPageView(args: {
-  accountBookId: string;
+type SettingsPageViewProps = {
   settings: SettingsPageData;
   onSubmit: (values: {
     name: string;
@@ -146,23 +157,20 @@ export function SettingsPageView(args: {
     startDate: string;
   }) => Promise<void>;
   onRefreshConstraints?: () => Promise<void>;
-}) {
+};
+
+function useSettingsForm(args: SettingsPageViewProps) {
   const { settings } = args;
-  const isHydrated = useHydrated();
   const { t } = useTranslation("notifications");
   const submitState = useDialogSubmitState({
     captureErrors: true,
     onRefreshConstraints: args.onRefreshConstraints,
   });
-  const { isSubmitting, runSubmit, clearSubmissionError } = submitState;
+  const { runSubmit, clearSubmissionError } = submitState;
 
   const form = useForm<SettingsFormValues>({
     mode: "controlled",
-    initialValues: {
-      name: settings.name,
-      referenceCurrency: settings.referenceCurrency,
-      startDate: settings.startDate,
-    },
+    initialValues: settingsFormValues(settings),
     validate: {
       name: (value) =>
         value.trim().length === 0
@@ -175,60 +183,59 @@ export function SettingsPageView(args: {
       startDate: (value) => validateStartDate(value, t),
     },
   });
-  const guard = useUnsavedChangesGuard(form.isDirty());
   const formRef = useRef(form);
   formRef.current = form;
 
   useEffect(() => {
     const current = formRef.current;
     const dirty = current.isDirty();
-    current.setInitialValues({
-      name: settings.name,
-      referenceCurrency: settings.referenceCurrency,
-      startDate: settings.startDate,
-    });
+    current.setInitialValues(settingsFormValues(settings));
     if (!dirty) current.reset();
   }, [settings]);
 
+  const submit = form.onSubmit(async (values) => {
+    const normalizedStartDate = normalizeDateInputValue(values.startDate);
+    const referenceCurrency = values.referenceCurrency;
+    if (!normalizedStartDate || !referenceCurrency) {
+      return;
+    }
+
+    clearSubmissionError();
+    await runSubmit(async () => {
+      await args.onSubmit({
+        name: values.name.trim(),
+        referenceCurrency,
+        startDate: startOfUtcDay(normalizedStartDate).toISOString(),
+      });
+      form.setInitialValues({ ...values, name: values.name.trim() });
+      form.reset();
+      showSettingsSavedNotification(t);
+    });
+  });
+  function discard() {
+    clearSubmissionError();
+    form.reset();
+  }
+  return { form, submitState, submit, discard };
+}
+
+export function SettingsPageView(args: SettingsPageViewProps) {
+  const { t } = useTranslation("bookSettings");
+  const isHydrated = useHydrated();
+  const { form, submitState, submit, discard } = useSettingsForm(args);
+  const { isSubmitting } = submitState;
+  const guard = useUnsavedChangesGuard(form.isDirty());
   return (
     <Box maw={520}>
-      <form
-        onSubmit={form.onSubmit(async (values) => {
-          const normalizedStartDate = normalizeDateInputValue(values.startDate);
-          const referenceCurrency = values.referenceCurrency;
-          if (!normalizedStartDate || !referenceCurrency) {
-            return;
-          }
-
-          clearSubmissionError();
-          await runSubmit(async () => {
-            await args.onSubmit({
-              name: values.name.trim(),
-              referenceCurrency,
-              startDate: startOfUtcDay(normalizedStartDate).toISOString(),
-            });
-            const saved = {
-              ...values,
-              name: values.name.trim(),
-              startDate: startOfUtcDay(normalizedStartDate),
-            };
-            form.setInitialValues(saved);
-            form.reset();
-            showSettingsSavedNotification(t);
-          });
-        })}
-      >
+      <form onSubmit={submit}>
         <SettingsFormFields
           form={form}
-          onDiscard={() => {
-            clearSubmissionError();
-            form.reset();
-          }}
+          onDiscard={discard}
           isDisabled={!isHydrated || isSubmitting}
           isSubmitting={isSubmitting}
           submitState={submitState}
           onRefreshConstraints={args.onRefreshConstraints}
-          settings={settings}
+          settings={args.settings}
         />
       </form>
       <Modal

@@ -78,8 +78,8 @@ test("share a book with a verified Viewer and revoke access", async ({
     await expect(
       viewer.getByRole("button", { name: "Delete Account Book…" }),
     ).toHaveCount(0);
-    await page.reload();
-
+    // The conflict refresh should also update Members without a page reload.
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Revoke Access" }).click();
     await page
       .getByRole("dialog")

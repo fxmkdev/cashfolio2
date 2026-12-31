@@ -9,7 +9,7 @@ import { useCanEditBook } from "@/components/book-role";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useRefreshedMutationData } from "@/hooks/use-refreshed-mutation-data";
 import { loadSettingsPageData } from "./-page-loader";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { invalidateCachedUserAccountBooks } from "@/components/account-book-navigation/options";
 
@@ -36,6 +36,7 @@ function SettingsPage() {
       loadSettingsPageData({ accountBookId }),
     );
   const router = useRouter();
+  const [membersRevision, setMembersRevision] = useState(0);
 
   const { t } = useTranslation("bookSettings");
   const locale = useUserLocale();
@@ -59,7 +60,6 @@ function SettingsPage() {
         ) : (
           <Suspense fallback={null}>
             <SettingsPageView
-              accountBookId={accountBookId}
               settings={settings}
               onRefreshConstraints={onRefreshConstraints}
               onSubmit={async (values) => {
@@ -84,6 +84,7 @@ function SettingsPage() {
       }
     >
       <MembersSection
+        key={membersRevision}
         accountBookId={accountBookId}
         onViewerRemoved={onRefreshConstraints}
       />
@@ -91,7 +92,11 @@ function SettingsPage() {
         <SettingsActions
           viewerCount={settings.viewerCount}
           accountBookName={settings.name}
-          onRefreshConstraints={onRefreshConstraints}
+          onRefreshConstraints={async () => {
+            await onRefreshConstraints();
+            // A viewer may have joined while the confirmation was open.
+            setMembersRevision((revision) => revision + 1);
+          }}
           onDelete={async ({ confirmationName }) => {
             const { deleteAccountBook } =
               await import("@/server/account-books");

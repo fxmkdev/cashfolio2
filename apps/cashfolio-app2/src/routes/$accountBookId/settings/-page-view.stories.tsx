@@ -18,7 +18,6 @@ const meta = {
     router: { initialPath: "/storybook-book/settings" },
   },
   args: {
-    accountBookId: "storybook-book",
     settings: {
       id: "storybook-book",
       name: "Household",
@@ -74,6 +73,26 @@ export const General: Story = {
     await expect(canvas.getByLabelText(/Account Book Name/)).toHaveValue(
       "Household",
     );
+  },
+};
+
+export const RevertStartDate: Story = {
+  name: "Revert Start Date Interaction Test",
+  tags: ["regression", "!autodocs"],
+  globals: { locale: "en-US" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const date = canvas.getByLabelText(/Start Date/);
+    const save = canvas.getByRole("button", { name: "Save Changes" });
+    await expect(date).toHaveValue("01/01/2026");
+    await userEvent.clear(date);
+    await userEvent.type(date, "01/02/2026");
+    await expect(save).toBeEnabled();
+    await userEvent.clear(date);
+    await userEvent.type(date, "01/01/2026");
+    await userEvent.tab();
+    await expect(date).toHaveValue("01/01/2026");
+    await expect(save).toBeDisabled();
   },
 };
 

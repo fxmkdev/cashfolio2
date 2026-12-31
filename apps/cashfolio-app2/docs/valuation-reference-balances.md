@@ -12,8 +12,8 @@ Related docs:
 ## Overview
 
 Asset Class is manually selected reporting metadata stored as a book-scoped
-classification assignment. Its editable hierarchy is managed under Settings →
-Classifications. Unclassified is the default for both existing and new accounts.
+classification assignment. Manage its hierarchy on the **Asset Classes** page in
+the sidebar. Unclassified is the default for both existing and new accounts.
 Classification does not select valuation providers or change balances, cash-flow
 eligibility, FIFO, execution pricing, or realized/unrealized gain/loss
 calculations. `Unit` and the existing
