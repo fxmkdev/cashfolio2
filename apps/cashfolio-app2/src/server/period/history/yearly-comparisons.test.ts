@@ -58,6 +58,29 @@ beforeEach(() => {
 });
 afterEach(cleanupHistory);
 
+it.each([
+  ["year", "2026", "2021", "2021-03-17"],
+  ["month", "2026-03", "2022-08", "2022-08-17"],
+])(
+  "loads only the selected earlier %s through the matching cutoff",
+  async (granularity, comparisonPeriod, baselinePeriod, end) => {
+    const result = await getPeriodHistory({
+      data: {
+        ...data,
+        granularity,
+        comparisonPeriod,
+        baselinePeriod,
+        pageSize: 1,
+      },
+    });
+    expect(result.points).toMatchObject([
+      { periodValue: baselinePeriod, periodEndDate: end + "T00:00:00.000Z" },
+    ]);
+    expect(snapshots).toHaveBeenCalledTimes(1);
+    expect(loadHistoryOpeningBalancePoint).not.toHaveBeenCalled();
+  },
+);
+
 it("uses the prior closed month without querying an opening balance", async () => {
   const result = await getPeriodHistory({
     data: {
@@ -146,6 +169,11 @@ it.each([
 );
 
 it.each([
+  { baselinePeriod: "2022" },
+  { baselinePeriod: "2026", pageSize: 1 },
+  { baselinePeriod: "2027", pageSize: 1 },
+  { baselinePeriod: "2025-12", pageSize: 1 },
+  { baselinePeriod: "2022", comparisonPeriod: undefined, pageSize: 1 },
   { comparisonPeriod: "2025-12" },
   { comparisonPeriod: "ytd" },
   { comparisonPeriod: "2026-03", granularity: "month", pageSize: 2 },

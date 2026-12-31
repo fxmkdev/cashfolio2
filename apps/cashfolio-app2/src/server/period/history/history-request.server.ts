@@ -140,7 +140,7 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     end.toString(),
     selected.granularity,
     minDate.toISOString(),
-    data.pageSize,
+    data.baselinePeriod ?? data.pageSize,
   );
   const partial =
     selected.granularity === "month"

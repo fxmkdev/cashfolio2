@@ -1,4 +1,6 @@
 import { displayRangeKey } from "./-selector/-show-as";
+import { comparisonOptions } from "./-selector/-comparison-options";
+import { isSpecificPeriod } from "@/shared/reporting/comparison-periods";
 import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
@@ -230,7 +232,17 @@ export function ReportPageView({
   const multiYear = overview.multiYear;
   const emptyMultiYear = multiYear?.yearCount === 0;
   const userLocale = useUserLocale();
-  const session = useReportPageSessionState(accountBookId);
+  const stored = useReportPageSessionState(accountBookId);
+  const periods = useMemo(
+    () => (stored.ready ? comparisonOptions(source, userLocale) : []),
+    [source, userLocale, stored.ready],
+  );
+  // Keep the fixed choice for compatible reports without comparing a period to itself.
+  const session =
+    isSpecificPeriod(stored.comparison) &&
+    !periods.some(({ value }) => value === stored.comparison)
+      ? { ...stored, comparison: "off" as const }
+      : stored;
   const theme = useMantineTheme();
   const isDarkMode = useComputedColorScheme() === "dark";
   const colors = useMemo(
@@ -295,6 +307,7 @@ export function ReportPageView({
       <ReportHeaderActions
         display={display}
         session={session}
+        comparisonPeriods={periods}
         period={periodFilterActionProps}
       />
     ),

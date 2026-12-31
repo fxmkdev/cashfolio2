@@ -5,7 +5,11 @@ import {
 } from "@/components/hierarchy-organize/organizer-test-hook-harness";
 import { deferred } from "@/server/test-support/deferred";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
-import { historyBatch, olderBook } from "./card.story-fixtures";
+import {
+  historyBatch,
+  loadWithPriorMonths,
+  olderBook,
+} from "./card.story-fixtures";
 import { annualFixture } from "./annual-history.test-support";
 import { matchesAnnualHistory } from "./annual-history";
 import { useHistoryView } from "./use-history-view";
@@ -78,6 +82,49 @@ it.each([3, 5, 10, 2, 1, 0] as const)(
     ]);
   },
 );
+
+it("keeps the yearly chart's three prior years separate from a fixed comparison", async () => {
+  const load = vi.fn<LoadReportHistory>(async (request) => {
+    if (request.data.baselinePeriod)
+      return {
+        ...historyBatch,
+        points: [
+          {
+            ...historyBatch.points[0],
+            periodValue: "2022",
+            periodEndDate: "2022-03-27",
+          },
+        ],
+      };
+    return loadWithPriorMonths(request);
+  });
+  const view = () =>
+    renderHook(() =>
+      useHistoryView(
+        {
+          overview: olderBook,
+          loadHistory: load,
+          accountBookId: "book",
+          locale: "en-US",
+        },
+        "2022",
+      ),
+    );
+  view();
+  await settle();
+  view().setYearly(true);
+  view();
+  await settle();
+  const yearly = view();
+  expect(yearly.bookComparison.data?.points.map((p) => p.periodValue)).toEqual([
+    "2022",
+  ]);
+  expect(yearly.extra.data?.points.map((p) => p.periodValue)).toEqual([
+    "2023",
+    "2024",
+    "2025",
+  ]);
+});
 
 it("keeps actuals but cancels and ignores earlier months and comparisons while averaging", async () => {
   const overview = {

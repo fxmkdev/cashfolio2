@@ -89,8 +89,14 @@ up to twelve complete months, with its own dates and count.
 
 ## Report comparisons
 
+In **Compare With**, keep **Previous Period**, **Historical Average** and
+**Off** above the searchable list of specific periods. List earlier months,
+years or rolling 12-month windows newest first, matching the report type. Only
+offer windows covered from their first day. Rolling windows can end in any
+earlier month, including windows that overlap the report.
+
 When **Compare With** is active, the subtitle under the period title shows the
-previous date range or the historical average’s period count and range. For a
+comparison date range or the historical average’s period count and range. For a
 month or year in progress, the subtitle gives the cutoff. **Show Comparison
 Details** lists the exact dates used, including shorter months, and explains
 which periods qualify. Each period must start on or after the book’s first day
@@ -104,9 +110,10 @@ last year's expenses could be converted, the baseline can still be zero. With
 CHF 100 of priced expenses in the selected year, the summary can show a change
 of +CHF 100 alongside the shared warning.
 
-Net Worth, Assets and Liabilities always use the prior closing balance. Keep its
-date above those cards and in the popover, even when there are too few periods
-to average. Hide the subtitle when comparisons are off or unavailable for the
+Net Worth, Assets and Liabilities use the chosen period's closing balance.
+**Historical Average** uses the previous period's closing balance. Keep the date
+above those cards and in the popover, even when there are too few periods to
+average. Hide the subtitle when comparisons are off or unavailable for the
 report type.
 
 ## Flow of Funds
@@ -204,15 +211,15 @@ select Cash in Flow of Funds.
   legend.
 - When Compare With is enabled, show a compact key above the bars for the
   current period and the selected comparison. Use one vertical tick at the
-  previous amount or historical average, including zero. Keep categories with
+  comparison amount or historical average, including zero. Keep categories with
   only prior activity. Omit the tick for an unavailable comparison or when
   Compare With is Off.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
   total, show a dash for Share.
 - Double-click a current bar to drill into a group or open the current ledger. A
-  marker outside the current bar never opens a ledger. Only a Previous Period
-  cell in the table opens the previous ledger, even when the cell shows a dash
+  marker outside the current bar never opens a ledger. A **Previous Period** or
+  specific period cell opens the corresponding ledger, even when it shows a dash
   for a missing rate. Historical averages have no ledger destination. When the
   yearly average is the baseline, keep one average column with date ranges in
   its header tooltip. Label skipped-conversion warnings by window and show only

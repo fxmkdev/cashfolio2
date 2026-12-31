@@ -120,6 +120,27 @@ describe("breakdown averages snapshot", () => {
     },
   );
 
+  it("reads only the chosen month for both category trees", async () => {
+    db.booking.findMany.mockResolvedValue([
+      booking("salary", "-200"),
+      booking("groceries", "12"),
+    ]);
+    const result = await loadBreakdownAverages({
+      ...request,
+      period: "2025-05",
+      mode: "2024-02",
+    });
+    expect(result.periods).toEqual([
+      { periodValue: "2024-02", from: "2024-02-01", to: "2024-02-29" },
+    ]);
+    expect(result.averages).toMatchObject({
+      count: 1,
+      income: { total: 200 },
+      expense: { total: 12 },
+    });
+    expect(db.booking.findMany).toHaveBeenCalledTimes(1);
+  });
+
   it("uses only the previous window and preserves unavailable activity", async () => {
     db.booking.findMany.mockResolvedValue([
       booking("salary", "-200"),

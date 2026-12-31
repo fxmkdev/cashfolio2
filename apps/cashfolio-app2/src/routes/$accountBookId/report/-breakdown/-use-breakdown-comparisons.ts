@@ -5,11 +5,13 @@ import { useReportLabels } from "@/hooks/use-report-labels";
 import type { getBreakdownComparisons } from "@/server/period";
 import {
   flowComparisonPeriods,
+  isSpecificPeriod,
   type FlowComparisonMode,
 } from "@/shared/reporting/comparison-periods";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { resourceMessage } from "@/components/dialogs/resource-message";
 import { priorWindows } from "../-history/yearly-history";
+import { comparisonPeriodFormatter } from "../-selector/-comparison-options";
 import { flowCaption } from "../-summary-comparisons";
 import type { ReportPageViewProps } from "../-page-view";
 import type { ComparisonMode } from "../-selector/-page-session-state";
@@ -73,7 +75,7 @@ function useComparisonRequest({
       mode === "off"
         ? []
         : flowComparisonPeriods(
-            priorWindows(overview),
+            priorWindows(overview, isSpecificPeriod(mode) ? mode : undefined),
             overview.minBookingDate,
             mode,
           ),
@@ -162,11 +164,16 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
         ? {
             sharedAverage,
             label:
-              mode === "previous"
-                ? t("calendar:previousPeriod")
-                : sharedAverage && periods.length
-                  ? t("reports:yearlyAverage", { count: periods.length })
-                  : t("reports:historicalAverage"),
+              isSpecificPeriod(mode) && periods.length
+                ? comparisonPeriodFormatter(
+                    overview.selectedGranularity,
+                    userLocale,
+                  )(periods[0])
+                : mode === "previous"
+                  ? t("calendar:previousPeriod")
+                  : sharedAverage && periods.length
+                    ? t("reports:yearlyAverage", { count: periods.length })
+                    : t("reports:historicalAverage"),
             caption: flowCaption(
               mode,
               periods,
@@ -178,7 +185,7 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
               t,
             ),
             previousPeriod:
-              mode === "previous" ? periods.at(-1)?.periodValue : undefined,
+              mode !== "average" ? periods.at(-1)?.periodValue : undefined,
             values: batch?.[side],
           }
         : undefined,

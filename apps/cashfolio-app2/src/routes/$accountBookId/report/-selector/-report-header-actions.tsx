@@ -75,10 +75,12 @@ export function ReportHeaderActions({
   session,
   display,
   period,
+  comparisonPeriods,
 }: {
   display?: ReportDisplay;
   session: ReturnType<typeof useReportPageSessionState>;
   period: PeriodFilterActionProps;
+  comparisonPeriods: { value: string; label: string }[];
 }) {
   const { t } = useTranslation("calendar");
   const monthly = display?.unit === "monthlyAverage";
@@ -106,12 +108,26 @@ export function ReportHeaderActions({
       {period.periodMode !== "multi-year" && !monthly && (
         <Select
           label={t("reports:compareWith")}
+          searchable={comparisonPeriods.length > 0}
+          onFocus={(event) => event.currentTarget.select()}
+          nothingFoundMessage={t("common:nothingFound")}
           disabled={!session.ready}
-          w={{ base: "100%", sm: "14rem" }}
+          w={{
+            base: "100%",
+            sm: period.periodMode === "rolling" ? "17rem" : "14rem",
+          }}
           data={[
             { value: "previous", label: t("previousPeriod") },
             { value: "average", label: t("reports:historicalAverage") },
             { value: "off", label: t("reports:comparisonOff") },
+            ...(comparisonPeriods.length
+              ? [
+                  {
+                    group: t("reports:comparisonPeriods"),
+                    items: comparisonPeriods,
+                  },
+                ]
+              : []),
           ]}
           value={session.comparison}
           allowDeselect={false}

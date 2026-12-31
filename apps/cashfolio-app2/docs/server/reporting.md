@@ -500,17 +500,21 @@ selected comparison by category or group ID, including after drill-down.
 
 For year and rolling reports, Historical Average reuses the yearly breakdown
 snapshot. The client verifies its ranges against the summary flow windows.
-Previous Period and monthly Historical Average use a separate
+Previous Period, specific periods and monthly Historical Average use a separate
 `getBreakdownComparisons` request with the same snapshot reader. The server
 derives eligible windows from the selected report and book start using the
 summary flow rules. For months, it reads the span once and excludes bookings in
 gaps between partial windows before tracking activity or looking up rates. A
-previous period is one window. Historical averages divide by all eligible
-windows, including quiet ones. Each window rounds each scope independently. The
-client verifies the revision, currency, mode, report range and individual window
-dates before showing either side. A failed category comparison can be retried
-independently of History and Monthly Average. A mismatched snapshot instead
-prompts the user to reload the report.
+previous or specific period is one window. For a specific period, History takes
+the report in `comparisonPeriod` and the earlier selection in `baselinePeriod`
+with a page size of one. The category request uses that same selection as its
+`mode`. Both reads apply the report's cutoff and require the same granularity
+and coverage from the start of the comparison window. Historical averages divide
+by all eligible windows, including quiet ones. Each window rounds each scope
+independently. The client verifies the revision, currency, mode, report range
+and individual window dates before showing either side. A failed category
+comparison can be retried independently of History and Monthly Average. A
+mismatched snapshot instead prompts the user to reload the report.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

@@ -1,6 +1,7 @@
 import {
   comparisonPeriods,
   flowComparisonPeriods,
+  isSpecificPeriod,
   type FlowComparisonMode,
   type ComparisonPeriod,
 } from "../../../shared/reporting/comparison-periods";
@@ -106,7 +107,12 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
       const start = book.startDate.toISOString();
       const periods = mode
         ? flowComparisonPeriods(
-            comparisonPeriods(to.toISOString(), granularity, start),
+            comparisonPeriods(
+              to.toISOString(),
+              granularity,
+              start,
+              isSpecificPeriod(mode) ? mode : undefined,
+            ),
             start,
             mode,
           )

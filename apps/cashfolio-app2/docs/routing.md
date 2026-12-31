@@ -314,9 +314,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     own date range has activity but no usable conversion. A range with no
     activity contributes zero.
   - **Compare With** defaults to **Off**, which hides summary and category
-    changes. The tab remembers the choice for each book. The History card keeps
-    its own controls and comparison figures in all three modes. The Income and
-    Expenses tables keep their own averages in all three modes.
+    changes. The tab remembers the choice for each book. **Previous Period**
+    follows the report as it moves. A specific month, year or **12 Months**
+    window stays fixed. It applies only to reports of the same type that end
+    later. Other reports show **Off** without clearing the saved date. The
+    History card keeps its own comparisons and the Income and Expenses tables
+    keep their own averages.
   - Income and Expenses use the same flow windows and change rules as their
     summary cards. A single comparison request covers both category trees. Year
     and **12 Months** reports reuse the existing yearly average for **Historical
@@ -329,24 +332,26 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - Tables retain the existing order and show both amounts alongside **Change**
     and any separate monthly or yearly average. Sorting **Change** ranks
     siblings by the size of the monetary change. The pinned total stays
-    independent of expanded rows. Double-clicking a category's **Previous
-    Period** table cell opens the previous ledger period. A partial comparison
-    shows the matched dates but opens the full month or year. Historical
-    averages have no ledger target.
-  - The six flow cards compare totals with the preceding period or the
-    **Historical Average** of up to three earlier years or rolling windows, or
-    12 earlier months. Averages require at least two fully covered windows and
-    include zero activity. The selected period never counts. Completed months
-    compare through month end. Months in progress match the report's cutoff day,
-    capped at each earlier month's last day. Years and rolling windows follow
-    the Yearly History rules below.
-  - Net Worth, Assets and Liabilities compare with the prior closing date even
-    in average mode. The closing date can fall in a partial opening period.
-    Cards show the signed change and, for a positive baseline, its percentage.
-    Savings Rate stays separate. A dash and a shared explanation indicate
-    insufficient history. If a baseline skipped valuations, a shared warning
-    explains that changes use available values. A failed request offers Retry. A
-    report mismatch offers Reload Report.
+    independent of expanded rows. Double-clicking a category's single-period
+    comparison cell opens the ledger for that period. A partial comparison shows
+    the matched dates but opens the full month or year. Historical averages have
+    no ledger target.
+  - The six flow cards compare totals with the preceding period, a specific
+    earlier period or the **Historical Average** of up to three earlier years or
+    rolling windows, or 12 earlier months. Averages require at least two fully
+    covered windows and include zero activity. The selected period never counts.
+    Completed months compare through month end. Months in progress match the
+    report's cutoff day, capped at each earlier month's last day. Years follow
+    the Yearly History rules below. A specific rolling window can end in any
+    earlier month, including one within the current report.
+  - Net Worth, Assets and Liabilities use the selected comparison's closing
+    date. **Historical Average** uses the immediately preceding closing date.
+    The prior closing date can fall in a partial opening period. Cards show the
+    signed change and, for a positive baseline, its percentage. Savings Rate
+    stays separate. A dash and a shared explanation indicate insufficient
+    history. If a baseline skipped valuations, a shared warning explains that
+    changes use available values. A failed request offers Retry. A report
+    mismatch offers Reload Report.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone

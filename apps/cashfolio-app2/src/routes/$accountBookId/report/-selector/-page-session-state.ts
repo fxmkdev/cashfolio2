@@ -1,5 +1,9 @@
 import { readDisplayUnits, type DisplayRange } from "./-show-as";
 import type { DisplayUnit } from "@/shared/reporting/period-display";
+import {
+  isSpecificPeriod,
+  type FlowComparisonMode,
+} from "@/shared/reporting/comparison-periods";
 import { useCallback, useEffect, useState } from "react";
 import {
   isReportingGrouping,
@@ -39,10 +43,15 @@ export type GroupingDrillPaths = {
   gainsLosses: string[];
 };
 
-export type ComparisonMode = "previous" | "average" | "off";
+export type ComparisonMode = FlowComparisonMode | "off";
 
 export function isComparisonMode(value: unknown): value is ComparisonMode {
-  return value === "previous" || value === "average" || value === "off";
+  return (
+    value === "previous" ||
+    value === "average" ||
+    value === "off" ||
+    isSpecificPeriod(value)
+  );
 }
 
 export type ReportPageSessionState = {

@@ -7,6 +7,7 @@ import {
   normalizePeriodValue,
 } from "../../shared/reporting/period";
 import { normalizeUserLocaleInput } from "../../user-locale";
+import { isSpecificPeriod } from "../../shared/reporting/comparison-periods";
 import {
   assertRecord,
   requireEnumField,
@@ -33,7 +34,9 @@ export function readBreakdownComparisonInput(data: unknown) {
   assertRecord(data);
   return {
     ...readPeriodInput(data),
-    mode: requireEnumField(data, "mode", ["previous", "average"]),
+    mode: isSpecificPeriod(data.mode)
+      ? data.mode
+      : requireEnumField(data, "mode", ["previous", "average"]),
   };
 }
 

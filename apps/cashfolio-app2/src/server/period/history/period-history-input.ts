@@ -1,7 +1,11 @@
 import { parseLifetimePeriod } from "../../../shared/reporting/lifetime-period";
 import { assertRecord, requireStringField } from "../../input-validation";
 import { parseExplicitPeriodSelectionFromUnknown } from "../../../shared/reporting/period";
-import { COMPARISON_MONTHS } from "../../../shared/reporting/comparison-periods";
+import {
+  COMPARISON_MONTHS,
+  isSpecificPeriod,
+  type SpecificPeriod,
+} from "../../../shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "../../../shared/reporting/yearly-comparisons";
 import { readAccountBookInput } from "../../read-input-validation";
 import {
@@ -24,6 +28,7 @@ export type HistoryInput = {
   annualReport?: boolean;
   overviewRevision?: string;
   comparisonPeriod?: string;
+  baselinePeriod?: SpecificPeriod;
   before?: string;
   pageSize: number;
   accountBookId: string;
@@ -70,6 +75,17 @@ export function validateHistoryInput(data: unknown): HistoryInput {
   const comparison = parseExplicitPeriodSelectionFromUnknown(
     data.comparisonPeriod,
   );
+  const baseline = data.baselinePeriod;
+  if (
+    baseline !== undefined &&
+    (!isSpecificPeriod(baseline) ||
+      !comparison ||
+      parseExplicitPeriodSelectionFromUnknown(baseline)?.granularity !==
+        comparison.granularity ||
+      baseline >= comparison.value ||
+      data.pageSize !== 1)
+  )
+    throw new Error("Invalid History comparison baseline.");
   if (
     data.comparisonPeriod !== undefined &&
     (!comparison ||
@@ -78,7 +94,8 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       (comparison.granularity === "month"
         ? granularity !== "month" ||
           (data.pageSize !== 1 && data.pageSize !== COMPARISON_MONTHS)
-        : granularity !== "year" || data.pageSize !== COMPARISON_YEARS))
+        : granularity !== "year" ||
+          (!baseline && data.pageSize !== COMPARISON_YEARS)))
   )
     throw new Error("Invalid History comparison period.");
   if (
@@ -104,6 +121,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       overviewRevision: requireStringField(data, "overviewRevision"),
     }),
     comparisonPeriod: comparison?.value,
+    ...(baseline && { baselinePeriod: baseline }),
     before: readHistoryCursor(data.before),
     granularity,
     pageSize: readHistoryPageSize(data.pageSize, granularity),

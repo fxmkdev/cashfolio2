@@ -64,6 +64,29 @@ it("keeps the shared warning and numeric baseline for incomplete prior-year flow
   expect(comparisons.change("expenses")).toBe("+€100.00");
 });
 
+it("uses the fixed comparison for both totals and closing balances and rejects the previous month", () => {
+  const batch = { ...historyBatch, points: [december] };
+  expect(matchesComparisons(baseOverview, batch, "2025-12")).toBe(true);
+  expect(
+    matchesComparisons(
+      baseOverview,
+      { ...batch, points: [january] },
+      "2025-12",
+    ),
+  ).toBe(false);
+  const comparisons = summaryComparisons(
+    baseOverview,
+    "2025-12",
+    batch.points,
+    currency,
+    englishReportT,
+  );
+  expect(comparisons.caption).toMatch(/Dec 1.*31, 2025/);
+  expect(comparisons.closingCaption).toContain("Dec 31, 2025");
+  expect(comparisons.change("expenses")).toBe("+€5,500.00");
+  expect(comparisons.change("netWorth")).toBe("+€245,000.00");
+});
+
 it("uses the current book values and previous month for all nine cards", () => {
   const comparisons = summaryComparisons(
     baseOverview,

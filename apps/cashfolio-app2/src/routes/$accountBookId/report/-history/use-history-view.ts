@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { isSpecificPeriod } from "@/shared/reporting/comparison-periods";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
 import {
@@ -139,9 +140,20 @@ export function useHistoryView(
   );
   const needsYearly =
     !annual && yearly && showHistory && !!series.request.data?.points.length;
+  // An explicit comparison never replaces the chart's prior years.
+  const baseline = isSpecificPeriod(comparisonMode)
+    ? comparisonMode
+    : undefined;
+  const specific = useReportHistory(
+    props,
+    "comparison",
+    undefined,
+    !!baseline && allowExtras,
+    baseline,
+  );
   const bookComparison = useBookComparison(
     props,
-    comparisonMode,
+    baseline ? "off" : comparisonMode,
     count,
     needsYearly && !series.option,
   );
@@ -158,7 +170,7 @@ export function useHistoryView(
     showHistory,
     yearly,
     setYearly,
-    bookComparison,
+    bookComparison: baseline ? specific : bookComparison,
     extra: yearly ? comparison : series.monthlyAverage,
   };
 }

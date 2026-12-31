@@ -6,7 +6,10 @@ import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
-import { COMPARISON_MONTHS } from "@/shared/reporting/comparison-periods";
+import {
+  COMPARISON_MONTHS,
+  type SpecificPeriod,
+} from "@/shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "@/shared/reporting/yearly-comparisons";
 import { matchesComparisons } from "./yearly-history";
 import type {
@@ -42,6 +45,7 @@ type HistoryWindow = {
   lifetimePeriod?: string;
   overviewRevision?: string | null;
   comparisonPeriod?: string;
+  baselinePeriod?: SpecificPeriod;
   pageSize: number;
   before?: string;
 };
@@ -85,6 +89,7 @@ export function useReportHistory(
   kind: BatchKind,
   selection?: Selection,
   enabled = true,
+  baselinePeriod?: SpecificPeriod,
 ) {
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
@@ -132,16 +137,26 @@ export function useReportHistory(
         ? {
             granularity: monthly ? ("month" as const) : ("year" as const),
             comparisonPeriod: getSelectedExplicitPeriodValue(range),
-            pageSize: monthly ? months : COMPARISON_YEARS,
+            ...(baselinePeriod && { baselinePeriod }),
+            pageSize: baselinePeriod ? 1 : monthly ? months : COMPARISON_YEARS,
           }
         : { granularity: "month" as const, ...reportHistoryWindow(range) };
       const batch = await request(window);
       const matches = comparison
-        ? matchesComparisons(range, batch, months)
+        ? matchesComparisons(range, batch, baselinePeriod ?? months)
         : matchesReportHistory(range, batch);
       return matches && matchesScope(batch, metric, scope) ? batch : null;
     },
-    [accountBookId, locale, range, loadHistory, metric, scope, kind],
+    [
+      accountBookId,
+      locale,
+      range,
+      loadHistory,
+      metric,
+      scope,
+      kind,
+      baselinePeriod,
+    ],
   );
   const source = useMemo(
     () => ({ overview, loadHistory }),
@@ -149,7 +164,14 @@ export function useReportHistory(
   );
   return useGainLossRequest({
     enabled: enabled && !!loadHistory && !!range && reportHasStarted(overview),
-    scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
+    scopeKey: JSON.stringify([
+      accountBookId,
+      locale,
+      metric,
+      scope,
+      kind,
+      baselinePeriod,
+    ]),
     refreshKey: source,
     load,
     errorMessage: (resource) =>

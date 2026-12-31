@@ -9,7 +9,10 @@ import {
   isAreaHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
-import { comparisonPeriods } from "@/shared/reporting/comparison-periods";
+import {
+  comparisonPeriods,
+  type SpecificPeriod,
+} from "@/shared/reporting/comparison-periods";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
@@ -27,21 +30,24 @@ type Overview = Pick<
   | "bookRevision"
 >;
 
-export function priorWindows(overview: Overview, months?: number) {
+export function priorWindows(
+  overview: Overview,
+  window?: number | SpecificPeriod,
+) {
   return comparisonPeriods(
     overview.periodDateRange.to,
     overview.selectedGranularity,
     overview.minBookingDate,
-    months,
+    window,
   );
 }
 
 export function matchesComparisons(
   overview: Overview,
   batch: ReportHistoryBatch,
-  months?: number,
+  window?: number | SpecificPeriod,
 ) {
-  const windows = priorWindows(overview, months);
+  const windows = priorWindows(overview, window);
   return (
     !!overview.bookRevision &&
     batch.revision === overview.bookRevision &&

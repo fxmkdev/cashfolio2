@@ -70,7 +70,7 @@ describe("parseStoredReportPageSessionState", () => {
       {},
     );
   });
-  test.each(["previous", "average", "off"])(
+  test.each(["previous", "average", "off", "2022-04", "2023", "12m-2024-05"])(
     "remembers the %s comparison setting",
     (comparison) => {
       expect(parseStoredReportPageSessionState({ comparison }).comparison).toBe(

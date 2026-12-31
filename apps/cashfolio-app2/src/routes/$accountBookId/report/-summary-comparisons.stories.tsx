@@ -4,6 +4,7 @@ import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "./-page-view.story-fixtures";
 import { historyBatch } from "./-history/card.story-fixtures";
 import type { LoadReportHistory } from "./-history/use-report-history";
+import { loadComparisons } from "./-breakdown.story-fixtures";
 
 const meta = {
   ...reportPageStoryMeta,
@@ -113,6 +114,85 @@ export const Monthly: Story = {
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
+export const SpecificPeriod: Story = {
+  name: "Specific Period Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: fn<LoadReportHistory>(async ({ data }) => ({
+      ...historyBatch,
+      points: [
+        {
+          ...historyBatch.points[0],
+          periodValue: data.baselinePeriod ?? "2026-01",
+          periodEndDate: data.baselinePeriod ? "2023-12-31" : "2026-01-31",
+          expenses: data.baselinePeriod ? 2500 : 1500,
+        },
+      ],
+    })),
+    loadBreakdownComparisons: async (request) => {
+      const batch = await loadComparisons({
+        ...request,
+        data: { ...request.data, mode: "previous" },
+      });
+      if (request.data.mode !== "2023-12") return batch;
+      const period = {
+        periodValue: "2023-12",
+        from: "2023-12-01",
+        to: "2023-12-31",
+      };
+      return {
+        ...batch,
+        mode: request.data.mode,
+        periods: [period],
+        averages: { ...batch.averages!, ranges: [period] },
+      };
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const compare = canvas.getByRole("combobox", { name: "Compare With" });
+    await userEvent.click(compare);
+    await userEvent.keyboard("December 2023");
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByRole("option", { name: "December 2023" }),
+    );
+    await waitFor(() => expect(compare).toHaveValue("December 2023"));
+    await expect(args.loadHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          comparisonPeriod: "2026-02",
+          baselinePeriod: "2023-12",
+          pageSize: 1,
+        }),
+      }),
+    );
+    const expenses = canvas.getByTestId("period-stat-card-expenses");
+    await waitFor(() => expect(expenses).toHaveTextContent("120%"));
+    await expect(
+      await canvas.findByTestId("period-breakdown-key"),
+    ).toHaveTextContent(/Dec 1.*31, 2023/);
+    await userEvent.click(
+      within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
+        name: "Table",
+      }),
+    );
+    const table = within(await canvas.findByTestId("period-breakdown-table"));
+    await table.findByText("December 2023");
+    const travel = (await table.findByText("Travel")).closest<HTMLElement>(
+      '[role="row"]',
+    )!;
+    await userEvent.dblClick(within(travel).getByText("3,000.00"));
+    await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith(
+      "travel",
+      "2023-12",
+    );
+    await chooseComparison(canvasElement, "Previous Period");
+    await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
+    await table.findByText("Previous Period");
+  },
+};
+
 export const GermanMobile: Story = {
   name: "German Comparison Details on Mobile",
   tags: ["regression", "!autodocs"],
