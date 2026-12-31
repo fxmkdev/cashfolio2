@@ -97,36 +97,40 @@ describe("reference-balance-loading", () => {
     ).toBeUndefined();
   });
 
-  it("keeps the original number, exact text and total together when the background read is newer", () => {
-    const native = {
-      ...createAccountRow(null),
-      balance: 10.004,
-      exactReferenceBalance: "10.004",
-    };
-    const foreign = {
-      ...createAccountRow(null),
-      id: "foreign",
-      currency: "USD",
-      exactBalance: "10",
-    };
-    const initial = getImmediateReferenceRows([native, foreign], "CHF");
-    const [cash, converted] = applyAccountReferenceBalances(
-      initial,
-      new Map([
-        [native.id, 20],
-        [foreign.id, 9.5],
-      ]),
-    );
-    expect(cash).toMatchObject({
-      balanceInReferenceCurrency: 10.004,
-      exactReferenceBalance: "10.004",
-    });
-    expect(calculateReferenceCurrencyBalanceTotal([cash])).toEqual({
-      balanceInReferenceCurrency: 10.004,
-      exactReferenceBalance: "10.004",
-    });
-    expect(converted.balanceInReferenceCurrency).toBe(9.5);
-  });
+  it.each(["CHF", "chf"])(
+    "keeps the original %s number, exact text and total together when the background read is newer",
+    (currency) => {
+      const native = {
+        ...createAccountRow(null),
+        currency,
+        balance: 10.004,
+        exactReferenceBalance: "10.004",
+      };
+      const foreign = {
+        ...createAccountRow(null),
+        id: "foreign",
+        currency: "USD",
+        exactBalance: "10",
+      };
+      const initial = getImmediateReferenceRows([native, foreign], "CHF");
+      const [cash, converted] = applyAccountReferenceBalances(
+        initial,
+        new Map([
+          [native.id, 20],
+          [foreign.id, 9.5],
+        ]),
+      );
+      expect(cash).toMatchObject({
+        balanceInReferenceCurrency: 10.004,
+        exactReferenceBalance: "10.004",
+      });
+      expect(calculateReferenceCurrencyBalanceTotal([cash])).toEqual({
+        balanceInReferenceCurrency: 10.004,
+        exactReferenceBalance: "10.004",
+      });
+      expect(converted.balanceInReferenceCurrency).toBe(9.5);
+    },
+  );
 
   it("shows loader for unresolved account values while loading", () => {
     expect(

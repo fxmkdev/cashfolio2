@@ -1,4 +1,4 @@
-import { Unit } from "@/.prisma-client/enums";
+import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import type { GroupBalanceAggregation } from "../grid/reference-balance-aggregation";
 import {
   isReferenceCurrencyTotalFooterRow,
@@ -19,9 +19,11 @@ export function getImmediateReferenceBalance(args: {
   }
 
   if (
-    data.unit !== Unit.CURRENCY ||
-    !data.currency ||
-    data.currency !== referenceCurrency
+    !isReferenceCurrencyUnit({
+      unit: data.unit,
+      currency: data.currency,
+      referenceCurrency,
+    })
   ) {
     return undefined;
   }

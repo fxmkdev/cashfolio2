@@ -1,3 +1,4 @@
+import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import type { TFunction } from "i18next";
 import { Unit } from "@/.prisma-client/enums";
 import { assetClassOptions } from "@/shared/classification/asset-class";
@@ -82,7 +83,13 @@ export function getAccountListUnitIdentifierDisplayValue(args: {
   if (!data.unit) return undefined;
   switch (data.unit) {
     case Unit.CURRENCY:
-      return data.currency === referenceCurrency ? undefined : data.currency;
+      return isReferenceCurrencyUnit({
+        unit: data.unit,
+        currency: data.currency,
+        referenceCurrency,
+      })
+        ? undefined
+        : data.currency;
     case Unit.SECURITY:
       return data.symbol;
     case Unit.CRYPTOCURRENCY:
@@ -100,7 +107,11 @@ export function getAccountListBalanceValue(args: {
     !data ||
     isReferenceCurrencyTotalFooterRow(data) ||
     data.nodeType !== "account" ||
-    (data.unit === Unit.CURRENCY && data.currency === referenceCurrency)
+    isReferenceCurrencyUnit({
+      unit: data.unit,
+      currency: data.currency,
+      referenceCurrency,
+    })
   ) {
     return null;
   }
