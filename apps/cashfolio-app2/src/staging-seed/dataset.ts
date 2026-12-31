@@ -18,6 +18,7 @@ import {
   book,
   opening,
   post,
+  transfer,
   type SeedBook,
   type SeedDataset,
 } from "./dataset-model";
@@ -140,15 +141,23 @@ function generateDataset(
     profile === "demo" ? fromUtcPlainDate(openingJuly) : startDate,
   );
   householdAccounts(household, profile);
-  if (profile === "demo") demoTransactions(household, startDate, resolvedToday);
-  else householdTransactions(household, resolvedToday);
+  const edges = edgeCases(startDate, resolvedToday);
+  if (profile === "demo") {
+    demoTransactions(household, startDate, resolvedToday);
+    transfer(
+      edges,
+      resolvedToday,
+      "Rounding demo: shared travel expense",
+      "current",
+      "travel",
+      "394.503",
+    );
+  } else {
+    householdTransactions(household, resolvedToday);
+  }
   return {
     today: resolvedToday,
-    books: [
-      household,
-      edgeCases(startDate, resolvedToday),
-      book("empty", "3. Empty Demo", startDate),
-    ],
+    books: [household, edges, book("empty", "3. Empty Demo", startDate)],
   };
 }
 

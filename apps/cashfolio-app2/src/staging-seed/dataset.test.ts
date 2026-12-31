@@ -753,6 +753,25 @@ describe("staging synthetic dataset", () => {
     }
   });
 
+  it("shows a fractional CHF credit and running balance on the seed date", () => {
+    const day = new Date("2026-12-31");
+    const edges = generateStagingDataset(day).books[1];
+    const expense = edges.transactions.find(
+      (tx) => tx.description === "Rounding demo: shared travel expense",
+    );
+    expect(expense?.bookings).toMatchObject([
+      { accountKey: "current", date: day, currency: "CHF", value: "-394.503" },
+      { accountKey: "travel", date: day, currency: "CHF", value: "394.503" },
+    ]);
+    const ledger = allBookings(edges).filter(
+      (row) => row.accountKey === "current",
+    );
+    expect(ledger.filter((row) => row.date >= day)).toHaveLength(1);
+    expect(Decimal.sum(...ledger.map((row) => row.value)).toFixed()).toBe(
+      "915.497",
+    );
+  });
+
   it("isolates missing valuation and crosses a month boundary without future bookings", () => {
     const edges = dataset.books[1];
     expect(

@@ -135,6 +135,15 @@ stays empty apart from its system Gain/Loss account. The curated values take
 effect after deploying the updated image and manually seeding it; editing the
 fixtures does not immediately reset deployed data.
 
+## Test rounded amounts
+
+In `2. Valuation Edge Cases`, open `Cash → Transfer account CHF`. Find
+`Rounding demo: shared travel expense` on the Zurich seed date. Both sides of
+the transaction use CHF. Hover over the dotted underline on the credit
+(`394.50`) to see `394.503` and on the running balance (`915.49`) to see
+`915.497`. Separators follow your regional format. The preceding balance of CHF
+1,310.00 has no underline.
+
 ## Test gain/loss asset-class grouping
 
 In `1. Swiss Household Demo`, the transaction
