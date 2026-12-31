@@ -649,7 +649,7 @@
     "comparisonHelp": "Show Comparison Details",
     "comparisonMonths_one": "Average ({{count}} Month)",
     "comparisonMonths_other": "Average ({{count}} Months)",
-    "comparisonOff": "Off",
+    "comparisonOff": "No Comparison",
     "comparisonPrevious": "Income, expenses and other totals use the previous period. For a period in progress, only the matching days are included.",
     "comparisonStale": "Comparison data no longer matches this report.",
     "comparisonThroughDate": "{{range}}, through {{date}} each year",

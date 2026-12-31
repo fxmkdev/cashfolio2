@@ -7,6 +7,7 @@ import {
   Popover,
   Stack,
   Text,
+  Title,
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
@@ -30,6 +31,7 @@ import classes from "./period-filter-action.module.css";
 export type PeriodFilterActionProps = ReturnType<
   typeof getPeriodFilterControls
 > & {
+  heading?: boolean;
   clearFilterLabel?: string;
   clearFilterDisabled?: boolean;
   onClearFilter?: () => void;
@@ -125,7 +127,7 @@ function QuickPicks({
 }
 
 export function PeriodFilterAction(controls: PeriodFilterActionProps) {
-  const { picker, onClearFilter, selectedPeriodLabel } = controls;
+  const { picker, onClearFilter, selectedPeriodLabel, heading } = controls;
   const locale = useUserLocale();
   const { t } = useTranslation("calendar");
   const [panel, setPanel] = useState<"quick" | "free" | "back" | null>(null);
@@ -154,8 +156,9 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
         events={{ hover: true, focus: true, touch: false }}
       >
         <Button
-          variant="default"
-          px="xs"
+          variant={heading ? "subtle" : "default"}
+          color={heading ? "gray" : undefined}
+          px={heading ? 6 : "xs"}
           aria-label={name}
           aria-description={destination}
           disabled={!target}
@@ -169,82 +172,98 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
       </Tooltip>
     );
   }
+  const selector = (
+    <Popover
+      opened={!!panel}
+      onChange={(open) => setPanel(open ? "quick" : null)}
+      position={heading ? "bottom-start" : "bottom-end"}
+      trapFocus
+      returnFocus
+      shadow="md"
+      middlewares={{ flip: true, shift: { crossAxis: true, padding: 8 } }}
+    >
+      <Popover.Target>
+        <Button
+          variant={heading ? "subtle" : "default"}
+          color={heading ? "gray" : undefined}
+          data-heading={heading || undefined}
+          justify="center"
+          onClick={() => setPanel(panel ? null : "quick")}
+          className={classes.trigger}
+          data-testid="period-picker-trigger"
+        >
+          <span className={classes.triggerContent}>
+            <span className={classes.triggerLabel}>
+              {controls.periodMode === "rolling" && !picker.active
+                ? t("rolling")
+                : selectedPeriodLabel}
+            </span>
+            <IconChevronDown size={16} />
+          </span>
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown
+        p="xs"
+        className={classes.dropdown}
+        w={
+          panel === "free"
+            ? "min(34rem, calc(100vw - 1rem))"
+            : "min(25rem, calc(100vw - 1rem))"
+        }
+      >
+        {panel === "free" ? (
+          <FreeSelection
+            picker={picker}
+            choose={choose}
+            back={() => setPanel("back")}
+            cancel={close}
+          />
+        ) : (
+          <>
+            <QuickPicks
+              picker={picker}
+              choose={choose}
+              returning={panel === "back"}
+              browse={() => setPanel("free")}
+            />
+            {onClearFilter && (
+              <>
+                <Divider my={4} />
+                <Button
+                  fullWidth
+                  variant="subtle"
+                  color="gray"
+                  leftSection={<IconX size={16} />}
+                  disabled={controls.clearFilterDisabled}
+                  onClick={() => {
+                    close();
+                    onClearFilter();
+                  }}
+                >
+                  {controls.clearFilterLabel ?? t("clear")}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </Popover.Dropdown>
+    </Popover>
+  );
+  if (heading) {
+    return (
+      <Group wrap="nowrap" gap={2} miw={0}>
+        {arrow(-1)}
+        <Title order={2} className={classes.heading}>
+          {selector}
+        </Title>
+        {arrow(1)}
+      </Group>
+    );
+  }
   return (
     <SplitButtonGroup maw="100%">
       {arrow(-1)}
-      <Popover
-        opened={!!panel}
-        onChange={(open) => setPanel(open ? "quick" : null)}
-        position="bottom-end"
-        trapFocus
-        returnFocus
-        shadow="md"
-        middlewares={{ flip: true, shift: { crossAxis: true, padding: 8 } }}
-      >
-        <Popover.Target>
-          <Button
-            variant="default"
-            justify="center"
-            onClick={() => setPanel(panel ? null : "quick")}
-            className={classes.trigger}
-            data-testid="period-picker-trigger"
-          >
-            <span className={classes.triggerContent}>
-              <span className={classes.triggerLabel}>
-                {controls.periodMode === "rolling" && !picker.active
-                  ? t("rolling")
-                  : selectedPeriodLabel}
-              </span>
-              <IconChevronDown size={16} />
-            </span>
-          </Button>
-        </Popover.Target>
-        <Popover.Dropdown
-          p="xs"
-          className={classes.dropdown}
-          w={
-            panel === "free"
-              ? "min(34rem, calc(100vw - 1rem))"
-              : "min(25rem, calc(100vw - 1rem))"
-          }
-        >
-          {panel === "free" ? (
-            <FreeSelection
-              picker={picker}
-              choose={choose}
-              back={() => setPanel("back")}
-              cancel={close}
-            />
-          ) : (
-            <>
-              <QuickPicks
-                picker={picker}
-                choose={choose}
-                returning={panel === "back"}
-                browse={() => setPanel("free")}
-              />
-              {onClearFilter && (
-                <>
-                  <Divider my={4} />
-                  <Button
-                    fullWidth
-                    variant="subtle"
-                    color="gray"
-                    leftSection={<IconX size={16} />}
-                    disabled={controls.clearFilterDisabled}
-                    onClick={() => {
-                      close();
-                      onClearFilter();
-                    }}
-                  >
-                    {controls.clearFilterLabel ?? t("clear")}
-                  </Button>
-                </>
-              )}
-            </>
-          )}
-        </Popover.Dropdown>
-      </Popover>
+      {selector}
       {arrow(1)}
     </SplitButtonGroup>
   );

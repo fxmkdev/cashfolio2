@@ -98,6 +98,7 @@ export function ReportPageContent() {
         netWorthReconciliation={netWorthReconciliation}
         onPeriodChange={(nextPeriodValue) =>
           navigate({
+            resetScroll: false,
             search: (previousSearch) => ({
               ...previousSearch,
               period:

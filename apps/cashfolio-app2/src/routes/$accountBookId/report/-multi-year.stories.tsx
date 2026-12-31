@@ -349,10 +349,16 @@ function localized(language: string, label: string, monthly: string): Story {
     tags: ["regression", "!autodocs"],
     play: async ({ canvasElement }) => {
       const canvas = within(canvasElement);
+      await userEvent.click(
+        canvas.getByRole("button", {
+          name: german ? "Ansicht" : "Ver",
+        }),
+      );
       await choose(canvasElement, label, monthly);
       await expect(canvas.getByRole("combobox", { name: label })).toHaveValue(
         monthly,
       );
+      await userEvent.keyboard("{Escape}");
       await expect(
         canvas.getByTestId("period-stat-card-expenses"),
       ).toHaveAccessibleName(

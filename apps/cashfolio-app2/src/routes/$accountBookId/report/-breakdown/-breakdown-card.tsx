@@ -151,6 +151,7 @@ export function PeriodBreakdownCard({
 
   return (
     <DrilldownCardShell
+      section="breakdown"
       title={breakdownTitle}
       subtitle={
         comparison && !showComparisonKey

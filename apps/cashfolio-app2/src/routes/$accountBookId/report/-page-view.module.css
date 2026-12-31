@@ -1,3 +1,7 @@
+.report {
+  container: report / inline-size;
+}
+
 .breakdownContextRow {
   margin-top: 4px;
 }

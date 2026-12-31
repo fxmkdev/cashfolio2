@@ -320,6 +320,7 @@ export function ReportHistoryCard(
   return (
     <Card
       component="section"
+      data-report-section="history"
       className={styles.card}
       aria-label={
         yearly ? t("reports:yearlyHistory") : t("reports:monthlyHistory")

@@ -93,6 +93,7 @@ export function PeriodAllocationBreakdownCard({
 
   return (
     <DrilldownCardShell
+      section="allocation"
       title={breakdownTitle}
       subtitle={breakdownSubtitle}
       breadcrumbs={breadcrumbs}

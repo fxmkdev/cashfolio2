@@ -121,7 +121,13 @@ export function FlowOfFundsCard({
       : t("reports:outflowTitle", { name });
   }
   return (
-    <Card withBorder radius="md" p="lg" data-testid="flow-of-funds">
+    <Card
+      withBorder
+      radius="md"
+      p="lg"
+      data-testid="flow-of-funds"
+      data-report-section="funds"
+    >
       <Stack gap="md">
         <Group justify="space-between">
           <div>

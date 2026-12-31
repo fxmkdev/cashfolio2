@@ -129,7 +129,7 @@ export const YearlyAverageMarkers: Story = {
       await canvas.findByTestId("period-breakdown-key"),
     ).toHaveTextContent("Average (3 Years)");
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     const chartType = within(canvas.getByLabelText("Breakdown Chart Type"));
@@ -151,7 +151,7 @@ export const YearlyAverageMarkers: Story = {
     await expect(await within(salary).findByText("+6.9%")).toBeVisible();
     await expect(table.getAllByText("Average (3 Years)")).toHaveLength(1);
     await expect(table.queryByText("Historical Average")).toBeNull();
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(table.queryByText("Change")).toBeNull();
     await expect(await table.findByText("Average (3 Years)")).toBeVisible();
     await expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1);

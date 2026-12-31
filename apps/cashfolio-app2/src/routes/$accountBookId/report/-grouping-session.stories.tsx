@@ -116,7 +116,7 @@ export const AccountBooksKeepIndependentPaths: Story = {
         name: "Table",
       }),
     ).toBeChecked();
-    await expect(comparison()).toHaveValue("Off");
+    await expect(comparison()).toHaveValue("No Comparison");
     await waitFor(() => {
       const stored = JSON.parse(
         sessionStorage.getItem(`cashfolio:reportPageState:${secondBookId}`)!,

@@ -95,6 +95,7 @@ export function useReportDisplay(
       ...model,
       key,
       labels,
+      duration,
       unitLabel,
       caption,
       range,

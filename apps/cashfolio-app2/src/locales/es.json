@@ -682,7 +682,7 @@
     "comparisonMonths_one": "Promedio ({{count}} mes)",
     "comparisonMonths_many": "Promedio ({{count}} meses)",
     "comparisonMonths_other": "Promedio ({{count}} meses)",
-    "comparisonOff": "Desactivado",
+    "comparisonOff": "Sin comparación",
     "comparisonPrevious": "Los ingresos, los gastos y los demás totales se comparan con los del período anterior. Si el período está en curso, solo se incluyen los días correspondientes.",
     "comparisonStale": "Los datos de comparación ya no coinciden con este informe.",
     "comparisonThroughDate": "{{range}}, hasta el {{date}} de cada año",

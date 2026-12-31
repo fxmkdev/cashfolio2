@@ -255,7 +255,7 @@ export function ContributionChartCard(args: {
   );
 
   return (
-    <Card withBorder radius="md" p="md">
+    <Card withBorder radius="md" p="md" data-report-section="contribution">
       <Stack gap="sm">
         <Title order={4}>{t("reports:contribution")}</Title>
         <Text c="dimmed" size="sm">

@@ -353,6 +353,47 @@ test("period picker opens on the selected page and shows history only for the ye
   ).toHaveAttribute("data-selected", "true");
 });
 
+test("changing periods keeps Expenses below the pinned header when History disappears", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 540 });
+  await seedThreeBookingSplitTransaction({
+    accountBookId: seeded.accountBookId,
+    description: "E2E Report Scroll Seed",
+    currentAccountId: seeded.cashAccount.id,
+    debitAccountIds: [seeded.savingsAccount.id, seeded.expenseAccount.id],
+    date: "2025-02-07T00:00:00.000Z",
+  });
+  await page.goto(`/${seeded.accountBookId}/report?period=12m-2026-04`);
+  const history = page.getByRole("region", { name: "Monthly History" });
+  await expect(history.locator("canvas").first()).toBeVisible();
+  const expenses = page.getByRole("heading", { name: "Expenses Breakdown" });
+  const picker = page.getByTestId("period-picker-trigger");
+  await expenses.evaluate((element) => {
+    window.scrollBy(0, element.getBoundingClientRect().top - 96);
+  });
+  await expect(picker).toBeInViewport();
+  await picker.click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
+  await page
+    .getByTestId("period-month-picker")
+    .getByRole("button", { name: "April 2026" })
+    .click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(picker).toHaveText("April 2026");
+  await expect(history).toHaveCount(0);
+  await expect
+    .poll(() =>
+      expenses.evaluate((element) =>
+        Math.abs(element.getBoundingClientRect().top - 96),
+      ),
+    )
+    .toBeLessThanOrEqual(2);
+  await page.getByRole("button", { name: "Previous Period" }).click();
+  await expect(picker).toHaveText("March 2026");
+  await expect(expenses).toBeInViewport();
+});
+
 test("period previous/next controls update the period query parameter", async ({
   page,
 }) => {

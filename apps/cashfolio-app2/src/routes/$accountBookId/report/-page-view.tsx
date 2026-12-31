@@ -25,14 +25,12 @@ import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import {
-  ReportHeaderActions,
-  ReportHeading,
+  ReportHeader,
+  type ReportHeaderProps,
 } from "./-selector/-report-header-actions";
+import { useReportPosition } from "./-selector/-use-report-position";
+import classes from "./-page-view.module.css";
 import { ComparisonSubtitle } from "./-comparison-subtitle";
-import {
-  TopPageHeader,
-  type TopPageHeaderProps,
-} from "@/components/layout/top-page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import type { getPeriodOverview } from "@/server/period";
 import type { UserLocale } from "@/user-locale";
@@ -92,7 +90,7 @@ function ReportHeaderAndSummary({
   ReportPageViewProps,
   "accountBookId" | "overview" | "loadHistory" | "netWorthReconciliation"
 > & {
-  header: TopPageHeaderProps;
+  header: ReportHeaderProps;
   comparison: ComparisonMode;
   allowExtras: boolean;
   colors: DashboardChartThemeColors;
@@ -144,10 +142,13 @@ function ReportHeaderAndSummary({
 
   return (
     <>
-      <TopPageHeader
+      <ReportHeader
         {...header}
-        description={
-          comparisons && <ComparisonSubtitle comparisons={comparisons} />
+        comparisonDetails={
+          comparisons &&
+          comparison !== "off" && (
+            <ComparisonSubtitle comparisons={comparisons} mode={comparison} />
+          )
         }
       />
       <Stack gap="lg" mb="lg">
@@ -289,25 +290,19 @@ export function ReportPageView({
     ? session.comparison
     : "off";
   const effectiveSession = { ...session, comparison };
-  const periodFilterActionProps = useReportPeriodFilterActionProps({
-    overview,
+  const { shell, changePeriod } = useReportPosition(
+    selectedPeriodValue,
     onPeriodChange,
+  );
+  const period = useReportPeriodFilterActionProps({
+    overview,
+    onPeriodChange: changePeriod,
   });
   const header = {
-    heading: (
-      <ReportHeading
-        label={periodFilterActionProps.selectedPeriodLabel}
-        display={display}
-      />
-    ),
-    actions: (
-      <ReportHeaderActions
-        display={display}
-        session={effectiveSession}
-        allowPrevious={allowPrevious}
-        period={periodFilterActionProps}
-      />
-    ),
+    display,
+    session: effectiveSession,
+    allowPrevious,
+    period,
   };
   // A closed calendar period before book opening still has an empty History view.
   const { from, to } = overview.periodDateRange;
@@ -315,10 +310,14 @@ export function ReportPageView({
     !emptyMultiYear && overview.selectedPeriodLabel !== null && from <= to;
   return (
     <DisplayContext value={pricedDisplay}>
-      <PageShell>
+      <PageShell
+        ref={shell}
+        className={classes.report}
+        style={{ flex: "0 0 auto" }}
+      >
         {!hasReport ? (
           <>
-            <TopPageHeader {...header} />
+            <ReportHeader {...header} />
             {!emptyMultiYear && (
               <Text c="dimmed">
                 {overview.selectedGranularity === "rolling"

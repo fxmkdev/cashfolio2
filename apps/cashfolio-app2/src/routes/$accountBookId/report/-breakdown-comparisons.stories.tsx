@@ -222,7 +222,7 @@ export const PeriodBreakdownComparison: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Income" }));
     await table.findByText("Consulting");
     await expect(table.getByText("Historical Average")).toBeVisible();
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(table.queryByText("Change")).toBeNull();
     await expect(table.getByText("Trailing Monthly Average")).toBeVisible();
     await expect(args.loadBreakdownComparisons).toHaveBeenCalledTimes(2);
@@ -246,7 +246,7 @@ export const ComparisonMarkerModes: Story = {
     );
     await userEvent.click(canvas.getByRole("radio", { name: "Expenses" }));
     await canvas.findByTestId("period-breakdown-key");
-    await chooseComparison(canvasElement, "Off");
+    await chooseComparison(canvasElement, "No Comparison");
     await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
   },

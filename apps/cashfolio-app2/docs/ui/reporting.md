@@ -29,6 +29,21 @@ includes dates through yesterday UTC. The current month or year stays empty
 until its first day closes. Direct booking searches include today and scheduled
 entries. Report links keep the exact dates shown in the report.
 
+### Report header
+
+The period heading opens the shared picker. It stays pinned with the navigation
+arrows and report controls as you scroll. Coverage dates and availability
+messages appear at the top. The display unit and any active comparison stay
+visible throughout the report.
+
+When the report gets narrower, **View** holds **Group Accounts By** and
+**Compare With**. On phones it also holds **Show As**. The available report
+width accounts for the sidebar.
+
+Changing the period from the header keeps the current card in view, even when
+History appears or disappears above it. If the card itself disappears, return to
+the summary or the empty report.
+
 ## Complete calendar years
 
 Short books exclude a partial opening year. All complete years count, including

@@ -1,6 +1,14 @@
 import type { ReportDisplay } from "../-display";
 import type { TFunction } from "i18next";
-import { Flex, Select, Title, Text } from "@mantine/core";
+import { Button, Group, Popover, Select, Stack, Text } from "@mantine/core";
+import {
+  IconArrowsDiff,
+  IconCalculator,
+  IconChevronDown,
+  IconHierarchy,
+  IconAdjustmentsHorizontal,
+} from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   PeriodFilterAction,
@@ -15,49 +23,14 @@ import {
   isComparisonMode,
   type useReportPageSessionState,
 } from "./-page-session-state";
+import classes from "./-report-header.module.css";
 
-export function ReportHeading({
-  label,
-  display,
-}: {
-  label: string;
+export type ReportHeaderProps = {
+  allowPrevious: boolean;
   display?: ReportDisplay;
-}) {
-  const { t } = useTranslation("calendar");
-  const coverage = display?.overview.multiYear;
-  const preset = coverage?.lifetime;
-  const name =
-    preset === "all-time"
-      ? t("allTime")
-      : preset === "all-complete-years"
-        ? t("allCompleteYears")
-        : undefined;
-  return (
-    <div>
-      <Title order={2}>{label}</Title>
-      {display && (
-        <Text size="sm">
-          {[
-            name,
-            display.unitLabel,
-            preset === "all-time" ? undefined : display.range,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </Text>
-      )}
-      {coverage?.requestedYears &&
-        coverage.yearCount < coverage.requestedYears && (
-          <Text role="status" size="sm">
-            {t("reports:availableYears", {
-              available: coverage.yearCount,
-              requested: coverage.requestedYears,
-            })}
-          </Text>
-        )}
-    </div>
-  );
-}
+  session: ReturnType<typeof useReportPageSessionState>;
+  period: PeriodFilterActionProps;
+};
 
 function unitDescription(display: ReportDisplay, t: TFunction<"calendar">) {
   const coverage = display.overview.multiYear;
@@ -71,33 +44,43 @@ function unitDescription(display: ReportDisplay, t: TFunction<"calendar">) {
       : t("reports:annualRequiresTwo");
 }
 
-export function ReportHeaderActions({
+function ReportOptions({
   session,
   display,
   period,
   allowPrevious,
-}: {
-  allowPrevious: boolean;
-  display?: ReportDisplay;
-  session: ReturnType<typeof useReportPageSessionState>;
-  period: PeriodFilterActionProps;
-}) {
+  inView = false,
+  description,
+}: ReportHeaderProps & { inView?: boolean; description?: string }) {
   const { t } = useTranslation("calendar");
-  const monthly = display?.unit === "monthlyAverage";
+  const allowAverage =
+    period.periodMode !== "multi-year" && display?.unit !== "monthlyAverage";
   const isHydrated = useHydrated();
+
+  function control(label: string, icon: ReactNode) {
+    return inView
+      ? { label, comboboxProps: { withinPortal: false } }
+      : {
+          "aria-label": label,
+          title: label,
+          leftSection: icon,
+          leftSectionWidth: 30,
+          rightSection: <IconChevronDown size={14} />,
+          rightSectionWidth: 26,
+          classNames: { input: classes.input },
+          comboboxProps: {
+            width: "max-content",
+            position: "bottom-end" as const,
+          },
+        };
+  }
+
   return (
-    <Flex
-      gap="sm"
-      wrap="wrap"
-      maw="100%"
-      direction={{ base: "column", sm: "row" }}
-      align={{ base: "stretch", sm: "flex-end" }}
-      w={{ base: "100%", sm: "auto" }}
-    >
+    <>
       <Select
-        label={t("reports:groupBy")}
+        {...control(t("reports:groupBy"), <IconHierarchy size={16} />)}
+        className={inView ? undefined : classes.secondary}
         disabled={!isHydrated}
-        w={{ base: "100%", sm: "13rem" }}
         data={reportingGroupingOptions(t)}
         value={session.selectedGrouping}
         allowDeselect={false}
@@ -105,32 +88,13 @@ export function ReportHeaderActions({
           if (isReportingGrouping(value)) session.setSelectedGrouping(value);
         }}
       />
-      {(allowPrevious || (period.periodMode !== "multi-year" && !monthly)) && (
-        <Select
-          label={t("reports:compareWith")}
-          disabled={!session.ready}
-          w={{ base: "100%", sm: "14rem" }}
-          data={[
-            { value: "previous", label: t("previousPeriod") },
-            ...(period.periodMode !== "multi-year" && !monthly
-              ? [{ value: "average", label: t("reports:historicalAverage") }]
-              : []),
-            { value: "off", label: t("reports:comparisonOff") },
-          ]}
-          value={session.comparison}
-          allowDeselect={false}
-          onChange={(value) => {
-            if (isComparisonMode(value)) session.setComparison(value);
-          }}
-        />
-      )}
       {display && (
         <Select
-          label={t("reports:showAs")}
+          {...control(t("reports:showAs"), <IconCalculator size={16} />)}
+          className={inView ? classes.mobile : classes.unit}
           disabled={!session.ready || display.units.length === 1}
-          w={{ base: "100%", sm: "14rem" }}
           allowDeselect={false}
-          description={unitDescription(display, t)}
+          aria-description={description}
           data={display.units.map((value) => ({
             value,
             label: display.labels[value],
@@ -142,7 +106,123 @@ export function ReportHeaderActions({
           }}
         />
       )}
-      <PeriodFilterAction {...period} />
-    </Flex>
+      {(allowPrevious || allowAverage) && (
+        <Select
+          {...control(t("reports:compareWith"), <IconArrowsDiff size={16} />)}
+          className={inView ? undefined : classes.secondary}
+          disabled={!session.ready}
+          data={[
+            { value: "previous", label: t("previousPeriod") },
+            ...(allowAverage
+              ? [{ value: "average", label: t("reports:historicalAverage") }]
+              : []),
+            { value: "off", label: t("reports:comparisonOff") },
+          ]}
+          value={session.comparison}
+          allowDeselect={false}
+          onChange={(value) => {
+            if (isComparisonMode(value)) session.setComparison(value);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function ReportHeader({
+  comparisonDetails,
+  ...props
+}: ReportHeaderProps & { comparisonDetails?: ReactNode }) {
+  const { display, period, session } = props;
+  const { t } = useTranslation("calendar");
+  const coverage = display?.overview.multiYear;
+  const preset = coverage?.lifetime;
+  const name =
+    preset === "all-time"
+      ? t("allTime")
+      : preset === "all-complete-years"
+        ? t("allCompleteYears")
+        : undefined;
+  const description = display && unitDescription(display, t);
+  const options = { ...props, description };
+  const view = t("reports:view");
+  return (
+    <>
+      <header className={classes.toolbar} data-report-toolbar>
+        <Group wrap="nowrap" justify="space-between" gap="xs">
+          <PeriodFilterAction {...period} heading />
+          <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
+            <ReportOptions {...options} />
+            <Popover
+              position="bottom-end"
+              shadow="md"
+              trapFocus
+              returnFocus
+              withinPortal={false}
+              width="min(18rem, calc(100vw - 2rem))"
+            >
+              <Popover.Target>
+                <Button
+                  variant="default"
+                  aria-label={view}
+                  className={classes.view}
+                  px="xs"
+                >
+                  <IconAdjustmentsHorizontal size={18} />
+                  <span className={classes.viewLabel}>{view}</span>
+                </Button>
+              </Popover.Target>
+              <Popover.Dropdown className={classes.panel}>
+                <Stack gap="sm">
+                  <ReportOptions {...options} inView />
+                </Stack>
+              </Popover.Dropdown>
+            </Popover>
+          </Group>
+        </Group>
+        <Group gap="xs" c="dimmed" className={classes.context}>
+          {display && (
+            <Text className={classes.mobile} size="sm">
+              {display.labels[display.unit]}
+            </Text>
+          )}
+          {comparisonDetails ||
+            (session.comparison !== "off" && (
+              <Text size="sm" className={classes.compactComparison}>
+                {session.comparison === "previous"
+                  ? t("previousPeriod")
+                  : t("reports:historicalAverage")}
+              </Text>
+            ))}
+        </Group>
+      </header>
+      <div className={classes.details}>
+        {display && (
+          <Text size="sm" c="dimmed">
+            {[
+              name,
+              display.duration,
+              preset === "all-time" ? undefined : display.range,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        )}
+        {coverage?.requestedYears &&
+          coverage.yearCount < coverage.requestedYears && (
+            <Text role="status" size="sm">
+              {t("reports:availableYears", {
+                available: coverage.yearCount,
+                requested: coverage.requestedYears,
+              })}
+            </Text>
+          )}
+        {description && (
+          <Text size="sm" c="dimmed">
+            {description}
+          </Text>
+        )}
+      </div>
+    </>
   );
 }
