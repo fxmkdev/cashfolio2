@@ -4,7 +4,7 @@ Architecture and implementation patterns for `apps/cashfolio-app2`.
 
 - [Architecture and ownership map](architecture.md)
 - [Architecture improvements](architecture-improvements.md)
-- [Multi-year periods and averages on the Period page](multi-year-periods.md)
+- [Multi-year periods and averages](ui/reporting.md#complete-calendar-years)
 - [Module ownership and import boundaries](module-boundaries.md)
 - [Routing](routing.md)
 - [Server functions](server-functions.md)

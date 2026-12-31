@@ -16,10 +16,30 @@ gain/loss and Flow of Funds detail requests.
 
 **Show As** uses the original overview in the browser. It changes neither loader
 inputs nor cache keys. Fixed spans send only the
-[annual History request](../multi-year-periods.md#annual-history-contract) and
-any explicit scope or detail reads. Do not request comparisons, breakdown
-averages or monthly History. Switching units keeps the same overview, annual
-points and drill targets.
+[annual History request](#annual-history) and any explicit scope or detail
+reads. Do not request comparisons, breakdown averages or monthly History.
+Switching units keeps the same overview, annual points and drill targets.
+
+## Annual History
+
+The
+[Period card](../../src/routes/$accountBookId/report/-history/annual-history.ts)
+sends `annualReport: true` and the overview revision on yearly History requests.
+The exclusive `before` cursor is the year after the cutoff. Fixed spans request
+the actual year count in one page. [Lifetime reports](#lifetime-reports) can
+span multiple pages. Totals and scope options include offsetting and unpriced
+activity. Scoped requests use the same window.
+
+Annual metrics have a separate cache key because standalone History uses
+different scope rules. Incomplete points stay out of the cache. The `incomplete`
+flags describe the whole point, while `valuation` identifies partial or
+unavailable figures for the selected scope. Show a warning for a priced subtotal
+and a gap for a missing valuation. An inactive year remains zero.
+
+The annual reference line uses the selected flow's overview total and the
+eligible `annualAverage` from the
+[display model](../ui/reporting.md#display-model). It stays fixed across **Show
+As** changes. Year-end balances have no reference line.
 
 ## Lifetime reports
 
@@ -429,6 +449,40 @@ a page of 50 transactions. This prevents a rolling period from changing the
 results of a drill-down after midnight. IDs are unique within a page and ordered
 by descending posting date then transaction ID. The overview response carries no
 transaction list.
+
+### Flow of Funds valuation
+
+The overview reports sparse `flowValuation` issues by metric and scope. The
+global skipped count also includes balance conversions, so it cannot determine a
+flow's availability. Sources & Uses and Allocation can share row IDs. Keep
+`sourceIssues` for each attributed direction and movement separate from
+`allocationIssue`. An unpriced internal exchange after reserving fees affects
+allocation alone. The net headline still uses Savings or Cash Flow if source
+attribution fails.
+
+Each row carries its own `valuationIssue` and `changeIssue`. When an unpriced
+trade leaves a gain in the reconciliation movement, preserve reconciliation and
+use `availableMovement` for the independently priced subtotal. Likewise,
+`availableChange` supplies the priced change when it differs. Aggregate these
+subtotals before rounding. Priced postings or adjustments that cancel still
+count as valued activity. Idle zero balances provide no pricing evidence.
+
+For tracked holdings, collect movements as FIFO applies postings. Trades use
+effective execution amounts. Transfers carry signed lot cost, including the
+portion closing opposite lots. Across a period boundary, use the basis removed
+or added in the period. Recorded statement adjustments affect FIFO and valuation
+only. A discarded exchange marks every affected holding. A priced lot match
+still counts as realized activity if gains offset and an open lot lacks a
+closing quote.
+
+For a transfer pending at the cutoff, use the actual balance posting in closing
+clearing. Replay the priced in-range leg on a private copy of opening lots in
+chronological order with other postings of that unit. This prevents later
+transfers from spending the same lots. If no lots can be carried, the market
+fallback uses the overview's rate cache. With incomplete closing valuation, the
+sender retains the available FIFO basis and clearing retains the posting's
+converted amount. A missing posting quote affects both movements. Opening
+balances already include pre-period legs.
 
 ## Reporting data-loading boundary
 
