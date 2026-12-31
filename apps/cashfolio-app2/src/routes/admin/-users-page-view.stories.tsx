@@ -3,6 +3,7 @@ import { Notifications } from "@mantine/notifications";
 import { getGridApi } from "ag-grid-enterprise";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { UserRole } from "@/.prisma-client/enums";
+import { expectCenteredRowActionsTrigger } from "@/components/grid/row-actions-menu.story-helpers";
 import type { AdminUserListItem } from "@/server/admin-users";
 import { AdminUsersPageView } from "./-users-page-view";
 
@@ -70,9 +71,12 @@ export const PendingDeletion: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await canvas.findByText("Deletion pending")).toBeVisible();
     await expect(canvas.getByText("Admin (inactive)")).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "More Actions for Pending user" }),
-    );
+    const trigger = canvas.getByRole("button", {
+      name: "More Actions for Pending user",
+    });
+    await userEvent.hover(trigger);
+    expectCenteredRowActionsTrigger(trigger);
+    await userEvent.click(trigger);
     await expect(
       await body.findByRole("menuitem", { name: "Manage Roles" }),
     ).toHaveAttribute("aria-disabled", "true");

@@ -1,4 +1,7 @@
-import { openRowActionsMenu } from "@/components/grid/row-actions-menu.story-helpers";
+import {
+  expectCenteredRowActionsTrigger,
+  openRowActionsMenu,
+} from "@/components/grid/row-actions-menu.story-helpers";
 import { Box } from "@mantine/core";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
@@ -192,6 +195,7 @@ export const ConstrainedWidthWithGainLoss: Story = {
     });
     await userEvent.hover(nameCell);
     await waitFor(() => expect(actionsCell).toHaveStyle({ opacity: "1" }));
+    expectCenteredRowActionsTrigger(within(actionsCell).getByRole("button"));
     const actions = await openRowActionsMenu(accountRow);
     await userEvent.click(actions.getByRole("menuitem", { name: "Edit" }));
     const body = within(canvasElement.ownerDocument.body);

@@ -187,6 +187,8 @@ callers to override it when needed.
   `cellClass: "actions-cell"`. Ledger overrides width/minWidth/maxWidth to 88px.
   Preserve existing column pinning. Ledger Edit also uses `size="sm"`. Both
   controls retain 16px icons.
+- Center a standalone **More Actions** button horizontally and vertically in its
+  cell.
 - Action controls appear on whole-row hover and keyboard focus, including pinned
   cells, and stay revealed while their menu is open (styled in
   `src/components/grid/grid-theme.css`). Neither the dots nor Ledger Edit are
