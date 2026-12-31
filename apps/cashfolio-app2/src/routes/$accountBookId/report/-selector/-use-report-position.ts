@@ -70,6 +70,27 @@ function restorePosition(root: HTMLElement, position: Position) {
   return stop;
 }
 
+function revealFocusedControl(event: FocusEvent) {
+  const { currentTarget, target } = event;
+  if (
+    !(currentTarget instanceof HTMLElement) ||
+    !(target instanceof HTMLElement) ||
+    !target.matches(":focus-visible")
+  )
+    return;
+  const toolbar = currentTarget.querySelector("[data-report-toolbar]");
+  if (!toolbar || toolbar.contains(target)) return;
+  // Mantine's segmented controls focus a visually hidden radio beside its label.
+  const control =
+    target instanceof HTMLInputElement && target.type === "radio"
+      ? (target.labels?.[0] ?? target)
+      : target;
+  const gap =
+    control.getBoundingClientRect().top -
+    toolbar.getBoundingClientRect().bottom;
+  if (gap < 0) window.scrollBy(0, gap - 8);
+}
+
 export function useReportPosition(
   period: string,
   onChange: (value: string) => void,
@@ -92,7 +113,12 @@ export function useReportPosition(
         pending.current = null;
     }
     window.addEventListener("scroll", cancelPending);
-    return () => window.removeEventListener("scroll", cancelPending);
+    const report = shell.current;
+    report?.addEventListener("focusin", revealFocusedControl);
+    return () => {
+      window.removeEventListener("scroll", cancelPending);
+      report?.removeEventListener("focusin", revealFocusedControl);
+    };
   }, []);
 
   useLayoutEffect(() => {

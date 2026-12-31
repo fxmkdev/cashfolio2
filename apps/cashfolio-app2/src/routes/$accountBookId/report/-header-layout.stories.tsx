@@ -11,6 +11,10 @@ import {
 } from "./-page-view.story-fixtures";
 import { buildNetWorthReconciliationModel } from "./-net-worth/-net-worth-reconciliation";
 import { loadHistory } from "./-history/card.story-fixtures";
+import {
+  checkReverseTab,
+  checkLandscapeOptions,
+} from "./-header-layout.story-helpers";
 
 function ReportInAccountBookShell(props: ReportPageViewProps) {
   const [period, setPeriod] = useState(props.selectedPeriodValue);
@@ -340,6 +344,33 @@ export const ShortDesktop: Story = {
   name: "Short Desktop Interaction Test",
   tags: ["regression", "!autodocs"],
   play: checkLayout,
+};
+
+export const ReverseTab: Story = {
+  ...ShortDesktopView,
+  name: "Reverse Tab Below Pinned Header",
+  tags: ["regression", "!autodocs"],
+  play: ({ canvasElement }) => checkReverseTab(canvasElement),
+};
+
+export const ShortLandscape: Story = {
+  ...GermanRolling,
+  name: "View in Phone Landscape",
+  globals: {
+    ...GermanRolling.globals,
+    viewport: { value: "phoneLandscape", isRotated: false },
+  },
+  parameters: {
+    viewport: {
+      options: {
+        phoneLandscape: {
+          name: "Short Landscape",
+          styles: { width: "568px", height: "260px" },
+        },
+      },
+    },
+  },
+  play: ({ canvasElement }) => checkLandscapeOptions(canvasElement),
 };
 export const MobileView: Story = {
   globals: { viewport: { value: "cashfolioMobile", isRotated: false } },

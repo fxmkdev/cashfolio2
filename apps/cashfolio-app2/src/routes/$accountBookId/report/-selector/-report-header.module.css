@@ -1,3 +1,8 @@
+.panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .toolbar {
   position: sticky;
   top: var(--app-shell-header-offset, 0px);

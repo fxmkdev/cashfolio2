@@ -60,7 +60,15 @@ function ReportOptions({
 
   function control(label: string, icon: ReactNode) {
     return inView
-      ? { label, comboboxProps: { withinPortal: false } }
+      ? {
+          label,
+          // Keep options inside the focus trap but outside the panel's clipping area.
+          comboboxProps: {
+            withinPortal: false,
+            floatingStrategy: "fixed" as const,
+            middlewares: { shift: { crossAxis: true, padding: 8 } },
+          },
+        }
       : {
           "aria-label": label,
           title: label,
@@ -150,6 +158,7 @@ function ReportViewMenu({ children }: { children: ReactNode }) {
       trapFocus
       returnFocus
       withinPortal={false}
+      middlewares={{ flip: false, size: { padding: 8 } }}
       width="min(18rem, calc(100vw - 2rem))"
     >
       <Popover.Target>
