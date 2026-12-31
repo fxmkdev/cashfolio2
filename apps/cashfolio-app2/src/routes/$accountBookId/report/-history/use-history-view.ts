@@ -134,11 +134,18 @@ export function useHistoryView(
   const yearly = annual || compareYears;
   const series = useChartSeries(props, showHistory, yearly, allowExtras);
   const count = useMemo(
-    () => (annual || !allowExtras ? 0 : priorWindows(overview).length),
-    [annual, allowExtras, overview],
+    () =>
+      (!allowExtras || annual) && comparisonMode !== "previous"
+        ? 0
+        : priorWindows(overview).length,
+    [comparisonMode, allowExtras, annual, overview],
   );
   const needsYearly =
-    !annual && yearly && showHistory && !!series.request.data?.points.length;
+    allowExtras &&
+    !annual &&
+    yearly &&
+    showHistory &&
+    !!series.request.data?.points.length;
   const bookComparison = useBookComparison(
     props,
     comparisonMode,

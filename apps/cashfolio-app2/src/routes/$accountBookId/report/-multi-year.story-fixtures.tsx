@@ -57,13 +57,7 @@ export function groceries(
   };
 }
 
-export function Picker({
-  args,
-  short = false,
-}: {
-  args: ReportPageViewProps;
-  short?: boolean;
-}) {
+export function Picker({ args }: { args: ReportPageViewProps }) {
   const [overview, setOverview] = useState(args.overview);
   const [detail, setDetail] = useState(false);
   if (detail) return <Button onClick={() => setDetail(false)}>Back</Button>;
@@ -76,12 +70,9 @@ export function Picker({
       onPeriodChange={(value) => {
         args.onPeriodChange(value);
         const request = parseMultiYearRequest(value);
-        if (request && !("lifetime" in request))
+        if (request && "requestedYears" in request)
           setOverview(
-            groceries(
-              request.requestedYears,
-              short ? 2 : request.requestedYears,
-            ),
+            groceries(request.requestedYears, request.requestedYears),
           );
       }}
       onBreakdownAccountDoubleClick={(id) => {

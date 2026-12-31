@@ -292,3 +292,45 @@ it("matches elapsed days independently for each month including leap February", 
   ).toHaveLength(0);
   expect(priorWindows(baseOverview, 1)[0].to).toBe("2026-01-31");
 });
+
+it("scales the change in spending but keeps the percentage and closing balance in all units", () => {
+  const current = {
+    ...olderBook,
+    selectedGranularity: "multi-year" as const,
+    selectedYear: 2025,
+    selectedMonth: null,
+    periodDateRange: { from: "2023-01-01", to: "2025-12-31" },
+    multiYear: { requestedYears: 3 as const, yearCount: 3, monthCount: 36 },
+    minBookingDate: "2020-01-01",
+    stats: { ...olderBook.stats, expenses: 21600, endOfPeriodNetWorth: 15000 },
+  };
+  expect(priorWindows(current)).toEqual([
+    { from: "2020-01-01", to: "2022-12-31", periodValue: "3y-2022" },
+  ]);
+  const previous = {
+    ...january,
+    expenses: 18000,
+    netWorth: 10000,
+    periodEndDate: "2022-12-31",
+    periodValue: "3y-2022",
+  };
+  for (const [divisor, amount] of [
+    [1, "3,600"],
+    [3, "1,200"],
+    [36, "100"],
+  ] as const) {
+    const changes = summaryComparisons(
+      current,
+      "previous",
+      [previous],
+      currency,
+      englishReportT,
+      divisor,
+    );
+    expect(changes.change("expenses")).toBe("+€" + amount + ".00 (+20%)");
+    expect(changes.change("netWorth")).toBe("+€5,000.00 (+50%)");
+  }
+  expect(priorWindows({ ...current, minBookingDate: "2020-01-02" })).toEqual(
+    [],
+  );
+});

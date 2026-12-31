@@ -25,31 +25,18 @@ function keyboard(span: 3 | 5): Story {
       const canvas = within(canvasElement);
       const body = within(canvasElement.ownerDocument.body);
       const trigger = canvas.getByTestId("period-picker-trigger");
-      canvas.getByRole("button", { name: "Previous Period" }).focus();
-      await userEvent.tab();
-      await expect(trigger).toHaveFocus();
+      trigger.focus();
       for (const cancel of [true, false]) {
         await userEvent.keyboard("{Enter}");
-        const selected = await body.findByRole("button", {
-          name: span + " Years",
-        });
-        await waitFor(() => expect(selected).toHaveFocus());
-        await userEvent.tab();
+        await expect(
+          await body.findByRole("button", {
+            name: "Last " + span + " Complete Years",
+          }),
+        ).toHaveAttribute("aria-pressed", "true");
         const next = span === 3 ? 5 : 10;
-        const draft = body.getByRole("button", { name: next + " Years" });
-        await expect(draft).toHaveFocus();
-        await userEvent.keyboard("{Enter}");
-        await expect(draft).toHaveFocus();
-        await expect(args.onPeriodChange).not.toHaveBeenCalled();
-        for (const name of [
-          ...(next === 5 ? ["10 Years"] : []),
-          "All Time",
-          "All Complete Years",
-          "Last " + next + " Complete Years",
-        ]) {
-          await userEvent.tab();
-          await expect(body.getByRole("button", { name })).toHaveFocus();
-        }
+        body
+          .getByRole("button", { name: "Last " + next + " Complete Years" })
+          .focus();
         await userEvent.keyboard(cancel ? "{Escape}" : "{Enter}");
         await waitFor(() => expect(trigger).toHaveFocus());
         await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());

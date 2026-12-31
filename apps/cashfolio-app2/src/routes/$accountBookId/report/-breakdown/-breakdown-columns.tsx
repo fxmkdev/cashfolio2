@@ -1,3 +1,4 @@
+import { moneyDivide, toMoneyNumber } from "@/shared/money";
 import { Stack, Text } from "@mantine/core";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,7 @@ function changeColumn(
   displayDecimals: number,
   headerName: string,
   headerTooltip: string,
+  divisor: number,
 ): ColDef<BreakdownGridRow> {
   const signed = new Intl.NumberFormat(locale, {
     minimumFractionDigits: displayDecimals,
@@ -46,7 +48,9 @@ function changeColumn(
     valueGetter: ({ data }) =>
       data?.value == null || data.baseline == null
         ? null
-        : difference(data.value, data.baseline).amount,
+        : toMoneyNumber(
+            moneyDivide(difference(data.value, data.baseline).amount, divisor),
+          ),
     valueFormatter: ({ value }) => (value == null ? "—" : signed.format(value)),
     cellRenderer: ({
       data,
@@ -71,6 +75,7 @@ function changeColumn(
   };
 }
 export function useBreakdownColumns({
+  divisor = 1,
   displayDecimals,
   valueHeaderName,
   comparison,
@@ -78,6 +83,7 @@ export function useBreakdownColumns({
   averageTooltip,
   hasUnvaluedRows,
 }: {
+  divisor?: number;
   displayDecimals: number;
   valueHeaderName: string;
   comparison?: BreakdownComparison;
@@ -124,6 +130,13 @@ export function useBreakdownColumns({
       });
       return {
         field,
+        ...(field === "baseline" &&
+          divisor !== 1 && {
+            valueGetter: ({ data }: { data?: BreakdownGridRow }) =>
+              data?.baseline == null
+                ? null
+                : toMoneyNumber(moneyDivide(data.baseline, divisor)),
+          }),
         headerName,
         headerTooltip,
         initialFlex: 1.2,
@@ -151,6 +164,7 @@ export function useBreakdownColumns({
           displayDecimals,
           t("reports:categoryChange"),
           t("reports:sortChangeHelp"),
+          divisor,
         ),
       );
     }
@@ -158,6 +172,7 @@ export function useBreakdownColumns({
       columns.push(referenceColumn("average", averageLabel, averageTooltip));
     return columns;
   }, [
+    divisor,
     displayDecimals,
     valueHeaderName,
     comparison,

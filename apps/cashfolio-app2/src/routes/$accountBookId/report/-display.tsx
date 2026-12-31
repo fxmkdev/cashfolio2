@@ -61,7 +61,7 @@ export function useReportDisplay(
     const monthly = model.unit === "monthlyAverage";
     const count = monthly
       ? model.divisor
-      : coverage?.lifetime && coverage.partialYears
+      : coverage && "partialYears" in coverage && coverage.partialYears
         ? undefined
         : coverage?.yearCount;
     const duration = monthly

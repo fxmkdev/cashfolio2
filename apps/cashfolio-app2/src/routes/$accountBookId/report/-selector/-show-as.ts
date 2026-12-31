@@ -9,10 +9,13 @@ import {
 import type { DisplayUnit } from "@/shared/reporting/period-display";
 import type { ReportPageViewProps } from "../-page-view";
 
-export type DisplayRange = LifetimePreset | YearSpan | "year" | "rolling";
+export type DisplayRange =
+  LifetimePreset | YearSpan | "months" | "years" | "year" | "rolling";
 
 export function displayRangeKey(overview: ReportPageViewProps["overview"]) {
   const kind = overview.selectedGranularity;
+  if (overview.multiYear && "rangeUnit" in overview.multiYear)
+    return overview.multiYear.rangeUnit;
   return (
     overview.multiYear?.lifetime ??
     overview.multiYear?.requestedYears ??
@@ -27,6 +30,8 @@ export function readDisplayUnits(saved: Record<string, unknown>) {
     ...LIFETIME_PRESETS,
     "year",
     "rolling",
+    "months",
+    "years",
   ] as const) {
     const unit = saved[span];
     if (

@@ -62,11 +62,11 @@ export function ReportHeading({
 function unitDescription(display: ReportDisplay, t: TFunction<"calendar">) {
   const coverage = display.overview.multiYear;
   if (!display.units.includes("monthlyAverage"))
-    return coverage?.lifetime
+    return coverage && "partialYears" in coverage && coverage.partialYears
       ? t("reports:wholeUnitsRequired")
       : t("reports:monthlyRequiresTwo");
   if (coverage && !display.units.includes("annualAverage"))
-    return coverage.lifetime === "all-time"
+    return "partialYears" in coverage && coverage.partialYears
       ? t("reports:wholeYearsRequired")
       : t("reports:annualRequiresTwo");
 }
@@ -75,7 +75,9 @@ export function ReportHeaderActions({
   session,
   display,
   period,
+  allowPrevious,
 }: {
+  allowPrevious: boolean;
   display?: ReportDisplay;
   session: ReturnType<typeof useReportPageSessionState>;
   period: PeriodFilterActionProps;
@@ -103,14 +105,16 @@ export function ReportHeaderActions({
           if (isReportingGrouping(value)) session.setSelectedGrouping(value);
         }}
       />
-      {period.periodMode !== "multi-year" && !monthly && (
+      {(allowPrevious || (period.periodMode !== "multi-year" && !monthly)) && (
         <Select
           label={t("reports:compareWith")}
           disabled={!session.ready}
           w={{ base: "100%", sm: "14rem" }}
           data={[
             { value: "previous", label: t("previousPeriod") },
-            { value: "average", label: t("reports:historicalAverage") },
+            ...(period.periodMode !== "multi-year" && !monthly
+              ? [{ value: "average", label: t("reports:historicalAverage") }]
+              : []),
             { value: "off", label: t("reports:comparisonOff") },
           ]}
           value={session.comparison}

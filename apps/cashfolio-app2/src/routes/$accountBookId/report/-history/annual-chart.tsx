@@ -1,10 +1,11 @@
+import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import { Group, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { memo } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { LocalizedChart } from "@/components/charts/localized-chart";
 import type { HistoryViewSelection } from "@/shared/reporting/history-scope";
-import { annualSummary } from "./annual-history";
+import { annualSummary, monthlySeries } from "./annual-history";
 import { reportHistoryOptions } from "./monthly-history";
 import type { HistoryRequestProps } from "./use-report-history";
 
@@ -26,21 +27,28 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
     timeZone: "UTC",
     dateStyle: "medium",
   });
+  const monthly = monthlySeries(overview);
   const year = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     year: "numeric",
+    month: monthly ? "short" : undefined,
   });
   const labels = points.map((point) => {
     const end = new Date(point.periodEndDate);
     const first = point.periodStartDate;
     return first &&
-      (!first.endsWith("-01-01") ||
-        point.periodEndDate.slice(5, 10) !== "12-31")
+      (monthly
+        ? !first.endsWith("-01") ||
+          toUtcPlainDate(end).daysInMonth !== toUtcPlainDate(end).day
+        : !first.endsWith("-01-01") ||
+          point.periodEndDate.slice(5, 10) !== "12-31")
       ? date.formatRange(new Date(first), end)
       : year.format(end);
   });
   const range =
-    overview.multiYear?.lifetime && overview.multiYear.partialYears
+    overview.multiYear &&
+    "partialYears" in overview.multiYear &&
+    overview.multiYear.partialYears
       ? date.formatRange(
           new Date(overview.periodDateRange.from),
           new Date(overview.periodDateRange.to),
@@ -61,7 +69,7 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
     average === null
       ? undefined
       : {
-          label: t("reports:annualAverage", {
+          label: t(monthly ? "reports:monthlyUnit" : "reports:annualAverage", {
             range,
             number: new Intl.NumberFormat(locale).format(points.length),
           }),

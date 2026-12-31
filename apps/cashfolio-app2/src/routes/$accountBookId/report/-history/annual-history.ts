@@ -1,3 +1,6 @@
+import { Temporal } from "@/shared/temporal";
+import { lifetimePin } from "@/shared/reporting/lifetime-period";
+import { calendarSpan } from "@/shared/reporting/calendar-range";
 import { REPORT_HISTORY_YEARS } from "@/shared/reporting/history-window-policy";
 import {
   createHistoryScopeOptionsWithTotal,
@@ -16,21 +19,45 @@ import { toUtcPlainDate } from "@/shared/temporal-adapters";
 
 type Overview = HistoryRequestProps["overview"];
 
-function formatYear(year: number) {
-  return String(year).padStart(4, "0");
+export function monthlySeries(overview: Overview) {
+  return (
+    !!overview.multiYear &&
+    "rangeUnit" in overview.multiYear &&
+    overview.multiYear.rangeUnit === "months"
+  );
+}
+
+function historySpan(overview: Overview) {
+  const { from, to } = overview.periodDateRange;
+  const month = monthlySeries(overview);
+  const unit = month ? "months" : "years";
+  const span = calendarSpan(
+    unit,
+    toUtcPlainDate(new Date(from)),
+    toUtcPlainDate(new Date(to)),
+  );
+  const key = (date: Temporal.PlainDate) =>
+    date.toString().slice(0, month ? 7 : 4);
+  return { count: span.count, before: key(span.end), key, unit, month };
 }
 
 export function annualHistoryWindow(overview: Overview) {
-  const end = toUtcPlainDate(new Date(overview.periodDateRange.to));
+  const { from, to } = overview.periodDateRange;
+  const { month, before, count } = historySpan(overview);
+  const coverage = overview.multiYear!;
+  // Bounded series use the same exact-date reader as lifetime reports.
+  const pin = coverage.lifetime
+    ? coverage.pin
+    : "rangeUnit" in coverage
+      ? lifetimePin("all-time", from.slice(0, 10), to.slice(0, 10))
+      : undefined;
   return {
-    granularity: "year" as const,
+    granularity: month ? ("month" as const) : ("year" as const),
     annualReport: true as const,
     overviewRevision: overview.bookRevision,
-    before: formatYear(end.year + 1),
-    ...(overview.multiYear?.lifetime && {
-      lifetimePeriod: overview.multiYear.pin,
-    }),
-    pageSize: Math.min(REPORT_HISTORY_YEARS, overview.multiYear!.yearCount),
+    before,
+    ...(pin && { lifetimePeriod: pin }),
+    pageSize: Math.min(REPORT_HISTORY_YEARS, count),
   };
 }
 
@@ -45,7 +72,7 @@ const scopedMetrics = [
 function matchesPage(
   overview: Overview,
   batch: ReportHistoryBatch,
-  before: number,
+  before: string,
   size: number,
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,
@@ -65,14 +92,20 @@ function matchesPage(
     )
   )
     return false;
+  const { month, unit, key } = historySpan(overview);
+  const cursor = Temporal.PlainDate.from(before + (month ? "-01" : "-01-01"));
   return batch.points.every((point, index) => {
-    const year = formatYear(before - size + index);
-    const start = year + "-01-01",
-      end = year + "-12-31";
+    const day = cursor.subtract({ [unit]: size - index });
+    const year = key(day);
+    const start = day.toString(),
+      end = day
+        .add({ [unit]: 1 })
+        .subtract({ days: 1 })
+        .toString();
     const close = end > last ? last : end;
     return (
       point.periodValue === year &&
-      (multiYear?.lifetime
+      (multiYear && "pin" in multiYear
         ? point.periodStartDate === (start < first ? first : start)
         : start >= first && end <= last) &&
       (point.periodEndDate === close ||
@@ -88,11 +121,9 @@ export function matchesAnnualHistory(
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,
 ) {
-  const { from, to } = overview.periodDateRange;
-  const before = Number(to.slice(0, 4)) + 1;
-  const size = before - Number(from.slice(0, 4));
+  const { before, count: size, month } = historySpan(overview);
   return (
-    size === overview.multiYear?.yearCount &&
+    (month || size === overview.multiYear?.yearCount) &&
     matchesPage(overview, batch, before, size, metric, scope) &&
     (!metric ||
       batch.scopeOptions[metric].some((option) => option.value === scope))
@@ -131,16 +162,23 @@ export async function loadAnnualHistory(
   scope?: HistoryScopeSelection,
 ) {
   let window = annualHistoryWindow(overview);
-  let remaining = overview.multiYear!.yearCount;
+  const { count, month, unit, key } = historySpan(overview);
+  let remaining = count;
   const pages: ReportHistoryBatch[] = [];
   while (remaining > 0) {
     const page = await read(window);
     const { before, pageSize } = window;
-    if (!matchesPage(overview, page, Number(before), pageSize, metric, scope))
+    if (!matchesPage(overview, page, before, pageSize, metric, scope))
       return null;
     remaining -= pageSize;
-    const next = remaining ? formatYear(Number(before) - pageSize) : undefined;
-    if (overview.multiYear?.lifetime && page.nextBefore !== next) return null;
+    const next = remaining
+      ? key(
+          Temporal.PlainDate.from(before + (month ? "-01" : "-01-01")).subtract(
+            { [unit]: pageSize },
+          ),
+        )
+      : undefined;
+    if (window.lifetimePeriod && page.nextBefore !== next) return null;
     const identity = pages[0]?.freshness;
     if (
       pages.length &&
@@ -177,12 +215,15 @@ export function annualSummary(
       issue,
     };
   }
-  const display = buildPeriodDisplay(overview, "annualAverage");
+  const averageUnit = monthlySeries(overview)
+    ? "monthlyAverage"
+    : "annualAverage";
+  const display = buildPeriodDisplay(overview, averageUnit);
   const { total, value, issue } = display.flow(metric, scope);
   return {
     balance: false,
     amount: value === null ? null : total,
-    average: display.unit === "annualAverage" ? value : null,
+    average: display.unit === averageUnit ? value : null,
     issue,
   };
 }

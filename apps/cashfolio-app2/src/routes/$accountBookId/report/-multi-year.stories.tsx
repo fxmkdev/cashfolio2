@@ -28,9 +28,7 @@ async function choose(element: HTMLElement, label: string, name: string) {
 async function browse(element: HTMLElement, span: YearSpan) {
   await userEvent.click(within(element).getByTestId("period-picker-trigger"));
   const body = within(element.ownerDocument.body);
-  await userEvent.click(
-    await body.findByRole("button", { name: span + " Years" }),
-  );
+
   return body.findByRole("button", {
     name: "Last " + span + " Complete Years",
   });
@@ -53,6 +51,10 @@ export const GroceryWalkthrough: Story = {
   name: "Average to Actuals Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
+    overview: {
+      ...reportPageStoryMeta.args.overview,
+      minBookingDate: "2010-01-01",
+    },
     loadHistory: load,
     loadBreakdownAverages: fn(),
     loadBreakdownComparisons: fn(),
@@ -218,33 +220,30 @@ export const TenYears: Story = fixedSpan(10);
 export const ShortBook: Story = {
   name: "Available Years Interaction Test",
   tags: ["regression", "!autodocs"],
-  render: (args) => <Picker args={args} short />,
+  args: { overview: groceries(5, 2), selectedPeriodValue: "last-5-years" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    for (const span of [3, 5, 10] as const) {
-      await userEvent.click(await browse(canvasElement, span));
-      await expect(
-        await canvas.findByText("2 of " + span + " years available"),
-      ).toBeVisible();
-      await expect(
-        canvas.getByRole("heading", { name: "2024–2025" }),
-      ).toBeVisible();
-      const card = canvas.getByTestId("period-stat-card-expenses");
-      await expect(card).toHaveTextContent("€18,000.00");
-      if (span === 3) await choose(canvasElement, "Show As", "Monthly Average");
-    }
-    await userEvent.click(await browse(canvasElement, 3));
+    await expect(
+      await canvas.findByText("2 of 5 years available"),
+    ).toBeVisible();
+    await choose(canvasElement, "Show As", "Monthly Average");
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).toHaveTextContent("€1,500.00");
-    await expect(canvas.getByRole("combobox", { name: "Show As" })).toHaveValue(
-      "Monthly Average",
+    await userEvent.click(canvas.getByTestId("period-picker-trigger"));
+    const body = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: "All Complete Years" }),
+      ).toBeVisible(),
     );
+    await expect(
+      body.queryByRole("button", { name: "Last 5 Complete Years" }),
+    ).toBeNull();
   },
 };
-
 export const PinnedYear: Story = {
-  name: "Choose an Earlier End Year Interaction Test",
+  name: "Choose an Earlier Range Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     onPeriodChange: fn(),
@@ -252,16 +251,24 @@ export const PinnedYear: Story = {
     selectedPeriodValue: "last-5-years",
   },
   play: async ({ canvasElement, args }) => {
-    await browse(canvasElement, 10);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(canvasElement).getByTestId("period-picker-trigger"),
+    );
+    await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
     const yearGrid = within(
       await within(canvasElement.ownerDocument.body).findByTestId(
         "period-year-picker",
       ),
     );
-    await expect(yearGrid.getByRole("button", { name: "2026" })).toBeDisabled();
+    await expect(yearGrid.getByRole("button", { name: "2026" })).toBeEnabled();
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
     await userEvent.click(yearGrid.getByRole("button", { name: "2024" }));
-    await expect(args.onPeriodChange).toHaveBeenCalledWith("10y-2024");
+    await userEvent.click(yearGrid.getByRole("button", { name: "2022" }));
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("3y-2024");
   },
 };
 export const OneYear: Story = {
@@ -296,10 +303,12 @@ export const EmptyBook: Story = {
     ).toBeVisible();
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: "5 Years",
-      }),
-    ).toBeDisabled();
+      within(
+        await within(canvasElement.ownerDocument.body).findByTestId(
+          "period-quick-picks",
+        ),
+      ).queryByRole("button", { name: "Last 5 Complete Years" }),
+    ).toBeNull();
     await expect(canvas.queryByText("Show As")).toBeNull();
     await expect(args.loadHistory).not.toHaveBeenCalled();
   },
@@ -394,3 +403,83 @@ export const SpanishMobile: Story = localized(
   "Mostrar como",
   "Promedio mensual",
 );
+
+const threeYears = groceries(3);
+const previous = {
+  from: "2020-01-01",
+  to: "2022-12-31",
+  periodValue: "3y-2022",
+};
+export const PreviousRange: Story = {
+  name: "Previous Range in Each Unit Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: threeYears,
+    selectedPeriodValue: threeYears.selectedPeriodValue,
+    loadHistory: fn<LoadReportHistory>(async ({ data }) => {
+      const { batch } = annualFixture(3, 3);
+      return {
+        ...batch,
+        referenceCurrency: "EUR",
+        points: data.comparisonPeriod
+          ? [
+              {
+                ...batch.points[0],
+                periodValue: previous.periodValue,
+                periodEndDate: previous.to,
+                expenses: 18000,
+              },
+            ]
+          : batch.points,
+      };
+    }),
+    loadBreakdownComparisons: async ({ data }) => ({
+      bookRevision: "example",
+      referenceCurrency: "EUR",
+      periodDateRange: threeYears.periodDateRange,
+      mode: data.mode,
+      periods: [previous],
+      averages: {
+        count: 1,
+        ranges: [previous],
+        income: { total: 0, skipped: 0, rows: [] },
+        expense: {
+          total: 18000,
+          skipped: 0,
+          rows: [
+            {
+              id: "account:travel",
+              name: "Travel",
+              kind: "account",
+              parentId: undefined,
+              average: 18000,
+            },
+          ],
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await choose(canvasElement, "Compare With", "Previous Period");
+    const card = canvas.getByTestId("period-stat-card-expenses");
+    await waitFor(() => expect(card).toHaveTextContent("+€6,000.00 (+100%)"));
+    await choose(canvasElement, "Show As", "Monthly Average");
+    await waitFor(() => expect(card).toHaveTextContent("+€500.00 (+100%)"));
+    await userEvent.click(
+      within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
+        name: "Table",
+      }),
+    );
+    const table = within(canvas.getByTestId("period-breakdown-table"));
+    const prior = (await table.findByText("Travel")).closest<HTMLElement>(
+      ".ag-row",
+    )!;
+    await expect(prior.querySelector('[col-id="baseline"]')).toHaveTextContent(
+      "500.00",
+    );
+    await choose(canvasElement, "Show As", "Total");
+    await waitFor(() => expect(card).toHaveTextContent("+€18,000.00 (+100%)"));
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+  },
+};
