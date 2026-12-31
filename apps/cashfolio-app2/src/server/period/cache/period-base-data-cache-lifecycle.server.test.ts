@@ -137,14 +137,24 @@ describe("period base-data cache", () => {
     );
   });
 
-  it("keys preset periods by resolved concrete date range", async () => {
+  it("keeps empty MTD separate from the first completed day in cache", async () => {
     await periodBaseCache.getOrLoadPeriodBaseData({
       accountBookId: "book-1",
       period: "mtd",
     });
 
-    const [entryKey] = redisClient.setEx.mock.calls[0] ?? [];
-    expect(entryKey).toContain(
+    const [firstKey] = redisClient.setEx.mock.calls[0] ?? [];
+    expect(firstKey).toContain(
+      "period:base:v14:preview-app-123:book-1:0:month:2026-05-01:2026-04-30",
+    );
+
+    vi.setSystemTime(new Date("2026-05-02T00:00:00.000Z"));
+    await periodBaseCache.getOrLoadPeriodBaseData({
+      accountBookId: "book-1",
+      period: "mtd",
+    });
+    const [secondKey] = redisClient.setEx.mock.calls[1] ?? [];
+    expect(secondKey).toContain(
       "period:base:v14:preview-app-123:book-1:0:month:2026-05-01:2026-05-01",
     );
   });
