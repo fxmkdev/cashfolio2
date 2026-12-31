@@ -1,9 +1,9 @@
+import { parseCalendarRange } from "@/shared/reporting/calendar-range";
 import {
   parseLifetimePeriod,
   type LifetimePreset,
 } from "@/shared/reporting/lifetime-period";
 import { formatExplicitPeriodSelectionLabel } from "@/shared/reporting/period";
-import { fromUtcPlainDate, toUtcPlainDate } from "@/shared/temporal-adapters";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -55,19 +55,6 @@ type ExplicitPeriodFilterOptions = {
   onPeriodChange: (value: string | undefined) => void;
 };
 
-// Empty years before a balance account's first booking remain in the
-// selected range. Its first active year only limits browsing end years.
-function multiYearNavigationStart(
-  bookStart: Date | null,
-  firstBooking: Date | null,
-) {
-  if (!firstBooking || !bookStart) return bookStart;
-  const january = fromUtcPlainDate(
-    toUtcPlainDate(firstBooking).with({ month: 1, day: 1 }),
-  );
-  return january > bookStart ? january : bookStart;
-}
-
 export function useExplicitPeriodFilter({
   available,
   period,
@@ -88,12 +75,13 @@ export function useExplicitPeriodFilter({
   const selectedPeriod = useMemo<PeriodSelection | null>(() => {
     if (!available) return null;
     const value = period ?? defaultPeriod;
-    const lifetime = value && parseLifetimePeriod(value);
-    if (lifetime)
+    const pinnedRange =
+      value && (parseLifetimePeriod(value) ?? parseCalendarRange(value));
+    if (pinnedRange)
       return {
-        ...lifetime,
+        ...pinnedRange,
         label: formatExplicitPeriodSelectionLabel(
-          lifetime,
+          pinnedRange,
           locale,
           clampMinDate,
           currentDate,
@@ -171,20 +159,13 @@ export function useExplicitPeriodFilter({
   const controls: PeriodFilterActionProps = {
     ...getPeriodFilterControls({
       periodMode,
+      range: selectedPeriod?.value,
+      today: currentDate,
+      bookStart: clampMinDate,
       selectedYear,
       selectedMonth,
       requestedYears,
       lifetime: selectedPeriod?.lifetime,
-      multiYearBounds:
-        periodMode === "multi-year"
-          ? {
-              navigationStart: multiYearNavigationStart(
-                clampMinDate,
-                navigationMinDate,
-              ),
-              currentDate,
-            }
-          : undefined,
       selectedPeriodLabel:
         periodMode === "multi-year"
           ? selectedPeriod?.label
@@ -194,10 +175,6 @@ export function useExplicitPeriodFilter({
       hasPeriodFilter,
       minBookingDate: navigationMinDate,
       maxDate,
-      rollingBounds:
-        periodMode === "rolling"
-          ? { bookStart: clampMinDate, currentDate }
-          : undefined,
       onPeriodChange: setPeriodFilter,
     }),
     ...(allowClear

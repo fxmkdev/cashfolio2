@@ -88,7 +88,7 @@ function Walkthrough(args: ReportPageViewProps) {
       onBreakdownAccountDoubleClick={(id) =>
         args.onBreakdownAccountDoubleClick(
           id,
-          getReportDetailPeriods(overview, overview.selectedPeriodValue).ledger,
+          getReportDetailPeriods(overview).ledger,
         )
       }
     />
@@ -138,10 +138,9 @@ export const July2012: Story = {
     await canvas.findByRole("heading", { name: /Jul 15, 2012.*Jul 14, 2026/ });
     const trigger = canvas.getByTestId("period-picker-trigger");
     await userEvent.click(trigger);
-    await userEvent.click(await body.findByRole("button", { name: "5 Years" }));
-    await expect(
-      within(body.getByRole("dialog")).getByRole("button", { pressed: true }),
-    ).toHaveAccessibleName("5 Years");
+    await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
     await userEvent.keyboard("{Escape}");
     await userEvent.click(trigger);
     await expect(
@@ -210,10 +209,12 @@ export const OpenedToday: Story = {
     ).toBeVisible();
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: "All Complete Years",
-      }),
-    ).toBeDisabled();
+      within(
+        await within(canvasElement.ownerDocument.body).findByTestId(
+          "period-quick-picks",
+        ),
+      ).queryByRole("button", { name: "All Complete Years" }),
+    ).toBeNull();
     await expect(args.loadHistory).not.toHaveBeenCalled();
   },
 };

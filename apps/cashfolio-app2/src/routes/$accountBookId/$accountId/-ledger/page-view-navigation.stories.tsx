@@ -68,7 +68,7 @@ export const PreserveColumnLayout: Story = {
     expect(api.getGridOption("columnDefs")).toBe(definitions);
     expect(api.getGridOption("defaultColDef")).toBe(defaults);
     checkLayout();
-    await userEvent.click(screen.getByRole("button", { name: /Feb/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Last Month" }));
     await waitFor(() =>
       expect(api.getGridOption("columnDefs")).not.toBe(definitions),
     );
@@ -100,17 +100,23 @@ export const PeriodFilterRouteSmoke: Story = {
       await screen.findByRole("button", { name: "Clear Filter" }),
     ).toBeDisabled();
 
-    await userEvent.click(screen.getByRole("radio", { name: "Year" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Select Another Period" }),
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Years" }));
     await expect(canvas.getByTestId("router-search-period")).toHaveTextContent(
       "(none)",
     );
 
-    await userEvent.click(screen.getByRole("radio", { name: "Month" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Months" }));
     await expect(canvas.getByTestId("router-search-period")).toHaveTextContent(
       "(none)",
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /Feb/i }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "February 2026" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     await expect(canvas.getByTestId("router-search-period")).toHaveTextContent(
       "2026-02",

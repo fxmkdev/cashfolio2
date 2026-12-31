@@ -1,141 +1,110 @@
 import { expect, test, vi } from "vitest";
+import { Temporal } from "@/shared/temporal";
+import { selectedUnits } from "@/shared/reporting/period-selector-model";
 import { getPeriodFilterControls } from "./period-filter-controls";
 
-test.each([3, 5, 10] as const)(
-  "offers moving and pinned %i-year ranges without changing calendar navigation",
-  (span) => {
-    const onPeriodChange = vi.fn();
-    const options = {
-      periodMode: "month" as const,
+function controls(
+  options: Partial<Parameters<typeof getPeriodFilterControls>[0]> = {},
+) {
+  const onPeriodChange = vi.fn();
+  return {
+    ...getPeriodFilterControls({
+      periodMode: "rolling",
       selectedYear: 2026,
       selectedMonth: 5,
-      selectedPeriodLabel: "June 2026",
+      selectedPeriodLabel: "Jul 2025 – Jun 2026",
+      minBookingDate: new Date("2010-03-15"),
       maxDate: new Date("2026-07-15"),
-      minBookingDate: new Date("2023-07-15"),
-      offerSpans: true,
+      report: true,
       onPeriodChange,
-    };
-    const controls = getPeriodFilterControls(options);
-    expect(controls.multiYear?.latest).toBe("2025-01-01");
-    expect(controls.multiYear?.minYearPickerDate.getFullYear()).toBe(2024);
-    expect(onPeriodChange).not.toHaveBeenCalled();
-    controls.multiYear?.selectPreset(span);
-    controls.onYearPickerChange("2024-01-01", "multi-year", span);
-    controls.onPeriodStep(1);
-    const empty = getPeriodFilterControls({
       ...options,
-      minBookingDate: new Date("2025-01-02"),
-    });
-    expect(empty.multiYear?.noCompleteYears).toBe(true);
-    empty.multiYear?.selectPreset(span);
-    expect(onPeriodChange.mock.calls).toEqual([
-      [`last-${span}-years`],
-      [`${span}y-2024`],
-      ["2026-07"],
-    ]);
-  },
-);
-
-test("previews the latest completed month across New Year and only commits a fixed end month", () => {
-  const onPeriodChange = vi.fn();
-  const bookStart = new Date("2023-07-01");
-  const currentDate = new Date("2026-01-01");
-  const controls = getPeriodFilterControls({
-    periodMode: "year",
-    selectedYear: 2024,
-    selectedMonth: null,
-    selectedPeriodLabel: "2024",
-    minBookingDate: bookStart,
-    maxDate: currentDate,
-    rollingBounds: { bookStart, currentDate },
+    }),
     onPeriodChange,
-  });
+  };
+}
 
-  expect(controls.rolling).toMatchObject({
-    value: null,
-    defaultValue: "2025-12-01",
-    noClosedMonths: false,
+test("Last 12 Months and free selection navigate by 12 whole months", () => {
+  const { picker, onPeriodStep, onPeriodChange } = controls();
+  expect(picker.picks.lastTwelve).toMatchObject({
+    value: "12m-2026-06",
+    selected: true,
   });
-  expect(controls.monthPickerDefaultValue).toBe("2024-12-01");
-  expect(controls.selectedMonthValue).toBeNull();
-  expect(onPeriodChange).not.toHaveBeenCalled();
-  controls.onMonthPickerChange("2025-12-01", "rolling");
-  expect(onPeriodChange.mock.calls).toEqual([["12m-2025-12"]]);
+  const day = Temporal.PlainDate.from;
+  expect(
+    picker.value(selectedUnits("months", day("2026-06-01"), day("2025-07-01"))),
+  ).toBe("12m-2026-06");
+  expect(picker.next).toBeNull();
+  onPeriodStep(1);
+  onPeriodStep(-1);
+  expect(onPeriodChange.mock.calls).toEqual([["12m-2025-06"]]);
+  const prior = controls({ selectedYear: 2025 }).picker;
+  expect(prior.previous?.value).toBe("12m-2024-06");
+  expect(prior.next?.value).toBe("12m-2026-06");
 });
-
-test("keeps calendar modes available when a January book has no closed months", () => {
-  const bookStart = new Date("2026-01-05");
-  const currentDate = new Date("2026-01-15");
-  const controls = getPeriodFilterControls({
-    periodMode: "rolling",
-    selectedYear: 2025,
-    selectedMonth: 11,
-    selectedPeriodLabel: "12 Months",
-    minBookingDate: bookStart,
-    maxDate: currentDate,
-    rollingBounds: { bookStart, currentDate },
-    onPeriodChange: vi.fn(),
-  });
-
-  expect(controls.rolling?.noClosedMonths).toBe(true);
-  expect(controls.yearPickerDefaultValue).toBe("2026-01-01");
-  expect(controls.monthPickerDefaultValue).toBe("2026-01-01");
-  expect(controls.canGoToPreviousPeriod).toBe(false);
-  expect(controls.canGoToNextPeriod).toBe(false);
-});
-
-test("preserves a linked multi-year span until a single calendar year is chosen", () => {
-  const onPeriodChange = vi.fn();
-  const controls = getPeriodFilterControls({
-    periodMode: "multi-year",
-    requestedYears: 5,
-    selectedYear: 2025,
-    selectedMonth: null,
-    selectedPeriodLabel: "2021–2025",
-    minBookingDate: new Date("2017-01-08"),
-    maxDate: new Date("2026-05-01"),
-    onPeriodChange,
-  });
-  expect(controls.multiYear?.minYearPickerDate.getFullYear()).toBe(2018);
-  expect(controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(2025);
-  expect(controls.maxYearPickerDate.getFullYear()).toBe(2026);
-  controls.onPeriodStep(-1);
-  controls.onYearPickerChange("2023-01-01", "multi-year");
-  controls.onYearPickerChange("2026-01-01", "year");
-  expect(onPeriodChange.mock.calls).toEqual([
-    ["5y-2024"],
-    ["5y-2023"],
-    ["2026"],
-  ]);
-});
-
-test.each(["year", "multi-year"] as const)(
-  "opens Month at the book start when the applied %s ends before it",
-  (periodMode) => {
-    const onPeriodChange = vi.fn();
-    const selectedPeriodLabel =
-      periodMode === "year" ? "2025" : "No complete years yet";
-    const controls = getPeriodFilterControls({
-      periodMode,
-      requestedYears: periodMode === "multi-year" ? 5 : undefined,
+test.each([3, 5, 10] as const)(
+  "only offers a full %i-year step",
+  (requestedYears) => {
+    const { picker } = controls({
+      periodMode: "multi-year",
       selectedYear: 2025,
       selectedMonth: null,
-      selectedPeriodLabel,
-      minBookingDate: new Date("2026-03-11"),
-      maxDate: new Date("2026-07-15"),
-      onPeriodChange,
+      requestedYears,
     });
-
-    expect(controls.monthPickerDefaultValue).toBe("2026-03-01");
-    expect(controls.selectedMonthValue).toBeNull();
-    expect(controls.selectedPeriodLabel).toBe(selectedPeriodLabel);
-    expect(controls.canGoToNextPeriod).toBe(periodMode === "year");
-    if (periodMode === "year") {
-      expect(controls.selectedYearValue).toBe("2025-01-01");
-    } else {
-      expect(controls.multiYear?.selectedYearValue).toBe("2025-01-01");
-      expect(controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(2025);
-    }
-    expect(onPeriodChange).not.toHaveBeenCalled();
+    expect(
+      picker.picks.spans.find((s) => s.n === requestedYears)?.choice?.value,
+    ).toBe("last-" + requestedYears + "-years");
+    expect(picker.next).toBeNull();
+    expect(picker.previous?.value).toBe(
+      requestedYears === 10
+        ? undefined
+        : requestedYears + "y-" + (2025 - requestedYears),
+    );
   },
 );
+test("an older shortened link shows actual years and no duplicate shortcuts", () => {
+  const { picker } = controls({
+    periodMode: "multi-year",
+    selectedYear: 2025,
+    selectedMonth: null,
+    requestedYears: 5,
+    minBookingDate: new Date("2023-07-15"),
+  });
+  expect(picker.active?.from.toString()).toBe("2024-01-01");
+  expect(picker.picks.spans.every((s) => !s.choice)).toBe(true);
+  expect(picker.picks.complete?.value).toBe("all-complete-years");
+  expect(picker.previous).toBeNull();
+});
+test("uses the same duration across leap February and partial current months", () => {
+  const { picker } = controls({
+    periodMode: "multi-year",
+    range: "months_2024-03-01_2024-05-31",
+  });
+  expect(picker.previous?.value).toBe("months_2023-12-01_2024-02-29");
+  expect(picker.next?.value).toBe("months_2024-06-01_2024-08-31");
+  const partial = controls({
+    periodMode: "multi-year",
+    range: "months_2026-05-01_2026-07-14",
+  }).picker;
+  expect(partial.previous?.value).toBe("months_2026-02-01_2026-04-30");
+  expect(partial.next).toBeNull();
+});
+test("a partial month and a scheduled booking have different cutoffs", () => {
+  expect(controls().picker.picks.currentMonth?.selection.to.toString()).toBe(
+    "2026-07-14",
+  );
+  expect(
+    controls({
+      report: false,
+    }).picker.picks.currentMonth?.selection.to.toString(),
+  ).toBe("2026-07-31");
+});
+test("no completed months still allows the opening month", () => {
+  const { picker } = controls({ minBookingDate: new Date("2026-07-05") });
+  expect(picker.picks.lastMonth).toBeNull();
+  expect(picker.picks.lastTwelve).toBeNull();
+  expect(picker.picks.currentMonth?.selection.from.toString()).toBe(
+    "2026-07-05",
+  );
+  expect(picker.previous).toBeNull();
+  expect(picker.next).toBeNull();
+});

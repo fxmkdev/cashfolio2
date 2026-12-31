@@ -1,8 +1,5 @@
 import { expect, test } from "vitest";
-import {
-  buildPeriodSelectorModel,
-  getPeriodStepValue,
-} from "@/shared/reporting/period-selector-model";
+
 import { clampLedgerExplicitPeriodToBounds } from "./explicit-period-bounds";
 import { parseLedgerExplicitPeriod } from "./page-types";
 
@@ -24,26 +21,6 @@ test.each([
     }),
   ).toBe(expected);
 });
-
-test.each(["month", "year"] as const)(
-  "keeps the picker minimum when an empty %s period is selected",
-  (mode) => {
-    const model = buildPeriodSelectorModel({
-      selectedGranularity: mode,
-      selectedYear: 2025,
-      selectedMonth: mode === "month" ? 11 : null,
-      minBookingDate: new Date("2026-03-10T00:00:00Z"),
-      maxDate: new Date("2026-10-10T00:00:00Z"),
-    });
-    expect(model.canGoToPreviousPeriod).toBe(false);
-    expect(model.canGoToNextPeriod).toBe(true);
-    expect(model.minMonthPickerDate.getFullYear()).toBe(2026);
-    expect(model.minMonthPickerDate.getMonth()).toBe(2);
-    expect(getPeriodStepValue({ ...model, step: 1, selectedYear: 2025 })).toBe(
-      mode === "month" ? "2026-03" : "2026",
-    );
-  },
-);
 
 test.each(["2026", "2026-01"])(
   "uses current period bounds when the book has no minimum (%s)",
