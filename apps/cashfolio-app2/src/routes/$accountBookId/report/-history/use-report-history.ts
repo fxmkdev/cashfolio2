@@ -91,7 +91,7 @@ export function useReportHistory(
   const metric = selection?.metric;
   const scope = selection?.scope;
   const range = useMemo(() => {
-    if (overview.multiYear)
+    if (overview.multiYear && kind !== "comparison")
       return kind === "annual" && overview.multiYear.yearCount
         ? overview
         : undefined;
@@ -132,7 +132,7 @@ export function useReportHistory(
         ? {
             granularity: monthly ? ("month" as const) : ("year" as const),
             comparisonPeriod: getSelectedExplicitPeriodValue(range),
-            pageSize: monthly ? months : COMPARISON_YEARS,
+            pageSize: monthly ? months : range.multiYear ? 1 : COMPARISON_YEARS,
           }
         : { granularity: "month" as const, ...reportHistoryWindow(range) };
       const batch = await request(window);

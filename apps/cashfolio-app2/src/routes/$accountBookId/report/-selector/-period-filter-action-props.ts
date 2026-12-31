@@ -26,7 +26,11 @@ export function useReportPeriodFilterActionProps(args: {
   const maxDate = new Date(overview.maxDate);
 
   return getPeriodFilterControls({
-    offerSpans: true,
+    report: true,
+    range:
+      overview.multiYear && "pin" in overview.multiYear
+        ? overview.multiYear.pin
+        : undefined,
     lifetime: overview.multiYear?.lifetime,
     periodMode: overview.selectedGranularity,
     requestedYears: overview.multiYear?.requestedYears,
@@ -40,7 +44,6 @@ export function useReportPeriodFilterActionProps(args: {
     ),
     minBookingDate,
     maxDate,
-    rollingBounds: { bookStart: minBookingDate, currentDate: maxDate },
     onPeriodChange,
   });
 }

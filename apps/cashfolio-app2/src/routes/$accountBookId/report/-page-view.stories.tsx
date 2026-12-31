@@ -201,44 +201,16 @@ export const RollingReport: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await userEvent.click(
-      await screen.findByRole("radio", { name: "12 Months" }),
+      await screen.findByRole("button", { name: "Last 12 Months" }),
     );
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      DEFAULT_PERIOD_VALUE,
-    );
-    await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
-      "February 2026",
-    );
-    await waitFor(() => expect(screen.getByText("Preview")).toBeVisible());
-    const picker = await screen.findByTestId("period-month-picker");
-    const month = (name: string) =>
-      within(picker).getByRole("button", { name });
-    await expect(month("March 2025")).toHaveAttribute("data-first-in-range");
-    await expect(month("February 2026")).toHaveAttribute("data-last-in-range");
-    await expect(picker.querySelectorAll("[data-in-range]")).toHaveLength(10);
-    await expect(month("March 2026")).toBeDisabled();
-    await expect(month("December 2026")).toBeDisabled();
-    await userEvent.hover(month("March 2025"));
-    await expect(screen.getByText("Apr 2024 – Mar 2025")).toBeVisible();
-    await expect(
-      screen.getByLabelText("Range starts before the visible years"),
-    ).toBeVisible();
-    await expect(month("January 2025")).toHaveAttribute("data-in-range");
-    await expect(month("March 2025")).toHaveAttribute("data-last-in-range");
-    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      DEFAULT_PERIOD_VALUE,
-    );
-    await userEvent.unhover(month("March 2025"));
-    await expect(month("February 2026")).toHaveAttribute("data-last-in-range");
-    await userEvent.click(month("January 2026"));
-    await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      "12m-2026-01",
+      "12m-2026-02",
     );
     await userEvent.click(
       canvas.getByRole("button", { name: "Previous Period" }),
     );
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
-      "12m-2025-12",
+      "12m-2025-02",
     );
   },
 };
@@ -261,7 +233,9 @@ export const NoCompletedMonths: Story = {
     await expect(canvas.queryByTestId("period-analysis-section")).toBeNull();
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     await expect(screen.queryByTestId("period-month-picker")).toBeNull();
-    await userEvent.click(await screen.findByRole("radio", { name: "Month" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Select Another Period" }),
+    );
     await waitFor(() =>
       expect(screen.getByTestId("period-month-picker")).toBeVisible(),
     );
@@ -270,7 +244,7 @@ export const NoCompletedMonths: Story = {
         name: /Mar/,
       }),
     ).toBeEnabled();
-    await userEvent.click(screen.getByRole("radio", { name: "12 Months" }));
+    await userEvent.click(screen.getByRole("button", { name: "Quick Picks" }));
     await waitFor(() =>
       expect(
         within(screen.getByRole("dialog")).getByText(
@@ -314,7 +288,10 @@ export const RouteSmoke: Story = {
 
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
 
-    const yearModeOption = await screen.findByRole("radio", { name: "Year" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Select Another Period" }),
+    );
+    const yearModeOption = await screen.findByRole("radio", { name: "Years" });
     await userEvent.click(yearModeOption);
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
       DEFAULT_PERIOD_VALUE,
@@ -325,6 +302,7 @@ export const RouteSmoke: Story = {
         { name: "2026" },
       ),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
       "2026",
     );
@@ -340,18 +318,25 @@ export const RouteSmoke: Story = {
     );
 
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Select Another Period" }),
+    );
     const yearPicker = await screen.findByTestId("period-year-picker");
     await userEvent.click(
       within(yearPicker).getByRole("button", { name: "2024" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
       "2024",
     );
 
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Select Another Period" }),
+    );
     const monthModeOption = await screen.findByRole("radio", {
-      name: "Month",
+      name: "Months",
     });
     await userEvent.click(monthModeOption);
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
@@ -360,8 +345,9 @@ export const RouteSmoke: Story = {
 
     const monthPicker = await screen.findByTestId("period-month-picker");
     await userEvent.click(
-      within(monthPicker).getByRole("button", { name: /Nov/i }),
+      within(monthPicker).getByRole("button", { name: "November 2024" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByTestId("selected-period")).toHaveTextContent(
       formatMonthPeriodValue(2024, 10),
     );

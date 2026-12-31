@@ -1,3 +1,4 @@
+import { parseCalendarRange, type RangeCoverage } from "./calendar-range";
 import { parseLifetimeRequest, type LifetimeCoverage } from "./lifetime-period";
 import { Temporal } from "../temporal";
 import { fromUtcPlainDate, toUtcPlainDate } from "../temporal-adapters";
@@ -9,6 +10,7 @@ export const MULTI_YEAR_PRESETS = YEAR_SPANS.map(
 );
 export type MultiYearCoverage =
   | LifetimeCoverage
+  | RangeCoverage
   | {
       lifetime?: never;
       requestedYears: YearSpan;
@@ -41,7 +43,7 @@ export function parseMultiYearPeriod(value: string) {
 }
 
 export function parseMultiYearRequest(value: string) {
-  const lifetime = parseLifetimeRequest(value);
+  const lifetime = parseLifetimeRequest(value) ?? parseCalendarRange(value);
   if (lifetime) return lifetime;
   const requestedYears = YEAR_SPANS.find(
     (years) => value === `last-${years}-years`,

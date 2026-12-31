@@ -93,8 +93,8 @@ export const RestoredYear: Story = {
       "Monthly Average",
     );
     await expect(
-      canvas.queryByRole("combobox", { name: "Compare With" }),
-    ).toBeNull();
+      canvas.getByRole("combobox", { name: "Compare With" }),
+    ).toHaveValue("Off");
     await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),

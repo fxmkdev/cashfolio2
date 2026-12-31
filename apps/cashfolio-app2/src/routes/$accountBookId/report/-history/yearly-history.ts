@@ -9,7 +9,10 @@ import {
   isAreaHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
-import { comparisonPeriods } from "@/shared/reporting/comparison-periods";
+import {
+  comparisonRange,
+  comparisonPeriods,
+} from "@/shared/reporting/comparison-periods";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
@@ -18,6 +21,7 @@ import type { ReportHistoryBatch } from "./monthly-history";
 
 type Overview = Pick<
   ReportPageViewProps["overview"],
+  | "multiYear"
   | "selectedGranularity"
   | "selectedYear"
   | "selectedMonth"
@@ -33,6 +37,7 @@ export function priorWindows(overview: Overview, months?: number) {
     overview.selectedGranularity,
     overview.minBookingDate,
     months,
+    comparisonRange(overview.multiYear, overview.periodDateRange.from),
   );
 }
 
@@ -78,10 +83,10 @@ export function createChangeFormatter(currencyFormatter: Intl.NumberFormat) {
     maximumFractionDigits: 1,
     signDisplay: "exceptZero",
   });
-  return (value: number, baseline: number) => {
+  return (value: number, baseline: number, divisor = 1) => {
     const delta = difference(value, baseline);
     return (
-      amountFormat.format(delta.amount) +
+      amountFormat.format(toMoneyNumber(moneyDivide(delta.amount, divisor))) +
       (delta.rate !== null ? ` (${percentFormat.format(delta.rate)})` : "")
     );
   };

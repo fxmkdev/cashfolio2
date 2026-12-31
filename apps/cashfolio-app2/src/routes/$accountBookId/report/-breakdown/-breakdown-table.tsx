@@ -108,6 +108,7 @@ export function BreakdownTable({
   );
 
   const columns = useBreakdownColumns({
+    divisor: display?.divisor,
     displayDecimals,
     valueHeaderName,
     averageLabel,

@@ -1,3 +1,4 @@
+import { Temporal } from "@/shared/temporal";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   harness,
@@ -7,7 +8,7 @@ import { deferred } from "@/server/test-support/deferred";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { historyBatch, olderBook } from "./card.story-fixtures";
 import { annualFixture } from "./annual-history.test-support";
-import { matchesAnnualHistory } from "./annual-history";
+import { matchesAnnualHistory, loadAnnualHistory } from "./annual-history";
 import { useHistoryView } from "./use-history-view";
 import type { LoadReportHistory } from "./use-report-history";
 import type { ReportHistoryBatch } from "./monthly-history";
@@ -79,7 +80,7 @@ it.each([3, 5, 10, 2, 1, 0] as const)(
   },
 );
 
-it("keeps actuals but cancels and ignores earlier months and comparisons while averaging", async () => {
+it("keeps actuals but cancels earlier months and comparisons when switching them off", async () => {
   const overview = {
     ...olderBook,
     periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
@@ -93,7 +94,7 @@ it("keeps actuals but cancels and ignores earlier months and comparisons while a
     return renderHook(() =>
       useHistoryView(
         { overview, loadHistory: load, accountBookId: "book", locale: "en-US" },
-        "previous",
+        allowExtras ? "previous" : "off",
         allowExtras,
       ),
     );
@@ -227,4 +228,77 @@ it("rejects mixed snapshots, absent or echoed scopes, truncated and shifted year
     })),
   ])
     expect(matchesAnnualHistory(overview, { ...batch, ...change })).toBe(false);
+});
+
+it("requests bounded monthly pages and preserves both partial edges and inactive months", async () => {
+  const { overview, batch } = annualFixture();
+  const from = "2024-12-15",
+    to = "2026-08-12";
+  const range = {
+    ...overview,
+    periodDateRange: { from, to },
+    multiYear: {
+      rangeUnit: "months" as const,
+      yearCount: 3,
+      monthCount: 0,
+      pin: "months_" + from + "_" + to,
+      partialYears: true,
+    },
+  };
+  const points = Array.from({ length: 21 }, (_, i) => {
+    const start = Temporal.PlainDate.from("2024-12-01").add({ months: i });
+    return {
+      ...batch.points[0],
+      periodValue: start.toPlainYearMonth().toString(),
+      periodStartDate: i === 0 ? from : start.toString(),
+      periodEndDate:
+        i === 20 ? to : start.with({ day: start.daysInMonth }).toString(),
+    };
+  });
+  const read = vi.fn(async ({ before }: { before: string }) =>
+    before === "2026-09"
+      ? { ...batch, points: points.slice(1), nextBefore: "2025-01" }
+      : { ...batch, points: points.slice(0, 1) },
+  );
+  const result = await loadAnnualHistory(range, read);
+  expect(read.mock.calls.map(([params]) => params)).toMatchObject([
+    {
+      granularity: "month",
+      before: "2026-09",
+      pageSize: 20,
+      lifetimePeriod: "all-time_" + from + "_" + to,
+    },
+    { before: "2025-01", pageSize: 1 },
+  ]);
+  expect(result?.points).toEqual(points);
+});
+
+it("isolates a pending previous-period summary from Yearly History in an average view", async () => {
+  const overview = {
+    ...olderBook,
+    periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+  };
+  const actuals = { ...historyBatch, points: historyBatch.points.slice(0, 2) };
+  const pending = deferred<ReportHistoryBatch>();
+  const loadHistory = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.comparisonPeriod ? pending.promise : actuals,
+  );
+  const view = () =>
+    renderHook(() =>
+      useHistoryView(
+        { overview, loadHistory, accountBookId: "book", locale: "en-US" },
+        "previous",
+        false,
+      ),
+    );
+  view().setYearly(true);
+  await settle();
+  const result = view();
+  expect(result.yearly).toBe(true);
+  expect(result.request.data).toBe(actuals);
+  expect(result.bookComparison.loading).toBe(true);
+  expect(result.extra.loading).toBe(false);
+  expect(result.extra.data).toBeUndefined();
+  pending.resolve(historyBatch);
+  await settle();
 });

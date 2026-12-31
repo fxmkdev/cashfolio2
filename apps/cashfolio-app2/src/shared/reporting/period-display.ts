@@ -87,7 +87,7 @@ export function periodDisplayUnits(
   coverage?: Pick<
     MultiYearCoverage,
     "yearCount" | "monthCount" | "lifetime"
-  > & { partialYears?: boolean },
+  > & { partialYears?: boolean; rangeUnit?: string },
 ) {
   const units: DisplayUnit[] = ["total"];
   if (coverage && !coverage.partialYears && coverage.yearCount >= 2)
@@ -96,7 +96,9 @@ export function periodDisplayUnits(
   return {
     units,
     defaultUnit:
-      coverage?.lifetime !== "all-time" && units.includes("annualAverage")
+      coverage?.rangeUnit !== "months" &&
+      coverage?.lifetime !== "all-time" &&
+      units.includes("annualAverage")
         ? ("annualAverage" as const)
         : ("total" as const),
   };

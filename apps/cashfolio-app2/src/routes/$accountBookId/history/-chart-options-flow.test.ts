@@ -80,6 +80,7 @@ describe("createHistoryChartOptions (flow metrics)", () => {
         chartData: mapHistoryPointsToChartData([
           createHistoryPoint({
             periodValue: "2026-01",
+            periodEndDate: "2026-01-12",
             periodLabel: "January 2026",
             totalReturn: 10,
             savings: 7,

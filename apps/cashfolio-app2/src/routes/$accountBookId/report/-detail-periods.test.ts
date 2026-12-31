@@ -48,17 +48,14 @@ test.each([
   ["12m-2025-12", "rolling", 11, "12m-2025-12"],
 ] as const)(
   "pins actuals for %s without a display unit",
-  (selection, selectedGranularity, selectedMonth, pin) => {
+  (_selection, selectedGranularity, selectedMonth, pin) => {
     const periodDateRange = { from: "2025-01-01", to: "2025-12-31" };
-    const details = getReportDetailPeriods(
-      {
-        selectedGranularity,
-        selectedYear: 2025,
-        selectedMonth,
-        periodDateRange,
-      },
-      selection,
-    );
+    const details = getReportDetailPeriods({
+      selectedGranularity,
+      selectedYear: 2025,
+      selectedMonth,
+      periodDateRange,
+    });
     expect(details.ledger).toBe(pin);
     expect(details.reconciliation).toBe(pin);
     expect(details.transaction(periodDateRange.to)).toBe(pin);
@@ -77,20 +74,17 @@ test.each([
     const pin = `${years}y-2025`;
     const from = new Date(`${first}-01-01`);
     const to = new Date("2025-12-31").toISOString();
-    const details = getReportDetailPeriods(
-      {
-        selectedGranularity: "multi-year",
-        selectedMonth: null,
-        selectedYear: 2025,
-        multiYear: {
-          requestedYears: years,
-          yearCount: years,
-          monthCount: years * 12,
-        },
-        periodDateRange: { from: from.toISOString(), to },
+    const details = getReportDetailPeriods({
+      selectedGranularity: "multi-year",
+      selectedMonth: null,
+      selectedYear: 2025,
+      multiYear: {
+        requestedYears: years,
+        yearCount: years,
+        monthCount: years * 12,
       },
-      preset,
-    );
+      periodDateRange: { from: from.toISOString(), to },
+    });
     const router = detailRouter(`/book/report?period=${preset}`);
     await router.load();
     const params = { accountBookId: "book", accountId: "groceries" };
@@ -156,25 +150,22 @@ test.each([
   "keeps both %s boundaries across Back, direct reload and rollover",
   async (kind, from, to, next, count, opening) => {
     const pin = kind + "_" + from + "_" + to;
-    const details = getReportDetailPeriods(
-      {
-        selectedGranularity: "multi-year",
-        selectedYear: Number(to.slice(0, 4)),
-        selectedMonth: null,
-        multiYear: {
-          lifetime: kind,
-          pin,
-          partialYears: kind === "all-time",
-          yearCount: count,
-          monthCount: kind === "all-time" ? 0 : count * 12,
-        },
-        periodDateRange: {
-          from: new Date(from).toISOString(),
-          to: new Date(to).toISOString(),
-        },
+    const details = getReportDetailPeriods({
+      selectedGranularity: "multi-year",
+      selectedYear: Number(to.slice(0, 4)),
+      selectedMonth: null,
+      multiYear: {
+        lifetime: kind,
+        pin,
+        partialYears: kind === "all-time",
+        yearCount: count,
+        monthCount: kind === "all-time" ? 0 : count * 12,
       },
-      kind,
-    );
+      periodDateRange: {
+        from: new Date(from).toISOString(),
+        to: new Date(to).toISOString(),
+      },
+    });
     const router = detailRouter("/book/report?period=" + kind);
     await router.load();
     expect(details.transaction(next)).toBe(next.slice(0, 7));
@@ -201,5 +192,41 @@ test.each([
       await router.load();
       expect(router.state.location.search.period).toBe(kind);
     }
+  },
+);
+
+test("opening a partial July report keeps scheduled bookings outside every detail view", () => {
+  const details = getReportDetailPeriods({
+    selectedGranularity: "month",
+    selectedYear: 2026,
+    selectedMonth: 6,
+    periodDateRange: { from: "2026-07-01", to: "2026-07-14" },
+  });
+  const pin = "months_2026-07-01_2026-07-14";
+  expect(details.ledger).toBe(pin);
+  expect(details.reconciliation).toBe(pin);
+  expect(details.transaction("2026-07-14")).toBe(pin);
+  const range = (value: string) =>
+    resolveBookingPeriodRange(
+      parseExplicitPeriodSelection(value)!,
+      new Date("2025-01-01"),
+      new Date("2026-07-26"),
+    );
+  expect(range(pin).toExclusive).toEqual(new Date("2026-07-15"));
+  expect(range("2026-07").toExclusive).toEqual(new Date("2026-08-01"));
+});
+
+test.each(["month", "year"] as const)(
+  "omits %s detail links before the first day closes",
+  (selectedGranularity) => {
+    const details = getReportDetailPeriods({
+      selectedGranularity,
+      selectedYear: 2026,
+      selectedMonth: selectedGranularity === "year" ? null : 0,
+      periodDateRange: { from: "2026-01-01", to: "2025-12-31" },
+    });
+    expect(details.ledger).toBeUndefined();
+    expect(details.reconciliation).toBeUndefined();
+    expect(details.transaction("2026-01-01")).toBeUndefined();
   },
 );

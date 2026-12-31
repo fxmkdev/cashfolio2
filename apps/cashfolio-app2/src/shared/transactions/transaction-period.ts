@@ -43,7 +43,7 @@ export function getBookingPeriodValue(args: {
     const today = args.periodBounds
       ? new Date(args.periodBounds.currentDate)
       : new Date();
-    if ("lifetime" in currentPeriod) {
+    if ("lifetime" in currentPeriod || "rangeUnit" in currentPeriod) {
       const { from, toExclusive } = getExplicitPeriodDateRange(
         currentPeriod,
         bookStart,

@@ -1,3 +1,4 @@
+import { monthlySeries } from "./annual-history";
 import { toUtcPlainDate, fromUtcPlainDate } from "@/shared/temporal-adapters";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { useTranslation } from "react-i18next";
@@ -304,8 +305,16 @@ export function ReportHistoryCard(
   },
 ) {
   const { t } = useTranslation("reports");
-  const { yearly, setYearly, options, option, request, extra, showFallback } =
-    props.history;
+  const {
+    yearly: annual,
+    setYearly,
+    options,
+    option,
+    request,
+    extra,
+    showFallback,
+  } = props.history;
+  const yearly = annual && !monthlySeries(props.overview);
   const { view, onChange } = props.history;
   const { metric } = view;
   return (

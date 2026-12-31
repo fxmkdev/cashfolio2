@@ -126,6 +126,7 @@ export function summaryComparisons(
   points: PeriodHistoryPoint[],
   currencyFormatter: Intl.NumberFormat,
   t: TFunction<string>,
+  divisor = 1,
 ) {
   const windows = priorWindows(overview, points.length);
   const previous = windows.at(-1);
@@ -159,7 +160,9 @@ export function summaryComparisons(
       if (issue === "unavailable") return undefined;
       const baseline = comparisonBaseline(flows, metric)[mode];
       if (baseline === null) return "—";
-      return formatChange(stats[metric], baseline) + (issue ? " ⚠" : "");
+      return (
+        formatChange(stats[metric], baseline, divisor) + (issue ? " ⚠" : "")
+      );
     },
   };
 }

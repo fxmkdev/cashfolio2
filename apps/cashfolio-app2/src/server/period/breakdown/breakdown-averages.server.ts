@@ -1,4 +1,5 @@
 import {
+  comparisonRange,
   comparisonPeriods,
   flowComparisonPeriods,
   type FlowComparisonMode,
@@ -99,14 +100,20 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
           periodCacheRevision: true,
         },
       });
-      const { from, to, granularity } = resolvePeriodSelection({
+      const { from, to, granularity, multiYear } = resolvePeriodSelection({
         periodValue: period,
         firstBookingDate: book.startDate,
       });
       const start = book.startDate.toISOString();
       const periods = mode
         ? flowComparisonPeriods(
-            comparisonPeriods(to.toISOString(), granularity, start),
+            comparisonPeriods(
+              to.toISOString(),
+              granularity,
+              start,
+              undefined,
+              comparisonRange(multiYear, from.toISOString()),
+            ),
             start,
             mode,
           )
@@ -117,10 +124,13 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
         referenceCurrency: book.referenceCurrency.toUpperCase(),
         periodDateRange: { from: from.toISOString(), to: to.toISOString() },
       };
-      if (granularity === "multi-year") return { report, snapshot: null };
+      if (granularity === "multi-year" && !periods?.length)
+        return { report, snapshot: null };
       const windows = periods
         ? comparisonWindows(periods)
-        : averageWindows(book.startDate, to, granularity);
+        : granularity === "multi-year"
+          ? null
+          : averageWindows(book.startDate, to, granularity);
       if (!windows) return { report, snapshot: null };
 
       const groups = await tx.accountGroup.findMany({

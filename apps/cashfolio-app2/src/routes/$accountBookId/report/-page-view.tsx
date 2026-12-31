@@ -1,3 +1,4 @@
+import { priorWindows } from "./-history/yearly-history";
 import { displayRangeKey } from "./-selector/-show-as";
 import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
@@ -118,6 +119,7 @@ function ReportHeaderAndSummary({
           data?.points ?? [],
           currencyFormatter,
           t,
+          display?.divisor,
         )
       : undefined;
   const savingsRateFormatter = useMemo(
@@ -272,14 +274,21 @@ export function ReportPageView({
   const rangeKey = displayRangeKey(overview);
   const requested = rangeKey && session.showAs[rangeKey];
   const display = useReportDisplay(overview, requested, currencyFormatter);
-  // Pricing evidence applies at divisor one too. Only earlier windows depend
-  // on whether the user is viewing totals or an average.
+  // Keep pricing evidence when displaying unscaled totals.
   const pricedDisplay =
     multiYear || display?.units.includes("monthlyAverage")
       ? display
       : undefined;
   const allowExtras =
     !multiYear && display?.unit !== "monthlyAverage" && session.ready;
+  const allowPrevious =
+    session.ready && (!multiYear || priorWindows(overview).length > 0);
+  const comparison: ComparisonMode = (
+    session.comparison === "previous" ? allowPrevious : allowExtras
+  )
+    ? session.comparison
+    : "off";
+  const effectiveSession = { ...session, comparison };
   const periodFilterActionProps = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange,
@@ -294,19 +303,29 @@ export function ReportPageView({
     actions: (
       <ReportHeaderActions
         display={display}
-        session={session}
+        session={effectiveSession}
+        allowPrevious={allowPrevious}
         period={periodFilterActionProps}
       />
     ),
   };
-  const hasReport = !emptyMultiYear && overview.selectedPeriodLabel !== null;
+  // A closed calendar period before book opening still has an empty History view.
+  const { from, to } = overview.periodDateRange;
+  const hasReport =
+    !emptyMultiYear && overview.selectedPeriodLabel !== null && from <= to;
   return (
     <DisplayContext value={pricedDisplay}>
       <PageShell>
         {!hasReport ? (
           <>
             <TopPageHeader {...header} />
-            {!emptyMultiYear && <Text c="dimmed">{t("noClosedMonths")}</Text>}
+            {!emptyMultiYear && (
+              <Text c="dimmed">
+                {overview.selectedGranularity === "rolling"
+                  ? t("noClosedMonths")
+                  : t("noCompletedDays")}
+              </Text>
+            )}
           </>
         ) : (
           <>
@@ -314,7 +333,7 @@ export function ReportPageView({
               header={header}
               netWorthReconciliation={netWorthReconciliation}
               allowExtras={allowExtras}
-              comparison={allowExtras ? session.comparison : "off"}
+              comparison={comparison}
               key={accountBookId}
               accountBookId={accountBookId}
               overview={source}
@@ -327,13 +346,14 @@ export function ReportPageView({
             <Stack gap="lg">
               <ReportAnalysisSection
                 {...{
-                  ...(allowExtras && {
-                    loadBreakdownAverages,
+                  ...(allowExtras && { loadBreakdownAverages }),
+                  ...((allowPrevious || allowExtras) && {
                     loadBreakdownComparisons,
                   }),
                   accountBookId,
                   overview,
-                  session,
+                  session: effectiveSession,
+                  comparisonPaused: comparison !== session.comparison,
                   currencyFormatter,
                   percentageFormatter,
                   referenceCurrencyDisplayDecimals,

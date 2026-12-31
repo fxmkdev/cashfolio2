@@ -5,7 +5,7 @@ import { createChangeFormatter } from "../-history/yearly-history";
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
-import { moneySum, toMoneyNumber } from "@/shared/money";
+import { moneyDivide, moneySum, toMoneyNumber } from "@/shared/money";
 import type { getPeriodOverview } from "@/server/period";
 import {
   getBreakdownDrillState,
@@ -48,6 +48,7 @@ function buildChartData(
   tree: ReturnType<typeof comparisonTree> | undefined,
   currencyFormatter: Intl.NumberFormat,
   percentageFormatter: Intl.NumberFormat,
+  divisor = 1,
 ): PeriodBreakdownChartDatum[] {
   const change = createChangeFormatter(currencyFormatter);
   const total = toMoneyNumber(moneySum(nodes.map((node) => node.amount)));
@@ -63,7 +64,9 @@ function buildChartData(
         baselineLabel:
           baseline == null ? "—" : currencyFormatter.format(baseline),
         changeLabel:
-          baseline == null || unavailable ? "—" : change(item.amount, baseline),
+          baseline == null || unavailable
+            ? "—"
+            : change(item.amount, baseline, divisor),
       }),
       label: item.label,
       kind: item.kind,
@@ -153,6 +156,7 @@ export function usePeriodBreakdownViewModel(args: {
       tree,
       currencyFormatter,
       percentageFormatter,
+      display?.divisor,
     );
     if (!display) return data;
     const metric = selectedBreakdown === "expense" ? "expenses" : "income";
@@ -163,6 +167,12 @@ export function usePeriodBreakdownViewModel(args: {
       );
       return {
         ...item,
+        ...(item.baseline != null && {
+          baseline: toMoneyNumber(moneyDivide(item.baseline, figure.divisor)),
+          baselineLabel: currencyFormatter.format(
+            toMoneyNumber(moneyDivide(item.baseline, figure.divisor)),
+          ),
+        }),
         originalAmount: item.amount,
         amount: figure.value === null ? 0 : figure.total / figure.divisor,
         amountTitle: display.caption,

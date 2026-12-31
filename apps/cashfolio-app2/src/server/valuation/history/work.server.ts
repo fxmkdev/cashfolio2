@@ -19,6 +19,7 @@ import { createPriceWork, type QuoteState } from "./probe.server";
 type Query = {
   accountBookId: string;
   period?: unknown;
+  comparisonPeriod?: unknown;
   annualReport?: boolean;
 };
 type Checkpoint = { expires: number; step: number; quotes: QuoteState };
@@ -34,7 +35,7 @@ function calendar(now = new Date()) {
   };
 }
 function applies(query: Query) {
-  const period = query.period;
+  const period = query.period ?? query.comparisonPeriod;
   return (
     query.annualReport ||
     (typeof period === "string"

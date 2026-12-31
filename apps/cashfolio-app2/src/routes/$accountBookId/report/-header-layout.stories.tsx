@@ -159,11 +159,11 @@ const checkLayout: NonNullable<Story["play"]> = async ({
   }
   await userEvent.click(picker);
   await waitFor(() =>
-    expect(body.getByTestId("period-month-picker")).toBeVisible(),
+    expect(body.getByTestId("period-quick-picks")).toBeVisible(),
   );
   await userEvent.click(picker);
   await waitFor(() =>
-    expect(body.queryByTestId("period-month-picker")).not.toBeInTheDocument(),
+    expect(body.queryByTestId("period-quick-picks")).not.toBeInTheDocument(),
   );
   await userEvent.click(next);
   await expect(

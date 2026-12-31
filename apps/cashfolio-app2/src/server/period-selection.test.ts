@@ -1,3 +1,4 @@
+import { resolveSelections } from "./period/base-data/period-base-data-selections";
 import { describe, expect, test } from "vitest";
 import { toNumericMoney } from "./money-boundary";
 import {
@@ -38,14 +39,21 @@ describe("resolvePeriodSelection", () => {
     expect(toNumericMoney(selection.periodSpecifier)).toBe("mtd");
   });
 
-  test("clamps current period to a non-inverted range on the first day", () => {
-    const selection = resolvePeriodSelection({
-      periodValue: "mtd",
-      now: new Date("2026-03-01T10:00:00.000Z"),
-    });
-
-    expect(selection.from.toISOString()).toBe("2026-03-01T00:00:00.000Z");
-    expect(selection.to.toISOString()).toBe("2026-03-01T00:00:00.000Z");
+  test.each([
+    ["mtd", "2026-07-01"],
+    ["2026-07", "2026-07-01"],
+    ["ytd", "2026-01-01"],
+    ["2026", "2026-01-01"],
+  ])("excludes today when %s has no completed UTC days", (period, today) => {
+    const [selection] = resolveSelections(
+      [period],
+      new Date("2020-01-01"),
+      undefined,
+      new Date(today + "T23:59:59Z"),
+    );
+    expect(selection.from).toEqual(new Date(today));
+    expect(selection.queryEndExclusive).toEqual(selection.from);
+    expect(selection.isBeforeAccountBookStart).toBe(true);
   });
 
   test("uses yesterday cutoff for current year (YTD)", () => {

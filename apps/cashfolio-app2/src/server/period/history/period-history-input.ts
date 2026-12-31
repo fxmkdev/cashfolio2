@@ -73,18 +73,21 @@ export function validateHistoryInput(data: unknown): HistoryInput {
   if (
     data.comparisonPeriod !== undefined &&
     (!comparison ||
-      comparison.granularity === "multi-year" ||
       data.before !== undefined ||
-      (comparison.granularity === "month"
-        ? granularity !== "month" ||
-          (data.pageSize !== 1 && data.pageSize !== COMPARISON_MONTHS)
-        : granularity !== "year" || data.pageSize !== COMPARISON_YEARS))
+      (comparison.granularity === "multi-year"
+        ? "lifetime" in comparison ||
+          granularity !== "year" ||
+          data.pageSize !== 1
+        : comparison.granularity === "month"
+          ? granularity !== "month" ||
+            (data.pageSize !== 1 && data.pageSize !== COMPARISON_MONTHS)
+          : granularity !== "year" || data.pageSize !== COMPARISON_YEARS))
   )
     throw new Error("Invalid History comparison period.");
   if (
     data.annualReport !== undefined &&
     (data.annualReport !== true ||
-      granularity !== "year" ||
+      (granularity !== "year" && !data.lifetimePeriod) ||
       !data.before ||
       comparison)
   )

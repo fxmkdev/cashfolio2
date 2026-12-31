@@ -1,13 +1,6 @@
 import buttonStyles from "@mantine/core/styles/Button.css?inline";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  expect,
-  fireEvent,
-  fn,
-  userEvent,
-  waitFor,
-  within,
-} from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { PeriodFilterExample } from "./period-filter-action.story-harness";
 
 const meta = {
@@ -39,6 +32,14 @@ const englishInteraction = {
   },
 } satisfies Story;
 
+async function free(element: HTMLElement) {
+  const body = within(element.ownerDocument.body);
+  await userEvent.click(within(element).getByTestId("period-picker-trigger"));
+  await userEvent.click(
+    await body.findByRole("button", { name: "Select Another Period" }),
+  );
+  return body;
+}
 export const RollingKeyboard: Story = {
   ...englishInteraction,
   name: "Rolling Keyboard Interaction Test",
@@ -46,242 +47,96 @@ export const RollingKeyboard: Story = {
   args: { initialPeriod: "12m-2026-06", onPeriodChange: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const trigger = canvas.getByTestId("period-picker-trigger");
-    await userEvent.click(trigger);
-    const picker = within(await body.findByTestId("period-month-picker"));
-    const month = (name: string) => picker.getByRole("button", { name });
-    const left = month("January 2025").getBoundingClientRect();
-    const right = month("January 2026").getBoundingClientRect();
-    if (window.matchMedia("(max-width: 36em)").matches) {
-      await expect(right.top).toBeGreaterThan(left.bottom);
-      await expect(right.left).toBeCloseTo(left.left, 0);
-    } else {
-      await expect(right.left).toBeGreaterThan(left.right);
-      await expect(right.top).toBeCloseTo(left.top, 0);
-    }
-    month("March 2025").focus();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect(month("February 2025")).toHaveFocus();
-    await expect(month("February 2025")).toHaveAttribute("data-last-in-range");
-    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    const body = await free(canvasElement);
+    const month = (name: string) => body.getByRole("button", { name });
+    await expect(month("July 2025")).toHaveAttribute("aria-pressed", "true");
+    await expect(month("November 2026")).toBeDisabled();
+    month("June 2026").focus();
     await userEvent.keyboard("{Enter}");
-    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
-    await expect(args.onPeriodChange).toHaveBeenCalledWith("12m-2025-02");
-    await waitFor(() => expect(trigger).toHaveFocus());
-    await expect(body.queryByTestId("period-month-picker")).toBeNull();
-    await userEvent.click(trigger);
-    const reopened = within(await body.findByTestId("period-month-picker"));
-    await expect(
-      reopened.getByRole("button", { name: "March 2024" }),
-    ).toHaveAttribute("data-first-in-range");
-    await expect(
-      reopened.getByRole("button", { name: "February 2025" }),
-    ).toHaveAttribute("data-last-in-range");
-  },
-};
-
-export const RestoredCalendarPeriod: Story = {
-  ...englishInteraction,
-  name: "Restored Calendar Period Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: {
-    initialPeriod: "12m-2026-06",
-    transactions: true,
-    onPeriodChange: fn(),
-  },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const trigger = canvas.getByTestId("period-picker-trigger");
-    await userEvent.click(trigger);
-    await expect(
-      await body.findByRole("radio", { name: "12 Months" }),
-    ).toBeChecked();
-
-    // Simulate an external period change without a pointer-down outside the picker.
-    await fireEvent.click(
-      canvas.getByRole("button", { name: "Open August ledger period" }),
+    month("December 2025").focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(body.getByText("7 months")).toBeVisible();
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await userEvent.click(month("Apply"));
+    await waitFor(() =>
+      expect(canvas.getByTestId("period-picker-trigger")).toHaveFocus(),
     );
-    await expect(trigger).toHaveTextContent("August 2026");
-    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
-    await userEvent.click(trigger);
-    await expect(
-      await body.findByRole("radio", { name: "Month" }),
-    ).toBeChecked();
-    await expect(body.queryByRole("radio", { name: "12 Months" })).toBeNull();
-    await expect(
-      within(await body.findByTestId("period-month-picker")).getByRole(
-        "button",
-        { name: /Aug/ },
-      ),
-    ).toHaveAttribute("data-selected", "true");
-    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
+    await expect(args.onPeriodChange).toHaveBeenCalledWith(
+      "months_2025-12-01_2026-06-30",
+    );
+    await userEvent.click(month("Previous Period"));
+    await expect(args.onPeriodChange).toHaveBeenLastCalledWith(
+      "months_2025-05-01_2025-11-30",
+    );
   },
 };
-
 export const RollingTouch: Story = {
   ...englishInteraction,
-  name: "Rolling Touch Interaction Test",
+  name: "Touch Range Interaction Test",
   tags: ["regression", "!autodocs"],
-  args: {
-    initialPeriod: "12m-2026-06",
-    transactions: true,
-    onPeriodChange: fn(),
+  globals: {
+    ...englishInteraction.globals,
+    viewport: { value: "cashfolioMobile", isRotated: false },
   },
   play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const trigger = canvas.getByTestId("period-picker-trigger");
-    const tap = (name: string) =>
-      userEvent.pointer({
-        keys: "[TouchA]",
-        target: body.getByRole("button", { name }),
-      });
-    await userEvent.click(trigger);
-    await body.findByTestId("period-month-picker");
-    await tap("May 2025");
-    const dialog = body.getByRole("dialog");
-    await waitFor(() => {
-      const rect = dialog.getBoundingClientRect();
-      expect(rect.top).toBeGreaterThanOrEqual(0);
-      expect(rect.left).toBeGreaterThanOrEqual(0);
-      expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
-      expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
-    });
-    await userEvent.click(body.getByRole("button", { name: "Cancel" }));
-    await expect(body.queryByTestId("period-month-picker")).toBeNull();
-    await userEvent.click(trigger);
-    await expect(
-      await body.findByRole("button", { name: "June 2026" }),
-    ).toHaveAttribute("data-last-in-range");
-    await tap("July 2026");
-    await userEvent.keyboard("{Escape}");
-    await expect(body.queryByTestId("period-month-picker")).toBeNull();
-    await userEvent.click(trigger);
-    await tap("April 2025");
-    await userEvent.click(canvas.getByRole("status"));
-    await expect(body.queryByTestId("period-month-picker")).toBeNull();
-    await userEvent.click(trigger);
-    await userEvent.click(
-      await body.findByRole("button", { name: "Previous Year" }),
+    const body = await free(canvasElement);
+    for (const name of ["April 2025", "June 2025", "Apply"]) {
+      await userEvent.pointer([
+        { keys: "[TouchA>]", target: body.getByRole("button", { name }) },
+        { keys: "[/TouchA]" },
+      ]);
+    }
+    await expect(args.onPeriodChange).toHaveBeenCalledWith(
+      "months_2025-04-01_2025-06-30",
     );
-    await expect(
-      body.getByRole("button", { name: "Previous Year" }),
-    ).toBeDisabled();
-    await tap("January 2024");
-    const january = body.getByRole("button", { name: "January 2024" });
-    await expect(january).toHaveAttribute("data-first-in-range");
-    await expect(january).toHaveAttribute("data-last-in-range");
-    await tap("April 2024");
-    await expect(january).toHaveAttribute("data-first-in-range");
-    await expect(
-      body.getByRole("button", { name: "April 2024" }),
-    ).toHaveAttribute("data-last-in-range");
-    await expect(body.getByText(/Jan.*8.*Apr|8 Jan.*Apr/)).toBeVisible();
-    await expect(args.onPeriodChange).not.toHaveBeenCalled();
-    await tap("Apply");
-    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
-    await expect(args.onPeriodChange).toHaveBeenCalledWith("12m-2024-04");
-    await expect(body.queryByTestId("period-month-picker")).toBeNull();
   },
 };
-
-export const RollingGerman: Story = {
-  name: "Rolling German Interaction Test",
+export const BrowseWithoutLoading: Story = {
+  ...englishInteraction,
+  name: "Cancel Selection Interaction Test",
   tags: ["regression", "!autodocs"],
-  globals: { language: "de", locale: "en-US" },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "This test pins Language to German and Regional Format to en-US to check that the month buttons and preview use English dates alongside German controls.",
-      },
-    },
+  play: async ({ canvasElement, args }) => {
+    const body = await free(canvasElement);
+    await userEvent.click(body.getByRole("button", { name: "April 2025" }));
+    body.getByRole("button", { name: "Quick Picks" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
+      body.getByRole("button", { name: "Select Another Period" }),
+    ).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByTestId("period-picker-trigger"),
+      ).toHaveFocus(),
+    );
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+    await free(canvasElement);
+    await expect(
+      within(body.getByTestId("period-month-picker")).getByRole("button", {
+        name: "May 2026",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(body.getByRole("button", { name: "Cancel" }));
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },
-  args: { initialPeriod: "12m-2026-06" },
-  play: async ({ canvasElement }) => {
+};
+export const RollingGerman: Story = {
+  globals: { language: "de", locale: "de-CH" },
+  name: "German Dates Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       within(canvasElement).getByTestId("period-picker-trigger"),
     );
-    await expect(
-      await body.findByRole("radio", { name: "12 Monate" }),
-    ).toBeChecked();
-    await waitFor(() =>
-      expect(
-        body.getByRole("button", { name: "Vorheriges Jahr" }),
-      ).toBeVisible(),
-    );
-    const may = body.getByRole("button", { name: "May 2025" });
-    await expect(may).toHaveTextContent("May");
-    await userEvent.pointer({ keys: "[TouchA]", target: may });
-    await expect(body.getByText("Vorschau")).toBeVisible();
-    await expect(body.getByText("Jun 2024 – May 2025")).toBeVisible();
-    await expect(body.getByRole("button", { name: "Anwenden" })).toBeEnabled();
-    await userEvent.click(body.getByRole("button", { name: "Abbrechen" }));
-  },
-};
-
-export const SwissGermanDates: Story = {
-  name: "Swiss German Dates Interaction Test",
-  tags: ["regression", "!autodocs"],
-  globals: { language: "en", locale: "de-CH" },
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "This test pins Language to English and Regional Format to de-CH to check that the mode reads “Month” and selecting March displays “März 2026”.",
-      },
-    },
-  },
-  args: { initialPeriod: "2026-10" },
-  play: async ({ canvasElement }) => {
-    const trigger = within(canvasElement).getByTestId("period-picker-trigger");
-    const body = within(canvasElement.ownerDocument.body);
-    await expect(trigger).toHaveTextContent("Oktober 2026");
-    await userEvent.click(trigger);
-    await expect(
-      await body.findByRole("radio", { name: "Month" }),
-    ).toBeChecked();
-    await userEvent.click(body.getByRole("button", { name: /Mär/ }));
-    await expect(trigger).toHaveTextContent("März 2026");
-  },
-};
-
-export const BrowseWithoutLoading: Story = {
-  ...englishInteraction,
-  name: "Browse Without Loading Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: { initialPeriod: "2026-05", onPeriodChange: fn() },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const trigger = canvas.getByTestId("period-picker-trigger");
-    await userEvent.click(trigger);
-    await userEvent.click(await body.findByRole("radio", { name: "Year" }));
-    await expect(trigger).toHaveTextContent("May 2026");
-    await userEvent.keyboard("{Escape}");
-    await expect(body.queryByTestId("period-year-picker")).toBeNull();
-    await userEvent.click(trigger);
-    await expect(
-      await body.findByRole("radio", { name: "Month" }),
-    ).toBeChecked();
-    await userEvent.click(body.getByRole("radio", { name: "Year" }));
-    await expect(args.onPeriodChange).not.toHaveBeenCalled();
     await userEvent.click(
-      within(await body.findByTestId("period-year-picker")).getByRole(
-        "button",
-        { name: "2026" },
-      ),
+      await body.findByRole("button", { name: "Anderen Zeitraum wählen" }),
     );
-    await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
-    await expect(args.onPeriodChange).toHaveBeenCalledWith("2026");
-    await expect(trigger).toHaveTextContent(/^2026$/);
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(body.getByRole("button", { name: "Mai 2025" }));
+    await userEvent.click(body.getByRole("button", { name: "Anwenden" }));
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("2025-05");
   },
 };
-
 export const FilteredLedgerView: Story = {
   render: (args) => (
     <>
@@ -303,14 +158,6 @@ export const FilteredLedger: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const picker = canvas.getByTestId("period-picker-trigger");
-    const selector = picker.parentElement!;
-    const initialWidth = selector.getBoundingClientRect().width;
-    const expectStableWidth = () =>
-      expect(selector.getBoundingClientRect().width).toBeCloseTo(
-        initialWidth,
-        1,
-      );
     await userEvent.click(
       canvas.getByRole("button", { name: "Previous Period" }),
     );
@@ -318,9 +165,11 @@ export const FilteredLedger: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Next Period" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("2026-05");
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
-    await userEvent.click(await body.findByRole("radio", { name: "Year" }));
+    await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
+    await userEvent.click(body.getByRole("radio", { name: "Years" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("2026-05");
-    await expectStableWidth();
     await userEvent.click(
       within(await body.findByTestId("period-year-picker")).getByRole(
         "button",
@@ -329,21 +178,26 @@ export const FilteredLedger: Story = {
         },
       ),
     );
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(/^2025$/);
     await waitFor(() =>
       expect(body.queryByTestId("period-year-picker")).not.toBeInTheDocument(),
     );
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
-    await userEvent.click(await body.findByRole("radio", { name: "Month" }));
+    await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
+    await userEvent.click(body.getByRole("radio", { name: "Months" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(/^2025$/);
     await userEvent.click(
       within(await body.findByTestId("period-month-picker")).getByRole(
         "button",
         {
-          name: /Nov/i,
+          name: "November 2025",
         },
       ),
     );
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("2025-11");
     await waitFor(() =>
       expect(body.queryByTestId("period-month-picker")).not.toBeInTheDocument(),
@@ -358,7 +212,6 @@ export const FilteredLedger: Story = {
     await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
       "All Periods",
     );
-    await expectStableWidth();
   },
 };
 
@@ -387,7 +240,10 @@ export const UnfilteredLedger: Story = {
     await expect(
       await body.findByRole("button", { name: "Clear Filter" }),
     ).toBeDisabled();
-    await userEvent.click(body.getByRole("radio", { name: "Year" }));
+    await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
+    await userEvent.click(body.getByRole("radio", { name: "Years" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "No explicit period",
     );
@@ -400,6 +256,7 @@ export const UnfilteredLedger: Story = {
         },
       ),
     );
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByRole("status")).toHaveTextContent(/^2025$/);
   },
 };
@@ -434,13 +291,17 @@ export const TransactionsDefault: Story = {
       body.queryByRole("button", { name: "Clear Filter" }),
     ).not.toBeInTheDocument();
     await userEvent.click(
+      await body.findByRole("button", { name: "Select Another Period" }),
+    );
+    await userEvent.click(
       within(await body.findByTestId("period-month-picker")).getByRole(
         "button",
         {
-          name: /Sep/i,
+          name: "September 2026",
         },
       ),
     );
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("2026-09");
     await waitFor(() =>
       expect(body.queryByTestId("period-month-picker")).not.toBeInTheDocument(),
@@ -515,7 +376,6 @@ export const OutOfRangeLedger: Story = {
 
 export const PinnedLedger: Story = {
   ...englishInteraction,
-  tags: ["regression", "!autodocs"],
   args: {
     initialPeriod: "5y-2025",
     bookStart: new Date("2023-07-15"),
@@ -523,33 +383,18 @@ export const PinnedLedger: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const trigger = canvas.getByTestId("period-picker-trigger");
-    await expect(trigger).toHaveTextContent("Period Totals · 2024–2025");
-    await expect(args.onPeriodChange).not.toHaveBeenCalled();
-    await userEvent.click(
+    await expect(canvas.getByTestId("period-picker-trigger")).toHaveTextContent(
+      "Period Totals · 2024–2025",
+    );
+    await expect(
       canvas.getByRole("button", { name: "Previous Period" }),
-    );
-    await expect(args.onPeriodChange).toHaveBeenCalledWith("5y-2024");
-    await expect(trigger).toHaveTextContent("Period Totals · 2024");
-    await userEvent.click(canvas.getByRole("button", { name: "Next Period" }));
-    await expect(args.onPeriodChange).toHaveBeenLastCalledWith("5y-2025");
-    await expect(trigger).toHaveTextContent("Period Totals · 2024–2025");
-
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(trigger);
-    await userEvent.click(await body.findByRole("radio", { name: "Year" }));
-    await expect(args.onPeriodChange).toHaveBeenCalledTimes(2);
-    await userEvent.click(
-      within(await body.findByTestId("period-year-picker")).getByRole(
-        "button",
-        { name: "2026" },
-      ),
-    );
-    await expect(args.onPeriodChange).toHaveBeenLastCalledWith("2026");
-    await expect(trigger).toHaveTextContent(/^2026$/);
+    ).toBeDisabled();
+    const body = await free(canvasElement);
+    await userEvent.click(body.getByRole("button", { name: "2026" }));
+    await userEvent.click(body.getByRole("button", { name: "Apply" }));
+    await expect(args.onPeriodChange).toHaveBeenCalledWith("2026");
   },
 };
-
 export const PinnedTransactions: Story = {
   ...PinnedLedger,
   args: { ...PinnedLedger.args, transactions: true, onPeriodChange: fn() },

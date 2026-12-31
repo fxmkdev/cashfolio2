@@ -5,6 +5,27 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [Server functions](../server-functions.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Calendar ranges
+
+Parse both inclusive dates with Temporal and retain the selected unit. Resolve
+the book start and the UTC report cutoff before loading data. Queries use the
+day after the final included date as the exclusive upper bound. Direct
+Transactions and ledger filters can include future bookings. Report links carry
+exact dates. The cache key includes the request and effective bounds.
+
+Custom ranges use the existing long-period readers. Their coverage includes the
+unit, exact pin, years touched and count of whole months. A partial edge
+disables the corresponding average. History pages cover at most 20 months or
+years, use an exclusive cursor and validate the revision and every point against
+the selected interval. The two clipped edge points use exact dates.
+
+For complete custom or fixed ranges, Previous Period requests one preceding
+window when available. Summary and category queries use the same adjacent
+calendar dates. Category comparisons resume long price reads across authorized
+requests using the same quote checkpoints as the overview. Changing the display
+unit reuses the source totals. Lifetime and partial custom selections have no
+previous window.
+
 ## Fixed multi-year reports
 
 The Period picker sends a moving preset such as `last-5-years` or a pinned value
@@ -15,10 +36,10 @@ year and exclude the next January 1. Pin the resolved end year for ledger,
 gain/loss and Flow of Funds detail requests.
 
 **Show As** uses the original overview in the browser. It changes neither loader
-inputs nor cache keys. Fixed spans send only the
-[annual History request](#annual-history) and any explicit scope or detail
-reads. Do not request comparisons, breakdown averages or monthly History.
-Switching units keeps the same overview, annual points and drill targets.
+inputs nor cache keys. Fixed spans load [annual History](#annual-history)
+independently of previous-period comparisons and scope or detail reads. They
+skip trailing averages and monthly History. Switching units keeps the same
+overview, annual points and drill targets.
 
 ## Annual History
 
@@ -80,7 +101,7 @@ scalar History retain their existing inputs.
 The browser divides each authoritative flow independently. Changing units does
 not reload the overview. In Monthly Average, the chart requests only actual
 report months and any selected scope it needs. Yearly uses the selected period's
-actual total or closing balance without prior windows.
+actual total or closing balance. A requested comparison is separate.
 
 ## Period Module Organization
 

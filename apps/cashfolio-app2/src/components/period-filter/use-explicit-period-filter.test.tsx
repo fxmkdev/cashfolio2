@@ -42,9 +42,7 @@ describe("explicit period filter configuration and actions", () => {
   test("keeps an empty ledger period selected below its picker minimum", () => {
     const filter = renderFilter({ period: "2026-01" });
     expect(filter.selectedPeriod?.value).toBe("2026-01");
-    expect(filter.controls.selectedMonthValue).toBe("2026-01-01");
-    expect(filter.controls.monthPickerDefaultValue).toBe("2026-03-01");
-    expect(filter.controls.minMonthPickerDate.getMonth()).toBe(2);
+    expect(filter.controls.picker.active?.from.toString()).toBe("2026-01-08");
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     filter.controls.onPeriodStep(1);
     expect(filter.onPeriodChange.mock.calls).toEqual([["2026-03"]]);
@@ -72,7 +70,7 @@ describe("explicit period filter configuration and actions", () => {
       const filter = renderFilter(options);
       expect(filter.hasPeriodFilter).toBe(false);
       expect(filter.controls.selectedPeriodLabel).toBe("All Periods");
-      expect(filter.controls.selectedMonthValue).toBeNull();
+      expect(filter.controls.picker.active).toBeNull();
       expect(filter.controls.canGoToPreviousPeriod).toBe(false);
       expect(filter.controls.canGoToNextPeriod).toBe(false);
       expect(filter.controls.clearFilterDisabled).toBe(true);
@@ -86,26 +84,15 @@ describe("explicit period filter configuration and actions", () => {
       period: "12m-2026-05",
       currentDate: new Date("2026-08-01"),
     });
-    expect(filter.controls.rolling?.minDate.getMonth()).toBe(0);
-    expect(filter.controls.rolling?.maxDate.getMonth()).toBe(6);
-    expect(filter.controls.minMonthPickerDate.getMonth()).toBe(2);
-    expect(filter.controls.maxMonthPickerDate.getMonth()).toBe(9);
+    expect(filter.controls.picker.max.toString()).toBe("2026-10-10");
     filter.controls.onPeriodStep(1);
-    filter.controls.onMonthPickerChange("2026-05-01", "month");
-    expect(filter.onPeriodChange.mock.calls).toEqual([
-      ["12m-2026-06"],
-      ["2026-05"],
-    ]);
+    expect(filter.onPeriodChange).not.toHaveBeenCalled();
   });
 
   test("commits valid picker values, clears, and exposes the setter to page actions", () => {
     const filter = renderFilter();
-    filter.controls.onMonthPickerChange(null);
-    filter.controls.onMonthPickerChange("invalid");
-    filter.controls.onYearPickerChange(null);
-    filter.controls.onYearPickerChange("invalid");
-    filter.controls.onMonthPickerChange("2026-04-01");
-    filter.controls.onYearPickerChange("2026-01-01");
+    filter.controls.onPeriodChange("2026-04");
+    filter.controls.onPeriodChange("2026");
     filter.controls.onClearFilter?.();
     filter.setPeriodFilter("2026-08");
     expect(filter.onPeriodChange.mock.calls).toEqual([
@@ -145,22 +132,10 @@ describe("explicit period filter configuration and actions", () => {
         "Period Totals · 2024–2025",
       );
       expect(filter.controls.canGoToNextPeriod).toBe(false);
-      expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
-        2024,
-      );
-      expect(filter.controls.multiYear?.maxYearPickerDate.getFullYear()).toBe(
-        2025,
-      );
-      expect(filter.controls.minYearPickerDate.getFullYear()).toBe(2023);
-      expect(filter.controls.maxYearPickerDate.getFullYear()).toBe(2030);
+      expect(filter.controls.picker.active?.from.toString()).toBe("2024-01-01");
+      expect(filter.controls.picker.max.year).toBe(2030);
       filter.controls.onPeriodStep(-1);
-      filter.controls.onYearPickerChange("2024-01-01", "multi-year");
-      filter.controls.onYearPickerChange("2026-01-01", "year");
-      expect(filter.onPeriodChange.mock.calls).toEqual([
-        ["5y-2024"],
-        ["5y-2024"],
-        ["2026"],
-      ]);
+      expect(filter.onPeriodChange).not.toHaveBeenCalled();
     },
   );
 
@@ -176,9 +151,7 @@ describe("explicit period filter configuration and actions", () => {
       value: "5y-2025",
       label: "2021–2025",
     });
-    expect(filter.controls.multiYear?.minYearPickerDate.getFullYear()).toBe(
-      2025,
-    );
+    expect(filter.controls.picker.active?.from.year).toBe(2021);
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     expect(filter.controls.canGoToNextPeriod).toBe(false);
   });

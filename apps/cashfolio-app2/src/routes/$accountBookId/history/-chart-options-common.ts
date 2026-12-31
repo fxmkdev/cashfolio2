@@ -6,7 +6,7 @@ import {
 } from "@/shared/reporting/history-metric";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import type { HistoryChartOptionsArgs } from "./-chart-options-types";
-import { type HistoryChartDatum } from "./-chart-data";
+import { currentHistoryPeriod, type HistoryChartDatum } from "./-chart-data";
 import { getAxisDomainForMetric } from "./-chart-options-axis-domain";
 import {
   getHistoryRangeButtons,
@@ -88,7 +88,7 @@ export function createHistoryCommonOptions(
     currentPeriodBandFill,
     currentPeriodBandFillOpacity,
   } = context;
-  const currentPeriod = args.chartData.at(-1);
+  const currentPeriod = currentHistoryPeriod(args.chartData);
   const lastMetricDate = args.chartData.at(-1)?.periodMetricDate;
   const rangeButtons = getHistoryRangeButtons(
     args.periodMode,

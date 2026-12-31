@@ -239,8 +239,7 @@ test("empty asset period before first booking stays selected after refresh", asy
     "February 2026",
   );
   await page.getByTestId("period-picker-trigger").click();
-  const picker = page.getByTestId("period-month-picker");
-  await expect(picker.getByRole("button", { name: /Jan/i })).toBeDisabled();
+  await expect(page.getByTestId("period-quick-picks")).toBeVisible();
   await page.getByRole("button", { name: "Clear Filter" }).click();
   await expect(page.getByTestId("period-picker-trigger")).toContainText(
     "All Periods",

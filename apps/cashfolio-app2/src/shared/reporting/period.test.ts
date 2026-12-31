@@ -7,12 +7,6 @@ import {
   getExplicitPeriodDateRange,
   parseExplicitPeriodSelection,
 } from "./period";
-import {
-  buildPeriodSelectorModel,
-  getPeriodStepValue,
-  getMonthPickerValue,
-  getYearPickerValue,
-} from "./period-selector-model";
 
 describe("fixed spans", () => {
   test.each([3, 5, 10] as const)(
@@ -46,26 +40,6 @@ describe("fixed spans", () => {
       expect(
         normalizeExplicitPeriodValue(`last-${requestedYears}-years`),
       ).toBeUndefined();
-      const model = buildPeriodSelectorModel({
-        ...args,
-        minBookingDate: new Date("2023-07-15"),
-        maxDate: new Date("2026-07-15"),
-      });
-      expect(model).toMatchObject({
-        minYear: 2024,
-        maxYear: 2025,
-        canGoToPreviousPeriod: true,
-        canGoToNextPeriod: false,
-      });
-      const step = { ...model, selectedYear: 2025, requestedYears };
-      expect(getPeriodStepValue({ ...step, step: 1 })).toBeNull();
-      expect(getPeriodStepValue({ ...step, step: -1 })).toBe(
-        `${requestedYears}y-2024`,
-      );
-      expect(getYearPickerValue("2024-01-01", requestedYears)).toBe(
-        `${requestedYears}y-2024`,
-      );
-      expect(getYearPickerValue("0001-01-01", requestedYears)).toBeNull();
     },
   );
 });
@@ -90,59 +64,8 @@ describe("Temporal period boundaries", () => {
     expect(formatMonthPeriodLabel(2026, 11, "en-US")).toBe("December 2026");
     expect(formatMonthPeriodLabel(2026, 11, "de-CH")).toBe("Dezember 2026");
   });
-
-  test("picker bounds retain local noon and navigation crosses year boundaries", () => {
-    const model = buildPeriodSelectorModel({
-      selectedGranularity: "month",
-      selectedYear: 2026,
-      selectedMonth: 0,
-      minBookingDate: new Date("2025-12-15T00:00:00.000Z"),
-      maxDate: new Date("2026-03-29T00:00:00.000Z"),
-    });
-    expect(model.minMonthPickerDate.getFullYear()).toBe(2025);
-    expect(model.minMonthPickerDate.getMonth()).toBe(11);
-    expect(model.minMonthPickerDate.getHours()).toBe(12);
-    expect(model.maxMonthPickerDate.getMonth()).toBe(2);
-    expect(getPeriodStepValue({ ...model, selectedYear: 2026, step: -1 })).toBe(
-      "2025-12",
-    );
-  });
 });
-
 describe("12 Months navigation", () => {
-  test("steps by ending month across years", () => {
-    const model = buildPeriodSelectorModel({
-      selectedGranularity: "rolling",
-      selectedYear: 2026,
-      selectedMonth: 0,
-      minBookingDate: new Date("2025-12-15"),
-      maxDate: new Date("2026-02-01"),
-    });
-    expect(model.maxMonthPickerDate.getMonth()).toBe(0);
-    expect(model.canGoToPreviousPeriod).toBe(true);
-    expect(model.canGoToNextPeriod).toBe(false);
-    expect(getPeriodStepValue({ ...model, selectedYear: 2026, step: -1 })).toBe(
-      "12m-2025-12",
-    );
-    expect(
-      getPeriodStepValue({ ...model, selectedYear: 2026, step: 1 }),
-    ).toBeNull();
-    expect(getMonthPickerValue("2025-12-01", "rolling")).toBe("12m-2025-12");
-  });
-
-  test("disables both arrows when no month has ended yet", () => {
-    const model = buildPeriodSelectorModel({
-      selectedGranularity: "rolling",
-      selectedYear: 2025,
-      selectedMonth: 11,
-      minBookingDate: new Date("2026-01-01"),
-      maxDate: new Date("2026-01-15"),
-    });
-    expect(model.minMonthIndex).toBeGreaterThan(model.maxMonthIndex);
-    expect(model.canGoToPreviousPeriod).toBe(false);
-    expect(model.canGoToNextPeriod).toBe(false);
-  });
-
   test("pins drill-downs and clips their range to the same book start", () => {
     const value = getSelectedExplicitPeriodValue({
       selectedGranularity: "rolling",

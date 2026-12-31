@@ -45,7 +45,7 @@ describe("complete UTC years", () => {
     }
   });
 
-  test("rejects requests to compare a multi-year selection", () => {
+  test("rejects requests for multiple previous multi-year windows", () => {
     expect(() =>
       validateHistoryInput({
         accountBookId: "book",
@@ -123,4 +123,36 @@ describe("complete UTC years", () => {
       );
     }
   });
+});
+
+test.each([
+  "5y-2025",
+  "years_2022-01-01_2025-12-31",
+  "months_2025-12-01_2026-02-28",
+])("accepts a single previous range for %s", (comparisonPeriod) => {
+  const data = {
+    accountBookId: "book",
+    granularity: "year",
+    comparisonPeriod,
+    pageSize: 1,
+  };
+  expect(validateHistoryInput(data)).toMatchObject(data);
+});
+
+test("resolves partial report days before pinning the exact range for later reads", () => {
+  const active = resolve("months_2026-01-01_2026-07-31", "2026-01-12");
+  expect(active.from).toEqual(new Date("2026-01-12"));
+  expect(active.queryEndExclusive).toEqual(now);
+  expect(active.multiYear).toMatchObject({
+    pin: "months_2026-01-12_2026-07-14",
+    monthCount: 0,
+    partialYears: true,
+  });
+  const reloaded = resolve(
+    "months_2026-01-12_2026-07-14",
+    "2026-01-12",
+    new Date("2026-08-01"),
+  );
+  expect(reloaded.to).toEqual(active.to);
+  expect(() => resolve("years_2010-01-01_2011-12-31")).toThrow(/bounds/);
 });
