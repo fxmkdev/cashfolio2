@@ -32,11 +32,15 @@ export const MonthToDate: Story = {
     const figures = await history.findByRole("group", {
       name: "Expenses / Food / Groceries",
     });
-    await expect(figures).toHaveTextContent(/150\.00/);
+    await expect(
+      within(figures).getByRole("button", { name: /150\.00$/ }),
+    ).toHaveTextContent(/150$/);
     await expect(figures).toHaveTextContent(
       "Trailing Monthly Average (2 complete months)",
     );
-    await expect(figures).toHaveTextContent(/225\.00/);
+    await expect(
+      within(figures).getByRole("button", { name: /225\.00$/ }),
+    ).toHaveTextContent(/225$/);
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
