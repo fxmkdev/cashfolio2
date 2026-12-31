@@ -1,4 +1,4 @@
-import { useBlocker, useMatch } from "@tanstack/react-router";
+import { trimPathRight, useBlocker, useMatch } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 export function useUnsavedChangesGuard(hasUnsavedChanges: boolean) {
@@ -11,7 +11,8 @@ export function useUnsavedChangesGuard(hasUnsavedChanges: boolean) {
       ({ current }) =>
         hasUnsavedChanges &&
         current.routeId === routeId &&
-        current.pathname === pathname,
+        // An index match ends in "/" even when the browser URL omits it.
+        trimPathRight(current.pathname) === trimPathRight(pathname),
       [hasUnsavedChanges, routeId, pathname],
     ),
     enableBeforeUnload: hasUnsavedChanges,

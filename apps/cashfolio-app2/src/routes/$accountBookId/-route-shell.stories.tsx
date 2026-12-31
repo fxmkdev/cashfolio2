@@ -377,9 +377,10 @@ export const ShortSidebarWithoutAdmin: Story = {
     const sidebar = canvas.getByRole("navigation");
     await expect(sidebar.scrollHeight).toBeGreaterThan(sidebar.clientHeight);
     userMenu.scrollIntoView({ block: "nearest" });
-    await expect(userMenu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      window.innerHeight,
-    );
+    // Scroll offsets can round to a whole pixel while DOM bounds are fractional.
+    await expect(
+      Math.round(userMenu.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(window.innerHeight);
   },
 };
 

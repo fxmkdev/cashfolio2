@@ -224,6 +224,10 @@ function createStoryRouter(Story: ComponentType, initialPath: string) {
   const accountBookSettingsRoute = createRoute({
     getParentRoute: () => accountBookRoute,
     path: "/settings",
+  });
+  const accountBookSettingsIndexRoute = createRoute({
+    getParentRoute: () => accountBookSettingsRoute,
+    path: "/",
     component: () => <Story />,
   });
   const accountBookCategoriesRoute = createRoute({
@@ -316,7 +320,7 @@ function createStoryRouter(Story: ComponentType, initialPath: string) {
     accountBookSecuritiesRoute,
     accountBookPeriodRoute,
     accountBookTimelineRoute,
-    accountBookSettingsRoute,
+    accountBookSettingsRoute.addChildren([accountBookSettingsIndexRoute]),
     accountBookCategoriesRoute,
     accountBookClassificationsRoute,
     accountBookUserSettingsRoute,
