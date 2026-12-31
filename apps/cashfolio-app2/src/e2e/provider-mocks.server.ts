@@ -1,3 +1,4 @@
+import { monitorPeriodReads } from "./period-memory.server";
 import { HttpNetworkFrame } from "msw/experimental";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
@@ -305,6 +306,8 @@ export function ensureE2EValuationProviderMocksEnabled(): void {
     return;
   }
 
+  if (process.env.PERIOD_READ_MEMORY === "1")
+    e2eValuationProviderServer.use(monitorPeriodReads());
   e2eValuationProviderServer.listen({
     onUnhandledFrame({ frame }) {
       if (frame instanceof HttpNetworkFrame) {

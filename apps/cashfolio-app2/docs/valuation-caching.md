@@ -585,6 +585,12 @@ establish a long-lived cache entry for a missing quote.
 
 ## Fixed multi-year reads
 
+The same pricing rules apply to both lifetime presets and their exact-date
+links. Each annual page binds its own quote continuation to the lifetime pin,
+cursor, scope and revision. Pre-1970 dates skip TimeSeries, which rejects
+negative timestamps, and use the archive. See the
+[lifetime reader checks](multi-year-read-benchmarks.md).
+
 Overview, fund details, gain/loss, Transactions, ledger pages and annual report
 History share the
 [same probe queue](../src/server/valuation/history/probe.server.ts). Each reader

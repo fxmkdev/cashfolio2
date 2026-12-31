@@ -105,6 +105,34 @@ describe.runIf(process.env.PERIOD_READ_BENCHMARK === "1")(
       expect(await client.getDel("checkpoint")).toBe("progress");
       expect(await client.getDel("checkpoint")).toBeNull();
     });
+    it.each(["2027-01-01", "2027-01-02"])(
+      "straddles both lifetime cutoffs on %s",
+      async (day) => {
+        const fixture = await seed("sparse", true, new Date(day));
+        const complete = expected(fixture, "all-complete-years");
+        const all = expected(fixture, "all-time");
+        expect(complete.points.at(-1)?.end).toBe("2026-12-31");
+        expect(all.points.at(-1)?.end).toBe(
+          day === "2027-01-01" ? "2026-12-31" : "2027-01-01",
+        );
+        expect(
+          complete.postings.length - complete.transactionIds.size * 2,
+        ).toBe(0);
+        expect(all.postings.length - all.transactionIds.size * 2).toBe(0);
+      },
+    );
+    it.each(profiles)(
+      "lifetime %s",
+      async (profile) => {
+        const { readers } = await import("./readers");
+        const fixture = await seed(profile, true);
+        for (const window of ["all-time", "all-complete-years"] as const) {
+          const e = expected(fixture, window);
+          for (const reader of Object.values(readers)) await reader(e);
+        }
+      },
+      900_000,
+    );
     it.each(profiles)(
       "%s",
       async (profile) => {

@@ -41,13 +41,15 @@ function keyboard(span: 3 | 5): Story {
         await userEvent.keyboard("{Enter}");
         await expect(draft).toHaveFocus();
         await expect(args.onPeriodChange).not.toHaveBeenCalled();
-        if (next === 5) await userEvent.tab();
-        await userEvent.tab();
-        await expect(
-          body.getByRole("button", {
-            name: "Last " + next + " Complete Years",
-          }),
-        ).toHaveFocus();
+        for (const name of [
+          ...(next === 5 ? ["10 Years"] : []),
+          "All Time",
+          "All Complete Years",
+          "Last " + next + " Complete Years",
+        ]) {
+          await userEvent.tab();
+          await expect(body.getByRole("button", { name })).toHaveFocus();
+        }
         await userEvent.keyboard(cancel ? "{Escape}" : "{Enter}");
         await waitFor(() => expect(trigger).toHaveFocus());
         await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());

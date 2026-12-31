@@ -1,3 +1,4 @@
+import { displayRangeKey } from "./-selector/-show-as";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Tooltip, UnstyledButton } from "@mantine/core";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
@@ -24,14 +25,6 @@ export function reportDates(
   const from = new Date(range.from);
   const start = bookStart ? new Date(bookStart) : from;
   return { from: start > from ? start : from, to: new Date(range.to) };
-}
-
-export function displayRangeKey(overview: ReportPageViewProps["overview"]) {
-  const kind = overview.selectedGranularity;
-  return (
-    overview.multiYear?.requestedYears ??
-    (kind === "year" || kind === "rolling" ? kind : undefined)
-  );
 }
 
 export function useReportDisplay(
@@ -66,7 +59,11 @@ export function useReportDisplay(
       monthlyAverage: t("reports:monthlyUnit"),
     };
     const monthly = model.unit === "monthlyAverage";
-    const count = monthly ? model.divisor : coverage?.yearCount;
+    const count = monthly
+      ? model.divisor
+      : coverage?.lifetime && coverage.partialYears
+        ? undefined
+        : coverage?.yearCount;
     const duration = monthly
       ? t("reports:coveredMonths", { number: model.divisor })
       : count

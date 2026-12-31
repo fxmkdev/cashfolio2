@@ -14,6 +14,18 @@ inactive years. **Show As** switches between **Total**, **Annual Average** and
 **Monthly Average** without loading new data. A single complete year offers
 Total and Monthly Average. Month remains Total only.
 
+**All Time** starts at book opening and includes yesterday in UTC. Show an empty
+state until a day has ended. Default to Total even when both averages are
+available. Require at least two whole calendar years for Annual Average or two
+whole months for Monthly Average. A partial unit at either end rules out that
+average. Label partial History bars with the actual dates and omit the annual
+line for any partial year. Keep closing balances dated and unscaled.
+
+**All Complete Years** includes every complete calendar year since opening.
+Apply the same defaults and short-book behavior as the fixed spans. Neither
+lifetime choice has end-year arrows, comparisons or trailing requests. Remember
+each choice's display unit independently.
+
 Year and **12 Months** default to Total. Offer **Monthly Average** only if the
 later of the report start and book opening is day one, the cutoff is month end
 and the range covers at least two months. Explain an unavailable choice. Show

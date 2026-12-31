@@ -1,4 +1,10 @@
 import {
+  LIFETIME_PRESETS,
+  parseLifetimePeriod,
+  resolveLifetimeRange,
+  lifetimeLabel,
+} from "./lifetime-period";
+import {
   MULTI_YEAR_PRESETS,
   multiYearPeriod,
   multiYearLabel,
@@ -40,6 +46,7 @@ export const PERIOD_PRESET_VALUES = [
   PERIOD_PRESET_LAST_MONTH,
   PERIOD_PRESET_LAST_YEAR,
   ...MULTI_YEAR_PRESETS,
+  ...LIFETIME_PRESETS,
 ] as const;
 
 export type PeriodPresetValue = (typeof PERIOD_PRESET_VALUES)[number];
@@ -60,6 +67,7 @@ export type ExplicitYearPeriod = {
 export type RollingPeriod = ExplicitMonthPeriod & { granularity: "rolling" };
 
 export type ExplicitPeriodSelection =
+  | NonNullable<ReturnType<typeof parseLifetimePeriod>>
   | MultiYearPeriod
   | RollingPeriod
   | {
@@ -199,6 +207,7 @@ export function getSelectedExplicitPeriodValue(args: {
   const { selectedYear: year, selectedMonth: month } = args;
   if (args.selectedGranularity === "multi-year") {
     if (!args.multiYear) throw new Error("Missing multi-year coverage.");
+    if (args.multiYear.lifetime) return args.multiYear.pin;
     return multiYearPeriod(args.multiYear.requestedYears, year).value;
   }
   if (args.selectedGranularity === "year" || month == null)
@@ -231,7 +240,11 @@ export function parseExplicitPeriodSelection(
     };
   }
 
-  return parseRollingPeriod(value) ?? parseMultiYearPeriod(value);
+  return (
+    parseRollingPeriod(value) ??
+    parseMultiYearPeriod(value) ??
+    parseLifetimePeriod(value)
+  );
 }
 
 export function normalizeExplicitPeriodValue(
@@ -269,6 +282,14 @@ export function formatExplicitPeriodSelectionLabel(
     return formatRollingPeriodLabel(from, addUtcDays(toExclusive, -1), locale);
   }
   if (selection.granularity === "multi-year") {
+    if ("lifetime" in selection) {
+      const { from, toExclusive } = resolveLifetimeRange(
+        selection,
+        today,
+        bookStart,
+      );
+      return lifetimeLabel(from, addUtcDays(toExclusive, -1), locale);
+    }
     const range = resolveMultiYearRange(selection, today, bookStart);
     return multiYearLabel(range.year, range.multiYear.yearCount);
   }
@@ -284,6 +305,14 @@ export function getExplicitPeriodDateRange(
   toExclusive: Date;
 } {
   if (selection.granularity === "multi-year") {
+    if ("lifetime" in selection) {
+      const { from, toExclusive } = resolveLifetimeRange(
+        selection,
+        today,
+        bookStart,
+      );
+      return { from, toExclusive };
+    }
     const { from, toExclusive } = resolveMultiYearRange(
       selection,
       today,

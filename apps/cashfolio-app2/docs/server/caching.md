@@ -84,12 +84,15 @@ environment namespaces and preserves global valuation caches.
 - For preset periods (`mtd`, `ytd`, `last-month`, `last-year`), `periodCacheKey`
   uses resolved concrete ranges (`granularity:from:to`) to avoid key aliasing
   across day/month boundaries.
-- Fixed multi-year requests use the normalized request, UTC book start and
-  resolved first and last days for both in-flight and Redis keys. This preserves
-  the requested span even when a short book yields identical dates. Capture the
-  UTC day before the first lookup and use it throughout the snapshot. Validate
-  the full selection against that resolution on reads and writes. Display units
-  do not affect the key.
+- Fixed and lifetime multi-year requests use the normalized request, UTC book
+  start and resolved first and last days for both in-flight and Redis keys. This
+  preserves the requested span even when a short book yields identical dates.
+  Capture the UTC day before the first lookup and use it throughout the
+  snapshot. Validate the full selection against that resolution on reads and
+  writes. Display units do not affect the key. All Time advances daily, All
+  Complete Years at UTC New Year. Keep distinct pins even for matching dates.
+  Partial annual points use the pinned bounds and the book revision in their
+  metrics keys.
 - For explicit current periods (`YYYY-MM` for current month, `YYYY` for current
   year), `periodCacheKey` includes a UTC-day suffix
   (`{periodValue}:{YYYY-MM-DD}`) so day rollovers do not reuse stale cache

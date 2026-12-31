@@ -1,3 +1,8 @@
+import {
+  parseLifetimePeriod,
+  type LifetimePreset,
+} from "@/shared/reporting/lifetime-period";
+import { formatExplicitPeriodSelectionLabel } from "@/shared/reporting/period";
 import { fromUtcPlainDate, toUtcPlainDate } from "@/shared/temporal-adapters";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -24,6 +29,7 @@ type PeriodSelection = {
   month: number | null;
   label: string;
   requestedYears?: YearSpan;
+  lifetime?: LifetimePreset;
 };
 
 type ExplicitPeriodFilterOptions = {
@@ -82,6 +88,17 @@ export function useExplicitPeriodFilter({
   const selectedPeriod = useMemo<PeriodSelection | null>(() => {
     if (!available) return null;
     const value = period ?? defaultPeriod;
+    const lifetime = value && parseLifetimePeriod(value);
+    if (lifetime)
+      return {
+        ...lifetime,
+        label: formatExplicitPeriodSelectionLabel(
+          lifetime,
+          locale,
+          clampMinDate,
+          currentDate,
+        ),
+      };
     const pin = value && parseMultiYearPeriod(value);
     if (pin) {
       const { year, multiYear } = resolveMultiYearRange(
@@ -157,6 +174,7 @@ export function useExplicitPeriodFilter({
       selectedYear,
       selectedMonth,
       requestedYears,
+      lifetime: selectedPeriod?.lifetime,
       multiYearBounds:
         periodMode === "multi-year"
           ? {

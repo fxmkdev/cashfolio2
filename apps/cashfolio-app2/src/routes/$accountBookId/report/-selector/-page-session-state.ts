@@ -1,7 +1,4 @@
-import {
-  YEAR_SPANS,
-  type YearSpan,
-} from "@/shared/reporting/multi-year-period";
+import { readDisplayUnits, type DisplayRange } from "./-show-as";
 import type { DisplayUnit } from "@/shared/reporting/period-display";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -47,8 +44,6 @@ export type ComparisonMode = "previous" | "average" | "off";
 export function isComparisonMode(value: unknown): value is ComparisonMode {
   return value === "previous" || value === "average" || value === "off";
 }
-
-type DisplayRange = YearSpan | "year" | "rolling";
 
 export type ReportPageSessionState = {
   showAs: Partial<Record<DisplayRange, DisplayUnit>>;
@@ -141,18 +136,8 @@ export function parseStoredReportPageSessionState(
       ),
     };
   };
-  const showAs: ReportPageSessionState["showAs"] = {};
-  for (const span of [...YEAR_SPANS, "year", "rolling"] as const) {
-    const unit = record(stored.showAs)[span];
-    if (
-      unit === "total" ||
-      (typeof span === "number" && unit === "annualAverage") ||
-      unit === "monthlyAverage"
-    )
-      showAs[span] = unit;
-  }
   return {
-    showAs,
+    showAs: readDisplayUnits(record(stored.showAs)),
     comparison: isComparisonMode(stored.comparison)
       ? stored.comparison
       : defaults.comparison,

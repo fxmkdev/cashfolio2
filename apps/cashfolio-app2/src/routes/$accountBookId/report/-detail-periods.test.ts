@@ -132,3 +132,74 @@ test.each([
     expect(details.transaction("2026-01-01T00:00:00.000Z")).toBe("2026-01");
   },
 );
+
+test.each([
+  ["all-time", "2012-07-15", "2026-07-14", "2026-07-15", 15, "2012-07-15"],
+  [
+    "all-complete-years",
+    "2013-01-01",
+    "2025-12-31",
+    "2026-01-01",
+    13,
+    "2012-07-15",
+  ],
+  ["all-time", "0100-01-01", "2026-07-14", "2026-07-15", 1927, "0100-01-01"],
+  [
+    "all-complete-years",
+    "0100-01-01",
+    "0999-12-31",
+    "1000-01-01",
+    900,
+    "0100-01-01",
+  ],
+] as const)(
+  "keeps both %s boundaries across Back, direct reload and rollover",
+  async (kind, from, to, next, count, opening) => {
+    const pin = kind + "_" + from + "_" + to;
+    const details = getReportDetailPeriods(
+      {
+        selectedGranularity: "multi-year",
+        selectedYear: Number(to.slice(0, 4)),
+        selectedMonth: null,
+        multiYear: {
+          lifetime: kind,
+          pin,
+          partialYears: kind === "all-time",
+          yearCount: count,
+          monthCount: kind === "all-time" ? 0 : count * 12,
+        },
+        periodDateRange: {
+          from: new Date(from).toISOString(),
+          to: new Date(to).toISOString(),
+        },
+      },
+      kind,
+    );
+    const router = detailRouter("/book/report?period=" + kind);
+    await router.load();
+    expect(details.transaction(next)).toBe(next.slice(0, 7));
+    expect(details.transaction(from)).toBe(pin);
+    for (const [path, period] of [
+      ["groceries", details.ledger],
+      ["report/gains-losses/apple", details.reconciliation],
+      ["transactions", details.transaction(to)],
+    ] as const) {
+      await router.navigate({
+        href: `/book/${path}?period=${period}&transactionId=repair`,
+      });
+      const reload = detailRouter(router.state.location.href);
+      await reload.load();
+      expect(reload.state.location.search.period).toBe(pin);
+      expect(
+        resolveBookingPeriodRange(
+          parseExplicitPeriodSelection(period!)!,
+          new Date(opening),
+          new Date("2027-01-01"),
+        ),
+      ).toEqual({ from: new Date(from), toExclusive: new Date(next) });
+      router.history.back();
+      await router.load();
+      expect(router.state.location.search.period).toBe(kind);
+    }
+  },
+);

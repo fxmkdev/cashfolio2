@@ -114,7 +114,7 @@ async function startRedis() {
       { timestamp: 1, value: 42 },
     ]);
     await client.del("smoke");
-    return { client, admin, stop };
+    return { client, admin, stop, path, username, password };
   } catch (error) {
     await stop();
     throw error;
@@ -122,6 +122,7 @@ async function startRedis() {
 }
 
 let redis: Awaited<ReturnType<typeof startRedis>>;
+export const privateRedis = () => redis;
 export const appRedis = () => redis.client;
 export const clearCaches = () => {
   resetProviders();
@@ -245,6 +246,10 @@ export function useBenchmark() {
         // still fail the benchmark, including inside a caught cache miss.
         expect(await redis.admin.aclLog()).toEqual([]);
         const stats = await redis.admin.info("commandstats");
+        for (const line of stats
+          .split("\n")
+          .filter((line) => /^cmdstat_ts\./i.test(line)))
+          expect(line).toMatch(/rejected_calls=0,failed_calls=0/);
         console.info(
           stats
             .split("\n")

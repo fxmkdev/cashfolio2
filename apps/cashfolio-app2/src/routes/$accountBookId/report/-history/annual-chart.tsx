@@ -30,11 +30,24 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
     timeZone: "UTC",
     year: "numeric",
   });
-  const labels = points.map((point) =>
-    year.format(new Date(point.periodEndDate)),
-  );
+  const labels = points.map((point) => {
+    const end = new Date(point.periodEndDate);
+    const first = point.periodStartDate;
+    return first &&
+      (!first.endsWith("-01-01") ||
+        point.periodEndDate.slice(5, 10) !== "12-31")
+      ? date.formatRange(new Date(first), end)
+      : year.format(end);
+  });
   const range =
-    points.length === 1 ? labels[0] : `${labels[0]}–${labels.at(-1)}`;
+    overview.multiYear?.lifetime && overview.multiYear.partialYears
+      ? date.formatRange(
+          new Date(overview.periodDateRange.from),
+          new Date(overview.periodDateRange.to),
+        )
+      : points.length === 1
+        ? labels[0]
+        : `${labels[0]}–${labels.at(-1)}`;
   const partial = t("reports:partialData");
   const format = (value: number | null) =>
     value === null ? "—" : currencyFormatter.format(value);
@@ -74,7 +87,13 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
   const { average, ...figures } = annualFigures(props, t);
   const { actuals, line } = figures;
   const options = reportHistoryOptions(
-    { ...props, yearly: true, annual: true, average },
+    {
+      ...props,
+      yearly: true,
+      annual: true,
+      average,
+      annualLabels: actuals.map((a) => a.year),
+    },
     t,
   );
   const series = options.series![0];

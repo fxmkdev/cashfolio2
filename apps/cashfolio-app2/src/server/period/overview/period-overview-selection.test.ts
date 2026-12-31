@@ -5,6 +5,7 @@ import {
   DEFAULT_PERIOD_VALUE,
   ensureAuthorizedForAccountBookId,
   getPeriodOverview,
+  getUnitToReferenceExchangeRate,
   isEquityBookingQuery,
   prisma,
   resetOverview,
@@ -14,6 +15,56 @@ import { buildPeriodDisplay } from "../../../shared/reporting/period-display";
 describe("getPeriodOverview", () => {
   beforeEach(resetOverview);
   afterEach(cleanupOverview);
+
+  it.each(["all-time", "all-complete-years"])(
+    "shows empty %s without valuing yesterday's opening posting",
+    async (period) => {
+      vi.setSystemTime(new Date("2026-01-01"));
+      prisma.accountBook.findUniqueOrThrow.mockResolvedValue({
+        classificationSchemes: [],
+        referenceCurrency: "CHF",
+        startDate: new Date("2026-01-01"),
+        periodCacheRevision: "opening",
+      });
+      prisma.account.findMany.mockResolvedValue([
+        {
+          id: "usd",
+          name: "USD",
+          type: "BALANCE",
+          groupId: null,
+          unit: "CURRENCY",
+          currency: "USD",
+        },
+      ]);
+      prisma.booking.groupBy.mockResolvedValue([
+        {
+          accountId: "usd",
+          _sum: { value: 123 },
+          _count: { _all: 1 },
+        },
+      ]);
+      convertBookingValueToReference.mockRejectedValue(
+        new Error("Quote failed"),
+      );
+      getUnitToReferenceExchangeRate.mockRejectedValue(
+        new Error("Quote failed"),
+      );
+      const report = await getPeriodOverview({
+        data: { accountBookId: "book-1", period },
+      });
+      expect(report).toMatchObject({
+        selectedPeriodLabel: null,
+        selectedPeriodValue: period,
+        bookRevision: "opening",
+        minBookingDate: "2026-01-01T00:00:00.000Z",
+        referenceCurrency: "CHF",
+        multiYear: { yearCount: 0 },
+        stats: { endOfPeriodNetWorth: 0 },
+      });
+      expect(convertBookingValueToReference).not.toHaveBeenCalled();
+      expect(getUnitToReferenceExchangeRate).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["last-year", "2025-01-01", "2026-04-16", "2025-12-31", 12],

@@ -1,3 +1,4 @@
+import { parseLifetimePeriod } from "../../../shared/reporting/lifetime-period";
 import {
   createHistoryScopeOptionsWithTotal,
   sortGainLossScopeOptions,
@@ -90,12 +91,18 @@ function mapPoint(
   point: LoadedHistoryBatch["loadedPoints"][number],
   metric: HistoryScopedMetric | undefined,
   selection: ScopeSelection,
+  lifetimePeriod?: string,
 ): PeriodHistoryPoint {
+  const edge = lifetimePeriod && parseLifetimePeriod(point.selectedPeriodValue);
+  const year = edge ? edge.to.slice(0, 4) : point.selectedPeriodValue;
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
     incomplete: point.incomplete,
     valuation: point.valuation,
-    periodValue: point.selectedPeriodValue,
+    periodValue: year,
+    ...(lifetimePeriod && {
+      periodStartDate: edge ? edge.from : year + "-01-01",
+    }),
     periodLabel: point.selectedPeriodLabel,
     periodEndDate: point.selectedPeriodEnd.toISOString(),
     totalReturn: point.totalReturn,
@@ -139,7 +146,12 @@ export function buildHistoryBatchResponse(
     hasCashAccounts: args.context.hasCashAccounts,
     openingBalancePoint: mapOpeningBalance(args, scopeSelection),
     points: args.loadedPoints.map((point) =>
-      mapPoint(point, args.data.scopedMetric, scopeSelection),
+      mapPoint(
+        point,
+        args.data.scopedMetric,
+        scopeSelection,
+        args.data.lifetimePeriod,
+      ),
     ),
     scopeOptions,
     scopeSelection,

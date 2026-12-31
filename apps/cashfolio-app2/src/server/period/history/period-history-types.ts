@@ -14,6 +14,7 @@ export type PeriodHistoryPoint = {
   incomplete?: { flows: boolean; balances: boolean };
   periodValue: string;
   periodLabel: string;
+  periodStartDate?: string;
   periodEndDate: string;
   totalReturn: number;
   savings: number;

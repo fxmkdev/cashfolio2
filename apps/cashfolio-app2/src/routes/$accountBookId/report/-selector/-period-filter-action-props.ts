@@ -27,6 +27,7 @@ export function useReportPeriodFilterActionProps(args: {
 
   return getPeriodFilterControls({
     offerSpans: true,
+    lifetime: overview.multiYear?.lifetime,
     periodMode: overview.selectedGranularity,
     requestedYears: overview.multiYear?.requestedYears,
     selectedYear: overview.selectedYear,
@@ -35,6 +36,7 @@ export function useReportPeriodFilterActionProps(args: {
       overview.selectedPeriodLabel,
       t,
       !!overview.multiYear,
+      overview.multiYear?.lifetime === "all-time",
     ),
     minBookingDate,
     maxDate,

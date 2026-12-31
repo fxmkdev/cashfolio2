@@ -28,6 +28,9 @@ export async function getCachedRate(
     if (key.startsWith(ARCHIVE_PREFIX))
       return await readArchiveRate(redis, key, timestamp);
 
+    // TimeSeries has no negative timestamps. The caller also probes
+    // the archive for pre-epoch dates and their predecessors.
+    if (timestamp < 0) return null;
     const [exactEntry] = await redis.ts.range(key, timestamp, timestamp, {
       COUNT: 1,
     });

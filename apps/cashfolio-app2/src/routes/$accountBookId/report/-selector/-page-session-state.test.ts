@@ -28,6 +28,8 @@ describe("parseStoredReportPageSessionState", () => {
   test("restores independent short-range choices without accepting annual or Month units", () => {
     const saved = parseStoredReportPageSessionState({
       showAs: {
+        "all-time": "annualAverage",
+        "all-complete-years": "monthlyAverage",
         year: "monthlyAverage",
         rolling: "total",
         month: "monthlyAverage",
@@ -36,6 +38,8 @@ describe("parseStoredReportPageSessionState", () => {
       comparison: "average",
     });
     expect(saved.showAs).toEqual({
+      "all-time": "annualAverage",
+      "all-complete-years": "monthlyAverage",
       year: "monthlyAverage",
       rolling: "total",
       5: "annualAverage",

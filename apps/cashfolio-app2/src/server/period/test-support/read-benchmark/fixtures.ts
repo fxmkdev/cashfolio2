@@ -1,3 +1,9 @@
+import { addUtcDays } from "../../../../shared/date";
+import {
+  lifetimePin,
+  type LifetimePreset,
+} from "../../../../shared/reporting/lifetime-period";
+import { toUtcPlainDate } from "../../../../shared/temporal-adapters";
 import { expect } from "vitest";
 import {
   AccountType,
@@ -95,11 +101,43 @@ function addControls(target: SeedBook, sparse: boolean) {
   );
 }
 
-export async function seed(profile: Profile | "fresh") {
+function extendBook(target: SeedBook, asOf: Date) {
+  target.startDate = new Date("1922-07-15");
+  for (const tx of target.transactions)
+    if (tx.bookings.some((b) => b.accountKey === "opening"))
+      for (const b of tx.bookings) b.date = new Date("1922-07-14");
+  for (const day of ["1922-07-15", "1923-01-01", "2012-07-15"])
+    transfer(target, new Date(day), "Early food", "current", "groceries", "17");
+  const day = toUtcPlainDate(asOf);
+  // January 1 has one shared cutoff. Otherwise exercise each independently.
+  for (const cutoff of new Set([
+    day.toString(),
+    day.with({ month: 1, day: 1 }).toString(),
+  ])) {
+    post(target, addUtcDays(new Date(cutoff), -1), "Pending at cutoff", [
+      { accountKey: "current", value: "-41" },
+      { accountKey: "savings", value: "41", date: new Date(cutoff) },
+    ]);
+  }
+  transfer(
+    target,
+    new Date(day.toString()),
+    "Excluded",
+    "current",
+    "groceries",
+    "567",
+  );
+}
+export async function seed(
+  profile: Profile | "fresh",
+  long = false,
+  asOf = new Date(),
+) {
   const target = book(profile, profile, new Date("2015-01-01"));
   householdAccounts(target);
   if (profile !== "sparse") householdTransactions(target, today);
   addControls(target, profile === "sparse");
+  if (long) extendBook(target, asOf);
   if (profile === "oversized") {
     for (const tx of target.transactions) {
       if (tx.bookings[0].date.toISOString().startsWith("2025-"))
@@ -136,6 +174,7 @@ export async function seed(profile: Profile | "fresh") {
           select: {
             id: true,
             name: true,
+            isActive: true,
             type: true,
             equityAccountSubtype: true,
           },
@@ -149,6 +188,7 @@ export async function seed(profile: Profile | "fresh") {
   return {
     accountBookId,
     profile,
+    asOf,
     revision: info.periodCacheRevision,
     rows: rows.map((b) => ({
       ...b,
@@ -193,33 +233,61 @@ function totals(rows: Rows) {
     groceries: sum(rows.filter((b) => b.account.name === "Groceries")),
   };
 }
-export function expected(fixture: Fixture, years: number) {
+export function expected(fixture: Fixture, window: number | LifetimePreset) {
   const { rows, accountBookId, revision, profile } = fixture;
-  const period = years === 1 ? "2025" : `${years}y-2025`;
-  const from = `${2026 - years}-01-01`;
-  const to = "2025-12-31";
+  const lifetime = typeof window === "string" ? window : undefined;
+  const now = toUtcPlainDate(fixture.asOf);
+  const from =
+    typeof window === "number"
+      ? `${2026 - window}-01-01`
+      : window === "all-time"
+        ? "1922-07-15"
+        : "1923-01-01";
+  const to =
+    lifetime === "all-time"
+      ? now.subtract({ days: 1 }).toString()
+      : lifetime
+        ? `${now.year - 1}-12-31`
+        : "2025-12-31";
+  const years = Number(to.slice(0, 4)) - Number(from.slice(0, 4)) + 1;
+  const period = lifetime ?? (years === 1 ? "2025" : `${years}y-2025`);
+  const pin = lifetime ? lifetimePin(lifetime, from, to) : period;
   const included = rows.filter((b) => b.day >= from && b.day <= to);
   const transactionIds = new Set(included.map((b) => b.transactionId));
   const postings = rows.filter((b) => transactionIds.has(b.transactionId));
   const groceries = included.filter((b) => b.account.name === "Groceries");
-  const shares = included.filter((b) => b.account.name === "Apple shares");
+  const shares = included.filter(
+    (b) => b.account.isActive && b.account.name === "Apple shares",
+  );
   const repairs = included.filter((b) => b.account.name === "Repairs");
-  expect(postings.length - included.length).toBeGreaterThanOrEqual(2);
+  expect(postings.length - included.length).toBeGreaterThanOrEqual(
+    lifetime ? 1 : 2,
+  );
+  if (lifetime) {
+    const cutoff = addUtcDays(new Date(to), 1).toISOString().slice(0, 10);
+    expect(postings.some((b) => b.day === cutoff && b.value.eq(41))).toBe(true);
+    expect(included.some((b) => b.day === to && b.value.eq(-41))).toBe(true);
+  }
   const equity = included.filter(
     (b) =>
       b.account.equityAccountSubtype &&
       b.account.equityAccountSubtype !== "OPENING_BALANCES",
   );
   const points = Array.from({ length: years }, (_, i) => {
-    const year = String(2026 - years + i);
+    const year = String(Number(from.slice(0, 4)) + i);
+    const end = i === years - 1 ? to : year + "-12-31";
     return {
       year,
+      end,
+      start: i === 0 ? from : year + "-01-01",
       ...totals(included.filter((b) => b.day.startsWith(year))),
-      netWorth: balance(rows, year + "-12-31"),
+      netWorth: balance(rows, end),
     };
   });
   return {
     period,
+    pin,
+    lifetime,
     profile,
     accountBookId,
     years,
@@ -231,7 +299,12 @@ export function expected(fixture: Fixture, years: number) {
     shares,
     repairs,
     closingShares: sum(
-      rows.filter((b) => b.day <= to && b.account.name === "Apple shares"),
+      rows.filter(
+        (b) =>
+          b.day <= to &&
+          b.account.isActive &&
+          b.account.name === "Apple shares",
+      ),
     ),
     range: {
       from: new Date(from).toISOString(),
@@ -239,7 +312,10 @@ export function expected(fixture: Fixture, years: number) {
     },
     equity: equity.length,
     totals: totals(included),
-    opening: balance(rows, `${2025 - years}-12-31`),
+    opening: balance(
+      rows,
+      addUtcDays(new Date(from), -1).toISOString().slice(0, 10),
+    ),
     closing: points.at(-1)!.netWorth,
   };
 }

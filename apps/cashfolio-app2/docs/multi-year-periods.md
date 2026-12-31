@@ -407,6 +407,10 @@ requests, until Total resumes. See the
 
 ### 7. Add All Time and All Complete Years
 
+See the [lifetime report contract](server/reporting.md#lifetime-reports),
+[pin format](routing.md#search-parameters) and
+[benchmark results](multi-year-read-benchmarks.md#lifetime-checks-on-december-31-2026).
+
 **Depends on 5.** Extend the shared resolver, picker, cache keys and drill-down
 links for both choices. Resolve the dates once per request and pin both bounds
 for details. Keep each preset's identity when both resolve to the same dates.

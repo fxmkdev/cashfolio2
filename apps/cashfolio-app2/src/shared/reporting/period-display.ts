@@ -84,16 +84,21 @@ function displayCoverage(overview: Overview) {
 }
 
 export function periodDisplayUnits(
-  coverage?: Pick<MultiYearCoverage, "yearCount" | "monthCount">,
+  coverage?: Pick<
+    MultiYearCoverage,
+    "yearCount" | "monthCount" | "lifetime"
+  > & { partialYears?: boolean },
 ) {
   const units: DisplayUnit[] = ["total"];
-  if (coverage && coverage.yearCount >= 2) units.push("annualAverage");
+  if (coverage && !coverage.partialYears && coverage.yearCount >= 2)
+    units.push("annualAverage");
   if (coverage && coverage.monthCount >= 2) units.push("monthlyAverage");
   return {
     units,
-    defaultUnit: units.includes("annualAverage")
-      ? ("annualAverage" as const)
-      : ("total" as const),
+    defaultUnit:
+      coverage?.lifetime !== "all-time" && units.includes("annualAverage")
+        ? ("annualAverage" as const)
+        : ("total" as const),
   };
 }
 

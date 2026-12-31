@@ -5,6 +5,118 @@ cold failures recorded below under both provider plans. The picker remains
 outside this change. Keep all three presets together for the remaining
 [package 5 release checks](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
 
+## Lifetime checks on December 31, 2026
+
+Package 7 extends the
+[HTTP fixture](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
+with a separate book per profile opened July 15, 1922. All Time ends December
+30, 2026 (105 annual points). All Complete Years covers 1923–2025 (103 years,
+1,236 months). Both use six History pages for totals and six for the selected
+grocery account. Other readers use one logical window, preserving the original
+FIFO, transfer clearing and opening positions. The four original controls use
+their unchanged 2015 books. The [request rows](multi-year-read-lifetime.csv) use
+the same measurement rules as package 5. For History a new step with
+`pending=false` completes a page. Totals appear only after the final page.
+
+The two serial runs used Node 26.15.1, PostgreSQL 17.12 and Redis 8.12.2 with
+its bundled TimeSeries module on macOS arm64. The Redis app ACL, private socket,
+disposable PostgreSQL database and deterministic HTTP responses follow the
+procedure below. No provider traffic leaves the fixture. The results are single
+observations. Local developer checks overlapped parts of the runs, so the
+timings are budget checks and cannot establish small performance differences.
+Peak RSS includes earlier allocations in the same process.
+
+| Plan       | Window             | Cold successes | Requests | Peak attempts/request | Slowest request (ms) | Slowest complete read (ms) | Peak RSS (KiB) |
+| ---------- | ------------------ | -------------: | -------: | --------------------: | -------------------: | -------------------------: | -------------: |
+| range      | Fixed controls     |          84/84 |      194 |                    97 |              1268.44 |                    1285.72 |        1004992 |
+| range      | All Time           |          21/21 |      144 |                   153 |              1481.74 |                    3833.52 |        1120544 |
+| range      | All Complete Years |          21/21 |      144 |                   152 |              1393.60 |                    3745.94 |        1136928 |
+| restricted | Fixed controls     |          84/84 |      230 |                   250 |              2862.01 |                    7952.31 |        1036368 |
+| restricted | All Time           |          21/21 |      176 |                   250 |              2091.28 |                    7155.31 |        1040960 |
+| restricted | All Complete Years |          21/21 |      168 |                   250 |              1223.01 |                    3623.58 |         912512 |
+
+Each plan completed 294 logical reads. All 1,056 requests returned 200 within
+the 60-second and 250-attempt budgets. Repeats, warm metrics and later fund
+pages required zero attempts. The range run used eight quote continuations, the
+restricted run 100. Neither ACL log showed a denial, and Redis reported no
+failed or rejected TimeSeries commands.
+
+The busy All Time overview used 73 attempts in range mode and 785 across four
+restricted requests (250, 250, 250, 35). Only the last response carried report
+data. Its 15,497,226-byte base bypassed Redis on both cold and repeat reads. The
+two largest restricted All Time History reads each used 1,407 attempts across
+nine requests for each large profile. Oversized All Time Transactions returned
+14,588,626 bytes. The largest per-request SQL count was 730.
+
+The longer fixtures preserve the busy household's daily activity from 2015
+through July 2026. Earlier years include opening positions and sparse grocery
+bookings. They exercise long price histories without simulating a century of
+daily trading. Each long fixture adds a pending transfer across each distinct
+lifetime cutoff and a separate expense today. The two cutoffs coincide on
+January 1. The fixture records one UTC day at seeding, and tests January 1 and
+2, 2027 against the stored postings. Each window must include the debit and
+return its matching credit dated one day after the cutoff. The independent
+posting checks also exclude today's standalone expense. The gain/loss check
+selects the active Apple account by identity and checks all its execution IDs
+and closing quantity. Transactions still checks every posting, including the
+archived account with the same name.
+
+### Isolated server memory
+
+The matrix reached 1,136,928 KiB (1,110.3 MiB) in the Vitest process. That
+process retains fixtures, independent expectations and prior reads. To measure
+the app separately, the
+[browser probe](#reproduce-the-isolated-server-measurement) ran a fresh Node
+26.15.1 E2E server on macOS arm64 with `--max-old-space-size=512` (608 MiB total
+V8 heap limit) and compared server RSS against 1,024 MiB. The child recorded
+`process.resourceUsage().maxRSS` at HTTP response completion. This OS high-water
+mark includes native memory and serialization in the server. It excludes
+Chromium, Vitest, PostgreSQL and Redis, which ran in separate processes.
+
+The oversized book had 47 accounts, 8,422 transactions and 17,146 postings. The
+first navigation started cold. The second used the same server and quote cache.
+Both completed without HTTP errors.
+
+| Browser navigation             | Peak server RSS through navigation (KiB) | Elapsed (ms) | Slowest server function (ms) | Synthetic attempts | Most attempts in one request | Largest HTTP response body (bytes) |
+| ------------------------------ | ---------------------------------------: | -----------: | ---------------------------: | -----------------: | ---------------------------: | ---------------------------------: |
+| All Time and six History pages |                                   528368 |     11310.92 |                      1803.21 |               1409 |                          250 |                             236353 |
+| Pinned Transactions            |                                   616304 |      1435.54 |                       568.54 |                  2 |                            2 |                           20571166 |
+
+The server consumed three single-use checkpoints (5,829, 11,628 and 17,527
+bytes) before finishing the overview. The last had 895,012 ms left. All were
+within the 2 MiB, 128-step and 15-minute limits. The attempt count reached the
+250-attempt budget per request and resumed without returning a partial overview.
+The chart loaded all 105 points. TimeSeries showed no failed or rejected
+commands and the ACL log was empty.
+
+Peak server RSS was 601.9 MiB, 422.1 MiB below the comparison threshold. An
+earlier diagnostic reached 627,152 KiB (612.5 MiB) and required terminating the
+child after HTTP shutdown. The final probe bounds child cleanup. These are
+single-browser observations with deterministic quotes and sparse early years.
+The local old-space cap does not enforce a Linux container limit. Concurrent
+readers, production authentication, external provider latency and a century of
+daily trades remain unmeasured. The observed difference cannot be treated as
+guaranteed capacity.
+
+### Issues found during measurement
+
+- A 100-year page of the busy scope exhausted the 2 MiB quote checkpoint on the
+  fifth step. The report now requests at most 20 years per page, below the
+  unchanged 100-year endpoint limit. The browser validates all pages before it
+  displays the chart. Parallel valuation tasks finish before a continuation
+  closes its request.
+- A pre-1970 lookup sent a negative timestamp to RedisTimeSeries. Those dates
+  now bypass TimeSeries and use the existing archive. The fixture rejects any
+  failed or rejected TimeSeries command.
+- The original gain/loss expectation pooled two Apple accounts, and the cold
+  assertion counted hits from earlier continuation steps as pre-existing
+  entries. Both fixture checks now reflect the specific account and request. The
+  first run failed these checks or the checkpoint guard on both large lifetime
+  profiles. The [diagnostic rows](multi-year-read-lifetime-diagnostics.csv)
+  capture the requests before each failure. The fifth scoped request threw
+  before producing a row. The two fixture assertions failed after the final
+  request returned. Only completed reruns appear in the results table.
+
 ## HTTP results on December 30, 2026
 
 The app-role run at `fb57a565d` used Node 26.15.1, PostgreSQL 17.12, Redis
@@ -229,6 +341,30 @@ series lifetime. Reads use `HGET` and bounded `HMGET`. Keep the
 [app permissions](#redis-deployment-check) unchanged. The suite verifies that
 `MULTI` and `EXEC` are denied and fails on any logged ACL violation.
 
+### Reproduce the isolated server measurement
+
+Use the local PostgreSQL and Redis setup above, with Playwright Chromium
+installed. Run from `apps/cashfolio-app2` in a fresh process.
+
+```sh
+APP_ENVIRONMENT=e2e pnpm build:e2e
+PERIOD_READ_MEMORY=1 pnpm exec vitest run --config vitest.mutations.config.ts src/server/period/test-support/read-benchmark/app-memory.integration.ts --reporter=verbose --silent=false
+```
+
+The
+[browser probe](../src/server/period/test-support/read-benchmark/app-memory.integration.ts)
+creates a disposable database and exposes its private Redis socket to the child
+on loopback using the app ACL. It starts the built E2E server with a fresh
+environment, synthetic identity and no external API keys. The
+[E2E provider fixture](../src/e2e/period-memory.server.ts) rejects range
+requests with plan error 105 and supplies day-dependent prices with six FX,
+eight crypto and four equity decimal places. The server handles real HTTP,
+validation, provider usage writes and response serialization. Chromium opens All
+Time, waits for the annual chart and then opens the pinned Transactions grid in
+the same process session. The probe checks History page count, transport sizes,
+request time, attempts, checkpoint bytes, steps and expiry. It records `APP`
+rows after each navigation. It never connects to a shared app instance.
+
 ## Cases and checks
 
 The [fixtures](../src/server/period/test-support/read-benchmark/fixtures.ts)
@@ -257,9 +393,10 @@ use all PostgreSQL postings loaded separately before timing.
 - Compare every repairs detail page with independently dated postings and
   amounts. Ten busy years require two pages of 50 and 10 rows.
 
-For package 7, reuse the fixtures and counters. Extend the window inputs and
-expectations for partial years and histories longer than one page, then rerun
-the fixed windows as controls.
+The same commands now include both
+[lifetime windows](#lifetime-checks-on-december-31-2026). Use
+`-t 'lifetime busy'` to isolate a long profile. Moving presets use the UTC day
+of the run, so their cutoffs, point counts and provider counts can change.
 
 ## Reading the measurements
 

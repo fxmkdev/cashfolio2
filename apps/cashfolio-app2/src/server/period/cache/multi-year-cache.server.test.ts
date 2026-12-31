@@ -33,6 +33,30 @@ describe("multi-year report cache", () => {
   });
   afterEach(cleanupBaseDataCache);
 
+  it("separates lifetime identities at New Year and rolls only All Time at midnight", async () => {
+    openBook("2024-01-01");
+    vi.setSystemTime(new Date("2026-01-01T23:59:59Z"));
+    const names = [
+      "all-time",
+      "all-complete-years",
+      "all-time_2024-01-01_2025-12-31",
+      "all-complete-years_2024-01-01_2025-12-31",
+    ];
+    const first = await Promise.all(names.map(load));
+    expect(first.map((entry) => entry.periodValue)).toEqual(names);
+    expect(await Promise.all(names.map(load))).toEqual(first);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(4);
+    vi.setSystemTime(new Date("2026-01-02T00:00:00Z"));
+    const next = await Promise.all(names.map(load));
+    expect(next[0].selection.to).toEqual(new Date("2026-01-01"));
+    expect(next.slice(1)).toEqual(first.slice(1));
+    expect(prisma.$transaction).toHaveBeenCalledTimes(5);
+    openBook("2024-01-02");
+    expect((await load("all-complete-years")).selection.from).toEqual(
+      new Date("2025-01-01"),
+    );
+  });
+
   it("isolates equal date ranges and reuses only the same request", async () => {
     const values = [
       "last-3-years",
@@ -54,7 +78,7 @@ describe("multi-year report cache", () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(values.length);
   });
 
-  it.each(["last-5-years", "5y-2026"])(
+  it.each(["last-5-years", "5y-2026", "all-complete-years"])(
     "freezes %s before crossing UTC New Year during Redis lookup",
     async (period) => {
       const ready = deferred(),

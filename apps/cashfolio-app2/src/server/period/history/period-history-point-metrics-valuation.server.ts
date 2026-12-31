@@ -26,6 +26,21 @@ function isPermanentValuationSource(source: ValuationRateSource): boolean {
   return source === "identity" || source === "timeSeries";
 }
 
+// A quote continuation can interrupt one calculation while its siblings
+// are still reading Redis. Drain those lookups before closing the request.
+async function settleValuations<T extends readonly unknown[]>(
+  tasks: readonly [...T],
+  lookups: HistoryValuationContext["exchangeRateByKey"],
+) {
+  try {
+    return await Promise.all(tasks);
+  } catch (error) {
+    await Promise.allSettled(tasks);
+    await Promise.allSettled(lookups.values());
+    throw error;
+  }
+}
+
 export async function loadHistoryPointValuations(args: {
   baseData: PeriodBaseData;
   annualReport?: boolean;
@@ -77,80 +92,83 @@ export async function loadHistoryPointValuations(args: {
   } = calculationContext;
 
   const [holdingGainLossTotals, endOfPeriodBalanceStats, cashFlowResult] =
-    await Promise.all([
-      computePeriodHoldingGainLoss({
-        periodStart: getEffectivePeriodStart(selection),
-        periodEndExclusive: selection.queryEndExclusive,
-        periodEnd: selection.to,
-        initialHoldingDate: selection.initialHoldingDate,
-        referenceCurrency,
-        transferClearingBatchSize: TRANSFER_CLEARING_TRANSACTIONS_BATCH_SIZE,
-        holdingAccounts: baseData.holdingAccountsResolved,
-        onGainActivity: activity?.recordGain,
-        transferClearingHoldingAccounts,
-        transferClearingUnitBuckets: baseData.transferClearingUnitBuckets,
-        assetLiabilityAccountNameById,
-        gainsLossesContributionByKey,
-        resolveRate: async (input) => {
-          const result = await getUnitToReferenceExchangeRateDetails({
-            ...input,
-            referenceCurrency,
-            exchangeRateByKey,
-          });
-          markValuationSource(result.source);
-          return result.rate;
-        },
-        convertBookingToReference: async (booking) => {
-          const result = await convertBookingValueToReferenceDetails({
-            ...booking,
-            referenceCurrency,
-            exchangeRateByKey,
-          });
-          markValuationSource(result.source);
-          return result.value;
-        },
-        initialHoldingBalances: baseData.initialHoldingBalances,
-        holdingTransactions: baseData.holdingTransactions,
-        executionResidualTransactions: baseData.executionResidualTransactions,
-      }),
-      computeEndOfPeriodBalanceStatsWithConvertedBalances({
-        accounts: assetLiabilityAccounts,
-        rawBalanceByAccountId: endOfPeriodRawBalanceByAccountId,
-        periodEnd: selection.to,
-        referenceCurrency,
-        convertBalanceToReference: async (input) => {
-          const result = await convertBookingValueToReferenceDetails({
-            ...input,
-            exchangeRateByKey,
-          });
-          markValuationSource(result.source);
-          return result.value;
-        },
-      }),
-      computePeriodCashFlow({
-        transactions: baseData.cashFlowTransactions,
-        onActivity: activity
-          ? ({ unpriced }) =>
-              recordSkippedCash(
-                activity,
-                unpriced,
-                selection.from,
-                selection.queryEndExclusive,
-              )
-          : undefined,
-        periodStart: selection.from,
-        periodEndExclusive: selection.queryEndExclusive,
-        convertBookingToReference: async (booking) => {
-          const result = await convertBookingValueToReferenceDetails({
-            ...booking,
-            referenceCurrency,
-            exchangeRateByKey,
-          });
-          markValuationSource(result.source);
-          return result.value;
-        },
-      }),
-    ]);
+    await settleValuations(
+      [
+        computePeriodHoldingGainLoss({
+          periodStart: getEffectivePeriodStart(selection),
+          periodEndExclusive: selection.queryEndExclusive,
+          periodEnd: selection.to,
+          initialHoldingDate: selection.initialHoldingDate,
+          referenceCurrency,
+          transferClearingBatchSize: TRANSFER_CLEARING_TRANSACTIONS_BATCH_SIZE,
+          holdingAccounts: baseData.holdingAccountsResolved,
+          onGainActivity: activity?.recordGain,
+          transferClearingHoldingAccounts,
+          transferClearingUnitBuckets: baseData.transferClearingUnitBuckets,
+          assetLiabilityAccountNameById,
+          gainsLossesContributionByKey,
+          resolveRate: async (input) => {
+            const result = await getUnitToReferenceExchangeRateDetails({
+              ...input,
+              referenceCurrency,
+              exchangeRateByKey,
+            });
+            markValuationSource(result.source);
+            return result.rate;
+          },
+          convertBookingToReference: async (booking) => {
+            const result = await convertBookingValueToReferenceDetails({
+              ...booking,
+              referenceCurrency,
+              exchangeRateByKey,
+            });
+            markValuationSource(result.source);
+            return result.value;
+          },
+          initialHoldingBalances: baseData.initialHoldingBalances,
+          holdingTransactions: baseData.holdingTransactions,
+          executionResidualTransactions: baseData.executionResidualTransactions,
+        }),
+        computeEndOfPeriodBalanceStatsWithConvertedBalances({
+          accounts: assetLiabilityAccounts,
+          rawBalanceByAccountId: endOfPeriodRawBalanceByAccountId,
+          periodEnd: selection.to,
+          referenceCurrency,
+          convertBalanceToReference: async (input) => {
+            const result = await convertBookingValueToReferenceDetails({
+              ...input,
+              exchangeRateByKey,
+            });
+            markValuationSource(result.source);
+            return result.value;
+          },
+        }),
+        computePeriodCashFlow({
+          transactions: baseData.cashFlowTransactions,
+          onActivity: activity
+            ? ({ unpriced }) =>
+                recordSkippedCash(
+                  activity,
+                  unpriced,
+                  selection.from,
+                  selection.queryEndExclusive,
+                )
+            : undefined,
+          periodStart: selection.from,
+          periodEndExclusive: selection.queryEndExclusive,
+          convertBookingToReference: async (booking) => {
+            const result = await convertBookingValueToReferenceDetails({
+              ...booking,
+              referenceCurrency,
+              exchangeRateByKey,
+            });
+            markValuationSource(result.source);
+            return result.value;
+          },
+        }),
+      ],
+      exchangeRateByKey,
+    );
 
   const flows =
     equityTotals.skippedCount > 0 ||

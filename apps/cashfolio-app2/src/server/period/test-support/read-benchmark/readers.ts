@@ -1,3 +1,4 @@
+import { REPORT_HISTORY_YEARS } from "../../../../shared/reporting/history-window-policy";
 import { expect } from "vitest";
 import { FUND_PAGE_SIZE } from "../../../../shared/reporting/flow-of-funds";
 import { toMoney } from "../../../../shared/money";
@@ -19,7 +20,15 @@ function overview(e: Expected) {
     (r) => {
       expect(r.periodDateRange).toEqual(e.range);
       expect(r.bookRevision).toBe(e.revision);
-      if (e.years > 1)
+      if (e.lifetime)
+        expect(r.multiYear).toEqual({
+          lifetime: e.lifetime,
+          pin: e.pin,
+          yearCount: e.years,
+          partialYears: e.lifetime === "all-time",
+          monthCount: e.lifetime === "all-time" ? 0 : e.years * 12,
+        });
+      else if (e.years > 1)
         expect(r.multiYear).toEqual({
           requestedYears: e.years,
           yearCount: e.years,
@@ -47,16 +56,42 @@ function history(e: Expected, scoped: boolean) {
     accountBookId: e.accountBookId,
     annualReport: true,
     overviewRevision: e.revision,
-    before: "2026",
+    ...(e.lifetime && { lifetimePeriod: e.pin }),
     granularity: "year",
-    pageSize: e.years,
+
     expenseScope,
     scopedMetric: scoped ? "expenses" : undefined,
   };
   return compare(
     e,
     scoped ? "scoped" : "annual",
-    () => getPeriodHistory({ data }),
+    async () => {
+      const pages = [];
+      let before = String(Number(e.points.at(-1)!.year) + 1);
+      for (let remaining = e.years; remaining > 0;) {
+        const pageSize = Math.min(remaining, REPORT_HISTORY_YEARS);
+        const page = await getPeriodHistory({
+          data: { ...data, before, pageSize },
+        });
+        expect(page.points).toHaveLength(pageSize);
+        expect(page.revision).toBe(e.revision);
+        expect(page.referenceCurrency).toBe("CHF");
+        expect(page.scopeSelection.expenses).toBe(expenseScope);
+        expect(page.openingBalancePoint).toBeNull();
+        pages.push(page);
+        remaining -= pageSize;
+        if (e.lifetime)
+          expect(page.nextBefore).toBe(
+            remaining ? e.points[remaining].year : undefined,
+          );
+        if (!page.nextBefore) break;
+        before = page.nextBefore;
+      }
+      return {
+        ...pages[0],
+        points: pages.reverse().flatMap((page) => page.points),
+      };
+    },
     (r) => {
       expect(r.revision).toBe(e.revision);
       expect(r.referenceCurrency).toBe("CHF");
@@ -66,9 +101,8 @@ function history(e: Expected, scoped: boolean) {
       for (const [i, point] of r.points.entries()) {
         const expected = e.points[i];
         expect(point.periodValue).toBe(expected.year);
-        expect(point.periodEndDate).toBe(
-          expected.year + "-12-31T00:00:00.000Z",
-        );
+        expect(point.periodEndDate).toBe(expected.end + "T00:00:00.000Z");
+        if (e.lifetime) expect(point.periodStartDate).toBe(expected.start);
         expect(point.incomplete?.balances).toBeFalsy();
         expect(point.incomplete?.flows).toBeFalsy();
         expect(point.income).toBeCloseTo(expected.income, 5);
@@ -84,7 +118,7 @@ function history(e: Expected, scoped: boolean) {
 function ledger(e: Expected) {
   const data = {
     accountBookId: e.accountBookId,
-    period: e.period,
+    period: e.pin,
     accountId: e.groceries[0].account.id,
   };
   return compare(
@@ -103,7 +137,7 @@ function ledger(e: Expected) {
 function gain(e: Expected) {
   const data = {
     accountBookId: e.accountBookId,
-    period: e.period,
+    period: e.pin,
     accountId: e.shares[0].account.id,
   };
   return compare(
@@ -127,7 +161,7 @@ function gain(e: Expected) {
 }
 
 function transactions(e: Expected) {
-  const data = { accountBookId: e.accountBookId, period: e.period };
+  const data = { accountBookId: e.accountBookId, period: e.pin };
   return compare(
     e,
     "transactions",
@@ -152,7 +186,7 @@ async function fund(e: Expected) {
   const expected = e.repairs.toSorted((a, b) => b.day.localeCompare(a.day));
   const query = {
     accountBookId: e.accountBookId,
-    period: e.period,
+    period: e.pin,
     scope: "all",
     kind: "source",
     accountId: expected[0].account.id,

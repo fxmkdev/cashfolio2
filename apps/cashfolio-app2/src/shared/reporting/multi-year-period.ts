@@ -1,3 +1,4 @@
+import { parseLifetimeRequest, type LifetimeCoverage } from "./lifetime-period";
 import { Temporal } from "../temporal";
 import { fromUtcPlainDate, toUtcPlainDate } from "../temporal-adapters";
 
@@ -6,11 +7,14 @@ export type YearSpan = (typeof YEAR_SPANS)[number];
 export const MULTI_YEAR_PRESETS = YEAR_SPANS.map(
   (years) => `last-${years}-years` as const,
 );
-export type MultiYearCoverage = {
-  requestedYears: YearSpan;
-  yearCount: number;
-  monthCount: number;
-};
+export type MultiYearCoverage =
+  | LifetimeCoverage
+  | {
+      lifetime?: never;
+      requestedYears: YearSpan;
+      yearCount: number;
+      monthCount: number;
+    };
 
 export function isYearSpan(value: unknown): value is YearSpan {
   return YEAR_SPANS.some((years) => years === value);
@@ -37,6 +41,8 @@ export function parseMultiYearPeriod(value: string) {
 }
 
 export function parseMultiYearRequest(value: string) {
+  const lifetime = parseLifetimeRequest(value);
+  if (lifetime) return lifetime;
   const requestedYears = YEAR_SPANS.find(
     (years) => value === `last-${years}-years`,
   );

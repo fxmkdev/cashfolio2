@@ -182,3 +182,31 @@ it("labels partial and missing years accessibly and keeps the full divisor", () 
     "Promedio anual (2021–2025 · 5 años)",
   );
 });
+
+it("labels both partial bars with actual dates and keeps conversion gaps without an annual line", () => {
+  const props = settings(15);
+  props.overview.periodDateRange = { from: "2012-07-15", to: "2026-07-14" };
+  props.overview.multiYear = {
+    lifetime: "all-time",
+    pin: "all-time_2012-07-15_2026-07-14",
+    partialYears: true,
+    yearCount: 15,
+    monthCount: 0,
+  };
+  props.points = props.points.map((p, i) => ({
+    ...p,
+    periodValue: String(2012 + i),
+    periodStartDate: i ? `${2012 + i}-01-01` : "2012-07-15",
+    periodEndDate: i === 14 ? "2026-07-14" : `${2012 + i}-12-31`,
+  }));
+  props.points[0].valuation = { expenses: "partial" };
+  props.points[14].valuation = { expenses: "unavailable" };
+  const { options, line, actuals } = annualChartModel(props, englishReportT);
+  expect(line).toBeUndefined();
+  expect(options.data).toHaveLength(15);
+  expect(options.data?.[0].year).toMatch(/Jul 15.*Dec 31.*2012/);
+  expect(options.data?.[14].year).toMatch(/Jan 1.*Jul 14.*2026/);
+  expect(options.data?.[14].expenses).toBeNull();
+  expect(actuals[0].heading).toBe(options.data?.[0].year);
+  expect(actuals[0].status).toBe("partial");
+});
