@@ -149,6 +149,14 @@ precision of 67 digits for up to 100 bookings. Statement review reserves
 additional carry digits for larger histories. The simple editor requires equal
 amounts on opposite sides and must preserve security trade currencies.
 
+For the ledger, Transactions and Accounts, keep original amounts as plain
+decimal text alongside the numeric grid values. Transaction summaries use the
+same exact sums as booking validation. Running balances and account totals can
+include database sums over earlier bookings. Reserve 19 carry digits above the
+65 booking digits for these totals, even when only a few rows are visible. Only
+provide exact text for a reference currency total when no conversion contributes
+to it.
+
 Mixed-unit transactions remain supported when each booking matches its balance
 account's unit identity. Create, update, and statement-import mutations validate
 account units inside the serialized book transaction, before replacing or

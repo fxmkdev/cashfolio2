@@ -1,3 +1,6 @@
+import { bookingAmounts } from "./booking-presentation";
+import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
+import { startBalanceTotal } from "@/shared/transactions/booking-amount";
 import { formatUtcDate } from "@/shared/date";
 import type { Money } from "../shared/money";
 import {
@@ -38,6 +41,8 @@ export type LedgerDerivedRow = {
   id: string;
   transactionId: string;
   bookingValue: number;
+  exactAmount?: string;
+  exactBalance?: string;
   date: string;
   counterpartyAccounts: { id: string; name: string }[];
   description: string;
@@ -57,6 +62,7 @@ export type LedgerDerivedRow = {
 };
 
 type LedgerDerivationContext = {
+  referenceCurrency?: string;
   negate: boolean;
   isEquity: boolean;
   hasPeriodFilter: boolean;
@@ -73,51 +79,63 @@ function shouldNegate(
   );
 }
 
+function createRunningBalance(
+  {
+    isEquity,
+    hasPeriodFilter,
+    referenceCurrency,
+    negate,
+  }: LedgerDerivationContext,
+  carry: Money,
+) {
+  let native = startBalanceTotal();
+  let hasConversion = false;
+  if (!isEquity && hasPeriodFilter) native = native.plus(carry);
+  let reference: Money | null = toMoney(0);
+
+  return (booking: LedgerDerivedBooking) => {
+    if (isEquity) {
+      if (
+        !hasPeriodFilter ||
+        reference == null ||
+        booking.valueInReferenceCurrency == null
+      ) {
+        reference = null;
+        return { balance: null };
+      }
+      const amount = booking.valueInReferenceCurrency;
+      reference = moneyAdd(reference, negate ? amount.neg() : amount);
+      // A converted posting contributes to every subsequent balance.
+      hasConversion ||= !isReferenceCurrencyUnit({
+        unit: booking.unit,
+        currency: booking.currency,
+        referenceCurrency,
+      });
+      if (hasConversion) return { balance: toMoneyNumber(reference) };
+    }
+    native = native.plus(negate ? booking.value.neg() : booking.value);
+    return {
+      balance: toMoneyNumber(native),
+      exactBalance: native.toFixed(),
+    };
+  };
+}
+
 function buildLedgerRowsFromBookings(args: {
   account: LedgerDerivedAccount;
   bookings: LedgerDerivedBooking[];
   context: LedgerDerivationContext;
-  baseBalanceBeforePeriod: ReturnType<typeof toMoney>;
+  baseBalanceBeforePeriod: Money;
 }): LedgerDerivedRow[] {
   const { account, bookings, context, baseBalanceBeforePeriod } = args;
-  const { negate, isEquity, hasPeriodFilter, hasBookingsBeforePeriod } =
-    context;
-
-  let runningBalance =
-    hasPeriodFilter && !isEquity ? baseBalanceBeforePeriod : toMoney(0);
-  let runningEquityReferenceBalance = toMoney(0);
-  let equityReferenceBalanceHasGap = false;
-
-  const rowsAscending = bookings.map((booking) => {
-    const rawValue = toMoney(booking.value);
-    const signedValue = negate ? rawValue.neg() : rawValue;
-    runningBalance = moneyAdd(runningBalance, signedValue);
-
-    const signedReferenceValue =
-      booking.valueInReferenceCurrency == null
-        ? null
-        : negate
-          ? toMoney(booking.valueInReferenceCurrency).neg()
-          : toMoney(booking.valueInReferenceCurrency);
-
-    if (isEquity && hasPeriodFilter) {
-      if (signedReferenceValue == null) {
-        equityReferenceBalanceHasGap = true;
-      } else if (!equityReferenceBalanceHasGap) {
-        runningEquityReferenceBalance = moneyAdd(
-          runningEquityReferenceBalance,
-          signedReferenceValue,
-        );
-      }
-    }
-
-    const valueSign = signedValue.comparedTo(0);
-    const referenceSign = signedReferenceValue?.comparedTo(0) ?? 0;
-
+  const { isEquity, hasPeriodFilter, hasBookingsBeforePeriod } = context;
+  const nextBalance = createRunningBalance(context, baseBalanceBeforePeriod);
+  const rows: LedgerDerivedRow[] = bookings.map((booking) => {
     return {
       id: booking.id,
       transactionId: booking.transactionId,
-      bookingValue: toMoneyNumber(rawValue),
+      ...bookingAmounts(booking),
+      ...nextBalance(booking),
       date: formatUtcDate(booking.date),
       counterpartyAccounts: booking.counterpartyAccounts,
       description: booking.description || booking.transactionDescription || "",
@@ -130,53 +148,11 @@ function buildLedgerRowsFromBookings(args: {
       symbol: booking.symbol,
       tradeCurrency: booking.tradeCurrency,
       isOpeningBalancesTransaction: booking.isOpeningBalancesTransaction,
-      debit: negate
-        ? valueSign < 0
-          ? toMoneyNumber(signedValue.neg())
-          : null
-        : valueSign > 0
-          ? toMoneyNumber(signedValue)
-          : null,
-      credit: negate
-        ? valueSign > 0
-          ? toMoneyNumber(signedValue)
-          : null
-        : valueSign < 0
-          ? toMoneyNumber(signedValue.neg())
-          : null,
-      referenceDebit:
-        signedReferenceValue == null
-          ? null
-          : negate
-            ? referenceSign < 0
-              ? toMoneyNumber(signedReferenceValue.neg())
-              : null
-            : referenceSign > 0
-              ? toMoneyNumber(signedReferenceValue)
-              : null,
-      referenceCredit:
-        signedReferenceValue == null
-          ? null
-          : negate
-            ? referenceSign > 0
-              ? toMoneyNumber(signedReferenceValue)
-              : null
-            : referenceSign < 0
-              ? toMoneyNumber(signedReferenceValue.neg())
-              : null,
-      balance:
-        isEquity && !hasPeriodFilter
-          ? null
-          : isEquity
-            ? equityReferenceBalanceHasGap
-              ? null
-              : toMoneyNumber(runningEquityReferenceBalance)
-            : toMoneyNumber(runningBalance),
       isVirtualCarryOver: false,
     } satisfies LedgerDerivedRow;
   });
 
-  const rows: LedgerDerivedRow[] = [...rowsAscending].reverse();
+  rows.reverse();
   if (hasPeriodFilter && !isEquity && hasBookingsBeforePeriod) {
     rows.push({
       id: "virtual-carry-over",
@@ -196,6 +172,7 @@ function buildLedgerRowsFromBookings(args: {
       referenceDebit: null,
       referenceCredit: null,
       balance: toMoneyNumber(baseBalanceBeforePeriod),
+      exactBalance: baseBalanceBeforePeriod.toFixed(),
       isVirtualCarryOver: true,
     });
   }
@@ -207,6 +184,7 @@ export function deriveLedgerPresentationData(args: {
   account: LedgerDerivedAccount;
   bookings: LedgerDerivedBooking[];
   hasPeriodFilter: boolean;
+  referenceCurrency?: string;
   balanceBeforePeriodRaw: Money;
   hasBookingsBeforePeriod: boolean;
 }): {
@@ -220,6 +198,7 @@ export function deriveLedgerPresentationData(args: {
     hasBookingsBeforePeriod,
   } = args;
   const context: LedgerDerivationContext = {
+    referenceCurrency: args.referenceCurrency,
     negate: shouldNegate(account.type, account.equityAccountSubtype),
     isEquity: account.type === AccountType.EQUITY,
     hasPeriodFilter,

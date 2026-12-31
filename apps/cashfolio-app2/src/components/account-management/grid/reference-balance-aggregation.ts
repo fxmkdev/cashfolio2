@@ -1,8 +1,10 @@
+import { startBalanceTotal } from "@/shared/transactions/booking-amount";
 import { moneyAdd, toMoney, toMoneyNumber, type Money } from "@/shared/money";
 import type { TreeRow } from "./rows";
 
 export type GroupBalanceAggregation = {
   sum: number;
+  exactReferenceBalance?: string;
   hasAccountDescendants: boolean;
   hasMissingReferenceBalance: boolean;
 };
@@ -14,16 +16,29 @@ const EMPTY_GROUP_BALANCE_AGGREGATION_BY_GROUP_ID = new Map<
   GroupBalanceAggregation
 >();
 
-export function calculateReferenceCurrencyBalanceTotal(
-  rows: TreeRow[],
-): number | null {
+function addNativeBalance(sum: Money | undefined, row: TreeRow) {
+  // A zero holding is valued without conversion. Require both reads to
+  // confirm zero before treating it as neutral in an otherwise native sum.
+  if (row.exactBalance === "0" && row.balanceInReferenceCurrency === 0)
+    return sum;
+  return row.exactReferenceBalance == null
+    ? undefined
+    : sum?.plus(row.exactReferenceBalance);
+}
+
+export function calculateReferenceCurrencyBalanceTotal(rows: TreeRow[]) {
   let sum = toMoney(0);
+  let nativeSum: Money | undefined = startBalanceTotal();
   for (const row of rows) {
     if (row.nodeType !== "account") continue;
     if (row.balanceInReferenceCurrency == null) return null;
     sum = moneyAdd(sum, row.balanceInReferenceCurrency);
+    nativeSum = addNativeBalance(nativeSum, row);
   }
-  return toMoneyNumber(sum);
+  return {
+    balanceInReferenceCurrency: toMoneyNumber(nativeSum ?? sum),
+    exactReferenceBalance: nativeSum?.toFixed(),
+  };
 }
 
 function calculateGroupAggregation(
@@ -34,10 +49,12 @@ function calculateGroupAggregation(
   const cached = cache.get(groupId);
   if (cached) return cached;
   let sum = toMoney(0);
+  let nativeSum: Money | undefined = startBalanceTotal();
   let hasAccountDescendants = false;
   let hasMissingReferenceBalance = false;
   for (const child of rowsByParentKey.get(groupId) ?? []) {
     if (child.nodeType === "account") {
+      nativeSum = addNativeBalance(nativeSum, child);
       hasAccountDescendants = true;
       if (child.balanceInReferenceCurrency == null)
         hasMissingReferenceBalance = true;
@@ -49,11 +66,24 @@ function calculateGroupAggregation(
         cache,
       );
       sum = moneyAdd(sum, aggregation.sum);
+      if (aggregation.hasAccountDescendants)
+        nativeSum =
+          aggregation.exactReferenceBalance == null
+            ? undefined
+            : nativeSum?.plus(aggregation.exactReferenceBalance);
       hasAccountDescendants ||= aggregation.hasAccountDescendants;
       hasMissingReferenceBalance ||= aggregation.hasMissingReferenceBalance;
     }
   }
-  const result = { sum, hasAccountDescendants, hasMissingReferenceBalance };
+  const result = {
+    sum,
+    hasAccountDescendants,
+    hasMissingReferenceBalance,
+    exactReferenceBalance:
+      hasAccountDescendants && !hasMissingReferenceBalance
+        ? nativeSum?.toFixed()
+        : undefined,
+  };
   cache.set(groupId, result);
   return result;
 }
@@ -73,7 +103,12 @@ export function calculateBalanceInReferenceCurrencyByGroupId(
   return new Map(
     [...cache].map(([id, aggregation]) => [
       id,
-      { ...aggregation, sum: toMoneyNumber(aggregation.sum) },
+      {
+        ...aggregation,
+        sum: toMoneyNumber(
+          aggregation.exactReferenceBalance ?? aggregation.sum,
+        ),
+      },
     ]),
   );
 }

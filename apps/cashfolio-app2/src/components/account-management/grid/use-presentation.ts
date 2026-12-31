@@ -45,9 +45,14 @@ function useRowsWithGroupSummaries(projectedRows: TreeRow[], enabled: boolean) {
           aggregation.hasMissingReferenceBalance
             ? null
             : aggregation.sum;
-        return row.balanceInReferenceCurrency === balanceInReferenceCurrency
+        return row.balanceInReferenceCurrency === balanceInReferenceCurrency &&
+          row.exactReferenceBalance === aggregation?.exactReferenceBalance
           ? row
-          : { ...row, balanceInReferenceCurrency };
+          : {
+              ...row,
+              balanceInReferenceCurrency,
+              exactReferenceBalance: aggregation?.exactReferenceBalance,
+            };
       }),
     [trackedRows, balanceInReferenceCurrencyByGroupId],
   );
@@ -124,7 +129,9 @@ export function useAccountsPresentation({
             id: REFERENCE_CURRENCY_TOTAL_FOOTER_ROW_ID,
             rowType: "referenceCurrencyTotalFooter",
             name: t("accounts:total"),
-            balanceInReferenceCurrency: total,
+            balanceInReferenceCurrency:
+              total?.balanceInReferenceCurrency ?? null,
+            exactReferenceBalance: total?.exactReferenceBalance,
           },
         ];
   return {

@@ -28,6 +28,8 @@ export function getReferenceRowsStateKey(rows: TreeRow[]) {
       row.parentId ?? "",
       row.sortOrder ?? "",
       row.balance ?? "",
+      row.exactBalance,
+      row.exactReferenceBalance,
       row.unit ?? "",
       row.currency ?? "",
       row.tradeCurrency ?? "",
@@ -43,7 +45,9 @@ export function applyAccountReferenceBalances(
   balances: Map<string, number | null>,
 ) {
   return rows.map((row) => {
-    if (!balances.has(row.id)) return row;
+    // The background read supplies numbers only. Keep the native balance
+    // and its exact decimal text together from the initial account snapshot.
+    if (row.exactReferenceBalance != null || !balances.has(row.id)) return row;
     const referenceBalance = balances.get(row.id) ?? null;
     return referenceBalance === row.balanceInReferenceCurrency
       ? row

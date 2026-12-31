@@ -7,10 +7,11 @@ import type {
   ValueGetterFunc,
 } from "ag-grid-enterprise";
 import { Unit } from "@/.prisma-client/enums";
+import { DATE_COLUMN } from "@/components/grid/column-types";
 import {
-  DATE_COLUMN,
-  FORMATTED_NUMERIC_COLUMN,
-} from "@/components/grid/column-types";
+  amountColumn,
+  bookingAmountColumns,
+} from "@/components/grid/amount-column";
 import { LinkAnchor } from "@/components/navigation/link-anchor";
 import {
   getCurrencyDecimals,
@@ -118,6 +119,8 @@ export function useLedgerColumnDefs(
   return useMemo<ColDef<LedgerRow>[]>(() => {
     const referenceCurrencyDisplayDecimals =
       getCurrencyDecimals(referenceCurrency);
+    const { bookingAmount, referenceAmount } =
+      bookingAmountColumns<LedgerRow>(referenceCurrency);
 
     return [
       {
@@ -191,7 +194,7 @@ export function useLedgerColumnDefs(
               field: "debit" as const,
               headerName: t("debit"),
               initialWidth: 130,
-              type: FORMATTED_NUMERIC_COLUMN,
+              ...bookingAmount,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
                 getLedgerBookingAmountDisplayValue({
@@ -209,7 +212,7 @@ export function useLedgerColumnDefs(
               field: "credit" as const,
               headerName: t("credit"),
               initialWidth: 130,
-              type: FORMATTED_NUMERIC_COLUMN,
+              ...bookingAmount,
               filter: "agNumberColumnFilter",
               valueGetter: ({ data }: { data?: LedgerRow }) =>
                 getLedgerBookingAmountDisplayValue({
@@ -228,12 +231,7 @@ export function useLedgerColumnDefs(
                 ? t("debitCurrency", { currency: referenceCurrency })
                 : t("debitRef"),
               initialWidth: 150,
-              type: FORMATTED_NUMERIC_COLUMN,
-              context: {
-                formattedNumeric: {
-                  getDisplayDecimals: () => referenceCurrencyDisplayDecimals,
-                },
-              },
+              ...referenceAmount,
               filter: "agNumberColumnFilter",
             },
           ]
@@ -246,12 +244,7 @@ export function useLedgerColumnDefs(
                 ? t("creditCurrency", { currency: referenceCurrency })
                 : t("creditRef"),
               initialWidth: 150,
-              type: FORMATTED_NUMERIC_COLUMN,
-              context: {
-                formattedNumeric: {
-                  getDisplayDecimals: () => referenceCurrencyDisplayDecimals,
-                },
-              },
+              ...referenceAmount,
               filter: "agNumberColumnFilter",
             },
           ]
@@ -266,23 +259,13 @@ export function useLedgerColumnDefs(
                   ? t("balanceCurrency", { currency: referenceCurrency })
                   : t("balance"),
               initialWidth: 150,
-              type: FORMATTED_NUMERIC_COLUMN,
-              context: {
-                formattedNumeric: {
-                  getDisplayDecimals: ({
-                    data,
-                  }: {
-                    data: LedgerRow | undefined;
-                  }) =>
-                    isEquity && hasPeriodFilter
-                      ? referenceCurrencyDisplayDecimals
-                      : getUnitDisplayDecimals({
-                          unit: data?.unit ?? null,
-                          currency: data?.currency,
-                          cryptocurrency: data?.cryptocurrency,
-                        }),
-                },
-              },
+              ...amountColumn<LedgerRow>(
+                (row) => row.exactBalance,
+                (row) =>
+                  isEquity && hasPeriodFilter
+                    ? referenceCurrencyDisplayDecimals
+                    : getUnitDisplayDecimals(row),
+              ),
               filter: "agNumberColumnFilter",
             },
           ]),

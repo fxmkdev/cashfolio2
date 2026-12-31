@@ -107,6 +107,7 @@ export async function presentLedger(
   const { rows } = deriveLedgerPresentationData({
     account,
     bookings: mappedBookings,
+    referenceCurrency,
     hasPeriodFilter: periodRange !== null,
     balanceBeforePeriodRaw: carryOverMetadata.balanceBeforePeriod,
     hasBookingsBeforePeriod: carryOverMetadata.hasBookingsBeforePeriod,

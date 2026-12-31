@@ -480,6 +480,30 @@ test("configured testers can switch to empty and valuation edge-case books", asy
   ).toBeVisible();
 });
 
+test("the seeded CHF travel expense reveals the exact credit and balance on hover", async ({
+  page,
+}) => {
+  const book = seededBook("edge-cases");
+  const account = await prisma.account.findFirstOrThrow({
+    where: { accountBookId: book.id, name: "Transfer account CHF" },
+  });
+  await page.goto(`/${book.id}/${account.id}`);
+  const row = agGridRowByText(page, "Rounding demo: shared travel expense");
+  await expect(row).toBeVisible();
+  await scrollGridToRight(page);
+  for (const [field, display, exact] of [
+    ["credit", "394.50", "394.503"],
+    ["balance", "915.49", "915.497"],
+  ] as const) {
+    const cell = agGridCellByColId(row, field);
+    await expect(cell).toHaveText(display);
+    await expect(cell).toHaveCSS("text-decoration-line", "underline");
+    await expect(cell).toHaveCSS("text-decoration-style", "dotted");
+    await cell.hover();
+    await expect(page.locator(".ag-tooltip", { hasText: exact })).toBeVisible();
+  }
+});
+
 test("the seeded Bitcoin fee transfer preserves acquisition basis through a later sale", async ({
   page,
 }) => {

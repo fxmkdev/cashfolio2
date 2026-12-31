@@ -114,6 +114,7 @@ export const createSplitInitialValues: SplitModalInitialValues = {
 };
 
 export type LedgerPageStoryOptions = {
+  rows?: LedgerRow[];
   bulkActions?: LedgerPageViewProps["bulkActions"];
   routeSmoke?: boolean;
   includePeriodFilterControls?: boolean;
@@ -180,7 +181,7 @@ export function getLedgerStoryViewData(
     account,
     accountGroups: [],
     existingNodes: [],
-    rows,
+    rows: options.rows ?? rows,
     currentAccountLabel: "Checking",
     unitLabel: "CHF",
     accountBookStartDate: new Date("2026-01-04T00:00:00.000Z"),

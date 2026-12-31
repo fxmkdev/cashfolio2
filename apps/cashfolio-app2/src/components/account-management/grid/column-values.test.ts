@@ -118,11 +118,15 @@ describe("account list column value getters", () => {
     }
   });
 
-  it.each([true, false])(
-    "hides native currency and balance for reference-currency cash accounts (active=%s)",
-    (isActive) => {
+  it.each([
+    [true, "CHF"],
+    [false, "CHF"],
+    [true, "chf"],
+  ] as const)(
+    "hides native currency and balance for reference-currency cash accounts (active=%s, currency=%s)",
+    (isActive, currency) => {
       const row = createAccountRow({
-        currency: "CHF",
+        currency,
         balance: 10,
         isActive,
       });

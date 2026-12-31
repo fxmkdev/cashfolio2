@@ -176,7 +176,13 @@ links preserve the selected tab and enable archived visibility.
   `includeReferenceBalances: false` to avoid blocking first paint on external
   valuation lookups.
 - The route then lazily hydrates `Balance (<referenceCurrency>)` in the
-  background for non-equity tabs.
+  background for non-equity tabs. Same-currency accounts keep the initial
+  balance and its exact decimal text together until the next page refresh. This
+  keeps filtering, display, tooltips and totals on the same value.
+- A foreign account with an exact zero balance and a resolved reference balance
+  of zero needs no conversion. It preserves the precision indicator on otherwise
+  unconverted group and footer totals. Missing or converted amounts still
+  prevent an exact tooltip on the total.
 
 ## Valuation Providers and Caches
 

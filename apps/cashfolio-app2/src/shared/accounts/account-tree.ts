@@ -25,6 +25,9 @@ export type AccountTreeRow = {
   statementImportCsvFormat?: StatementImportCsvFormat | null;
   isCashAccount?: boolean;
   balance: number | null;
+  exactBalance?: string;
+  /** Set only when the reference balance involves no conversion. */
+  exactReferenceBalance?: string;
   balanceInReferenceCurrency: number | null;
   openingBalance: number | null;
   parentId: string | undefined;

@@ -6,19 +6,20 @@ import {
   type CustomCellEditorProps,
 } from "ag-grid-react";
 import { useEffect, useRef, useState } from "react";
-import { numericFormatter } from "react-number-format";
-import { Unit } from "../../.prisma-client/enums";
+import {
+  formatNumericCell,
+  getDefaultDisplayDecimals,
+  getFormattedNumericConfig,
+} from "./numeric-format";
 import {
   getDateInputValueFormat,
   normalizeDateInputValue,
   normalizeDateInputValueToUtcDay,
 } from "../../shared/date";
-import { getUnitDisplayDecimals } from "../../shared/units/unit-format";
 import { AccountTreeSelect } from "../account-tree/account-tree-select";
 import {
   DecimalTextInput,
   FormattedNumberInput,
-  getNumberFormatSymbols,
 } from "../controls/formatted-number-input";
 import { getGridUserLocale } from "./grid-locale";
 import {
@@ -32,57 +33,9 @@ export const ACCOUNT_TREE_SELECT_COLUMN = "accountTreeSelectColumn";
 export const TEXT_COLUMN = "textColumn";
 export const DATE_COLUMN = "dateColumn";
 
-type FormattedNumericMode = "display" | "entry";
 type SelectColumnOptions = NonNullable<SelectProps["data"]>;
 type SelectColumnOption = { label: string; value: string };
 type SelectColumnGroup = { group: string; items: SelectColumnOption[] };
-
-type FormattedNumericColDefConfig = {
-  formattedNumericMode?: FormattedNumericMode;
-  preservePrecision?: boolean;
-  getDisplayDecimals?: (params: {
-    data: unknown;
-    value: number | null | undefined;
-  }) => number;
-};
-
-function getFormattedNumericConfig(
-  colDef: unknown,
-): FormattedNumericColDefConfig {
-  if (typeof colDef !== "object" || colDef === null) {
-    return {};
-  }
-
-  const context = (colDef as { context?: unknown }).context;
-  if (typeof context !== "object" || context === null) {
-    return {};
-  }
-
-  return ((context as { formattedNumeric?: FormattedNumericColDefConfig })
-    .formattedNumeric ?? {}) as FormattedNumericColDefConfig;
-}
-
-function getDefaultDisplayDecimals(data: unknown): number {
-  if (
-    typeof data === "object" &&
-    data !== null &&
-    "unit" in data &&
-    (data as { unit?: unknown }).unit != null
-  ) {
-    const row = data as {
-      unit: Unit;
-      currency?: string | null;
-      cryptocurrency?: string | null;
-    };
-    return getUnitDisplayDecimals({
-      unit: row.unit,
-      currency: row.currency,
-      cryptocurrency: row.cryptocurrency,
-    });
-  }
-
-  return 2;
-}
 
 function isSelectColumnOption(value: unknown): value is SelectColumnOption {
   return (
@@ -351,32 +304,7 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
   [FORMATTED_NUMERIC_COLUMN]: {
     headerClass: "ag-right-aligned-header",
     cellClass: "ag-right-aligned-cell",
-    valueFormatter: ({ value, data, colDef, context }) => {
-      const format = getNumberFormatSymbols(getGridUserLocale(context));
-      if (value == null) {
-        return "";
-      }
-
-      const config = getFormattedNumericConfig(colDef);
-      const mode = config.formattedNumericMode ?? "display";
-      if (mode === "entry") {
-        return numericFormatter(value.toString(), format);
-      }
-
-      const decimals =
-        config.getDisplayDecimals?.({
-          data,
-          value: typeof value === "number" ? value : Number(value),
-        }) ?? getDefaultDisplayDecimals(data);
-
-      return numericFormatter(value.toString(), {
-        ...format,
-        decimalScale: config.preservePrecision
-          ? Math.max(decimals, value.toString().split(".")[1]?.length ?? 0)
-          : decimals,
-        fixedDecimalScale: true,
-      });
-    },
+    valueFormatter: formatNumericCell,
     cellEditor: FormattedNumericCellEditor,
   },
   [SELECT_COLUMN]: {

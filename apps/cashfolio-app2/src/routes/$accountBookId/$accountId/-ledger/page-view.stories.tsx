@@ -4,6 +4,7 @@ import { LedgerPageStoryHarness } from "./page-view.story-harness";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import { defaultAssetClassIds } from "@/shared/classification/asset-class";
+import { rows } from "./page-view.story-fixtures";
 import { ledgerPageStoryMeta } from "./page-view.story-meta";
 
 const meta: Meta<typeof LedgerPageView> = {
@@ -37,6 +38,64 @@ export const HappyPath: Story = {
     await expect(
       canvas.queryByRole("link", { name: "Archive" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const RoundedAmounts: Story = {
+  render: () => (
+    <LedgerPageStoryHarness
+      rows={[
+        {
+          ...rows[0],
+          bookingValue: -84.503,
+          credit: 84.503,
+          exactAmount: "84.503",
+          balance: 915.497,
+          exactBalance: "915.497",
+        },
+        { ...rows[1], exactAmount: "1000", exactBalance: "1000" },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const cell = (id: string, field: string) =>
+      canvasElement.querySelector<HTMLElement>(
+        `.ag-row[row-id="${id}"] .ag-cell[col-id="${field}"]`,
+      )!;
+    // A clipped grid can still pass toBeVisible and accept synthetic hovers.
+    const reachableCell = (id: string, field: string) =>
+      waitFor(() => {
+        const target = cell(id, field);
+        target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const { x, y, width, height } = target.getBoundingClientRect();
+        const hit = canvasElement.ownerDocument.elementFromPoint(
+          x + width / 2,
+          y + height / 2,
+        );
+        expect(target.contains(hit)).toBe(true);
+        return target;
+      });
+    const exact = await reachableCell("booking-1", "balance");
+    await expect(getComputedStyle(exact).textDecorationLine).toBe("none");
+    for (const [field, value] of [
+      ["credit", "84.503"],
+      ["balance", "915.497"],
+    ] as const) {
+      const target = await reachableCell("booking-2", field);
+      const style = getComputedStyle(target);
+      await expect(style.textDecorationLine).toBe("underline");
+      await expect(style.textDecorationStyle).toBe("dotted");
+      await userEvent.hover(target);
+      await waitFor(
+        () => {
+          const tooltip = canvasElement.querySelector(".ag-tooltip");
+          expect(tooltip).toHaveTextContent(value);
+          expect(tooltip).toBeVisible();
+        },
+        { timeout: 4000 },
+      );
+      await userEvent.unhover(target);
+    }
   },
 };
 

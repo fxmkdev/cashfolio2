@@ -119,7 +119,7 @@ describe("buildAccountRows and buildGroupRows", () => {
         type: AccountType.BALANCE,
         equityAccountSubtype: null,
         unit: Unit.CURRENCY,
-        currency: "CHF",
+        currency: "EUR",
         cryptocurrency: null,
         symbol: null,
         tradeCurrency: null,
@@ -133,10 +133,11 @@ describe("buildAccountRows and buildGroupRows", () => {
     ];
 
     const accountRows = buildAccountRows({
+      referenceCurrency: "CHF",
       accounts,
       rawBalanceByAccountId: new Map([
         ["asset-1", toMoney(100)],
-        ["liability-1", toMoney(25)],
+        ["liability-1", toMoney("25.000000000000000000000000000001")],
       ]),
       allScheduledRawBalanceByAccountId: new Map([
         ["asset-1", toMoney(100)],
@@ -160,6 +161,7 @@ describe("buildAccountRows and buildGroupRows", () => {
         expect.objectContaining({
           id: "asset-1",
           balance: 100,
+          exactReferenceBalance: "100",
           balanceInReferenceCurrency: 100,
           openingBalance: 80,
           assetClassId: null,
@@ -171,6 +173,7 @@ describe("buildAccountRows and buildGroupRows", () => {
         expect.objectContaining({
           id: "liability-1",
           balance: 25,
+          exactBalance: "25.000000000000000000000000000001",
           balanceInReferenceCurrency: 25,
           openingBalance: -10,
           deletable: false,

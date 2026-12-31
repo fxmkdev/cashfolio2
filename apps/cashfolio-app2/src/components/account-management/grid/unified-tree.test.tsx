@@ -68,7 +68,9 @@ it("includes archived leaves once in balances", () => {
       hasMissingReferenceBalance: false,
     });
     expect(balances.get("__archived__:group:group")?.sum).toBe(20);
-    expect(useReferenceCurrencyBalanceTotal(rows)).toBe(40);
+    expect(
+      useReferenceCurrencyBalanceTotal(rows)?.balanceInReferenceCurrency,
+    ).toBe(40);
     return null;
   }
   renderToStaticMarkup(createElement(Harness));

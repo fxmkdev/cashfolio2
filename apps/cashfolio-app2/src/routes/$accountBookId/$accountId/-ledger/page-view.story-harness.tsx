@@ -41,9 +41,7 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
     onDeleteClick: actions.onDelete,
   });
   return (
-    <Box
-      style={{ display: "flex", flexDirection: "column", minHeight: "100dvh" }}
-    >
+    <Box style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
       <LedgerPageView
         {...getLedgerStoryViewData(account, options)}
         {...accountDialogs.props}

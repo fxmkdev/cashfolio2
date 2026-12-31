@@ -161,6 +161,34 @@ describe("deriveTransactionsRows", () => {
     ]);
   });
 
+  test("keeps exact amounts on native summaries and both sides of a booking", () => {
+    const amount =
+      "12345678901234567890123456789012345.000000000000000000000000000001";
+    const date = utcDate(2026, 0, 1);
+    const { rows } = deriveTransactionsRows({
+      referenceCurrency: "CHF",
+      bookings: ["CHF", "USD"].flatMap((currency) =>
+        [amount, "-" + amount].map((value) =>
+          createBooking({
+            id: currency + value,
+            transactionId: currency,
+            currency,
+            date,
+            value,
+          }),
+        ),
+      ),
+    });
+    expect(rows[0]?.exactReferenceAmount).toBe(amount);
+    expect(rows[1]?.exactOriginalAmount).toBe(amount);
+    expect(rows[1]?.exactReferenceAmount).toBeUndefined();
+    for (const row of rows)
+      expect(row.bookings.map((booking) => booking.exactAmount)).toEqual([
+        amount,
+        amount,
+      ]);
+  });
+
   test("uses the higher converted debit or credit side as the reference amount", () => {
     const result = deriveTransactionsRows({
       referenceCurrency: "CHF",
@@ -168,6 +196,7 @@ describe("deriveTransactionsRows", () => {
         createBooking({
           id: "debit",
           transactionId: "transaction-1",
+          currency: "USD",
           date: utcDate(2026, 0, 10),
           value: toMoney(100),
           valueInReferenceCurrency: toMoney(120),
@@ -175,6 +204,7 @@ describe("deriveTransactionsRows", () => {
         createBooking({
           id: "credit",
           transactionId: "transaction-1",
+          currency: "USD",
           date: utcDate(2026, 0, 10),
           value: toMoney(-100),
           valueInReferenceCurrency: toMoney(-110),
@@ -183,6 +213,7 @@ describe("deriveTransactionsRows", () => {
     });
 
     expect(result.rows[0]?.referenceAmount).toBe(120);
+    expect(result.rows[0]?.exactReferenceAmount).toBeUndefined();
   });
 
   test("leaves reference amount empty when a required conversion is unavailable", () => {
@@ -445,5 +476,6 @@ describe("deriveTransactionsRows", () => {
     });
 
     expect(result.rows[0]?.unitIdentifiers).toEqual(["AAPL"]);
+    expect(result.rows[0]?.exactReferenceAmount).toBeUndefined();
   });
 });
