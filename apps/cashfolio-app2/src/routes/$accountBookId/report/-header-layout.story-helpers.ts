@@ -38,9 +38,10 @@ function expectReachable(element: HTMLElement) {
 export async function checkLandscapeOptions(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   canvas.getByTestId("flow-of-funds").scrollIntoView();
-  await userEvent.click(canvas.getByRole("button", { name: "Ansicht" }));
+  const view = canvas.getByRole("button", { name: "Ansicht" });
+  await userEvent.click(view);
   const panel = await canvas.findByRole("dialog", { name: "Ansicht" });
-  const compare = within(panel).getByRole("combobox", {
+  const compare = within(panel).getByRole("button", {
     name: "Vergleichen mit",
   });
   await waitFor(() =>
@@ -51,18 +52,29 @@ export async function checkLandscapeOptions(canvasElement: HTMLElement) {
   panel.scrollTop = panel.scrollHeight;
   await waitFor(() => expectReachable(compare));
   await userEvent.click(compare);
-  const off = await within(panel).findByRole("option", {
+  const off = await within(panel).findByRole("button", {
     name: "Kein Vergleich",
   });
+  off.scrollIntoView({ block: "nearest" });
   await waitFor(() => expectReachable(off));
   await userEvent.pointer([{ keys: "[TouchA]", target: off }]);
-  await expect(compare).toHaveValue("Kein Vergleich");
-  compare.focus();
+  await waitFor(() => expect(view).toHaveFocus());
   await userEvent.keyboard("{Enter}");
-  const previous = await within(panel).findByRole("option", {
-    name: "Vorheriger Zeitraum",
+  const trigger = await canvas.findByRole("button", {
+    name: "Vergleichen mit",
   });
+  await expect(trigger).toHaveTextContent("Kein Vergleich");
+  trigger.focus();
+  await userEvent.keyboard("{Enter}");
+  const previous = await within(
+    await canvas.findByTestId("comparison-choices"),
+  ).findByRole("button", { name: "Vorheriger Zeitraum" });
+  previous.focus();
   await waitFor(() => expectReachable(previous));
-  await userEvent.keyboard("{ArrowUp}{Enter}");
-  await expect(compare).toHaveValue("Vorheriger Zeitraum");
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(view).toHaveFocus());
+  await userEvent.click(view);
+  await expect(
+    await canvas.findByRole("button", { name: "Vergleichen mit" }),
+  ).toHaveTextContent("Vorheriger Zeitraum");
 }

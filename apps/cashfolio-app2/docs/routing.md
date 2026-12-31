@@ -269,8 +269,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     The preference resumes on the next eligible range. Only `period` enters the
     URL. Details pin the year or rolling end month and show actual amounts.
   - Wait for session restoration before requesting comparisons or earlier
-    months. Previous Period remains available in either average unit. Preserve
-    the Historical Average preference and comparison-only paths while it is
+    months. Single-period comparisons work in either average unit. Preserve the
+    Historical Average preference and comparison-only paths while it is
     unavailable. Keep History on actuals.
   - The Income and Expenses tables show an average next to **Amount** for
     categories, groups and the pinned total. Month reports show **Trailing
@@ -306,9 +306,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     own date range has activity but no usable conversion. A range with no
     activity contributes zero.
   - **Compare With** defaults to **No Comparison**, which hides summary and
-    category changes. The tab remembers the choice for each book. The History
-    card keeps its own controls and comparison figures in all three modes. The
-    Income and Expenses tables keep their own averages in all three modes.
+    category changes. The tab remembers the choice for each book. **Previous
+    Period** and **Same Period Last Year** follow the report as it moves.
+    **Select Another Period** stores the complete calendar span, including its
+    unit, in session storage. Keep it fixed and pause it when the unit or count
+    changes or the comparison no longer starts earlier. Reapply the current
+    report's elapsed cutoff when compatible. The History card keeps its own
+    controls and figures. Income and Expenses keep their own averages.
   - Income and Expenses use the same flow windows and change rules as their
     summary cards. A single comparison request covers both category trees. Year
     and **12 Months** reports reuse the existing yearly average for **Historical
@@ -321,24 +325,24 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - Tables retain the existing order and show both amounts alongside **Change**
     and any separate monthly or yearly average. Sorting **Change** ranks
     siblings by the size of the monetary change. The pinned total stays
-    independent of expanded rows. Double-clicking a category's **Previous
-    Period** table cell opens the previous ledger period. A partial comparison
-    shows the matched dates but opens the full month or year. Historical
-    averages have no ledger target.
-  - The six flow cards compare totals with the preceding period or the
-    **Historical Average** of up to three earlier years or rolling windows, or
-    12 earlier months. Averages require at least two fully covered windows and
-    include zero activity. The selected period never counts. Completed months
-    compare through month end. Months in progress match the report's cutoff day,
-    capped at each earlier month's last day. Years and rolling windows follow
-    the Yearly History rules below.
-  - Net Worth, Assets and Liabilities compare with the prior closing date even
-    in average mode. The closing date can fall in a partial opening period.
-    Cards show the signed change and, for a positive baseline, its percentage.
-    Savings Rate stays separate. A dash and a shared explanation indicate
-    insufficient history. If a baseline skipped valuations, a shared warning
-    explains that changes use available values. A failed request offers Retry. A
-    report mismatch offers Reload Report.
+    independent of expanded rows. Double-clicking a single-period comparison
+    cell opens the category ledger for exactly the displayed dates. Use a
+    calendar range such as `months_2026-02-01_2026-02-17` for a partial month.
+    Historical averages have no ledger target.
+  - The six flow cards compare totals with the chosen period or the **Historical
+    Average** of up to three earlier years or rolling windows, or 12 earlier
+    months. Averages require at least two fully covered windows and include zero
+    activity. Averages exclude the report itself. Completed months compare
+    through month end. Months in progress match the report's cutoff day, capped
+    at each earlier month's last day. Years and rolling windows follow the
+    Yearly History rules below.
+  - Net Worth, Assets and Liabilities use the comparison closing date.
+    Historical Average uses the most recent prior closing date. The closing date
+    can fall in a partial opening period. Cards show the signed change and, for
+    a positive baseline, its percentage. Savings Rate stays separate. A dash and
+    a shared explanation indicate insufficient history. If a baseline skipped
+    valuations, a shared warning explains that changes use available values. A
+    failed request offers Retry. A report mismatch offers Reload Report.
   - Yearly reports and **12 Months** show a History card below the summary. The
     searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
@@ -363,11 +367,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     never counts. Balance charts compare closing values on available dates,
     including in the opening year, without an average. An unavailable previous
     value displays **—**.
-  - Summary cards and **Yearly** share one book comparison request across all
-    nine metrics. Scoped chart requests stay separate. Month reports request one
-    previous month or up to 12 for the average, without a chart. The server
-    derives the comparison dates from the selected report. Partial months and
-    years use separate snapshots with the cutoff applied before querying
+  - Summary cards and **Yearly** can share one book request across all nine
+    metrics for Previous Period and Historical Average. Scoped charts stay
+    separate. Last year and manual selections request just one comparison
+    window, independent of the chart. A monthly average uses up to 12. The
+    server derives the comparison dates from the selected report. Partial months
+    and years use separate snapshots with the cutoff applied before querying
     bookings and balances, bypassing full-period caches. The monthly report data
     remains the source of picker options and the selected period's closing
     balances.
@@ -672,10 +677,11 @@ controllers.
   - The fixed-span overview returns `multiYear.requestedYears`, `yearCount` and
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
-    an empty range and a null date label. Fixed spans support a single previous
-    window and skip trailing averages and the existing monthly History requests.
-    Their [annual History card](server/reporting.md#annual-history) shows the
-    actual years and uses the selected scope's overview average for flows.
+    an empty range and a null date label. Fixed spans support a single
+    comparison window and skip trailing averages and the existing monthly
+    History requests. Their
+    [annual History card](server/reporting.md#annual-history) shows the actual
+    years and uses the selected scope's overview average for flows.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

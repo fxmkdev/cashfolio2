@@ -153,7 +153,7 @@ export const July2012: Story = {
     await expect(show()).toBeDisabled();
     await expect(expenses()).toHaveTextContent("€1,590.00");
     await expect(
-      canvas.queryByRole("combobox", { name: "Compare With" }),
+      canvas.queryByRole("button", { name: "Compare With" }),
     ).toBeNull();
     await expect(history).toHaveBeenCalledWith(
       expect.objectContaining({

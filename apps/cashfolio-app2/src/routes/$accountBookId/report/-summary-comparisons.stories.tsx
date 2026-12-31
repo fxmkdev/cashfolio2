@@ -49,9 +49,9 @@ export const Monthly: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).not.toHaveAttribute("aria-pressed");
-    const compare = canvas.getByRole("combobox", { name: "Compare With" });
+    const compare = canvas.getByRole("button", { name: "Compare With" });
     const expenses = canvas.getByTestId("period-stat-card-expenses");
-    await expect(compare).toHaveValue("No Comparison");
+    await expect(compare).toHaveTextContent("No Comparison");
     await expect(expenses).not.toHaveTextContent("%");
     await expect(args.loadHistory).not.toHaveBeenCalled();
     await chooseComparison(canvasElement, "Previous Period");
@@ -131,12 +131,11 @@ export const GermanMobile: Story = {
     const view = canvas.getByRole("button", { name: "Ansicht" });
     await userEvent.click(view);
     await userEvent.click(
-      await canvas.findByRole("combobox", { name: "Vergleichen mit" }),
+      await canvas.findByRole("button", { name: "Vergleichen mit" }),
     );
     await userEvent.click(
-      await body.findByRole("option", { name: "Historischer Durchschnitt" }),
+      await body.findByRole("button", { name: "Historischer Durchschnitt" }),
     );
-    await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(view).toHaveFocus());
     const help = await canvas.findByRole("button", {
       name: "Vergleichsdetails anzeigen",

@@ -70,14 +70,18 @@ describe("parseStoredReportPageSessionState", () => {
       {},
     );
   });
-  test.each(["previous", "average", "off"])(
-    "remembers the %s comparison setting",
-    (comparison) => {
-      expect(parseStoredReportPageSessionState({ comparison }).comparison).toBe(
-        comparison,
-      );
-    },
-  );
+  test.each([
+    "previous",
+    "average",
+    "off",
+    "lastYear",
+    "months_2024-09-01_2024-09-30",
+    "years_2023-01-01_2024-12-31",
+  ])("remembers the %s comparison setting", (comparison) => {
+    expect(parseStoredReportPageSessionState({ comparison }).comparison).toBe(
+      comparison,
+    );
+  });
   test("turns comparisons off for missing or invalid settings", () => {
     expect(parseStoredReportPageSessionState({}).comparison).toBe("off");
     expect(

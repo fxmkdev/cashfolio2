@@ -11,8 +11,9 @@ import {
 } from "@/shared/reporting/history-metric";
 import {
   comparisonRange,
-  comparisonPeriods,
-} from "@/shared/reporting/comparison-periods";
+  type FlowComparisonMode,
+} from "@/shared/reporting/comparison-calendar";
+import { comparisonPeriods } from "@/shared/reporting/comparison-periods";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
@@ -31,13 +32,18 @@ type Overview = Pick<
   | "bookRevision"
 >;
 
-export function priorWindows(overview: Overview, months?: number) {
+export function priorWindows(
+  overview: Overview,
+  months?: number,
+  mode?: FlowComparisonMode,
+) {
   return comparisonPeriods(
     overview.periodDateRange.to,
     overview.selectedGranularity,
     overview.minBookingDate,
     months,
     comparisonRange(overview.multiYear, overview.periodDateRange.from),
+    mode,
   );
 }
 
@@ -45,8 +51,9 @@ export function matchesComparisons(
   overview: Overview,
   batch: ReportHistoryBatch,
   months?: number,
+  mode?: FlowComparisonMode,
 ) {
-  const windows = priorWindows(overview, months);
+  const windows = priorWindows(overview, months, mode);
   return (
     !!overview.bookRevision &&
     batch.revision === overview.bookRevision &&

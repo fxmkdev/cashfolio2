@@ -80,8 +80,10 @@ export const AccountBooksKeepIndependentPaths: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const comparison = () =>
-      canvas.getByRole("combobox", { name: "Compare With" });
-    await waitFor(() => expect(comparison()).toHaveValue("Historical Average"));
+      canvas.getByRole("button", { name: "Compare With" });
+    await waitFor(() =>
+      expect(comparison()).toHaveTextContent("Historical Average"),
+    );
     const card = within(
       canvas
         .getByRole("heading", { name: "Gains/Losses Breakdown" })
@@ -116,7 +118,7 @@ export const AccountBooksKeepIndependentPaths: Story = {
         name: "Table",
       }),
     ).toBeChecked();
-    await expect(comparison()).toHaveValue("No Comparison");
+    await expect(comparison()).toHaveTextContent("No Comparison");
     await waitFor(() => {
       const stored = JSON.parse(
         sessionStorage.getItem(`cashfolio:reportPageState:${secondBookId}`)!,
@@ -132,7 +134,7 @@ export const AccountBooksKeepIndependentPaths: Story = {
       canvas.getByRole("button", { name: "Switch Account Book" }),
     );
     await expect(await card.findByText("Cash", { exact: true })).toBeVisible();
-    await expect(comparison()).toHaveValue("Historical Average");
+    await expect(comparison()).toHaveTextContent("Historical Average");
     await expect(
       within(canvas.getByLabelText("Allocation Chart Type")).getByRole(
         "radio",

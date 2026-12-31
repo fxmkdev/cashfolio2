@@ -40,9 +40,9 @@ When the report gets narrower, **View** holds **Group Accounts By** and
 **Compare With**. On phones it also holds **Show As**. The available report
 width accounts for the sidebar.
 
-Changing the period from the header keeps the current card in view, even when
-History appears or disappears above it. If the card itself disappears, return to
-the summary or the empty report.
+Changing the period or comparison from the header keeps the current card in
+view, even when History appears or disappears above it. If the card itself
+disappears, return to the summary or the empty report.
 
 ## Complete calendar years
 
@@ -74,7 +74,7 @@ to make an average available.
 
 History shows actuals. The selected unit determines whether custom ranges have
 monthly or yearly points. Label partial edges with their actual dates. A custom
-month range defaults to Total. For eligible ranges, **Previous Period** works in
+month range defaults to Total. For eligible ranges, single comparisons work in
 Total, Monthly Average and Annual Average. Divide both flows and their
 difference by the same unit count. Compute percentage changes from totals. Keep
 balances, rates, History and individual bookings unscaled. Suspend a saved
@@ -129,12 +129,30 @@ complete months, with its own dates and count.
 
 ## Report comparisons
 
-Offer Previous Period for complete custom and fixed ranges when the book
-includes the entire preceding range. Use the same dates as the previous arrow.
-Keep the existing month-to-date and year-to-date comparisons.
+Open **Compare With** directly on wide reports or inside **View** on narrow
+reports. **Previous Period** steps back by the report duration. **Same Period
+Last Year** steps back one year. If both yield the same dates, keep the active
+shortcut or prefer Previous Period. Apply shortcuts immediately.
+
+Hide Previous Period and pause a saved choice if the comparison closing date
+predates the book. If the book opened during the previous period, label the
+shortcut **Closing Balance** with its date. Only balances can be compared until
+the whole interval is covered.
+
+**Select Another Period** asks for a starting month or year. Highlight the same
+number of units as the report and preview the exact dates before **Apply**. The
+comparison must start earlier and be covered by the book. It can overlap the
+report even when the preceding period is unavailable. Reopening the picker shows
+the comparison dates through the effective cutoff. Back, Cancel and Escape
+discard the draft. Keep the chosen start fixed across compatible reports.
+
+For a report in progress, match the last included day in the final month or the
+month and day in the final year. Cap at month end. A completed February includes
+leap day when comparing with a leap year. A year through February 28 still ends
+on February 28 in a leap year. Lifetime reports omit comparisons.
 
 When **Compare With** is active, the subtitle under the period title shows the
-previous date range or the historical average’s period count and range. For a
+chosen date range or the historical average’s period count and range. For a
 month or year in progress, the subtitle gives the cutoff. On narrow screens, the
 comparison name stays visible and the full subtitle moves into the details
 popover when dates are available. **Show Comparison Details** lists the exact
@@ -150,7 +168,7 @@ last year's expenses could be converted, the baseline can still be zero. With
 CHF 100 of priced expenses in the selected year, the summary can show a change
 of +CHF 100 alongside the shared warning.
 
-Net Worth, Assets and Liabilities always use the prior closing balance. Keep its
+Net Worth, Assets and Liabilities use the comparison closing balance. Keep its
 date above those cards and in the popover, even when there are too few periods
 to average. Hide the subtitle when comparisons are off or unavailable for the
 report type.
@@ -250,19 +268,19 @@ select Cash in Flow of Funds.
   legend.
 - When Compare With is enabled, show a compact key above the bars for the
   current period and the selected comparison. Use one vertical tick at the
-  previous amount or historical average, including zero. Keep categories with
-  only prior activity. Omit the tick for an unavailable comparison or when
-  **Compare With** is set to **No Comparison**.
+  selected comparison amount, including zero. Keep categories with only prior
+  activity. Omit the tick for an unavailable comparison or when **Compare With**
+  is set to **No Comparison**.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
   total, show a dash for Share.
 - Double-click a current bar to drill into a group or open the current ledger. A
-  marker outside the current bar never opens a ledger. Only a Previous Period
-  cell in the table opens the previous ledger, even when the cell shows a dash
-  for a missing rate. Historical averages have no ledger destination. When the
-  yearly average is the baseline, keep one average column with date ranges in
-  its header tooltip. Label skipped-conversion warnings by window and show only
-  one warning for a shared average.
+  marker outside the current bar never opens a ledger. A single-period
+  comparison cell in the table opens the exact ledger dates, even when it shows
+  a dash for a missing rate. Historical averages have no ledger destination.
+  When the yearly average is the baseline, keep one average column with date
+  ranges in its header tooltip. Label skipped-conversion warnings by window and
+  show only one warning for a shared average.
 - AG Charts callbacks have no source datum for waterfall totals/subtotals. Use
   `itemType` to identify aggregate bars and the existing contribution model to
   format Savings and Total Return. Aggregate bars do not drill down.

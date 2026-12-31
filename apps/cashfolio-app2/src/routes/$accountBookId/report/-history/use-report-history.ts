@@ -1,3 +1,4 @@
+import type { ChosenComparison } from "@/shared/reporting/comparison-calendar";
 import { loadAnnualHistory } from "./annual-history";
 import { resourceFailure } from "@/shared/resources/resource-error";
 import { resourceMessage } from "@/components/dialogs/resource-message";
@@ -42,6 +43,7 @@ type HistoryWindow = {
   lifetimePeriod?: string;
   overviewRevision?: string | null;
   comparisonPeriod?: string;
+  comparisonMode?: ChosenComparison;
   pageSize: number;
   before?: string;
 };
@@ -85,6 +87,7 @@ export function useReportHistory(
   kind: BatchKind,
   selection?: Selection,
   enabled = true,
+  comparisonMode?: ChosenComparison,
 ) {
   const { t } = useTranslation("reports");
   const { t: translateResource } = useTranslation("mutation");
@@ -132,16 +135,32 @@ export function useReportHistory(
         ? {
             granularity: monthly ? ("month" as const) : ("year" as const),
             comparisonPeriod: getSelectedExplicitPeriodValue(range),
-            pageSize: monthly ? months : range.multiYear ? 1 : COMPARISON_YEARS,
+            ...(comparisonMode && { comparisonMode }),
+            pageSize: comparisonMode
+              ? 1
+              : monthly
+                ? months
+                : range.multiYear
+                  ? 1
+                  : COMPARISON_YEARS,
           }
         : { granularity: "month" as const, ...reportHistoryWindow(range) };
       const batch = await request(window);
       const matches = comparison
-        ? matchesComparisons(range, batch, months)
+        ? matchesComparisons(range, batch, months, comparisonMode)
         : matchesReportHistory(range, batch);
       return matches && matchesScope(batch, metric, scope) ? batch : null;
     },
-    [accountBookId, locale, range, loadHistory, metric, scope, kind],
+    [
+      accountBookId,
+      locale,
+      range,
+      loadHistory,
+      metric,
+      scope,
+      kind,
+      comparisonMode,
+    ],
   );
   const source = useMemo(
     () => ({ overview, loadHistory }),
@@ -149,7 +168,14 @@ export function useReportHistory(
   );
   return useGainLossRequest({
     enabled: enabled && !!loadHistory && !!range && reportHasStarted(overview),
-    scopeKey: JSON.stringify([accountBookId, locale, metric, scope, kind]),
+    scopeKey: JSON.stringify([
+      accountBookId,
+      locale,
+      metric,
+      scope,
+      kind,
+      comparisonMode,
+    ]),
     refreshKey: source,
     load,
     errorMessage: (resource) =>

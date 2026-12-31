@@ -93,8 +93,8 @@ export const RestoredYear: Story = {
       "Monthly Average",
     );
     await expect(
-      canvas.getByRole("combobox", { name: "Compare With" }),
-    ).toHaveValue("No Comparison");
+      canvas.getByRole("button", { name: "Compare With" }),
+    ).toHaveTextContent("No Comparison");
     await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
@@ -123,8 +123,8 @@ export const RestoredYear: Story = {
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     await choose(canvasElement, "Total");
     await expect(
-      canvas.getByRole("combobox", { name: "Compare With" }),
-    ).toHaveValue("Historical Average");
+      canvas.getByRole("button", { name: "Compare With" }),
+    ).toHaveTextContent("Historical Average");
     await history.findByText("Average (3 Years)");
     await table.findByText("Average (3 Years)");
     await table.findByText("Change");
@@ -201,7 +201,7 @@ export const Partial: Story = {
       /two complete months and no partial months/,
     );
     await expect(
-      canvas.getByRole("combobox", { name: "Compare With" }),
+      canvas.getByRole("button", { name: "Compare With" }),
     ).toBeVisible();
   },
 };

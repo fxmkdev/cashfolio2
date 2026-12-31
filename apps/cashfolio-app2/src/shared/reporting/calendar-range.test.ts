@@ -1,6 +1,7 @@
+import { comparisonRange } from "./comparison-calendar";
 import { expect, test } from "vitest";
 import { parseCalendarRange, resolveCalendarRange } from "./calendar-range";
-import { comparisonPeriods, comparisonRange } from "./comparison-periods";
+import { comparisonPeriods } from "./comparison-periods";
 import { periodDisplayUnits } from "./period-display";
 import { normalizeExplicitPeriodValue } from "./period";
 
@@ -64,6 +65,11 @@ test("eligibility uses the actual dates, including opening and current months", 
         undefined,
         comparisonRange(multiYear, from),
       ),
-    ).toHaveLength(whole ? 1 : 0);
+    ).toEqual([
+      expect.objectContaining({
+        from: "2024-10-01",
+        to: whole ? "2025-08-31" : "2025-08-14",
+      }),
+    ]);
   }
 });

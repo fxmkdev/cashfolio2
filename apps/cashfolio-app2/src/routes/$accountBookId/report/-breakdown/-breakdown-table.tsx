@@ -199,8 +199,8 @@ export function BreakdownTable({
         }
 
         if (event.column.getColId() === "baseline") {
-          if (comparison?.previousPeriod && event.data.baseline !== undefined)
-            onAccountDoubleClick(accountId, comparison.previousPeriod);
+          if (comparison?.ledgerPeriod && event.data.baseline !== undefined)
+            onAccountDoubleClick(accountId, comparison.ledgerPeriod);
           return;
         }
         onAccountDoubleClick(accountId);

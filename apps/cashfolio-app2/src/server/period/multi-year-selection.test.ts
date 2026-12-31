@@ -6,6 +6,26 @@ import { resolvePeriodSelection } from "./period-selection";
 import { shouldIncludeTransactionForPeriod } from "./period-helpers";
 import { comparisonPeriods } from "../../shared/reporting/comparison-periods";
 
+test("limits explicit comparisons to one validated window", () => {
+  const data = {
+    accountBookId: "book",
+    granularity: "year",
+    comparisonPeriod: "2025",
+    comparisonMode: "lastYear",
+    pageSize: 1,
+  };
+  expect(validateHistoryInput(data)).toMatchObject(data);
+  for (const overrides of [
+    { comparisonPeriod: undefined },
+    { pageSize: 3 },
+    { comparisonMode: "years_2022-01-01_2022-05-01" },
+    { comparisonMode: "whatever" },
+  ]) {
+    expect(() => validateHistoryInput({ ...data, ...overrides })).toThrow(
+      "Invalid History comparison mode",
+    );
+  }
+});
 const now = new Date("2026-07-15");
 function resolve(periodValue: string, start = "2012-07-15", today = now) {
   return resolveSelections([periodValue], new Date(start), undefined, today)[0];

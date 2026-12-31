@@ -1,8 +1,10 @@
+import type {
+  FlowComparisonMode,
+  ComparisonPeriod,
+} from "@/shared/reporting/comparison-calendar";
 import {
   COMPARISON_MONTHS,
   flowComparisonPeriods,
-  type FlowComparisonMode,
-  type ComparisonPeriod,
 } from "@/shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "@/shared/reporting/yearly-comparisons";
 import { Temporal } from "@/shared/temporal";
@@ -109,7 +111,9 @@ function comparisonDetails(
                 ? COMPARISON_MONTHS
                 : COMPARISON_YEARS,
           })
-        : t("reports:comparisonPrevious"),
+        : mode === "previous"
+          ? t("reports:comparisonPrevious")
+          : t("reports:comparisonSelected"),
     ranges: periods.map(({ from, to }) =>
       dates.formatRange(new Date(from), new Date(to)),
     ),
@@ -128,7 +132,7 @@ export function summaryComparisons(
   t: TFunction<string>,
   divisor = 1,
 ) {
-  const windows = priorWindows(overview, points.length);
+  const windows = priorWindows(overview, points.length, mode);
   const previous = windows.at(-1);
   const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
   const flows = points.slice(points.length - periods.length);
@@ -158,7 +162,9 @@ export function summaryComparisons(
       }
       const issue = overview.flowValuation?.[metric]?.total;
       if (issue === "unavailable") return undefined;
-      const baseline = comparisonBaseline(flows, metric)[mode];
+      const baseline = comparisonBaseline(flows, metric)[
+        mode === "average" ? "average" : "previous"
+      ];
       if (baseline === null) return "—";
       return (
         formatChange(stats[metric], baseline, divisor) + (issue ? " ⚠" : "")
