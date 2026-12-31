@@ -7,8 +7,9 @@ import { fromUtcPlainDate } from "@/shared/temporal-adapters";
 import {
   comparisonCalendar,
   comparisonRange,
-  isChosenComparison,
   type ComparisonMode,
+  type ComparisonPeriod,
+  type ManualComparison,
 } from "@/shared/reporting/comparison-calendar";
 import { priorWindows } from "../-history/yearly-history";
 
@@ -64,16 +65,32 @@ export function comparisonOptions(
     lastYear.from === previous?.from &&
     lastYear.to === previous.to;
   const allowPrevious = hasDays && (!multiYear || !!previous);
-  const available = isChosenComparison(requested)
-    ? calendar?.resolve(requested)
-    : requested === "previous"
-      ? allowPrevious
-      : allowAverage;
-  const mode = available ? requested : "off";
+  function selection(): {
+    mode: ComparisonMode;
+    manual?: { value: ManualComparison; period: ComparisonPeriod };
+  } {
+    switch (requested) {
+      case "previous":
+        return { mode: allowPrevious ? requested : "off" };
+      case "average":
+        return { mode: allowAverage ? requested : "off" };
+      case "lastYear":
+        return { mode: lastYear ? requested : "off" };
+      case "off":
+        return { mode: requested };
+      default: {
+        const period = calendar?.resolve(requested);
+        return period
+          ? { mode: requested, manual: { value: requested, period } }
+          : { mode: "off" };
+      }
+    }
+  }
+  const { mode, manual } = selection();
   return {
     calendar,
     mode,
-    manual: isChosenComparison(mode) && mode !== "lastYear" ? mode : undefined,
+    manual,
     previous,
     lastYear,
     allowAverage,

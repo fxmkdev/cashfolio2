@@ -116,6 +116,92 @@ function ComparisonCalendar({
 }
 
 type Panel = "settings" | "return" | "choices" | "calendar" | "back";
+function ComparisonChoices({
+  options,
+  mobile,
+  returning,
+  choose,
+  setPanel,
+}: {
+  options: ComparisonOptions;
+  mobile: boolean;
+  returning: boolean;
+  choose: Props["onChange"];
+  setPanel: (panel: Panel) => void;
+}) {
+  const { t } = useTranslation("reports");
+  const locale = useUserLocale();
+  const {
+    mode,
+    showPrevious,
+    previous,
+    showLastYear,
+    lastYear,
+    allowAverage,
+    calendar,
+    manual,
+  } = options;
+  const dates = manual && datesFor(manual.period, locale);
+  function choice(value: ComparisonMode, period?: ComparisonPeriod) {
+    return (
+      <PeriodChoice
+        label={comparisonLabel(value, t, locale)}
+        dates={period && datesFor(period, locale)}
+        selected={mode === value}
+        autoFocus={mobile && !returning && mode === value}
+        onClick={() => choose(value)}
+      />
+    );
+  }
+
+  return (
+    <Stack gap={2} data-testid="comparison-choices">
+      {mobile ? (
+        <Button
+          variant="subtle"
+          w="fit-content"
+          px="xs"
+          leftSection={<IconChevronLeft size={16} />}
+          onClick={() => setPanel("return")}
+        >
+          {t("view")}
+        </Button>
+      ) : (
+        <Text size="xs" fw={600} c="dimmed" px="xs" py={4}>
+          {t("compareWith")}
+        </Text>
+      )}
+      {showPrevious && choice("previous", previous)}
+      {showLastYear && choice("lastYear", lastYear)}
+      {allowAverage && choice("average")}
+      {choice("off")}
+      {calendar && (
+        <>
+          <Divider my={4} />
+          <Button
+            variant="subtle"
+            justify="space-between"
+            px="xs"
+            fullWidth
+            autoFocus={returning || (mobile && !!manual)}
+            aria-description={dates}
+            data-autofocus={!!manual || undefined}
+            onClick={() => setPanel("calendar")}
+            rightSection={<IconChevronRight size={16} />}
+          >
+            {t("calendar:custom")}
+          </Button>
+          {dates && (
+            <Text px="xs" size="xs" c="dimmed">
+              {dates}
+            </Text>
+          )}
+        </>
+      )}
+    </Stack>
+  );
+}
+
 export function ComparisonPicker({
   options,
   disabled,
@@ -132,16 +218,7 @@ export function ComparisonPicker({
     setCurrent(period);
     setPanel(null);
   }
-  const {
-    mode,
-    manual: active,
-    calendar,
-    showPrevious,
-    showLastYear,
-    previous,
-    lastYear,
-    allowAverage,
-  } = options;
+  const { mode, calendar, manual } = options;
   const mobile = !!children;
   const label = t("compareWith");
   const selected = comparisonLabel(mode, t, locale);
@@ -153,17 +230,6 @@ export function ComparisonPicker({
   function choose(value: ComparisonMode) {
     close();
     onChange(value);
-  }
-  function choice(value: ComparisonMode, period?: ComparisonPeriod) {
-    return (
-      <PeriodChoice
-        label={comparisonLabel(value, t, locale)}
-        dates={period && datesFor(period, locale)}
-        selected={mode === value}
-        autoFocus={mobile && panel === "choices" && mode === value}
-        onClick={() => choose(value)}
-      />
-    );
   }
   const triggerProps = {
     disabled,
@@ -248,56 +314,19 @@ export function ComparisonPicker({
           ) : panel === "calendar" && calendar ? (
             <ComparisonCalendar
               calendar={calendar}
-              active={active}
+              active={manual?.value}
               back={() => setPanel("back")}
               cancel={close}
               choose={choose}
             />
           ) : (
-            <Stack gap={2} data-testid="comparison-choices">
-              {mobile ? (
-                <Button
-                  variant="subtle"
-                  w="fit-content"
-                  px="xs"
-                  leftSection={<IconChevronLeft size={16} />}
-                  onClick={() => setPanel("return")}
-                >
-                  {t("view")}
-                </Button>
-              ) : (
-                <Text size="xs" fw={600} c="dimmed" px="xs" py={4}>
-                  {label}
-                </Text>
-              )}
-              {showPrevious && choice("previous", previous)}
-              {showLastYear && choice("lastYear", lastYear)}
-              {allowAverage && choice("average")}
-              {choice("off")}
-              {calendar && (
-                <>
-                  <Divider my={4} />
-                  <Button
-                    variant="subtle"
-                    justify="space-between"
-                    px="xs"
-                    fullWidth
-                    autoFocus={panel === "back" || (mobile && !!active)}
-                    aria-description={active ? selected : undefined}
-                    data-autofocus={!!active || undefined}
-                    onClick={() => setPanel("calendar")}
-                    rightSection={<IconChevronRight size={16} />}
-                  >
-                    {t("calendar:custom")}
-                  </Button>
-                  {active && (
-                    <Text px="xs" size="xs" c="dimmed">
-                      {selected}
-                    </Text>
-                  )}
-                </>
-              )}
-            </Stack>
+            <ComparisonChoices
+              options={options}
+              mobile={mobile}
+              returning={panel === "back"}
+              choose={choose}
+              setPanel={setPanel}
+            />
           ))}
       </Popover.Dropdown>
     </Popover>

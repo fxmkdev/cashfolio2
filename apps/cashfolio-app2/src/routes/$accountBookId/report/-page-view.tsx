@@ -1,9 +1,6 @@
-import {
-  comparisonLabel,
-  comparisonOptions,
-} from "./-selector/-comparison-options";
-import { displayRangeKey } from "./-selector/-show-as";
-import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
+import { comparisonLabel } from "./-selector/-comparison-options";
+import { useReportHeader } from "./-selector/-use-report-header";
+import { DisplayContext, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import { localizedOverview } from "./-localized-overview";
@@ -31,7 +28,6 @@ import {
   ReportHeader,
   type ReportHeaderProps,
 } from "./-selector/-report-header-actions";
-import { useReportPosition } from "./-selector/-use-report-position";
 import classes from "./-page-view.module.css";
 import { ComparisonSubtitle } from "./-comparison-subtitle";
 import { PageShell } from "@/components/layout/page-shell";
@@ -53,11 +49,7 @@ import {
   PeriodSkippedValuationWarning,
 } from "./-page-warning";
 import { PeriodStatsCardsSection } from "./-period-stats-cards";
-import {
-  useReportPageSessionState,
-  type ComparisonMode,
-} from "./-selector/-page-session-state";
-import { useReportPeriodFilterActionProps } from "./-selector/-period-filter-action-props";
+import type { ComparisonMode } from "@/shared/reporting/comparison-calendar";
 
 ensureChartModulesRegistered();
 
@@ -239,7 +231,6 @@ export function ReportPageView({
   const multiYear = overview.multiYear;
   const emptyMultiYear = multiYear?.yearCount === 0;
   const userLocale = useUserLocale();
-  const session = useReportPageSessionState(accountBookId);
   const theme = useMantineTheme();
   const isDarkMode = useComputedColorScheme() === "dark";
   const colors = useMemo(
@@ -278,42 +269,16 @@ export function ReportPageView({
       }),
     [userLocale],
   );
-  const rangeKey = displayRangeKey(overview);
-  const requested = rangeKey && session.showAs[rangeKey];
-  const display = useReportDisplay(overview, requested, currencyFormatter);
+  const { header, allowExtras, comparisonPaused, shell } = useReportHeader(
+    { accountBookId, overview, selectedPeriodValue, onPeriodChange },
+    currencyFormatter,
+  );
+  const { session, display, options } = header;
   // Keep pricing evidence when displaying unscaled totals.
   const pricedDisplay =
     multiYear || display?.units.includes("monthlyAverage")
       ? display
       : undefined;
-  const allowExtras =
-    !multiYear && display?.unit !== "monthlyAverage" && session.ready;
-  const options = useMemo(
-    () => comparisonOptions(overview, session.comparison, allowExtras),
-    [overview, session.comparison, allowExtras],
-  );
-  const comparison = session.ready ? options.mode : "off";
-  const { shell, changePeriod, changeComparison } = useReportPosition(
-    selectedPeriodValue,
-    onPeriodChange,
-    session.comparison,
-    session.setComparison,
-  );
-  const effectiveSession = {
-    ...session,
-    comparison,
-    setComparison: changeComparison,
-  };
-  const period = useReportPeriodFilterActionProps({
-    overview,
-    onPeriodChange: changePeriod,
-  });
-  const header = {
-    display,
-    session: effectiveSession,
-    options,
-    period,
-  };
   // A closed calendar period before book opening still has an empty History view.
   const { from, to } = overview.periodDateRange;
   const hasReport =
@@ -342,7 +307,7 @@ export function ReportPageView({
               header={header}
               netWorthReconciliation={netWorthReconciliation}
               allowExtras={allowExtras}
-              comparison={comparison}
+              comparison={session.comparison}
               key={accountBookId}
               accountBookId={accountBookId}
               overview={source}
@@ -361,8 +326,8 @@ export function ReportPageView({
                   }),
                   accountBookId,
                   overview,
-                  session: effectiveSession,
-                  comparisonPaused: comparison !== session.comparison,
+                  session,
+                  comparisonPaused,
                   currencyFormatter,
                   percentageFormatter,
                   referenceCurrencyDisplayDecimals,

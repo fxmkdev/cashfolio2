@@ -43,9 +43,9 @@ gain/loss and Flow of Funds detail requests.
 
 **Show As** uses the original overview in the browser. It changes neither loader
 inputs nor cache keys. Fixed spans load [annual History](#annual-history)
-independently of previous-period comparisons and scope or detail reads. They
-skip trailing averages and monthly History. Switching units keeps the same
-overview, annual points and drill targets.
+independently of report comparisons and scope or detail reads. They skip
+trailing averages and monthly History. Switching units keeps the same overview,
+annual points and drill targets.
 
 ## Annual History
 

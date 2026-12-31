@@ -40,9 +40,9 @@ When the report gets narrower, **View** holds **Group Accounts By** and
 **Compare With**. On phones it also holds **Show As**. The available report
 width accounts for the sidebar.
 
-Changing the period from the header keeps the current card in view, even when
-History appears or disappears above it. If the card itself disappears, return to
-the summary or the empty report.
+Changing the period or comparison from the header keeps the current card in
+view, even when History appears or disappears above it. If the card itself
+disappears, return to the summary or the empty report.
 
 ## Complete calendar years
 
@@ -137,7 +137,8 @@ shortcut or prefer Previous Period. Apply shortcuts immediately.
 **Select Another Period** asks for a starting month or year. Highlight the same
 number of units as the report and preview the exact dates before **Apply**. The
 comparison must start earlier and be covered by the book. It can overlap the
-report even when the preceding period is unavailable. Back, Cancel and Escape
+report even when the preceding period is unavailable. Reopening the picker shows
+the comparison dates through the effective cutoff. Back, Cancel and Escape
 discard the draft. Keep the chosen start fixed across compatible reports.
 
 For a report in progress, match the last included day in the final month or the
@@ -262,9 +263,9 @@ select Cash in Flow of Funds.
   legend.
 - When Compare With is enabled, show a compact key above the bars for the
   current period and the selected comparison. Use one vertical tick at the
-  previous amount or historical average, including zero. Keep categories with
-  only prior activity. Omit the tick for an unavailable comparison or when
-  **Compare With** is set to **No Comparison**.
+  selected comparison amount, including zero. Keep categories with only prior
+  activity. Omit the tick for an unavailable comparison or when **Compare With**
+  is set to **No Comparison**.
 - The tooltip shows Amount and Share. During comparison, include the baseline
   and signed change once in the tooltip. If refunds leave a zero or negative net
   total, show a dash for Share.

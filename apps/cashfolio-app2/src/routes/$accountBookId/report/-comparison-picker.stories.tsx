@@ -93,6 +93,13 @@ export const Manual: Story = {
     await waitFor(() => expect(trigger).toHaveFocus());
     await header.findByText(/Compared with Sep 1.*17, 2025/);
     await expect(trigger).toHaveTextContent("Sep 2025");
+    await userEvent.click(trigger);
+    const choices = within(await canvas.findByTestId("comparison-choices"));
+    await expect(
+      choices.getByRole("button", { name: "Select Another Period" }),
+    ).toHaveAccessibleDescription(/Sep 1.*17, 2025/);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
     await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
