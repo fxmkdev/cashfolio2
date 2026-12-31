@@ -1198,6 +1198,7 @@
     "clear": "Filter zurücksetzen",
     "completed": "Abgeschlossene Zeiträume",
     "custom": "Anderen Zeitraum wählen",
+    "includeFirstBooking": "Wählen Sie ein Ende in {{date}} oder später.",
     "lastMonth": "Letzter Monat",
     "lastTwelve": "Letzte 12 Monate",
     "lastYear": "Letztes Jahr",

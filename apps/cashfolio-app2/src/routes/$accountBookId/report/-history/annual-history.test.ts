@@ -272,3 +272,33 @@ it("requests bounded monthly pages and preserves both partial edges and inactive
   ]);
   expect(result?.points).toEqual(points);
 });
+
+it("isolates a pending previous-period summary from Yearly History in an average view", async () => {
+  const overview = {
+    ...olderBook,
+    periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+  };
+  const actuals = { ...historyBatch, points: historyBatch.points.slice(0, 2) };
+  const pending = deferred<ReportHistoryBatch>();
+  const loadHistory = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.comparisonPeriod ? pending.promise : actuals,
+  );
+  const view = () =>
+    renderHook(() =>
+      useHistoryView(
+        { overview, loadHistory, accountBookId: "book", locale: "en-US" },
+        "previous",
+        false,
+      ),
+    );
+  view().setYearly(true);
+  await settle();
+  const result = view();
+  expect(result.yearly).toBe(true);
+  expect(result.request.data).toBe(actuals);
+  expect(result.bookComparison.loading).toBe(true);
+  expect(result.extra.loading).toBe(false);
+  expect(result.extra.data).toBeUndefined();
+  pending.resolve(historyBatch);
+  await settle();
+});

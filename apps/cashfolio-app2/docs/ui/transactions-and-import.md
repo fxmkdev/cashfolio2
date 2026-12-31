@@ -31,8 +31,9 @@ layout/loader for ledger child routes.
   balance so displayed balances stay all-time)
 - **Period filter**:
   - available for asset, liability, and non-opening-balance equity accounts
-  - asset/liability bounds start at the account's first booking period (never
-    before account-book start)
+  - asset and liability ranges can start at book opening but must end in or
+    after the account's first booking period. Earlier linked periods stay
+    visible. Quick Picks and Apply enforce the same limit.
   - bounds extend through the account's latest booking date, so scheduled future
     bookings can be viewed without turning reports into projections
   - filtered asset/liability ledgers append a virtual `Balance carried forward`

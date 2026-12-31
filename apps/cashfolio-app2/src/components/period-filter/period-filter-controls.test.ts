@@ -108,3 +108,24 @@ test("no completed months still allows the opening month", () => {
   expect(picker.previous).toBeNull();
   expect(picker.next).toBeNull();
 });
+
+test("a ledger can span the first booking but cannot select a range entirely before it", () => {
+  const { picker } = controls({
+    report: false,
+    minBookingDate: new Date("2026-07-08"),
+    bookStart: new Date("2018-01-01"),
+  });
+  expect(picker.picks.lastMonth).toBeNull();
+  expect(picker.picks.lastTwelve).toBeNull();
+  expect(picker.picks.complete).toBeNull();
+  expect(picker.picks.currentYear?.selection.from.toString()).toBe(
+    "2026-01-01",
+  );
+  const start = Temporal.PlainDate.from("2026-05-01");
+  expect(picker.canApply(selectedUnits("months", start))).toBe(false);
+  expect(
+    picker.canApply(
+      selectedUnits("months", start, Temporal.PlainDate.from("2026-07-01")),
+    ),
+  ).toBe(true);
+});

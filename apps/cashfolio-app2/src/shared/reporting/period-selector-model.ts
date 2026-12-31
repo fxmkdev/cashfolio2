@@ -93,7 +93,7 @@ export function selectionLabel(selection: Selection, locale: string) {
   );
 }
 
-export function calendarSelection(args: {
+type PickerInput = {
   periodMode: PeriodMode;
   selectedYear: number;
   selectedMonth: number | null;
@@ -106,40 +106,25 @@ export function calendarSelection(args: {
   today: Date;
   report: boolean;
   hasPeriodFilter: boolean;
-}) {
-  const {
-    report,
-    periodMode,
-    selectedYear,
-    selectedMonth,
-    lifetime,
-    requestedYears,
-  } = args;
+};
+const before = (a: Day, b: Day) => Temporal.PlainDate.compare(a, b) < 0;
+function trailing(unit: RangeUnit, to: Day, n: number): Selection {
+  return { unit, from: to.add({ days: 1 }).subtract({ [unit]: n }), to };
+}
+
+function calendarBounds(args: PickerInput) {
+  const { report } = args;
   const today = toUtcPlainDate(args.today);
   const yesterday = today.subtract({ days: 1 });
   const min = args.minDate ? toUtcPlainDate(args.minDate) : today;
   const max = report ? yesterday : toUtcPlainDate(args.maxDate);
-  const date = Temporal.PlainDate.from({
-    year: selectedYear,
-    month: (selectedMonth ?? 0) + 1,
-    day: 1,
-  });
-  const custom = args.range ? parseCalendarRange(args.range) : null;
-  const pinned = args.range ? parseLifetimePeriod(args.range) : null;
   const navigationStart = args.navigationStart
     ? toUtcPlainDate(args.navigationStart)
     : min;
-  const bookingLifetime =
-    !report &&
-    custom?.rangeUnit === "months" &&
-    custom.from.equals(min) &&
-    custom.to.equals(max.with({ day: max.daysInMonth }));
-  const fullHistory = bookingLifetime ? "all-time" : lifetime;
   const firstYear = min.year + (min.dayOfYear === 1 ? 0 : 1);
   const years = today.year - firstYear;
   const lastMonth = today.with({ day: 1 }).subtract({ days: 1 });
   const lastYear = today.with({ month: 1, day: 1 }).subtract({ days: 1 });
-  const before = (a: Day, b: Day) => Temporal.PlainDate.compare(a, b) < 0;
   const clamp = (s: Selection): Selection => ({
     ...s,
     from: before(s.from, min) ? min : s.from,
@@ -147,95 +132,128 @@ export function calendarSelection(args: {
   });
   const available = (s: Selection) =>
     !before(max, min) && !before(s.to, min) && !before(max, s.from);
-  const trailing = (unit: RangeUnit, to: Day, n: number): Selection => ({
-    unit,
-    from: to.add({ days: 1 }).subtract({ [unit]: n }),
-    to,
+
+  // An account can start partway through a range. Preserve the whole
+  // interval but don't offer periods ending before the first active unit.
+  const canApply = (s: Selection) =>
+    available(s) && !before(s.to, navigationStart);
+  return {
+    today,
+    min,
+    max,
+    navigationStart,
+    firstYear,
+    years,
+    lastMonth,
+    lastYear,
+    clamp,
+    available,
+    canApply,
+  };
+}
+type Bounds = ReturnType<typeof calendarBounds>;
+
+function appliedRange(args: PickerInput, bounds: Bounds): Selection {
+  const { periodMode, selectedYear, selectedMonth, lifetime, requestedYears } =
+    args;
+  const { min, max, firstYear, lastYear, years } = bounds;
+  const date = Temporal.PlainDate.from({
+    year: selectedYear,
+    month: (selectedMonth ?? 0) + 1,
+    day: 1,
   });
-  function appliedRange(): Selection {
-    if (custom)
-      return { unit: custom.rangeUnit, from: custom.from, to: custom.to };
-    if (pinned)
-      return {
-        unit: pinned.lifetime === "all-time" ? "months" : "years",
-        from: Temporal.PlainDate.from(pinned.from),
-        to: Temporal.PlainDate.from(pinned.to),
-      };
-    if (lifetime === "all-time") return { unit: "months", from: min, to: max };
-    if (lifetime) return trailing("years", lastYear, years);
-    if (periodMode === "rolling")
-      return trailing("months", date.with({ day: date.daysInMonth }), 12);
-    if (requestedYears) {
-      const actual = Math.max(
-        0,
-        Math.min(requestedYears, date.year - firstYear + 1),
-      );
-      return trailing("years", date.with({ month: 12, day: 31 }), actual);
-    }
-    return selectedUnits(periodMode === "year" ? "years" : "months", date);
+  const custom = args.range ? parseCalendarRange(args.range) : null;
+  const pinned = args.range ? parseLifetimePeriod(args.range) : null;
+
+  if (custom)
+    return { unit: custom.rangeUnit, from: custom.from, to: custom.to };
+  if (pinned)
+    return {
+      unit: pinned.lifetime === "all-time" ? "months" : "years",
+      from: Temporal.PlainDate.from(pinned.from),
+      to: Temporal.PlainDate.from(pinned.to),
+    };
+  if (lifetime === "all-time") return { unit: "months", from: min, to: max };
+  if (lifetime) return trailing("years", lastYear, years);
+  if (periodMode === "rolling")
+    return trailing("months", date.with({ day: date.daysInMonth }), 12);
+  if (requestedYears) {
+    const actual = Math.max(
+      0,
+      Math.min(requestedYears, date.year - firstYear + 1),
+    );
+    return trailing("years", date.with({ month: 12, day: 31 }), actual);
   }
-  const applied = appliedRange();
-  const active =
-    args.hasPeriodFilter &&
-    available(applied) &&
-    !before(applied.to, applied.from)
-      ? clamp(applied)
-      : null;
-  function value(s: Selection) {
-    const { unit, from, to } = s;
-    const { count } = calendarSpan(unit, from, to);
-    if (count === 1)
-      return unit === "years"
-        ? String(to.year)
-        : to.toPlainYearMonth().toString();
-    if (unit === "months" && count === 12 && !before(lastMonth, to))
-      return rollingPeriod(to.year, to.month - 1).value;
-    if (
-      unit === "years" &&
-      isYearSpan(count) &&
-      from.year >= firstYear &&
-      to.year < today.year
-    )
-      return multiYearPeriod(count, to.year).value;
-    return rangeValue(unit, from, to);
+  return selectedUnits(periodMode === "year" ? "years" : "months", date);
+}
+
+function selectionValue(s: Selection, { lastMonth, firstYear, today }: Bounds) {
+  const { unit, from, to } = s;
+  const { count } = calendarSpan(unit, from, to);
+  if (count === 1)
+    return unit === "years"
+      ? String(to.year)
+      : to.toPlainYearMonth().toString();
+  if (unit === "months" && count === 12 && !before(lastMonth, to))
+    return rollingPeriod(to.year, to.month - 1).value;
+  if (
+    unit === "years" &&
+    isYearSpan(count) &&
+    from.year >= firstYear &&
+    to.year < today.year
+  )
+    return multiYearPeriod(count, to.year).value;
+  return rangeValue(unit, from, to);
+}
+
+function adjacentChoice(
+  args: PickerInput,
+  bounds: Bounds,
+  applied: Selection,
+  dir: 1 | -1,
+) {
+  const { max, min, navigationStart, lastMonth, lastYear, available, clamp } =
+    bounds;
+  const { periodMode, requestedYears } = args;
+  const custom = periodMode === "multi-year" && !requestedYears;
+  const { unit, from, to } = applied;
+  const { count } = calendarSpan(unit, from, to);
+  let target = { unit, ...adjacentRange(unit, from, to, dir) };
+  if (before(target.to, navigationStart)) {
+    if (dir < 0 || count > 1) return null;
+    target = selectedUnits(unit, navigationStart);
   }
-  function step(dir: 1 | -1) {
+  if (!available(target)) return null;
+  if (count > 1 || requestedYears) {
+    if (before(target.from, min)) return null;
+    if (!custom && before(unit === "months" ? lastMonth : lastYear, target.to))
+      return null;
     if (
-      !args.hasPeriodFilter ||
-      fullHistory ||
-      (!active && (requestedYears || periodMode === "rolling" || custom))
+      before(max, target.to) &&
+      !selectedUnits(unit, max).to.equals(target.to)
     )
       return null;
-    const { unit, from, to } = applied;
-    const { count } = calendarSpan(unit, from, to);
-    let target = { unit, ...adjacentRange(unit, from, to, dir) };
-    if (before(target.to, navigationStart)) {
-      if (dir < 0 || count > 1) return null;
-      target = selectedUnits(unit, navigationStart);
-    }
-    if (!available(target)) return null;
-    if (count > 1 || requestedYears) {
-      if (before(target.from, min)) return null;
-      if (
-        !custom &&
-        before(unit === "months" ? lastMonth : lastYear, target.to)
-      )
-        return null;
-      if (
-        before(max, target.to) &&
-        !selectedUnits(unit, max).to.equals(target.to)
-      )
-        return null;
-    }
-    return {
-      value: custom ? rangeValue(unit, target.from, target.to) : value(target),
-      selection: clamp(target),
-    };
   }
+  return {
+    value: custom
+      ? rangeValue(unit, target.from, target.to)
+      : selectionValue(target, bounds),
+    selection: clamp(target),
+  };
+}
+
+function quickPicks(
+  { report }: PickerInput,
+  bounds: Bounds,
+  active: Selection | null,
+  fullHistory?: LifetimePreset,
+) {
+  const { today, min, max, lastMonth, lastYear, years, clamp, canApply } =
+    bounds;
   function shortcut(s: Selection, preset?: string) {
-    if (!available(s)) return null;
+    if (!canApply(s)) return null;
     const selection = clamp(s);
-    const key = report && preset ? preset : value(s);
+    const key = report && preset ? preset : selectionValue(s, bounds);
     return {
       value: key,
       selection,
@@ -256,7 +274,7 @@ export function calendarSelection(args: {
           to: report ? max : max.with({ day: max.daysInMonth }),
         }
       : trailing("years", lastYear, years);
-    if (before(selection.to, min)) return null;
+    if (!canApply(selection)) return null;
     const from = selection.from.toString(),
       to = selection.to.toString();
     return {
@@ -270,7 +288,7 @@ export function calendarSelection(args: {
     };
   }
   const twelve = trailing("months", lastMonth, 12);
-  const picks = {
+  return {
     currentMonth: shortcut(selectedUnits("months", today)),
     lastMonth: shortcut(selectedUnits("months", lastMonth), "last-month"),
     currentYear: shortcut(selectedUnits("years", today)),
@@ -286,17 +304,44 @@ export function calendarSelection(args: {
     complete: lifetimeChoice("all-complete-years"),
     all: lifetimeChoice("all-time"),
   };
+}
+
+export function calendarSelection(args: PickerInput) {
+  const bounds = calendarBounds(args);
+  const { min, max, available, clamp, canApply } = bounds;
+  const applied = appliedRange(args, bounds);
+  const active =
+    args.hasPeriodFilter &&
+    available(applied) &&
+    !before(applied.to, applied.from)
+      ? clamp(applied)
+      : null;
+  const bookingLifetime =
+    !args.report &&
+    args.periodMode === "multi-year" &&
+    !args.lifetime &&
+    applied.unit === "months" &&
+    applied.from.equals(min) &&
+    applied.to.equals(max.with({ day: max.daysInMonth }));
+  const lifetime = bookingLifetime ? "all-time" : args.lifetime;
+  // Linked single calendar periods before the ledger minimum can still step forward.
+  const canStep =
+    args.hasPeriodFilter &&
+    !lifetime &&
+    (active || args.periodMode === "year" || args.periodMode === "month");
   return {
     min,
     max,
+    firstBooking: bounds.navigationStart,
     empty: before(max, min),
     active,
-    lifetime: fullHistory,
-    picks,
-    value,
+    lifetime,
+    canApply,
     clamp,
-    previous: step(-1),
-    next: step(1),
+    picks: quickPicks(args, bounds, active, lifetime),
+    value: (s: Selection) => selectionValue(s, bounds),
+    previous: canStep ? adjacentChoice(args, bounds, applied, -1) : null,
+    next: canStep ? adjacentChoice(args, bounds, applied, 1) : null,
   };
 }
 export type CalendarSelection = ReturnType<typeof calendarSelection>;

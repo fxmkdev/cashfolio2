@@ -166,6 +166,7 @@ export function useHistoryView(
     yearly,
     setYearly,
     bookComparison,
-    extra: yearly ? comparison : series.monthlyAverage,
+    // A summary comparison must never block or replace History actuals.
+    extra: needsYearly ? comparison : series.monthlyAverage,
   };
 }

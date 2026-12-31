@@ -1243,6 +1243,7 @@
     "clear": "Borrar filtro",
     "completed": "Períodos completos",
     "custom": "Elegir otro período",
+    "includeFirstBooking": "Elige una fecha de finalización en {{date}} o posterior.",
     "lastMonth": "Mes pasado",
     "lastTwelve": "Últimos 12 meses",
     "lastYear": "Año pasado",

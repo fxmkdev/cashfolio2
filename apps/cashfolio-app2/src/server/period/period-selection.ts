@@ -220,6 +220,44 @@ export function buildPeriodLabel(
   return String(base.year);
 }
 
+function resolveSpan(
+  span: NonNullable<ReturnType<typeof parseMultiYearRequest>>,
+  now: Date,
+  bookStart: Date | null | undefined,
+  locale?: UserLocale,
+): NormalizedPeriodSelection {
+  const range =
+    "rangeUnit" in span
+      ? resolveCalendarRange(span, bookStart, addUtcDays(now, -1))
+      : "lifetime" in span
+        ? resolveLifetimeRange(span, now, bookStart)
+        : resolveMultiYearRange(span, now, bookStart);
+  const { from, toExclusive, multiYear } = range;
+  const to = addUtcDays(toExclusive, -1);
+  const year = "year" in range ? range.year : toUtcPlainDate(to).year;
+  const periodSpecifier =
+    span.year === null
+      ? "lifetime" in span
+        ? span.lifetime
+        : span.value
+      : "multi-year";
+  const periodValue =
+    span.year !== null && "requestedYears" in span
+      ? multiYearPeriod(span.requestedYears, year).value
+      : span.value;
+  const selection = {
+    granularity: "multi-year",
+    periodSpecifier,
+    periodValue,
+    year,
+    month: null,
+    multiYear,
+    from,
+    to,
+  } as const;
+  return { ...selection, label: buildPeriodLabel(selection, locale) };
+}
+
 export function resolvePeriodSelection(args: {
   periodValue: string;
   now?: Date;
@@ -235,69 +273,8 @@ export function resolvePeriodSelection(args: {
         ? startOfUtcDay(args.firstBookingDate)
         : null;
   const span = parseMultiYearRequest(normalizedPeriodValue);
-  if (span && "rangeUnit" in span) {
-    const { from, toExclusive, multiYear } = resolveCalendarRange(
-      span,
-      firstBookingDateForClamping,
-      addUtcDays(now, -1),
-    );
-    const to = addUtcDays(toExclusive, -1);
-    return {
-      granularity: "multi-year",
-      periodSpecifier: "multi-year",
-      periodValue: span.value,
-      year: toUtcPlainDate(to).year,
-      month: null,
-      from,
-      to,
-      multiYear,
-      label: rangeLabel(
-        span.rangeUnit,
-        from,
-        to,
-        args.locale ?? DEFAULT_USER_LOCALE,
-      ),
-    };
-  }
-  if (span && "lifetime" in span) {
-    const { year, multiYear, from, toExclusive } = resolveLifetimeRange(
-      span,
-      now,
-      firstBookingDateForClamping,
-    );
-    const selection = {
-      granularity: "multi-year",
-      periodSpecifier: span.year === null ? span.lifetime : "multi-year",
-      periodValue: span.value,
-      year,
-      month: null,
-      multiYear,
-      from,
-      to: addUtcDays(toExclusive, -1),
-    } as const;
-    return { ...selection, label: buildPeriodLabel(selection, args.locale) };
-  }
-  if (span) {
-    const { year, multiYear, from, toExclusive } = resolveMultiYearRange(
-      span,
-      now,
-      firstBookingDateForClamping,
-    );
-    return {
-      granularity: "multi-year",
-      periodSpecifier: span.year === null ? span.value : "multi-year",
-      periodValue:
-        span.year === null
-          ? span.value
-          : multiYearPeriod(span.requestedYears, year).value,
-      year,
-      month: null,
-      multiYear,
-      from,
-      to: addUtcDays(toExclusive, -1),
-      label: multiYearLabel(year, multiYear.yearCount),
-    };
-  }
+  if (span)
+    return resolveSpan(span, now, firstBookingDateForClamping, args.locale);
   const requested = parseRollingPeriod(normalizedPeriodValue);
   if (requested) {
     const end = resolveRollingEnd(requested, now, firstBookingDateForClamping);
@@ -322,9 +299,16 @@ export function resolvePeriodSelection(args: {
     firstBookingDate: firstBookingDateForClamping,
   });
 
+  return resolveSingleUnit(base, now, firstBookingDateForClamping, args.locale);
+}
+function resolveSingleUnit(
+  base: NormalizedPeriodBase,
+  now: Date,
+  firstBookingDate: Date | null | undefined,
+  locale?: UserLocale,
+): NormalizedPeriodSelection {
   const currentYear = toUtcPlainDate(now).year;
   const currentMonth = toUtcPlainDate(now).month - 1;
-  const firstBookingDate = firstBookingDateForClamping ?? null;
 
   const year = base.year;
   const month = base.month;
@@ -371,7 +355,7 @@ export function resolvePeriodSelection(args: {
     month: base.granularity === "month" ? (base.month ?? 0) : null,
     from,
     to,
-    label: buildPeriodLabel({ ...base, from, to }, args.locale),
+    label: buildPeriodLabel({ ...base, from, to }, locale),
   };
 }
 

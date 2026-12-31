@@ -119,6 +119,7 @@ function RangeGrid({
     };
   }
   const initial = active?.to ?? max;
+  const beforeFirstBooking = draft && !picker.canApply(draft);
   const firstYear = Math.max(
     min.year,
     Math.min(max.year - 1, initial.year - 1),
@@ -164,6 +165,13 @@ function RangeGrid({
         />
       )}
       <Divider />
+      {beforeFirstBooking && (
+        <Text size="sm" role="status" c="dimmed">
+          {t("includeFirstBooking", {
+            date: label.format(fromUtcPlainDate(picker.firstBooking)),
+          })}
+        </Text>
+      )}
       <Group justify="space-between" gap="xs">
         <div aria-live="polite">
           {caption && span && (
@@ -184,7 +192,7 @@ function RangeGrid({
             {t("common:cancel")}
           </Button>
           <Button
-            disabled={!draft || draft === active}
+            disabled={!draft || draft === active || !!beforeFirstBooking}
             onClick={() => draft && choose(picker.value(draft))}
           >
             {t("apply")}

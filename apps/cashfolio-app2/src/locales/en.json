@@ -1198,6 +1198,7 @@
     "clear": "Clear Filter",
     "completed": "Completed Periods",
     "custom": "Select Another Period",
+    "includeFirstBooking": "Choose an end date in {{date}} or later.",
     "lastMonth": "Last Month",
     "lastTwelve": "Last 12 Months",
     "lastYear": "Last Year",
