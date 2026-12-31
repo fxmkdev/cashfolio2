@@ -1,3 +1,4 @@
+import { bookingAmounts } from "./booking-presentation";
 import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import { sumBookingAmounts } from "@/shared/transactions/booking-amount";
 import { formatUtcDate } from "@/shared/date";
@@ -153,36 +154,13 @@ function getNonReferenceUnitKey(args: {
   }
 }
 
-function splitDebitCredit(value: Money): {
-  debit: number | null;
-  credit: number | null;
-} {
-  const moneyValue = toMoney(value);
-  const sign = moneyValue.comparedTo(0);
-
-  if (sign > 0) {
-    return { debit: toMoneyNumber(moneyValue), credit: null };
-  }
-  if (sign < 0) {
-    return { debit: null, credit: toMoneyNumber(moneyValue.neg()) };
-  }
-  return { debit: null, credit: null };
-}
-
 function toBookingRow(
   booking: TransactionsDerivedBooking,
 ): TransactionsDerivedBookingRow {
-  const { debit, credit } = splitDebitCredit(booking.value);
-  const referenceValues =
-    booking.valueInReferenceCurrency == null
-      ? { debit: null, credit: null }
-      : splitDebitCredit(booking.valueInReferenceCurrency);
-
   return {
     id: booking.id,
     transactionId: booking.transactionId,
-    bookingValue: toMoneyNumber(booking.value),
-    exactAmount: booking.value.abs().toFixed(),
+    ...bookingAmounts(booking),
     date: formatUtcDate(booking.date),
     account: booking.account,
     description: booking.description ?? "",
@@ -192,10 +170,6 @@ function toBookingRow(
     symbol: booking.symbol,
     tradeCurrency: booking.tradeCurrency,
     isOpeningBalancesTransaction: booking.isOpeningBalancesTransaction,
-    debit,
-    credit,
-    referenceDebit: referenceValues.debit,
-    referenceCredit: referenceValues.credit,
   };
 }
 

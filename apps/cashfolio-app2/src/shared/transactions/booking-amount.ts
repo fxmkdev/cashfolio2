@@ -19,6 +19,14 @@ const BookingDecimal = Decimal.clone({
   precision: 65 + Math.ceil(Math.log10(RESOURCE_LIMITS.bookingsPerTransaction)),
 });
 
+// A carry-over or account balance is already a SQL sum. Its source row
+// count can be as large as PostgreSQL's bigint count (19 decimal digits).
+const BalanceDecimal = Decimal.clone({ precision: 65 + 19 });
+
+export function startBalanceTotal() {
+  return new BalanceDecimal(0);
+}
+
 export function startBookingTotal(count: number) {
   const Exact =
     count <= RESOURCE_LIMITS.bookingsPerTransaction

@@ -38,6 +38,27 @@ describe("reference balance precision", () => {
     expect(totals()).toEqual([undefined, undefined]);
   });
 
+  it("retains the last fractional digit when accumulated account balances cancel", () => {
+    const large = "1" + "0".repeat(37);
+    const fraction = "0." + "0".repeat(29) + "1";
+    const leaves = [large, fraction, "-" + large].map(
+      (exactReferenceBalance, index) =>
+        account(String(index), {
+          exactReferenceBalance,
+          balanceInReferenceCurrency: Number(exactReferenceBalance),
+        }),
+    );
+    const rows = [...leaves, account("group", { nodeType: "accountGroup" })];
+    const groups = calculateBalanceInReferenceCurrencyByGroupId(
+      new Map([["group", leaves]]),
+      rows,
+    );
+    expect(groups.get("group")?.exactReferenceBalance).toBe(fraction);
+    expect(
+      calculateReferenceCurrencyBalanceTotal(rows)?.exactReferenceBalance,
+    ).toBe(fraction);
+  });
+
   it("preserves cents through nested units/classes and independently of leaf order", () => {
     const source = [
       account("large", { currency: "USD", balanceInReferenceCurrency: 1e15 }),

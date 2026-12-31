@@ -4,10 +4,8 @@ import { getCurrencyDecimals } from "@/shared/units/unit-format";
 import type { ColDef } from "ag-grid-enterprise";
 import { numericFormatter } from "react-number-format";
 import { getNumberFormatSymbols } from "../controls/formatted-number-input";
-import {
-  FORMATTED_NUMERIC_COLUMN,
-  getDefaultDisplayDecimals,
-} from "./column-types";
+import { FORMATTED_NUMERIC_COLUMN } from "./column-types";
+import { getDefaultDisplayDecimals } from "./numeric-format";
 import { getGridUserLocale } from "./grid-locale";
 import classes from "./amount-column.module.css";
 

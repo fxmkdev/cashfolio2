@@ -84,6 +84,20 @@ describe("deriveLedgerPresentationData", () => {
     expect(rows[0]?.exactAmount).toBe(fraction);
   });
 
+  test("allows for all earlier bookings behind a single carry-over", () => {
+    // A prior balance of 1e37 can be produced by 1,000 bookings of 1e34.
+    const { rows } = deriveLedgerPresentationData({
+      account: createAccount({ type: AccountType.BALANCE }),
+      hasPeriodFilter: true,
+      hasBookingsBeforePeriod: true,
+      balanceBeforePeriodRaw: toMoney("1e37"),
+      bookings: createBookings([{ date: utcDate(2026, 0, 1), value: "1e-30" }]),
+    });
+    expect(rows[0]?.exactBalance).toBe(
+      "1" + "0".repeat(37) + "." + "0".repeat(29) + "1",
+    );
+  });
+
   test("stops exposing original balances after the first conversion in a category", () => {
     const date = utcDate(2026, 0, 1);
     const bookings = createBookings([

@@ -1,4 +1,4 @@
-import { startBookingTotal } from "@/shared/transactions/booking-amount";
+import { startBalanceTotal } from "@/shared/transactions/booking-amount";
 import { moneyAdd, toMoney, toMoneyNumber, type Money } from "@/shared/money";
 import type { TreeRow } from "./rows";
 
@@ -18,7 +18,7 @@ const EMPTY_GROUP_BALANCE_AGGREGATION_BY_GROUP_ID = new Map<
 
 export function calculateReferenceCurrencyBalanceTotal(rows: TreeRow[]) {
   let sum = toMoney(0);
-  let nativeSum: Money | undefined = startBookingTotal(rows.length);
+  let nativeSum: Money | undefined = startBalanceTotal();
   for (const row of rows) {
     if (row.nodeType !== "account") continue;
     if (row.balanceInReferenceCurrency == null) return null;
@@ -38,12 +38,11 @@ function calculateGroupAggregation(
   groupId: string,
   rowsByParentKey: Map<string, TreeRow[]>,
   cache: Map<string, DecimalGroupAggregation>,
-  zero: Money,
 ): DecimalGroupAggregation {
   const cached = cache.get(groupId);
   if (cached) return cached;
   let sum = toMoney(0);
-  let nativeSum: Money | undefined = zero;
+  let nativeSum: Money | undefined = startBalanceTotal();
   let hasAccountDescendants = false;
   let hasMissingReferenceBalance = false;
   for (const child of rowsByParentKey.get(groupId) ?? []) {
@@ -61,7 +60,6 @@ function calculateGroupAggregation(
         child.id,
         rowsByParentKey,
         cache,
-        zero,
       );
       sum = moneyAdd(sum, aggregation.sum);
       if (aggregation.hasAccountDescendants)
@@ -94,11 +92,9 @@ export function calculateBalanceInReferenceCurrencyByGroupId(
 ): Map<string, GroupBalanceAggregation> {
   if (!enabled) return EMPTY_GROUP_BALANCE_AGGREGATION_BY_GROUP_ID;
   const cache = new Map<string, DecimalGroupAggregation>();
-  // Reuse the immutable zero with enough precision for the entire tree.
-  const zero = startBookingTotal(rows.length);
   for (const row of rows) {
     if (row.nodeType === "accountGroup")
-      calculateGroupAggregation(row.id, rowsByParentKey, cache, zero);
+      calculateGroupAggregation(row.id, rowsByParentKey, cache);
   }
   return new Map(
     [...cache].map(([id, aggregation]) => [
