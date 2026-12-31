@@ -224,7 +224,9 @@ export function SettingsPageView(args: SettingsPageViewProps) {
   const isHydrated = useHydrated();
   const { form, submitState, submit, discard } = useSettingsForm(args);
   const { isSubmitting } = submitState;
-  const guard = useUnsavedChangesGuard(form.isDirty());
+  const guard = useUnsavedChangesGuard(form.isDirty(), {
+    allowSamePageNavigation: true,
+  });
   return (
     <Box maw={520}>
       <form onSubmit={submit}>

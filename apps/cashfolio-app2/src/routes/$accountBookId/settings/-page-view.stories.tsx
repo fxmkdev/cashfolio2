@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   AccountBookShellSmokeHarness,
@@ -8,6 +9,9 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { SettingsPageView } from "./-page-view";
 import { Members } from "./-members";
 import { SettingsActions } from "./-settings-actions";
+
+type SettingsStoryArgs = ComponentProps<typeof SettingsPageView> &
+  Pick<ComponentProps<typeof Members>, "onInvite" | "onRefresh">;
 
 const meta = {
   title: "Screens/Settings/Overview",
@@ -26,13 +30,15 @@ const meta = {
       unitUsage: { currencies: ["CHF"], cryptocurrencies: [] },
     },
     onSubmit: fn(async () => undefined),
+    onInvite: fn(async () => "demo-link"),
+    onRefresh: fn(async () => undefined),
   },
   loaders: [resetDesktopRailPreference],
-  render: (args) => (
+  render: ({ onInvite, onRefresh, ...args }) => (
     <AccountBookShellSmokeHarness>
       <SettingsLayout general={<SettingsPageView {...args} />}>
         <Members
-          onInvite={fn(async () => "demo-link")}
+          onInvite={onInvite}
           onCancel={fn()}
           onRevoke={fn()}
           onLeave={fn()}
@@ -43,7 +49,7 @@ const meta = {
             viewers: [{ id: "v", name: "Lea", email: "lea@example.test" }],
             invitations: [],
           }}
-          onRefresh={fn()}
+          onRefresh={onRefresh}
         />
         <SettingsActions
           accountBookName={args.settings.name}
@@ -53,7 +59,7 @@ const meta = {
       </SettingsLayout>
     </AccountBookShellSmokeHarness>
   ),
-} satisfies Meta<typeof SettingsPageView>;
+} satisfies Meta<SettingsStoryArgs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -210,11 +216,8 @@ export const DraftNavigation: Story = {
     );
   },
 };
-export const Invite: Story = {
-  ...General,
-  name: "Invite a Viewer Interaction Test",
-  tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement }) => {
+function testInvitation(refreshFails: boolean): Story["play"] {
+  return async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     const name = canvas.getByLabelText(/Account Book Name/);
@@ -232,13 +235,39 @@ export const Invite: Story = {
     await userEvent.click(
       dialog.getByRole("button", { name: "Create Invitation Link" }),
     );
+    if (refreshFails) {
+      await expect(await dialog.findByRole("alert")).toHaveTextContent(
+        "The change was saved, but the list could not be refreshed.",
+      );
+    }
     await expect(
       await dialog.findByLabelText("Invitation for sam@example.test"),
     ).toHaveValue(window.location.origin + "/invitation#demo-link");
+    await expect(
+      dialog.getByRole("button", { name: "Copy Invitation Link" }),
+    ).toBeEnabled();
+    await expect(args.onInvite).toHaveBeenCalledTimes(1);
     await userEvent.click(dialog.getByRole("button", { name: "Close" }));
     await expect(name).toHaveValue("Household draft");
     await userEvent.click(
       canvas.getByRole("button", { name: "Discard Changes" }),
     );
+  };
+}
+
+export const Invite: Story = {
+  name: "Invite a Viewer Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: testInvitation(false),
+};
+
+export const InviteRefreshFailure: Story = {
+  name: "Invitation Refresh Failure Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    onRefresh: fn(async () => {
+      throw new Error("Refresh failed");
+    }),
   },
+  play: testInvitation(true),
 };

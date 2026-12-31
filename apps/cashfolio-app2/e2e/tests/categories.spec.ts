@@ -254,10 +254,16 @@ test("Account Book Settings keeps the draft separate from the saved deletion nam
 test("warns before leaving a draft and lets the owner discard it", async ({
   page,
 }) => {
-  await page.goto(`/${seeded.accountBookId}/settings`);
+  const settings = `/${seeded.accountBookId}/settings`;
+  await page.goto(settings + "/members");
+  await expect(page).toHaveURL(settings + "#members");
   const name = page.getByRole("textbox", { name: "Account Book Name" });
   const original = await name.inputValue();
   await name.fill("Draft");
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page).toHaveURL(settings);
+  await expect(name).toHaveValue("Draft");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const classes = page.getByRole("link", {
     name: "Asset Classes",
     exact: true,
