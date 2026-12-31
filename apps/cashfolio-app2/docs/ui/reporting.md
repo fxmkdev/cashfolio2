@@ -10,9 +10,10 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 Choose **3 Years**, **5 Years** or **10 Years**, then choose the last complete
 years or pin an end year. The heading shows the actual dates and covered count.
 Short books exclude a partial opening year. All complete years count, including
-inactive years. **Show As** switches between **Total**, **Annual Average** and
-**Monthly Average** without loading new data. A single complete year offers
-Total and Monthly Average. Month remains Total only.
+inactive years. **Show As** defaults to **Annual Average** for two or more
+years. Switch to **Total** or **Monthly Average** without loading new data. A
+single complete year defaults to Total and offers Monthly Average. Month remains
+Total only.
 
 **All Time** starts at book opening and includes yesterday in UTC. Show an empty
 state until a day has ended. Default to Total even when both averages are
@@ -49,12 +50,25 @@ their own actual amounts. Monthly History offers an expense category in the
 picker when at least one month has a nonzero converted amount. A category with
 only unpriced bookings is absent.
 
-Use the [display model](../multi-year-periods.md#display-model-contract) for
+### Display model
+
+Use [`buildPeriodDisplay`](../../src/shared/reporting/period-display.ts) for
 each flow, group, leaf and pinned total. Keep original shares, signs and
 ordering. Focus or tap a grid amount to inspect its total and divisor. A warning
 indicates partial conversion. A dash indicates an unavailable value. Savings
 Rate uses total savings divided by total income. Keep closing balances and
 allocation dated and unscaled in both groupings.
+
+Pass the overview and the requested unit (`total`, `annualAverage` or
+`monthlyAverage`). The model divides each signed total independently and rounds
+once. For example, two €1 expenses over three years each display €0.33 per year
+and their parent displays €0.67. A partial conversion keeps the full divisor.
+
+Use `flow(metric, scope)` with a History scope ID or the default `total`. Use
+`table` for signed Income and Expenses rows and retain `unvaluedRows` for
+categories with only missing conversions. Use `gainLoss` for the selected
+grouping and pass the original summary or node to `fundMovements` for
+[Flow of Funds valuations](../server/reporting.md#flow-of-funds-valuation).
 
 Plot unrounded amounts divided by the covered count so that even a small average
 retains its share and drill target. Keep buttons for groups with no drawable

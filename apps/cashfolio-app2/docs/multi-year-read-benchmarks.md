@@ -1,13 +1,12 @@
 # Multi-year read benchmarks
 
-**Package 5c.** The [HTTP fixture runs](multi-year-read-http.csv) cleared the 24
-cold failures recorded below under both provider plans. The picker remains
-outside this change. Keep all three presets together for the remaining
-[package 5 release checks](multi-year-periods.md#5-release-3-years-5-years-and-10-years).
+The [HTTP fixture runs](multi-year-read-http.csv) cleared the 24 cold failures
+recorded for the fixed presets under both provider plans. Each request has a
+[read budget](resource-limits.md) of 60 seconds and 250 provider attempts.
 
 ## Lifetime checks on December 31, 2026
 
-Package 7 extends the
+The lifetime checks extend the
 [HTTP fixture](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
 with a separate book per profile opened July 15, 1922. All Time ends December
 30, 2026 (105 annual points). All Complete Years covers 1923–2025 (103 years,
@@ -15,7 +14,7 @@ with a separate book per profile opened July 15, 1922. All Time ends December
 grocery account. Other readers use one logical window, preserving the original
 FIFO, transfer clearing and opening positions. The four original controls use
 their unchanged 2015 books. The [request rows](multi-year-read-lifetime.csv) use
-the same measurement rules as package 5. For History a new step with
+the same measurement rules as the fixed presets. For History a new step with
 `pending=false` completes a page. Totals appear only after the final page.
 
 The two serial runs used Node 26.15.1, PostgreSQL 17.12 and Redis 8.12.2 with
@@ -301,10 +300,9 @@ PERIOD_READ_PROVIDER=restricted PERIOD_READ_BENCHMARK=1 pnpm test:mutations src/
 
 The
 [opt-in suite](../src/server/period/test-support/read-benchmark/multi-year-reads.integration.ts)
-extends the
-[ten-year smoke test](multi-year-periods.md#repeating-the-busy-overview-measurement).
-It runs serially and reports one `BENCH` JSON record per request and a `TOTAL`
-per completed read. It exits nonzero on budget or completeness failures. Append
+extends the [ten-year smoke test](#ten-year-overview-smoke-test). It runs
+serially and reports one `BENCH` JSON record per request and a `TOTAL` per
+completed read. It exits nonzero on budget or completeness failures. Append
 `-t sparse`, `-t busy` or `-t oversized` to isolate a profile. For another
 sample repeat the command in a fresh process. Keep the failed rows when
 comparing results.
@@ -340,6 +338,24 @@ the price and block marker with their expirations, then `EXPIRE NX` to cap the
 series lifetime. Reads use `HGET` and bounded `HMGET`. Keep the
 [app permissions](#redis-deployment-check) unchanged. The suite verifies that
 `MULTI` and `EXEC` are denied and fails on any logged ACL violation.
+
+### Ten-year overview smoke test
+
+For an overview-only check, use Node 26 and the same local PostgreSQL setup from
+`apps/cashfolio-app2`. The
+[fixture](../src/server/period/overview/multi-year-overview.integration.ts) uses
+an in-memory cache and deterministic quotes, so it needs neither Redis nor
+provider requests.
+
+```sh
+PERIOD_OVERVIEW_BENCHMARK=1 pnpm test:mutations src/server/period/overview/multi-year-overview.integration.ts --reporter=verbose --silent=false
+```
+
+The fixture times two `10y-2025` overview reads for a synthetic household with
+transfers, holdings and multiple currencies. It checks equity booking counts
+against PostgreSQL and reports Prisma model operations, serialization, cache
+entries, JSON response size and peak RSS. A repeat with zero cache entries is
+another cache miss.
 
 ### Reproduce the isolated server measurement
 

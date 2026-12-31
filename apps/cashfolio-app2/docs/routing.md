@@ -682,8 +682,8 @@ controllers.
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Multi-year links skip comparisons,
     trailing averages and the existing monthly History requests. Their
-    [annual History card](multi-year-periods.md#annual-history-contract) shows
-    the actual years and uses the selected scope's overview average for flows.
+    [annual History card](server/reporting.md#annual-history) shows the actual
+    years and uses the selected scope's overview average for flows.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual
