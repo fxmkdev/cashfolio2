@@ -61,6 +61,13 @@ const fixedSpan = cacheObject({
   yearCount: cacheInteger,
   monthCount: cacheInteger,
 });
+const customSpan = cacheObject({
+  rangeUnit: cacheEnum(["months", "years"]),
+  pin: cacheString,
+  partialYears: cacheBoolean,
+  yearCount: cacheInteger,
+  monthCount: cacheInteger,
+});
 const lifetimeSpan = cacheObject({
   lifetime: cacheEnum(LIFETIME_PRESETS),
   pin: cacheString,
@@ -81,7 +88,7 @@ const selection = cacheObject<PeriodBaseData["selection"]>({
   granularity: cacheEnum(["month", "year", "rolling", "multi-year"]),
   multiYear: cacheOptional(
     (value): value is MultiYearCoverage =>
-      fixedSpan(value) || lifetimeSpan(value),
+      fixedSpan(value) || lifetimeSpan(value) || customSpan(value),
   ),
   year: cacheInteger,
   month: cacheNullable(cacheInteger),

@@ -1,3 +1,5 @@
+import { fromUtcPlainDate } from "../../../shared/temporal-adapters";
+import { Temporal } from "../../../shared/temporal";
 import {
   lifetimePin,
   parseLifetimePeriod,
@@ -20,7 +22,10 @@ import {
   withHistoryDiagnostics,
 } from "../../history-performance.server";
 import { getHistoryWindow } from "./history-window";
-import { comparisonPeriods } from "../../../shared/reporting/comparison-periods";
+import {
+  comparisonRange,
+  comparisonPeriods,
+} from "../../../shared/reporting/comparison-periods";
 import { toUtcPlainDate } from "../../../shared/temporal-adapters";
 import { resolvePeriodSelection } from "../period-selection";
 import {
@@ -102,17 +107,26 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
   if (data.lifetimePeriod) {
     const pin = parseLifetimePeriod(data.lifetimePeriod)!;
     const { from, year } = resolveLifetimeRange(pin, now, minDate);
-    if (Number(data.before) <= toUtcPlainDate(from).year)
+    const monthly = data.granularity === "month";
+    const lastMonth = Temporal.PlainDate.from(pin.to).with({ day: 1 });
+    if (!data.before || data.before <= pin.from.slice(0, monthly ? 7 : 4))
       throw new Error("Invalid lifetime History cursor.");
     // The exclusive cursor can fall in next year for the current partial year.
     const window = getHistoryWindow({
       ...data,
       minDate: from,
-      maxDate: new Date(`${String(year + 1).padStart(4, "0")}-01-01`),
+      maxDate: monthly
+        ? fromUtcPlainDate(lastMonth.add({ months: 1 }))
+        : new Date(`${String(year + 1).padStart(4, "0")}-01-01`),
     });
     const values = window.values.map((value) => {
-      const first = value + "-01-01";
-      const last = value + "-12-31";
+      const first = value + (monthly ? "-01" : "-01-01");
+      const last = monthly
+        ? Temporal.PlainDate.from(first)
+            .add({ months: 1 })
+            .subtract({ days: 1 })
+            .toString()
+        : value + "-12-31";
       // The standalone Year parser only accepts years from 1000.
       if (value >= "1000" && first >= pin.from && last <= pin.to) return value;
       // Reuse the exact-date base and metric keys for clipped edge years.
@@ -141,6 +155,7 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     selected.granularity,
     minDate.toISOString(),
     data.pageSize,
+    comparisonRange(selected.multiYear, selected.from.toISOString()),
   );
   const partial =
     selected.granularity === "month"

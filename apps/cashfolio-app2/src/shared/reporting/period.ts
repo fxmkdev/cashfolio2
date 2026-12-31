@@ -1,4 +1,10 @@
 import {
+  parseCalendarRange,
+  rangeLabel,
+  resolveCalendarRange,
+  type CalendarRange,
+} from "./calendar-range";
+import {
   LIFETIME_PRESETS,
   parseLifetimePeriod,
   resolveLifetimeRange,
@@ -67,6 +73,7 @@ export type ExplicitYearPeriod = {
 export type RollingPeriod = ExplicitMonthPeriod & { granularity: "rolling" };
 
 export type ExplicitPeriodSelection =
+  | CalendarRange
   | NonNullable<ReturnType<typeof parseLifetimePeriod>>
   | MultiYearPeriod
   | RollingPeriod
@@ -207,7 +214,7 @@ export function getSelectedExplicitPeriodValue(args: {
   const { selectedYear: year, selectedMonth: month } = args;
   if (args.selectedGranularity === "multi-year") {
     if (!args.multiYear) throw new Error("Missing multi-year coverage.");
-    if (args.multiYear.lifetime) return args.multiYear.pin;
+    if ("pin" in args.multiYear) return args.multiYear.pin;
     return multiYearPeriod(args.multiYear.requestedYears, year).value;
   }
   if (args.selectedGranularity === "year" || month == null)
@@ -243,7 +250,8 @@ export function parseExplicitPeriodSelection(
   return (
     parseRollingPeriod(value) ??
     parseMultiYearPeriod(value) ??
-    parseLifetimePeriod(value)
+    parseLifetimePeriod(value) ??
+    parseCalendarRange(value)
   );
 }
 
@@ -282,6 +290,15 @@ export function formatExplicitPeriodSelectionLabel(
     return formatRollingPeriodLabel(from, addUtcDays(toExclusive, -1), locale);
   }
   if (selection.granularity === "multi-year") {
+    if ("rangeUnit" in selection) {
+      const { from, toExclusive } = resolveCalendarRange(selection, bookStart);
+      return rangeLabel(
+        selection.rangeUnit,
+        from,
+        addUtcDays(toExclusive, -1),
+        locale,
+      );
+    }
     if ("lifetime" in selection) {
       const { from, toExclusive } = resolveLifetimeRange(
         selection,
@@ -305,6 +322,10 @@ export function getExplicitPeriodDateRange(
   toExclusive: Date;
 } {
   if (selection.granularity === "multi-year") {
+    if ("rangeUnit" in selection) {
+      const { from, toExclusive } = resolveCalendarRange(selection, bookStart);
+      return { from, toExclusive };
+    }
     if ("lifetime" in selection) {
       const { from, toExclusive } = resolveLifetimeRange(
         selection,

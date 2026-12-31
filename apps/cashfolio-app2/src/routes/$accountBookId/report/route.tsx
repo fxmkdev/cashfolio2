@@ -87,7 +87,7 @@ export function ReportPageContent() {
   const selectedPeriodValue = getPeriodValue(search);
   const { overview, netWorthReconciliation } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/$accountBookId/report" });
-  const detail = getReportDetailPeriods(overview, selectedPeriodValue);
+  const detail = getReportDetailPeriods(overview);
 
   return (
     <Suspense fallback={null}>

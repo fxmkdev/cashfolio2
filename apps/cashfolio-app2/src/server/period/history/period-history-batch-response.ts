@@ -92,16 +92,19 @@ function mapPoint(
   metric: HistoryScopedMetric | undefined,
   selection: ScopeSelection,
   lifetimePeriod?: string,
+  monthly = false,
 ): PeriodHistoryPoint {
   const edge = lifetimePeriod && parseLifetimePeriod(point.selectedPeriodValue);
-  const year = edge ? edge.to.slice(0, 4) : point.selectedPeriodValue;
+  const year = edge
+    ? edge.to.slice(0, monthly ? 7 : 4)
+    : point.selectedPeriodValue;
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
     incomplete: point.incomplete,
     valuation: point.valuation,
     periodValue: year,
     ...(lifetimePeriod && {
-      periodStartDate: edge ? edge.from : year + "-01-01",
+      periodStartDate: edge ? edge.from : year + (monthly ? "-01" : "-01-01"),
     }),
     periodLabel: point.selectedPeriodLabel,
     periodEndDate: point.selectedPeriodEnd.toISOString(),
@@ -151,6 +154,7 @@ export function buildHistoryBatchResponse(
         args.data.scopedMetric,
         scopeSelection,
         args.data.lifetimePeriod,
+        args.data.granularity === "month",
       ),
     ),
     scopeOptions,

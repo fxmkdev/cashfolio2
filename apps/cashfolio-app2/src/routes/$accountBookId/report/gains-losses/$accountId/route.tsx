@@ -1,3 +1,4 @@
+import { getReportDetailPeriods } from "../../-detail-periods";
 import { titleNames } from "../../../-route-helpers";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
 import { createFileRoute } from "@tanstack/react-router";
@@ -5,10 +6,7 @@ import { Suspense, lazy } from "react";
 import { useTranslation } from "react-i18next";
 import { getPeriodGainLossReconciliationPageData } from "@/server/period-gain-loss-reconciliation";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
-import {
-  DEFAULT_PERIOD_VALUE,
-  getSelectedExplicitPeriodValue,
-} from "@/shared/reporting/period";
+import { DEFAULT_PERIOD_VALUE } from "@/shared/reporting/period";
 import {
   getPeriodValue,
   parsePeriodSearch,
@@ -69,7 +67,10 @@ function GainLossReconciliationPage() {
   const reconciliation = pageData.reconciliation;
   const navigate = Route.useNavigate();
   const explicitLedgerPeriodValue = reconciliation
-    ? getSelectedExplicitPeriodValue(reconciliation)
+    ? getReportDetailPeriods({
+        ...reconciliation,
+        minBookingDate: reconciliation.periodBounds.minBookingDate,
+      }).ledger
     : undefined;
 
   return (
