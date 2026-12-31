@@ -2,7 +2,7 @@ import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "./-page-view.story-fixtures";
-import { historyBatch } from "./-history/card.story-fixtures";
+import { historyBatch, monthlyActuals } from "./-history/card.story-fixtures";
 import { annualFixture } from "./-history/annual-history.test-support";
 import type { LoadReportHistory } from "./-history/use-report-history";
 import { loadComparisons } from "./-breakdown.story-fixtures";
@@ -34,6 +34,7 @@ export const Manual: Story = {
       periodDateRange,
     },
     loadHistory: fn<LoadReportHistory>(async ({ data }) => {
+      if (!data.comparisonPeriod) return monthlyActuals(data);
       const { periodValue, to } = baseline(data.comparisonMode);
       return {
         ...historyBatch,
@@ -55,6 +56,13 @@ export const Manual: Story = {
     const canvas = within(canvasElement);
     const trigger = canvas.getByRole("button", { name: "Compare With" });
     const header = within(trigger.closest("header")!);
+    const history = within(
+      await canvas.findByRole("region", { name: "Monthly History" }),
+    );
+    await history.findByText(/Mar 1.*17, 2026/);
+    await history.findByText(
+      "Trailing Monthly Average (Last 12 Complete Months)",
+    );
     const expenses = canvas.getByRole("heading", {
       name: "Expenses Breakdown",
     });
@@ -85,7 +93,8 @@ export const Manual: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
     await expect(trigger).toHaveTextContent("Same Period Last Year");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+    // The chart, one additional complete month for the average and the comparison.
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
     await chooseComparison(canvasElement, "Select Another Period");
     const open = within(await canvas.findByRole("dialog"));
     await userEvent.click(open.getByRole("button", { name: "September 2025" }));

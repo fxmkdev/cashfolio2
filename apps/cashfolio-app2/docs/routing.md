@@ -344,23 +344,32 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     a shared explanation indicate insufficient history. If a baseline skipped
     valuations, a shared warning explains that changes use available values. A
     failed request offers Retry. A report mismatch offers Reload Report.
-  - Yearly reports and **12 Months** show a History card below the summary. The
-    searchable **Metric** selector starts on Total Return. Expenses, Income,
+  - Month, Year and **12 Months** reports show a History card below the summary.
+    The searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
     History. Changing periods keeps an available scope. Otherwise a notice
     explains the return to the metric total. Summary cards always show book
     totals and clicking one resets the selection to that metric's total. The
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
-  - The card starts in **Monthly**. Switching to **Yearly** preserves the
-    selected metric or category and report amount. The chart highlights the
-    selected period alongside up to three earlier years. Completed years use
-    full calendar years. Year-to-date comparisons end on the same month and day
-    in each year (February 28 for a February 29 cutoff in a non-leap year). **12
-    Months** compares consecutive 12-month windows ending in the same month,
-    including the last day of each ending month. Both views show the empty state
-    if the report ends before the book opens, even within the same month. The
-    opening day itself is included.
+  - **Last Month**, **Month to Date** and individual calendar months show
+    monthly History only. Highlight the selected month after up to 11 earlier
+    months, starting no earlier than the opening month. Show the selected
+    month's total or closing balance. Label partial months with the dates
+    covered, starting at book opening if later than the first of the month and
+    ending at yesterday UTC for a month in progress. A category active only in
+    earlier visible months remains selectable and has zero activity in the
+    selected month. **Compare With** leaves the chart and its trailing average
+    unchanged.
+  - Year and **12 Months** start in **Monthly**. Switching to **Yearly**
+    preserves the selected metric or category and report amount. The chart
+    highlights the selected period alongside up to three earlier years.
+    Completed years use full calendar years. Year-to-date comparisons end on the
+    same month and day in each year (February 28 for a February 29 cutoff in a
+    non-leap year). **12 Months** compares consecutive 12-month windows ending
+    in the same month, including the last day of each ending month. Both views
+    show the empty state if the report ends before the book opens, even within
+    the same month. The opening day itself is included.
   - Yearly bars show flows. The previous year and the average each show the
     signed change from that value, including a percentage for positive
     baselines. The average and its dotted line use two or three prior periods
@@ -389,17 +398,19 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     Balance charts show the closing balance without an average line. Zoom and a
     moving average series remain on the History page.
   - One request loads all nine monthly book totals and scope options for the
-    report dates. When needed, a parallel request loads earlier months for the
+    visible months. When needed, a parallel request loads earlier months for the
     monthly average only. These months never add bars or picker options.
     Switching to Yearly drops that request, so an error loading the monthly
     average cannot block the yearly comparison. Monthly requests the same dates
-    for a selected scope, skipping earlier months for Net Worth. Yearly takes
-    scoped flow totals directly from the report. Switching back to a monthly
-    total reuses the original data. The card checks the selection, book
+    for a selected scope. Balance charts skip the earlier months used only for
+    flow averages, so failure to load those months cannot hide balances. Yearly
+    takes scoped flow totals directly from the report. Switching back to a
+    monthly total reuses the original data. The card checks the selection, book
     revision, reference currency, months and closing dates on every load,
     including Retry. On a mismatch it offers Reload Report and hides the chart.
-    Month reports skip the History chart requests. Their summary cards still
-    load the selected comparison.
+    Month reports use the last validated point for scoped figures. A month in
+    progress may need one extra complete month for the average. Summary
+    comparisons use separate requests with their own cutoffs.
 - `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

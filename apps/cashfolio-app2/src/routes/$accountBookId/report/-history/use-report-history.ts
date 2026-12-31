@@ -22,6 +22,7 @@ import {
   matchesReportHistory,
   reportHasStarted,
   reportHistoryWindow,
+  singleMonthHistoryRange,
   type ReportHistoryBatch,
 } from "./monthly-history";
 
@@ -70,6 +71,24 @@ type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
 type BatchKind =
   "annual" | "report" | "average" | "comparison" | "previousMonth";
 
+function historyRange(
+  overview: HistoryRequestProps["overview"],
+  kind: BatchKind,
+) {
+  if (overview.multiYear && kind !== "comparison")
+    return kind === "annual" && overview.multiYear.yearCount
+      ? overview
+      : undefined;
+  if (kind !== "report" && kind !== "average") return overview;
+  const chart =
+    overview.selectedGranularity === "month"
+      ? { ...overview, periodDateRange: singleMonthHistoryRange(overview) }
+      : overview;
+  if (kind === "report") return chart;
+  const periodDateRange = earlierAverageRange(chart);
+  return periodDateRange ? { ...overview, periodDateRange } : undefined;
+}
+
 function matchesScope(
   batch: ReportHistoryBatch,
   metric?: HistoryScopedMetric,
@@ -93,16 +112,7 @@ export function useReportHistory(
   const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
   const scope = selection?.scope;
-  const range = useMemo(() => {
-    if (overview.multiYear && kind !== "comparison")
-      return kind === "annual" && overview.multiYear.yearCount
-        ? overview
-        : undefined;
-    if (kind !== "average") return overview;
-    const periodDateRange =
-      metric !== "netWorth" && earlierAverageRange(overview);
-    return periodDateRange ? { ...overview, periodDateRange } : undefined;
-  }, [overview, kind, metric]);
+  const range = useMemo(() => historyRange(overview, kind), [overview, kind]);
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (!range || !loadHistory || (kind === "annual" && !range.bookRevision))

@@ -28,6 +28,25 @@ import {
 type ReportDates = { from: string; to: string };
 export const AVERAGE_MONTHS = 12;
 
+// Only the chart looks back. The report and its comparisons stay on one month.
+export function singleMonthHistoryRange({
+  periodDateRange,
+  minBookingDate,
+}: {
+  periodDateRange: ReportDates;
+  minBookingDate: string;
+}): ReportDates {
+  const { last } = reportMonths(periodDateRange);
+  const first = last
+    .subtract({ months: 11 })
+    .toPlainDate({ day: 1 })
+    .toString();
+  return {
+    from: first < minBookingDate ? minBookingDate : first,
+    to: periodDateRange.to,
+  };
+}
+
 // The opening month can have a point even when the report closes the day
 // before the book opens. That point is not a zero balance or a flow.
 export function reportHasStarted({
@@ -177,6 +196,7 @@ export function reportHistoryOptions(
     average,
     seriesLabel,
     yearly = false,
+    singleMonth = false,
     annual = false,
     annualLabels,
     colors,
@@ -188,6 +208,7 @@ export function reportHistoryOptions(
     average: number | null;
     seriesLabel?: string;
     yearly?: boolean;
+    singleMonth?: boolean;
     annual?: boolean;
     annualLabels?: string[];
     colors: DashboardChartThemeColors;
@@ -215,7 +236,10 @@ export function reportHistoryOptions(
       timeZone: "UTC",
     }),
     categoryKey: yearly ? ("year" as const) : ("month" as const),
-    selectedPeriod: yearly && !annual ? points.at(-1)?.periodValue : undefined,
+    selectedPeriod:
+      singleMonth || (yearly && !annual)
+        ? points.at(-1)?.periodValue
+        : undefined,
   };
   const context = {
     selectedMetricKey: metric,

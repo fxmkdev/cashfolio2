@@ -12,7 +12,40 @@ import {
   reportHasStarted,
   reportHistoryOptions,
   reportHistoryWindow,
+  singleMonthHistoryRange,
 } from "./monthly-history";
+
+describe("singleMonthHistoryRange", () => {
+  it.each([
+    ["2026-02-28", "2020-01-01", "2025-03-01", 12, "2026-03", undefined],
+    [
+      "2026-03-17",
+      "2020-01-01",
+      "2025-04-01",
+      12,
+      undefined,
+      { from: "2025-03-01", to: "2025-03-31" },
+    ],
+    ["2026-03-17", "2025-03-10", "2025-04-01", 12, undefined, undefined],
+    ["2026-03-17", "2026-02-10", "2026-02-10", 2, undefined, undefined],
+    ["2026-03-17", "2026-03-17", "2026-03-17", 1, undefined, undefined],
+  ] as const)(
+    "shows history through %s for a book opened %s",
+    (to, minBookingDate, from, pageSize, before, earlier) => {
+      const periodDateRange = singleMonthHistoryRange({
+        periodDateRange: { from: to.slice(0, 7) + "-01", to },
+        minBookingDate,
+      });
+      expect(periodDateRange).toEqual({ from, to });
+      expect(
+        reportHistoryWindow({ periodDateRange, currentMonthValue: "2026-03" }),
+      ).toEqual({ pageSize, before });
+      expect(earlierAverageRange({ periodDateRange, minBookingDate })).toEqual(
+        earlier,
+      );
+    },
+  );
+});
 
 describe("earlierAverageRange", () => {
   const periodDateRange = { from: "2026-01-01", to: "2026-04-21" };
@@ -224,22 +257,22 @@ describe("reportHistoryOptions", () => {
     },
   );
 
-  it("highlights the selected year for bars and balance markers", () => {
-    const points = ["2024", "2025"].map((periodValue) => ({
-      periodValue,
-      periodLabel: periodValue,
-      periodEndDate: `${periodValue}-12-31`,
-      totalReturn: 10,
-      savings: 5,
-      cashFlow: 0,
-      income: 10,
-      expenses: 5,
-      gainsLosses: 5,
-      assets: 200,
-      liabilities: 100,
-      netWorth: 100,
-    }));
-    const settings = { ...chartSettings, yearly: true, points };
+  const years = ["2024", "2025"].map((periodValue) => ({
+    ...historyBatch.points[0],
+    periodValue,
+    periodLabel: periodValue,
+    periodEndDate: `${periodValue}-12-31`,
+  }));
+
+  it.each(["year", "month"])("highlights the selected %s", (unit) => {
+    const yearly = unit === "year";
+    const points = yearly ? years : historyBatch.points.slice(0, 2);
+    const settings = {
+      ...chartSettings,
+      yearly,
+      singleMonth: !yearly,
+      points,
+    };
     const bars = reportHistoryOptions(
       { ...settings, average: 5, metric: "expenses" },
       englishReportT,
@@ -247,7 +280,9 @@ describe("reportHistoryOptions", () => {
     expect(bars.axes?.y?.crossLines).toContainEqual(
       expect.objectContaining({ ...dotted, value: 5 }),
     );
-    expect(bars.data?.map((p) => p.year)).toEqual(["2024", "2025"]);
+    expect(bars.data?.map((p) => (yearly ? p.year : p.month))).toEqual(
+      yearly ? ["2024", "2025"] : ["Jan", "Feb"],
+    );
     type Style = (p: { datum: unknown }) => {
       fillOpacity?: number;
       size?: number;
@@ -265,10 +300,14 @@ describe("reportHistoryOptions", () => {
     };
     expect(marker.itemStyler({ datum: points[1] }).size).toBe(10);
     expect(marker.itemStyler({ datum: points[0] }).size).toBeUndefined();
+  });
+
+  it("includes the end month in rolling comparison labels", () => {
     const rolling = reportHistoryOptions(
       {
-        ...settings,
-        points: points.map((p) => ({
+        ...chartSettings,
+        yearly: true,
+        points: years.map((p) => ({
           ...p,
           periodValue: `12m-${p.periodValue}-12`,
         })),

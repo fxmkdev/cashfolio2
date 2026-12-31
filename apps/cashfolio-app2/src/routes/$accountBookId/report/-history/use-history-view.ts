@@ -1,7 +1,10 @@
 import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
 import { useEffect, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
-import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
+import {
+  DEFAULT_HISTORY_METRIC,
+  isAreaHistoryMetric,
+} from "@/shared/reporting/history-metric";
 import {
   isHistoryScopedMetric,
   type HistoryViewSelection,
@@ -71,12 +74,10 @@ function useChartSeries(
   const { metric, scope, resetForPeriod } = view;
   const kind = props.overview.multiYear ? "annual" : "report";
   const totals = useReportHistory(props, kind, undefined, showHistory);
-  const average = useReportHistory(
-    props,
-    "average",
-    undefined,
-    allowExtras && showHistory && !yearly,
-  );
+  // A missing earlier month must not block a closing balance.
+  const needsAverage =
+    showHistory && allowExtras && !yearly && !isAreaHistoryMetric(metric);
+  const average = useReportHistory(props, "average", undefined, needsAverage);
   const options = useHistoryScopeLabels(
     totals.data?.scopeOptions ?? emptyOptions,
   );
@@ -95,7 +96,7 @@ function useChartSeries(
     props,
     "average",
     selection,
-    allowExtras && !yearly && !!option,
+    needsAverage && !!option,
   );
   const request = needsSeries ? scoped : totals;
 
@@ -127,11 +128,12 @@ export function useHistoryView(
   allowExtras = true,
 ) {
   const { overview } = props;
-  const showHistory =
-    overview.selectedGranularity !== "month" && !!props.loadHistory;
+  const showHistory = !!props.loadHistory;
   const annual = !!overview.multiYear;
+  const canCompareYears =
+    showHistory && !annual && overview.selectedGranularity !== "month";
   const [compareYears, setYearly] = useState(false);
-  if ((!showHistory || annual) && compareYears) setYearly(false);
+  if (!canCompareYears && compareYears) setYearly(false);
   const yearly = annual || compareYears;
   const series = useChartSeries(props, showHistory, yearly, allowExtras);
   const count = useMemo(
@@ -174,6 +176,7 @@ export function useHistoryView(
     ...series,
     allowExtras,
     showHistory,
+    canCompareYears,
     yearly,
     setYearly,
     bookComparison: chosen ? selected : bookComparison,

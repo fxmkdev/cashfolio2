@@ -103,6 +103,32 @@ export const loadHistory: LoadReportHistory = async ({ data }) => {
     : historyBatch;
   return data.comparisonPeriod ? { ...batch, points: [] } : batch;
 };
+// February is the last closed month. March reports can use a partial cutoff.
+export function monthlyActuals({
+  before,
+  pageSize,
+}: Parameters<LoadReportHistory>[0]["data"]): ReportHistoryBatch {
+  const cutoff = "2026-03-17";
+  const end = before
+    ? Temporal.PlainYearMonth.from(before).subtract({ months: 1 })
+    : Temporal.PlainYearMonth.from(cutoff.slice(0, 7));
+  return {
+    ...historyBatch,
+    points: Array.from({ length: pageSize }, (_, index) => {
+      const month = end.subtract({ months: pageSize - index - 1 });
+      const periodValue = month.toString();
+      return {
+        ...historyBatch.points[0],
+        periodValue,
+        periodLabel: periodValue,
+        periodEndDate:
+          periodValue === cutoff.slice(0, 7)
+            ? cutoff
+            : month.toPlainDate({ day: month.daysInMonth }).toString(),
+      };
+    }),
+  };
+}
 export const olderBook = { ...overview, minBookingDate: "2021-03-01" };
 export const loadWithPriorMonths: LoadReportHistory = async (request) => {
   const batch = await loadHistory(request);

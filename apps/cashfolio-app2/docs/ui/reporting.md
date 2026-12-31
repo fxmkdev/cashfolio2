@@ -40,9 +40,14 @@ When the report gets narrower, **View** holds **Group Accounts By** and
 **Compare With**. On phones it also holds **Show As**. The available report
 width accounts for the sidebar.
 
-Changing the period or comparison from the header keeps the current card in
-view, even when History appears or disappears above it. If the card itself
-disappears, return to the summary or the empty report.
+Changing the period or comparison from the header keeps the current card in view
+while History and comparison rows resize. If the card itself disappears, return
+to the summary or the empty report.
+
+Single-month reports keep History in Monthly mode. Highlight the selected month
+after up to 11 earlier months. Label its total or closing balance with the
+month, showing the actual dates for a month in progress. The trailing average
+uses complete months independently of **Compare With**.
 
 ## Complete calendar years
 

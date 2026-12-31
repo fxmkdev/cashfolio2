@@ -277,7 +277,7 @@ test("report page persists card state, drill state, and table expansion across r
   ).toBeVisible();
 });
 
-test("period picker opens on the selected page and shows history only for the year", async ({
+test("period picker keeps monthly history and the selected metric when switching to a year", async ({
   page,
 }) => {
   await seedThreeBookingSplitTransaction({
@@ -312,7 +312,10 @@ test("period picker opens on the selected page and shows history only for the ye
   };
 
   const history = page.getByRole("region", { name: "Monthly History" });
-  await expect(history).toHaveCount(0);
+  await expect(history.locator("canvas").first()).toBeVisible();
+  await expect(history.getByText("Yearly", { exact: true })).toHaveCount(0);
+  await page.getByTestId("period-stat-card-netWorth").click();
+  await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
   const monthPicker = await openPeriodPicker("period-month-picker");
   await expect(
     monthPicker.getByRole("button", { name: "April 2025" }),
@@ -329,13 +332,11 @@ test("period picker opens on the selected page and shows history only for the ye
   await expect(year).toBeVisible();
   await expect(page).toHaveURL(monthlyUrl);
   await expect(periodPickerTrigger).toHaveText("April 2025");
-  await expect(history).toHaveCount(0);
   await year.click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(periodPickerTrigger).toHaveText("2025");
 
   await expect(history.locator("canvas").first()).toBeVisible();
-  await page.getByTestId("period-stat-card-netWorth").click();
   await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
   await history.getByText("Yearly", { exact: true }).click();
   const yearly = page.getByRole("region", { name: "Yearly History" });
@@ -353,7 +354,7 @@ test("period picker opens on the selected page and shows history only for the ye
   ).toHaveAttribute("data-selected", "true");
 });
 
-test("changing periods keeps Expenses below the pinned header when History disappears", async ({
+test("changing to a single month keeps Expenses below the pinned header as History reloads", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 540 });
@@ -381,7 +382,8 @@ test("changing periods keeps Expenses below the pinned header when History disap
     .click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(picker).toHaveText("April 2026");
-  await expect(history).toHaveCount(0);
+  await expect(history.locator("canvas").first()).toBeVisible();
+  await expect(history.getByText("Yearly", { exact: true })).toHaveCount(0);
   await expect
     .poll(() =>
       expenses.evaluate((element) =>

@@ -2,6 +2,11 @@
   container: report / inline-size;
 }
 
+.report[data-restoring-position] {
+  /* useReportPosition anchors the active card while History and comparisons resize. */
+  overflow-anchor: none;
+}
+
 .breakdownContextRow {
   margin-top: 4px;
 }

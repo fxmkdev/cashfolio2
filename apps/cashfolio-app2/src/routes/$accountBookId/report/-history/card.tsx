@@ -1,6 +1,8 @@
 import { monthlySeries } from "./annual-history";
 import { toUtcPlainDate, fromUtcPlainDate } from "@/shared/temporal-adapters";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
+import { rangeLabel } from "@/shared/reporting/calendar-range";
+import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -86,6 +88,18 @@ function HistoryChart(props: ChartProps) {
   return <ComparisonChart {...props} seriesLabel={seriesLabel} />;
 }
 
+function selectedMonthLabel(
+  overview: HistoryProps["overview"],
+  locale: HistoryProps["locale"],
+) {
+  if (overview.selectedGranularity !== "month") return undefined;
+  const { from, to } = reportDates(
+    overview.periodDateRange,
+    overview.minBookingDate,
+  );
+  return rangeLabel("months", from, to, locale);
+}
+
 function ComparisonChart({
   overview,
   points,
@@ -124,6 +138,7 @@ function ComparisonChart({
       {
         points: yearly?.points ?? points,
         yearly: !!yearly,
+        singleMonth: overview.selectedGranularity === "month",
         metric,
         average: allowExtras && "average" in chart ? chart.average : null,
         seriesLabel,
@@ -162,6 +177,7 @@ function ComparisonChart({
         <HistoryFigures
           showTrailing={allowExtras}
           cutoff={overview.periodDateRange.to}
+          selectedRange={selectedMonthLabel(overview, locale)}
           summary={summary}
           seriesLabel={seriesLabel}
           currencyFormatter={currencyFormatter}
@@ -223,7 +239,13 @@ function HistoryContent({
     );
   }
   if (!data?.points.length)
-    return <Text c="dimmed">{t("reports:emptyYear")}</Text>;
+    return (
+      <Text c="dimmed">
+        {props.overview.selectedGranularity === "month"
+          ? t("reports:emptyMonth")
+          : t("reports:emptyYear")}
+      </Text>
+    );
   return (
     <HistoryChart
       {...props}
@@ -236,12 +258,14 @@ function HistoryContent({
 
 function HistoryFigures({
   cutoff,
+  selectedRange,
   showTrailing,
   summary,
   seriesLabel,
   currencyFormatter,
 }: {
   cutoff: string;
+  selectedRange?: string;
   showTrailing: boolean;
   summary: ReturnType<typeof historySummary>;
   seriesLabel: string;
@@ -267,6 +291,11 @@ function HistoryFigures({
             ? t("reports:closingBalance")
             : t("reports:total")}
         </Text>
+        {selectedRange && (
+          <Text size="xs" c="dimmed">
+            {selectedRange}
+          </Text>
+        )}
         <Text size="lg" fw={600}>
           {formatHistoryActual(
             summary.closingBalance ?? summary.total,
@@ -333,7 +362,7 @@ export function ReportHistoryCard(
         <Group justify="space-between">
           <Group gap="sm">
             <Title order={4}>{t("reports:history")}</Title>
-            {!props.overview.multiYear && (
+            {props.history.canCompareYears && (
               <SegmentedControl
                 aria-label={t("reports:historyPeriod")}
                 value={yearly ? "year" : "month"}
