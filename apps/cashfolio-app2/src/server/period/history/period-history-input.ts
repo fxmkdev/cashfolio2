@@ -1,6 +1,10 @@
 import { parseLifetimePeriod } from "../../../shared/reporting/lifetime-period";
 import { assertRecord, requireStringField } from "../../input-validation";
 import { parseExplicitPeriodSelectionFromUnknown } from "../../../shared/reporting/period";
+import {
+  isChosenComparison,
+  type ChosenComparison,
+} from "../../../shared/reporting/comparison-calendar";
 import { COMPARISON_MONTHS } from "../../../shared/reporting/comparison-periods";
 import { COMPARISON_YEARS } from "../../../shared/reporting/yearly-comparisons";
 import { readAccountBookInput } from "../../read-input-validation";
@@ -24,6 +28,7 @@ export type HistoryInput = {
   annualReport?: boolean;
   overviewRevision?: string;
   comparisonPeriod?: string;
+  comparisonMode?: ChosenComparison;
   before?: string;
   pageSize: number;
   accountBookId: string;
@@ -70,6 +75,12 @@ export function validateHistoryInput(data: unknown): HistoryInput {
   const comparison = parseExplicitPeriodSelectionFromUnknown(
     data.comparisonPeriod,
   );
+  const mode = data.comparisonMode;
+  if (
+    mode !== undefined &&
+    (!isChosenComparison(mode) || !comparison || data.pageSize !== 1)
+  )
+    throw new Error("Invalid History comparison mode.");
   if (
     data.comparisonPeriod !== undefined &&
     (!comparison ||
@@ -81,7 +92,8 @@ export function validateHistoryInput(data: unknown): HistoryInput {
         : comparison.granularity === "month"
           ? granularity !== "month" ||
             (data.pageSize !== 1 && data.pageSize !== COMPARISON_MONTHS)
-          : granularity !== "year" || data.pageSize !== COMPARISON_YEARS))
+          : granularity !== "year" ||
+            (!mode && data.pageSize !== COMPARISON_YEARS)))
   )
     throw new Error("Invalid History comparison period.");
   if (
@@ -107,6 +119,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       overviewRevision: requireStringField(data, "overviewRevision"),
     }),
     comparisonPeriod: comparison?.value,
+    ...(mode && { comparisonMode: mode }),
     before: readHistoryCursor(data.before),
     granularity,
     pageSize: readHistoryPageSize(data.pageSize, granularity),

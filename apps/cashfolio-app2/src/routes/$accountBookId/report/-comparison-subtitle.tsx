@@ -14,10 +14,10 @@ import classes from "./-selector/-report-header.module.css";
 
 export function ComparisonSubtitle({
   comparisons,
-  mode,
+  selection,
 }: {
   comparisons: ReturnType<typeof summaryComparisons>;
-  mode: "average" | "previous";
+  selection: string;
 }) {
   const { t } = useTranslation("reports");
   const { caption, explanation, ranges, closingDate } = comparisons;
@@ -38,9 +38,7 @@ export function ComparisonSubtitle({
       </Text>
       {closingDate && ranges.length > 0 && (
         <Text role="status" size="sm" className={classes.mobile}>
-          {mode === "average"
-            ? t("historicalAverage")
-            : t("calendar:previousPeriod")}
+          {selection}
         </Text>
       )}
       {closingDate && (

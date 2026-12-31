@@ -1,3 +1,4 @@
+import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
 import { useEffect, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import { DEFAULT_HISTORY_METRIC } from "@/shared/reporting/history-metric";
@@ -146,9 +147,19 @@ export function useHistoryView(
     yearly &&
     showHistory &&
     !!series.request.data?.points.length;
+  const chosen = isChosenComparison(comparisonMode)
+    ? comparisonMode
+    : undefined;
+  const selected = useReportHistory(
+    props,
+    "comparison",
+    undefined,
+    !!chosen,
+    chosen,
+  );
   const bookComparison = useBookComparison(
     props,
-    comparisonMode,
+    chosen ? "off" : comparisonMode,
     count,
     needsYearly && !series.option,
   );
@@ -165,7 +176,7 @@ export function useHistoryView(
     showHistory,
     yearly,
     setYearly,
-    bookComparison,
+    bookComparison: chosen ? selected : bookComparison,
     // A summary comparison must never block or replace History actuals.
     extra: needsYearly ? comparison : series.monthlyAverage,
   };

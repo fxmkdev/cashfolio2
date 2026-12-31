@@ -1,3 +1,4 @@
+import type { ComparisonMode } from "@/shared/reporting/comparison-calendar";
 import { useLayoutEffect, useRef } from "react";
 
 type Position = {
@@ -94,9 +95,17 @@ function revealFocusedControl(event: FocusEvent) {
 export function useReportPosition(
   period: string,
   onChange: (value: string) => void,
+  comparison: ComparisonMode,
+  setComparison: (mode: ComparisonMode) => void,
 ) {
   const shell = useRef<HTMLDivElement>(null);
   const pending = useRef<Position | null>(null);
+
+  function changeComparison(mode: ComparisonMode) {
+    if (mode === comparison) return;
+    pending.current = shell.current && capturePosition(shell.current, period);
+    setComparison(mode);
+  }
 
   function changePeriod(value: string) {
     pending.current =
@@ -127,7 +136,7 @@ export function useReportPosition(
     if (shell.current && position?.period === period) {
       return restorePosition(shell.current, position);
     }
-  }, [period]);
+  }, [period, comparison]);
 
-  return { shell, changePeriod };
+  return { shell, changePeriod, changeComparison };
 }

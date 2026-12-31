@@ -1,15 +1,15 @@
 import type { ReportDisplay } from "../-display";
 import type { TFunction } from "i18next";
-import { Button, Group, Popover, Select, Stack, Text } from "@mantine/core";
+import { Group, Select, Text } from "@mantine/core";
 import {
-  IconArrowsDiff,
   IconCalculator,
   IconChevronDown,
   IconHierarchy,
-  IconAdjustmentsHorizontal,
 } from "@tabler/icons-react";
-import { useDisclosure, useElementSize } from "@mantine/hooks";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { ComparisonPicker } from "./-comparison-picker";
+import { comparisonLabel, type ComparisonOptions } from "./-comparison-options";
+import { useUserLocale } from "@/user-locale-context";
 import { useTranslation } from "react-i18next";
 import {
   PeriodFilterAction,
@@ -20,14 +20,11 @@ import {
   isReportingGrouping,
   reportingGroupingOptions,
 } from "@/shared/reporting/reporting-grouping";
-import {
-  isComparisonMode,
-  type useReportPageSessionState,
-} from "./-page-session-state";
+import type { useReportPageSessionState } from "./-page-session-state";
 import classes from "./-report-header.module.css";
 
 export type ReportHeaderProps = {
-  allowPrevious: boolean;
+  options: ComparisonOptions;
   display?: ReportDisplay;
   session: ReturnType<typeof useReportPageSessionState>;
   period: PeriodFilterActionProps;
@@ -48,14 +45,10 @@ function unitDescription(display: ReportDisplay, t: TFunction<"calendar">) {
 function ReportOptions({
   session,
   display,
-  period,
-  allowPrevious,
   inView = false,
   description,
 }: ReportHeaderProps & { inView?: boolean; description?: string }) {
   const { t } = useTranslation("calendar");
-  const allowAverage =
-    period.periodMode !== "multi-year" && display?.unit !== "monthlyAverage";
   const isHydrated = useHydrated();
 
   function control(label: string, icon: ReactNode) {
@@ -115,69 +108,7 @@ function ReportOptions({
           }}
         />
       )}
-      {(allowPrevious || allowAverage) && (
-        <Select
-          {...control(t("reports:compareWith"), <IconArrowsDiff size={16} />)}
-          className={inView ? undefined : classes.secondary}
-          disabled={!session.ready}
-          data={[
-            { value: "previous", label: t("previousPeriod") },
-            ...(allowAverage
-              ? [{ value: "average", label: t("reports:historicalAverage") }]
-              : []),
-            { value: "off", label: t("reports:comparisonOff") },
-          ]}
-          value={session.comparison}
-          allowDeselect={false}
-          onChange={(value) => {
-            if (isComparisonMode(value)) session.setComparison(value);
-          }}
-        />
-      )}
     </>
-  );
-}
-
-function ReportViewMenu({ children }: { children: ReactNode }) {
-  const { t } = useTranslation("reports");
-  const view = t("view");
-  const { ref, width } = useElementSize<HTMLButtonElement>();
-  const [opened, { close, toggle, set }] = useDisclosure();
-
-  // A wider report hides the trigger. Release the popover's keyboard trap too.
-  useEffect(() => {
-    if (width === 0) close();
-  }, [width, close]);
-
-  return (
-    <Popover
-      position="bottom-end"
-      opened={opened}
-      onChange={set}
-      shadow="md"
-      trapFocus
-      returnFocus
-      withinPortal={false}
-      middlewares={{ flip: false, size: { padding: 8 } }}
-      width="min(18rem, calc(100vw - 2rem))"
-    >
-      <Popover.Target>
-        <Button
-          ref={ref}
-          onClick={toggle}
-          variant="default"
-          aria-label={view}
-          className={classes.view}
-          px="xs"
-        >
-          <IconAdjustmentsHorizontal size={18} />
-          <span className={classes.viewLabel}>{view}</span>
-        </Button>
-      </Popover.Target>
-      <Popover.Dropdown className={classes.panel}>
-        <Stack gap="sm">{children}</Stack>
-      </Popover.Dropdown>
-    </Popover>
   );
 }
 
@@ -235,7 +166,14 @@ export function ReportHeader({
   const { display, period, session } = props;
   const { t } = useTranslation("calendar");
   const description = display && unitDescription(display, t);
+  const locale = useUserLocale();
   const options = { ...props, description };
+  const picker = {
+    period: period.selectedPeriodLabel,
+    options: props.options,
+    disabled: !session.ready,
+    onChange: session.setComparison,
+  };
   return (
     <>
       <header className={classes.toolbar} data-report-toolbar>
@@ -243,9 +181,10 @@ export function ReportHeader({
           <PeriodFilterAction {...period} heading />
           <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
             <ReportOptions {...options} />
-            <ReportViewMenu>
+            {props.options.visible && <ComparisonPicker {...picker} />}
+            <ComparisonPicker {...picker}>
               <ReportOptions {...options} inView />
-            </ReportViewMenu>
+            </ComparisonPicker>
           </Group>
         </Group>
         <Group gap="xs" c="dimmed" className={classes.context}>
@@ -257,9 +196,7 @@ export function ReportHeader({
           {comparisonDetails ||
             (session.comparison !== "off" && (
               <Text size="sm" className={classes.compactComparison}>
-                {session.comparison === "previous"
-                  ? t("previousPeriod")
-                  : t("reports:historicalAverage")}
+                {comparisonLabel(session.comparison, t, locale)}
               </Text>
             ))}
         </Group>

@@ -19,12 +19,18 @@ disables the corresponding average. History pages cover at most 20 months or
 years, use an exclusive cursor and validate the revision and every point against
 the selected interval. The two clipped edge points use exact dates.
 
-For complete custom or fixed ranges, Previous Period requests one preceding
-window when available. Summary and category queries use the same adjacent
-calendar dates. Category comparisons resume long price reads across authorized
-requests using the same quote checkpoints as the overview. Changing the display
-unit reuses the source totals. Lifetime and partial custom selections have no
-previous window.
+Summary and category requests resolve a single comparison against the report and
+book start with `comparisonCalendar`. Previous Period shifts by the number of
+calendar units. Same Period Last Year shifts by one year. A manual selection
+encodes a complete span of the same unit and count. Reject starts before book
+opening or on or after the report start. Overlap is allowed. Lifetime reports
+have no comparison window.
+
+History accepts `comparisonMode` for last year or a manual range only with a
+pinned `comparisonPeriod` and a page size of one. Single months and years use
+cutoff snapshots for elapsed dates. Custom ranges encode the exact last day in
+the period key. Both readers retain the existing long price read checkpoints.
+Changing the display unit reuses the source totals.
 
 ## Fixed multi-year reports
 
@@ -521,17 +527,17 @@ selected comparison by category or group ID, including after drill-down.
 
 For year and rolling reports, Historical Average reuses the yearly breakdown
 snapshot. The client verifies its ranges against the summary flow windows.
-Previous Period and monthly Historical Average use a separate
+Single-period comparisons and monthly Historical Average use a separate
 `getBreakdownComparisons` request with the same snapshot reader. The server
 derives eligible windows from the selected report and book start using the
 summary flow rules. For months, it reads the span once and excludes bookings in
 gaps between partial windows before tracking activity or looking up rates. A
-previous period is one window. Historical averages divide by all eligible
-windows, including quiet ones. Each window rounds each scope independently. The
-client verifies the revision, currency, mode, report range and individual window
-dates before showing either side. A failed category comparison can be retried
-independently of History and Monthly Average. A mismatched snapshot instead
-prompts the user to reload the report.
+manual selection or relative shortcut uses one window. Historical averages
+divide by all eligible windows, including quiet ones. Each window rounds each
+scope independently. The client verifies the revision, currency, mode, report
+range and individual window dates before showing either side. A failed category
+comparison can be retried independently of History and Monthly Average. A
+mismatched snapshot instead prompts the user to reload the report.
 
 Period overview and History calculations consume complete database-derived
 inputs from `PeriodBaseData`. The base-data loader selects the range and opening

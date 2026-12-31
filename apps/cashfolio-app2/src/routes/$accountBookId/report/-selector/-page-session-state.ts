@@ -1,4 +1,8 @@
 import { readDisplayUnits, type DisplayRange } from "./-show-as";
+import {
+  isChosenComparison,
+  type ComparisonMode,
+} from "@/shared/reporting/comparison-calendar";
 import type { DisplayUnit } from "@/shared/reporting/period-display";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -39,10 +43,15 @@ export type GroupingDrillPaths = {
   gainsLosses: string[];
 };
 
-export type ComparisonMode = "previous" | "average" | "off";
+export type { ComparisonMode };
 
 export function isComparisonMode(value: unknown): value is ComparisonMode {
-  return value === "previous" || value === "average" || value === "off";
+  return (
+    value === "previous" ||
+    value === "average" ||
+    value === "off" ||
+    isChosenComparison(value)
+  );
 }
 
 export type ReportPageSessionState = {

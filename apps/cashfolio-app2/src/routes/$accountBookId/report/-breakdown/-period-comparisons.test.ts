@@ -76,7 +76,7 @@ test("merges current, previous and monthly-only activity by ID while retaining t
 
 function chart(
   path: string[] = [],
-  previousPeriod?: string,
+  ledgerPeriod?: string,
   tree = comparisonTree(current, prior, labelFor),
   sharedAverage = false,
 ) {
@@ -100,11 +100,11 @@ function chart(
           values: prior,
           label: sharedAverage
             ? "Average (3 Years)"
-            : previousPeriod
+            : ledgerPeriod
               ? "Previous Period"
               : "Historical Average",
           caption: "",
-          previousPeriod,
+          ledgerPeriod,
         },
         selectedBreakdown: "expense",
         selectedChartType: "bar",

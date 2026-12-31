@@ -6,7 +6,7 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { MonthPicker, YearPicker } from "@mantine/dates";
+import { CalendarGrid } from "./calendar-grid";
 import { IconChevronLeft } from "@tabler/icons-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,6 @@ import { Temporal } from "@/shared/temporal";
 import { fromUtcPlainDate } from "@/shared/temporal-adapters";
 import {
   calendarSpan,
-  startOfUnit,
   type RangeUnit,
 } from "@/shared/reporting/calendar-range";
 import { useUserLocale } from "@/user-locale-context";
@@ -24,7 +23,6 @@ import {
   type CalendarSelection,
   type Selection,
 } from "@/shared/reporting/period-selector-model";
-import classes from "./period-filter-action.module.css";
 
 type Props = {
   picker: CalendarSelection;
@@ -98,72 +96,22 @@ function RangeGrid({
     setAnchor(anchor ? null : day);
     setPreview(null);
   }
-  function cell(date: string) {
-    const day = Temporal.PlainDate.from(date);
-    const first = span?.start.equals(day);
-    const last = span?.end.subtract({ [unit]: 1 }).equals(day);
-    const inside =
-      !!span && date >= span.start.toString() && date < span.end.toString();
-    return {
-      "aria-label": label.format(fromUtcPlainDate(day)),
-      "aria-pressed": inside,
-      selected: first || last,
-      firstInRange: first,
-      lastInRange: last,
-      inRange: inside && !first && !last,
-      onPointerEnter: (e: React.PointerEvent<HTMLButtonElement>) => {
-        if (anchor && e.pointerType === "mouse" && !e.currentTarget.disabled)
-          setPreview(day);
-      },
-      onPointerLeave: () => setPreview(null),
-    };
-  }
   const initial = active?.to ?? max;
   const beforeFirstBooking = draft && !picker.canApply(draft);
-  const firstYear = Math.max(
-    min.year,
-    Math.min(max.year - 1, initial.year - 1),
-  );
-  const bounds = {
-    minDate: startOfUnit(min, unit).toString(),
-    maxDate: max.toString(),
-    fullWidth: true,
-    withCellSpacing: false,
-    value: null,
-  };
   return (
     <>
       <Text size="sm" c="dimmed" px="xs">
         {monthly ? t("monthHint") : t("yearHint")}
       </Text>
-      {monthly ? (
-        <MonthPicker
-          {...bounds}
-          data-testid="period-month-picker"
-          classNames={{
-            levelsGroup: classes.years,
-            monthsListControl: classes.month,
-          }}
-          numberOfColumns={min.year === max.year ? 1 : 2}
-          columnsToScroll={1}
-          maxLevel="year"
-          defaultDate={String(firstYear) + "-01-01"}
-          previousLabel={t("previousYear")}
-          nextLabel={t("nextYear")}
-          onMonthSelect={select}
-          getMonthControlProps={cell}
-        />
-      ) : (
-        <YearPicker
-          {...bounds}
-          data-testid="period-year-picker"
-          defaultDate={initial.toString()}
-          getYearControlProps={cell}
-          previousLabel={t("previousDecade")}
-          nextLabel={t("nextDecade")}
-          onYearSelect={select}
-        />
-      )}
+      <CalendarGrid
+        unit={unit}
+        min={min}
+        max={max}
+        initial={initial}
+        span={span}
+        onSelect={select}
+        onPreview={anchor ? setPreview : undefined}
+      />
       <Divider />
       {beforeFirstBooking && (
         <Text size="sm" role="status" c="dimmed">

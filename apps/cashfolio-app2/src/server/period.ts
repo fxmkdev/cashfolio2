@@ -4,6 +4,7 @@ import {
   type ReadCursor,
 } from "./valuation/history/continuation";
 import { runPriceRead } from "./valuation/history/work.server";
+import type { FlowComparisonMode } from "../shared/reporting/comparison-calendar";
 import type { FundDetailQuery } from "../shared/reporting/flow-of-funds";
 import {
   readBreakdownComparisonInput,
@@ -96,7 +97,7 @@ export const getBreakdownAverages = createServerFn({ method: "GET" })
 
 const getBreakdownComparisonsStep = createServerFn({ method: "GET" })
   .validator(
-    (data: PeriodReadRequest & { mode: "previous" | "average" } & ReadCursor) =>
+    (data: PeriodReadRequest & { mode: FlowComparisonMode } & ReadCursor) =>
       stepInput(data, readBreakdownComparisonInput(data)),
   )
   .handler(async ({ data: { query: data, continuation } }) => {

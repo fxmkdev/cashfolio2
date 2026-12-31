@@ -1,12 +1,15 @@
+import {
+  comparisonLedgerPeriod,
+  type FlowComparisonMode,
+} from "@/shared/reporting/comparison-calendar";
+import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
+import { comparisonLabel } from "../-selector/-comparison-options";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
 import { useReportLabels } from "@/hooks/use-report-labels";
 import type { getBreakdownComparisons } from "@/server/period";
-import {
-  flowComparisonPeriods,
-  type FlowComparisonMode,
-} from "@/shared/reporting/comparison-periods";
+import { flowComparisonPeriods } from "@/shared/reporting/comparison-periods";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import { resourceMessage } from "@/components/dialogs/resource-message";
 import { priorWindows } from "../-history/yearly-history";
@@ -32,7 +35,7 @@ export type BreakdownComparison = {
   sharedAverage?: boolean;
   label: string;
   caption: string;
-  previousPeriod?: string;
+  ledgerPeriod?: string;
   values?: CategoryAverages;
 };
 
@@ -73,7 +76,7 @@ function useComparisonRequest({
       mode === "off"
         ? []
         : flowComparisonPeriods(
-            priorWindows(overview),
+            priorWindows(overview, undefined, mode),
             overview.minBookingDate,
             mode,
           ),
@@ -83,7 +86,11 @@ function useComparisonRequest({
     async (signal: AbortSignal) => {
       if (!loadBreakdownComparisons || mode === "off") return null;
       const batch = await loadBreakdownComparisons({
-        data: { accountBookId, period: overview.selectedPeriodValue, mode },
+        data: {
+          accountBookId,
+          period: getSelectedExplicitPeriodValue(overview),
+          mode,
+        },
         signal,
         fetch: fetchWithResourceErrors,
       });
@@ -162,11 +169,9 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
         ? {
             sharedAverage,
             label:
-              mode === "previous"
-                ? t("calendar:previousPeriod")
-                : sharedAverage && periods.length
-                  ? t("reports:yearlyAverage", { count: periods.length })
-                  : t("reports:historicalAverage"),
+              sharedAverage && periods.length
+                ? t("reports:yearlyAverage", { count: periods.length })
+                : comparisonLabel(mode, t, userLocale),
             caption: flowCaption(
               mode,
               periods,
@@ -177,8 +182,10 @@ export function useCategoryComparisons(inputs: ComparisonInputs) {
               }),
               t,
             ),
-            previousPeriod:
-              mode === "previous" ? periods.at(-1)?.periodValue : undefined,
+            ledgerPeriod:
+              mode !== "average" && periods.length
+                ? comparisonLedgerPeriod(periods[0])
+                : undefined,
             values: batch?.[side],
           }
         : undefined,

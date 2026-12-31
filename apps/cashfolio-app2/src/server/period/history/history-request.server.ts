@@ -23,10 +23,8 @@ import {
   withHistoryDiagnostics,
 } from "../../history-performance.server";
 import { getHistoryWindow } from "./history-window";
-import {
-  comparisonRange,
-  comparisonPeriods,
-} from "../../../shared/reporting/comparison-periods";
+import { comparisonRange } from "../../../shared/reporting/comparison-calendar";
+import { comparisonPeriods } from "../../../shared/reporting/comparison-periods";
 import { toUtcPlainDate } from "../../../shared/temporal-adapters";
 import { resolvePeriodSelection } from "../period-selection";
 import {
@@ -163,6 +161,7 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     minDate.toISOString(),
     data.pageSize,
     comparisonRange(selected.multiYear, selected.from.toISOString()),
+    data.comparisonMode,
   );
   const partial =
     selected.granularity === "month"

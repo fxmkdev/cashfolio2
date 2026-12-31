@@ -1,4 +1,7 @@
-import { priorWindows } from "./-history/yearly-history";
+import {
+  comparisonLabel,
+  comparisonOptions,
+} from "./-selector/-comparison-options";
 import { displayRangeKey } from "./-selector/-show-as";
 import { DisplayContext, useReportDisplay, useDisplay } from "./-display";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
@@ -147,7 +150,10 @@ function ReportHeaderAndSummary({
         comparisonDetails={
           comparisons &&
           comparison !== "off" && (
-            <ComparisonSubtitle comparisons={comparisons} mode={comparison} />
+            <ComparisonSubtitle
+              comparisons={comparisons}
+              selection={comparisonLabel(comparison, t, userLocale)}
+            />
           )
         }
       />
@@ -282,18 +288,22 @@ export function ReportPageView({
       : undefined;
   const allowExtras =
     !multiYear && display?.unit !== "monthlyAverage" && session.ready;
-  const allowPrevious =
-    session.ready && (!multiYear || priorWindows(overview).length > 0);
-  const comparison: ComparisonMode = (
-    session.comparison === "previous" ? allowPrevious : allowExtras
-  )
-    ? session.comparison
-    : "off";
-  const effectiveSession = { ...session, comparison };
-  const { shell, changePeriod } = useReportPosition(
+  const options = useMemo(
+    () => comparisonOptions(overview, session.comparison, allowExtras),
+    [overview, session.comparison, allowExtras],
+  );
+  const comparison = session.ready ? options.mode : "off";
+  const { shell, changePeriod, changeComparison } = useReportPosition(
     selectedPeriodValue,
     onPeriodChange,
+    session.comparison,
+    session.setComparison,
   );
+  const effectiveSession = {
+    ...session,
+    comparison,
+    setComparison: changeComparison,
+  };
   const period = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange: changePeriod,
@@ -301,7 +311,7 @@ export function ReportPageView({
   const header = {
     display,
     session: effectiveSession,
-    allowPrevious,
+    options,
     period,
   };
   // A closed calendar period before book opening still has an empty History view.
@@ -346,7 +356,7 @@ export function ReportPageView({
               <ReportAnalysisSection
                 {...{
                   ...(allowExtras && { loadBreakdownAverages }),
-                  ...((allowPrevious || allowExtras) && {
+                  ...(options.visible && {
                     loadBreakdownComparisons,
                   }),
                   accountBookId,

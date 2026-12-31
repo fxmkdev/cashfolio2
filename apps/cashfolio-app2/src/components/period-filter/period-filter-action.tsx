@@ -1,3 +1,4 @@
+import { PeriodChoice } from "./period-choice";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,10 +10,8 @@ import {
   Text,
   Title,
   Tooltip,
-  UnstyledButton,
 } from "@mantine/core";
 import {
-  IconCheck,
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
@@ -55,30 +54,13 @@ function QuickPicks({
     if (!choice) return null;
     const dates = selectionLabel(choice.selection, locale);
     return (
-      <UnstyledButton
-        data-autofocus={choice.selected || undefined}
-        aria-label={label}
-        aria-description={dates}
+      <PeriodChoice
+        label={label}
+        dates={dates}
         key={choice.value}
-        className={classes.choice}
-        aria-pressed={choice.selected}
+        selected={choice.selected}
         onClick={() => choose(choice.value)}
-      >
-        <Text span size="sm" fw={500}>
-          {label}
-        </Text>
-        <Group gap={4} wrap="nowrap" justify="flex-end">
-          <Text
-            span
-            size="xs"
-            ta="right"
-            c={choice.selected ? undefined : "dimmed"}
-          >
-            {dates}
-          </Text>
-          {choice.selected && <IconCheck size={16} />}
-        </Group>
-      </UnstyledButton>
+      />
     );
   }
   return (

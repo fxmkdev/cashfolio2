@@ -302,3 +302,46 @@ it("isolates a pending previous-period summary from Yearly History in an average
   pending.resolve(historyBatch);
   await settle();
 });
+
+it("cancels superseded comparison reads without losing annual actuals", async () => {
+  const { overview, batch } = annualFixture(3, 3);
+  const pending = deferred<ReportHistoryBatch>();
+  const selected = {
+    ...batch,
+    points: [
+      {
+        ...batch.points[0],
+        periodValue: "3y-2023",
+        periodEndDate: "2023-12-31",
+      },
+    ],
+  };
+  const loadHistory = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.comparisonMode === "lastYear"
+      ? pending.promise
+      : data.comparisonMode
+        ? selected
+        : batch,
+  );
+  const view = (mode: "lastYear" | "years_2021-01-01_2023-12-31") =>
+    renderHook(() =>
+      useHistoryView(
+        { overview, loadHistory, accountBookId: "book", locale: "en-US" },
+        mode,
+        false,
+      ),
+    );
+  view("lastYear");
+  await settle();
+  const next = "years_2021-01-01_2023-12-31";
+  expect(view(next).request.data).toBe(batch);
+  expect(
+    loadHistory.mock.calls.find(
+      ([{ data }]) => data.comparisonMode === "lastYear",
+    )?.[0].signal.aborted,
+  ).toBe(true);
+  pending.resolve(batch);
+  await settle();
+  expect(view(next).bookComparison.data).toBe(selected);
+  expect(loadHistory).toHaveBeenCalledTimes(3);
+});

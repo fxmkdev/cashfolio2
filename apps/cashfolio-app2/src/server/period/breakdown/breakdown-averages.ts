@@ -1,3 +1,4 @@
+import type { ComparisonPeriod } from "../../../shared/reporting/comparison-calendar";
 import {
   fromUtcPlainDate,
   toUtcPlainDate,
@@ -13,7 +14,6 @@ import type { ExplicitPeriodSelection } from "../../../shared/reporting/period";
 import {
   comparisonPeriods,
   flowComparisonPeriods,
-  type ComparisonPeriod,
 } from "../../../shared/reporting/comparison-periods";
 import { addUtcDays } from "../../../shared/date";
 import type { EquityBooking } from "../../accounts/equity/bookings.server";

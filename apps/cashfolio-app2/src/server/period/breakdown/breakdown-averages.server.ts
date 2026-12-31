@@ -1,10 +1,12 @@
 import {
-  comparisonRange,
   comparisonPeriods,
   flowComparisonPeriods,
+} from "../../../shared/reporting/comparison-periods";
+import {
+  comparisonRange,
   type FlowComparisonMode,
   type ComparisonPeriod,
-} from "../../../shared/reporting/comparison-periods";
+} from "../../../shared/reporting/comparison-calendar";
 import { prisma } from "../../../prisma.server";
 import type { Money } from "../../../shared/money";
 import { addUtcDays } from "../../../shared/date";
@@ -113,6 +115,7 @@ async function readSnapshot({ accountBookId, period, mode }: Request) {
               start,
               undefined,
               comparisonRange(multiYear, from.toISOString()),
+              mode,
             ),
             start,
             mode,

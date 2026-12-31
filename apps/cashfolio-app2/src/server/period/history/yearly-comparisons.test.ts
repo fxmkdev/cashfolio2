@@ -57,6 +57,61 @@ beforeEach(() => {
   });
 });
 afterEach(cleanupHistory);
+it.each([
+  ["lastYear", "2025-03"],
+  ["months_2023-06-01_2023-06-30", "2023-06"],
+])(
+  "reads exactly one elapsed snapshot for %s",
+  async (comparisonMode, periodValue) => {
+    const result = await getPeriodHistory({
+      data: {
+        ...data,
+        comparisonPeriod: "2026-03",
+        granularity: "month",
+        comparisonMode,
+        pageSize: 1,
+      },
+    });
+    expect(result.points).toMatchObject([
+      {
+        periodValue,
+        periodEndDate: periodValue + "-17T00:00:00.000Z",
+        incomplete: { flows: true },
+      },
+    ]);
+    expect(snapshots).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("reads the exact custom range after clipping the report to yesterday", async () => {
+  const result = await getPeriodHistory({
+    data: {
+      ...data,
+      comparisonPeriod: "months_2026-01-01_2026-03-31",
+      comparisonMode: "months_2025-12-01_2026-02-28",
+      pageSize: 1,
+    },
+  });
+  expect(result.points).toMatchObject([
+    {
+      periodValue: "months_2025-12-01_2026-02-17",
+      periodEndDate: "2026-02-17T00:00:00.000Z",
+    },
+  ]);
+  expect(loadPeriodHistoryPoint).toHaveBeenCalledTimes(1);
+});
+it("ignores a start outside the book without reading a snapshot", async () => {
+  const result = await getPeriodHistory({
+    data: {
+      ...data,
+      comparisonMode: "years_2020-01-01_2020-12-31",
+      pageSize: 1,
+    },
+  });
+  expect(result.points).toEqual([]);
+  expect(snapshots).not.toHaveBeenCalled();
+  expect(loadPeriodHistoryPoint).not.toHaveBeenCalled();
+});
 
 it("uses the prior closed month without querying an opening balance", async () => {
   const result = await getPeriodHistory({

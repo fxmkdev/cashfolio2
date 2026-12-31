@@ -334,3 +334,37 @@ it("scales the change in spending but keeps the percentage and closing balance i
     [],
   );
 });
+
+it("matches one manual period by date, revision and currency and keeps the report divisor", () => {
+  const mode = "months_2025-12-01_2025-12-31";
+  const batch = {
+    ...historyBatch,
+    points: [{ ...december, expenses: 100, netWorth: 1000 }],
+  };
+  const overview = {
+    ...baseOverview,
+    stats: { ...baseOverview.stats, expenses: 300, endOfPeriodNetWorth: 1200 },
+  };
+  expect(matchesComparisons(overview, batch, 1, mode)).toBe(true);
+  for (const stale of [
+    { revision: "old" },
+    { referenceCurrency: "USD" },
+    { points: [january] },
+    { points: [{ ...december, periodEndDate: "2025-12-30" }] },
+  ]) {
+    expect(matchesComparisons(overview, { ...batch, ...stale }, 1, mode)).toBe(
+      false,
+    );
+  }
+  const result = summaryComparisons(
+    overview,
+    mode,
+    batch.points,
+    currency,
+    englishReportT,
+    2,
+  );
+  expect(result.change("expenses")).toBe("+€100.00 (+200%)");
+  expect(result.change("netWorth")).toBe("+€200.00 (+20%)");
+  expect(result.closingDate).toBe("Dec 31, 2025");
+});
