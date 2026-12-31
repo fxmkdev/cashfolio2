@@ -38,6 +38,39 @@ describe("reference balance precision", () => {
     expect(totals()).toEqual([undefined, undefined]);
   });
 
+  it.each([
+    ["0", 0, "0.004"],
+    ["0", null, undefined],
+    ["0", 1, undefined],
+    ["0.001", 0, undefined],
+  ] as const)(
+    "checks original %s and reference %s before treating foreign balances as zero",
+    (exactBalance, balanceInReferenceCurrency, expected) => {
+      const leaves = [
+        account("cash", {
+          balanceInReferenceCurrency: 0.004,
+          exactReferenceBalance: "0.004",
+        }),
+        account("archived", {
+          isActive: false,
+          currency: "USD",
+          balance: Number(exactBalance),
+          exactBalance,
+          balanceInReferenceCurrency,
+        }),
+      ];
+      const rows = [...leaves, account("group", { nodeType: "accountGroup" })];
+      const groups = calculateBalanceInReferenceCurrencyByGroupId(
+        new Map([["group", leaves]]),
+        rows,
+      );
+      expect(groups.get("group")?.exactReferenceBalance).toBe(expected);
+      expect(
+        calculateReferenceCurrencyBalanceTotal(rows)?.exactReferenceBalance,
+      ).toBe(expected);
+    },
+  );
+
   it("retains the last fractional digit when accumulated account balances cancel", () => {
     const large = "1" + "0".repeat(37);
     const fraction = "0." + "0".repeat(29) + "1";

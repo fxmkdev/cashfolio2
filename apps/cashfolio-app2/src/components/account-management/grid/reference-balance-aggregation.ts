@@ -16,6 +16,16 @@ const EMPTY_GROUP_BALANCE_AGGREGATION_BY_GROUP_ID = new Map<
   GroupBalanceAggregation
 >();
 
+function addNativeBalance(sum: Money | undefined, row: TreeRow) {
+  // A zero holding is valued without conversion. Require both reads to
+  // confirm zero before treating it as neutral in an otherwise native sum.
+  if (row.exactBalance === "0" && row.balanceInReferenceCurrency === 0)
+    return sum;
+  return row.exactReferenceBalance == null
+    ? undefined
+    : sum?.plus(row.exactReferenceBalance);
+}
+
 export function calculateReferenceCurrencyBalanceTotal(rows: TreeRow[]) {
   let sum = toMoney(0);
   let nativeSum: Money | undefined = startBalanceTotal();
@@ -23,10 +33,7 @@ export function calculateReferenceCurrencyBalanceTotal(rows: TreeRow[]) {
     if (row.nodeType !== "account") continue;
     if (row.balanceInReferenceCurrency == null) return null;
     sum = moneyAdd(sum, row.balanceInReferenceCurrency);
-    nativeSum =
-      row.exactReferenceBalance == null
-        ? undefined
-        : nativeSum?.plus(row.exactReferenceBalance);
+    nativeSum = addNativeBalance(nativeSum, row);
   }
   return {
     balanceInReferenceCurrency: toMoneyNumber(nativeSum ?? sum),
@@ -47,10 +54,7 @@ function calculateGroupAggregation(
   let hasMissingReferenceBalance = false;
   for (const child of rowsByParentKey.get(groupId) ?? []) {
     if (child.nodeType === "account") {
-      nativeSum =
-        child.exactReferenceBalance == null
-          ? undefined
-          : nativeSum?.plus(child.exactReferenceBalance);
+      nativeSum = addNativeBalance(nativeSum, child);
       hasAccountDescendants = true;
       if (child.balanceInReferenceCurrency == null)
         hasMissingReferenceBalance = true;
