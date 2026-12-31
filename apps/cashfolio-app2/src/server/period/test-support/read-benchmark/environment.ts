@@ -114,7 +114,7 @@ async function startRedis() {
       { timestamp: 1, value: 42 },
     ]);
     await client.del("smoke");
-    return { client, admin, stop };
+    return { client, admin, stop, path, username, password };
   } catch (error) {
     await stop();
     throw error;
@@ -122,6 +122,7 @@ async function startRedis() {
 }
 
 let redis: Awaited<ReturnType<typeof startRedis>>;
+export const privateRedis = () => redis;
 export const appRedis = () => redis.client;
 export const clearCaches = () => {
   resetProviders();

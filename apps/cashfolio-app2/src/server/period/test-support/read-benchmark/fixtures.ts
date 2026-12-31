@@ -101,26 +101,43 @@ function addControls(target: SeedBook, sparse: boolean) {
   );
 }
 
-function extendBook(target: SeedBook) {
+function extendBook(target: SeedBook, asOf: Date) {
   target.startDate = new Date("1922-07-15");
   for (const tx of target.transactions)
     if (tx.bookings.some((b) => b.accountKey === "opening"))
       for (const b of tx.bookings) b.date = new Date("1922-07-14");
   for (const day of ["1922-07-15", "1923-01-01", "2012-07-15"])
     transfer(target, new Date(day), "Early food", "current", "groceries", "17");
-  const now = toUtcPlainDate(new Date()).toString();
-  post(target, addUtcDays(new Date(now), -1), "Pending at cutoff", [
-    { accountKey: "current", value: "-41" },
-    { accountKey: "savings", value: "41", date: new Date(now) },
-  ]);
-  transfer(target, new Date(now), "Excluded", "current", "groceries", "567");
+  const day = toUtcPlainDate(asOf);
+  // January 1 has one shared cutoff. Otherwise exercise each independently.
+  for (const cutoff of new Set([
+    day.toString(),
+    day.with({ month: 1, day: 1 }).toString(),
+  ])) {
+    post(target, addUtcDays(new Date(cutoff), -1), "Pending at cutoff", [
+      { accountKey: "current", value: "-41" },
+      { accountKey: "savings", value: "41", date: new Date(cutoff) },
+    ]);
+  }
+  transfer(
+    target,
+    new Date(day.toString()),
+    "Excluded",
+    "current",
+    "groceries",
+    "567",
+  );
 }
-export async function seed(profile: Profile | "fresh", long = false) {
+export async function seed(
+  profile: Profile | "fresh",
+  long = false,
+  asOf = new Date(),
+) {
   const target = book(profile, profile, new Date("2015-01-01"));
   householdAccounts(target);
   if (profile !== "sparse") householdTransactions(target, today);
   addControls(target, profile === "sparse");
-  if (long) extendBook(target);
+  if (long) extendBook(target, asOf);
   if (profile === "oversized") {
     for (const tx of target.transactions) {
       if (tx.bookings[0].date.toISOString().startsWith("2025-"))
@@ -171,6 +188,7 @@ export async function seed(profile: Profile | "fresh", long = false) {
   return {
     accountBookId,
     profile,
+    asOf,
     revision: info.periodCacheRevision,
     rows: rows.map((b) => ({
       ...b,
@@ -218,7 +236,7 @@ function totals(rows: Rows) {
 export function expected(fixture: Fixture, window: number | LifetimePreset) {
   const { rows, accountBookId, revision, profile } = fixture;
   const lifetime = typeof window === "string" ? window : undefined;
-  const now = toUtcPlainDate(new Date());
+  const now = toUtcPlainDate(fixture.asOf);
   const from =
     typeof window === "number"
       ? `${2026 - window}-01-01`
@@ -245,6 +263,11 @@ export function expected(fixture: Fixture, window: number | LifetimePreset) {
   expect(postings.length - included.length).toBeGreaterThanOrEqual(
     lifetime ? 1 : 2,
   );
+  if (lifetime) {
+    const cutoff = addUtcDays(new Date(to), 1).toISOString().slice(0, 10);
+    expect(postings.some((b) => b.day === cutoff && b.value.eq(41))).toBe(true);
+    expect(included.some((b) => b.day === to && b.value.eq(-41))).toBe(true);
+  }
   const equity = included.filter(
     (b) =>
       b.account.equityAccountSubtype &&
