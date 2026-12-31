@@ -408,6 +408,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - Rolling-average window depends on mode:
       - monthly: trailing 12 periods
       - yearly: trailing 5 periods
+    - History ends yesterday UTC. On the first day of a month or year the last
+      completed unit keeps its rolling average and has no current-period
+      shading. A book with no closed days has only its opening balance.
     - Rolling averages exclude the current period. While earlier history is
       loading or if backfill fails, History hides averages that lack a full
       window of data, even when a scope change restores `All`. Once the book's

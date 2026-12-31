@@ -282,6 +282,7 @@ describe("addRollingAverageMetricToChartData", () => {
       createHistoryPoint({
         periodValue: "2026-03",
         periodLabel: "March 2026",
+        periodEndDate: "2026-03-17",
         totalReturn: 30,
         savings: 30,
         income: 30,
@@ -384,6 +385,7 @@ describe("addRollingAverageMetricToChartData", () => {
       periodMode: "month",
     });
 
+    expect(result.at(-1)?.rollingAverageMetric).toBe(8.5);
     expect(result[12]).toEqual(
       expect.objectContaining({
         rollingAverageMetric: 7.5,
@@ -412,6 +414,7 @@ describe("addRollingAverageMetricToChartData", () => {
       periodMode: "year",
     });
 
+    expect(result.at(-1)?.rollingAverageMetric).toBe(50);
     expect(result[5]).toEqual(
       expect.objectContaining({
         rollingAverageMetric: 40,

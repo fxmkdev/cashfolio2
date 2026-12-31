@@ -1,3 +1,4 @@
+import { addUtcDays, startOfUtcDay } from "../../../shared/date";
 import { fromUtcPlainDate } from "../../../shared/temporal-adapters";
 import { Temporal } from "../../../shared/temporal";
 import {
@@ -138,11 +139,17 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     });
     return { ...window, values, cutoffs: undefined };
   }
-  if (!data.comparisonPeriod)
+  if (!data.comparisonPeriod) {
+    // A cursor is exclusive and may name today's month or year. With no
+    // cursor, only include units containing at least one closed book day.
+    const maxDate = data.before ? now : addUtcDays(startOfUtcDay(now), -1);
+    if (!data.before && minDate > maxDate)
+      return { values: [], nextBefore: undefined, cutoffs: undefined };
     return {
-      ...getHistoryWindow({ ...data, minDate, maxDate: now }),
+      ...getHistoryWindow({ ...data, minDate, maxDate }),
       cutoffs: undefined,
     };
+  }
 
   const selected = resolvePeriodSelection({
     periodValue: data.comparisonPeriod,

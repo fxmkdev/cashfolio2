@@ -223,6 +223,14 @@ export function mapHistoryPointsToChartData(
   });
 }
 
+// On the first UTC day, the newest point is the previous completed unit.
+export function currentHistoryPeriod(chartData: HistoryChartDatum[]) {
+  const last = chartData.at(-1);
+  return last && last.periodMetricDate < addUtcDays(last.periodEndExclusive, -1)
+    ? last
+    : undefined;
+}
+
 function getRollingAverageWindowSize(periodMode: HistoryPeriodMode): number {
   return periodMode === "year" ? 5 : 12;
 }
@@ -238,13 +246,13 @@ export function addRollingAverageMetricToChartData(args: {
   }
 
   const windowSize = getRollingAverageWindowSize(args.periodMode);
-  const currentPeriodIndex = args.chartData.length - 1;
+  const current = currentHistoryPeriod(args.chartData);
 
   return args.chartData.map((datum, index) => {
     // Until the oldest batch arrives, a short window means earlier values
     // are missing. Only the book's actual start justifies a shorter average.
     if (
-      index === currentPeriodIndex ||
+      datum === current ||
       (args.isHistoryComplete === false && index + 1 < windowSize)
     ) {
       return {

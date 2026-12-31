@@ -150,6 +150,41 @@ describe("getPeriodHistory", () => {
     expect(loadHistoryOpeningBalancePoint).toHaveBeenCalledOnce();
   });
 
+  test.each([
+    ["month", "2026-03-01", ["2026-01", "2026-02"], "2026-02-28", 14],
+    ["year", "2027-01-01", ["2026"], "2026-12-31", 11],
+  ] as const)(
+    "keeps the prior %s close and the opening balance on day one",
+    async (granularity, today, periods, close, netWorth) => {
+      vi.setSystemTime(new Date(today));
+      const data = { accountBookId: "book-1", granularity };
+      const result = await getPeriodHistory({ data });
+      expect(result.points.map((point) => point.periodValue)).toEqual(periods);
+      expect(result.points.at(-1)).toMatchObject({
+        periodEndDate: new Date(close).toISOString(),
+        netWorth,
+      });
+      expect(result.openingBalancePoint).toMatchObject({
+        date: "2026-01-04T00:00:00.000Z",
+        netWorth: 110,
+      });
+      const before = today.slice(0, granularity === "month" ? 7 : 4);
+      expect(
+        (await getPeriodHistory({ data: { ...data, before } })).points,
+      ).toEqual(result.points);
+    },
+  );
+
+  test("keeps only the opening balance on the book's opening day", async () => {
+    vi.setSystemTime(new Date("2026-01-05T23:59:00Z"));
+    const result = await getPeriodHistory({
+      data: { accountBookId: "book-1", granularity: "month" },
+    });
+    expect(result.points).toEqual([]);
+    expect(result.openingBalancePoint?.netWorth).toBe(110);
+    expect(loadPeriodHistoryPoint).not.toHaveBeenCalled();
+  });
+
   test("batches only cold monthly windows and preserves the point order", async () => {
     vi.setSystemTime(new Date("2026-10-15T00:00:00Z"));
     const months = Array.from(

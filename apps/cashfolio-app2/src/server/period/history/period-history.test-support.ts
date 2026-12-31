@@ -1,3 +1,4 @@
+import { resolvePeriodSelection } from "../period-selection";
 import { vi } from "vitest";
 
 const revisionQuery = vi.hoisted(() => vi.fn());
@@ -95,12 +96,7 @@ const resetHistory = () => {
     async ({ period }: { period: string; accountBookId: string }) => ({
       selectedPeriodValue: period,
       selectedPeriodLabel: `Label ${period}`,
-      selectedPeriodEnd:
-        period === "2026-03"
-          ? new Date("2026-03-17T00:00:00.000Z")
-          : period === "2026-02"
-            ? new Date("2026-02-28T00:00:00.000Z")
-            : new Date("2026-01-31T00:00:00.000Z"),
+      selectedPeriodEnd: resolvePeriodSelection({ periodValue: period }).to,
       totalReturn: period.length,
       savings: period.length + 1,
       cashFlow: period.length + 8,
