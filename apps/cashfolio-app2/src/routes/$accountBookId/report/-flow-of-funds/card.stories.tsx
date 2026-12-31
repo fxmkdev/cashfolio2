@@ -342,7 +342,13 @@ export const LongCategoryName: Story = {
     );
     await userEvent.click(card.getByText("Table"));
     await expect(await card.findByText(longName)).toBeVisible();
+    const canvas = within(canvasElement);
+    const view = canvas.getByRole("button", { name: "View" });
+    await userEvent.click(view);
+    await canvas.findByRole("combobox", { name: "Group Accounts By" });
     await selectGrouping(canvasElement, "Asset Class");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(view).toHaveFocus());
     await expect(
       await card.findByText("Cash & Cash Equivalents"),
     ).toBeVisible();
