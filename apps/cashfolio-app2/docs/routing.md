@@ -355,10 +355,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - **Last Month**, **Month to Date** and individual calendar months show
     monthly History only. Highlight the selected month after up to 11 earlier
     months, starting no earlier than the opening month. Show the selected
-    month's total or closing balance and label a month in progress with its
-    dates through yesterday UTC. A category active only in earlier visible
-    months remains selectable and has zero activity in the selected month.
-    **Compare With** leaves the chart and its trailing average unchanged.
+    month's total or closing balance. Label partial months with the dates
+    covered, starting at book opening if later than the first of the month and
+    ending at yesterday UTC for a month in progress. A category active only in
+    earlier visible months remains selectable and has zero activity in the
+    selected month. **Compare With** leaves the chart and its trailing average
+    unchanged.
   - Year and **12 Months** start in **Monthly**. Switching to **Yearly**
     preserves the selected metric or category and report amount. The chart
     highlights the selected period alongside up to three earlier years.

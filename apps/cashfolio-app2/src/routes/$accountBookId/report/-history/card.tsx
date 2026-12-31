@@ -2,6 +2,7 @@ import { monthlySeries } from "./annual-history";
 import { toUtcPlainDate, fromUtcPlainDate } from "@/shared/temporal-adapters";
 import { formatRollingPeriodLabel } from "@/shared/reporting/period";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
+import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -87,6 +88,18 @@ function HistoryChart(props: ChartProps) {
   return <ComparisonChart {...props} seriesLabel={seriesLabel} />;
 }
 
+function selectedMonthLabel(
+  overview: HistoryProps["overview"],
+  locale: HistoryProps["locale"],
+) {
+  if (overview.selectedGranularity !== "month") return undefined;
+  const { from, to } = reportDates(
+    overview.periodDateRange,
+    overview.minBookingDate,
+  );
+  return rangeLabel("months", from, to, locale);
+}
+
 function ComparisonChart({
   overview,
   points,
@@ -164,16 +177,7 @@ function ComparisonChart({
         <HistoryFigures
           showTrailing={allowExtras}
           cutoff={overview.periodDateRange.to}
-          selectedRange={
-            overview.selectedGranularity === "month"
-              ? rangeLabel(
-                  "months",
-                  new Date(overview.periodDateRange.from),
-                  new Date(overview.periodDateRange.to),
-                  locale,
-                )
-              : undefined
-          }
+          selectedRange={selectedMonthLabel(overview, locale)}
           summary={summary}
           seriesLabel={seriesLabel}
           currencyFormatter={currencyFormatter}

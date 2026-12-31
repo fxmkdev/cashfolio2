@@ -41,6 +41,36 @@ export const MonthToDate: Story = {
   },
 };
 
+export const PartialOpeningMonth: Story = {
+  name: "Month to Date Starting on Book Opening",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "mtd",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("mtd"),
+      minBookingDate: "2026-03-12",
+      periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
+    },
+    loadHistory: fn<LoadReportHistory>(async ({ data }) =>
+      monthlyActuals(data),
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await history.findByText(/Mar 12.*17, 2026/);
+    await expect(
+      history.getByText("Trailing Monthly Average (0 complete months)"),
+    ).toBeVisible();
+    await expect(history.getByText("—")).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+    await expect(args.loadHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ pageSize: 1 }),
+      }),
+    );
+  },
+};
+
 export const BeforeOpeningMonth: Story = {
   name: "Last Month Before Book Opening",
   tags: ["regression", "!autodocs"],
