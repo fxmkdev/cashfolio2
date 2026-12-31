@@ -306,26 +306,23 @@ test("period picker opens on the selected page and shows history only for the ye
     const picker = page.getByTestId(pickerTestId);
     await periodPickerTrigger.click();
 
-    try {
-      await expect(picker).toBeVisible({ timeout: 2_000 });
-    } catch {
-      await periodPickerTrigger.click();
-      await expect(picker).toBeVisible();
-    }
-
+    await page.getByRole("button", { name: "Select Another Period" }).click();
+    await expect(picker).toBeVisible();
     return picker;
   };
 
   const history = page.getByRole("region", { name: "Monthly History" });
   await expect(history).toHaveCount(0);
   const monthPicker = await openPeriodPicker("period-month-picker");
-  await expect(monthPicker.getByRole("button", { name: "2025" })).toBeVisible();
+  await expect(
+    monthPicker.getByRole("button", { name: "April 2025" }),
+  ).toBeVisible();
 
   const periodModeControl = page.getByRole("radiogroup", {
     name: "Period Mode",
   });
   const monthlyUrl = page.url();
-  await periodModeControl.getByText("Year", { exact: true }).click();
+  await periodModeControl.getByText("Years", { exact: true }).click();
   const year = page
     .getByTestId("period-year-picker")
     .getByRole("button", { name: "2025" });
@@ -334,6 +331,7 @@ test("period picker opens on the selected page and shows history only for the ye
   await expect(periodPickerTrigger).toHaveText("April 2025");
   await expect(history).toHaveCount(0);
   await year.click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(periodPickerTrigger).toHaveText("2025");
 
   await expect(history.locator("canvas").first()).toBeVisible();
@@ -393,4 +391,27 @@ test("period previous/next controls update the period query parameter", async ({
     expectedPeriod: "2026-04",
   });
   await expect(periodPickerTrigger).toContainText("April 2026");
+});
+
+test("Previous and Next keep July to June together", async ({ page }) => {
+  await seedThreeBookingSplitTransaction({
+    accountBookId: seeded.accountBookId,
+    description: "E2E Prior July Seed",
+    currentAccountId: seeded.cashAccount.id,
+    debitAccountIds: [seeded.savingsAccount.id, seeded.expenseAccount.id],
+    date: "2024-06-07T00:00:00.000Z",
+  });
+  const path = "/" + seeded.accountBookId + "/report?period=";
+  await page.goto(path + "2026-06");
+  await page.getByTestId("period-picker-trigger").click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
+  const grid = page.getByTestId("period-month-picker");
+  await grid.getByRole("button", { name: "July 2025" }).click();
+  await grid.getByRole("button", { name: "June 2026" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page).toHaveURL(path + "12m-2026-06");
+  await page.getByRole("button", { name: "Previous Period" }).click();
+  await expect(page).toHaveURL(path + "12m-2025-06");
+  await page.getByRole("button", { name: "Next Period" }).click();
+  await expect(page).toHaveURL(path + "12m-2026-06");
 });

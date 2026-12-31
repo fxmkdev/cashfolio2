@@ -113,12 +113,13 @@ test("period controls preserve search context and follow browser history", async
   await expect(picker).toContainText("June 2026");
 
   await picker.click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
   await expect(page.getByRole("button", { name: "Clear Filter" })).toHaveCount(
     0,
   );
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Period Mode" }),
-    "Year",
+    "Years",
   );
   await expect(page.getByTestId("period-year-picker")).toBeVisible();
   await expect(picker).toHaveText("June 2026");
@@ -126,6 +127,7 @@ test("period controls preserve search context and follow browser history", async
   await expect(page.getByTestId("period-year-picker")).toBeHidden();
   await expect(page).toHaveURL(nextUrl.href);
   await picker.click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
   await expect(page.getByTestId("period-month-picker")).toBeVisible();
 
   await page.goto(`/${seeded.accountBookId}/transactions`);
@@ -141,8 +143,10 @@ test("Forward discards an open 12 Months picker when restoring a calendar month"
   const grid = page.getByTestId("period-month-picker");
   const mode = page.getByRole("radiogroup", { name: "Period Mode" });
   await trigger.click();
-  await mode.getByText("Month", { exact: true }).click();
-  await grid.getByRole("button", { name: /May/ }).click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
+
+  await grid.getByRole("button", { name: "May 2026" }).click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(trigger).toHaveText("May 2026");
   const mayUrl = page.url();
   expect(new URL(mayUrl).searchParams.get("period")).toBe("2026-05");
@@ -150,16 +154,18 @@ test("Forward discards an open 12 Months picker when restoring a calendar month"
   await page.goBack();
   await expect(trigger).toContainText("Jun 2026");
   await trigger.click();
-  await expect(mode.getByRole("radio", { name: "12 Months" })).toBeChecked();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
+  await expect(mode.getByRole("radio", { name: "Months" })).toBeChecked();
   await page.goForward();
   await expect(trigger).toHaveText("May 2026");
   await expect(mode).toBeHidden();
 
   await trigger.click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
   await expect(
-    mode.getByRole("radio", { name: "Month", exact: true }),
+    mode.getByRole("radio", { name: "Months", exact: true }),
   ).toBeChecked();
-  await expect(grid.getByRole("button", { name: /May/ })).toHaveAttribute(
+  await expect(grid.getByRole("button", { name: "May 2026" })).toHaveAttribute(
     "data-selected",
     "true",
   );

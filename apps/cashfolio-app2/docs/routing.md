@@ -252,22 +252,16 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Structure (default) and Asset Class. Grouping and independent drill paths are
   stored per book in session storage. Expenses and Income retain their category
   structure.
-  - In reports, Transactions, and ledgers, switching picker modes only changes
-    the grid. Selecting a period closes the picker and loads that period.
-    Dismissing the picker discards any preview and restores the active mode when
-    reopened. The outer arrows always step the active period directly.
-  - **12 Months** previews the latest 12 completed calendar months in UTC when
-    entered from Month or Year. Choose an ending month to fix the range. The
-    outer arrows move the ending month by one month. The shared picker shows two
-    consecutive years, stacked on narrow screens. Hover or focus an ending month
-    in either year to preview the range. Click or press Enter to select it. On
-    touchscreens, tap to preview and choose **Apply** to confirm. The arrows
-    inside the picker browse one year at a time without changing the report. The
-    range starts no earlier than the book's start date, including a partial
-    first month. A book that starts this month shows “No completed months yet.”
-    In that state, the Report heading, browser title, picker and gain/loss
-    breadcrumb use the display language for **12 Months**. Actual date ranges
-    follow Regional Format. The Report still defaults to Last Month.
+  - Reports, Transactions and eligible ledgers share
+    [Quick Picks and free selection](ui/reporting.md#period-selection). Only a
+    Quick Pick, Apply or a navigation arrow changes the URL. Each arrow moves by
+    one full range. For example, Previous takes `12m-2026-06` to `12m-2025-06`.
+    The Period report defaults to Last Month.
+  - Custom links use `months_YYYY-MM-DD_YYYY-MM-DD` or
+    `years_YYYY-MM-DD_YYYY-MM-DD`. Both dates are inclusive. The prefix
+    preserves the picker mode. Reports clip to book opening and yesterday UTC.
+    Report details pin the resolved dates, including partial months and years.
+    Direct booking filters include today and scheduled bookings.
   - Year and **12 Months** default to **Total**. Each remembers its own **Show
     As** choice per book in the tab. A saved **Monthly Average** applies only
     when the effective UTC range consists of at least two whole months. A
@@ -275,12 +269,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     The preference resumes on the next eligible range. Only `period` enters the
     URL. Details pin the year or rolling end month and show actual amounts.
   - Wait for session restoration before requesting comparisons or earlier
-    months. While averaging, hide **Compare With**, changes, comparison columns
-    and trailing series. Keep the History view, metric, scope and actuals.
-    Yearly shows the selected period alone. Cancel outstanding comparison and
-    trailing reads and ignore late replies. Returning to Total restores the
-    saved comparison and the usual History and table windows described below.
-    Preserve paths found only in comparison data until that data returns.
+    months. Previous Period remains available in either average unit. Preserve
+    the Historical Average preference and comparison-only paths while it is
+    unavailable. Keep History on actuals.
   - The Income and Expenses tables show an average next to **Amount** for
     categories, groups and the pinned total. Month reports show **Trailing
     Monthly Average** over up to 12 complete UTC months through the report end,
@@ -642,9 +633,9 @@ controllers.
   - `period?: string` for explicit period filtering on supported account types
     (asset, liability, and non-opening-balance equity)
     - Valid explicit periods clamp to account-book date bounds, preserving empty
-      periods before an asset/liability account's first booking. The picker
-      still starts at that first booking: Previous is disabled for earlier
-      periods and Next advances to the first selectable period.
+      periods before an asset/liability account's first booking. Previous is
+      disabled for periods entirely before that booking. Next advances a single
+      month or year to the first selectable period.
 - `$accountBookId/transactions/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight all visible booking
     rows for a transaction
@@ -654,12 +645,9 @@ controllers.
   `$accountBookId/report/gains-losses/$accountId/route.tsx` both use
   `period?: string` with the same normalized period semantics.
   - Direct links accept `last-3-years`, `last-5-years` and `last-10-years`. A
-    pin such as `5y-2025` fixes the inclusive end year. The selector model steps
-    by one year, bounded by the first complete book year and the last completed
-    UTC year. Future ends clamp to the latter. Invalid values retain the Last
-    Month default. Choosing a span in the picker previews complete end years.
-    Apply the moving preset or select a specific year to navigate. Closing the
-    picker leaves the report unchanged.
+    pin such as `5y-2025` fixes the inclusive end year. Arrows move by the full
+    span. Future ends clamp to the last completed UTC year. Invalid values
+    retain the Last Month default. Existing shorter links show actual coverage.
   - `all-time` includes the book start through yesterday UTC. A fresh tab
     defaults to Total. `all-complete-years` includes every complete calendar
     year since opening and follows the fixed spans' defaults. They retain
@@ -673,17 +661,17 @@ controllers.
     fresh tab on a complete-year preset defaults to Annual Average for two or
     more complete years. One year defaults to Total and also supports Monthly
     Average. An ineligible preference is retained for the next eligible range.
-    With no complete years, span choices are disabled and direct links show **No
+    With no complete years, span choices are hidden and direct links show **No
     complete years yet**. Switching units preserves grouping, expansion, drill
     paths and History scope. Returning to Month or a shorter report in Total
     restores the comparison preference.
   - The fixed-span overview returns `multiYear.requestedYears`, `yearCount` and
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
-    an empty range and a null date label. Multi-year links skip comparisons,
-    trailing averages and the existing monthly History requests. Their
-    [annual History card](server/reporting.md#annual-history) shows the actual
-    years and uses the selected scope's overview average for flows.
+    an empty range and a null date label. Fixed spans support a single previous
+    window and skip trailing averages and the existing monthly History requests.
+    Their [annual History card](server/reporting.md#annual-history) shows the
+    actual years and uses the selected scope's overview average for flows.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

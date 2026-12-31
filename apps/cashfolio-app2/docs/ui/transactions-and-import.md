@@ -76,10 +76,11 @@ panel. Account links and bulk-selection checkboxes do not open details.
   in Debit and negative values show as positive amounts in Credit.
 - **Period filter**: Uses the same explicit period filter control as the account
   ledger, bounded by the account-book start date and the latest booking date.
-  Report drill-downs also support **12 Months** with a fixed ending month.
-  Direct visits default to the current month. If any booking intersects the
-  selected period, the page shows the complete transaction, including bookings
-  outside that period.
+  Quick Picks and free selection support a single month or year and ranges of
+  either. Report drill-downs pin the report cutoff. Direct filters include
+  scheduled bookings in the chosen months or years. Direct visits default to the
+  current month. If any booking intersects the selected period, the page shows
+  the complete transaction, including bookings outside that period.
 - **Actions**: Add Transaction and Edit open the split transaction editor
   without a locked current account booking. The details header reuses the
   ledger's secondary `SplitButton` with `variant="default"`: Edit is the main

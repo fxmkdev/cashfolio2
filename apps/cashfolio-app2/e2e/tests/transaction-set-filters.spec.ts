@@ -74,14 +74,16 @@ function setFilter(page: Page, column: string) {
 async function switchToYear(page: Page) {
   const picker = page.getByTestId("period-picker-trigger");
   await picker.click();
+  await page.getByRole("button", { name: "Select Another Period" }).click();
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Period Mode" }),
-    "Year",
+    "Years",
   );
   await page
     .getByTestId("period-year-picker")
     .getByRole("button", { name: "2026" })
     .click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(picker).toHaveText("2026");
 }
 

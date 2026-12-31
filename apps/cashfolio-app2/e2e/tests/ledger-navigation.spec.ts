@@ -460,17 +460,9 @@ test("browser Back restores the multi-year unit, category table and expanded pat
   const unit = page.getByRole("combobox", { name: "Show As" });
   await expect(unit).toHaveValue("Annual Average");
   const trigger = page.getByTestId("period-picker-trigger");
-  await page.getByRole("button", { name: "Previous Period" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(trigger).toBeFocused();
+  await trigger.focus();
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("button", { name: "5 Years", exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "10 Years", exact: true }),
-  ).toBeFocused();
+  await expect(page.getByTestId("period-quick-picks")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL(source);

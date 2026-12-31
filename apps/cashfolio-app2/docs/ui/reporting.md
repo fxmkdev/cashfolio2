@@ -5,10 +5,27 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [UI patterns](../ui-patterns.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Period selection
+
+Reports, Transactions and eligible ledgers share the same picker. **Quick
+Picks** shows the dates next to each choice. Selecting a row applies it
+immediately. **Last 12 Months** ends with the most recently completed UTC month.
+The last 3, 5 and 10 complete years end in December. Omit shortcuts that would
+duplicate **All Complete Years** or promise more history than the book contains.
+
+Use **Select Another Period** for free selection. **Months** precedes **Years**.
+Choose one unit or two endpoints in either order. The preview includes both
+endpoints, even across calendar pages. **Apply** commits the draft. Cancel,
+Escape and returning to Quick Picks discard it.
+
+Previous and Next show the destination dates and move by the selected number of
+calendar units. July 2025 through June 2026 moves back to July 2024 through
+June 2025. Disable a direction that would shorten the requested step. A report
+includes dates through yesterday UTC. Direct booking searches include today and
+scheduled entries. Report links keep the exact dates shown in the report.
+
 ## Complete calendar years
 
-Choose **3 Years**, **5 Years** or **10 Years**, then choose the last complete
-years or pin an end year. The heading shows the actual dates and covered count.
 Short books exclude a partial opening year. All complete years count, including
 inactive years. **Show As** defaults to **Annual Average** for two or more
 years. Switch to **Total** or **Monthly Average** without loading new data. A
@@ -35,10 +52,13 @@ For example, a book opened October 1 with a rolling cutoff of December 31
 divides by three. An October 2 opening keeps Total. Never round either boundary
 to make an average available.
 
-Keep the Monthly and Yearly History views on actuals. In Monthly Average, hide
-the trailing line, earlier years, comparison controls and changes. Keep the
-selected metric and scope. Total restores the saved comparison and independent
-trailing window.
+History shows actuals. The selected unit determines whether custom ranges have
+monthly or yearly points. Label partial edges with their actual dates. A custom
+month range defaults to Total. For eligible ranges, **Previous Period** works in
+Total, Monthly Average and Annual Average. Divide both flows and their
+difference by the same unit count. Compute percentage changes from totals. Keep
+balances, rates, History and individual bookings unscaled. Suspend a saved
+Historical Average while it is unavailable and restore it when eligible.
 
 For each flow in the selected report, use the same pricing status in Total and
 Monthly Average. Show a dash and omit the change when the selected amount is
@@ -83,11 +103,15 @@ Escape or selection.
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual
 amounts. Annual History always shows actual years and, for eligible flows, the
-annual reference line. Fixed spans omit comparisons and trailing requests.
-**Trailing Monthly Average** on shorter periods describes a separate window of
-up to twelve complete months, with its own dates and count.
+annual reference line. Fixed spans omit trailing requests. **Trailing Monthly
+Average** on shorter periods describes a separate window of up to twelve
+complete months, with its own dates and count.
 
 ## Report comparisons
+
+Offer Previous Period for complete custom and fixed ranges when the book
+includes the entire preceding range. Use the same dates as the previous arrow.
+Keep the existing month-to-date and year-to-date comparisons.
 
 When **Compare With** is active, the subtitle under the period title shows the
 previous date range or the historical average’s period count and range. For a
