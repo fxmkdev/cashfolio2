@@ -8,6 +8,36 @@ import {
 import type { TreeRow } from "./rows";
 
 describe("reference balance precision", () => {
+  it("exposes exact totals only when all descendants use the reference currency", () => {
+    const group = account("group", { nodeType: "accountGroup" });
+    const leaves = [
+      account("a", {
+        balanceInReferenceCurrency: 1e15,
+        exactReferenceBalance: "1000000000000000.004",
+      }),
+      account("b", {
+        balanceInReferenceCurrency: -1e15,
+        exactReferenceBalance: "-1000000000000000",
+      }),
+    ];
+    function totals() {
+      const rows = [group, ...leaves];
+      const groups = calculateBalanceInReferenceCurrencyByGroupId(
+        new Map([["group", leaves]]),
+        rows,
+      );
+      return [
+        groups.get("group")?.exactReferenceBalance,
+        calculateReferenceCurrencyBalanceTotal(rows)?.exactReferenceBalance,
+      ];
+    }
+    expect(totals()).toEqual(["0.004", "0.004"]);
+    leaves.push(
+      account("fx", { currency: "USD", balanceInReferenceCurrency: 0.001 }),
+    );
+    expect(totals()).toEqual([undefined, undefined]);
+  });
+
   it("preserves cents through nested units/classes and independently of leaf order", () => {
     const source = [
       account("large", { currency: "USD", balanceInReferenceCurrency: 1e15 }),
@@ -40,7 +70,10 @@ describe("reference balance precision", () => {
       hasMissingReferenceBalance: false,
     });
     for (const rows of [source, [...source].reverse(), projected])
-      expect(calculateReferenceCurrencyBalanceTotal(rows)).toBe(0.01);
+      expect(
+        calculateReferenceCurrencyBalanceTotal(rows)
+          ?.balanceInReferenceCurrency,
+      ).toBe(0.01);
   });
 
   it("withholds incomplete totals, ignores headings, and preserves empty totals", () => {
@@ -57,8 +90,10 @@ describe("reference balance precision", () => {
         }),
         account("leaf", { balanceInReferenceCurrency: 0.1 }),
         account("other", { balanceInReferenceCurrency: 0.2 }),
-      ]),
+      ])?.balanceInReferenceCurrency,
     ).toBe(0.3);
-    expect(calculateReferenceCurrencyBalanceTotal([])).toBe(0);
+    expect(
+      calculateReferenceCurrencyBalanceTotal([])?.balanceInReferenceCurrency,
+    ).toBe(0);
   });
 });

@@ -39,6 +39,7 @@ export type ReferenceCurrencyTotalFooterRow = {
   rowType: "referenceCurrencyTotalFooter";
   name: string;
   balanceInReferenceCurrency: number | null;
+  exactReferenceBalance?: string;
 };
 export type AccountsGridRow =
   AccountGridTreeRow | ReferenceCurrencyTotalFooterRow;

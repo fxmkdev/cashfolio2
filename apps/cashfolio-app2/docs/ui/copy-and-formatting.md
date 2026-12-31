@@ -197,6 +197,15 @@ Precision behavior:
     example, COP and KRW use `0`, CHF uses `2`, KWD uses `3`, and CLF uses `4`
   - cryptocurrencies: Kraken `display_decimals` (with fallback to `8`)
   - securities: `0` decimals
+- **Ledger, Transactions and Accounts** use a dotted underline when the
+  displayed amount hides nonzero digits. Hovering shows the exact value in the
+  active locale. Check each balance independently, including when it displays as
+  zero. The underline disappears when fractions cancel. Use the original amount
+  even when it appears in a reference currency column. Exclude converted values,
+  security valuations and totals that include conversions. Use `amountColumn` or
+  `bookingAmountColumns` from `src/components/grid/amount-column.ts` with plain
+  decimal text from the server. Keep the numeric cell value for sorting and
+  filtering.
 - **Transaction entry** uses `DecimalTextInput` with the same locale separators
   and the decimal string from `react-number-format`. Keep all digits through
   blur, editor changes and submission. Validate against the database limit of 35

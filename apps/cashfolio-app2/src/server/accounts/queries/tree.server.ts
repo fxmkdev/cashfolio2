@@ -85,6 +85,7 @@ export async function queryAccountTreeData(
     });
 
   const accountRows = buildAccountRows({
+    referenceCurrency,
     accounts: normalizedAccounts,
     rawBalanceByAccountId,
     allScheduledRawBalanceByAccountId,

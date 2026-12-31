@@ -4,6 +4,7 @@ import { LedgerPageStoryHarness } from "./page-view.story-harness";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import { defaultAssetClassIds } from "@/shared/classification/asset-class";
+import { rows } from "./page-view.story-fixtures";
 import { ledgerPageStoryMeta } from "./page-view.story-meta";
 
 const meta: Meta<typeof LedgerPageView> = {
@@ -37,6 +38,47 @@ export const HappyPath: Story = {
     await expect(
       canvas.queryByRole("link", { name: "Archive" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+export const RoundedAmounts: Story = {
+  render: () => (
+    <LedgerPageStoryHarness
+      rows={[
+        {
+          ...rows[0],
+          bookingValue: -84.503,
+          credit: 84.503,
+          exactAmount: "84.503",
+          balance: 915.497,
+          exactBalance: "915.497",
+        },
+        { ...rows[1], exactAmount: "1000", exactBalance: "1000" },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const cell = (id: string, field: string) =>
+      canvasElement.querySelector<HTMLElement>(
+        `.ag-row[row-id="${id}"] .ag-cell[col-id="${field}"]`,
+      )!;
+    await waitFor(() => expect(cell("booking-2", "credit")).toBeVisible());
+    for (const field of ["credit", "balance"]) {
+      const style = getComputedStyle(cell("booking-2", field));
+      await expect(style.textDecorationLine).toBe("underline");
+      await expect(style.textDecorationStyle).toBe("dotted");
+    }
+    await expect(
+      getComputedStyle(cell("booking-1", "balance")).textDecorationLine,
+    ).toBe("none");
+    await userEvent.hover(cell("booking-2", "balance"));
+    await waitFor(
+      () =>
+        expect(canvasElement.querySelector(".ag-tooltip")).toHaveTextContent(
+          "915.497",
+        ),
+      { timeout: 4000 },
+    );
   },
 };
 

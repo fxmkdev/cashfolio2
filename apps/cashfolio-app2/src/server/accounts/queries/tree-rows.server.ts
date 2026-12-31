@@ -1,3 +1,4 @@
+import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
 import type { AccountTreeRow } from "../../../shared/accounts/account-tree";
 import { sortAccountHierarchyNodes } from "../../../shared/accounts/account-hierarchy-order";
 export type { AccountTreeRow } from "../../../shared/accounts/account-tree";
@@ -102,6 +103,7 @@ export function filterGroupsForAccountState(args: {
 }
 
 export function buildAccountRows(args: {
+  referenceCurrency: string;
   accounts: AccountTreeAccount[];
   rawBalanceByAccountId: Map<string, Money>;
   allScheduledRawBalanceByAccountId: Map<string, Money>;
@@ -177,6 +179,13 @@ export function buildAccountRows(args: {
         statementImportCsvFormat: account.statementImportCsvFormat,
         isCashAccount: account.isCashAccount,
         balance: displayBalance,
+        ...(isReferenceCurrencyUnit({
+          unit: account.unit,
+          currency: account.currency,
+          referenceCurrency: args.referenceCurrency,
+        })
+          ? { exactReferenceBalance: displayBalance?.toFixed() }
+          : { exactBalance: displayBalance?.toFixed() }),
         balanceInReferenceCurrency: displayBalanceInReferenceCurrency,
         openingBalance: displayOpeningBalance,
         parentId: account.groupId ?? undefined,

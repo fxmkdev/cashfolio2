@@ -28,6 +28,8 @@ export function getReferenceRowsStateKey(rows: TreeRow[]) {
       row.parentId ?? "",
       row.sortOrder ?? "",
       row.balance ?? "",
+      row.exactBalance,
+      row.exactReferenceBalance,
       row.unit ?? "",
       row.currency ?? "",
       row.tradeCurrency ?? "",

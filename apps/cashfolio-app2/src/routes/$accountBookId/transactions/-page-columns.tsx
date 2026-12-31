@@ -10,10 +10,11 @@ import type {
 } from "ag-grid-enterprise";
 import type { RebookingState } from "./-page-view";
 import { getUnitFilterValue } from "@/components/grid/unit-filter-value";
+import { DATE_COLUMN } from "@/components/grid/column-types";
 import {
-  DATE_COLUMN,
-  FORMATTED_NUMERIC_COLUMN,
-} from "@/components/grid/column-types";
+  amountColumn,
+  bookingAmountColumns,
+} from "@/components/grid/amount-column";
 import { LinkAnchor } from "@/components/navigation/link-anchor";
 import {
   getUniqueMultiValueFilterLabels,
@@ -79,6 +80,8 @@ export function useTransactionsColumnDefs(args: {
   return useMemo(() => {
     const referenceCurrencyDisplayDecimals =
       getCurrencyDecimals(referenceCurrency);
+    const { bookingAmount, referenceAmount } =
+      bookingAmountColumns<TransactionsBookingRow>(referenceCurrency);
 
     const accountSearch = (transactionId: string) => ({
       transactionId,
@@ -160,38 +163,28 @@ export function useTransactionsColumnDefs(args: {
         field: "debit",
         headerName: t("debit"),
         initialWidth: 110,
-        type: FORMATTED_NUMERIC_COLUMN,
+        ...bookingAmount,
         filter: "agNumberColumnFilter",
       },
       {
         field: "credit",
         headerName: t("credit"),
         initialWidth: 110,
-        type: FORMATTED_NUMERIC_COLUMN,
+        ...bookingAmount,
         filter: "agNumberColumnFilter",
       },
       {
         field: "referenceDebit",
         headerName: t("debitCurrency", { currency: referenceCurrency }),
         initialWidth: 110,
-        type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: () => referenceCurrencyDisplayDecimals,
-          },
-        },
+        ...referenceAmount,
         filter: "agNumberColumnFilter",
       },
       {
         field: "referenceCredit",
         headerName: t("creditCurrency", { currency: referenceCurrency }),
         initialWidth: 110,
-        type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: () => referenceCurrencyDisplayDecimals,
-          },
-        },
+        ...referenceAmount,
         filter: "agNumberColumnFilter",
       },
       {
@@ -318,31 +311,25 @@ export function useTransactionsColumnDefs(args: {
         field: "originalAmount",
         headerName: t("amount"),
         initialWidth: 110,
-        type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: ({ data }: { data: unknown }) => {
-              const row = data as TransactionsRow | undefined;
-              return getUnitDisplayDecimals({
-                unit: row?.originalAmountUnit,
-                currency: row?.originalAmountCurrency,
-                cryptocurrency: row?.originalAmountCryptocurrency,
-              });
-            },
-          },
-        },
+        ...amountColumn<TransactionsRow>(
+          (row) => row.exactOriginalAmount,
+          (row) =>
+            getUnitDisplayDecimals({
+              unit: row.originalAmountUnit,
+              currency: row.originalAmountCurrency,
+              cryptocurrency: row.originalAmountCryptocurrency,
+            }),
+        ),
         filter: "agNumberColumnFilter",
       },
       {
         field: "referenceAmount",
         headerName: t("amountCurrency", { currency: referenceCurrency }),
         initialWidth: 130,
-        type: FORMATTED_NUMERIC_COLUMN,
-        context: {
-          formattedNumeric: {
-            getDisplayDecimals: () => referenceCurrencyDisplayDecimals,
-          },
-        },
+        ...amountColumn<TransactionsRow>(
+          (row) => row.exactReferenceAmount,
+          () => referenceCurrencyDisplayDecimals,
+        ),
         filter: "agNumberColumnFilter",
       },
     ];

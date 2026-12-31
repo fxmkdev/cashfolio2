@@ -40,6 +40,7 @@ type SelectColumnGroup = { group: string; items: SelectColumnOption[] };
 type FormattedNumericColDefConfig = {
   formattedNumericMode?: FormattedNumericMode;
   preservePrecision?: boolean;
+  getExactValue?: (data: unknown) => string | undefined;
   getDisplayDecimals?: (params: {
     data: unknown;
     value: number | null | undefined;
@@ -62,7 +63,7 @@ function getFormattedNumericConfig(
     .formattedNumeric ?? {}) as FormattedNumericColDefConfig;
 }
 
-function getDefaultDisplayDecimals(data: unknown): number {
+export function getDefaultDisplayDecimals(data: unknown): number {
   if (
     typeof data === "object" &&
     data !== null &&
@@ -369,10 +370,13 @@ export const columnTypes: AgGridReactProps["columnTypes"] = {
           value: typeof value === "number" ? value : Number(value),
         }) ?? getDefaultDisplayDecimals(data);
 
-      return numericFormatter(value.toString(), {
+      const text =
+        (data != null ? config.getExactValue?.(data) : undefined) ??
+        value.toString();
+      return numericFormatter(text, {
         ...format,
         decimalScale: config.preservePrecision
-          ? Math.max(decimals, value.toString().split(".")[1]?.length ?? 0)
+          ? Math.max(decimals, text.split(".")[1]?.length ?? 0)
           : decimals,
         fixedDecimalScale: true,
       });

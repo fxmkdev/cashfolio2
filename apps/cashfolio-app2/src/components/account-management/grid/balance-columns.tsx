@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { GridCellLoading } from "@/components/grid/grid-cell-loading";
 import { type ColDef, type ICellRendererParams } from "ag-grid-enterprise";
-import { FORMATTED_NUMERIC_COLUMN } from "@/components/grid/column-types";
+import { amountColumn } from "@/components/grid/amount-column";
 import { getCurrencyDecimals } from "@/shared/units/unit-format";
 import type { GroupBalanceAggregation } from "./reference-balance-aggregation";
 import {
@@ -48,7 +48,9 @@ function buildBalanceColumn(
     field: "balance",
     headerName: t("accounts:balance"),
     initialWidth: 130,
-    type: FORMATTED_NUMERIC_COLUMN,
+    ...amountColumn<AccountsGridRow>((row) =>
+      row.rowType === "account" ? row.exactBalance : undefined,
+    ),
     filter: "agNumberColumnFilter",
     valueGetter: ({ data }) =>
       getAccountListBalanceValue({ data, referenceCurrency }),
@@ -86,8 +88,10 @@ function buildReferenceBalanceColumn(
       currency: options.referenceCurrency,
     }),
     initialWidth: 170,
-    type: FORMATTED_NUMERIC_COLUMN,
-    context: { formattedNumeric: { getDisplayDecimals: () => decimals } },
+    ...amountColumn<AccountsGridRow>(
+      (row) => row.exactReferenceBalance,
+      () => decimals,
+    ),
     filter: "agNumberColumnFilter",
     valueGetter: ({ data }) => {
       if (!data) return null;

@@ -72,7 +72,7 @@ export function addGroupAssetClassSummaries(
 export function useReferenceCurrencyBalanceTotal(
   rows: TreeRow[],
   enabled = true,
-): number | null {
+) {
   return useMemo(
     () => (enabled ? calculateReferenceCurrencyBalanceTotal(rows) : null),
     [enabled, rows],

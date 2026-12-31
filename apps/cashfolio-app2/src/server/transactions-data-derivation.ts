@@ -1,3 +1,5 @@
+import { isReferenceCurrencyUnit } from "@/shared/units/reference-currency-display";
+import { sumBookingAmounts } from "@/shared/transactions/booking-amount";
 import { formatUtcDate } from "@/shared/date";
 import type { Money } from "../shared/money";
 import { Unit } from "../.prisma-client/enums";
@@ -33,6 +35,7 @@ export type TransactionsDerivedBookingRow = {
   id: string;
   transactionId: string;
   bookingValue: number;
+  exactAmount?: string;
   date: string;
   account: TransactionsDerivedAccount;
   description: string;
@@ -57,10 +60,12 @@ export type TransactionsDerivedRow = {
   description: string;
   unitIdentifiers: string[];
   originalAmount: number | null;
+  exactOriginalAmount?: string;
   originalAmountUnit: Unit | null;
   originalAmountCurrency: string | null;
   originalAmountCryptocurrency: string | null;
   referenceAmount: number | null;
+  exactReferenceAmount?: string;
   isOpeningBalancesTransaction: boolean;
   bookings: TransactionsDerivedBookingRow[];
 };
@@ -177,6 +182,7 @@ function toBookingRow(
     id: booking.id,
     transactionId: booking.transactionId,
     bookingValue: toMoneyNumber(booking.value),
+    exactAmount: booking.value.abs().toFixed(),
     date: formatUtcDate(booking.date),
     account: booking.account,
     description: booking.description ?? "",
@@ -230,8 +236,13 @@ function getReferenceAmount(
   );
 }
 
-function getSideOriginalTotal(bookings: TransactionsDerivedBooking[]): Money {
-  return moneyAbs(moneySum(bookings.map((booking) => booking.value)));
+function getOriginalTotal(bookings: TransactionsDerivedBooking[]): Money {
+  const amounts = bookings.map((booking) => booking.value);
+  const debit = sumBookingAmounts(amounts.filter((value) => value.gt(0)));
+  const credit = sumBookingAmounts(
+    amounts.filter((value) => value.lt(0)),
+  ).abs();
+  return debit.gte(credit) ? debit : credit;
 }
 
 function getOriginalAmountSummary(args: {
@@ -239,6 +250,7 @@ function getOriginalAmountSummary(args: {
   referenceCurrency: string;
 }): {
   originalAmount: number | null;
+  exactOriginalAmount?: string;
   originalAmountUnit: Unit | null;
   originalAmountCurrency: string | null;
   originalAmountCryptocurrency: string | null;
@@ -269,19 +281,10 @@ function getOriginalAmountSummary(args: {
     throw new Error("Cannot derive an original amount without unit bookings.");
   }
 
-  const debitTotal = getSideOriginalTotal(
-    unitBookings.filter((booking) => toMoney(booking.value).comparedTo(0) > 0),
-  );
-  const creditTotal = getSideOriginalTotal(
-    unitBookings.filter((booking) => toMoney(booking.value).comparedTo(0) < 0),
-  );
-
+  const amount = getOriginalTotal(unitBookings);
   return {
-    originalAmount: toMoneyNumber(
-      toMoney(debitTotal).greaterThanOrEqualTo(creditTotal)
-        ? debitTotal
-        : creditTotal,
-    ),
+    originalAmount: toMoneyNumber(amount),
+    exactOriginalAmount: amount.toFixed(),
     originalAmountUnit: firstUnitBooking.unit,
     originalAmountCurrency: firstUnitBooking.currency,
     originalAmountCryptocurrency: firstUnitBooking.cryptocurrency,
@@ -326,6 +329,14 @@ export function deriveTransactionsRows(args: {
       referenceCurrency,
     });
 
+    const nativeReferenceAmount = bookings.every(
+      ({ unit, currency, valueInReferenceCurrency }) =>
+        valueInReferenceCurrency != null &&
+        isReferenceCurrencyUnit({ unit, currency, referenceCurrency }),
+    )
+      ? getOriginalTotal(bookings)
+      : undefined;
+
     return {
       id: firstBooking.transactionId,
       transactionId: firstBooking.transactionId,
@@ -347,7 +358,10 @@ export function deriveTransactionsRows(args: {
         ),
       ),
       ...originalAmountSummary,
-      referenceAmount: getReferenceAmount(bookings),
+      referenceAmount: nativeReferenceAmount
+        ? toMoneyNumber(nativeReferenceAmount)
+        : getReferenceAmount(bookings),
+      exactReferenceAmount: nativeReferenceAmount?.toFixed(),
       isOpeningBalancesTransaction: bookings.some(
         (booking) => booking.isOpeningBalancesTransaction,
       ),

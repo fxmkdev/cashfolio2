@@ -60,6 +60,54 @@ function utcDate(
 }
 
 describe("deriveLedgerPresentationData", () => {
+  test("preserves tiny residuals through carry-over and cancellation at full booking precision", () => {
+    const date = utcDate(2026, 0, 1);
+    const large = "12345678901234567890123456789012345";
+    const fraction = "0.000000000000000000000000000001";
+    const { rows } = deriveLedgerPresentationData({
+      account: createAccount({ type: AccountType.BALANCE }),
+      bookings: createBookings([
+        { date, value: large },
+        { date, value: "-" + large },
+        { date, value: "-" + fraction },
+      ]),
+      hasPeriodFilter: true,
+      hasBookingsBeforePeriod: true,
+      balanceBeforePeriodRaw: toMoney(fraction),
+    });
+    expect(rows.map((row) => row.exactBalance)).toEqual([
+      "0",
+      fraction,
+      large + fraction.slice(1),
+      fraction,
+    ]);
+    expect(rows[0]?.exactAmount).toBe(fraction);
+  });
+
+  test("stops exposing original balances after the first conversion in a category", () => {
+    const date = utcDate(2026, 0, 1);
+    const bookings = createBookings([
+      { date, value: "0.004" },
+      { date, value: "0.003", valueInReferenceCurrency: "0.002" },
+      { date, value: "0.001" },
+    ]);
+    bookings[1].currency = "EUR";
+    const { rows } = deriveLedgerPresentationData({
+      account: createAccount({ type: AccountType.EQUITY }),
+      referenceCurrency: "CHF",
+      bookings,
+      hasPeriodFilter: true,
+      hasBookingsBeforePeriod: false,
+      balanceBeforePeriodRaw: toMoney(0),
+    });
+    expect(rows.map((row) => row.exactBalance)).toEqual([
+      undefined,
+      undefined,
+      "-0.004",
+    ]);
+    expect(rows[1]).toMatchObject({ exactAmount: "0.003", balance: -0.006 });
+  });
+
   test("orders rows newest-first and appends carry-over row for filtered assets", () => {
     const result = deriveLedgerPresentationData({
       account: createAccount({ type: AccountType.BALANCE }),
