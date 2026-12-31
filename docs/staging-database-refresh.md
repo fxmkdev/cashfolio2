@@ -251,8 +251,7 @@ items grouped automatically. Included in totals.” The chevron and amounts reta
 their normal contrast.
 
 Expand the asset/liability paths in the unified Accounts grid. Income and
-expense paths are in Account Book Settings → Categories with **Show Archived**
-enabled:
+expense paths are in Categories with **Show Archived** enabled:
 
 | Tab       | Display path                                                                                  |
 | --------- | --------------------------------------------------------------------------------------------- |

@@ -21,15 +21,18 @@ test("share a book with a verified Viewer and revoke access", async ({
       page.getByRole("button", { name: "Add Account", exact: true }),
     ).toBeVisible();
     await page.goto(root + "/settings/members");
-    await expect(page).toHaveTitle("Members · Cashfolio");
+    await expect(page).toHaveTitle("Account Book Settings · Cashfolio");
+    await expect(page).toHaveURL(root + "/settings#members");
+    await page.getByRole("button", { name: "Invite a Viewer" }).click();
     await page.getByLabel("Email Address").fill(email);
     await page.getByRole("button", { name: "Create Invitation Link" }).click();
     const link = await page.getByLabel("Invitation for " + email).inputValue();
     // The Viewer joins after the Owner has already opened the delete dialog.
     await page
-      .getByRole("button", { name: "More Account Book Actions" })
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close" })
       .click();
-    await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
+    await page.getByRole("button", { name: "Delete Account Book…" }).click();
     const deletion = page.getByRole("dialog", { name: "Delete Account Book" });
     await deletion.getByLabel("Account Book Name").fill("Household");
     await expect(deletion.getByText(/will remove access/)).toHaveCount(0);
@@ -72,9 +75,11 @@ test("share a book with a verified Viewer and revoke access", async ({
       viewer.getByRole("button", { name: "Leave Account Book" }),
     ).toBeVisible();
     await expect(viewer.getByLabel("Email Address")).toHaveCount(0);
-    await expect(viewer.getByLabel("More Account Book Actions")).toHaveCount(0);
-    await page.reload();
-
+    await expect(
+      viewer.getByRole("button", { name: "Delete Account Book…" }),
+    ).toHaveCount(0);
+    // The conflict refresh should also update Members without a page reload.
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Revoke Access" }).click();
     await page
       .getByRole("dialog")

@@ -14,11 +14,24 @@ selection, report navigation and personal display preferences available. The
 server independently enforces access. A Viewer following an import link returns
 to the ledger.
 
-In **Account Book Settings → Members**, Owners can invite a Viewer, copy the
-single-use link, manage pending invitations and revoke access. Copy the link
-when it appears. To obtain another, replace it and share the new one. Viewers
-can see the Owner, their own role and **Leave Account Book**. Leaving requires a
-new invitation to return.
+## Account Book Settings
+
+Center the 744px maximum-width column in the space beside the sidebar. Keep the
+title, sections and form left-aligned within it. Limit the form to 520px. Use
+48px between sections on desktop and 32px on phones. Keep the 16px below the
+deletion divider.
+
+Owners save the General form separately. Discard Changes restores the saved
+values. Warn before leaving with edits. Viewers see read-only book details.
+
+In **Members**, Owners open **Invite a Viewer** to generate a single-use link.
+Copy the link before closing the dialog and share it with the invited person.
+Owners can cancel pending invitations and revoke access. To generate a new link,
+replace the pending invitation. Viewers can see the Owner, their own role and
+**Leave Account Book**. Leaving requires a new invitation to return.
+
+Place **Delete Account Book…** below Members for Owners. Always confirm the
+saved name and check the Viewer count. Canceling preserves the General draft.
 
 ## Shared Contract Ownership
 
@@ -172,7 +185,7 @@ router behavior, timing, and overlapping task handling.
   - `LinkButton` for button-styled navigation actions (for example Accounts or
     Report)
   - `LinkTab` for route-driven tab navigation (for example Income/Expenses in
-    Settings category management)
+    Categories)
 - Keep real `<Button onClick={...}>` controls for non-navigation actions only
   (submit, open modal, mutate data, etc.).
 - For Mantine `Menu.Item` navigation, use a TanStack link wrapper based on

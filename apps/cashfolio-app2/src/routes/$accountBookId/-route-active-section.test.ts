@@ -69,9 +69,14 @@ describe("getActiveSection", () => {
     ).toBe("accounts");
   });
 
-  it.each(Object.values(EquityAccountSubtype))(
-    "leaves %s ledgers unselected",
-    (equityAccountSubtype) => {
+  it.each([
+    [EquityAccountSubtype.INCOME, "categories"],
+    [EquityAccountSubtype.EXPENSE, "categories"],
+    [EquityAccountSubtype.GAIN_LOSS, null],
+    [EquityAccountSubtype.OPENING_BALANCES, null],
+  ] as const)(
+    "resolves the sidebar section for %s ledgers",
+    (equityAccountSubtype, expected) => {
       expect(
         getActiveSection({
           pathname: "/book-1/equity",
@@ -88,7 +93,7 @@ describe("getActiveSection", () => {
             },
           ],
         }),
-      ).toBeNull();
+      ).toBe(expected);
     },
   );
 
@@ -179,7 +184,7 @@ describe("getActiveSection", () => {
 });
 
 describe("getAccountsLinkSearch", () => {
-  it("does not send the primary Accounts link into category settings", () => {
+  it("does not send the primary Accounts link into categories", () => {
     expect(
       getAccountsLinkSearch({
         locationSearch: { tab: "EQUITY-INCOME", mode: "archived" },
@@ -188,10 +193,16 @@ describe("getAccountsLinkSearch", () => {
     ).toEqual({ tab: "BALANCE", mode: "active" });
     expect(
       getActiveSection({
-        pathname: "/book-1/settings/categories",
+        pathname: "/book-1/categories",
         accountBookId: "book-1",
       }),
-    ).toBe("settings");
+    ).toBe("categories");
+    expect(
+      getActiveSection({
+        pathname: "/book-1/asset-classes",
+        accountBookId: "book-1",
+      }),
+    ).toBe("asset-classes");
   });
   it("preserves explicit accounts search context when tab/mode are in the URL", () => {
     expect(

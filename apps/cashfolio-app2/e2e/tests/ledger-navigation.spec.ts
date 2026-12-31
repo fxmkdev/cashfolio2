@@ -104,12 +104,20 @@ test.beforeAll(async ({ e2eExternalId }) => {
   }
 });
 
-async function expectNoSelectedSection(page: Page) {
+async function expectCategorySection(page: Page, system = false) {
+  const categories = page.getByRole("link", {
+    name: "Categories",
+    exact: true,
+  });
+  if (system)
+    await expect(categories).not.toHaveAttribute("data-active", "true");
+  else await expect(categories).toHaveAttribute("data-active", "true");
   for (const name of [
     "Accounts",
     "Transactions",
     "Report",
     "History",
+    "Asset Classes",
     "Settings",
   ]) {
     await expect(
@@ -243,7 +251,7 @@ test("counterparty navigation preserves the immediate source across filters, rel
     .getByRole("link", { name: seeded.expenseAccount.name, exact: true })
     .first()
     .click();
-  await expectNoSelectedSection(page);
+  await expectCategorySection(page);
   await expect(
     page.getByText("Expense Category", { exact: true }),
   ).toBeVisible();
@@ -272,14 +280,14 @@ test("counterparty navigation preserves the immediate source across filters, rel
   await expect(
     page.getByText("Income Category", { exact: true }),
   ).toBeVisible();
-  await expectNoSelectedSection(page);
+  await expectCategorySection(page);
   await page
     .getByRole("link", { name: `Back to ${seeded.expenseAccount.name}` })
     .click();
   await expect(backToCash).toBeVisible();
 });
 
-test("direct category and system visits have neutral navigation and only editable categories can be managed", async ({
+test("only editable category ledgers highlight Categories and offer management", async ({
   page,
 }) => {
   for (const [id, badge, menu] of [
@@ -292,7 +300,7 @@ test("direct category and system visits have neutral navigation and only editabl
       page.getByRole("button", { name: /^Switch Account:/ }),
     ).toHaveCount(0);
     await expect(page.getByText(badge, { exact: true })).toBeVisible();
-    await expectNoSelectedSection(page);
+    await expectCategorySection(page, id !== archivedId);
     await expect(page.getByRole("link", { name: /^Back to/ })).toHaveCount(0);
     await page.getByRole("button", { name: menu, exact: true }).click();
     if (id === archivedId) {
@@ -300,15 +308,13 @@ test("direct category and system visits have neutral navigation and only editabl
         .getByRole("menuitem", { name: "Manage Category", exact: true })
         .click();
       await expect(page).toHaveURL(
-        new RegExp(
-          `/settings/categories\\?tab=EQUITY-EXPENSE&showArchived=true$`,
-        ),
+        new RegExp(`/categories\\?tab=EQUITY-EXPENSE&showArchived=true$`),
       );
       await expect(
         page.getByRole("checkbox", { name: "Show Archived" }),
       ).toBeChecked();
       await expect(
-        page.getByRole("link", { name: "Settings", exact: true }),
+        page.getByRole("link", { name: "Categories", exact: true }),
       ).toHaveAttribute("data-active", "true");
     } else {
       await expect(
@@ -329,7 +335,7 @@ test("transaction links return to the original transaction period", async ({
     .click();
   const back = page.getByRole("link", { name: "Back to Transactions" });
   await expect(back).toHaveAttribute("href", source);
-  await expectNoSelectedSection(page);
+  await expectCategorySection(page);
   await back.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(source);
@@ -374,7 +380,7 @@ test.describe("category ledger on touchscreens", () => {
   test("tapping Open Ledger returns to the archived expenses list", async ({
     page,
   }) => {
-    const source = `/${seeded.accountBookId}/settings/categories?tab=EQUITY-EXPENSE&showArchived=true`;
+    const source = `/${seeded.accountBookId}/categories?tab=EQUITY-EXPENSE&showArchived=true`;
     await page.goto(source);
     const open = page.getByRole("button", {
       name: "Open Ledger E2E Navigation Retired",
@@ -394,12 +400,12 @@ test.describe("category ledger on touchscreens", () => {
 test("income category management retains its tab and fresh archive default", async ({
   page,
 }) => {
-  const source = `/${seeded.accountBookId}/settings/categories?tab=EQUITY-INCOME&showArchived=false`;
+  const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=false`;
   await page.goto(source);
   await agGridRowByText(page, "E2E Navigation Salary").dblclick();
   const back = page.getByRole("link", { name: "Back to Categories" });
   await expect(back).toHaveAttribute("href", source);
-  await expectNoSelectedSection(page);
+  await expectCategorySection(page);
   await page
     .getByRole("button", { name: "Category Actions", exact: true })
     .click();
@@ -439,7 +445,7 @@ test("report category drilldown returns to the selected report period", async ({
   await table.getByText(seeded.expenseAccount.name, { exact: true }).dblclick();
   const back = page.getByRole("link", { name: "Back to Report" });
   await expect(back).toHaveAttribute("href", source);
-  await expectNoSelectedSection(page);
+  await expectCategorySection(page);
   await back.click();
   await expect(page).toHaveURL(source);
 });
@@ -501,7 +507,7 @@ test("browser Back restores the multi-year unit, category table and expanded pat
 test("return navigation falls back to the validated URL without a usable history index", async ({
   page,
 }) => {
-  const source = `/${seeded.accountBookId}/settings/categories?tab=EQUITY-INCOME&showArchived=false`;
+  const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=false`;
   await page.goto(`/${seeded.accountBookId}/${incomeId}`);
   await page.evaluate(
     (href) =>

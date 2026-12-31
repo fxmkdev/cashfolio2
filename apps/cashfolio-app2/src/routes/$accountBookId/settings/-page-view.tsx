@@ -6,8 +6,9 @@ import {
   Group,
   Stack,
   TextInput,
-  Title,
-  VisuallyHidden,
+  Modal,
+  Text,
+  Box,
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { type UseFormReturnType, useForm } from "@mantine/form";
@@ -15,11 +16,12 @@ import { notifications } from "@mantine/notifications";
 import { useEffect, useRef } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
-import { NarrowPageShell } from "@/components/layout/narrow-page-shell";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { CurrencySelect } from "@/components/controls/unit-select";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import {
+  formatUtcDate,
   getDateInputValueFormat,
   normalizeDateInputValue,
   startOfUtcDay,
@@ -32,11 +34,19 @@ type SettingsPageData = Awaited<ReturnType<typeof loadSettingsPageData>>;
 type SettingsFormValues = {
   name: string;
   referenceCurrency: string | null;
-  startDate: Date | string | null;
+  startDate: string | null;
 };
 
+function settingsFormValues(settings: SettingsPageData): SettingsFormValues {
+  return {
+    name: settings.name,
+    referenceCurrency: settings.referenceCurrency,
+    startDate: formatUtcDate(settings.startDate),
+  };
+}
+
 function validateStartDate(
-  value: Date | string | null,
+  value: string | null,
   t: TFunction<"notifications">,
 ) {
   const startDate = normalizeDateInputValue(value);
@@ -64,6 +74,7 @@ function showSettingsSavedNotification(t: TFunction<"notifications">) {
 
 function SettingsFormFields(args: {
   form: UseFormReturnType<SettingsFormValues>;
+  onDiscard: () => void;
   isDisabled: boolean;
   isSubmitting: boolean;
   submitState: ReturnType<typeof useDialogSubmitState>;
@@ -85,6 +96,8 @@ function SettingsFormFields(args: {
       <CurrencySelect
         label={t("onboarding:currency")}
         withAsterisk
+        description={t("currencyHint")}
+        inputWrapperOrder={["label", "input", "description", "error"]}
         allowDeselect={false}
         disabled={args.isDisabled}
         unitUsage={args.settings.unitUsage}
@@ -95,10 +108,15 @@ function SettingsFormFields(args: {
 
       <DateInput
         valueFormat={getDateInputValueFormat(userLocale)}
-        dateParser={(value) => normalizeDateInputValue(value, userLocale)}
+        dateParser={(value) => {
+          const day = normalizeDateInputValue(value, userLocale);
+          return day ? formatUtcDate(day) : null;
+        }}
         label={t("onboarding:startDate")}
         withAsterisk
-        maxDate={startOfUtcDay(new Date())}
+        description={t("startHint")}
+        inputWrapperOrder={["label", "input", "description", "error"]}
+        maxDate={formatUtcDate(new Date())}
         disabled={args.isDisabled}
         {...args.form.getInputProps("startDate")}
       />
@@ -108,21 +126,30 @@ function SettingsFormFields(args: {
         onRefreshConstraints={args.onRefreshConstraints}
       />
 
-      <Group justify="end">
+      <Group>
         <Button
           type="submit"
           loading={args.isSubmitting}
-          disabled={args.isDisabled}
+          disabled={args.isDisabled || !args.form.isDirty()}
         >
-          {t("userSettings:save")}
+          {t("saveChanges")}
         </Button>
+        {args.form.isDirty() && (
+          <Button
+            variant="subtle"
+            color="gray"
+            disabled={args.isDisabled}
+            onClick={args.onDiscard}
+          >
+            {t("discard")}
+          </Button>
+        )}
       </Group>
     </Stack>
   );
 }
 
-export function SettingsPageView(args: {
-  accountBookId: string;
+type SettingsPageViewProps = {
   settings: SettingsPageData;
   onSubmit: (values: {
     name: string;
@@ -130,23 +157,20 @@ export function SettingsPageView(args: {
     startDate: string;
   }) => Promise<void>;
   onRefreshConstraints?: () => Promise<void>;
-}) {
+};
+
+function useSettingsForm(args: SettingsPageViewProps) {
   const { settings } = args;
-  const isHydrated = useHydrated();
   const { t } = useTranslation("notifications");
   const submitState = useDialogSubmitState({
     captureErrors: true,
     onRefreshConstraints: args.onRefreshConstraints,
   });
-  const { isSubmitting, runSubmit, clearSubmissionError } = submitState;
+  const { runSubmit, clearSubmissionError } = submitState;
 
   const form = useForm<SettingsFormValues>({
     mode: "controlled",
-    initialValues: {
-      name: settings.name,
-      referenceCurrency: settings.referenceCurrency,
-      startDate: settings.startDate,
-    },
+    initialValues: settingsFormValues(settings),
     validate: {
       name: (value) =>
         value.trim().length === 0
@@ -163,51 +187,77 @@ export function SettingsPageView(args: {
   formRef.current = form;
 
   useEffect(() => {
-    const currentForm = formRef.current;
-    if (currentForm.isDirty()) return;
-    currentForm.setValues({
-      name: settings.name,
-      referenceCurrency: settings.referenceCurrency,
-      startDate: settings.startDate,
-    });
-    currentForm.resetDirty();
+    const current = formRef.current;
+    const dirty = current.isDirty();
+    current.setInitialValues(settingsFormValues(settings));
+    if (!dirty) current.reset();
   }, [settings]);
 
+  const submit = form.onSubmit(async (values) => {
+    const normalizedStartDate = normalizeDateInputValue(values.startDate);
+    const referenceCurrency = values.referenceCurrency;
+    if (!normalizedStartDate || !referenceCurrency) {
+      return;
+    }
+
+    clearSubmissionError();
+    await runSubmit(async () => {
+      await args.onSubmit({
+        name: values.name.trim(),
+        referenceCurrency,
+        startDate: startOfUtcDay(normalizedStartDate).toISOString(),
+      });
+      form.setInitialValues({ ...values, name: values.name.trim() });
+      form.reset();
+      showSettingsSavedNotification(t);
+    });
+  });
+  function discard() {
+    clearSubmissionError();
+    form.reset();
+  }
+  return { form, submitState, submit, discard };
+}
+
+export function SettingsPageView(args: SettingsPageViewProps) {
+  const { t } = useTranslation("bookSettings");
+  const isHydrated = useHydrated();
+  const { form, submitState, submit, discard } = useSettingsForm(args);
+  const { isSubmitting } = submitState;
+  const guard = useUnsavedChangesGuard(form.isDirty(), {
+    allowSamePageNavigation: true,
+  });
   return (
-    <NarrowPageShell>
-      <VisuallyHidden component="div">
-        <Title order={2}>{t("bookSettings:heading")}</Title>
-      </VisuallyHidden>
-
-      <form
-        onSubmit={form.onSubmit(async (values) => {
-          const normalizedStartDate = normalizeDateInputValue(values.startDate);
-          const referenceCurrency = values.referenceCurrency;
-          if (!normalizedStartDate || !referenceCurrency) {
-            return;
-          }
-
-          clearSubmissionError();
-          await runSubmit(async () => {
-            await args.onSubmit({
-              name: values.name.trim(),
-              referenceCurrency,
-              startDate: startOfUtcDay(normalizedStartDate).toISOString(),
-            });
-            form.resetDirty();
-            showSettingsSavedNotification(t);
-          });
-        })}
-      >
+    <Box maw={520}>
+      <form onSubmit={submit}>
         <SettingsFormFields
           form={form}
+          onDiscard={discard}
           isDisabled={!isHydrated || isSubmitting}
           isSubmitting={isSubmitting}
           submitState={submitState}
           onRefreshConstraints={args.onRefreshConstraints}
-          settings={settings}
+          settings={args.settings}
         />
       </form>
-    </NarrowPageShell>
+      <Modal
+        opened={guard.isConfirmationOpen}
+        onClose={guard.cancel}
+        title={t("bookSettings:discard")}
+        closeButtonProps={{ "aria-label": t("common:close") }}
+      >
+        <Stack>
+          <Text>{t("bookSettings:discardWarning")}</Text>
+          <Group justify="end">
+            <Button variant="default" onClick={guard.cancel}>
+              {t("common:cancel")}
+            </Button>
+            <Button color="red" onClick={guard.confirm}>
+              {t("bookSettings:discard")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Box>
   );
 }

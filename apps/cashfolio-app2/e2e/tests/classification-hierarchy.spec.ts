@@ -20,7 +20,7 @@ test("a stale delete cannot remove a restored default or its new assignment", as
   const { accountBookId, cashAccount } = await seedDatabase({
     userExternalId: e2eExternalId,
   });
-  const url = `/${accountBookId}/settings/classifications`;
+  const url = `/${accountBookId}/asset-classes`;
   const key = { accountBookId, schemeId: "assetClass", id: "PRIVATE_EQUITY" };
   const where = { id_schemeId_accountBookId: key };
   const original = await prisma.classificationNode.findUniqueOrThrow({ where });
@@ -92,8 +92,9 @@ test("creates, assigns, reports, reparents and deletes an asset class", async ({
   );
   await expect(page).not.toHaveURL(/organize=/);
   await expect(
-    page.getByRole("tab", { name: "Asset Classes", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("heading", { name: "Asset Classes", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(`/${book.accountBookId}/asset-classes`);
   await expect(page).toHaveTitle(/Asset Classes/);
   await expect(
     page.getByRole("heading", { name: "Classifications", exact: true }),
@@ -184,7 +185,7 @@ test("creates, assigns, reports, reparents and deletes an asset class", async ({
   await expect(page.getByRole("textbox", { name: "View" })).toHaveValue(
     "Pension Equities",
   );
-  await page.goto(`/${book.accountBookId}/settings/classifications`);
+  await page.goto(`/${book.accountBookId}/asset-classes`);
   await organizer
     .getByRole("button", { name: "Move Pension Equities", exact: true })
     .click();
@@ -199,7 +200,7 @@ test("creates, assigns, reports, reparents and deletes an asset class", async ({
   await expect(page.getByRole("textbox", { name: "View" })).toHaveValue(
     "Pension Equities",
   );
-  await page.goto(`/${book.accountBookId}/settings/classifications`);
+  await page.goto(`/${book.accountBookId}/asset-classes`);
   await organizer
     .getByRole("button", { name: "Delete Pension Equities", exact: true })
     .click();

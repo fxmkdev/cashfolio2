@@ -86,7 +86,7 @@ const meta = {
     controls: { disable: true },
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-EXPENSE&showArchived=false",
+        "/storybook-book/categories?tab=EQUITY-EXPENSE&showArchived=false",
     },
   },
 } satisfies Meta<typeof CategoryEditHarness>;
@@ -132,7 +132,7 @@ function pendingNavigation(target: Target): NonNullable<Story["play"]> {
       else canvas.getByRole("button", { name: "Navigate to Accounts" }).click();
       await userEvent.hover(dialog.getByRole("textbox", { name: /^Name/ }));
       await expect(canvas.getByTestId("history-href")).toHaveTextContent(
-        "/settings/categories?tab=EQUITY-EXPENSE",
+        "/categories?tab=EQUITY-EXPENSE",
       );
       release();
       await waitFor(() =>

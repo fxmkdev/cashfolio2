@@ -41,7 +41,7 @@ describe("account roles and presentation", () => {
       expect(getAccountManagementContext(account)).toBe("categories");
       expect(
         getAccountManagementPath(getAccountManagementContext(account)),
-      ).toBe("/$accountBookId/settings/categories");
+      ).toBe("/$accountBookId/categories");
       expect(isSystemManagedAccount(account)).toBe(
         equityAccountSubtype === EquityAccountSubtype.GAIN_LOSS,
       );
@@ -103,7 +103,7 @@ describe("management destinations after ledger deletion", () => {
             `EQUITY-${equityAccountSubtype}`,
           ),
         ).toEqual({
-          to: "/$accountBookId/settings/categories",
+          to: "/$accountBookId/categories",
           search: {
             tab: `EQUITY-${equityAccountSubtype}`,
             showArchived: !isActive,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Box, Text, Title } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { useRouterState } from "@tanstack/react-router";
@@ -14,6 +15,8 @@ function getHeadingLabel(pathname: string): string {
   if (section === "report") return "Report";
   if (section === "history") return "History";
   if (section === "securities") return "Security Search";
+  if (section === "categories") return "Categories";
+  if (section === "asset-classes") return "Asset Classes";
   if (section === "settings") return "Settings";
   if (section === "accounts") return "Accounts";
 
@@ -21,9 +24,11 @@ function getHeadingLabel(pathname: string): string {
 }
 
 export function AccountBookShellSmokeHarness({
+  children,
   neutralLedger = false,
   canAccessAdmin = true,
 }: {
+  children?: ReactNode;
   neutralLedger?: boolean;
   canAccessAdmin?: boolean;
 }) {
@@ -62,13 +67,15 @@ export function AccountBookShellSmokeHarness({
         accountsLinkSearch={{ tab: "BALANCE", mode: "active" }}
         periodLinkSearch={{}}
       >
-        <Box px="xl" py="xl">
-          <Title order={2}>
-            {neutralLedger ? "Category Activity" : getHeadingLabel(pathname)}
-          </Title>
-          <Text data-testid="router-path">{pathname}</Text>
-          <Text data-testid="router-search">{JSON.stringify(search)}</Text>
-        </Box>
+        {children ?? (
+          <Box px="xl" py="xl">
+            <Title order={2}>
+              {neutralLedger ? "Opening Balances" : getHeadingLabel(pathname)}
+            </Title>
+            <Text data-testid="router-path">{pathname}</Text>
+            <Text data-testid="router-search">{JSON.stringify(search)}</Text>
+          </Box>
+        )}
       </AccountBookShell>
     </>
   );

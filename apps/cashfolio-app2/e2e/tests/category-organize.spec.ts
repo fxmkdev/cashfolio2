@@ -59,7 +59,7 @@ test("organizes the selected category type with archived descendants and switche
       },
     ],
   });
-  const normal = `/${book.accountBookId}/settings/categories?tab=EQUITY-EXPENSE&showArchived=false`;
+  const normal = `/${book.accountBookId}/categories?tab=EQUITY-EXPENSE&showArchived=false`;
   await page.goto(`${normal}&organize=true`);
   await expect(page).not.toHaveURL(/organize=/);
   await expect(

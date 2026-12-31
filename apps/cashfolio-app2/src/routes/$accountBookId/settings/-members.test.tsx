@@ -3,37 +3,19 @@ import { createAppI18n } from "@/i18n";
 import { MantineProvider } from "@mantine/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import type { ComponentType } from "react";
-import type { getMembers } from "@/server/book-sharing";
-
-const route = vi.hoisted(() => ({
-  component: undefined as ComponentType | undefined,
-  data: undefined as Awaited<ReturnType<typeof getMembers>> | undefined,
-}));
-vi.mock("@/server/book-sharing", () => ({}));
-vi.mock("@tanstack/react-router", () => ({
-  useRouter: () => ({}),
-  createFileRoute:
-    () =>
-    ({ component }: { component: ComponentType }) => {
-      route.component = component;
-      return {
-        useParams: () => ({ accountBookId: "book" }),
-        useLoaderData: () => route.data,
-      };
-    },
-}));
-import "./members";
-function render(
-  data: Awaited<ReturnType<typeof getMembers>>,
-  language: "en" | "de" = "en",
-) {
-  route.data = data;
-  const Page = route.component!;
+import { Members, type MemberData } from "./-members";
+function render(data: MemberData, language: "en" | "de" = "en") {
   return renderToStaticMarkup(
     <I18nextProvider i18n={createAppI18n(language)}>
       <MantineProvider>
-        <Page />
+        <Members
+          members={data}
+          onInvite={vi.fn()}
+          onCancel={vi.fn()}
+          onRevoke={vi.fn()}
+          onLeave={vi.fn()}
+          onRefresh={vi.fn()}
+        />
       </MantineProvider>
     </I18nextProvider>,
   );
@@ -62,7 +44,7 @@ it("lets the Owner manage access and pending links", () => {
   });
   for (const text of [
     "Revoke Access",
-    "Create Invitation Link",
+    "Invite a Viewer",
     "Replace Link",
     "Cancel Invitation",
     "bob@example.test",
@@ -70,6 +52,7 @@ it("lets the Owner manage access and pending links", () => {
   ])
     expect(html).toContain(text);
   expect(html).not.toContain("Leave Account Book");
+  expect(html).not.toContain("Create Invitation Link");
 });
 
 it("localizes missing names without replacing user names that look like roles", () => {
@@ -93,4 +76,15 @@ it("localizes missing names without replacing user names that look like roles", 
   expect(owner).toContain("Owner");
   expect(owner).toContain("Person ohne Namen");
   expect(owner).toContain("Zugriff entziehen");
+});
+it("preserves existing access controls when invitations are unavailable", () => {
+  const html = render({
+    role: "OWNER",
+    ownerName: null,
+    enabled: false,
+    viewers: [{ id: "v", name: "Jo", email: null }],
+    invitations: [],
+  });
+  expect(html).not.toContain("Invite a Viewer");
+  expect(html).toContain("Revoke Access");
 });

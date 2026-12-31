@@ -23,9 +23,7 @@ for (const scope of ["BALANCE", "INCOME", "EXPENSE"] as const) {
         isCashAccount: !isCategory,
       },
     });
-    const route = isCategory
-      ? `settings/categories?tab=EQUITY-${scope}`
-      : "accounts";
+    const route = isCategory ? `categories?tab=EQUITY-${scope}` : "accounts";
     await page.goto(`/${book.accountBookId}/${route}`);
     const parent = agGridRowByText(page, parentName);
     const createLabel = isCategory

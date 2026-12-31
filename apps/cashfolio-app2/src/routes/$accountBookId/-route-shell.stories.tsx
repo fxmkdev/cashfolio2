@@ -92,6 +92,21 @@ export const RouteSmoke: Story = {
       canvas.queryByRole("link", { name: "Valuation Cache" }),
     ).not.toBeInTheDocument();
 
+    for (const [name, path] of [
+      ["Categories", "categories"],
+      ["Asset Classes", "asset-classes"],
+    ]) {
+      await userEvent.click(canvas.getByRole("link", { name }));
+      await waitFor(() =>
+        expect(canvas.getByTestId("router-path")).toHaveTextContent(
+          "/storybook-book/" + path,
+        ),
+      );
+      await expect(canvas.getByRole("link", { name })).toHaveAttribute(
+        "data-active",
+        "true",
+      );
+    }
     await userEvent.click(canvas.getByRole("link", { name: "Settings" }));
     await waitFor(() => {
       expect(canvas.getByTestId("router-path")).toHaveTextContent(
@@ -362,9 +377,10 @@ export const ShortSidebarWithoutAdmin: Story = {
     const sidebar = canvas.getByRole("navigation");
     await expect(sidebar.scrollHeight).toBeGreaterThan(sidebar.clientHeight);
     userMenu.scrollIntoView({ block: "nearest" });
-    await expect(userMenu.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-      window.innerHeight,
-    );
+    // Scroll offsets can round to a whole pixel while DOM bounds are fractional.
+    await expect(
+      Math.round(userMenu.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(window.innerHeight);
   },
 };
 
@@ -374,13 +390,15 @@ export const NeutralLedgerNavigation: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole("heading", { name: "Category Activity" }),
+      canvas.getByRole("heading", { name: "Opening Balances" }),
     ).toBeVisible();
     for (const name of [
       "Accounts",
       "Transactions",
       "Report",
       "History",
+      "Categories",
+      "Asset Classes",
       "Settings",
       "Security Search",
     ]) {

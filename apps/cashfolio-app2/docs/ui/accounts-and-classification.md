@@ -115,19 +115,12 @@ income, expense, and gain/loss accounts. Opening Balances remains a special
 system account. Identity actions still use "Cashfolio account".
 
 Account management uses one Accounts hierarchy without asset/liability tabs.
-Income and expense category management lives under **Account Book Settings →
-Categories**, with Income and Expenses tabs and a **Show Archived** checkbox.
-Gain/Loss and Opening Balances retain their system-managed restrictions and are
-not creation tabs. Primary navigation is unchanged. Viewing a category ledger is
-an activity view, not a settings page: its URL remains unchanged, and no primary
-navigation item is selected. Balance-account ledgers continue highlighting
-Accounts.
-
-Settings uses underline tabs for General/Categories and pill tabs for
-Income/Expenses. Category type tabs and management actions share a wrapping
-toolbar. General and Categories omit visible page headings while retaining
-visually hidden semantic headings and document titles. **Show Archived** sits
-beside the category-type pills; there is no separate archive page or breadcrumb.
+**Categories** and **Asset Classes** are separate sidebar destinations below
+History. Both use a page header with management actions. Categories places the
+Income and Expenses tabs and **Show Archived** below the header. The sidebar
+opens Income with archived items hidden. Income and expense ledgers highlight
+Categories, including when archived. Gain/Loss and Opening Balances remain
+system managed, with no creation tabs or active sidebar item.
 
 Accounts combines active and archived items in one hierarchy. Categories
 defaults to active items; enabling **Show Archived** requests both states and
@@ -390,20 +383,19 @@ results.
 
 ## Classification Management
 
-Settings → Asset Classes exposes the Asset Class tree through the shared
-`DataGrid` with native tree data. The tab and document title are Asset Classes;
-the page has no additional visible headings. Class identities and the generic
-classification model remain unchanged. Users can create roots and children,
-rename, and change parents in the editor. The default hierarchy editor supports
-subtree moves and sibling ordering through dragging and Move To. The grid starts
-fully expanded and retains expansion state across data refreshes using stable
-class IDs. Siblings retain their configured order; sorting and filtering are
-disabled. The flexible name column and direct active/archived assignment counts
-are resizable, and row actions are pinned on the right using the shared
-row-hover styling. The grid handles scrolling and its empty state. The scheme is
-protected; all default nodes remain editable. Parent selectors exclude the
-edited class and descendants, with the same checks repeated on the server. Names
-follow existing sibling-name validation.
+Asset Classes exposes the Asset Class tree through the shared `DataGrid` with
+native tree data. The heading and document title are Asset Classes. Class
+identities and the generic classification model remain unchanged. Users can
+create roots and children, rename, and change parents in the editor. The default
+hierarchy editor supports subtree moves and sibling ordering through dragging
+and Move To. The grid starts fully expanded and retains expansion state across
+data refreshes using stable class IDs. Siblings retain their configured order;
+sorting and filtering are disabled. The flexible name column and direct
+active/archived assignment counts are resizable, and row actions are pinned on
+the right using the shared row-hover styling. The grid handles scrolling and its
+empty state. The scheme is protected; all default nodes remain editable. Parent
+selectors exclude the edited class and descendants, with the same checks
+repeated on the server. Names follow existing sibling-name validation.
 
 Parents cannot be deleted until their children are moved or deleted. Leaf
 deletion shows direct active/archived assignment counts and requires choosing a

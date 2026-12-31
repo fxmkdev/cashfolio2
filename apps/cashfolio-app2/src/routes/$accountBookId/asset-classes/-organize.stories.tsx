@@ -43,7 +43,7 @@ function Harness({
           <Button
             onClick={() =>
               void router.navigate({
-                to: "/$accountBookId/settings/categories",
+                to: "/$accountBookId/categories",
                 params: { accountBookId: "storybook-book" },
                 search: { tab: "EQUITY-INCOME", showArchived: false },
               })
@@ -77,7 +77,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
     controls: { disable: true },
-    router: { initialPath: "/storybook-book/settings/classifications" },
+    router: { initialPath: "/storybook-book/asset-classes" },
   },
 } satisfies Meta<typeof Harness>;
 export default meta;
@@ -181,7 +181,7 @@ export const FailedLoadRetry: Story = {
 export const LegacyParameterDoesNotCreateMode: Story = {
   parameters: {
     router: {
-      initialPath: "/storybook-book/settings/classifications?organize=true",
+      initialPath: "/storybook-book/asset-classes?organize=true",
     },
   },
   play: async ({ canvasElement }) => {
@@ -386,12 +386,12 @@ export const NavigationWaitsForEditorSave: Story = {
       canvas.getByRole("button", { name: "Navigate to Categories" }).click();
       await userEvent.hover(dialog.getByRole("textbox", { name: /^Name/ }));
       await expect(canvas.getByTestId("history-href")).toHaveTextContent(
-        "/settings/classifications",
+        "/asset-classes",
       );
       release();
       await waitFor(() =>
         expect(canvas.getByTestId("history-href")).toHaveTextContent(
-          "/settings/categories",
+          "/categories",
         ),
       );
       await expect(api.save).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { TopPageHeader } from "@/components/layout/top-page-header";
 import type { ClassChange } from "@/shared/classification/class-change";
 import { useUserLocale } from "@/user-locale-context";
 import { assetClassSource } from "@/shared/classification/asset-class-defaults";
@@ -5,7 +6,7 @@ import { translatedDefaults } from "@/shared/classification/asset-class-names";
 import { ReviewDefaultsDialog } from "./-review-defaults-dialog";
 import { useTranslation } from "react-i18next";
 import { useCanEditBook } from "@/components/book-role";
-import { Alert, Button, Group, Stack, Text } from "@mantine/core";
+import { Alert, Box, Button, Group, Stack, Text, Title } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import type { ColDef } from "ag-grid-enterprise";
 import { useMemo, useState } from "react";
@@ -85,6 +86,7 @@ export function ClassificationsPageView(props: ClassificationsPageProps) {
 function ClassificationsPageContent(props: ClassificationsPageProps) {
   const { t } = useTranslation("assetClasses");
   const columns = useClassColumns();
+  const canEdit = useCanEditBook();
   const organizer = useHierarchyManagement({
     accountBookId: props.accountBookId ?? "storybook",
     page: "assetClasses",
@@ -107,32 +109,39 @@ function ClassificationsPageContent(props: ClassificationsPageProps) {
   );
   return (
     <Stack flex={1} mih={0}>
-      {useCanEditBook() && (
-        <>
-          <Group justify="end">
-            <Button
-              variant="default"
-              disabled={blocked}
-              onClick={() => {
-                organizer.submitState.clearSubmissionError();
-                setReviewing(true);
-              }}
-            >
-              {t("review")}
-            </Button>
-            <Button
-              leftSection={<IconPlus size={16} />}
-              disabled={blocked}
-              onClick={() => setDialog({ name: "", parentId: null })}
-            >
-              {t("newTitle")}
-            </Button>
-          </Group>
+      <Box>
+        <TopPageHeader
+          heading={<Title order={2}>{t("organize:classesLabel")}</Title>}
+          actions={
+            canEdit && (
+              <Group justify="end">
+                <Button
+                  variant="default"
+                  disabled={blocked}
+                  onClick={() => {
+                    organizer.submitState.clearSubmissionError();
+                    setReviewing(true);
+                  }}
+                >
+                  {t("review")}
+                </Button>
+                <Button
+                  leftSection={<IconPlus size={16} />}
+                  disabled={blocked}
+                  onClick={() => setDialog({ name: "", parentId: null })}
+                >
+                  {t("newTitle")}
+                </Button>
+              </Group>
+            )
+          }
+        />
+        {canEdit && (
           <Text size="sm" c="dimmed">
             {t("description")}
           </Text>
-        </>
-      )}
+        )}
+      </Box>
       {organizer.loadError && (
         <Alert color="red" role="alert">
           {t("mutation:loadHierarchy")}

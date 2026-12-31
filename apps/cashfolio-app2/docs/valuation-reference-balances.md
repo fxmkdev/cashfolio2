@@ -12,8 +12,8 @@ Related docs:
 ## Overview
 
 Asset Class is manually selected reporting metadata stored as a book-scoped
-classification assignment. Its editable hierarchy is managed under Settings →
-Classifications. Unclassified is the default for both existing and new accounts.
+classification assignment. Manage its hierarchy on the **Asset Classes** page in
+the sidebar. Unclassified is the default for both existing and new accounts.
 Classification does not select valuation providers or change balances, cash-flow
 eligibility, FIFO, execution pricing, or realized/unrealized gain/loss
 calculations. `Unit` and the existing
@@ -55,13 +55,13 @@ this view.
 - The account list route (`$accountBookId/accounts/route.tsx`) renders `Balance`
   and `Balance (<referenceCurrency>)` columns.
 - The shared feature in `src/components/account-management/` serves both
-  Accounts and Settings Categories. Its `controller.ts` composes data
-  loading/refresh, presentation, grid lifecycle, and management actions through
-  focused model and grid hooks, an organizer API factory, guarded hierarchy
-  callbacks, and view-prop assembly. `management/mutations.ts` owns mutation
-  payloads and the injectable API used by its unit tests; `dialogs/state.ts`
-  owns editor/confirmation state, with `dialogs/props.ts` binding it to
-  submission and close callbacks.
+  Accounts and Categories. Its `controller.ts` composes data loading/refresh,
+  presentation, grid lifecycle, and management actions through focused model and
+  grid hooks, an organizer API factory, guarded hierarchy callbacks, and
+  view-prop assembly. `management/mutations.ts` owns mutation payloads and the
+  injectable API used by its unit tests; `dialogs/state.ts` owns
+  editor/confirmation state, with `dialogs/props.ts` binding it to submission
+  and close callbacks.
 - `grid/use-presentation.ts` derives hierarchy projections, group metadata,
   reference balances, gain/loss, and footer rows without server requests. Both
   the production controller and Storybook harness use this hook. Reference
@@ -119,7 +119,7 @@ collapsed. Switching grouping clears account selection. Class and unit headings
 support descendant account selection for bulk assignments but have no
 account-group mutation actions. Account actions retain their existing
 eligibility rules; sibling reordering is available only in Account Structure.
-**Manage Asset Classes** opens Settings → Classifications. Grouping changes only
+**Manage Asset Classes** opens Asset Classes. Grouping changes only
 presentation, never stored account groups or valuation calculations.
 
 In Account Structure, active and archived real accounts/groups appear together.
@@ -164,11 +164,11 @@ filters. Opposite balances count separately even if the group total is zero.
 Expanding a group moves the warnings to its visible accounts and collapsed
 subgroups. Income and expense categories never show balance warnings.
 
-Income and expense categories remain unitless. Under Account Book Settings,
-**Show Archived** defaults off and selects active-only tree data; enabling it
-loads both states and uses the same virtual Archived hierarchy. Categories have
-no balance/G/L columns or totals explanation. Legacy Income/Expense archive
-links preserve the selected tab and enable archived visibility.
+Income and expense categories remain unitless. On the Categories page, **Show
+Archived** defaults off and selects active-only tree data; enabling it loads
+both states and uses the same virtual Archived hierarchy. Categories have no
+balance/G/L columns or totals explanation. Legacy Income/Expense archive links
+preserve the selected tab and enable archived visibility.
 
 ## Account List Loading Strategy
 

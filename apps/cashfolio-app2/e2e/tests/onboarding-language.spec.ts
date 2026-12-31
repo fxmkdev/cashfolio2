@@ -118,7 +118,7 @@ test("German onboarding persists the language and translates a server field erro
   await expect(page).toHaveURL(/\/accounts\?/);
   const accountBookId = new URL(page.url()).pathname.split("/")[1]!;
   const accountsUrl = page.url();
-  const classSettings = `/${accountBookId}/settings/classifications`;
+  const classSettings = `/${accountBookId}/asset-classes`;
   const { defaults, expected } = await checkGermanAssetClasses(
     page,
     classSettings,

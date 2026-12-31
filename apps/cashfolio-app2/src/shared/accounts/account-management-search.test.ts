@@ -157,7 +157,7 @@ describe("category visibility and legacy redirects", () => {
           mode: "archived",
         }),
       ).toEqual({
-        to: "/$accountBookId/settings/categories",
+        to: "/$accountBookId/categories",
         search: { tab: "EQUITY-EXPENSE", showArchived },
         replace: true,
       });
@@ -180,7 +180,7 @@ describe("category visibility and legacy redirects", () => {
           parseAccountsSearch({ tab: "EQUITY-INCOME", mode }),
         ),
       ).toEqual({
-        to: "/$accountBookId/settings/categories",
+        to: "/$accountBookId/categories",
         search: { tab: "EQUITY-INCOME", showArchived: mode === "archived" },
         replace: true,
       });
