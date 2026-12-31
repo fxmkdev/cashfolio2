@@ -1,11 +1,11 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
 import { AccountType, Unit } from "../.prisma-client/enums";
-import { addUtcDays, getOpeningBalancesBookingDate } from "../shared/date";
+import { addUtcDays } from "../shared/date";
 import { GAIN_LOSS_ACCOUNT_KEY, generateStagingDataset } from "./dataset";
 
 describe("staging manually valued portfolio", () => {
-  it("separates opening value, cash flows and statement performance", () => {
+  it("separates initial funding, cash flows and statement performance", () => {
     const household = generateStagingDataset(new Date("2026-10-10Z")).books[0];
     const account = household.accounts.find(
       ({ key }) => key === "managed-portfolio",
@@ -26,16 +26,13 @@ describe("staging manually valued portfolio", () => {
     const transactions = household.transactions.filter(({ bookings }) =>
       bookings.some(({ accountKey }) => accountKey === account.key),
     );
-    const opening = transactions.find(({ bookings }) =>
-      bookings.some(({ accountKey }) => accountKey === "opening"),
-    )!;
-    expect(opening.bookings).toEqual([
-      expect.objectContaining({
+    expect(transactions[0].bookings).toMatchObject([
+      { accountKey: "savings", date: new Date("2023-10-10Z"), value: "-50000" },
+      {
         accountKey: account.key,
-        date: getOpeningBalancesBookingDate(household.startDate),
+        date: new Date("2023-10-10Z"),
         value: "50000",
-      }),
-      expect.objectContaining({ accountKey: "opening", value: "-50000" }),
+      },
     ]);
 
     const contributions = transactions.filter(
@@ -149,7 +146,7 @@ describe("staging manually valued portfolio", () => {
         ).size,
       ).toBe(37);
       expect(valuations[0].bookings[0].date.toISOString().slice(0, 7)).toBe(
-        household.startDate.toISOString().slice(0, 7),
+        transactions[0].bookings[0].date.toISOString().slice(0, 7),
       );
       expect(valuations.at(-1)!.bookings[0].date).toEqual(today);
       for (const { bookings } of valuations.slice(0, -1)) {
@@ -180,7 +177,7 @@ describe("staging manually valued portfolio", () => {
           transactions.filter(({ description }) =>
             description.endsWith("withdrawal"),
           ),
-        ).toHaveLength(4);
+        ).toHaveLength(3);
       }
     },
   );

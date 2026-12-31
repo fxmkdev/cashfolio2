@@ -14,7 +14,7 @@ import {
 } from "../../../.prisma-client/enums";
 import * as cashFlow from "./period-base-data-cash-flow-transactions.server";
 import type { PeriodBaseDataSnapshot } from "./period-base-data-loader.server";
-import { generateStagingDataset } from "../../../staging-seed/dataset";
+import { generateBenchmarkDataset } from "../../../staging-seed/dataset";
 import { insertSeedBooks } from "../../../staging-seed/writer";
 import {
   expectPeriodParity,
@@ -393,7 +393,7 @@ describe("period read consistency against disposable PostgreSQL", () => {
         `ALTER TABLE "${table}" SET (autovacuum_enabled = false)`,
       );
     }
-    const dataset = generateStagingDataset(new Date("2026-10-10T00:00:00Z"));
+    const dataset = generateBenchmarkDataset(new Date("2026-10-10T00:00:00Z"));
     const owner = await writer.user.findUniqueOrThrow({
       where: { externalId: "fixture-owner" },
       select: { id: true },

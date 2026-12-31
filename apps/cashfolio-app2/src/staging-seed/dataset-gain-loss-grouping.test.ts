@@ -164,7 +164,7 @@ describe("staging gain/loss grouping demo", () => {
                   totalGainLoss: -10,
                   children: [
                     {
-                      label: "Travel",
+                      label: "Hotels",
                       totalGainLoss: -10,
                       account: {
                         id: "travel",

@@ -1,4 +1,4 @@
-import { generateStagingDataset } from "../../../staging-seed/dataset";
+import { generateBenchmarkDataset } from "../../../staging-seed/dataset";
 import { defaultAssetClassNodes } from "../../../shared/classification/asset-class";
 import { toMoney } from "../../../shared/money";
 import type { ReturnInputs, ReturnRateInput } from "./return-engine.server";
@@ -7,7 +7,7 @@ export function stagingReturnInputs(
   asOf = new Date("2026-11-07Z"),
   accountId?: string,
 ): ReturnInputs {
-  const book = generateStagingDataset(new Date("2026-11-07Z")).books[0]!;
+  const book = generateBenchmarkDataset(new Date("2026-11-07Z")).books[0]!;
   const byId = new Map(book.accounts.map((a) => [a.key, a]));
   const initialBalances = new Map<string, ReturnType<typeof toMoney>>();
   for (const tx of book.transactions)

@@ -21,6 +21,7 @@ import {
   type SeedBook,
   type SeedDataset,
 } from "./dataset-model";
+import { completeHouseholdYears, demoTransactions } from "./dataset-demo";
 import { householdAccounts, householdTransactions } from "./dataset-household";
 
 export { GAIN_LOSS_ACCOUNT_KEY } from "./dataset-model";
@@ -117,11 +118,30 @@ function edgeCases(startDate: Date, today: Date): SeedBook {
 }
 
 export function generateStagingDataset(today?: Date): SeedDataset {
-  const resolvedToday = resolveToday(today);
+  return generateDataset(resolveToday(today), "demo");
+}
+
+/** Keep the fixed regression workload independent of changes to the demo. */
+export function generateBenchmarkDataset(today: Date): SeedDataset {
+  return generateDataset(resolveToday(today), "benchmark");
+}
+
+function generateDataset(
+  resolvedToday: Date,
+  profile: "demo" | "benchmark",
+): SeedDataset {
   const startDate = threeYearsBefore(resolvedToday);
-  const household = book("household", "1. Swiss Household Demo", startDate);
-  householdAccounts(household);
-  householdTransactions(household, resolvedToday);
+  const openingJuly = toUtcPlainDate(resolvedToday)
+    .subtract({ years: completeHouseholdYears + 1 })
+    .with({ month: 7, day: 1 });
+  const household = book(
+    "household",
+    "1. Swiss Household Demo",
+    profile === "demo" ? fromUtcPlainDate(openingJuly) : startDate,
+  );
+  householdAccounts(household, profile);
+  if (profile === "demo") demoTransactions(household, startDate, resolvedToday);
+  else householdTransactions(household, resolvedToday);
   return {
     today: resolvedToday,
     books: [

@@ -20,6 +20,7 @@ import {
 } from "../support/grid";
 import { assertSafeWriteTarget, prisma } from "../support/db-client";
 import { expect, test } from "../support/fixtures";
+import { doubleClickHistoryPoint, historyAllRange } from "../support/history";
 import { selectSegmentedControlOption } from "../support/segmented-control";
 import { selectReportGrouping } from "../support/report-page";
 
@@ -73,10 +74,10 @@ test.afterAll(async ({ e2eExternalId }) => {
   });
 });
 
-test("synthetic household data supports reports and three years of history", async ({
+test("synthetic household data supports reports and twelve complete years of history", async ({
   page,
 }) => {
-  // Cold three-year History computation and its large fixture are deliberately
+  // Cold yearly History computation and its large fixture are deliberately
   // heavier than ordinary page checks, especially with revision triggers.
   test.setTimeout(120_000);
   const household = seededBook("household");
@@ -97,12 +98,66 @@ test("synthetic household data supports reports and three years of history", asy
   await page.goto(`/${household.id}/history?mode=year`);
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(page.locator(".ag-charts-wrapper canvas").first()).toBeVisible();
+  // The first ten years can render before the earlier batch completes.
+  await expect(historyAllRange(page)).toBeEnabled({ timeout: 60_000 });
   await expect(page.getByText("No periods available yet.")).toHaveCount(0);
   await expect(
     page
       .getByRole("radiogroup", { name: "History Period Mode" })
       .getByRole("radio", { name: "Yearly" }),
   ).toBeChecked();
+});
+
+test("Yearly History opens electricity bills for the first full year", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const household = seededBook("household");
+  const electricity = await prisma.account.findFirstOrThrow({
+    where: { accountBookId: household.id, name: "Electricity" },
+    select: { id: true },
+  });
+  await page.goto(
+    `/${household.id}/history?mode=year&metric=expenses&expenseScope=account:${electricity.id}`,
+  );
+  // The first bar is the partial opening year, July to December 2013.
+  await doubleClickHistoryPoint(page, 1);
+  await expect(page.getByTestId("period-picker-trigger")).toContainText("2014");
+  await expect(agGridRowByText(page, "Electricity bill")).toBeVisible();
+});
+
+test("historical expenses drill through Housing and Utilities to the electricity bill", async ({
+  page,
+}) => {
+  const household = seededBook("household");
+  await page.goto(`/${household.id}/report?period=2018-01`);
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Breakdown Type", exact: true }),
+    "Expenses",
+  );
+  await selectSegmentedControlOption(
+    page.getByRole("radiogroup", { name: "Breakdown Chart Type", exact: true }),
+    "Table",
+  );
+  const table = page.getByTestId("period-breakdown-table");
+  for (const label of ["Housing", "Utilities"]) {
+    const row = table
+      .locator(".ag-row")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .first();
+    await expect(row).toBeVisible();
+    if (label === "Utilities") {
+      // CHF 68.25 electricity, 188 heating and 54 internet.
+      await expect(agGridCellByColId(row, "value")).toHaveText("310.25");
+    }
+    const expand = row.locator(".ag-group-contracted").first();
+    if (await expand.isVisible()) await expand.click();
+  }
+  await table.getByText("Electricity", { exact: true }).dblclick();
+  await expect(page.getByTestId("period-picker-trigger")).toContainText(
+    "January 2018",
+  );
+  await expect(agGridRowByText(page, "Electricity bill")).toBeVisible();
 });
 
 test("the default cash hierarchy rolls up populated sibling asset classes", async ({
@@ -297,7 +352,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   test.setTimeout(120_000);
   const household = seededBook("household");
   const travel = await prisma.account.findFirstOrThrow({
-    where: { accountBookId: household.id, name: "Travel" },
+    where: { accountBookId: household.id, name: "Hotels" },
   });
   const purchase = await prisma.transaction.findFirstOrThrow({
     where: {
@@ -339,7 +394,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   if (await eurExpander.isVisible()) await eurExpander.click();
   const travelRow = table
     .locator(".ag-grid-scrolling-container > .ag-row")
-    .filter({ hasText: /^Travel\b/ });
+    .filter({ hasText: /^Hotels\b/ });
   await expect(travelRow).toHaveCount(1);
   // E2E's fixed EUR/CHF rate is 0.5 / 1.1: EUR 100 minus CHF 105.
   await expect(agGridCellByColId(travelRow, "totalGainLoss")).toHaveText(
@@ -532,7 +587,7 @@ test("archived seed hierarchies are available in Accounts and Categories", async
     ["BALANCE", ["Zürcher Kantonalbank"], "Closed bank account CHF"],
     ["BALANCE", [], "Repaid car loan CHF"],
     ["EQUITY-INCOME", ["Consulting"], "One-off project"],
-    ["EQUITY-EXPENSE", ["Car", "Running costs"], "Fuel"],
+    ["EQUITY-EXPENSE", ["Transportation", "Car"], "Fuel"],
   ] as const) {
     const isCategory = tab.startsWith("EQUITY-");
     await page.goto(
@@ -565,7 +620,8 @@ test("archived seed hierarchies are available in Accounts and Categories", async
     }
     if (tab !== "BALANCE")
       for (const name of groups) {
-        const group = agGridRowByText(page, name);
+        // A substring search for Car would also match Dental Care.
+        const group = page.getByRole("gridcell", { name, exact: true });
         await expect(group).toBeVisible();
         const expander = group.locator(".ag-group-contracted");
         if (await expander.isVisible()) await expander.click();
@@ -600,14 +656,19 @@ test("closed seed investments retain realised gains and losses in collapsed unif
     `[row-id="__archived__:group:${investments.id}"]`,
   );
   await expect(archive).toHaveAttribute("aria-expanded", "false");
+  // The settlement account spends USD 3,100 carried at CHF 0.90.
+  // At the E2E quote of 0.50 this realises -1,240 CHF, plus 50 CHF on shares.
+  const portfolioTotal = /^-1[’']190\.00$/;
   await expect(agGridCellByColId(archive, "realizedGainLoss")).toHaveText(
-    "50.00",
+    portfolioTotal,
     { timeout: 60_000 },
   );
   await expect(agGridCellByColId(archive, "unrealizedGainLoss")).toHaveText(
     "0.00",
   );
-  await expect(agGridCellByColId(archive, "totalGainLoss")).toHaveText("50.00");
+  await expect(agGridCellByColId(archive, "totalGainLoss")).toHaveText(
+    portfolioTotal,
+  );
   await expect(
     agGridCellByColId(archive, "balanceInReferenceCurrency"),
   ).toHaveText("0.00");
@@ -627,9 +688,13 @@ test("closed seed investments retain realised gains and losses in collapsed unif
   await archive.locator(".ag-group-contracted").click();
   const portfolioRow = page.locator(`[row-id="${portfolio.id}"]`);
   await expect(agGridCellByColId(portfolioRow, "totalGainLoss")).toHaveText(
-    "50.00",
+    portfolioTotal,
   );
   await portfolioRow.locator(".ag-group-contracted").click();
+  const settlement = agGridRowByText(page, "Settlement account USD");
+  await expect(agGridCellByColId(settlement, "realizedGainLoss")).toHaveText(
+    /^-1[’']240\.00$/,
+  );
   const equitiesRow = page.locator(`[row-id="${equities.id}"]`);
   await expect(agGridCellByColId(equitiesRow, "totalGainLoss")).toHaveText(
     "50.00",
@@ -698,7 +763,7 @@ test("the sample CSV imports into the configured synthetic bank account", async 
     "Demo statement restaurant abroad",
     "Demo statement refund",
   ];
-  const counterAccounts = ["Groceries", "Travel", "Freelance income"];
+  const counterAccounts = ["Groceries", "Restaurants", "Freelance income"];
   for (let rowIndex = 0; rowIndex < descriptions.length; rowIndex += 1) {
     await expect(agGridRowByText(page, descriptions[rowIndex])).toBeVisible();
     await setGridAccountTreeCellValue({
@@ -710,10 +775,13 @@ test("the sample CSV imports into the configured synthetic bank account", async 
   }
   await expect(page.getByText("3 of 3 ready")).toBeVisible();
   await page.getByRole("button", { name: "Import Transactions" }).click();
+  // The ledger consumes the transactionId scroll target after navigation.
   await expect(page).toHaveURL(
-    new RegExp(`/${household.id}/${bankAccountId}\\?`),
+    (url) => url.pathname === `/${household.id}/${bankAccountId}`,
   );
-  await expect(agGridRowByText(page, descriptions[0])).toBeVisible();
+  for (const description of descriptions) {
+    await expect(agGridRowByText(page, description)).toBeVisible();
+  }
   expect(
     await prisma.transaction.count({
       where: { accountBookId: household.id, description: { in: descriptions } },

@@ -23,7 +23,7 @@ const target = {
 const config = { target, testerExternalIds: ["tester"] };
 const dataset = generateStagingDataset(new Date("2026-10-10T00:00:00Z"));
 const summary = {
-  from: "2023-10-10",
+  from: "2013-07-01",
   through: "2026-10-10",
   testers: 1,
   books: [],
