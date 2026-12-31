@@ -6,8 +6,9 @@ import {
   Group,
   Stack,
   TextInput,
-  Title,
-  VisuallyHidden,
+  Modal,
+  Text,
+  Box,
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { type UseFormReturnType, useForm } from "@mantine/form";
@@ -15,7 +16,7 @@ import { notifications } from "@mantine/notifications";
 import { useEffect, useRef } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { MutationSubmitFeedback } from "@/components/dialogs/mutation-submit-feedback";
-import { NarrowPageShell } from "@/components/layout/narrow-page-shell";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { CurrencySelect } from "@/components/controls/unit-select";
 import { useDialogSubmitState } from "@/hooks/use-dialog-submit-state";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -64,6 +65,7 @@ function showSettingsSavedNotification(t: TFunction<"notifications">) {
 
 function SettingsFormFields(args: {
   form: UseFormReturnType<SettingsFormValues>;
+  onDiscard: () => void;
   isDisabled: boolean;
   isSubmitting: boolean;
   submitState: ReturnType<typeof useDialogSubmitState>;
@@ -85,6 +87,8 @@ function SettingsFormFields(args: {
       <CurrencySelect
         label={t("onboarding:currency")}
         withAsterisk
+        description={t("currencyHint")}
+        inputWrapperOrder={["label", "input", "description", "error"]}
         allowDeselect={false}
         disabled={args.isDisabled}
         unitUsage={args.settings.unitUsage}
@@ -98,6 +102,8 @@ function SettingsFormFields(args: {
         dateParser={(value) => normalizeDateInputValue(value, userLocale)}
         label={t("onboarding:startDate")}
         withAsterisk
+        description={t("startHint")}
+        inputWrapperOrder={["label", "input", "description", "error"]}
         maxDate={startOfUtcDay(new Date())}
         disabled={args.isDisabled}
         {...args.form.getInputProps("startDate")}
@@ -108,14 +114,24 @@ function SettingsFormFields(args: {
         onRefreshConstraints={args.onRefreshConstraints}
       />
 
-      <Group justify="end">
+      <Group>
         <Button
           type="submit"
           loading={args.isSubmitting}
-          disabled={args.isDisabled}
+          disabled={args.isDisabled || !args.form.isDirty()}
         >
-          {t("userSettings:save")}
+          {t("saveChanges")}
         </Button>
+        {args.form.isDirty() && (
+          <Button
+            variant="subtle"
+            color="gray"
+            disabled={args.isDisabled}
+            onClick={args.onDiscard}
+          >
+            {t("discard")}
+          </Button>
+        )}
       </Group>
     </Stack>
   );
@@ -159,26 +175,23 @@ export function SettingsPageView(args: {
       startDate: (value) => validateStartDate(value, t),
     },
   });
+  const guard = useUnsavedChangesGuard(form.isDirty());
   const formRef = useRef(form);
   formRef.current = form;
 
   useEffect(() => {
-    const currentForm = formRef.current;
-    if (currentForm.isDirty()) return;
-    currentForm.setValues({
+    const current = formRef.current;
+    const dirty = current.isDirty();
+    current.setInitialValues({
       name: settings.name,
       referenceCurrency: settings.referenceCurrency,
       startDate: settings.startDate,
     });
-    currentForm.resetDirty();
+    if (!dirty) current.reset();
   }, [settings]);
 
   return (
-    <NarrowPageShell>
-      <VisuallyHidden component="div">
-        <Title order={2}>{t("bookSettings:heading")}</Title>
-      </VisuallyHidden>
-
+    <Box maw={520}>
       <form
         onSubmit={form.onSubmit(async (values) => {
           const normalizedStartDate = normalizeDateInputValue(values.startDate);
@@ -194,13 +207,23 @@ export function SettingsPageView(args: {
               referenceCurrency,
               startDate: startOfUtcDay(normalizedStartDate).toISOString(),
             });
-            form.resetDirty();
+            const saved = {
+              ...values,
+              name: values.name.trim(),
+              startDate: startOfUtcDay(normalizedStartDate),
+            };
+            form.setInitialValues(saved);
+            form.reset();
             showSettingsSavedNotification(t);
           });
         })}
       >
         <SettingsFormFields
           form={form}
+          onDiscard={() => {
+            clearSubmissionError();
+            form.reset();
+          }}
           isDisabled={!isHydrated || isSubmitting}
           isSubmitting={isSubmitting}
           submitState={submitState}
@@ -208,6 +231,24 @@ export function SettingsPageView(args: {
           settings={settings}
         />
       </form>
-    </NarrowPageShell>
+      <Modal
+        opened={guard.isConfirmationOpen}
+        onClose={guard.cancel}
+        title={t("bookSettings:discard")}
+        closeButtonProps={{ "aria-label": t("common:close") }}
+      >
+        <Stack>
+          <Text>{t("bookSettings:discardWarning")}</Text>
+          <Group justify="end">
+            <Button variant="default" onClick={guard.cancel}>
+              {t("common:cancel")}
+            </Button>
+            <Button color="red" onClick={guard.confirm}>
+              {t("bookSettings:discard")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Box>
   );
 }

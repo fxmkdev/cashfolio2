@@ -61,7 +61,7 @@ export function getStoryViewProps(
     showArchived,
     onShowArchivedChange: (value) => {
       void navigate({
-        to: "/$accountBookId/settings/categories",
+        to: "/$accountBookId/categories",
         params: { accountBookId: "storybook-book" },
         search: { tab, showArchived: value },
       });

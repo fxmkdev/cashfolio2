@@ -21,6 +21,8 @@ export type AccountBookSection =
   | "transactions"
   | "accounts"
   | "report"
+  | "categories"
+  | "asset-classes"
   | "settings"
   | "securities"
   | "history"
@@ -69,6 +71,7 @@ export function getActiveSection(args: {
   const section = segments[1];
   if (section === "transactions") return "transactions";
   if (section === "report") return "report";
+  if (section === "categories" || section === "asset-classes") return section;
   if (section === "settings") return "settings";
   if (section === "user-settings") return "user-settings";
   if (section === "securities") return "securities";
@@ -77,12 +80,18 @@ export function getActiveSection(args: {
   const ledger = args.matches?.find((match) =>
     LEDGER_ROUTE_IDS.has(match.routeId),
   );
-  return ledger &&
-    isLedgerAccount(ledger.account) &&
-    "id" in ledger.account &&
-    ledger.account.id === segments[1] &&
-    isBalanceAccount(ledger.account)
-    ? "accounts"
+  if (
+    !ledger ||
+    !isLedgerAccount(ledger.account) ||
+    !("id" in ledger.account) ||
+    ledger.account.id !== section
+  )
+    return null;
+  if (isBalanceAccount(ledger.account)) return "accounts";
+  const subtype = ledger.account.equityAccountSubtype;
+  return subtype === EquityAccountSubtype.INCOME ||
+    subtype === EquityAccountSubtype.EXPENSE
+    ? "categories"
     : null;
 }
 

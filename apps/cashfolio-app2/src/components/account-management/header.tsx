@@ -12,7 +12,6 @@ import {
   Tabs,
   Text,
   Title,
-  VisuallyHidden,
 } from "@mantine/core";
 import { IconArrowsMove, IconPlus } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
@@ -199,7 +198,7 @@ function GroupCreationAction(
       renderRoot={(linkProps) => (
         <Link
           {...linkProps}
-          to="/$accountBookId/settings/classifications"
+          to="/$accountBookId/asset-classes"
           params={{ accountBookId: props.accountBookId }}
         />
       )}
@@ -228,22 +227,20 @@ function CategoriesHeader({
   const { t } = useTranslation("accounts");
   return (
     <>
-      <VisuallyHidden component="div">
-        <Title order={2}>{t("categories")}</Title>
-      </VisuallyHidden>
-      <Group justify="space-between" align="center" gap="md" mb="md">
-        <Group gap="md">
-          {managementTabs}
-          <Checkbox
-            label={t("common:showArchived")}
-            disabled={managementPending}
-            checked={showArchived}
-            onChange={(event) =>
-              onShowArchivedChange?.(event.currentTarget.checked)
-            }
-          />
-        </Group>
-        {managementActions}
+      <TopPageHeader
+        heading={<Title order={2}>{t("assetClasses:categories")}</Title>}
+        actions={managementActions}
+      />
+      <Group gap="md" mb="md">
+        {managementTabs}
+        <Checkbox
+          label={t("common:showArchived")}
+          disabled={managementPending}
+          checked={showArchived}
+          onChange={(event) =>
+            onShowArchivedChange?.(event.currentTarget.checked)
+          }
+        />
       </Group>
     </>
   );

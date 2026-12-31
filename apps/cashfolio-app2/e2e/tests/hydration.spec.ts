@@ -101,7 +101,7 @@ test("settings stay disabled until hydration and preserve the first edit", async
     name: "Account Book Name",
     exact: true,
   });
-  const save = page.getByRole("button", { name: "Save", exact: true });
+  const save = page.getByRole("button", { name: "Save Changes", exact: true });
   await beforeHydration(page, async () => {
     // The document has committed, but every client module (including the lazy
     // settings view) is still held. These assertions inspect the real SSR UI.
@@ -126,21 +126,22 @@ test("settings stay disabled until hydration and preserve the first edit", async
   await expect(name).toHaveValue("Hydrated First Edit");
 });
 
-test("settings More menu stays disabled until hydration and opens deletion on the first selection", async ({
+test("account book deletion stays disabled until hydration", async ({
   page,
 }) => {
-  const more = page.getByRole("button", { name: "More Account Book Actions" });
+  const deleteButton = page.getByRole("button", {
+    name: "Delete Account Book…",
+  });
   await beforeHydration(page, async () => {
     await page.goto(`/${seeded.accountBookId}/settings`, {
       waitUntil: "commit",
     });
-    await expect(more).toBeVisible();
-    await expect(more).toBeDisabled();
+    await expect(deleteButton).toBeVisible();
+    await expect(deleteButton).toBeDisabled();
   });
 
-  await expect(more).toBeEnabled();
-  await more.click();
-  await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
+  await expect(deleteButton).toBeEnabled();
+  await deleteButton.click();
   const dialog = page.getByRole("dialog", { name: "Delete Account Book" });
   await expect(dialog).toBeVisible();
   await expect(
@@ -150,7 +151,7 @@ test("settings More menu stays disabled until hydration and opens deletion on th
     dialog.getByRole("textbox", { name: "Account Book Name" }),
   ).toBeFocused();
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(more).toBeFocused();
+  await expect(deleteButton).toBeFocused();
 });
 
 test("statement upload stays disabled until hydration and accepts the first file", async ({

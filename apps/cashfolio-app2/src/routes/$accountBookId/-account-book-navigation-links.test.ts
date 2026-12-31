@@ -80,7 +80,7 @@ describe("account book navigation", () => {
     expect(markup).toContain('href="/book-1/securities">Wertpapiersuche');
   });
 
-  it("places Settings after History and keeps Security Search out of the book links", () => {
+  it("groups Categories and Asset Classes between History and Settings and keeps Security Search out of the book links", () => {
     const markup = renderTranslated(
       createElement(
         MantineProvider,
@@ -89,7 +89,9 @@ describe("account book navigation", () => {
       ),
     );
 
-    expect(markup).toMatch(/History.*href="\/book-1\/settings">Settings/);
+    expect(markup).toMatch(
+      /History.*href="\/book-1\/categories">Categories.*href="\/book-1\/asset-classes">Asset Classes.*href="\/book-1\/settings">Settings/,
+    );
     expect(markup).not.toContain("/securities");
   });
 

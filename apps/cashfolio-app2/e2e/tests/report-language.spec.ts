@@ -65,7 +65,7 @@ test("two viewers share report values and a History selection through rename and
       );
     }
     async function editClass(name: string, restore: boolean) {
-      await page.goto("/" + accountBookId + "/settings/classifications");
+      await page.goto("/" + accountBookId + "/asset-classes");
       await page
         .getByRole("button", { name: name + " – Bearbeiten", exact: true })
         .click();

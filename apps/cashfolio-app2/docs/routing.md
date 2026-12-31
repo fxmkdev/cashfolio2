@@ -141,9 +141,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   preferences. Local preferences remain editable if the profile is unavailable.
   It accepts a safe `returnTo` search parameter so the page can link back to
   either the Admin UI or the originating account-book UI.
-- `$accountBookId/settings/members.tsx` shows membership actions for the active
-  book. The book layout loads the current role independently of cached switcher
-  options. Joining, leaving, or seeing a missing book clears those options.
+- `$accountBookId/settings/members.tsx` redirects to `/settings#members` in the
+  same book. The book layout loads the current role independently of cached
+  switcher options. Joining, leaving, or seeing a missing book clears those
+  options.
 - `invitation.tsx` accepts a token from the URL fragment. Opening the link
   cannot consume it. For sign-in, the browser saves the token in tab-local
   session storage and the pending server session records a fixed return to
@@ -165,8 +166,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   `POST /api/logto/sign-out`
 - `$accountBookId/route.tsx` - shared account-book shell route using Mantine
   `AppShell` with a mobile-only header toggle.
-  - Groups Accounts, Transactions, Report, History and Settings under the
-    account book switcher.
+  - Groups Accounts, Transactions, Report and History under the book switcher.
+    Categories and Asset Classes form a second group above Settings in the
+    expanded sidebar, collapsed rail and mobile menu.
   - Places Tools above the footer divider. Below it, users with the `ADMIN` role
     see an Admin link to `/admin` above the user menu. The sidebar scrolls when
     its contents exceed the available height.
@@ -176,8 +178,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     defaults to the expanded sidebar, and persists the global user preference in
     `localStorage`.
   - Keeps `Accounts` highlighted for `/accounts` and loaded asset/liability
-    ledgers. Category/system ledgers and unresolved ledger loads leave the
-    sidebar unselected. Nested gain/loss reconciliation remains under Report.
+    ledgers. Income and expense ledgers highlight Categories. Unresolved and
+    system ledgers leave the sidebar unselected. Nested gain/loss reconciliation
+    remains under Report.
   - Ledger entry links capture their immediate source URL, label, and history
     index in typed router history state. Category/system ledgers show a compact
     return link that preserves source search/fragment state and survives reload
@@ -196,12 +199,12 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   separate Assets/Liabilities tabs or archived view. Accounts URLs canonicalize
   to `tab=BALANCE&mode=active`, including legacy Asset/Liability and
   archived-mode links, with replacement navigation. Legacy Income/Expense tab
-  links redirect to settings category management, preserving their tab, mapping
-  archived mode to `showArchived=true`, and replacing the history entry.
+  links redirect to Categories, preserving their tab, mapping archived mode to
+  `showArchived=true`, and replacing the history entry.
   - Optional `organize=true` opens Account Structure organization. Normal mode
     omits it. Asset Class grouping removes it with replacement navigation;
     legacy Accounts normalization preserves valid requests, but category
-    redirects do not carry it into Settings.
+    redirects do not carry it into Categories.
   - Organize pushes one entry immediately, before hierarchy loading. Back
     cancels loading or exits; Forward, reload, and direct links start fresh
     organizer sessions. Entry failures keep the requested URL; retry does not
@@ -219,30 +222,28 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     Settled sessions do not prompt about unsaved changes.
   - The loader fetches the unified balance-account hierarchy. The shared
     account-management loader fetches only the selected category subtype for
-    settings category tabs.
+    Income or Expenses tabs.
 - `$accountBookId/transactions/route.tsx` - transactions page showing one master
   row per transaction, with AG Grid Master Detail expansion for the underlying
   booking rows. The explicit period filter includes a full transaction when any
   of its bookings intersects the selected period.
-- `$accountBookId/settings/route.tsx` - account-book settings layout with local
-  General, Categories, and Asset Classes navigation and an outlet. A neutral
-  **More** menu at the right exposes **Delete Account Book…** on every settings
-  tab. It opens the typed-name confirmation directly without navigation or
-  discarding an unsaved General draft. The layout loads the persisted book name
-  and refreshes it after saves and deletion errors; successful deletion clears
-  the book-options cache and navigates to `/`. The primary sidebar is unchanged.
-- `$accountBookId/settings/index.tsx` - General settings at the existing
-  `/settings` URL: account book name, reference currency, and start date.
-- `$accountBookId/settings/categories/route.tsx` - Income/Expenses category and
+- `$accountBookId/settings/index.tsx` shows Account Book Settings. General and
+  Members share one scrollable page. The Members section loads independently and
+  can retry without resetting the General draft. Owners can delete the book
+  below Members using the saved name and viewer count. Successful deletion
+  clears the book options cache and returns to `/`.
+- Old `/settings/categories` and `/settings/classifications` links redirect to
+  `/categories` and `/asset-classes` in the same book with replacement
+  navigation.
+- `$accountBookId/categories/route.tsx` - Income/Expenses category and
   category-group management, including nested groups, ordering, and optional
   archived items within the grid. Its typed `showArchived` search boolean
   defaults to false and is preserved across Income/Expenses tabs. Legacy
   category `mode` parameters normalize to the new visibility state; a valid
-  explicit boolean takes precedence. The document title remains Income & Expense
-  Categories. Reuses account-management editor metadata and the shared hierarchy
-  grid. The General form is not mounted on this route. Category ledgers retain
-  their existing URLs and remain directly accessible from transactions and
-  reports.
+  explicit boolean takes precedence. The page and document title are Categories.
+  Reuses account-management editor metadata and the shared hierarchy grid. The
+  General form is not mounted on this route. Category ledgers retain their
+  existing URLs and remain directly accessible from transactions and reports.
 - `$accountBookId/report/route.tsx` - period layout route with shared period
   search validation and loader data used by nested report pages
 - `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
@@ -577,9 +578,9 @@ fixtures may still use route-local helpers or shell decoration.
 
 ### Shared Account Management
 
-Accounts and Settings Categories both import their loader, controller, and lazy
-page view directly from `src/components/account-management/`. This feature owns
-the cohesive presentation and management implementation: row models, hierarchy
+Accounts and Categories both import their loader, controller, and lazy page view
+directly from `src/components/account-management/`. This feature owns the
+cohesive presentation and management implementation: row models, hierarchy
 projections, financial-data hydration, grid lifecycle, columns, modal state,
 mutations, bulk actions, and colocated tests and stories. Neither route owns the
 other screen's implementation, and there are no route-private compatibility
@@ -608,8 +609,7 @@ search parsing and legacy URL normalization live in
 `src/shared/accounts/account-management-search.ts`; common tab definitions and
 types live in `src/shared/accounts/account-tabs.ts`. The feature retains typed
 navigation links and the existing shared hierarchy navigation/session helpers.
-Production feature modules do not import route-private modules; the story
-harness alone includes the Settings navigation shell as a fixture.
+Neither the feature nor its story harness imports route-private modules.
 
 ### Search Parameters
 
@@ -635,8 +635,8 @@ controllers.
 - `$accountBookId/accounts/route.tsx` uses:
   - Canonical `tab=BALANCE&mode=active` for the unified Accounts hierarchy;
     these parameters do not select separate account-type or archived views.
-  - Legacy Income/Expense tab parameters redirect to Settings category
-    management with the selected category tab and archived visibility preserved.
+  - Legacy Income/Expense tab parameters redirect to Categories with the
+    selected category tab and archived visibility preserved.
 - `$accountBookId/$accountId/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight a booking row
   - `period?: string` for explicit period filtering on supported account types
@@ -802,31 +802,30 @@ selectors from those inputs and converts equity values only after commit. The
 separate Gain/Loss summary and details still load on demand. Transactions
 continues to use `getLedgerPeriodBounds` without an account ID.
 
-### Classification Settings
+### Asset Classes
 
-`/$accountBookId/settings/classifications` loads the Asset Class tree and direct
-assignment counts. The Settings navigation and document title use Asset Classes.
-The page uses a native AG Grid tree without additional headings; its generic URL
-and data model remain unchanged. The book layout loads node-only class metadata
-through `getAssetClassNodes` and supplies a refreshable provider to account
-editors, bulk assignment, Accounts columns, and ledger badges. Assignment counts
-are loaded only by the settings page. Mutation recovery refreshes node choices
-alongside page constraints without remounting drafts. Router invalidation
-refreshes these choices after taxonomy changes. Gain/loss Report drill paths and
-History scopes retain stable class IDs when nodes move or are renamed. Report
-drill paths fall back to the deepest surviving saved ancestor, rebuilding its
-current path after reparenting; only paths with no surviving ancestor reset to
-the root. Invalid History scopes fall back to Total. Asset/liability allocation
-retains the Account Structure / Asset Class grouping lens; the latter uses the
-current class hierarchy and sibling order.
+`/$accountBookId/asset-classes` loads the Asset Class tree and direct assignment
+counts. The page heading, sidebar and document title use Asset Classes. The book
+layout loads node-only class metadata through `getAssetClassNodes` and supplies
+a refreshable provider to account editors, bulk assignment, Accounts columns,
+and ledger badges. Assignment counts are loaded only by the Asset Classes page.
+Mutation recovery refreshes node choices alongside page constraints without
+remounting drafts. Router invalidation refreshes these choices after taxonomy
+changes. Gain/loss Report drill paths and History scopes retain stable class IDs
+when nodes move or are renamed. Report drill paths fall back to the deepest
+surviving saved ancestor, rebuilding its current path after reparenting; only
+paths with no surviving ancestor reset to the root. Invalid History scopes fall
+back to Total. Asset/liability allocation retains the Account Structure / Asset
+Class grouping lens; the latter uses the current class hierarchy and sibling
+order.
 
 ### Hierarchy Editor Navigation
 
 Account List retains optional `organize=true`, its entry/exit history markers,
-and normal-grid state preservation. Settings Categories and Asset Classes are
-always hierarchy editors; old Settings URLs containing `organize` normalize with
+and normal-grid state preservation. Categories and Asset Classes are always
+hierarchy editors; old Settings URLs containing `organize` normalize with
 replacement navigation, preserving category tab and archived visibility. There
-is no mode entry, exit, or Done history state on the Settings pages.
+is no mode entry, exit, or Done history state on these pages.
 
 Categories scope snapshots and moves to the selected Income or Expenses tab.
 Show Archived is URL-backed, defaults false, and is preserved across tabs and

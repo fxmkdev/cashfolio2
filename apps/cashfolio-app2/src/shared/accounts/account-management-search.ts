@@ -23,7 +23,7 @@ export function parseCategoriesSearch(search: Record<string, unknown>) {
 
 export function getCategoriesRedirect(search: Record<string, unknown>) {
   return {
-    to: "/$accountBookId/settings/categories" as const,
+    to: "/$accountBookId/categories" as const,
     search: parseCategoriesSearch(search),
     replace: true as const,
   };

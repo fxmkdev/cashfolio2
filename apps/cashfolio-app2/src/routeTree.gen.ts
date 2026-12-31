@@ -17,6 +17,8 @@ import { Route as UserSettingsRouteImport } from "./routes/user-settings";
 import { Route as AccountBookIdIndexRouteImport } from "./routes/$accountBookId/index";
 import { Route as AccountBookIdAccountIdRouteRouteImport } from "./routes/$accountBookId/$accountId/route";
 import { Route as AccountBookIdAccountsRouteRouteImport } from "./routes/$accountBookId/accounts/route";
+import { Route as AccountBookIdAssetClassesRouteRouteImport } from "./routes/$accountBookId/asset-classes/route";
+import { Route as AccountBookIdCategoriesRouteRouteImport } from "./routes/$accountBookId/categories/route";
 import { Route as AccountBookIdHistoryRouteRouteImport } from "./routes/$accountBookId/history/route";
 import { Route as AccountBookIdReportRouteRouteImport } from "./routes/$accountBookId/report/route";
 import { Route as AccountBookIdSecuritiesRouteRouteImport } from "./routes/$accountBookId/securities/route";
@@ -32,8 +34,8 @@ import { Route as AccountBookIdAccountIdIndexRouteImport } from "./routes/$accou
 import { Route as AccountBookIdAccountIdImportStatementRouteImport } from "./routes/$accountBookId/$accountId/import-statement";
 import { Route as AccountBookIdReportIndexRouteImport } from "./routes/$accountBookId/report/index";
 import { Route as AccountBookIdSettingsIndexRouteImport } from "./routes/$accountBookId/settings/index";
-import { Route as AccountBookIdSettingsCategoriesRouteRouteImport } from "./routes/$accountBookId/settings/categories/route";
-import { Route as AccountBookIdSettingsClassificationsRouteRouteImport } from "./routes/$accountBookId/settings/classifications/route";
+import { Route as AccountBookIdSettingsCategoriesRouteImport } from "./routes/$accountBookId/settings/categories";
+import { Route as AccountBookIdSettingsClassificationsRouteImport } from "./routes/$accountBookId/settings/classifications";
 import { Route as AccountBookIdSettingsMembersRouteImport } from "./routes/$accountBookId/settings/members";
 import { Route as AccountBookIdTransactionsIndexRouteImport } from "./routes/$accountBookId/transactions/index";
 import { Route as ApiLogtoActionRouteImport } from "./routes/api/logto/$action";
@@ -79,6 +81,18 @@ const AccountBookIdAccountsRouteRoute =
   AccountBookIdAccountsRouteRouteImport.update({
     id: "/accounts",
     path: "/accounts",
+    getParentRoute: () => AccountBookIdRouteRoute,
+  } as any);
+const AccountBookIdAssetClassesRouteRoute =
+  AccountBookIdAssetClassesRouteRouteImport.update({
+    id: "/asset-classes",
+    path: "/asset-classes",
+    getParentRoute: () => AccountBookIdRouteRoute,
+  } as any);
+const AccountBookIdCategoriesRouteRoute =
+  AccountBookIdCategoriesRouteRouteImport.update({
+    id: "/categories",
+    path: "/categories",
     getParentRoute: () => AccountBookIdRouteRoute,
   } as any);
 const AccountBookIdHistoryRouteRoute =
@@ -167,14 +181,14 @@ const AccountBookIdSettingsIndexRoute =
     path: "/",
     getParentRoute: () => AccountBookIdSettingsRouteRoute,
   } as any);
-const AccountBookIdSettingsCategoriesRouteRoute =
-  AccountBookIdSettingsCategoriesRouteRouteImport.update({
+const AccountBookIdSettingsCategoriesRoute =
+  AccountBookIdSettingsCategoriesRouteImport.update({
     id: "/categories",
     path: "/categories",
     getParentRoute: () => AccountBookIdSettingsRouteRoute,
   } as any);
-const AccountBookIdSettingsClassificationsRouteRoute =
-  AccountBookIdSettingsClassificationsRouteRouteImport.update({
+const AccountBookIdSettingsClassificationsRoute =
+  AccountBookIdSettingsClassificationsRouteImport.update({
     id: "/classifications",
     path: "/classifications",
     getParentRoute: () => AccountBookIdSettingsRouteRoute,
@@ -211,6 +225,8 @@ export interface FileRoutesByFullPath {
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdRouteRouteWithChildren;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
+  "/$accountBookId/asset-classes": typeof AccountBookIdAssetClassesRouteRoute;
+  "/$accountBookId/categories": typeof AccountBookIdCategoriesRouteRoute;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
   "/$accountBookId/report": typeof AccountBookIdReportRouteRouteWithChildren;
   "/$accountBookId/securities": typeof AccountBookIdSecuritiesRouteRoute;
@@ -223,9 +239,9 @@ export interface FileRoutesByFullPath {
   "/user/delete": typeof UserDeleteRoute;
   "/$accountBookId/": typeof AccountBookIdIndexRoute;
   "/admin/": typeof AdminIndexRoute;
-  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
-  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRoute;
+  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRoute;
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
@@ -239,6 +255,8 @@ export interface FileRoutesByTo {
   "/invitation": typeof InvitationRoute;
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
+  "/$accountBookId/asset-classes": typeof AccountBookIdAssetClassesRouteRoute;
+  "/$accountBookId/categories": typeof AccountBookIdCategoriesRouteRoute;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
   "/$accountBookId/securities": typeof AccountBookIdSecuritiesRouteRoute;
   "/admin/valuation-cache": typeof AdminValuationCacheRouteRoute;
@@ -248,9 +266,9 @@ export interface FileRoutesByTo {
   "/user/delete": typeof UserDeleteRoute;
   "/$accountBookId": typeof AccountBookIdIndexRoute;
   "/admin": typeof AdminIndexRoute;
-  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
-  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRoute;
+  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRoute;
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdIndexRoute;
@@ -268,6 +286,8 @@ export interface FileRoutesById {
   "/user-settings": typeof UserSettingsRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdRouteRouteWithChildren;
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
+  "/$accountBookId/asset-classes": typeof AccountBookIdAssetClassesRouteRoute;
+  "/$accountBookId/categories": typeof AccountBookIdCategoriesRouteRoute;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
   "/$accountBookId/report": typeof AccountBookIdReportRouteRouteWithChildren;
   "/$accountBookId/securities": typeof AccountBookIdSecuritiesRouteRoute;
@@ -280,9 +300,9 @@ export interface FileRoutesById {
   "/user/delete": typeof UserDeleteRoute;
   "/$accountBookId/": typeof AccountBookIdIndexRoute;
   "/admin/": typeof AdminIndexRoute;
-  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRouteRoute;
-  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRouteRoute;
   "/$accountBookId/$accountId/import-statement": typeof AccountBookIdAccountIdImportStatementRoute;
+  "/$accountBookId/settings/categories": typeof AccountBookIdSettingsCategoriesRoute;
+  "/$accountBookId/settings/classifications": typeof AccountBookIdSettingsClassificationsRoute;
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
@@ -301,6 +321,8 @@ export interface FileRouteTypes {
     | "/user-settings"
     | "/$accountBookId/$accountId"
     | "/$accountBookId/accounts"
+    | "/$accountBookId/asset-classes"
+    | "/$accountBookId/categories"
     | "/$accountBookId/history"
     | "/$accountBookId/report"
     | "/$accountBookId/securities"
@@ -313,9 +335,9 @@ export interface FileRouteTypes {
     | "/user/delete"
     | "/$accountBookId/"
     | "/admin/"
+    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
-    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
@@ -329,6 +351,8 @@ export interface FileRouteTypes {
     | "/invitation"
     | "/user-settings"
     | "/$accountBookId/accounts"
+    | "/$accountBookId/asset-classes"
+    | "/$accountBookId/categories"
     | "/$accountBookId/history"
     | "/$accountBookId/securities"
     | "/admin/valuation-cache"
@@ -338,9 +362,9 @@ export interface FileRouteTypes {
     | "/user/delete"
     | "/$accountBookId"
     | "/admin"
+    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
-    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId"
@@ -357,6 +381,8 @@ export interface FileRouteTypes {
     | "/user-settings"
     | "/$accountBookId/$accountId"
     | "/$accountBookId/accounts"
+    | "/$accountBookId/asset-classes"
+    | "/$accountBookId/categories"
     | "/$accountBookId/history"
     | "/$accountBookId/report"
     | "/$accountBookId/securities"
@@ -369,9 +395,9 @@ export interface FileRouteTypes {
     | "/user/delete"
     | "/$accountBookId/"
     | "/admin/"
+    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/categories"
     | "/$accountBookId/settings/classifications"
-    | "/$accountBookId/$accountId/import-statement"
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
@@ -448,6 +474,20 @@ declare module "@tanstack/react-router" {
       path: "/accounts";
       fullPath: "/$accountBookId/accounts";
       preLoaderRoute: typeof AccountBookIdAccountsRouteRouteImport;
+      parentRoute: typeof AccountBookIdRouteRoute;
+    };
+    "/$accountBookId/asset-classes": {
+      id: "/$accountBookId/asset-classes";
+      path: "/asset-classes";
+      fullPath: "/$accountBookId/asset-classes";
+      preLoaderRoute: typeof AccountBookIdAssetClassesRouteRouteImport;
+      parentRoute: typeof AccountBookIdRouteRoute;
+    };
+    "/$accountBookId/categories": {
+      id: "/$accountBookId/categories";
+      path: "/categories";
+      fullPath: "/$accountBookId/categories";
+      preLoaderRoute: typeof AccountBookIdCategoriesRouteRouteImport;
       parentRoute: typeof AccountBookIdRouteRoute;
     };
     "/$accountBookId/history": {
@@ -559,14 +599,14 @@ declare module "@tanstack/react-router" {
       id: "/$accountBookId/settings/categories";
       path: "/categories";
       fullPath: "/$accountBookId/settings/categories";
-      preLoaderRoute: typeof AccountBookIdSettingsCategoriesRouteRouteImport;
+      preLoaderRoute: typeof AccountBookIdSettingsCategoriesRouteImport;
       parentRoute: typeof AccountBookIdSettingsRouteRoute;
     };
     "/$accountBookId/settings/classifications": {
       id: "/$accountBookId/settings/classifications";
       path: "/classifications";
       fullPath: "/$accountBookId/settings/classifications";
-      preLoaderRoute: typeof AccountBookIdSettingsClassificationsRouteRouteImport;
+      preLoaderRoute: typeof AccountBookIdSettingsClassificationsRouteImport;
       parentRoute: typeof AccountBookIdSettingsRouteRoute;
     };
     "/$accountBookId/settings/members": {
@@ -635,18 +675,17 @@ const AccountBookIdReportRouteRouteWithChildren =
   );
 
 interface AccountBookIdSettingsRouteRouteChildren {
-  AccountBookIdSettingsCategoriesRouteRoute: typeof AccountBookIdSettingsCategoriesRouteRoute;
-  AccountBookIdSettingsClassificationsRouteRoute: typeof AccountBookIdSettingsClassificationsRouteRoute;
+  AccountBookIdSettingsCategoriesRoute: typeof AccountBookIdSettingsCategoriesRoute;
+  AccountBookIdSettingsClassificationsRoute: typeof AccountBookIdSettingsClassificationsRoute;
   AccountBookIdSettingsMembersRoute: typeof AccountBookIdSettingsMembersRoute;
   AccountBookIdSettingsIndexRoute: typeof AccountBookIdSettingsIndexRoute;
 }
 
 const AccountBookIdSettingsRouteRouteChildren: AccountBookIdSettingsRouteRouteChildren =
   {
-    AccountBookIdSettingsCategoriesRouteRoute:
-      AccountBookIdSettingsCategoriesRouteRoute,
-    AccountBookIdSettingsClassificationsRouteRoute:
-      AccountBookIdSettingsClassificationsRouteRoute,
+    AccountBookIdSettingsCategoriesRoute: AccountBookIdSettingsCategoriesRoute,
+    AccountBookIdSettingsClassificationsRoute:
+      AccountBookIdSettingsClassificationsRoute,
     AccountBookIdSettingsMembersRoute: AccountBookIdSettingsMembersRoute,
     AccountBookIdSettingsIndexRoute: AccountBookIdSettingsIndexRoute,
   };
@@ -673,6 +712,8 @@ const AccountBookIdTransactionsRouteRouteWithChildren =
 interface AccountBookIdRouteRouteChildren {
   AccountBookIdAccountIdRouteRoute: typeof AccountBookIdAccountIdRouteRouteWithChildren;
   AccountBookIdAccountsRouteRoute: typeof AccountBookIdAccountsRouteRoute;
+  AccountBookIdAssetClassesRouteRoute: typeof AccountBookIdAssetClassesRouteRoute;
+  AccountBookIdCategoriesRouteRoute: typeof AccountBookIdCategoriesRouteRoute;
   AccountBookIdHistoryRouteRoute: typeof AccountBookIdHistoryRouteRoute;
   AccountBookIdReportRouteRoute: typeof AccountBookIdReportRouteRouteWithChildren;
   AccountBookIdSecuritiesRouteRoute: typeof AccountBookIdSecuritiesRouteRoute;
@@ -685,6 +726,8 @@ const AccountBookIdRouteRouteChildren: AccountBookIdRouteRouteChildren = {
   AccountBookIdAccountIdRouteRoute:
     AccountBookIdAccountIdRouteRouteWithChildren,
   AccountBookIdAccountsRouteRoute: AccountBookIdAccountsRouteRoute,
+  AccountBookIdAssetClassesRouteRoute: AccountBookIdAssetClassesRouteRoute,
+  AccountBookIdCategoriesRouteRoute: AccountBookIdCategoriesRouteRoute,
   AccountBookIdHistoryRouteRoute: AccountBookIdHistoryRouteRoute,
   AccountBookIdReportRouteRoute: AccountBookIdReportRouteRouteWithChildren,
   AccountBookIdSecuritiesRouteRoute: AccountBookIdSecuritiesRouteRoute,

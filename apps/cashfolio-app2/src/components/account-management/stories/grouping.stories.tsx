@@ -101,7 +101,7 @@ export const AssetClassSwitchingAndExpansion: Story = {
     await expandAssignmentGroup(canvasElement, unitId);
     await expect(
       canvas.getByRole("link", { name: "Manage Asset Classes" }),
-    ).toHaveAttribute("href", "/storybook-book/settings/classifications");
+    ).toHaveAttribute("href", "/storybook-book/asset-classes");
     await expect(
       canvas.queryByRole("button", { name: "Add Group" }),
     ).not.toBeInTheDocument();

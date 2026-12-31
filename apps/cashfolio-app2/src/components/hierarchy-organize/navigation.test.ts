@@ -10,15 +10,9 @@ const target = createOrganizeReturnTarget("book", normal, 2)!;
 
 describe("organizer return navigation", () => {
   it.each([
-    [
-      "categories",
-      "/book/settings/categories?tab=EQUITY-INCOME&showArchived=false",
-    ],
-    [
-      "categories",
-      "/book/settings/categories?tab=EQUITY-EXPENSE&showArchived=true",
-    ],
-    ["assetClasses", "/book/settings/classifications"],
+    ["categories", "/book/categories?tab=EQUITY-INCOME&showArchived=false"],
+    ["categories", "/book/categories?tab=EQUITY-EXPENSE&showArchived=true"],
+    ["assetClasses", "/book/asset-classes"],
   ] as const)(
     "verifies same-page Settings return targets (%s, %s)",
     (page, normal) => {
@@ -49,7 +43,7 @@ describe("organizer return navigation", () => {
   it("does not reuse a return target across category tabs or Settings pages", () => {
     const target = createOrganizeReturnTarget(
       "book",
-      "/book/settings/categories?tab=EQUITY-INCOME",
+      "/book/categories?tab=EQUITY-INCOME",
       2,
       "categories",
     );
@@ -57,7 +51,7 @@ describe("organizer return navigation", () => {
       getOrganizeReturnDelta(
         target,
         "book",
-        "/book/settings/categories?tab=EQUITY-EXPENSE&organize=true",
+        "/book/categories?tab=EQUITY-EXPENSE&organize=true",
         3,
         "categories",
       ),
@@ -66,7 +60,7 @@ describe("organizer return navigation", () => {
       getOrganizeReturnDelta(
         target,
         "book",
-        "/book/settings/classifications?organize=true",
+        "/book/asset-classes?organize=true",
         3,
         "assetClasses",
       ),

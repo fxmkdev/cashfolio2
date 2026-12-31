@@ -14,6 +14,8 @@ function getHeadingLabel(pathname: string): string {
   if (section === "report") return "Report";
   if (section === "history") return "History";
   if (section === "securities") return "Security Search";
+  if (section === "categories") return "Categories";
+  if (section === "asset-classes") return "Asset Classes";
   if (section === "settings") return "Settings";
   if (section === "accounts") return "Accounts";
 
@@ -64,7 +66,7 @@ export function AccountBookShellSmokeHarness({
       >
         <Box px="xl" py="xl">
           <Title order={2}>
-            {neutralLedger ? "Category Activity" : getHeadingLabel(pathname)}
+            {neutralLedger ? "Opening Balances" : getHeadingLabel(pathname)}
           </Title>
           <Text data-testid="router-path">{pathname}</Text>
           <Text data-testid="router-search">{JSON.stringify(search)}</Text>

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Box } from "@mantine/core";
+import { Box, Stack, Title } from "@mantine/core";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { SettingsPageView } from "./-page-view";
-import { SettingsNavigation } from "./-settings-navigation";
+import { Members } from "./-members";
 import { SettingsActions } from "./-settings-actions";
 
 const meta = {
@@ -25,18 +25,31 @@ const meta = {
     onSubmit: fn(async () => undefined),
   },
   render: (args) => (
-    <Box p="md">
-      <SettingsNavigation
-        accountBookId={args.accountBookId}
-        categories={false}
-        actions={
-          <SettingsActions
-            accountBookName={args.settings.name}
-            onDelete={fn(async () => undefined)}
-          />
-        }
-      />
-      <SettingsPageView {...args} />
+    <Box p="md" maw={776}>
+      <Stack gap="xl">
+        <Title order={2}>Account Book Settings</Title>
+        <Title order={3}>General</Title>
+        <SettingsPageView {...args} />
+        <Members
+          onInvite={fn(async () => "demo-link")}
+          onCancel={fn()}
+          onRevoke={fn()}
+          onLeave={fn()}
+          members={{
+            role: "OWNER",
+            ownerName: "Alex",
+            enabled: true,
+            viewers: [{ id: "v", name: "Lea", email: "lea@example.test" }],
+            invitations: [],
+          }}
+          onRefresh={fn()}
+        />
+        <SettingsActions
+          accountBookName={args.settings.name}
+          viewerCount={1}
+          onDelete={fn(async () => undefined)}
+        />
+      </Stack>
     </Box>
   ),
 } satisfies Meta<typeof SettingsPageView>;
@@ -47,28 +60,18 @@ type Story = StoryObj<typeof meta>;
 export const General: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const tabs = within(
-      canvas.getByRole("tablist", { name: "Account Book Settings" }),
-    );
-    await expect(tabs.getByRole("tab", { name: "General" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(
+      canvas.getByRole("heading", { name: "Members" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Save Changes" }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: "Delete Account Book…" }),
+    ).toBeVisible();
     await expect(canvas.getByLabelText(/Account Book Name/)).toHaveValue(
       "Household",
     );
-    await expect(
-      canvas.queryByRole("heading", { name: "Danger Zone" }),
-    ).not.toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Delete Account Book" }),
-    ).not.toBeInTheDocument();
-    await expect(
-      tabs.queryByRole("tab", { name: "Danger Zone" }),
-    ).not.toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "More Account Book Actions" }),
-    ).toBeVisible();
   },
 };
 
@@ -81,7 +84,7 @@ export const Save: Story = {
     const name = canvas.getByLabelText(/Account Book Name/);
     await userEvent.clear(name);
     await userEvent.type(name, "Household Updated");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save Changes" }));
     await expect(args.onSubmit).toHaveBeenCalledWith({
       name: "Household Updated",
       referenceCurrency: "CHF",
@@ -93,4 +96,57 @@ export const Save: Story = {
 export const GeneralMobile: Story = {
   ...General,
   globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
+};
+export const GeneralDark: Story = {
+  ...General,
+  parameters: { colorScheme: "dark" },
+};
+export const Discard: Story = {
+  ...General,
+  name: "Discard Changes Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByLabelText(/Account Book Name/);
+    await userEvent.type(name, " Updated");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Discard Changes" }),
+    );
+    await expect(name).toHaveValue("Household");
+    await expect(
+      canvas.getByRole("button", { name: "Save Changes" }),
+    ).toBeDisabled();
+  },
+};
+export const Invite: Story = {
+  ...General,
+  name: "Invite a Viewer Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const name = canvas.getByLabelText(/Account Book Name/);
+    await userEvent.type(name, " draft");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Invite a Viewer" }),
+    );
+    const dialog = within(
+      await body.findByRole("dialog", { name: "Invite a Viewer" }),
+    );
+    await userEvent.type(
+      dialog.getByLabelText(/Email Address/),
+      "sam@example.test",
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Create Invitation Link" }),
+    );
+    await expect(
+      await dialog.findByLabelText("Invitation for sam@example.test"),
+    ).toHaveValue(window.location.origin + "/invitation#demo-link");
+    await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+    await expect(name).toHaveValue("Household draft");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Discard Changes" }),
+    );
+  },
 };

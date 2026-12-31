@@ -14,14 +14,12 @@ import {
 } from "@/server/classifications";
 import { ClassificationsPageView } from "./-page-view";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
-export const Route = createFileRoute(
-  "/$accountBookId/settings/classifications",
-)({
+export const Route = createFileRoute("/$accountBookId/asset-classes")({
   validateSearch: () => ({}),
   beforeLoad: ({ location, params }) => {
     if (new URLSearchParams(location.searchStr).has("organize"))
       throw redirect({
-        to: "/$accountBookId/settings/classifications",
+        to: "/$accountBookId/asset-classes",
         params,
         search: {},
         replace: true,

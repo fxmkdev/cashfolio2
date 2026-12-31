@@ -14,7 +14,7 @@ export const Default: Story = {
   parameters: {
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-EXPENSE&showArchived=false",
+        "/storybook-book/categories?tab=EQUITY-EXPENSE&showArchived=false",
     },
   },
   render: () => (
@@ -102,7 +102,7 @@ export const CategoriesWithArchivedView: Story = {
   parameters: {
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-EXPENSE&showArchived=true",
+        "/storybook-book/categories?tab=EQUITY-EXPENSE&showArchived=true",
     },
   },
   render: () => (
@@ -229,7 +229,7 @@ export const IncomeCategoriesView: Story = {
   parameters: {
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-INCOME&showArchived=false",
+        "/storybook-book/categories?tab=EQUITY-INCOME&showArchived=false",
     },
   },
   render: () => (
@@ -247,10 +247,8 @@ export const IncomeCategories: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      within(
-        canvas.getByRole("tablist", { name: "Account Book Settings" }),
-      ).getByRole("tab", { name: "Categories" }),
-    ).toHaveAttribute("aria-selected", "true");
+      canvas.getByRole("heading", { name: "Categories" }),
+    ).toBeVisible();
     await expect(
       within(canvas.getByRole("tablist", { name: "Category Type" })).getByRole(
         "tab",

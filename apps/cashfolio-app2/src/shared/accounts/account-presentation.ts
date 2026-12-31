@@ -58,7 +58,7 @@ export function getAccountEntityLabel(
 
 export function getAccountManagementPath(context: AccountManagementContext) {
   return context === "categories"
-    ? ("/$accountBookId/settings/categories" as const)
+    ? ("/$accountBookId/categories" as const)
     : ("/$accountBookId/accounts" as const);
 }
 
@@ -74,7 +74,7 @@ export function getAccountManagementDestination(
 ) {
   if (isCategoryAccount(account)) {
     return {
-      to: "/$accountBookId/settings/categories" as const,
+      to: "/$accountBookId/categories" as const,
       search: { tab, showArchived: !account.isActive },
     };
   }

@@ -1,9 +1,9 @@
 export type OrganizePage = "accounts" | "categories" | "assetClasses";
 export function organizeRoute(page: OrganizePage) {
   return page === "categories"
-    ? ("/$accountBookId/settings/categories" as const)
+    ? ("/$accountBookId/categories" as const)
     : page === "assetClasses"
-      ? ("/$accountBookId/settings/classifications" as const)
+      ? ("/$accountBookId/asset-classes" as const)
       : ("/$accountBookId/accounts" as const);
 }
 export type OrganizeReturnTarget = {

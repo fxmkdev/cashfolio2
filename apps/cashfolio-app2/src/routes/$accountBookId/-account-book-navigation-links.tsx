@@ -8,6 +8,8 @@ import {
   IconChartLine,
   IconListDetails,
   IconSettings,
+  IconTags,
+  IconStack2,
 } from "@tabler/icons-react";
 import {
   forwardRef,
@@ -59,14 +61,33 @@ export function AccountBookNavigationLinks(
       label: t("history"),
       icon: (size) => <IconChartBar size={size} />,
     },
+  ];
+  const organizationLinks: AccountBookNavigationLink[] = [
     {
-      section: "settings",
-      label: t("settings"),
-      icon: (size) => <IconSettings size={size} />,
+      section: "categories",
+      label: t("assetClasses:categories"),
+      icon: (size) => <IconTags size={size} />,
+    },
+    {
+      section: "asset-classes",
+      label: t("organize:classesLabel"),
+      icon: (size) => <IconStack2 size={size} />,
     },
   ];
-
-  return <AccountBookNavigationLinkList {...props} links={navigationLinks} />;
+  const settings: AccountBookNavigationLink = {
+    section: "settings",
+    label: t("settings"),
+    icon: (size) => <IconSettings size={size} />,
+  };
+  return (
+    <>
+      <AccountBookNavigationLinkList {...props} links={navigationLinks} />
+      <Divider />
+      <AccountBookNavigationLinkList {...props} links={organizationLinks} />
+      <Divider />
+      <AccountBookNavigationLinkList {...props} links={[settings]} />
+    </>
+  );
 }
 
 export function AccountBookFooterNavigationLinks({
@@ -247,6 +268,23 @@ const AccountBookNavigationLinkItem = forwardRef<
         <LinkNavLink
           {...sharedProps}
           to="/$accountBookId/securities"
+          params={{ accountBookId }}
+        />
+      );
+    case "categories":
+      return (
+        <LinkNavLink
+          {...sharedProps}
+          to="/$accountBookId/categories"
+          params={{ accountBookId }}
+          search={{ tab: "EQUITY-INCOME", showArchived: false }}
+        />
+      );
+    case "asset-classes":
+      return (
+        <LinkNavLink
+          {...sharedProps}
+          to="/$accountBookId/asset-classes"
           params={{ accountBookId }}
         />
       );

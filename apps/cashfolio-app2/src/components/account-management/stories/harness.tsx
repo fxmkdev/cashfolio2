@@ -1,7 +1,6 @@
 import { Box, Text } from "@mantine/core";
 import { useMemo, useRef, useState } from "react";
 import { createOrganizerStoryApi } from "@/components/hierarchy-organize/story-fixtures";
-import { SettingsNavigation } from "@/routes/$accountBookId/settings/-settings-navigation";
 import { AccountsPageView } from "../view";
 import { StoryControls } from "./controls";
 import { useAccountsStoryModel } from "./use-story-model";
@@ -59,9 +58,6 @@ export function AccountsPageStoryHarness(options: AccountsStoryOptions) {
   return (
     <Box style={{ display: "flex", flexDirection: "column", height: "100dvh" }}>
       <StoryControls model={model} options={options} />
-      {routing.isEquityTab && (
-        <SettingsNavigation accountBookId="storybook-book" categories />
-      )}
       <AccountsPageView
         {...getStoryViewProps(model, options)}
         organizerApi={

@@ -71,7 +71,7 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
           options.equitySubtype === EquityAccountSubtype.INCOME
             ? () =>
                 void navigate({
-                  to: "/$accountBookId/settings/categories",
+                  to: "/$accountBookId/categories",
                   params: { accountBookId: "storybook-book" },
                   search: {
                     tab:

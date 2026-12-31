@@ -19,7 +19,7 @@ const AccountsPageView = lazy(async () => {
   return { default: module.AccountsPageView };
 });
 
-export const Route = createFileRoute("/$accountBookId/settings/categories")({
+export const Route = createFileRoute("/$accountBookId/categories")({
   validateSearch: parseCategoriesSearch,
   loaderDeps: ({ search }) => ({
     tab: search.tab,
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/$accountBookId/settings/categories")({
     });
   },
   head: ({ match }) =>
-    createDocumentTitleHead(match.context.i18n.t("accounts:categories")),
+    createDocumentTitleHead(match.context.i18n.t("assetClasses:categories")),
   component: CategoriesPage,
 });
 
@@ -49,7 +49,7 @@ function CategoriesPage() {
   const loaderData = Route.useLoaderData();
   const { accountBookId } = Route.useParams();
   const { tab, showArchived } = Route.useSearch();
-  const navigate = useNavigate({ from: "/$accountBookId/settings/categories" });
+  const navigate = useNavigate({ from: "/$accountBookId/categories" });
   const router = useRouter();
   const viewProps = useAccountsPageController({
     managementContext: "categories",

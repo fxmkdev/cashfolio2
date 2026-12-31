@@ -6,6 +6,7 @@ export type LedgerReturnTarget = {
 
 const sectionLabels: Record<string, string> = {
   accounts: "Accounts",
+  categories: "Categories",
   transactions: "Transactions",
   report: "Report",
   history: "History",
@@ -42,7 +43,7 @@ function getSourceLabel(
     return "Categories";
   if (
     segments.length === 2 &&
-    !["settings", "user-settings"].includes(segments[1]) &&
+    !["settings", "user-settings", "asset-classes"].includes(segments[1]) &&
     ledgerName
   )
     return ledgerName;

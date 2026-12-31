@@ -37,7 +37,7 @@ const meta: Meta<typeof AccountsPageView> = {
     controls: { disable: true },
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-EXPENSE&showArchived=false",
+        "/storybook-book/categories?tab=EQUITY-EXPENSE&showArchived=false",
     },
   },
   render: (args) => (
@@ -56,7 +56,7 @@ export const ViewerCategoryLedger: Story = {
   parameters: {
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-INCOME&showArchived=false",
+        "/storybook-book/categories?tab=EQUITY-INCOME&showArchived=false",
     },
   },
   render: () => (
@@ -148,7 +148,7 @@ export const DirectCategoryEntry: Story = {
   parameters: {
     router: {
       initialPath:
-        "/storybook-book/settings/categories?tab=EQUITY-EXPENSE&showArchived=true&organize=true",
+        "/storybook-book/categories?tab=EQUITY-EXPENSE&showArchived=true&organize=true",
     },
   },
   play: async ({ canvasElement }) => {

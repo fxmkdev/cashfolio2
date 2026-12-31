@@ -30,16 +30,14 @@ async function setArchivedVisibility(page: Page, showArchived: boolean) {
   else await expect(visibility).not.toBeChecked();
 }
 
-test("settings hosts categories without changing primary navigation or general settings", async ({
-  page,
-}) => {
+test("Categories has a dedicated sidebar link and page", async ({ page }) => {
   await page.goto(`/${seeded.accountBookId}/settings`);
   await expect(
     page.getByRole("textbox", { name: "Account Book Name", exact: true }),
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Categories", exact: true }).click();
+  await page.getByRole("link", { name: "Categories", exact: true }).click();
   await expect(page).toHaveURL(
-    /\/settings\/categories\?tab=EQUITY-INCOME&showArchived=false$/,
+    /\/categories\?tab=EQUITY-INCOME&showArchived=false$/,
   );
   await expect(
     page
@@ -54,7 +52,10 @@ test("settings hosts categories without changing primary navigation or general s
   ).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Categories", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveAttribute("data-active", "true");
+  await expect(
+    page.getByRole("heading", { name: "Categories", exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Accounts", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "Assets", exact: true }),
@@ -75,7 +76,7 @@ test("legacy category links redirect with their tab and archive selection", asyn
     `/${seeded.accountBookId}/accounts?tab=EQUITY-EXPENSE&mode=archived`,
   );
   await expect(page).toHaveURL(
-    /\/settings\/categories\?tab=EQUITY-EXPENSE&showArchived=true$/,
+    /\/categories\?tab=EQUITY-EXPENSE&showArchived=true$/,
   );
   await expect(
     page.getByRole("checkbox", { name: "Show Archived" }),
@@ -88,12 +89,12 @@ test("legacy category links redirect with their tab and archive selection", asyn
     `/${seeded.accountBookId}/settings/categories?tab=EQUITY-EXPENSE&mode=archived&showArchived=false`,
   );
   await expect(page).toHaveURL(
-    /settings\/categories\?tab=EQUITY-EXPENSE&showArchived=false$/,
+    /categories\?tab=EQUITY-EXPENSE&showArchived=false$/,
   );
   await expect(
     page.getByRole("checkbox", { name: "Show Archived" }),
   ).not.toBeChecked();
-  await page.goto(`/${seeded.accountBookId}/settings/categories?tab=ASSET`);
+  await page.goto(`/${seeded.accountBookId}/categories?tab=ASSET`);
   await expect(
     page.getByRole("tab", { name: "Income", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
@@ -102,7 +103,7 @@ test("legacy category links redirect with their tab and archive selection", asyn
 test("category groups preserve nesting, category CRUD, ledger access and archives", async ({
   page,
 }) => {
-  const url = `/${seeded.accountBookId}/settings/categories?tab=EQUITY-EXPENSE&showArchived=false`;
+  const url = `/${seeded.accountBookId}/categories?tab=EQUITY-EXPENSE&showArchived=false`;
   await page.goto(url);
   await createGroup(page, "E2E Housing");
   await createGroup(page, "E2E Utilities", "E2E Housing");
@@ -198,47 +199,46 @@ test("category groups preserve nesting, category CRUD, ledger access and archive
   const deletion = page.getByRole("dialog", { name: "Delete Category" });
   await deletion.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(
-    /\/settings\/categories\?tab=EQUITY-EXPENSE&showArchived=false$/,
+    /\/categories\?tab=EQUITY-EXPENSE&showArchived=false$/,
   );
   await expect(updated).toHaveCount(0);
 });
 
-test("General settings saves without a visible page header", async ({
+test("Account Book Settings keeps the draft separate from the saved deletion name", async ({
   page,
 }) => {
   await page.goto(`/${seeded.accountBookId}/settings`);
   await expect(
-    page
-      .getByRole("tablist", { name: "Account Book Settings" })
-      .getByRole("tab", { name: "General", exact: true }),
-  ).toHaveAttribute("aria-selected", "true");
+    page.getByRole("heading", { name: "Account Book Settings" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Members" })).toHaveCount(1);
   await expect(
-    page.getByRole("heading", { name: "Settings", exact: true }),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "Save Changes" }),
+  ).toBeDisabled();
   const name = page.getByRole("textbox", {
     name: "Account Book Name",
     exact: true,
   });
   const persistedName = await name.inputValue();
   await name.fill("E2E Settings Updated");
-  const more = page.getByRole("button", { name: "More Account Book Actions" });
+  const deleteButton = page.getByRole("button", {
+    name: "Delete Account Book…",
+  });
   const deletion = page.getByRole("dialog", { name: "Delete Account Book" });
-  await more.click();
-  await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
+  await deleteButton.click();
   await expect(
     deletion.getByText(persistedName, { exact: true }),
   ).toBeVisible();
   await deletion.getByRole("button", { name: "Cancel" }).click();
   await expect(deletion).toBeHidden();
-  await expect(more).toBeFocused();
+  await expect(deleteButton).toBeFocused();
   await expect(page).toHaveURL(`/${seeded.accountBookId}/settings`);
   await expect(name).toHaveValue("E2E Settings Updated");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(
     page.getByText("Settings saved.", { exact: true }),
   ).toBeVisible();
-  await more.click();
-  await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
+  await deleteButton.click();
   await expect(
     deletion.getByText("E2E Settings Updated", { exact: true }),
   ).toBeVisible();
@@ -246,39 +246,33 @@ test("General settings saves without a visible page header", async ({
   await expect(deletion).toBeHidden();
   await page.reload();
   await expect(name).toHaveValue("E2E Settings Updated");
-  await expect(page.getByRole("heading", { name: "Danger Zone" })).toHaveCount(
-    0,
-  );
   await expect(
-    page.getByRole("button", { name: "Delete Account Book" }),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "Save Changes" }),
+  ).toBeDisabled();
 });
 
-test("settings More menu opens deletion across all settings tabs without changing the URL", async ({
+test("warns before leaving a draft and lets the owner discard it", async ({
   page,
 }) => {
   await page.goto(`/${seeded.accountBookId}/settings`);
-  const settingsTabs = page.getByRole("tablist", {
-    name: "Account Book Settings",
+  const name = page.getByRole("textbox", { name: "Account Book Name" });
+  const original = await name.inputValue();
+  await name.fill("Draft");
+  const classes = page.getByRole("link", {
+    name: "Asset Classes",
+    exact: true,
   });
-  const more = page.getByRole("button", { name: "More Account Book Actions" });
-  const tabs = ["General", "Categories", "Asset Classes", "Members"];
-  await expect(settingsTabs.getByRole("tab")).toHaveCount(tabs.length);
-  for (const tab of tabs) {
-    await settingsTabs.getByRole("tab", { name: tab, exact: true }).click();
-    await expect(
-      settingsTabs.getByRole("tab", { name: tab, exact: true }),
-    ).toHaveAttribute("aria-selected", "true");
-    const currentUrl = page.url();
-    await more.click();
-    await page.getByRole("menuitem", { name: "Delete Account Book…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Delete Account Book" });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toBeHidden();
-    await expect(more).toBeFocused();
-    await expect(page).toHaveURL(currentUrl);
-  }
+  await classes.click();
+  const dialog = page.getByRole("dialog", { name: "Discard Changes" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(name).toHaveValue("Draft");
+  await page.getByRole("button", { name: "Discard Changes" }).click();
+  await expect(name).toHaveValue(original);
+  await name.fill("Another draft");
+  await classes.click();
+  await dialog.getByRole("button", { name: "Discard Changes" }).click();
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/asset-classes`);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -307,17 +301,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${seeded.accountBookId}/settings`);
-      const settingsTabs = page.getByRole("tablist", {
-        name: "Account Book Settings",
-      });
       await expect(
         page.getByRole("textbox", { name: "Account Book Name", exact: true }),
       ).toBeVisible();
       await capture("general.png");
-      await settingsTabs
-        .getByRole("tab", { name: "General", exact: true })
-        .focus();
-      await page.keyboard.press("ArrowRight");
+      if (width === 390)
+        await page.getByRole("button", { name: "Toggle Navigation" }).click();
+      else await page.getByRole("button", { name: "Collapse Sidebar" }).click();
+      await page.getByRole("link", { name: "Categories", exact: true }).click();
       const categoryTabs = page.getByRole("tablist", { name: "Category Type" });
       const income = categoryTabs.getByRole("tab", {
         name: "Income",
@@ -366,9 +357,7 @@ test("archived visibility follows URLs and history but defaults off on fresh vis
       isActive: false,
     },
   });
-  await page.goto(
-    `/${seeded.accountBookId}/settings/categories?tab=EQUITY-EXPENSE`,
-  );
+  await page.goto(`/${seeded.accountBookId}/categories?tab=EQUITY-EXPENSE`);
   const visibility = page.getByRole("checkbox", { name: "Show Archived" });
   const retired = agGridRowByText(page, "E2E Retired Category");
   await expect(visibility).not.toBeChecked();
@@ -420,13 +409,8 @@ test("archived visibility follows URLs and history but defaults off on fresh vis
   await expect(combinedGroup).toHaveAttribute("aria-expanded", "false");
   await page.goForward();
   await expect(visibility).not.toBeChecked();
-  const settingsTabs = page.getByRole("tablist", {
-    name: "Account Book Settings",
-  });
-  await settingsTabs.getByRole("tab", { name: "General", exact: true }).click();
-  await settingsTabs
-    .getByRole("tab", { name: "Categories", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Categories", exact: true }).click();
   await expect(visibility).not.toBeChecked();
 });
 
@@ -450,7 +434,7 @@ test("deleting an archived category ledger returns with archived visibility enab
     .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect(page).toHaveURL(
-    /settings\/categories\?tab=EQUITY-EXPENSE&showArchived=true$/,
+    /categories\?tab=EQUITY-EXPENSE&showArchived=true$/,
   );
   await expect(
     page.getByRole("checkbox", { name: "Show Archived" }),

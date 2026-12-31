@@ -14,12 +14,10 @@ describe("ledger return navigation", () => {
   it.each([
     ["/book/report?period=2026-01#income", "Report"],
     ["/book/report/gains-losses/cash?period=2026", "Report"],
+    ["/book/settings/categories?tab=EQUITY-INCOME", "Categories"],
     ["/book/history?metric=expenses", "History"],
     ["/book/transactions?period=2026", "Transactions"],
-    [
-      "/book/settings/categories?tab=EQUITY-EXPENSE&showArchived=true",
-      "Categories",
-    ],
+    ["/book/categories?tab=EQUITY-EXPENSE&showArchived=true", "Categories"],
     ["/book/accounts?tab=LIABILITY", "Accounts"],
     ["/book/accounts?tab=BALANCE&mode=active&grouping=assetClass", "Accounts"],
     ["/book/cash?period=2026-01", "Checking"],
@@ -39,6 +37,7 @@ describe("ledger return navigation", () => {
     "//evil.example/book/report",
     "/other/report",
     "/book/settings",
+    "/book/asset-classes",
     "/book/user-settings",
     "/book/cash/import-statement",
     "/book/../other/report",
