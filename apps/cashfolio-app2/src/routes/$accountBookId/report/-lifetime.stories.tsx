@@ -136,6 +136,20 @@ export const July2012: Story = {
     const expenses = () => canvas.getByTestId("period-stat-card-expenses");
     await choose("All Time");
     await canvas.findByRole("heading", { name: /Jul 15, 2012.*Jul 14, 2026/ });
+    const trigger = canvas.getByTestId("period-picker-trigger");
+    await userEvent.click(trigger);
+    await userEvent.click(await body.findByRole("button", { name: "5 Years" }));
+    await expect(
+      within(body.getByRole("dialog")).getByRole("button", { pressed: true }),
+    ).toHaveAccessibleName("5 Years");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(trigger);
+    await expect(
+      within(await body.findByRole("dialog")).getByRole("button", {
+        pressed: true,
+      }),
+    ).toHaveAccessibleName("All Time");
+    await userEvent.keyboard("{Escape}");
     await expect(show()).toHaveValue("Total");
     await expect(show()).toBeDisabled();
     await expect(expenses()).toHaveTextContent("€1,590.00");

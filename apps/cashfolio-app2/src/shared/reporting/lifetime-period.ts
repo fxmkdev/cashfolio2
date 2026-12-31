@@ -12,8 +12,9 @@ export function parseLifetimePeriod(value: string) {
   const [kind, from, to] = value.split("_");
   if (
     (kind !== "all-time" && kind !== "all-complete-years") ||
-    !/^[1-9]\d{3}-\d\d-\d\d$/.test(from) ||
-    !/^[1-9]\d{3}-\d\d-\d\d$/.test(to) ||
+    !/^\d{4}-\d\d-\d\d$/.test(from) ||
+    !/^\d{4}-\d\d-\d\d$/.test(to) ||
+    from < "0100-01-01" ||
     from > to ||
     lifetimePin(kind, from, to) !== value ||
     (kind === "all-complete-years" &&

@@ -134,11 +134,27 @@ test.each([
 );
 
 test.each([
-  ["all-time", "2012-07-15", "2026-07-14", "2026-07-15", 15],
-  ["all-complete-years", "2013-01-01", "2025-12-31", "2026-01-01", 13],
+  ["all-time", "2012-07-15", "2026-07-14", "2026-07-15", 15, "2012-07-15"],
+  [
+    "all-complete-years",
+    "2013-01-01",
+    "2025-12-31",
+    "2026-01-01",
+    13,
+    "2012-07-15",
+  ],
+  ["all-time", "0100-01-01", "2026-07-14", "2026-07-15", 1927, "0100-01-01"],
+  [
+    "all-complete-years",
+    "0100-01-01",
+    "0999-12-31",
+    "1000-01-01",
+    900,
+    "0100-01-01",
+  ],
 ] as const)(
   "keeps both %s boundaries across Back, direct reload and rollover",
-  async (kind, from, to, next, count) => {
+  async (kind, from, to, next, count, opening) => {
     const pin = kind + "_" + from + "_" + to;
     const details = getReportDetailPeriods(
       {
@@ -150,7 +166,7 @@ test.each([
           pin,
           partialYears: kind === "all-time",
           yearCount: count,
-          monthCount: kind === "all-time" ? 0 : 156,
+          monthCount: kind === "all-time" ? 0 : count * 12,
         },
         periodDateRange: {
           from: new Date(from).toISOString(),
@@ -177,7 +193,7 @@ test.each([
       expect(
         resolveBookingPeriodRange(
           parseExplicitPeriodSelection(period!)!,
-          new Date("2012-07-15"),
+          new Date(opening),
           new Date("2027-01-01"),
         ),
       ).toEqual({ from: new Date(from), toExclusive: new Date(next) });

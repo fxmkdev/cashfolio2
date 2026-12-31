@@ -48,6 +48,36 @@ function lifetime() {
   return { overview, read, points, pin };
 }
 
+it("sends and validates padded cursors through the oldest supported year", async () => {
+  const { overview, batch } = annualFixture(21);
+  overview.periodDateRange = { from: "0100-01-01", to: "0120-12-31" };
+  overview.multiYear = {
+    lifetime: "all-complete-years",
+    pin: "all-complete-years_0100-01-01_0120-12-31",
+    yearCount: 21,
+    monthCount: 252,
+    partialYears: false,
+  };
+  const points = batch.points.map((p, i) => {
+    const periodValue = String(i + 100).padStart(4, "0");
+    return {
+      ...p,
+      periodValue,
+      periodStartDate: periodValue + "-01-01",
+      periodEndDate: periodValue + "-12-31",
+    };
+  });
+  const cursors: string[] = [];
+  const result = await loadAnnualHistory(overview, async ({ before }) => {
+    cursors.push(before);
+    return before === "0121"
+      ? { ...batch, points: points.slice(1), nextBefore: "0101" }
+      : { ...batch, points: points.slice(0, 1), nextBefore: undefined };
+  });
+  expect(cursors).toEqual(["0121", "0101"]);
+  expect(result?.points).toEqual(points);
+});
+
 it("loads every page in order, retaining a scope only present on the earliest page", async () => {
   const { overview, read, points, pin } = lifetime();
   const result = await loadAnnualHistory(overview, read);

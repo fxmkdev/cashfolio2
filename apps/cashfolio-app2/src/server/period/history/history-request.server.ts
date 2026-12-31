@@ -108,12 +108,13 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     const window = getHistoryWindow({
       ...data,
       minDate: from,
-      maxDate: new Date(`${year + 1}-01-01`),
+      maxDate: new Date(`${String(year + 1).padStart(4, "0")}-01-01`),
     });
     const values = window.values.map((value) => {
       const first = value + "-01-01";
       const last = value + "-12-31";
-      if (first >= pin.from && last <= pin.to) return value;
+      // The standalone Year parser only accepts years from 1000.
+      if (value >= "1000" && first >= pin.from && last <= pin.to) return value;
       // Reuse the exact-date base and metric keys for clipped edge years.
       return lifetimePin(
         pin.lifetime,

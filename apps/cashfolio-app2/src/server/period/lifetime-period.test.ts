@@ -14,6 +14,29 @@ import { validateHistoryInput } from "./history/period-history-input";
 const resolve = (period: string, start = "2012-07-15", now = "2026-07-15") =>
   resolveSelections([period], new Date(start), undefined, new Date(now))[0];
 
+it.each(["all-time", "all-complete-years"])(
+  "round trips %s from the earliest supported opening",
+  (kind) => {
+    const period = resolve(kind, "0100-01-01", "1000-01-01");
+    const pin = kind + "_0100-01-01_0999-12-31";
+    expect(period.multiYear).toMatchObject({ lifetime: kind, pin });
+    const selection = parseExplicitPeriodSelection(pin)!;
+    expect(
+      resolveBookingPeriodRange(
+        selection,
+        new Date("0100-01-01"),
+        new Date("2026-01-01"),
+      ),
+    ).toEqual({
+      from: new Date("0100-01-01"),
+      toExclusive: new Date("1000-01-01"),
+    });
+    expect(
+      parseExplicitPeriodSelection(pin.replace("0100", "0099")),
+    ).toBeNull();
+  },
+);
+
 it.each([
   ["all-time", "2012-07-15", "2026-07-15", 15, 0, "total"],
   ["all-complete-years", "2013-01-01", "2026-01-01", 13, 156, "annualAverage"],

@@ -16,13 +16,17 @@ import { toUtcPlainDate } from "@/shared/temporal-adapters";
 
 type Overview = HistoryRequestProps["overview"];
 
+function formatYear(year: number) {
+  return String(year).padStart(4, "0");
+}
+
 export function annualHistoryWindow(overview: Overview) {
   const end = toUtcPlainDate(new Date(overview.periodDateRange.to));
   return {
     granularity: "year" as const,
     annualReport: true as const,
     overviewRevision: overview.bookRevision,
-    before: String(end.year + 1),
+    before: formatYear(end.year + 1),
     ...(overview.multiYear?.lifetime && {
       lifetimePeriod: overview.multiYear.pin,
     }),
@@ -62,7 +66,7 @@ function matchesPage(
   )
     return false;
   return batch.points.every((point, index) => {
-    const year = String(before - size + index);
+    const year = formatYear(before - size + index);
     const start = year + "-01-01",
       end = year + "-12-31";
     const close = end > last ? last : end;
@@ -135,7 +139,7 @@ export async function loadAnnualHistory(
     if (!matchesPage(overview, page, Number(before), pageSize, metric, scope))
       return null;
     remaining -= pageSize;
-    const next = remaining ? String(Number(before) - pageSize) : undefined;
+    const next = remaining ? formatYear(Number(before) - pageSize) : undefined;
     if (overview.multiYear?.lifetime && page.nextBefore !== next) return null;
     const identity = pages[0]?.freshness;
     if (

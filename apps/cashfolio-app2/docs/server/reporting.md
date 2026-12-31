@@ -27,13 +27,19 @@ Resolve the two lifetime presets from the book start and one UTC day. Keep the
 overview as a single calculation, including the initial holdings, FIFO lots,
 pending transfer clearing and posted legs. The lifetime pin records the kind and
 both inclusive bounds. Validate both dates and use the exclusive next day in
-queries. See [report links](../routing.md#search-parameters).
+queries. A zero-length lifetime overview preserves the picker metadata and book
+revision without converting opening or closing balances. This lets a new book
+show its empty state even when quotes are unavailable. See
+[report links](../routing.md#search-parameters).
 
 Annual report requests send the pin as `lifetimePeriod` alongside the overview
 revision. Bound the yearly cursor to the year after the pinned end, including
 when that end is in the current year. Clip partial years with exact date pins
-before reading base data and annual metrics. Full years reuse ordinary annual
-report entries. Return actual start and end dates for every lifetime point.
+before reading base data and annual metrics. Keep years padded to four digits in
+pins, cursors and points. For the supported years 0100–0999, use exact lifetime
+pins even for full years because standalone Year links start at 1000. Later full
+years reuse ordinary annual report entries. Return actual start and end dates
+for every lifetime point.
 
 The Period card follows `nextBefore` in pages of up to 20 years, below the
 100-year endpoint limit to bound quote checkpoint size. Merge scope options

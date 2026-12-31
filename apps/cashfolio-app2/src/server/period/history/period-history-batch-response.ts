@@ -94,7 +94,7 @@ function mapPoint(
   lifetimePeriod?: string,
 ): PeriodHistoryPoint {
   const edge = lifetimePeriod && parseLifetimePeriod(point.selectedPeriodValue);
-  const year = edge ? String(edge.year) : point.selectedPeriodValue;
+  const year = edge ? edge.to.slice(0, 4) : point.selectedPeriodValue;
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
     incomplete: point.incomplete,

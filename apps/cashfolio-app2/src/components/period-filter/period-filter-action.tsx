@@ -58,6 +58,11 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
   if (draft && draft.applied !== periodMode) setDraft(null);
   const pickerMode = draft?.mode ?? null;
 
+  const selectedLifetime =
+    pickerMode === "multi-year" && !draft?.span
+      ? controls.multiYear?.lifetime
+      : undefined;
+
   function setPickerMode(
     mode: PeriodMode | null,
     span = controls.multiYear?.requestedYears,
@@ -186,10 +191,8 @@ export function PeriodFilterAction(controls: PeriodFilterActionProps) {
                     key={kind}
                     size="xs"
                     fullWidth
-                    variant={
-                      controls.multiYear?.lifetime === kind ? "filled" : "light"
-                    }
-                    aria-pressed={controls.multiYear?.lifetime === kind}
+                    variant={selectedLifetime === kind ? "filled" : "light"}
+                    aria-pressed={selectedLifetime === kind}
                     disabled={
                       kind === "all-complete-years" &&
                       controls.multiYear?.noCompleteYears

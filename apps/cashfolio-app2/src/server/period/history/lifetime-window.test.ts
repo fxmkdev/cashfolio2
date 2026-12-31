@@ -30,6 +30,41 @@ beforeEach(() => {
 });
 afterEach(cleanupHistory);
 
+it("keeps low-year windows and cursors padded, including complete years", async () => {
+  loadPeriodHistoryPointContext.mockResolvedValue({
+    revision: "revision",
+    referenceCurrency: "CHF",
+    accountBookStartDate: new Date("0100-01-01"),
+    holdingAccountsResolved: [],
+    netWorthScopes: [],
+    hasCashAccounts: true,
+  });
+  const request = {
+    ...data,
+    lifetimePeriod: "all-time_0100-02-01_0120-12-31",
+    pageSize: 20,
+  };
+  const recent = await getPeriodHistory({
+    data: { ...request, before: "0121" },
+  });
+  expect(recent.nextBefore).toBe("0101");
+  expect(recent.points[0]).toMatchObject({
+    periodValue: "0101",
+    periodStartDate: "0101-01-01",
+  });
+  expect(loadPeriodHistoryPoint.mock.calls[0][0].period).toBe(
+    "all-time_0101-01-01_0101-12-31",
+  );
+  const oldest = await getPeriodHistory({
+    data: { ...request, before: recent.nextBefore },
+  });
+  expect(oldest.nextBefore).toBeUndefined();
+  expect(oldest.points[0]).toMatchObject({
+    periodValue: "0100",
+    periodStartDate: "0100-02-01",
+  });
+});
+
 it("uses exact edge periods and preserves the last cutoff across midnight", async () => {
   vi.setSystemTime(new Date("2026-07-16"));
   const result = await getPeriodHistory({ data });

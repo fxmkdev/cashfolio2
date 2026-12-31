@@ -46,7 +46,7 @@ export async function loadPeriodOverview(args: {
   locale?: UserLocale;
 }) {
   const currentDay = startOfUtcDay(new Date());
-  const baseData =
+  const snapshot =
     args.baseData ??
     (await getOrLoadPeriodBaseData({
       accountBookId: args.accountBookId,
@@ -54,6 +54,23 @@ export async function loadPeriodOverview(args: {
       includeFlow: true,
       now: currentDay,
     }));
+
+  // Opening postings predate the book. A lifetime with no completed days
+  // or years has neither endpoint to value, even on a warm snapshot.
+  const { multiYear } = snapshot.selection;
+  const baseData: PeriodBaseData =
+    multiYear?.lifetime && !multiYear.yearCount
+      ? {
+          ...snapshot,
+          baseAssetLiabilityAccounts: [],
+          transferClearingUnitBuckets: [],
+          flowOpening: snapshot.flowOpening && {
+            revision: snapshot.flowOpening.revision,
+            balances: [],
+            clearing: [],
+          },
+        }
+      : snapshot;
 
   const referenceCurrency = baseData.referenceCurrency;
   const selection = baseData.selection;
