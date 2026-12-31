@@ -691,6 +691,7 @@
     "duration": "An investment duration is required.",
     "earlierHistory": "Loading earlier history…",
     "effectiveAmount": "Effective Amount",
+    "emptyMonth": "No history is available for this month.",
     "emptyYear": "No history is available for this year.",
     "estimated": " (estimated)",
     "estimatedHelp": "Some split amounts are estimated from the relative values of the bookings.",

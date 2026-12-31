@@ -2,7 +2,8 @@ import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "./-page-view.story-fixtures";
-import { historyBatch } from "./-history/card.story-fixtures";
+import { historyBatch, monthlyActuals } from "./-history/card.story-fixtures";
+import { monthlyHistory } from "./-history/card.story-helpers";
 import type { LoadReportHistory } from "./-history/use-report-history";
 
 const meta = {
@@ -17,21 +18,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const loadMonthlyHistory: LoadReportHistory = async ({ data }) => ({
-  ...historyBatch,
-  points:
-    data.pageSize === 1
-      ? [historyBatch.points[0]]
-      : [
-          {
-            ...historyBatch.points[0],
-            periodValue: "2025-12",
-            periodEndDate: "2025-12-31",
-            expenses: 2500,
-          },
-          historyBatch.points[0],
-        ],
-});
+const loadMonthlyHistory: LoadReportHistory = async ({ data }) =>
+  !data.comparisonPeriod
+    ? monthlyActuals(data)
+    : {
+        ...historyBatch,
+        points:
+          data.pageSize === 1
+            ? [historyBatch.points[0]]
+            : [
+                {
+                  ...historyBatch.points[0],
+                  periodValue: "2025-12",
+                  periodEndDate: "2025-12-31",
+                  expenses: 2500,
+                },
+                historyBatch.points[0],
+              ],
+      };
 
 export const Monthly: Story = {
   name: "Monthly Comparison Interaction Test",
@@ -45,15 +49,20 @@ export const Monthly: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("heading", { name: "History" })).toBeNull();
-    await expect(
-      canvas.getByTestId("period-stat-card-expenses"),
-    ).not.toHaveAttribute("aria-pressed");
+    const history = await monthlyHistory(canvas);
+    await history.findByText("Trailing Monthly Average (3 complete months)");
+    await expect(history.queryByRole("radiogroup")).toBeNull();
     const compare = canvas.getByRole("button", { name: "Compare With" });
     const expenses = canvas.getByTestId("period-stat-card-expenses");
     await expect(compare).toHaveTextContent("No Comparison");
     await expect(expenses).not.toHaveTextContent("%");
-    await expect(args.loadHistory).not.toHaveBeenCalled();
+    await userEvent.click(expenses);
+    await expect(history.getByLabelText("Metric")).toHaveValue("Expenses");
+    await expect(args.loadHistory).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ before: "2026-03", pageSize: 3 }),
+      }),
+    );
     await chooseComparison(canvasElement, "Previous Period");
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
     await expect(args.loadHistory).toHaveBeenCalledWith(
@@ -110,7 +119,11 @@ export const Monthly: Story = {
       header.queryByRole("button", { name: "Show Comparison Details" }),
     ).toBeNull();
     await expect(expenses).not.toHaveTextContent("%");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+    await expect(history.getByLabelText("Metric")).toHaveValue("Expenses");
+    await expect(
+      history.getByText("Trailing Monthly Average (3 complete months)"),
+    ).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
   },
 };
 export const GermanMobile: Story = {
@@ -170,16 +183,19 @@ export const IncompletePreviousMonth: Story = {
       skippedBookingsCount: 0,
       stats: { ...meta.args.overview.stats, expenses: 100 },
     },
-    loadHistory: async () => ({
-      ...historyBatch,
-      points: [
-        {
-          ...historyBatch.points[0],
-          expenses: 50,
-          incomplete: { flows: true, balances: false },
-        },
-      ],
-    }),
+    loadHistory: async ({ data }) =>
+      !data.comparisonPeriod
+        ? monthlyActuals(data)
+        : {
+            ...historyBatch,
+            points: [
+              {
+                ...historyBatch.points[0],
+                expenses: 50,
+                incomplete: { flows: true, balances: false },
+              },
+            ],
+          },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -203,6 +219,7 @@ export const MonthlyAverageFailure: Story = {
   tags: ["regression", "!autodocs"],
   args: {
     loadHistory: async ({ data }) => {
+      if (!data.comparisonPeriod) return monthlyActuals(data);
       if (data.pageSize > 1) throw new Error("Average unavailable");
       return { ...historyBatch, points: [historyBatch.points[0]] };
     },
@@ -214,6 +231,9 @@ export const MonthlyAverageFailure: Story = {
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
     await chooseComparison(canvasElement, "Historical Average");
     await canvas.findByRole("button", { name: "Retry" });
+    await expect(
+      (await monthlyHistory(canvas)).getByText("Total"),
+    ).toBeVisible();
     await expect(
       canvas.queryByRole("button", { name: "Show Comparison Details" }),
     ).toBeNull();
@@ -230,10 +250,7 @@ export const SinglePriorMonth: Story = {
   tags: ["regression", "!autodocs"],
   args: {
     overview: { ...meta.args.overview, minBookingDate: "2026-01-01" },
-    loadHistory: fn<LoadReportHistory>(async () => ({
-      ...historyBatch,
-      points: [historyBatch.points[0]],
-    })),
+    loadHistory: fn<LoadReportHistory>(loadMonthlyHistory),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -248,7 +265,7 @@ export const SinglePriorMonth: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-netWorth"),
     ).toHaveTextContent("1.1%");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
 
@@ -256,14 +273,17 @@ export const MismatchedComparison: Story = {
   name: "Reject Scoped Comparison Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
-    loadHistory: async () => ({
-      ...historyBatch,
-      points: [historyBatch.points[0]],
-      scopeSelection: {
-        ...historyBatch.scopeSelection,
-        expenses: "account:groceries",
-      },
-    }),
+    loadHistory: async ({ data }) =>
+      !data.comparisonPeriod
+        ? monthlyActuals(data)
+        : {
+            ...historyBatch,
+            points: [historyBatch.points[0]],
+            scopeSelection: {
+              ...historyBatch.scopeSelection,
+              expenses: "account:groceries",
+            },
+          },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

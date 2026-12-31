@@ -10,7 +10,8 @@ import {
   STORYBOOK_ACCOUNT_BOOK_ID,
 } from "./-page-view.story-fixtures";
 import { buildNetWorthReconciliationModel } from "./-net-worth/-net-worth-reconciliation";
-import { loadHistory } from "./-history/card.story-fixtures";
+import { historyBatch, monthlyActuals } from "./-history/card.story-fixtures";
+import { priorWindows } from "./-history/yearly-history";
 import {
   checkReverseTab,
   checkLandscapeOptions,
@@ -249,7 +250,20 @@ export const ReportPosition: Story = {
   args: {
     selectedPeriodValue: "12m-2026-02",
     overview: deriveOverviewFromSelectedPeriodValue("12m-2026-02"),
-    loadHistory,
+    loadHistory: async ({ data }) => {
+      if (!data.comparisonPeriod) return monthlyActuals(data);
+      const periods = priorWindows(
+        deriveOverviewFromSelectedPeriodValue(data.comparisonPeriod),
+      );
+      return {
+        ...historyBatch,
+        points: periods.map(({ periodValue, to }) => ({
+          ...historyBatch.points[0],
+          periodValue,
+          periodEndDate: to,
+        })),
+      };
+    },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -264,29 +278,41 @@ export const ReportPosition: Story = {
       await userEvent.click(picker);
       await userEvent.click(await body.findByRole("button", { name }));
     };
-    await waitFor(() => expect(history()).toBeVisible());
+    await within(history()).findByText("Total");
     window.scrollBy(0, expenses.getBoundingClientRect().top - 96);
     await choose("Last Month");
     await waitFor(() => {
+      expect(within(history()).getByText("Feb 2026")).toBeVisible();
       expect(
-        canvas.queryByRole("region", { name: "Monthly History" }),
-      ).toBeNull();
-      expect(expenses.getBoundingClientRect().top).toBeCloseTo(96, 0);
+        Math.abs(expenses.getBoundingClientRect().top - 96),
+      ).toBeLessThanOrEqual(1);
     });
     await choose("Last 12 Months");
     await waitFor(() => {
-      expect(history()).toBeVisible();
-      expect(expenses.getBoundingClientRect().top).toBeCloseTo(96, 0);
+      expect(within(history()).getByText("Yearly")).toBeVisible();
+      expect(
+        Math.abs(expenses.getBoundingClientRect().top - 96),
+      ).toBeLessThanOrEqual(1);
     });
-    history().scrollIntoView();
+    await userEvent.click(within(history()).getByText("Yearly"));
+    const yearly = await canvas.findByRole("region", {
+      name: "Yearly History",
+    });
+    await within(yearly).findByText("Previous Year");
+    yearly.scrollIntoView();
     await choose("Last Month");
-    await waitFor(() => expect(window.scrollY).toBe(0));
+    await waitFor(() => {
+      expect(within(history()).getByText("Feb 2026")).toBeVisible();
+      expect(
+        Math.abs(history().getBoundingClientRect().top),
+      ).toBeLessThanOrEqual(1);
+    });
 
     // A chart peeking out below the summary is not the reader's anchor.
     window.scrollTo(0, 64);
     await choose("Last 12 Months");
     await waitFor(() => {
-      expect(history()).toBeVisible();
+      expect(within(history()).getByText("Yearly")).toBeVisible();
       expect(
         canvas.getByTestId("period-stat-card-expenses").getBoundingClientRect()
           .top,

@@ -725,6 +725,7 @@
     "duration": "Se requiere la duración de la inversión.",
     "earlierHistory": "Cargando el historial anterior…",
     "effectiveAmount": "Importe efectivo",
+    "emptyMonth": "No hay historial disponible para este mes.",
     "emptyYear": "No hay historial disponible para este año.",
     "estimated": " (estimado)",
     "estimatedHelp": "Algunos importes del desglose se estiman a partir de los valores relativos de los apuntes.",

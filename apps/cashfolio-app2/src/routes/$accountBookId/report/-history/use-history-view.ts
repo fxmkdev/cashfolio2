@@ -127,11 +127,12 @@ export function useHistoryView(
   allowExtras = true,
 ) {
   const { overview } = props;
-  const showHistory =
-    overview.selectedGranularity !== "month" && !!props.loadHistory;
+  const showHistory = !!props.loadHistory;
   const annual = !!overview.multiYear;
+  const canCompareYears =
+    showHistory && !annual && overview.selectedGranularity !== "month";
   const [compareYears, setYearly] = useState(false);
-  if ((!showHistory || annual) && compareYears) setYearly(false);
+  if (!canCompareYears && compareYears) setYearly(false);
   const yearly = annual || compareYears;
   const series = useChartSeries(props, showHistory, yearly, allowExtras);
   const count = useMemo(
@@ -174,6 +175,7 @@ export function useHistoryView(
     ...series,
     allowExtras,
     showHistory,
+    canCompareYears,
     yearly,
     setYearly,
     bookComparison: chosen ? selected : bookComparison,

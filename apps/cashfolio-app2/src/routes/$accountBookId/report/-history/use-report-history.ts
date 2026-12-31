@@ -22,6 +22,7 @@ import {
   matchesReportHistory,
   reportHasStarted,
   reportHistoryWindow,
+  singleMonthHistoryRange,
   type ReportHistoryBatch,
 } from "./monthly-history";
 
@@ -98,9 +99,13 @@ export function useReportHistory(
       return kind === "annual" && overview.multiYear.yearCount
         ? overview
         : undefined;
-    if (kind !== "average") return overview;
-    const periodDateRange =
-      metric !== "netWorth" && earlierAverageRange(overview);
+    if (kind !== "report" && kind !== "average") return overview;
+    const chart =
+      overview.selectedGranularity === "month"
+        ? { ...overview, periodDateRange: singleMonthHistoryRange(overview) }
+        : overview;
+    if (kind === "report") return chart;
+    const periodDateRange = metric !== "netWorth" && earlierAverageRange(chart);
     return periodDateRange ? { ...overview, periodDateRange } : undefined;
   }, [overview, kind, metric]);
   const load = useCallback(

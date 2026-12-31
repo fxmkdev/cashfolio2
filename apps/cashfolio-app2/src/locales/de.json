@@ -691,6 +691,7 @@
     "duration": "Die Anlagedauer fehlt.",
     "earlierHistory": "Frühere Zeiträume werden geladen…",
     "effectiveAmount": "Effektiver Betrag",
+    "emptyMonth": "Für diesen Monat ist kein Verlauf verfügbar.",
     "emptyYear": "Für dieses Jahr ist kein Verlauf verfügbar.",
     "estimated": " (geschätzt)",
     "estimatedHelp": "Einige Teilbeträge sind anhand der relativen Buchungswerte geschätzt.",

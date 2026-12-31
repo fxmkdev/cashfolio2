@@ -4,6 +4,7 @@ import { historySummary } from "./summary";
 
 const overview = {
   ...baseOverview,
+  selectedGranularity: "year" as const,
   periodDateRange: {
     from: "2024-01-01T00:00:00.000Z",
     to: "2024-04-21T00:00:00.000Z",
@@ -39,6 +40,50 @@ const points = [
 ];
 
 describe("Report History summary", () => {
+  const month = {
+    ...baseOverview,
+    minBookingDate: "2024-01-12",
+    periodDateRange: { from: "2024-04-01", to: "2024-04-21" },
+  };
+  const category = {
+    kind: "account",
+    label: "Groceries",
+    value: "account:groceries",
+  } as const;
+  it("keeps the selected category amount and averages prior complete months through yesterday", () => {
+    expect(historySummary(month, points, "expenses", category)).toEqual({
+      total: 50,
+      count: 2,
+      average: 225,
+    });
+    expect(historySummary(month, points, "expenses")).toMatchObject({
+      total: month.stats.expenses,
+    });
+  });
+  it("counts a closed selected month with no activity in the category", () => {
+    const march = {
+      ...month,
+      periodDateRange: { from: "2024-03-01", to: "2024-03-31" },
+    };
+    expect(
+      historySummary(march, points.slice(0, 3), "expenses", category),
+    ).toEqual({
+      total: 0,
+      count: 2,
+      average: 225,
+    });
+  });
+  it("includes the extra complete month only in the average", () => {
+    const report = { ...month, minBookingDate: "2023-01-01" };
+    const earlier = [point("2023-12-31", 250)];
+    expect(
+      historySummary(report, points, "expenses", category, earlier),
+    ).toEqual({
+      total: 50,
+      count: 4,
+      average: 200,
+    });
+  });
   it("spreads a December expense across the trailing year without changing the January total", () => {
     const earlier = [
       "01-31",

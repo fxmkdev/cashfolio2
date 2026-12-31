@@ -43,8 +43,9 @@ function restorePosition(root: HTMLElement, position: Position) {
     return;
   }
 
-  // History can appear above the reader. Keep the card in place while
+  // Avoid competing with native scroll anchoring. Keep the card in place while
   // charts and comparison rows settle, until the reader scrolls away.
+  root.dataset.restoringPosition = "";
   let restoredY: number;
   const restore = () => {
     const rect = target.getBoundingClientRect();
@@ -61,6 +62,7 @@ function restorePosition(root: HTMLElement, position: Position) {
   observer.observe(toolbar);
   for (const card of cards) observer.observe(card);
   function stop() {
+    delete root.dataset.restoringPosition;
     observer.disconnect();
     window.removeEventListener("scroll", onScroll);
   }

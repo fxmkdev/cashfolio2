@@ -5,6 +5,7 @@ import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
+import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import type { LoadReportHistory } from "./use-report-history";
 import {
   december,
@@ -32,6 +33,52 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const MonthToDate: Story = {
+  name: "Month to Date Category Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "mtd",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("mtd"),
+      minBookingDate: "2026-01-01",
+      periodDateRange: { from: "2026-03-01", to: "2026-03-27" },
+    },
+    loadHistory: fn(loadHistory),
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await history.findByText(/Mar 1.*27, 2026/);
+    await selectGroceries(history);
+    const figures = await history.findByRole("group", {
+      name: "Expenses / Food / Groceries",
+    });
+    await expect(figures).toHaveTextContent(/150\.00/);
+    await expect(figures).toHaveTextContent(
+      "Trailing Monthly Average (2 complete months)",
+    );
+    await expect(figures).toHaveTextContent(/225\.00/);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+  },
+};
+
+export const BeforeOpeningMonth: Story = {
+  name: "Last Month Before Book Opening",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "last-month",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("last-month"),
+      minBookingDate: "2026-03-01",
+    },
+    loadHistory: fn(loadHistory),
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await history.findByText("No history is available for this month.");
+    await expect(args.loadHistory).not.toHaveBeenCalled();
+  },
+};
 
 export const YearToDate: Story = {
   name: "Year to Date Interaction Test",

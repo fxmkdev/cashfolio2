@@ -24,15 +24,20 @@ export function formatHistoryActual(
 }
 
 function monthlyAverage(
-  overview: Pick<Overview, "minBookingDate" | "periodDateRange">,
+  overview: Pick<
+    Overview,
+    "minBookingDate" | "periodDateRange" | "selectedGranularity"
+  >,
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
   earlierPoints: PeriodHistoryPoint[],
 ) {
-  // A yearly report can start on the first of the book's partial opening month.
+  // Month charts include earlier points. Only the book opening can clip them.
   const { from } = overview.periodDateRange;
   const start = (
-    from > overview.minBookingDate ? from : overview.minBookingDate
+    overview.selectedGranularity === "month" || from < overview.minBookingDate
+      ? overview.minBookingDate
+      : from
   ).slice(0, 10);
   const completeBars = points.filter((point) => {
     const end = toUtcPlainDate(new Date(point.periodEndDate));
@@ -68,7 +73,10 @@ export function historySummary(
   }
   let total = overview.stats[metric];
   if (option && option.value !== "total") {
-    if (metric === "gainsLosses") {
+    if (overview.selectedGranularity === "month") {
+      // Month overviews omit scoped totals. The final point is the selected month.
+      total = points[points.length - 1][metric];
+    } else if (metric === "gainsLosses") {
       const grouping = option.grouping ?? "assetClass";
       const nodes = [
         ...overview.accountBreakdownsByGrouping[grouping].gainsLossesBreakdown
