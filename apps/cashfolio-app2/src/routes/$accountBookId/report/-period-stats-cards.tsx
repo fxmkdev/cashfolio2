@@ -78,6 +78,7 @@ function StatCard({
     p: "lg",
     className: selection ? classes.metricButton : classes.staticMetric,
     "data-testid": `period-stat-card-${id}`,
+    "data-report-section": `stat-${id}`,
   };
   return selection ? (
     <Card

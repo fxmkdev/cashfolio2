@@ -8,7 +8,8 @@ import {
   IconHierarchy,
   IconAdjustmentsHorizontal,
 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { useDisclosure, useElementSize } from "@mantine/hooks";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   PeriodFilterAction,
@@ -129,11 +130,55 @@ function ReportOptions({
   );
 }
 
-export function ReportHeader({
-  comparisonDetails,
-  ...props
-}: ReportHeaderProps & { comparisonDetails?: ReactNode }) {
-  const { display, period, session } = props;
+function ReportViewMenu({ children }: { children: ReactNode }) {
+  const { t } = useTranslation("reports");
+  const view = t("view");
+  const { ref, width } = useElementSize<HTMLButtonElement>();
+  const [opened, { close, toggle, set }] = useDisclosure();
+
+  // A wider report hides the trigger. Release the popover's keyboard trap too.
+  useEffect(() => {
+    if (width === 0) close();
+  }, [width, close]);
+
+  return (
+    <Popover
+      position="bottom-end"
+      opened={opened}
+      onChange={set}
+      shadow="md"
+      trapFocus
+      returnFocus
+      withinPortal={false}
+      width="min(18rem, calc(100vw - 2rem))"
+    >
+      <Popover.Target>
+        <Button
+          ref={ref}
+          onClick={toggle}
+          variant="default"
+          aria-label={view}
+          className={classes.view}
+          px="xs"
+        >
+          <IconAdjustmentsHorizontal size={18} />
+          <span className={classes.viewLabel}>{view}</span>
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown className={classes.panel}>
+        <Stack gap="sm">{children}</Stack>
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
+function CoverageDetails({
+  display,
+  description,
+}: {
+  display?: ReportDisplay;
+  description?: string;
+}) {
   const { t } = useTranslation("calendar");
   const coverage = display?.overview.multiYear;
   const preset = coverage?.lifetime;
@@ -143,9 +188,45 @@ export function ReportHeader({
       : preset === "all-complete-years"
         ? t("allCompleteYears")
         : undefined;
+  return (
+    <div className={classes.details}>
+      {display && (
+        <Text size="sm" c="dimmed">
+          {[
+            name,
+            display.duration,
+            preset === "all-time" ? undefined : display.range,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      )}
+      {coverage?.requestedYears &&
+        coverage.yearCount < coverage.requestedYears && (
+          <Text role="status" size="sm">
+            {t("reports:availableYears", {
+              available: coverage.yearCount,
+              requested: coverage.requestedYears,
+            })}
+          </Text>
+        )}
+      {description && (
+        <Text size="sm" c="dimmed">
+          {description}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+export function ReportHeader({
+  comparisonDetails,
+  ...props
+}: ReportHeaderProps & { comparisonDetails?: ReactNode }) {
+  const { display, period, session } = props;
+  const { t } = useTranslation("calendar");
   const description = display && unitDescription(display, t);
   const options = { ...props, description };
-  const view = t("reports:view");
   return (
     <>
       <header className={classes.toolbar} data-report-toolbar>
@@ -153,31 +234,9 @@ export function ReportHeader({
           <PeriodFilterAction {...period} heading />
           <Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
             <ReportOptions {...options} />
-            <Popover
-              position="bottom-end"
-              shadow="md"
-              trapFocus
-              returnFocus
-              withinPortal={false}
-              width="min(18rem, calc(100vw - 2rem))"
-            >
-              <Popover.Target>
-                <Button
-                  variant="default"
-                  aria-label={view}
-                  className={classes.view}
-                  px="xs"
-                >
-                  <IconAdjustmentsHorizontal size={18} />
-                  <span className={classes.viewLabel}>{view}</span>
-                </Button>
-              </Popover.Target>
-              <Popover.Dropdown className={classes.panel}>
-                <Stack gap="sm">
-                  <ReportOptions {...options} inView />
-                </Stack>
-              </Popover.Dropdown>
-            </Popover>
+            <ReportViewMenu>
+              <ReportOptions {...options} inView />
+            </ReportViewMenu>
           </Group>
         </Group>
         <Group gap="xs" c="dimmed" className={classes.context}>
@@ -196,33 +255,7 @@ export function ReportHeader({
             ))}
         </Group>
       </header>
-      <div className={classes.details}>
-        {display && (
-          <Text size="sm" c="dimmed">
-            {[
-              name,
-              display.duration,
-              preset === "all-time" ? undefined : display.range,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
-        )}
-        {coverage?.requestedYears &&
-          coverage.yearCount < coverage.requestedYears && (
-            <Text role="status" size="sm">
-              {t("reports:availableYears", {
-                available: coverage.yearCount,
-                requested: coverage.requestedYears,
-              })}
-            </Text>
-          )}
-        {description && (
-          <Text size="sm" c="dimmed">
-            {description}
-          </Text>
-        )}
-      </div>
+      <CoverageDetails display={display} description={description} />
     </>
   );
 }

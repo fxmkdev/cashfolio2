@@ -232,7 +232,9 @@ export const GermanRolling: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Seitenleiste einklappen" }),
     );
-    await waitFor(() => expect(toolbar.clientWidth).toBeGreaterThan(1100));
+    await waitFor(() =>
+      expect(toolbar.clientWidth).toBeGreaterThan(window.innerWidth - 150),
+    );
     assertFits();
   },
 };
@@ -275,6 +277,38 @@ export const ReportPosition: Story = {
     history().scrollIntoView();
     await choose("Last Month");
     await waitFor(() => expect(window.scrollY).toBe(0));
+
+    // A chart peeking out below the summary is not the reader's anchor.
+    window.scrollTo(0, 64);
+    await choose("Last 12 Months");
+    await waitFor(() => {
+      expect(history()).toBeVisible();
+      expect(
+        canvas.getByTestId("period-stat-card-expenses").getBoundingClientRect()
+          .top,
+      ).toBeGreaterThan(0);
+    });
+  },
+};
+
+export const ResizeWithViewOpen: Story = {
+  name: "Widen With View Open",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const picker = canvas.getByTestId("period-picker-trigger");
+    const shell = picker.closest<HTMLElement>(".cf-page-shell")!;
+    shell.style.width = "45rem";
+    const view = await canvas.findByRole("button", { name: "View" });
+    await userEvent.click(view);
+    await canvas.findByRole("dialog", { name: "View" });
+    shell.style.removeProperty("width");
+    await waitFor(() => expect(view).toHaveAttribute("aria-expanded", "false"));
+    picker.focus();
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole("button", { name: "Next Period" }),
+    ).toHaveFocus();
   },
 };
 
