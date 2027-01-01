@@ -118,16 +118,10 @@ export function comparisonBaseline(
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
 ) {
-  const last = points.at(-1);
-  const previous =
-    last?.valuation?.[metric] === "unavailable"
-      ? null
-      : (last?.[metric] ?? null);
+  const previous = points.at(-1)?.[metric] ?? null;
   const count = points.length;
   const average =
-    !isAreaHistoryMetric(metric) &&
-    count >= 2 &&
-    !points.some((point) => point.valuation?.[metric] === "unavailable")
+    !isAreaHistoryMetric(metric) && count >= 2
       ? toMoneyNumber(
           moneyDivide(moneySum(points.map((point) => point[metric])), count),
         )
@@ -159,7 +153,18 @@ export function yearlySummary(
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
     return [{ ...point, periodStartDate: from, periodLabel: label(from, to) }];
   });
-  const { previous, average, count } = comparisonBaseline(points, metric);
+  // Summary cards use numeric baselines with a shared warning. Only the
+  // History chart leaves unavailable comparisons blank.
+  const baseline = comparisonBaseline(points, metric);
+  const previous =
+    points.at(-1)?.valuation?.[metric] === "unavailable"
+      ? null
+      : baseline.previous;
+  const average = points.some(
+    (point) => point.valuation?.[metric] === "unavailable",
+  )
+    ? null
+    : baseline.average;
   const { from, to } = overview.periodDateRange;
   const range = label(
     from > overview.minBookingDate ? from : overview.minBookingDate,
@@ -186,7 +191,7 @@ export function yearlySummary(
     range,
     previous,
     average,
-    count,
+    count: baseline.count,
     ...(issue && { issue }),
   };
 }
