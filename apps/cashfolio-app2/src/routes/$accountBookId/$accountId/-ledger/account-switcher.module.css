@@ -39,3 +39,16 @@
   --ts-option-padding-y: calc(0.25rem * var(--mantine-scale));
   --ts-option-padding-x: calc(0.5rem * var(--mantine-scale));
 }
+
+/* Match the TreeSelect checkmark width and let the row supply its usual gap. */
+.options
+  [role="option"][aria-selected="false"]:has(
+    :global(.mantine-Badge-root)
+  )::after {
+  content: "";
+  flex: 0 0 0.8em;
+}
+
+.options :global(.mantine-Badge-root) {
+  flex-shrink: 0;
+}

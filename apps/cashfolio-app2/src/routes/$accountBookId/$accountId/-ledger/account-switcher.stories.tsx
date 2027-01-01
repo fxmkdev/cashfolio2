@@ -414,6 +414,11 @@ export const ArchivedLedger: Story = {
     await expect(
       within(list).getByRole("option", { selected: true }),
     ).toHaveAccessibleName("Retired Account Archived");
+    await userEvent.click(within(list).getByText("Old Bank"));
+    const badges = within(list).getAllByText("Archived");
+    await expect(badges).toHaveLength(3);
+    const edges = badges.map((badge) => badge.getBoundingClientRect().right);
+    await expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
     await userEvent.click(toggle);
     await expect(
       within(list).queryAllByRole("option", { selected: true }),
