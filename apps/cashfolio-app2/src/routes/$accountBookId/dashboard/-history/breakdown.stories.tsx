@@ -187,7 +187,7 @@ export const Table: Story = {
     const yearly = within(
       await canvas.findByRole("region", { name: "Yearly History" }),
     );
-    await yearly.findByText("Average (3 Years)");
+    await yearly.findByText("Previous Period");
     const mode = within(
       canvas.getByLabelText("Breakdown Chart Type"),
     ).getByRole("radio", { name: "Table" });

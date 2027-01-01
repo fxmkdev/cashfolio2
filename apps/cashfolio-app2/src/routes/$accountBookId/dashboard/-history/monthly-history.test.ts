@@ -220,7 +220,7 @@ describe("reportHistoryOptions", () => {
       valuation: i === 0 ? { netWorth: "unavailable" as const } : undefined,
     }));
     const chart = reportHistoryOptions(
-      { ...chartSettings, points, metric: "netWorth", average: null },
+      { ...chartSettings, points, metric: "netWorth" },
       englishReportT,
     );
     expect(chart.data?.map((point) => point.netWorth)).toEqual([null, 0]);

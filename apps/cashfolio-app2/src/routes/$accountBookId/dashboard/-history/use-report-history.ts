@@ -128,7 +128,7 @@ export function useReportHistory(
           data: {
             accountBookId,
             locale,
-            ...((kind === "report" || kind === "comparison") && {
+            ...(!annual && {
               includeValuation: true,
             }),
             ...window,

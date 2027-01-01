@@ -5,7 +5,7 @@ import {
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
-import { AmountButton, RoundedAmount } from "../-amount";
+import { AmountButton } from "../-amount";
 import { comparisonValues } from "../-summary-comparisons";
 import { ActualAmount } from "./actual-amount";
 import { createChangeFormatter } from "./yearly-history";
@@ -85,6 +85,7 @@ export function HistoryFigures({
       ? comparisonValues(overview, mode, request.data?.points ?? [], locale, t)
       : undefined;
   const baseline = compared?.baseline(metric);
+  const baselineIssue = compared?.baselineIssue(metric);
   const formatChange = createChangeFormatter(currencyFormatter);
   const label =
     mode === "previous"
@@ -131,26 +132,36 @@ export function HistoryFigures({
               {label}
             </Text>
             <Text size="lg" fw={600}>
-              <RoundedAmount format={currencyFormatter} value={baseline} />
+              {baseline === null ? (
+                "—"
+              ) : (
+                <ActualAmount
+                  format={currencyFormatter}
+                  value={baseline}
+                  issue={baselineIssue}
+                />
+              )}
             </Text>
             <Text size="xs" c="dimmed">
               {detail}
             </Text>
           </div>
         )}
-        {baseline != null && issue !== "unavailable" && (
-          <div>
-            <Text size="sm" c="dimmed">
-              {t("reports:historyChange")}
-            </Text>
-            <Text size="lg" fw={600}>
-              <AmountButton detail={formatChange(current, baseline)}>
-                {formatChange(current, baseline, 1, "rounded")}
-              </AmountButton>
-              {(issue || compared?.incomplete) && " ⚠"}
-            </Text>
-          </div>
-        )}
+        {baseline != null &&
+          baselineIssue !== "unavailable" &&
+          issue !== "unavailable" && (
+            <div>
+              <Text size="sm" c="dimmed">
+                {t("reports:historyChange")}
+              </Text>
+              <Text size="lg" fw={600}>
+                <AmountButton detail={formatChange(current, baseline)}>
+                  {formatChange(current, baseline, 1, "rounded")}
+                </AmountButton>
+                {(issue || baselineIssue || compared?.incomplete) && " ⚠"}
+              </Text>
+            </div>
+          )}
       </Group>
       {comparison?.scoped && (
         <HistoryRequestStatus request={comparison.request} />

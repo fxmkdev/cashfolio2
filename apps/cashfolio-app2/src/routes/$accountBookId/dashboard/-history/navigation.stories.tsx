@@ -132,7 +132,7 @@ export const Explore: Story = {
       { kind: "ledger", accountId: "groceries" },
     );
     await userEvent.click(card.getByText("Yearly"));
-    await card.findByText("Average (3 Years)");
+    await card.findByRole("option", { name: /2025/ });
     await expect(
       card.queryByRole("button", { name: "Category Ledger" }),
     ).toBeNull();

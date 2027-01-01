@@ -198,6 +198,13 @@ export function comparisonValues(
       locale,
       t,
     ),
+    baselineIssue(metric: HistoryMetric) {
+      if (isAreaHistoryMetric(metric)) return close?.valuation?.[metric];
+      const issues = flows.map((point) => point.valuation?.[metric]);
+      return issues.includes("unavailable")
+        ? ("unavailable" as const)
+        : issues.find(Boolean);
+    },
     baseline(metric: HistoryMetric) {
       if (isAreaHistoryMetric(metric)) return close?.[metric] ?? null;
       return mode === "average"

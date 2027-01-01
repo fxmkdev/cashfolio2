@@ -320,6 +320,7 @@ it("keeps monthly actuals when a rolling request fails, retries and rejects stal
   expect(load.mock.calls[1][0].data).toMatchObject({
     before: "2026-01",
     pageSize: 11,
+    includeValuation: true,
   });
   load.mockRejectedValueOnce(
     new ResourceLimitError("edited", 409, 0, "history_revision_changed"),

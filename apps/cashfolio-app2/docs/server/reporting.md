@@ -55,7 +55,9 @@ starts mid-month or mid-year may need that full unit in the prefix. Keep its
 clipped bar for actuals and cumulative amounts.
 
 Use the same scoped reader as the timeline, with exact date pins for custom and
-multi-year prefixes. Validate dates, scope selection, currency, revision and
+multi-year prefixes. Request per-metric pricing for monthly points, including
+rolling prefixes, and for all comparison windows. Annual batches already include
+this information. Validate dates, scope selection, currency, revision and
 snapshot identity. A selected scope may have no earlier activity. Use only
 visible points for scope options. On a failed prefix request keep the actuals
 and any averages with enough data, and offer Retry.

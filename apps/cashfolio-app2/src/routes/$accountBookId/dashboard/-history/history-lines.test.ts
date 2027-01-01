@@ -1,4 +1,5 @@
-import { it, expect } from "vitest";
+import { interactiveOptions } from "./interactive-options";
+import { it, expect, vi } from "vitest";
 import { DEFAULT_THEME } from "@mantine/core";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { englishReportT } from "@/shared/reporting/report-test-support";
@@ -223,6 +224,10 @@ it("labels enabled lines with their actual windows and keeps only a zero referen
     "rollingValue",
     "cumulativeValue",
   ]);
+  const interactive = interactiveOptions(chart, "2026-02", "#123456", vi.fn());
+  expect(interactive.series?.[0].listeners?.seriesNodeClick).toBeDefined();
+  expect(interactive.series?.slice(1)).toEqual(chart.series?.slice(1));
+  expect(interactive.axes?.y).toEqual(chart.axes?.y);
   expect(chart.axes?.y?.crossLines).toMatchObject([
     { value: 0, lineDash: [5, 5] },
   ]);

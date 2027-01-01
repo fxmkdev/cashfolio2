@@ -375,7 +375,8 @@ export function ReportHistoryCard(
               discard: props.navigation.discard,
               option,
               yearly,
-              pending: props.history.pendingReturn,
+              // A restored year may arrive after the current bar.
+              pending: years?.loading ? undefined : props.history.pendingReturn,
               clearPendingReturn: props.history.clearPendingReturn,
             }
           }

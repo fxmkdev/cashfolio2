@@ -69,9 +69,8 @@ function linePoint(
   metric: HistoryMetric,
   reportIssue?: ConversionIssue,
 ): LinePoint {
-  // Annual and custom points have scope-specific pricing. Ordinary months
-  // only flag missing flows, so consult the scope's report status for those
-  // months. Never apply that status to the earlier rolling history.
+  // Only fall back to report pricing for older points without metric details.
+  // The report status never applies to the earlier rolling history.
   const issue = point.valuation
     ? point.valuation[metric]
     : point.incomplete?.flows
@@ -112,7 +111,9 @@ export function historyLines(
   const { unit, opening, first, size } = rollingCalendar(overview);
   const reportIssue =
     !overview.multiYear && !isAreaHistoryMetric(metric)
-      ? overview.flowValuation?.[metric]?.[selection.scope ?? "total"]
+      ? (overview.flowValuation ?? overview.historyFlowValuation)?.[metric]?.[
+          selection.scope ?? "total"
+        ]
       : undefined;
   const complete = prior.map((point) => linePoint(point, metric));
   let running = toMoney(0);

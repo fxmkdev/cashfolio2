@@ -15,7 +15,11 @@ type AnnualProps = HistoryViewSelection &
   Pick<
     Parameters<typeof reportHistoryOptions>[0],
     "points" | "lines" | "colors" | "currencyFormatter" | "locale"
-  > & { seriesLabel: string; comparison?: HistoryComparison; explore?: ExploreHistory };
+  > & {
+    seriesLabel: string;
+    comparison?: HistoryComparison;
+    explore?: ExploreHistory;
+  };
 
 function annualFigures(props: AnnualProps, t: TFunction<string>) {
   const { overview, points, metric, currencyFormatter, locale } = props;

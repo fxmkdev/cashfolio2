@@ -75,6 +75,36 @@ it("compares closing balances on their dates with no percentage for negative bas
   expect(markup).toContain("+€3,100.00");
   expect(markup).not.toMatch(/Average|%/);
 });
+it.each(["average", "previous"] as const)(
+  "excludes changes for unavailable %s baselines",
+  (mode) => {
+    const point = {
+      ...historyBatch.points[0],
+      periodValue: "2025",
+      expenses: 0,
+      netWorth: 0,
+    };
+    const missing = {
+      ...point,
+      valuation: { expenses: "unavailable", netWorth: "unavailable" } as const,
+    };
+    const data = {
+      ...historyBatch,
+      points: [
+        { ...point, periodValue: "2023" },
+        { ...missing, periodValue: "2024" },
+        mode === "average" ? point : missing,
+      ],
+    };
+    const markup = figures(mode, [], false, { data });
+    expect(markup).toContain("Valuation unavailable");
+    expect(markup).not.toContain("Change");
+    const balance = figures(mode, [], true, { data });
+    expect(balance.includes("Valuation unavailable")).toBe(mode === "previous");
+    expect(balance.includes("Change")).toBe(mode === "average");
+  },
+);
+
 it("shows insufficient history and never invents a change", () => {
   const markup = figures("average", []);
   expect(markup).toContain("—");

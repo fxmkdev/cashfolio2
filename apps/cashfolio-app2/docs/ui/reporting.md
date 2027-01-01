@@ -78,10 +78,10 @@ month, showing the actual dates for a month in progress.
 Select a bar or balance marker in the Dashboard's History card, or use **Explore
 Period** to select the same dates by keyboard or touch. A separate action opens
 the destination. Escape clears the selection and returns focus to the picker.
-Zero values are selectable. Averages, reference lines and missing valuations
-have no action. Keep partial valuation warnings with the value. For the current
-Yearly flow point, check pricing across the full interval for the selected
-scope, including year-to-date and clipped rolling periods.
+Zero values are selectable. Optional lines, reference lines and missing
+valuations have no action. Keep partial valuation warnings with the value. For
+the current Yearly flow point, check pricing across the full interval for the
+selected scope, including year-to-date and clipped rolling periods.
 
 Keep the chosen bar outlined or balance marker ringed while hovering elsewhere.
 Shade the chosen bar's column so a zero value stays visible. The picker and
@@ -151,9 +151,10 @@ measured zero when priced transactions cancel. Both History views use the
 selected scope's unscaled total and status. An unavailable total leaves a gap in
 the selected Yearly bar. Monthly bars keep their own actual amounts. Monthly
 History offers an expense category in the picker when at least one month has a
-nonzero converted amount. A category with only unpriced bookings is absent. If an earlier priced month makes a category
-eligible, use the selected month's own pricing status for its History total.
-Keep monthly scope lists separate from annual and standalone cache entries.
+nonzero converted amount. A category with only unpriced bookings is absent. If
+an earlier priced month makes a category eligible, use the selected month's own
+pricing status for its History total. Keep monthly scope lists separate from
+annual and standalone cache entries.
 
 ### Display model
 
@@ -218,10 +219,9 @@ value.
   the actual count in the tooltip.
 
 Flag partial valuations. An unavailable value leaves a gap in every result that
-depends on it. When the selected flow has no priced activity, treat months
-flagged for missing flow conversions as unavailable. Keep unflagged inactive
-months and priced amounts that cancel out as zero. Apply the selected scope’s
-status only within the report. Rolling averages can resume after it leaves the
+depends on it. Use the selected metric and scope's pricing for each point,
+including earlier months. Keep inactive periods and priced amounts that cancel
+out as zero. A rolling average can resume once the unavailable point leaves the
 window. [Earlier data](../server/reporting.md#rolling-history) never adds
 visible bars.
 
@@ -260,11 +260,11 @@ value counts toward that metric’s average. For example, a month without bookin
 can still have unrealized gains. The dates come from the same validated history
 as the summary cards.
 
-Earlier History periods carry a shared warning for incomplete flows. They do not
-identify which individual flow is missing a conversion. For example, if none of
-last year's expenses could be converted, the baseline can still be zero. With
-CHF 100 of priced expenses in the selected year, the summary can show a change
-of +CHF 100 alongside the shared warning.
+Summary cards show a shared warning when comparisons use incomplete totals. The
+History card also checks pricing for the selected metric and scope. If a
+required flow period or the comparison closing balance is unavailable, show the
+baseline dates with a missing valuation message and omit the change. A partial
+baseline keeps its available amount and warning.
 
 Net Worth, Assets and Liabilities use the comparison closing balance. Keep its
 date above those cards and in the popover, even when there are too few periods
