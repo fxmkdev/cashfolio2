@@ -11,9 +11,11 @@ import {
   type RangeUnit,
 } from "@/shared/reporting/calendar-range";
 import {
+  isAreaHistoryMetric,
   rollingWindowSize,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
+import type { HistoryScopeSelection } from "@/shared/reporting/history-scope";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
 import { Temporal } from "@/shared/temporal";
 import type { PeriodHistoryPoint } from "@/server/period-history";
@@ -21,7 +23,11 @@ import { monthlySeries } from "./annual-history";
 import type { HistoryRequestProps } from "./use-report-history";
 
 type Overview = HistoryRequestProps["overview"];
-export type LineSelection = { rolling: boolean; cumulative: boolean };
+export type LineSelection = {
+  rolling: boolean;
+  cumulative: boolean;
+  scope?: HistoryScopeSelection;
+};
 
 function firstFullUnit(date: string, unit: RangeUnit) {
   const day = Temporal.PlainDate.from(date.slice(0, 10));
@@ -56,13 +62,44 @@ export function rollingHistoryRange(overview: Overview) {
   return { ...overview, periodDateRange, multiYear };
 }
 
-function flowIssue(point: PeriodHistoryPoint, metric: HistoryMetric) {
-  // Ordinary monthly reads only have a book-wide incomplete flag.
-  return point.valuation
+type LinePoint = { value: number; issue: ConversionIssue | undefined };
+
+function linePoint(
+  point: PeriodHistoryPoint,
+  metric: HistoryMetric,
+  reportIssue?: ConversionIssue,
+): LinePoint {
+  // Annual and custom points have scope-specific pricing. Ordinary months
+  // only flag missing flows, so consult the scope's report status for those
+  // months. Never apply that status to the earlier rolling history.
+  const issue = point.valuation
     ? point.valuation[metric]
     : point.incomplete?.flows
+      ? (reportIssue ?? "partial")
+      : undefined;
+  return { value: point[metric], issue };
+}
+
+function rollingAverage(complete: LinePoint[], count: number) {
+  // A short window is valid only at the known start of the book.
+  if (complete.length < count) return;
+  const window = complete.slice(-count);
+  const issues = window.map((item) => item.issue);
+  const issue: ConversionIssue | undefined = issues.includes("unavailable")
+    ? "unavailable"
+    : issues.includes("partial")
       ? "partial"
       : undefined;
+  return {
+    count,
+    issue,
+    value:
+      issue === "unavailable"
+        ? null
+        : toMoneyNumber(
+            moneyDivide(moneySum(window.map((item) => item.value)), count),
+          ),
+  };
 }
 
 export function historyLines(
@@ -73,13 +110,18 @@ export function historyLines(
   selection: LineSelection,
 ) {
   const { unit, opening, first, size } = rollingCalendar(overview);
-  const complete = [...prior];
+  const reportIssue =
+    !overview.multiYear && !isAreaHistoryMetric(metric)
+      ? overview.flowValuation?.[metric]?.[selection.scope ?? "total"]
+      : undefined;
+  const complete = prior.map((point) => linePoint(point, metric));
   let running = toMoney(0);
-  let runningIssue: ReturnType<typeof flowIssue>;
+  let runningIssue: ConversionIssue | undefined;
   return points.map((point) => {
-    const issue = flowIssue(point, metric);
+    const current = linePoint(point, metric, reportIssue);
+    const { issue } = current;
     if (issue === "unavailable" || !runningIssue) runningIssue = issue;
-    running = moneyAdd(running, point[metric]);
+    running = moneyAdd(running, current.value);
     const cumulative = selection.cumulative
       ? {
           value: runningIssue === "unavailable" ? null : toMoneyNumber(running),
@@ -97,35 +139,11 @@ export function historyLines(
       Temporal.PlainDate.compare(start, opening) < 0
     )
       return { cumulative, rolling: undefined };
-    complete.push(point);
+    complete.push(current);
     const count = Math.min(
       size,
       opening.until(end, { largestUnit: unit })[unit],
     );
-    // A short window is valid only at the known start of the book.
-    const window = complete.slice(-count);
-    if (window.length < count) return { cumulative, rolling: undefined };
-    const issues = window.map((item) => flowIssue(item, metric));
-    const status: ConversionIssue | undefined = issues.includes("unavailable")
-      ? "unavailable"
-      : issues.includes("partial")
-        ? "partial"
-        : undefined;
-    return {
-      cumulative,
-      rolling: {
-        count,
-        issue: status,
-        value:
-          status === "unavailable"
-            ? null
-            : toMoneyNumber(
-                moneyDivide(
-                  moneySum(window.map((item) => item[metric])),
-                  count,
-                ),
-              ),
-      },
-    };
+    return { cumulative, rolling: rollingAverage(complete, count) };
   });
 }

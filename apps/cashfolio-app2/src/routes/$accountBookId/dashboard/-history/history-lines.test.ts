@@ -269,3 +269,98 @@ it("labels each annual line independently", () => {
   expect(cumulative.description).toContain("Cumulative €1,200.00");
   expect(cumulative.description).not.toContain("Rolling Average");
 });
+
+it("leaves gaps for unpriced monthly flows without losing inactive and measured zeros", () => {
+  const report = {
+    ...overview,
+    minBookingDate: "2026-01-01",
+    periodDateRange: { from: "2026-01-01", to: "2026-03-31" },
+    flowValuation: {
+      expenses: { total: "unavailable" as const },
+    },
+  };
+  const months = points.map((point, index) => ({
+    ...point,
+    expenses: 0,
+    ...(index === 2 && {
+      periodEndDate: "2026-03-31",
+      incomplete: { flows: true, balances: false },
+    }),
+  }));
+  const rows = historyLines(report, "expenses", months, [], both);
+  expect(rows[1].cumulative?.value).toBe(0);
+  expect(rows[1].rolling?.value).toBe(0);
+  expect(rows[2].cumulative).toEqual({ value: null, issue: "unavailable" });
+  expect(rows[2].rolling).toEqual({
+    count: 3,
+    value: null,
+    issue: "unavailable",
+  });
+
+  const offsetting = months.map((point, index) => ({
+    ...point,
+    expenses: [100, -100, 0][index],
+    incomplete: undefined,
+  }));
+  const measured = historyLines(
+    { ...report, flowValuation: undefined },
+    "expenses",
+    offsetting,
+    [],
+    both,
+  );
+  expect(measured[2].cumulative?.value).toBe(0);
+  expect(measured[2].rolling?.value).toBe(0);
+
+  const partial = historyLines(
+    { ...report, flowValuation: { expenses: { total: "partial" } } },
+    "expenses",
+    [{ ...months[0], expenses: 90 }, ...months.slice(1)],
+    [],
+    both,
+  );
+  expect(partial[2].cumulative).toEqual({ value: 90, issue: "partial" });
+  expect(partial[2].rolling).toEqual({ value: 30, count: 3, issue: "partial" });
+});
+
+it("uses the selected scope's pricing evidence only for visible months", () => {
+  const scope = "account:groceries";
+  const report = {
+    ...overview,
+    minBookingDate: "2025-12-01",
+    periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+    flowValuation: {
+      expenses: { total: "partial" as const, [scope]: "unavailable" as const },
+    },
+  };
+  const incomplete = { flows: true, balances: false };
+  const prior = [
+    {
+      ...points[0],
+      periodValue: "2025-12",
+      periodEndDate: "2025-12-31",
+      expenses: 120,
+      incomplete,
+    },
+  ];
+  const months = [
+    { ...points[0], expenses: 0 },
+    { ...points[1], expenses: 0, incomplete },
+  ];
+  const model = historyLineModel(
+    report,
+    "expenses",
+    months,
+    prior,
+    { ...both, scope },
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }),
+    englishReportT,
+  );
+  expect(model.rows[0]).toMatchObject({ rollingValue: 60, cumulativeValue: 0 });
+  expect(model.rows[1]).toMatchObject({
+    rollingValue: null,
+    cumulativeValue: null,
+  });
+  expect(model.rows[1].rolling?.value).toBe("— · Valuation unavailable");
+  expect(model.rows[1].cumulative?.value).toBe("— · Valuation unavailable");
+});

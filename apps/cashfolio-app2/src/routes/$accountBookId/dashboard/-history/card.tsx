@@ -270,7 +270,11 @@ function HistoryContent({
           props.view.metric,
           data.points,
           prior?.data?.points ?? [],
-          lines,
+          {
+            rolling: lines.rolling,
+            cumulative: lines.cumulative,
+            scope: props.option?.value ?? "total",
+          },
           props.currencyFormatter,
           t,
         )

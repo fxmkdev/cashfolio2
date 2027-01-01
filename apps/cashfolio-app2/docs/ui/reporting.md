@@ -218,8 +218,12 @@ value.
   the actual count in the tooltip.
 
 Flag partial valuations. An unavailable value leaves a gap in every result that
-depends on it. Rolling averages can resume after it leaves the window.
-[Earlier data](../server/reporting.md#rolling-history) never adds visible bars.
+depends on it. When the selected flow has no priced activity, treat months
+flagged for missing flow conversions as unavailable. Keep unflagged inactive
+months and priced amounts that cancel out as zero. Apply the selected scope’s
+status only within the report. Rolling averages can resume after it leaves the
+window. [Earlier data](../server/reporting.md#rolling-history) never adds
+visible bars.
 
 ## Dashboard comparisons
 
