@@ -30,12 +30,12 @@ export type HistoryNavigation = {
   open: (source: HistoryReturn, target?: HistoryAccountDrillTarget) => void;
 };
 
-type Coverage = {
+export type HistoryCoverage = {
   periodDateRange: { from: string; to: string };
   minBookingDate: string;
 };
 
-function pointLabels(locale: UserLocale) {
+export function pointLabels(locale: UserLocale) {
   const year = { timeZone: "UTC", year: "numeric" } as const;
   const years = new Intl.DateTimeFormat(locale, year);
   const months = new Intl.DateTimeFormat(locale, { ...year, month: "long" });
@@ -72,22 +72,26 @@ function pointLabels(locale: UserLocale) {
   };
 }
 
+// Pricing evidence is sparse. An absent key means this metric is fully
+// valued, even if another flow or balance is incomplete.
+export function historyPointIssue(
+  point: PeriodHistoryPoint,
+  metric: HistoryMetric,
+) {
+  if (point.valuation) return point.valuation[metric];
+  const kind = isAreaHistoryMetric(metric) ? "balances" : "flows";
+  return point.incomplete?.[kind] ? ("partial" as const) : undefined;
+}
+
 export function historyPointChoices(
   points: PeriodHistoryPoint[],
-  overview: Coverage,
+  overview: HistoryCoverage,
   metric: HistoryMetric,
   locale: UserLocale,
 ) {
   const labels = pointLabels(locale);
-  const kind = isAreaHistoryMetric(metric) ? "balances" : "flows";
   return points.flatMap((point) => {
-    // Pricing evidence is sparse. An absent key means this metric is fully
-    // valued, even if another flow or balance is incomplete.
-    const issue = point.valuation
-      ? point.valuation[metric]
-      : point.incomplete?.[kind]
-        ? ("partial" as const)
-        : undefined;
+    const issue = historyPointIssue(point, metric);
     if (issue === "unavailable") return [];
     const range = historyPointPeriod(point, overview);
     if (!range) return [];
@@ -112,7 +116,7 @@ export function historyPointPeriod(
     PeriodHistoryPoint,
     "periodValue" | "periodStartDate" | "periodEndDate"
   >,
-  overview: Coverage,
+  overview: HistoryCoverage,
 ) {
   const selection = parseExplicitPeriodSelection(point.periodValue);
   const opening = overview.minBookingDate.slice(0, 10);

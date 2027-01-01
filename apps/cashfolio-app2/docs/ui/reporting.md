@@ -89,7 +89,9 @@ from a breakdown. Reset it for a new book, period or chart mode.
 
 Lookbacks leave report figures, scope options, breakdowns, averages and
 **Compare With** unchanged. Label partial periods with the dates covered. Only
-visible points appear in **Explore Period**. Clear a hidden selection.
+visible points appear in **Explore Period**. Clear a hidden selection. On hover,
+show the same covered dates for monthly flows and the closing date for balances.
+Keep partial valuation warnings next to the amount in both tooltips.
 
 ### Exploring embedded History
 

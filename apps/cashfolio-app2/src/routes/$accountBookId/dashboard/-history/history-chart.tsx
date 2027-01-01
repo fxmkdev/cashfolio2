@@ -147,6 +147,7 @@ function ComparisonChart(props: ChartProps & { seriesLabel: string }) {
         {
           points: visible,
           lines,
+          overview,
           yearly: !!yearly,
           singleMonth: overview.selectedGranularity === "month",
           metric,
@@ -196,7 +197,6 @@ function ComparisonChart(props: ChartProps & { seriesLabel: string }) {
             lookback: presets.find((p) => p.size === shown)?.value,
             restoring: target !== shown,
           },
-
           options,
           colors,
           overview,

@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import { reportHistoryOptions } from "./monthly-history";
+import { readContextPage } from "./context-page";
+import { historyPointChoices } from "./point-navigation";
 
 describe("reportHistoryOptions", () => {
   const chartSettings = {
@@ -21,6 +23,75 @@ describe("reportHistoryOptions", () => {
     }),
   };
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
+  it.each(["expenses", "netWorth"] as const)(
+    "keeps coverage, partial prices and zeroes on older %s tooltips",
+    async (metric) => {
+      const overview = {
+        ...olderBook,
+        selectedGranularity: "month" as const,
+        periodDateRange: { from: "2025-06-01", to: "2025-06-30" },
+        minBookingDate: "2019-03-14",
+      };
+      const points = await readContextPage(
+        {
+          accountBookId: "book",
+          overview,
+          locale: "en-US",
+          base: historyBatch,
+          view: { metric, scope: "total" },
+          loadHistory: async ({ data }) => {
+            const batch = monthlyActuals(data);
+            return {
+              ...batch,
+              points: batch.points.map((point, index) => ({
+                ...point,
+                [metric]: index === 0 ? 125 : 0,
+                valuation:
+                  index === 0
+                    ? {
+                        expenses: "partial" as const,
+                        netWorth: "partial" as const,
+                      }
+                    : { income: "partial" as const },
+              })),
+            };
+          },
+        },
+        60,
+        76,
+        new AbortController().signal,
+      );
+      if (!points) throw new Error("Expected the opening page");
+      const choices = historyPointChoices(points, overview, metric, "en-US");
+      expect(choices[0].label).toMatch(/Mar 14.*31, 2019/);
+      const chart = reportHistoryOptions(
+        {
+          ...chartSettings,
+          overview,
+          points,
+          singleMonth: true,
+          metric,
+        },
+        englishReportT,
+      );
+      const series = chart.series![0];
+      if (series.type !== "bar" && series.type !== "area")
+        throw new Error("Expected a bar or balance");
+      const render = series.tooltip!.renderer!;
+      const hover = (index: number) =>
+        render({ datum: chart.data![index] } as Parameters<typeof render>[0]);
+      expect(hover(0)).toMatchObject({
+        heading: metric === "expenses" ? choices[0].label : "Mar 31, 2019",
+        data: [{ value: "$125.00 · Partial Data" }],
+        ...(metric === "netWorth" && {
+          symbol: {
+            line: { stroke: chartSettings.colors.positiveMarkerColor },
+          },
+        }),
+      });
+      expect(hover(1)).toMatchObject({ data: [{ value: "$0.00" }] });
+    },
+  );
   it("shows the final month's unpriced total for a category priced in an earlier month", () => {
     const [january, february] = historyBatch.points;
     const result = historySummary(
