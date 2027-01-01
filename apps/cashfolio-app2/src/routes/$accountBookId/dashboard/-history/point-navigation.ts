@@ -33,18 +33,50 @@ type Coverage = {
   minBookingDate: string;
 };
 
+function pointLabels(locale: UserLocale) {
+  const year = { timeZone: "UTC", year: "numeric" } as const;
+  const years = new Intl.DateTimeFormat(locale, year);
+  const months = new Intl.DateTimeFormat(locale, { ...year, month: "long" });
+  const rolling = new Intl.DateTimeFormat(locale, { ...year, month: "short" });
+  const days = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    dateStyle: "medium",
+  });
+  return ({
+    from,
+    to,
+    period,
+  }: NonNullable<ReturnType<typeof historyPointPeriod>>) => {
+    const start = new Date(from);
+    const end = new Date(to);
+    const first = toUtcPlainDate(start);
+    const last = toUtcPlainDate(end);
+    let label: string;
+    if (
+      first.dayOfYear === 1 &&
+      last.dayOfYear === last.daysInYear &&
+      first.year === last.year
+    )
+      label = years.format(end);
+    else if (
+      first.day === 1 &&
+      last.day === last.daysInMonth &&
+      first.toPlainYearMonth().equals(last.toPlainYearMonth())
+    )
+      label = months.format(end);
+    else if (period.startsWith("12m-")) label = rolling.formatRange(start, end);
+    else label = days.formatRange(start, end);
+    return { label, close: days.format(end) };
+  };
+}
+
 export function historyPointChoices(
   points: PeriodHistoryPoint[],
   overview: Coverage,
   metric: HistoryMetric,
   locale: UserLocale,
 ) {
-  const dates = new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  const labels = pointLabels(locale);
   const kind = isAreaHistoryMetric(metric) ? "balances" : "flows";
   return points.flatMap((point) => {
     // Annual evidence is sparse. An absent key means this metric is fully
@@ -57,13 +89,11 @@ export function historyPointChoices(
     if (issue === "unavailable") return [];
     const range = historyPointPeriod(point, overview);
     if (!range) return [];
-    const end = new Date(range.to);
     return [
       {
         ...range,
         value: point.periodValue,
-        label: dates.formatRange(new Date(range.from), end),
-        close: dates.format(end),
+        ...labels(range),
         amount: point[metric],
         issue,
       },

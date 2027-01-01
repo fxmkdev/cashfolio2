@@ -189,6 +189,7 @@ function ComparisonChart({
         {...{
           explore,
           options,
+          colors,
           overview,
           locale,
           currencyFormatter,

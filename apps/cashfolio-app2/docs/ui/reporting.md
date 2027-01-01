@@ -82,6 +82,11 @@ action opens the destination. Escape clears the selection and returns focus to
 the picker. Zero values are selectable. Averages, reference lines and missing
 valuations have no action. Keep partial valuation warnings with the value.
 
+Keep the chosen bar outlined or balance marker ringed while hovering elsewhere.
+Shade the chosen bar's column so a zero value stays visible. The picker and
+selection summary use the same localized month, year or rolling month range.
+Show exact dates for partial periods and include the closing date for balances.
+
 **Dashboard** opens the book for the point's dates. Show **Current Period**
 when those dates are already open. Standalone History keeps its double-click
 behavior. Both views use the same rules for detail links.

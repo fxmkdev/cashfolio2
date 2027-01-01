@@ -1,0 +1,86 @@
+import type {
+  AgAreaSeriesOptions,
+  AgBarSeriesOptions,
+  AgCartesianChartOptions,
+} from "ag-charts-community";
+
+// A zero-height bar still needs a visible selected category.
+function barAxes(
+  { axes, data }: AgCartesianChartOptions,
+  xKey: string,
+  selected: string | undefined,
+  fill: string,
+): AgCartesianChartOptions["axes"] {
+  if (!selected || !axes?.x) return axes;
+  const category = data?.find((point) => point.periodValue === selected)?.[
+    xKey
+  ];
+  if (!category) return axes;
+  return {
+    ...axes,
+    x: {
+      ...axes.x,
+      crossLines: [
+        { type: "range", range: [category, category], fill, fillOpacity: 0.09 },
+      ],
+    },
+  };
+}
+
+// The embedded chart has one actual series. Averages and reference lines
+// remain on the value axis, independent of selection and hover.
+export function interactiveOptions(
+  options: AgCartesianChartOptions,
+  selected: string | undefined,
+  stroke: string,
+  onSelect: (period: string) => void,
+): AgCartesianChartOptions {
+  const series = options.series?.[0];
+  if (series?.type !== "bar" && series?.type !== "area") return options;
+  const listeners = {
+    ...series.listeners,
+    seriesNodeClick: ({ datum }: { datum: { periodValue: string } }) =>
+      onSelect(datum.periodValue),
+  };
+  if (series.type === "area") {
+    const marker = series.marker;
+    return {
+      ...options,
+      series: [
+        {
+          ...series,
+          listeners,
+          cursor: "pointer",
+          nodeClickRange: 12,
+          marker: {
+            ...marker,
+            itemStyler(params) {
+              const base = marker?.itemStyler?.(params);
+              return params.datum.periodValue === selected
+                ? { ...base, stroke, strokeWidth: 3, size: 14 }
+                : base;
+            },
+          },
+        } satisfies AgAreaSeriesOptions,
+      ],
+    };
+  }
+  return {
+    ...options,
+    axes: barAxes(options, series.xKey, selected, stroke),
+    series: [
+      {
+        ...series,
+        listeners,
+        cursor: "pointer",
+        nodeClickRange: "exact",
+        itemStyler(params) {
+          const base = series.itemStyler?.(params);
+          return params.datum.periodValue === selected
+            ? { ...base, stroke, strokeWidth: 3, fillOpacity: 1 }
+            : base;
+        },
+      } satisfies AgBarSeriesOptions,
+    ],
+  };
+}

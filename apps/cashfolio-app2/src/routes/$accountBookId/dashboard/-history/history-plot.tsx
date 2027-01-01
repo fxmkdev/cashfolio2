@@ -16,6 +16,8 @@ import {
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
 import { LocalizedChart } from "@/components/charts/localized-chart";
+import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import { interactiveOptions } from "./interactive-options";
 import {
   resolveHistoryAccountDrillTarget,
   type HistoryAccountDrillTarget,
@@ -45,6 +47,7 @@ export type ExploreHistory = {
 type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
   options: AgCartesianChartOptions;
+  colors: DashboardChartThemeColors;
   points: ReportHistoryBatch["points"];
   metric: HistoryMetric;
   seriesLabel: string;
@@ -59,27 +62,6 @@ export function HistoryPlot(props: PlotProps) {
 
 type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
-function interactiveOptions(
-  options: AgCartesianChartOptions,
-  onSelect: (period: string) => void,
-): AgCartesianChartOptions {
-  function seriesNodeClick({ datum }: { datum: { periodValue: string } }) {
-    onSelect(datum.periodValue);
-  }
-  return {
-    ...options,
-    series: options.series?.map((series) => {
-      if (series.type !== "area" && series.type !== "bar") return series;
-      return {
-        ...series,
-        cursor: "pointer",
-        nodeClickRange: series.type === "area" ? 12 : "exact",
-        listeners: { ...series.listeners, seriesNodeClick },
-      };
-    }),
-  };
-}
-
 function usePointSelection({
   explore: { pending, option, yearly },
   points,
@@ -87,6 +69,7 @@ function usePointSelection({
   overview,
   locale,
   options,
+  colors: { chartTextColor },
 }: InteractiveProps) {
   const picker = useRef<HTMLSelectElement>(null);
   const actions = useRef<HTMLDivElement>(null);
@@ -96,17 +79,23 @@ function usePointSelection({
     () => historyPointChoices(points, overview, metric, locale),
     [points, overview, metric, locale],
   );
+  const choice = choices.find((item) => item.value === selected);
   const chart = useMemo(() => {
     if (!choices.length) return options;
-    return interactiveOptions(options, (value) => {
-      if (!choices.some((item) => item.value === value)) return;
-      select(value);
-      picker.current?.focus({ preventScroll: true });
-      requestAnimationFrame(() =>
-        actions.current?.scrollIntoView({ block: "nearest" }),
-      );
-    });
-  }, [options, choices]);
+    return interactiveOptions(
+      options,
+      choice?.value,
+      chartTextColor,
+      (value) => {
+        if (!choices.some((item) => item.value === value)) return;
+        select(value);
+        picker.current?.focus({ preventScroll: true });
+        requestAnimationFrame(() =>
+          actions.current?.scrollIntoView({ block: "nearest" }),
+        );
+      },
+    );
+  }, [options, choices, choice, chartTextColor]);
 
   useLayoutEffect(() => {
     const source = pending.current;
@@ -130,7 +119,6 @@ function usePointSelection({
     select("");
     picker.current?.focus();
   }
-  const choice = choices.find((item) => item.value === selected);
   return { picker, actions, chart, choices, choice, clear, select };
 }
 
@@ -195,7 +183,7 @@ function PointStatus({
         [
           seriesLabel,
           isAreaHistoryMetric(metric)
-            ? `${t("reports:closingBalance")} (${choice.close})`
+            ? `${choice.label} · ${t("reports:closingBalance")} (${choice.close})`
             : choice.label,
           formatHistoryActual(
             choice.amount,

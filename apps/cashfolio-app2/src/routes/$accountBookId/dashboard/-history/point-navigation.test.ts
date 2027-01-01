@@ -35,6 +35,42 @@ test("only labels a selected flow as partial when its pricing evidence warrants 
     historyPointChoices(current, olderBook, "expenses", "en-US")[0].issue,
   ).toBeUndefined();
 });
+
+test("formats exact intervals in the user's locale without changing their destinations", () => {
+  const points = [
+    ["2026-01", "2026-01-01", "2026-01-31"],
+    ["2024", "2024-01-01", "2024-12-31"],
+    ["12m-2026-03", "2025-04-01", "2026-03-31"],
+    ["2025-01", "2025-01-05", "2025-01-31"],
+    ["2026", "2026-01-01", "2026-03-27"],
+    ["2025", "2025-01-01", "2025-02-28"],
+  ].map(([periodValue, periodStartDate, periodEndDate]) => ({
+    ...historyBatch.points[0],
+    periodValue,
+    periodStartDate,
+    periodEndDate,
+  }));
+  const english = historyPointChoices(points, book, "netWorth", "en-US");
+  expect(english.map((item) => item.label.replaceAll(/\s*–\s*/g, "–"))).toEqual(
+    [
+      "January 2026",
+      "2024",
+      "Apr 2025–Mar 2026",
+      "Jan 5–31, 2025",
+      "Jan 1–Mar 27, 2026",
+      "Jan 1–Feb 28, 2025",
+    ],
+  );
+  const german = historyPointChoices(points, book, "netWorth", "de-DE");
+  expect(german[0]).toMatchObject({
+    label: "Januar 2026",
+    close: "31.01.2026",
+  });
+  expect(german.map((item) => item.period)).toEqual(
+    english.map((item) => item.period),
+  );
+});
+
 test.each([
   ["2026-02", undefined, "2026-02-28", "2026-02", false],
   ["2026-03", undefined, "2026-03-27", "months_2026-03-01_2026-03-27", true],

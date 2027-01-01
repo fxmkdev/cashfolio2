@@ -86,6 +86,27 @@ export const Explore: Story = {
       await userEvent.pointer({ target, coords, keys: "[MouseLeft]" });
       expect(picker).toHaveValue("2026-01");
     });
+    await expect(card.getByRole("status")).toHaveTextContent("January 2026");
+    const marchBar = () => {
+      const target = region.querySelector<HTMLElement>(
+        ".ag-charts-series-area",
+      )!;
+      const box = target.getBoundingClientRect();
+      return {
+        target,
+        coords: {
+          clientX: box.left + (box.width * 5) / 6,
+          clientY: box.top + box.height * 0.85,
+        },
+      };
+    };
+    await waitFor(async () => {
+      await userEvent.pointer(marchBar());
+      expect(
+        canvasElement.ownerDocument.querySelector(".ag-charts-tooltip"),
+      ).toHaveTextContent("March 2026");
+    });
+    await expect(picker).toHaveValue("2026-01");
     await expect(open).not.toHaveBeenCalled();
     await userEvent.keyboard("{Escape}");
     await expect(picker).toHaveFocus();
@@ -144,6 +165,9 @@ export const Restore: Story = {
     });
     await waitFor(() => expect(picker).toHaveFocus());
     await expect(picker).toHaveValue("2025");
+    await expect(card.getByRole("status")).toHaveTextContent(
+      /Jan 1\s*–\s*Mar 27, 2025/,
+    );
     await expect(card.getByRole("textbox", { name: "Metric" })).toHaveValue(
       "Groceries",
     );
@@ -234,7 +258,7 @@ export const AccountDetails: Story = {
       expect(dates).toHaveValue("2026-02");
     });
     await expect(card.getByRole("status")).toHaveTextContent(
-      /Checking.*Closing Balance.*0\.00/,
+      /Checking.*February 2026.*Closing Balance.*Feb 28, 2026.*0\.00/,
     );
     await userEvent.click(card.getByRole("button", { name: "Account Ledger" }));
     await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
