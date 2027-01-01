@@ -42,7 +42,7 @@ export const ShortBook: Story = {
     const canvas = within(canvasElement);
     const card = await canvas.findByRole("region", { name: "Yearly History" });
     const history = within(card);
-    await history.findByText("Annual Average (2024–2025 · 2 Years)");
+    await history.findByText("2024–2025");
     await expect(history.queryByText("Monthly")).toBeNull();
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show History · Expenses" }),
@@ -57,7 +57,9 @@ export const ShortBook: Story = {
         name: "Expenses / Food / Groceries (2024–2025)",
       }),
     ).toBeVisible();
-    await expect(history.getByText(/300/)).toBeVisible();
+    await expect(
+      history.getByRole("button", { name: /600\.00/ }),
+    ).toBeVisible();
     await waitFor(() =>
       expect(card.querySelector("canvas")).toBeInTheDocument(),
     );

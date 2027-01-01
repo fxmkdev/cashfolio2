@@ -17,7 +17,7 @@ import {
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { ReportPageViewProps } from "./-page-view";
 import {
-  comparisonBaseline,
+  comparisonAverage,
   createChangeFormatter,
   priorWindows,
 } from "./-history/yearly-history";
@@ -133,10 +133,13 @@ export function summaryComparisons(
   t: TFunction<string>,
   display?: Pick<ReportDisplay, "divisor" | "overDuration">,
 ) {
-  const windows = priorWindows(overview, points.length, mode);
-  const previous = windows.at(-1);
-  const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
-  const flows = points.slice(points.length - periods.length);
+  const compared = comparisonValues(
+    overview,
+    mode,
+    points,
+    currencyFormatter.resolvedOptions().locale,
+    t,
+  );
   const formatChange = createChangeFormatter(
     currencyFormatter,
     display?.overDuration,
@@ -147,38 +150,59 @@ export function summaryComparisons(
     liabilities: stats.endOfPeriodLiabilities,
     netWorth: stats.endOfPeriodNetWorth,
   };
-  const close = points.at(-1);
-  const incompleteFlows = flows.some((point) => point.incomplete?.flows);
   return {
-    incomplete: Boolean(close?.incomplete?.balances || incompleteFlows),
-    ...comparisonDetails(
-      overview,
-      mode,
-      periods,
-      close && previous?.to,
-      currencyFormatter.resolvedOptions().locale,
-      t,
-    ),
+    ...compared,
     change(
       metric: HistoryMetric,
       precision: "standard" | "rounded" = "standard",
     ) {
       if (metric === "cashFlow" && !overview.hasCashAccounts) return undefined;
+      const baseline = compared.baseline(metric);
       if (isAreaHistoryMetric(metric)) {
-        return close
-          ? formatChange(balances[metric], close[metric], 1, precision)
+        return baseline !== null
+          ? formatChange(balances[metric], baseline, 1, precision)
           : "—";
       }
       const issue = overview.flowValuation?.[metric]?.total;
       if (issue === "unavailable") return undefined;
-      const baseline = comparisonBaseline(flows, metric)[
-        mode === "average" ? "average" : "previous"
-      ];
       if (baseline === null) return "—";
       return (
         formatChange(stats[metric], baseline, display?.divisor, precision) +
         (issue ? " ⚠" : "")
       );
+    },
+  };
+}
+
+export function comparisonValues(
+  overview: ReportPageViewProps["overview"],
+  mode: FlowComparisonMode,
+  points: PeriodHistoryPoint[],
+  locale: string,
+  t: TFunction<string>,
+) {
+  const windows = priorWindows(overview, points.length, mode);
+  const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
+  const flows = points.slice(points.length - periods.length);
+  const close = points.at(-1);
+  return {
+    incomplete: Boolean(
+      close?.incomplete?.balances ||
+      flows.some((point) => point.incomplete?.flows),
+    ),
+    ...comparisonDetails(
+      overview,
+      mode,
+      periods,
+      close && windows.at(-1)?.to,
+      locale,
+      t,
+    ),
+    baseline(metric: HistoryMetric) {
+      if (isAreaHistoryMetric(metric)) return close?.[metric] ?? null;
+      return mode === "average"
+        ? comparisonAverage(flows, metric)
+        : (flows.at(-1)?.[metric] ?? null);
     },
   };
 }

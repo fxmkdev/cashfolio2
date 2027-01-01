@@ -28,45 +28,66 @@ const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
   gainsLosses: [],
 };
 
-function useBookComparison(
+function useComparisons(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
   count: number,
-  chartNeedsTotals: boolean,
+  chartNeedsYears: boolean,
+  selection?: Parameters<typeof useReportHistory>[2],
 ) {
   const { overview } = props;
   const monthly = overview.selectedGranularity === "month";
   // Only reuse a successful average. A failed or cancelled request for
   // twelve months must not block switching back to a single month.
-  const [expanded, setExpanded] = useState<typeof overview>();
+  const [expanded, setExpanded] = useState<{
+    overview: typeof overview;
+    selection: typeof selection;
+  }>();
+  const reusable =
+    expanded?.overview === overview &&
+    expanded.selection?.metric === selection?.metric &&
+    expanded.selection?.scope === selection?.scope;
   const useSingleMonth =
-    monthly &&
-    (count === 1 || (comparisonMode === "previous" && expanded !== overview));
-  const bookComparison = useReportHistory(
+    monthly && (count === 1 || (comparisonMode === "previous" && !reusable));
+  const chosen = isChosenComparison(comparisonMode)
+    ? comparisonMode
+    : undefined;
+  const selected = useReportHistory(
+    props,
+    "comparison",
+    selection,
+    !!chosen,
+    chosen,
+  );
+  // Previous Period and Historical Average can share the Yearly chart's windows.
+  // An explicitly chosen range must never replace those contextual bars.
+  const windows = useReportHistory(
     props,
     useSingleMonth ? "previousMonth" : "comparison",
-    undefined,
-    count > 0 && (comparisonMode !== "off" || chartNeedsTotals),
+    selection,
+    count > 0 &&
+      (chartNeedsYears ||
+        comparisonMode === "previous" ||
+        comparisonMode === "average"),
   );
-  if (expanded && (expanded !== overview || comparisonMode === "off"))
+  if (expanded && (!reusable || comparisonMode === "off" || chosen))
     setExpanded(undefined);
   else if (
     !expanded &&
     monthly &&
     count > 1 &&
     comparisonMode === "average" &&
-    bookComparison.data
+    windows.data
   )
-    setExpanded(overview);
+    setExpanded({ overview, selection });
 
-  return bookComparison;
+  return { comparison: chosen ? selected : windows, windows };
 }
 
 function useChartSeries(
   props: HistoryRequestProps,
   showHistory: boolean,
   yearly: boolean,
-  allowExtras: boolean,
 ) {
   const [view, onChange] = useState<ReportHistoryView>({
     metric: DEFAULT_HISTORY_METRIC,
@@ -75,10 +96,6 @@ function useChartSeries(
   const { metric, scope, resetForPeriod } = view;
   const kind = props.overview.multiYear ? "annual" : "report";
   const totals = useReportHistory(props, kind, undefined, showHistory);
-  // A missing earlier month must not block a closing balance.
-  const needsAverage =
-    showHistory && allowExtras && !yearly && !isAreaHistoryMetric(metric);
-  const average = useReportHistory(props, "average", undefined, needsAverage);
   const options = useHistoryScopeLabels(
     totals.data?.scopeOptions ?? emptyOptions,
   );
@@ -88,17 +105,11 @@ function useChartSeries(
       : undefined;
   const option =
     selection && options[selection.metric].find((item) => item.value === scope);
-  // Annual actuals need the selected scope's points. For the old Yearly
-  // comparison only scoped closing balances need the monthly series.
+  // Annual actuals need the selected scope's points. Yearly flows use
+  // scoped overview totals, but closing balances need the monthly series.
   const needsSeries =
     !!option && (kind === "annual" || !yearly || metric === "netWorth");
   const scoped = useReportHistory(props, kind, selection, needsSeries);
-  const scopedAverage = useReportHistory(
-    props,
-    "average",
-    selection,
-    needsAverage && !!option,
-  );
   const request = needsSeries ? scoped : totals;
 
   // Bounded History batches can echo an absent scope. Check the period's
@@ -119,7 +130,6 @@ function useChartSeries(
     hasHistory: !!totals.data?.points.length,
     option,
     selection,
-    monthlyAverage: option ? scopedAverage : average,
     showFallback: resetForPeriod === period,
   };
 }
@@ -127,7 +137,6 @@ function useChartSeries(
 export function useHistoryView(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
-  allowExtras = true,
   navigation?: HistoryNavigation,
 ) {
   const restore = navigation?.restore;
@@ -139,7 +148,7 @@ export function useHistoryView(
   const [compareYears, setYearly] = useState(false);
   if (!canCompareYears && compareYears) setYearly(false);
   const yearly = annual || compareYears;
-  const series = useChartSeries(props, showHistory, yearly, allowExtras);
+  const series = useChartSeries(props, showHistory, yearly);
   // A drill into another Period reuses this component. Apply a snapshot only
   // on return, so ordinary header changes keep the user's latest view.
   const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
@@ -162,46 +171,33 @@ export function useHistoryView(
     (series.request.data?.points.length ?? 0) > 1;
   const prior = useReportHistory(
     props,
-    allowExtras && !annual ? "rollingWithAverage" : "rolling",
+    "rolling",
     series.selection,
     canShowLines && rolling && (!series.selection || !!series.option),
   );
   const count = useMemo(
     () =>
-      (!allowExtras || annual) && comparisonMode !== "previous"
+      annual && comparisonMode !== "previous"
         ? 0
         : priorWindows(overview).length,
-    [comparisonMode, allowExtras, annual, overview],
+    [overview, comparisonMode, annual],
   );
-  const needsYearly =
-    allowExtras &&
-    !annual &&
-    yearly &&
-    showHistory &&
-    !!series.request.data?.points.length;
-  const chosen = isChosenComparison(comparisonMode)
-    ? comparisonMode
-    : undefined;
-  const selected = useReportHistory(
+  const needsYears =
+    canCompareYears && yearly && !!series.request.data?.points.length;
+  const book = useComparisons(
     props,
-    "comparison",
-    undefined,
-    !!chosen,
-    chosen,
-  );
-  const bookComparison = useBookComparison(
-    props,
-    chosen ? "off" : comparisonMode,
+    comparisonMode,
     count,
-    needsYearly && !series.option,
+    needsYears && !series.option,
   );
-  const scopedComparison = useReportHistory(
+  const scoped = useComparisons(
     props,
-    "comparison",
+    series.option ? comparisonMode : "off",
+    count,
+    needsYears && !!series.option,
     series.selection,
-    count > 0 && needsYearly && !!series.option,
   );
-  const comparison = series.option ? scopedComparison : bookComparison;
+  const active = series.option ? scoped : book;
   // Keep breakdown grid actions mounted while the History series loads.
   const discard = navigation?.discard;
   const discardReturn = useCallback(() => {
@@ -225,7 +221,6 @@ export function useHistoryView(
     lines: canShowLines
       ? { rolling, setRolling, cumulative, setCumulative, prior }
       : undefined,
-    allowExtras,
     showHistory,
     canCompareYears,
     yearly,
@@ -233,8 +228,15 @@ export function useHistoryView(
       discardReturn();
       setYearly(value);
     },
-    bookComparison: chosen ? selected : bookComparison,
-    // A summary comparison must never block or replace History actuals.
-    extra: needsYearly ? comparison : series.monthlyAverage,
+    bookComparison: book.comparison,
+    comparison:
+      comparisonMode === "off"
+        ? undefined
+        : {
+            mode: comparisonMode,
+            request: active.comparison,
+            scoped: !!series.option,
+          },
+    years: needsYears ? active.windows : undefined,
   };
 }

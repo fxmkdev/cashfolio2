@@ -322,8 +322,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     **Select Another Period** stores the complete calendar span, including its
     unit, in session storage. Keep it fixed and pause it when the unit or count
     changes or the comparison no longer starts earlier. Reapply the current
-    report's elapsed cutoff when compatible. The History card keeps its own
-    controls and figures. Income and Expenses keep their own averages.
+    report's elapsed cutoff when compatible. History follows the effective
+    comparison for the selected metric and scope. Income and Expenses keep their
+    own averages.
   - Income and Expenses use the same flow windows and change rules as their
     summary cards. A single comparison request covers both category trees. Year
     and **12 Months** reports reuse the existing yearly average for **Historical
@@ -369,8 +370,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     covered, starting at book opening if later than the first of the month and
     ending at yesterday UTC for a month in progress. A category active only in
     earlier visible months remains selectable and has zero activity in the
-    selected month. **Compare With** leaves the chart and its trailing average
-    unchanged.
+    selected month. **Compare With** leaves the chart dates unchanged.
   - Year and **12 Months** start in **Monthly**. Switching to **Yearly**
     preserves the selected metric or category and report amount. The chart
     highlights the selected period alongside up to three earlier years.
@@ -380,13 +380,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     in the same month, including the last day of each ending month. Both views
     show the empty state if the report ends before the book opens, even within
     the same month. The opening day itself is included.
-  - Yearly bars show flows. The previous year and the average each show the
-    signed change from that value, including a percentage for positive
-    baselines. The average and its dotted line use two or three prior periods
-    fully covered by the book, including zero activity. The selected period
-    never counts. Balance charts compare closing values on available dates,
-    including in the opening year, without an average. An unavailable previous
-    value displays **—**.
+  - History shows the selected period's total or dated closing balance in actual
+    amounts across all **Show As** choices. An active **Compare With** adds the
+    matching baseline and signed change, including a percentage for positive
+    baselines. Historical Average uses eligible earlier periods for flows and
+    the latest eligible closing date for balances. Turning comparison off or
+    pausing it removes these figures. The Yearly chart keeps its earlier windows
+    even when comparison is off or a different baseline is selected.
   - Summary cards and **Yearly** can share one book request across all nine
     metrics for Previous Period and Historical Average. Scoped charts stay
     separate. Last year and manual selections request just one comparison
@@ -396,16 +396,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     bookings and balances, bypassing full-period caches. The monthly report data
     remains the source of picker options and the selected period's closing
     balances.
-  - Monthly bars show flows. The total uses Dashboard's full period, including
-    refunds and partial months. **Trailing Monthly Average (Last 12 Complete
-    Months)** excludes the month in progress. It uses the last 12 complete UTC
-    calendar months through the report end, including months with zero activity.
-    For example, a year-to-date report in mid-April uses April of the previous
-    year through March. For newer books, the label shows the actual count of
-    complete months. A partial opening month never counts. A dotted horizontal
-    line marks this average, replacing the dashed baseline when the average is
-    zero. With no complete months the average is **—** and the line is omitted.
-    Balance charts show the closing balance without an average line. Zoom
+  - Monthly bars include refunds and partial months. Keep the zero line. Zoom
     remains on the History page.
   - **Lines** offers **Rolling Average** and **Cumulative** independently on
     flow timelines with multiple points. Both start off. Year and **12 Months**
@@ -414,19 +405,14 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     comparison switch keep their existing charts. See
     [History lines](ui/reporting.md#history-lines).
   - One request loads all nine monthly book totals and scope options for the
-    visible months. When needed, a parallel request loads earlier months for the
-    monthly average. These months never add bars or picker options. Switching to
-    Yearly drops that request, so an error loading the monthly average cannot
-    block the yearly comparison. Monthly requests the same dates for a selected
-    scope. Balance charts skip the earlier months used only for flow averages,
-    so failure to load those months cannot hide balances. Yearly takes scoped
-    flow totals directly from the report. Switching back to a monthly total
-    reuses the original data. The card checks the selection, book revision,
-    reference currency, months and closing dates on every load, including Retry.
-    On a mismatch it offers Reload Report and hides the chart. Month reports use
-    the last validated point for scoped figures. A month in progress may need
-    one extra complete month for the average. Summary comparisons use separate
-    requests with their own cutoffs.
+    visible months. Monthly requests the same dates for a selected scope. Yearly
+    takes scoped flow totals directly from the report. Switching back to a
+    monthly total reuses the original data. Month reports use the last validated
+    point for scoped figures. Validate the scope, revision, currency, dates and
+    cutoffs on every load. If a comparison fails, retain verified actuals and
+    offer Retry or Reload Dashboard for a stale response. Only the optional rolling
+    line can request extra data for the chart's lookback. Earlier points never
+    add bars or picker options.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -711,8 +697,7 @@ existing controllers.
     an empty range and a null date label. Fixed spans support a single
     comparison window and skip the trailing monthly average and monthly History
     requests. Their [annual History card](server/reporting.md#annual-history)
-    shows the actual years and uses the selected scope's overview average for
-    flows.
+    shows actual years and the selected scope's total or closing balance.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

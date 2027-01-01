@@ -20,3 +20,15 @@ export async function selectGroceries(
   await userEvent.click(option);
   return selector;
 }
+
+export async function enableRolling(canvasElement: HTMLElement) {
+  const history = await monthlyHistory(within(canvasElement));
+  await userEvent.click(await history.findByRole("button", { name: "Lines" }));
+  await userEvent.click(
+    await within(canvasElement.ownerDocument.body).findByRole(
+      "menuitemcheckbox",
+      { name: "Rolling Average" },
+    ),
+  );
+  await userEvent.keyboard("{Escape}");
+}

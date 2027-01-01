@@ -95,7 +95,7 @@ export const RestoredYear: Story = {
     await expect(
       canvas.getByRole("button", { name: "Compare With" }),
     ).toHaveTextContent("No Comparison");
-    await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
+    await expect(history.queryByText("Change")).toBeNull();
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).toHaveAccessibleName(
@@ -118,14 +118,14 @@ export const RestoredYear: Story = {
     await expect(selector).toHaveValue("Groceries");
     await expect(history.queryByText("Previous Year")).toBeNull();
     await expect(history.getByText(/600/)).toBeVisible();
-    await expect(load).toHaveBeenCalledTimes(2);
+    await expect(load).toHaveBeenCalledTimes(3);
     await expect(args.loadBreakdownComparisons).not.toHaveBeenCalled();
     await expect(args.loadBreakdownAverages).not.toHaveBeenCalled();
     await choose(canvasElement, "Total");
     await expect(
       canvas.getByRole("button", { name: "Compare With" }),
     ).toHaveTextContent("Historical Average");
-    await history.findByText("Average (3 Years)");
+    await history.findByText(/Average \(3 Years\)/);
     await table.findByText("Average (3 Years)");
     await table.findByText("Change");
     await table.findByText("Travel");
@@ -134,9 +134,9 @@ export const RestoredYear: Story = {
       expect(args.loadBreakdownAverages).toHaveBeenCalledTimes(1),
     );
     await userEvent.click(history.getByText("Monthly"));
-    await history.findByText(/Trailing Monthly Average/);
+    await history.findByText("Historical Average");
     await choose(canvasElement, "Monthly Average");
-    await expect(history.queryByText(/Trailing Monthly Average/)).toBeNull();
+    await expect(history.queryByText("Change")).toBeNull();
     await waitFor(() => expect(table.queryByText("Change")).toBeNull());
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },

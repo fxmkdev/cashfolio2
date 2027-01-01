@@ -6,7 +6,11 @@ import {
   chooseComparison,
   reportPageStoryMeta,
 } from "../-page-view.story-meta";
-import { monthlyHistory, selectGroceries } from "./card.story-helpers";
+import {
+  enableRolling,
+  monthlyHistory,
+  selectGroceries,
+} from "./card.story-helpers";
 import {
   historyBatch,
   loadWithPriorMonths,
@@ -39,7 +43,7 @@ export const Yearly: Story = {
     await history.findByText(/600/);
     const expenses = canvas.getByTestId("period-stat-card-expenses");
     await expect(expenses).toHaveTextContent(/4,300.*358\.3%/);
-    await expect(args.loadHistory).not.toHaveBeenCalledWith(
+    await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           granularity: "year",
@@ -48,12 +52,12 @@ export const Yearly: Story = {
       }),
     );
     await userEvent.click(history.getByText("Yearly"));
-    await history.findByText("Average (3 Years)");
+    await history.findByText("Previous Period");
     await expect(selector).toHaveValue("Groceries");
     await expect(expenses).toHaveTextContent(/4,300.*358\.3%/);
     await expect(history.getByText(/600/)).toBeVisible();
     await expect(history.getByText(/100.*\+20%/)).toBeVisible();
-    await expect(history.getByText(/200.*\+50%/)).toBeVisible();
+    await expect(history.queryByText(/Average/)).toBeNull();
     await expect(args.loadHistory).toHaveBeenLastCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -66,11 +70,7 @@ export const Yearly: Story = {
       }),
     );
     await userEvent.click(history.getByText("Monthly"));
-    await expect(
-      await history.findByText(
-        "Trailing Monthly Average (Last 12 Complete Months)",
-      ),
-    ).toBeVisible();
+    await history.findByText(/100.*\+20%/);
     await expect(selector).toHaveValue("Groceries");
   },
 };
@@ -85,11 +85,13 @@ export const SharedComparisons: Story = {
     const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     await userEvent.click(history.getByText("Yearly"));
-    await history.findByText("Average (3 Years)");
+    await history.findByText("Total");
     for (const name of ["Historical Average", "No Comparison"] as const) {
       await chooseComparison(canvasElement, name);
-      await expect(history.getByText("Average (3 Years)")).toBeVisible();
-      await expect(history.getByText("Previous Year")).toBeVisible();
+      if (name === "Historical Average")
+        await history.findByText(/Average \(3 Years\)/);
+      else await expect(history.queryByText("Change")).toBeNull();
+      await expect(history.queryByText("Previous Year")).toBeNull();
       await expect(
         canvas
           .getByTestId("period-stat-card-expenses")
@@ -117,7 +119,10 @@ export const YearlyBalance: Story = {
     const history = await monthlyHistory(canvas);
     await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
     await userEvent.click(history.getByText("Yearly"));
-    await history.findByText("Previous Year");
+    await userEvent.click(canvas.getByRole("button", { name: "View" }));
+    await canvas.findByRole("button", { name: "Compare With" });
+    await chooseComparison(canvasElement, "Previous Period");
+    await history.findByText("Previous Period");
     await expect(history.getByText("Closing Balance")).toBeVisible();
     await expect(history.queryByText(/Average/)).toBeNull();
     const card = canvas.getByRole("region", { name: "Yearly History" });
@@ -126,7 +131,7 @@ export const YearlyBalance: Story = {
 };
 
 export const IndependentAverage: Story = {
-  name: "Yearly During Monthly Average Failure Interaction Test",
+  name: "Yearly During Rolling Average Failure Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     loadHistory: async (request) => {
@@ -137,9 +142,11 @@ export const IndependentAverage: Story = {
   },
   play: async ({ canvasElement }) => {
     const history = await monthlyHistory(within(canvasElement));
+    await enableRolling(canvasElement);
     await history.findByRole("button", { name: "Retry" });
     await userEvent.click(history.getByText("Yearly"));
-    await history.findByText("Average (3 Years)");
+    await chooseComparison(canvasElement, "Historical Average");
+    await history.findByText(/Average \(3 Years\)/);
     await selectGroceries(history);
     await expect(await history.findByText(/200.*\+50%/)).toBeVisible();
     await expect(history.queryByRole("alert")).toBeNull();

@@ -79,7 +79,6 @@ function ReportContent({
   header,
   netWorthReconciliation = null,
   comparison,
-  allowExtras,
   accountBookId,
   overview,
   loadHistory,
@@ -99,7 +98,6 @@ function ReportContent({
   revealHistory: () => void;
   header: ReportHeaderProps;
   comparison: ComparisonMode;
-  allowExtras: boolean;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
   userLocale: UserLocale;
@@ -110,7 +108,6 @@ function ReportContent({
   const history = useHistoryView(
     { accountBookId, overview, loadHistory, locale: userLocale },
     comparison,
-    allowExtras,
     historyNavigation,
   );
   const { showHistory, bookComparison, view, onChange: setView } = history;
@@ -333,7 +330,6 @@ export function ReportPageView({
             revealHistory={revealHistory}
             header={header}
             netWorthReconciliation={netWorthReconciliation}
-            allowExtras={allowExtras}
             comparison={session.comparison}
             key={accountBookId}
             historyNavigation={historyNavigation}

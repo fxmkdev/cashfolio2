@@ -19,7 +19,6 @@ import type {
 import type { UserLocale } from "@/user-locale";
 import type { ReportPageViewProps } from "../-page-view";
 import {
-  earlierAverageRange,
   matchesReportHistory,
   reportHasStarted,
   reportHistoryWindow,
@@ -71,35 +70,20 @@ export type HistoryRequestProps = Pick<
 
 type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
 type BatchKind =
-  | "rolling"
-  | "rollingWithAverage"
-  | "annual"
-  | "report"
-  | "average"
-  | "comparison"
-  | "previousMonth";
+  "rolling" | "annual" | "report" | "comparison" | "previousMonth";
 
 function historyRange(
   overview: HistoryRequestProps["overview"],
   kind: BatchKind,
 ) {
-  if (kind === "rolling" || kind === "rollingWithAverage")
-    return rollingHistoryRange(
-      overview,
-      kind === "rollingWithAverage" ? earlierAverageRange(overview) : undefined,
-    );
+  if (kind === "rolling") return rollingHistoryRange(overview);
   if (overview.multiYear && kind !== "comparison")
     return kind === "annual" && overview.multiYear.yearCount
       ? overview
       : undefined;
-  if (kind !== "report" && kind !== "average") return overview;
-  const chart =
-    overview.selectedGranularity === "month"
-      ? { ...overview, periodDateRange: singleMonthHistoryRange(overview) }
-      : overview;
-  if (kind === "report") return chart;
-  const periodDateRange = earlierAverageRange(chart);
-  return periodDateRange ? { ...overview, periodDateRange } : undefined;
+  return kind === "report" && overview.selectedGranularity === "month"
+    ? { ...overview, periodDateRange: singleMonthHistoryRange(overview) }
+    : overview;
 }
 
 function matchesScope(
@@ -125,7 +109,7 @@ export function useReportHistory(
   const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
   const scope = selection?.scope;
-  const rolling = kind === "rolling" || kind === "rollingWithAverage";
+  const rolling = kind === "rolling";
   const annual = kind === "annual" || (rolling && !!overview.multiYear);
   const range = useMemo(
     () => (rolling && !enabled ? undefined : historyRange(overview, kind)),

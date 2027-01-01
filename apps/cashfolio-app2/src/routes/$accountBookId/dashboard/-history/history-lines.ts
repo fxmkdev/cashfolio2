@@ -38,12 +38,8 @@ function rollingCalendar(overview: Overview) {
   return { unit, opening, first, size } as const;
 }
 
-// The fixed trailing average may already supply some of the required months.
-// Never expand its input or replace a clipped bar with a full calendar unit.
-export function rollingHistoryRange(
-  overview: Overview,
-  average?: { from: string },
-) {
+// A clipped first bar stays visible, but a later window may need the whole unit.
+export function rollingHistoryRange(overview: Overview) {
   const { unit, opening, first, size } = rollingCalendar(overview);
   const compare = Temporal.PlainDate.compare;
   const end = Temporal.PlainDate.from(
@@ -52,9 +48,8 @@ export function rollingHistoryRange(
   if (compare(first.add({ [unit]: 1 }), end) > 0) return;
   const earliest = first.subtract({ [unit]: size - 1 });
   const from = compare(opening, earliest) > 0 ? opening : earliest;
-  const before = average ? Temporal.PlainDate.from(average.from) : first;
-  if (compare(from, before) >= 0) return;
-  const to = before.subtract({ days: 1 });
+  if (compare(from, first) >= 0) return;
+  const to = first.subtract({ days: 1 });
   const periodDateRange = { from: from.toString(), to: to.toString() };
   if (!overview.multiYear) return { ...overview, periodDateRange };
   const { multiYear } = resolveCalendarRange({ rangeUnit: unit, from, to });

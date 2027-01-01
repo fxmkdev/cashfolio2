@@ -1,6 +1,10 @@
 import { historyLineModel, type HistoryLineModel } from "./line-series";
 import { IconChevronDown } from "@tabler/icons-react";
-import { MonthlyFigures } from "./monthly-figures";
+import {
+  HistoryFigures,
+  HistoryRequestStatus,
+  type HistoryComparison,
+} from "./figures";
 import { sameHistorySnapshot, monthlySeries } from "./annual-history";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
@@ -37,7 +41,6 @@ import {
 import { historySummary } from "./summary";
 import { yearlySummary } from "./yearly-history";
 import { AnnualChart } from "./annual-chart";
-import { YearlyFigures } from "./yearly-figures";
 import styles from "./card.module.css";
 import type {
   useReportHistory,
@@ -46,7 +49,7 @@ import type {
 
 type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
-  allowExtras: boolean;
+  comparison?: HistoryComparison;
   view: HistoryViewSelection;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
@@ -56,7 +59,6 @@ type ChartProps = HistoryProps & {
   lines?: HistoryLineModel;
   comparisons?: ReportHistoryBatch["points"];
   points: ReportHistoryBatch["points"];
-  earlierPoints?: ReportHistoryBatch["points"];
   option?: HistoryScopeOption;
 };
 
@@ -80,6 +82,7 @@ function HistoryChart(props: ChartProps) {
   const chart = props.overview.multiYear ? (
     <AnnualChart
       explore={props.explore}
+      comparison={props.comparison}
       lines={props.lines}
       overview={props.overview}
       points={props.points}
@@ -122,9 +125,8 @@ function ComparisonChart({
   overview,
   points,
   view: { metric },
-  allowExtras,
+  comparison,
   option,
-  earlierPoints,
   lines,
   comparisons,
   locale,
@@ -134,13 +136,7 @@ function ComparisonChart({
 }: ChartProps & { seriesLabel: string }) {
   const { t } = useTranslation("reports");
   const { summary, yearly, options } = useMemo(() => {
-    const summary = historySummary(
-      overview,
-      points,
-      metric,
-      option,
-      earlierPoints,
-    );
+    const summary = historySummary(overview, points, metric, option);
     const yearly =
       comparisons &&
       yearlySummary(
@@ -152,7 +148,6 @@ function ComparisonChart({
         locale,
         summary.issue,
       );
-    const chart = yearly ?? summary;
     const options = reportHistoryOptions(
       {
         points: yearly?.points ?? points,
@@ -160,7 +155,6 @@ function ComparisonChart({
         yearly: !!yearly,
         singleMonth: overview.selectedGranularity === "month",
         metric,
-        average: allowExtras && "average" in chart ? chart.average : null,
         seriesLabel,
         colors,
         currencyFormatter,
@@ -174,8 +168,6 @@ function ComparisonChart({
     points,
     metric,
     option,
-    earlierPoints,
-    allowExtras,
     comparisons,
     lines,
     locale,
@@ -186,24 +178,16 @@ function ComparisonChart({
   ]);
   return (
     <>
-      {yearly ? (
-        <YearlyFigures
-          showComparisons={allowExtras}
-          summary={yearly}
-          seriesLabel={seriesLabel}
-          currencyFormatter={currencyFormatter}
-          balance={"closingBalance" in summary}
-        />
-      ) : (
-        <MonthlyFigures
-          showTrailing={allowExtras}
-          cutoff={overview.periodDateRange.to}
-          selectedRange={selectedMonthLabel(overview, locale)}
-          summary={summary}
-          seriesLabel={seriesLabel}
-          currencyFormatter={currencyFormatter}
-        />
-      )}
+      <HistoryFigures
+        overview={overview}
+        metric={metric}
+        comparison={comparison}
+        seriesLabel={seriesLabel}
+        currencyFormatter={currencyFormatter}
+        current={summary.closingBalance ?? summary.total}
+        issue={summary.issue}
+        range={yearly?.range ?? selectedMonthLabel(overview, locale)}
+      />
       <HistoryPlot
         {...{
           explore,
@@ -226,31 +210,24 @@ type Lines = ReturnType<typeof useHistoryView>["lines"];
 function HistoryContent({
   lines,
   request,
-  extra,
+  years,
   yearly,
   ...props
 }: HistoryProps & {
   lines: Lines;
   request: ReturnType<typeof useReportHistory>;
-  extra: ReturnType<typeof useReportHistory>;
+  years?: ReturnType<typeof useReportHistory>;
   yearly: boolean;
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
-  const active =
-    !props.overview.multiYear && data?.points.length ? extra : request;
-  const { error, loading, retry } = active;
+  const { error, loading, retry } = request;
   const prior = lines?.rolling ? lines.prior : undefined;
-  const earlier = yearly ? undefined : extra.data;
   if (
-    active.data === null ||
+    data === null ||
     prior?.data === null ||
-    (data &&
-      lines?.rolling &&
-      [prior?.data, earlier].some(
-        (batch) => batch && !sameHistorySnapshot(data, batch),
-      ))
+    (data && prior?.data && !sameHistorySnapshot(data, prior.data))
   ) {
     return (
       <Group>
@@ -299,7 +276,7 @@ function HistoryContent({
           props.overview,
           props.view.metric,
           data.points,
-          [...(prior?.data?.points ?? []), ...(earlier?.points ?? [])],
+          prior?.data?.points ?? [],
           lines,
           props.currencyFormatter,
           t,
@@ -307,6 +284,9 @@ function HistoryContent({
       : undefined;
   return (
     <>
+      {years && years !== props.comparison?.request && (
+        <HistoryRequestStatus request={years} />
+      )}
       {prior?.loading && (
         <Text role="status" size="sm" c="dimmed">
           {t("reports:historyRollingLoading")}
@@ -344,8 +324,7 @@ function HistoryContent({
         lines={model}
         {...props}
         points={data.points}
-        earlierPoints={yearly ? undefined : extra.data?.points}
-        comparisons={yearly ? (extra.data?.points ?? []) : undefined}
+        comparisons={years ? (years.data?.points ?? []) : undefined}
       />
     </>
   );
@@ -380,7 +359,7 @@ function LinesMenu({ lines }: { lines: NonNullable<Lines> }) {
 }
 
 export function ReportHistoryCard(
-  props: Omit<HistoryProps, "view" | "allowExtras" | "explore"> & {
+  props: Omit<HistoryProps, "view" | "comparison" | "explore"> & {
     history: ReturnType<typeof useHistoryView>;
     navigation?: HistoryNavigation;
   },
@@ -392,7 +371,7 @@ export function ReportHistoryCard(
     options,
     option,
     request,
-    extra,
+    years,
     showFallback,
   } = props.history;
   const yearly = annual && !monthlySeries(props.overview);
@@ -457,10 +436,10 @@ export function ReportHistoryCard(
             }
           }
           lines={props.history.lines}
-          allowExtras={props.history.allowExtras}
+          comparison={props.history.comparison}
           view={view}
           request={request}
-          extra={extra}
+          years={years}
           yearly={yearly}
           option={option}
         />

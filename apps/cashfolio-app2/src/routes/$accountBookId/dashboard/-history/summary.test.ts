@@ -50,11 +50,9 @@ describe("Report History summary", () => {
     label: "Groceries",
     value: "account:groceries",
   } as const;
-  it("keeps the selected category amount and averages prior complete months through yesterday", () => {
+  it("keeps the selected category amount for a partial month", () => {
     expect(historySummary(month, points, "expenses", category)).toEqual({
       total: 50,
-      count: 2,
-      average: 225,
     });
     expect(historySummary(month, points, "expenses")).toMatchObject({
       total: month.stats.expenses,
@@ -69,56 +67,9 @@ describe("Report History summary", () => {
       historySummary(march, points.slice(0, 3), "expenses", category),
     ).toEqual({
       total: 0,
-      count: 2,
-      average: 225,
     });
   });
-  it("includes the extra complete month only in the average", () => {
-    const report = { ...month, minBookingDate: "2023-01-01" };
-    const earlier = [point("2023-12-31", 250)];
-    expect(
-      historySummary(report, points, "expenses", category, earlier),
-    ).toEqual({
-      total: 50,
-      count: 4,
-      average: 200,
-    });
-  });
-  it("spreads a December expense across the trailing year without changing the January total", () => {
-    const earlier = [
-      "01-31",
-      "02-28",
-      "03-31",
-      "04-30",
-      "05-31",
-      "06-30",
-      "07-31",
-      "08-31",
-      "09-30",
-      "10-31",
-      "11-30",
-      "12-31",
-    ].map((date) => point(`2023-${date}`, date === "12-31" ? 3200 : 2000));
-    expect(
-      historySummary(
-        {
-          ...overview,
-          minBookingDate: "2023-01-01",
-          periodDateRange: { from: "2024-01-01", to: "2024-01-15" },
-          stats: { ...overview.stats, expenses: 850 },
-        },
-        [point("2024-01-15", 850)],
-        "expenses",
-        undefined,
-        earlier,
-      ),
-    ).toEqual({
-      total: 850,
-      count: 12,
-      average: 2100,
-    });
-  });
-  it("keeps the authoritative total and averages the leap month and zero month only", () => {
+  it("keeps the authoritative scoped total even when rounded bars differ", () => {
     expect(
       historySummary(overview, points, "expenses", {
         kind: "account",
@@ -127,18 +78,14 @@ describe("Report History summary", () => {
       }),
     ).toEqual({
       total: 600.01,
-      count: 2,
-      average: 225,
     });
   });
   it("uses the report total and has no average without a full month", () => {
     expect(historySummary(overview, [points[0]], "expenses")).toEqual({
       total: overview.stats.expenses,
-      count: 0,
-      average: null,
     });
   });
-  it("counts a full opening month, but excludes a partial rolling window start", () => {
+  it("uses scoped income and signed cash flows for the report range", () => {
     const full = { ...overview, minBookingDate: overview.periodDateRange.from };
     expect(
       historySummary(full, points, "income", {
@@ -146,7 +93,7 @@ describe("Report History summary", () => {
         value: "group:salary",
         label: "Salary",
       }),
-    ).toEqual({ total: 2520, count: 3, average: 630 });
+    ).toEqual({ total: 2520 });
     expect(
       historySummary(
         {
@@ -160,7 +107,7 @@ describe("Report History summary", () => {
         "cashFlow",
         { kind: "account", value: "account:cash", label: "Cash" },
       ),
-    ).toEqual({ total: -91, count: 2, average: -20 });
+    ).toEqual({ total: -91 });
   });
   it("uses the last balance even for a partial month", () => {
     expect(
@@ -183,6 +130,6 @@ describe("Report History summary", () => {
         label: "Selected",
         kind: "gainLoss",
       }),
-    ).toEqual({ total, count: 2, average: 5 });
+    ).toEqual({ total });
   });
 });

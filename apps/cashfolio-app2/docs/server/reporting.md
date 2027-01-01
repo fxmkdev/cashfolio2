@@ -49,8 +49,7 @@ overview, annual points and drill targets.
 
 ## Rolling History
 
-Only the optional rolling line needs additional data. Reuse earlier months
-already loaded for the fixed trailing average. Request the missing prefix before
+Only the optional rolling line needs extra chart data. Request the prefix before
 the first complete chart unit, up to 11 months or 4 years. A custom range that
 starts mid-month or mid-year may need that full unit in the prefix. Keep its
 clipped bar for actuals and cumulative amounts.
@@ -78,10 +77,10 @@ flags describe the whole point, while `valuation` identifies partial or
 unavailable figures for the selected scope. Show a warning for a priced subtotal
 and a gap for a missing valuation. An inactive year remains zero.
 
-The annual reference line uses the selected flow's overview total and the
-eligible `annualAverage` from the
-[display model](../ui/reporting.md#display-model). It stays fixed across **Show
-As** changes. Year-end balances have no reference line.
+Use the selected scope's overview total or closing balance across **Show As**
+changes. Reuse the report comparison window for a book total. Request the same
+window for a selected scope, including a scope with no prior activity. Keep
+lifetime charts independent of comparison requests.
 
 ## Lifetime reports
 

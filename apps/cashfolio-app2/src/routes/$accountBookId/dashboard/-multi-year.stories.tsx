@@ -76,7 +76,7 @@ export const GroceryWalkthrough: Story = {
     const history = within(
       await canvas.findByRole("region", { name: "Yearly History" }),
     );
-    await history.findByText("Annual Average (2021–2025 · 5 Years)");
+    await history.findByText("2021–2025");
     await selectGroceries(history);
     await history.findByRole("group", {
       name: "Expenses / Food / Groceries (2021–2025)",
@@ -89,7 +89,7 @@ export const GroceryWalkthrough: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).toHaveTextContent("€600");
-    await expect(history.getByText("€7,200")).toBeVisible();
+    await expect(history.getByText("€36,000")).toBeVisible();
     const chartType = () =>
       within(canvas.getByLabelText("Breakdown Chart Type"));
     await userEvent.click(chartType().getByRole("radio", { name: "Table" }));
@@ -168,13 +168,7 @@ function fixedSpan(span: 3 | 10): Story {
       const history = within(
         await canvas.findByRole("region", { name: "Yearly History" }),
       );
-      await history.findByText(
-        "Annual Average (" +
-          overview.selectedPeriodLabel +
-          " · " +
-          span +
-          " Years)",
-      );
+      await history.findByText(overview.selectedPeriodLabel!);
       const funds = within(canvas.getByTestId("flow-of-funds"));
       await userEvent.click(funds.getByText("Cash"));
       await userEvent.click(funds.getByText("Table"));

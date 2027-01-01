@@ -1,7 +1,6 @@
-import { reportAmount } from "../-amount-format";
-import { AmountButton } from "../-amount";
+import { HistoryFigures, type HistoryComparison } from "./figures";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
-import { Group, Stack, Text, VisuallyHidden } from "@mantine/core";
+import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { memo } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -16,15 +15,11 @@ type AnnualProps = HistoryViewSelection &
   Pick<
     Parameters<typeof reportHistoryOptions>[0],
     "points" | "lines" | "colors" | "currencyFormatter" | "locale"
-  > & { seriesLabel: string; explore?: ExploreHistory };
+  > & { seriesLabel: string; comparison?: HistoryComparison; explore?: ExploreHistory };
 
 function annualFigures(props: AnnualProps, t: TFunction<string>) {
   const { overview, points, metric, currencyFormatter, locale } = props;
-  const { balance, amount, average, issue } = annualSummary(
-    overview,
-    points,
-    props,
-  );
+  const { balance, amount, issue } = annualSummary(overview, points, props);
   const date = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
     dateStyle: "medium",
@@ -61,24 +56,6 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
   const partial = t("reports:partialData");
   const format = (value: number | null) =>
     value === null ? "—" : currencyFormatter.format(value);
-  const primary = {
-    label: balance
-      ? `${t("reports:closingBalance")} (${date.format(new Date(overview.periodDateRange.to))})`
-      : `${t("reports:total")} (${range})`,
-    value: format(amount),
-  };
-  const line =
-    average === null || amount === null
-      ? undefined
-      : {
-          label: t(monthly ? "reports:monthlyUnit" : "reports:annualAverage", {
-            range,
-            number: new Intl.NumberFormat(locale).format(points.length),
-          }),
-          value:
-            reportAmount(currencyFormatter, amount, "standard", points.length) +
-            (issue === "partial" ? ` · ${partial}` : ""),
-        };
   const actuals = points.map((point, index) => {
     const status = point.valuation?.[metric];
     const heading = balance
@@ -92,18 +69,17 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
       value: value + (status === "partial" ? ` · ${partial}` : ""),
     };
   });
-  return { primary, line, issue, actuals, range, average, amount };
+  return { issue, actuals, range, amount };
 }
 
 export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
-  const { average, ...figures } = annualFigures(props, t);
-  const { actuals, line } = figures;
+  const figures = annualFigures(props, t);
+  const { actuals } = figures;
   const options = reportHistoryOptions(
     {
       ...props,
       yearly: true,
       annual: true,
-      average,
       annualLabels: actuals.map((a) => a.year),
     },
     t,
@@ -113,10 +89,7 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
     const actual = actuals.find((item) => item.year === datum.year)!;
     return {
       heading: actual.heading,
-      data: [
-        { label: props.seriesLabel, value: actual.value },
-        ...(line ? [line] : []),
-      ],
+      data: [{ label: props.seriesLabel, value: actual.value }],
     };
   };
   if (series.type === "area") {
@@ -140,8 +113,7 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
 
 export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
   const { t } = useTranslation("reports");
-  const { options, primary, line, issue, actuals, range, amount } =
-    annualChartModel(props, t);
+  const { options, issue, actuals, range, amount } = annualChartModel(props, t);
   const years = (status: "partial" | "unavailable") =>
     actuals
       .filter((a) => a.status === status)
@@ -151,41 +123,17 @@ export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
   const missing = years("unavailable");
   return (
     <>
-      <Stack
-        gap="xs"
-        role="group"
-        aria-label={`${props.seriesLabel} (${range})`}
-        aria-live="polite"
-      >
-        <Group gap="xl">
-          {[primary, line].map(
-            (figure) =>
-              figure && (
-                <div key={figure.label}>
-                  <Text size="sm" c="dimmed">
-                    {figure.label}
-                  </Text>
-                  <Text size="lg" fw={600}>
-                    {amount === null ? (
-                      "—"
-                    ) : (
-                      <AmountButton detail={figure.value}>
-                        {reportAmount(
-                          props.currencyFormatter,
-                          amount,
-                          "table",
-                          figure === line ? props.points.length : 1,
-                        )}
-                        {figure === line &&
-                          issue === "partial" &&
-                          " · " + t("reports:partialData")}
-                      </AmountButton>
-                    )}
-                  </Text>
-                </div>
-              ),
-          )}
-        </Group>
+      <Stack gap="xs">
+        <HistoryFigures
+          overview={props.overview}
+          metric={props.metric}
+          comparison={props.comparison}
+          seriesLabel={`${props.seriesLabel} (${range})`}
+          currencyFormatter={props.currencyFormatter}
+          current={amount ?? 0}
+          issue={issue}
+          range={range}
+        />
         {issue === "partial" && (
           <Text c="orange" size="sm">
             {t("reports:incompleteTotals")}

@@ -71,8 +71,7 @@ to the summary or the empty report.
 
 Single-month reports keep History in Monthly mode. Highlight the selected month
 after up to 11 earlier months. Label its total or closing balance with the
-month, showing the actual dates for a month in progress. The trailing average
-uses complete months independently of **Compare With**.
+month, showing the actual dates for a month in progress.
 
 ### Exploring embedded History
 
@@ -120,8 +119,8 @@ Total only.
 state until a day has ended. Default to Total even when both averages are
 available. Require at least two whole calendar years for Annual Average or two
 whole months for Monthly Average. A partial unit at either end rules out that
-average. Label partial History bars with the actual dates and omit the annual
-line for any partial year. Keep closing balances dated and unscaled.
+average. Label partial History bars with the actual dates. Keep closing balances
+dated and unscaled.
 
 **All Complete Years** includes every complete calendar year since opening.
 Apply the same defaults and short-book behavior as the fixed spans. Neither
@@ -150,10 +149,9 @@ Monthly Average. Show a dash and omit the change when the selected amount is
 unavailable. Mark partial subtotals, tooltips and changes with a warning. Keep a
 measured zero when priced transactions cancel. Both History views use the
 selected scope's unscaled total and status. An unavailable total leaves a gap in
-the selected Yearly bar. Monthly bars and the independent trailing window keep
-their own actual amounts. Monthly History offers an expense category in the
-picker when at least one month has a nonzero converted amount. A category with
-only unpriced bookings is absent. If an earlier priced month makes a category
+the selected Yearly bar. Monthly bars keep their own actual amounts. Monthly
+History offers an expense category in the picker when at least one month has a
+nonzero converted amount. A category with only unpriced bookings is absent. If an earlier priced month makes a category
 eligible, use the selected month's own pricing status for its History total.
 Keep monthly scope lists separate from annual and standalone cache entries.
 
@@ -194,17 +192,22 @@ Escape or selection.
 
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual
-amounts. Annual History always shows actual years and, for eligible flows, the
-annual reference line. Fixed spans omit trailing monthly requests. **Trailing
-Monthly Average** on shorter periods describes a separate window of up to twelve
-complete months, with its own dates and count.
+amounts. Annual History always shows actual years.
 
 ## History lines
 
-The Period History card keeps actual bars and any dotted reference line when
-either optional line is enabled. The **Lines** menu controls both series.
-Changing **Show As** or **Compare With** never rescales the chart. The shared
-tooltip shows the selected scope and each enabled value.
+History shows the selected scope's total or dated closing balance. **Compare
+With** adds one baseline for the same scope and its signed change. Show the
+baseline dates or the historical average's count and range. For balances, use
+the latest eligible closing date. Show a percentage only for a positive
+baseline. Keep these amounts unscaled under **Show As**. Hide the comparison
+figures when comparison is off or paused.
+
+The Yearly view keeps its earlier bars even if the comparison falls outside
+those dates. Changing the comparison never changes the plotted dates. Flow
+charts keep the zero line. The **Lines** menu offers two optional series, both
+off by default. The shared tooltip shows the selected scope and each enabled
+value.
 
 - **Cumulative** adds the signed amounts from the start of the report through
   each bar, including partial periods. The report total stays authoritative
@@ -212,8 +215,7 @@ tooltip shows the selected scope and each enabled value.
 - **Rolling Average** uses up to 12 complete UTC months or 5 complete calendar
   years ending at each point. Include inactive units. Skip clipped points.
   Shorten a window only at book opening, skipping a partial opening unit. Show
-  the actual count in the tooltip. The dotted reference keeps its own window and
-  eligibility rules.
+  the actual count in the tooltip.
 
 Flag partial valuations. An unavailable value leaves a gap in every result that
 depends on it. Rolling averages can resume after it leaves the window.

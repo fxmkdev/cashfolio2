@@ -13,7 +13,7 @@ import {
 } from "./card.story-fixtures";
 import { historyLines, rollingHistoryRange } from "./history-lines";
 import { historyLineModel } from "./line-series";
-import { earlierAverageRange, reportHistoryOptions } from "./monthly-history";
+import { reportHistoryOptions } from "./monthly-history";
 import {
   annualHistoryWindow,
   loadAnnualHistory,
@@ -46,11 +46,6 @@ it("starts at the report, includes refunds and partial months, and shortens only
 });
 
 it("only requests the missing prefix and leaves dependent points empty while loading", () => {
-  const extra = earlierAverageRange(olderBook);
-  expect(rollingHistoryRange(olderBook, extra)?.periodDateRange).toEqual({
-    from: "2025-02-01",
-    to: "2025-02-28",
-  });
   expect(rollingHistoryRange(olderBook)?.periodDateRange).toEqual({
     from: "2025-02-01",
     to: "2025-12-31",
@@ -195,7 +190,7 @@ it("rejects mixed publication snapshots", () => {
   ).toBe(false);
 });
 
-it("labels enabled lines with their actual windows and keeps the reference separate", () => {
+it("labels enabled lines with their actual windows and keeps only a zero reference", () => {
   const currencyFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
@@ -213,7 +208,6 @@ it("labels enabled lines with their actual windows and keeps the reference separ
     {
       points,
       metric: "savings",
-      average: 350,
       locale: "en-US",
       currencyFormatter,
       lines,
@@ -229,9 +223,9 @@ it("labels enabled lines with their actual windows and keeps the reference separ
     "rollingValue",
     "cumulativeValue",
   ]);
-  expect(chart.axes?.y?.crossLines).toContainEqual(
-    expect.objectContaining({ value: 350, lineDash: "dot" }),
-  );
+  expect(chart.axes?.y?.crossLines).toMatchObject([
+    { value: 0, lineDash: [5, 5] },
+  ]);
   expect(chart.data?.[2]).toMatchObject({
     cumulativeValue: 2500,
     rollingValue: null,

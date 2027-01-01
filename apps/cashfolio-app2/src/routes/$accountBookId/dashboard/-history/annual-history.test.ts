@@ -48,7 +48,7 @@ const render = (
   renderHook(() =>
     useHistoryView(
       { overview, loadHistory, accountBookId: "book", locale: "en-US" },
-      "average",
+      "off",
     ),
   );
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -84,7 +84,7 @@ it.each([3, 5, 10, 2, 1, 0] as const)(
   },
 );
 
-it("keeps actuals but cancels earlier months and comparisons when switching them off", async () => {
+it("keeps actuals but cancels comparisons when switching them off", async () => {
   const overview = {
     ...olderBook,
     periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
@@ -99,7 +99,6 @@ it("keeps actuals but cancels earlier months and comparisons when switching them
       useHistoryView(
         { overview, loadHistory: load, accountBookId: "book", locale: "en-US" },
         allowExtras ? "previous" : "off",
-        allowExtras,
       ),
     );
   }
@@ -112,20 +111,19 @@ it("keeps actuals but cancels earlier months and comparisons when switching them
   const pending = load.mock.calls.slice(1).map(([request]) => request);
   expect(
     pending.map(({ data }) => data.before ?? data.comparisonPeriod),
-  ).toEqual(["2026-01", "2026"]);
-  expect(pending[1].data.includeValuation).toBe(true);
-  view(false).setYearly(true);
-  expect(view(false).yearly).toBe(true);
+  ).toEqual(["2026"]);
+  expect(view(false).comparison).toBeUndefined();
+  expect(pending[0].data.includeValuation).toBe(true);
   expect(pending.every(({ signal }) => signal.aborted)).toBe(true);
   late.resolve({ ...historyBatch, revision: "outdated" });
   await settle();
   const restored = view(false);
-  expect(restored.extra.data).toBeUndefined();
+  expect(restored.years).toBeUndefined();
   expect(restored.bookComparison.data).toBeUndefined();
   expect(restored.request.data).toBe(actuals);
-  expect(load).toHaveBeenCalledTimes(3);
+  expect(load).toHaveBeenCalledTimes(2);
   view(true);
-  expect(load).toHaveBeenCalledTimes(4);
+  expect(load).toHaveBeenCalledTimes(3);
   expect(load.mock.calls.at(-1)?.[0].data.comparisonPeriod).toBe("2026");
 });
 
@@ -279,7 +277,7 @@ it("requests bounded monthly pages and preserves both partial edges and inactive
   expect(result?.points).toEqual(points);
 });
 
-it("isolates a pending previous-period summary from Yearly History in an average view", async () => {
+it("shares pending previous-period data with Yearly History without blocking actuals", async () => {
   const overview = {
     ...olderBook,
     periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
@@ -294,7 +292,6 @@ it("isolates a pending previous-period summary from Yearly History in an average
       useHistoryView(
         { overview, loadHistory, accountBookId: "book", locale: "en-US" },
         "previous",
-        false,
       ),
     );
   view().setYearly(true);
@@ -303,8 +300,8 @@ it("isolates a pending previous-period summary from Yearly History in an average
   expect(result.yearly).toBe(true);
   expect(result.request.data).toBe(actuals);
   expect(result.bookComparison.loading).toBe(true);
-  expect(result.extra.loading).toBe(false);
-  expect(result.extra.data).toBeUndefined();
+  expect(result.years).toBe(result.bookComparison);
+  expect(result.comparison?.request).toBe(result.bookComparison);
   pending.resolve(historyBatch);
   await settle();
 });
@@ -334,7 +331,6 @@ it("cancels superseded comparison reads without losing annual actuals", async ()
       useHistoryView(
         { overview, loadHistory, accountBookId: "book", locale: "en-US" },
         mode,
-        false,
       ),
     );
   view("lastYear");
@@ -390,10 +386,10 @@ it("loads earlier years only for rolling and drops them when switching to balanc
   expect(load).toHaveBeenCalledTimes(2);
 });
 
-it("keeps monthly actuals and the fixed average when a rolling request fails, retries and rejects stale data", async () => {
+it("keeps monthly actuals when a rolling request fails, retries and rejects stale data", async () => {
   const load = vi.fn<LoadReportHistory>(async (request) => {
     const { data } = request;
-    if (data.before === "2025-03") throw new Error("offline");
+    if (data.before === "2026-01") throw new Error("offline");
     return loadWithPriorMonths(request);
   });
   const view = () =>
@@ -416,7 +412,10 @@ it("keeps monthly actuals and the fixed average when a rolling request fails, re
   const failed = view();
   expect(failed.lines?.prior.error).toBe("reports:historyRollingFailed");
   expect(failed.request.data?.points).toHaveLength(3);
-  expect(failed.extra.data?.points).toHaveLength(10);
+  expect(load.mock.calls[1][0].data).toMatchObject({
+    before: "2026-01",
+    pageSize: 11,
+  });
   load.mockResolvedValueOnce({ ...historyBatch, revision: "stale" });
   failed.lines!.prior.retry();
   view();
@@ -424,4 +423,53 @@ it("keeps monthly actuals and the fixed average when a rolling request fails, re
   expect(view().lines?.prior.data).toBeNull();
   view().setYearly(true);
   expect(view().lines).toBeUndefined();
+});
+
+it("keeps scoped Yearly bars while comparing with an inactive earlier year", async () => {
+  const manual = "years_2022-01-01_2022-12-31";
+  const loadHistory = vi.fn<LoadReportHistory>(async (request) => {
+    const batch = await loadWithPriorMonths(request);
+    if (!request.data.comparisonMode) return batch;
+    return {
+      ...batch,
+      points: [
+        {
+          ...batch.points[0],
+          periodValue: "2022",
+          periodEndDate: "2022-03-27",
+          expenses: request.data.expenseScope ? 0 : 900,
+        },
+      ],
+    };
+  });
+  const view = (mode: "off" | typeof manual) =>
+    renderHook(() =>
+      useHistoryView(
+        {
+          overview: olderBook,
+          loadHistory,
+          accountBookId: "book",
+          locale: "en-US",
+        },
+        mode,
+      ),
+    );
+  view("off");
+  await settle();
+  const initial = view("off");
+  initial.onChange({ metric: "expenses", scope: "account:groceries" });
+  initial.setYearly(true);
+  view("off");
+  await settle();
+  const bars = view("off").years?.data;
+  expect(bars?.points.map((p) => p.expenses)).toEqual([300, 400, 500]);
+  view(manual);
+  await settle();
+  const compared = view(manual);
+  expect(compared.comparison?.scoped).toBe(true);
+  expect(compared.comparison?.request.data?.points[0].expenses).toBe(0);
+  expect(compared.bookComparison.data?.points[0].expenses).toBe(900);
+  expect(compared.years?.data).toBe(bars);
+  expect(view("off").years?.data).toBe(bars);
+  expect(loadHistory).toHaveBeenCalledTimes(4);
 });

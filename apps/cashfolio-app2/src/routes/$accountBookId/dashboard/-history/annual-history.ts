@@ -223,19 +223,14 @@ export function annualSummary(
     return {
       balance: true,
       amount: issue === "unavailable" ? null : last[metric],
-      average: null,
       issue,
     };
   }
-  const averageUnit = monthlySeries(overview)
-    ? "monthlyAverage"
-    : "annualAverage";
-  const display = buildPeriodDisplay(overview, averageUnit);
+  const display = buildPeriodDisplay(overview, "total");
   const { total, value, issue } = display.flow(metric, scope);
   return {
     balance: false,
     amount: value === null ? null : total,
-    average: display.unit === averageUnit ? value : null,
     issue,
   };
 }

@@ -50,7 +50,8 @@ export const Monthly: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const history = await monthlyHistory(canvas);
-    await history.findByText("Trailing Monthly Average (3 complete months)");
+    await history.findByText("Total");
+    await expect(history.queryByText("Change")).toBeNull();
     await expect(history.queryByRole("radiogroup")).toBeNull();
     const compare = canvas.getByRole("button", { name: "Compare With" });
     const expenses = canvas.getByTestId("period-stat-card-expenses");
@@ -93,6 +94,8 @@ export const Monthly: Story = {
       canvasElement.querySelector<HTMLElement>(".cf-page-shell")!
         .firstElementChild as HTMLElement,
     );
+    await history.findByText("Change");
+    await history.findByText(/Average \(2 Months\).*Dec 2025.*Jan 2026/);
     await header.findByText(/Average \(2 Months\).*Dec 2025.*Jan 2026/);
     const help = header.getByRole("button", {
       name: "Show Comparison Details",
@@ -133,9 +136,7 @@ export const Monthly: Story = {
     ).toBeNull();
     await expect(expenses).not.toHaveTextContent("%");
     await expect(history.getByLabelText("Metric")).toHaveValue("Expenses");
-    await expect(
-      history.getByText("Trailing Monthly Average (3 complete months)"),
-    ).toBeVisible();
+    await expect(history.queryByText("Change")).toBeNull();
     await expect(args.loadHistory).toHaveBeenCalledTimes(3);
   },
 };
@@ -271,9 +272,9 @@ export const SinglePriorMonth: Story = {
     await chooseComparison(canvasElement, "Previous Period");
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
     await chooseComparison(canvasElement, "Historical Average");
-    await canvas.findByText(
-      "An average needs at least two comparable periods.",
-    );
+    await (
+      await monthlyHistory(canvas)
+    ).findByText("An average needs at least two comparable periods.");
     await expect(expenses).toHaveTextContent("—");
     await expect(
       canvas.getByTestId("period-stat-card-netWorth"),
