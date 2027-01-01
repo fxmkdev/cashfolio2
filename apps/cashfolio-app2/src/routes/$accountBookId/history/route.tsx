@@ -25,7 +25,7 @@ import {
   selectHistoryDisplayScopes,
 } from "./-data-selection";
 import { createDocumentTitleHead } from "@/shared/navigation/document-title";
-import { buildHistoryAccountDrillNavigation } from "./-account-drilldown";
+import { buildHistoryAccountDrillNavigation } from "@/shared/reporting/history-account-drilldown";
 import {
   buildHistorySearchNavigation,
   buildHistoryLegacySearchNavigation,

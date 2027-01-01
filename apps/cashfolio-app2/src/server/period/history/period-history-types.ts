@@ -9,7 +9,7 @@ import type { HistoryOpeningBalancePoint } from "./period-history-opening-balanc
 export type PeriodHistoryGranularity = "month" | "year";
 
 export type PeriodHistoryPoint = {
-  /** Sparse per-metric issues after applying the annual report's scope. */
+  /** Sparse per-metric issues after applying the embedded report's scope. */
   valuation?: Partial<Record<HistoryMetric, ConversionIssue>>;
   incomplete?: { flows: boolean; balances: boolean };
   periodValue: string;

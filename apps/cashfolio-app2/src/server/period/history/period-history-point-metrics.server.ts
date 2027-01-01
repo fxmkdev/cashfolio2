@@ -17,6 +17,7 @@ import type {
 export type {
   PeriodHistoryPointMetrics,
   HistoryValuationContext,
+  HistoryValuationMode,
   PeriodHistoryPointMetricsResult,
 } from "./period-history-point-metrics-types";
 
@@ -44,11 +45,12 @@ export async function loadPeriodHistoryPointMetricsWithCacheability(
     loadHistoryPointValuations({
       baseData,
       valuationContext: args.valuationContext,
-      annualReport: args.annualReport,
+      includeValuation: !!args.valuationMode,
     }),
   );
   const started = performance.now();
   const result = assembleHistoryPointMetrics({
+    annualReport: args.valuationMode === "annual",
     baseData,
     valuations,
     metricScopeFilter: args.metricScopeFilter,

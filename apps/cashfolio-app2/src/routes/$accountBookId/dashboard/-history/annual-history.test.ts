@@ -103,11 +103,13 @@ it("keeps actuals but cancels earlier months and comparisons when switching them
   await settle();
   expect(view(false).request.data).toBe(actuals);
   expect(load).toHaveBeenCalledTimes(1);
+  expect(load.mock.calls[0][0].data.includeValuation).toBe(true);
   view(true);
   const pending = load.mock.calls.slice(1).map(([request]) => request);
   expect(
     pending.map(({ data }) => data.before ?? data.comparisonPeriod),
   ).toEqual(["2026-01", "2026"]);
+  expect(pending[1].data.includeValuation).toBe(true);
   view(false).setYearly(true);
   expect(view(false).yearly).toBe(true);
   expect(pending.every(({ signal }) => signal.aborted)).toBe(true);

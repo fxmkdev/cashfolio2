@@ -61,7 +61,7 @@ function expense(
   };
 }
 const group = { id: "food", name: "Food", parentGroupId: null };
-const request = { accountBookId: "book", annualReport: true };
+const request = { accountBookId: "book", valuationMode: "annual" as const };
 it("separates missing, offset, refund and empty scopes without losing the partial parent", async () => {
   const baseData = createBaseData({
     overrides: {
@@ -105,6 +105,16 @@ it("separates missing, offset, refund and empty scopes without losing the partia
     expect(metrics.valuation?.expenses).toBe(issue);
   }
   const standalone = await load({ accountBookId: "book", baseData });
+  const monthly = await load({
+    accountBookId: "book",
+    baseData,
+    valuationMode: "embedded",
+    metricScopeFilter: { metric: "expenses", scope: "account:unknown" },
+  });
+  expect(monthly.metrics.valuation?.expenses).toBe("unavailable");
+  expect(monthly.metrics.scopeOptions.expenses).toEqual(
+    standalone.metrics.scopeOptions.expenses,
+  );
   expect(standalone.metrics.valuation).toBeUndefined();
   expect(standalone.metrics.scopeOptions.expenses.map((a) => a.value)).toEqual([
     "group:food",
@@ -170,44 +180,61 @@ it("keeps missing cash and gain scopes available while an unpriced expense is no
   expect(metrics.scopeOptions.gainsLosses.map((a) => a.value)).toContain(
     "gain-loss-account:cash",
   );
-});
-
-it("classifies balance issues by side and selected Net Worth scope, ignoring inactive accounts", async () => {
-  const accounts = ["bank", "debt", "empty"].map((id) => ({
-    ...moneyFields,
-    id,
-    name: id,
-    groupId: "food",
-    type: AccountType.BALANCE,
-    currency: id === "bank" ? "CHF" : "EUR",
-    assetClassId: null,
-    isCashAccount: false,
-  }));
-  const baseData = createBaseData({
-    overrides: {
-      allAccountGroups: [group],
-      baseAssetLiabilityAccounts: accounts,
-      endOfPeriodRawBalances: [
-        { accountId: "bank", rawBalance: toMoney(90) },
-        { accountId: "debt", rawBalance: toMoney(-40) },
-      ],
+  const monthly = await load({
+    accountBookId: "book",
+    baseData,
+    valuationMode: "embedded",
+    metricScopeFilter: {
+      metric: "gainsLosses",
+      scope: "gain-loss-account:cash",
     },
   });
-  for (const [scope, value, issue] of [
-    ["group:food", 90, "partial"],
-    ["account:bank", 90, undefined],
-    ["account:debt", 0, "unavailable"],
-    ["account:empty", 0, undefined],
-  ] as const) {
-    const { metrics } = await load({
-      ...request,
-      baseData,
-      metricScopeFilter: { metric: "netWorth", scope },
-    });
-    expect(metrics.incomplete).toEqual({ flows: false, balances: true });
-    expect(metrics.valuation?.liabilities).toBe("unavailable");
-    expect(metrics.valuation?.assets).toBeUndefined();
-    expect(metrics.valuation?.netWorth).toBe(issue);
-    expect(metrics.scopedMetricValue?.toNumber()).toBe(value);
-  }
+  expect(monthly.metrics.valuation?.gainsLosses).toBe("unavailable");
+  expect(monthly.metrics.scopeOptions.gainsLosses).toEqual([]);
+  expect(monthly.metrics.scopeOptions.cashFlow).toEqual([]);
+  expect(monthly.metrics.scopeOptions.expenses).toEqual([]);
 });
+
+it.each(["annual", "embedded"] as const)(
+  "classifies %s balance issues by side and selected Net Worth scope, ignoring inactive accounts",
+  async (valuationMode) => {
+    const accounts = ["bank", "debt", "empty"].map((id) => ({
+      ...moneyFields,
+      id,
+      name: id,
+      groupId: "food",
+      type: AccountType.BALANCE,
+      currency: id === "bank" ? "CHF" : "EUR",
+      assetClassId: null,
+      isCashAccount: false,
+    }));
+    const baseData = createBaseData({
+      overrides: {
+        allAccountGroups: [group],
+        baseAssetLiabilityAccounts: accounts,
+        endOfPeriodRawBalances: [
+          { accountId: "bank", rawBalance: toMoney(90) },
+          { accountId: "debt", rawBalance: toMoney(-40) },
+        ],
+      },
+    });
+    for (const [scope, value, issue] of [
+      ["group:food", 90, "partial"],
+      ["account:bank", 90, undefined],
+      ["account:debt", 0, "unavailable"],
+      ["account:empty", 0, undefined],
+    ] as const) {
+      const { metrics } = await load({
+        ...request,
+        valuationMode,
+        baseData,
+        metricScopeFilter: { metric: "netWorth", scope },
+      });
+      expect(metrics.incomplete).toEqual({ flows: false, balances: true });
+      expect(metrics.valuation?.liabilities).toBe("unavailable");
+      expect(metrics.valuation?.assets).toBeUndefined();
+      expect(metrics.valuation?.netWorth).toBe(issue);
+      expect(metrics.scopedMetricValue?.toNumber()).toBe(value);
+    }
+  },
+);

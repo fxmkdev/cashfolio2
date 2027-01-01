@@ -87,6 +87,49 @@ describe("multi-year overview display", () => {
     );
   });
   afterEach(cleanupOverview);
+  it("keeps a missing February expense unavailable through a partial March cutoff", async () => {
+    vi.setSystemTime(new Date("2026-03-28"));
+    const result = await read(
+      [
+        {
+          ...booking("lost", 10, "EXPENSE", "XXX"),
+          date: new Date("2026-02-10"),
+        },
+      ],
+      "ytd",
+    );
+    expect(result.flowValuation).toBeUndefined();
+    expect(result.historyFlowValuation?.expenses).toEqual({
+      total: "unavailable",
+      "group:group": "unavailable",
+      "account:lost": "unavailable",
+    });
+  });
+  it("separates mixed pricing from measured zeros in partial Yearly scopes", async () => {
+    vi.setSystemTime(new Date("2026-03-28"));
+    const result = await read(
+      [
+        booking("food", 20),
+        booking("missing", 5, "EXPENSE", "XXX", "food"),
+        booking("a", 15, "EXPENSE", "EUR", "offset"),
+        booking("b", -15, "EXPENSE", "EUR", "offset"),
+        booking("gain", 10, "GAIN_LOSS", "XXX"),
+      ].map((b) => ({ ...b, date: new Date("2026-02-10") })),
+      "ytd",
+    );
+    expect(result.historyFlowValuation?.expenses).toEqual({
+      total: "partial",
+      "group:group": "partial",
+      "account:food": "partial",
+    });
+    expect(result.historyScopeTotals?.expenses["account:offset"]).toBe(0);
+    expect(result.historyFlowValuation?.gainsLosses).toMatchObject({
+      total: "unavailable",
+      "gain-loss-account:gain": "unavailable",
+    });
+    for (const grouping of Object.values(result.accountBreakdownsByGrouping))
+      expect(grouping.gainsLossesBreakdown.hierarchy).toEqual([]);
+  });
   it("uses actual totals for the weighted savings rate, not mean yearly rates", async () => {
     const first = [
       booking("salary1", -10000, "INCOME"),

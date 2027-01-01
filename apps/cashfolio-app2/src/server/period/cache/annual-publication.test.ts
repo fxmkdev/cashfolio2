@@ -17,7 +17,7 @@ afterEach(cleanupHistoryMetricsCache);
 it("does not give the delayed closing year a fresh cache lifetime across January 1 publication", async () => {
   const args = {
     accountBookId: "book-1",
-    annualReport: true,
+    valuationMode: "annual" as const,
     periods: ["2024", "2025"],
     generation: "gen-1",
   };

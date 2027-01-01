@@ -27,7 +27,7 @@ export const MonthToDate: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await history.findByText(/Mar 1.*27, 2026/);
+    await history.findByText(/Mar 1.*27, 2026/, { selector: "p" });
     await selectGroceries(history);
     const figures = await history.findByRole("group", {
       name: "Expenses / Food / Groceries",
@@ -61,7 +61,7 @@ export const PartialOpeningMonth: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await history.findByText(/Mar 12.*17, 2026/);
+    await history.findByText(/Mar 12.*17, 2026/, { selector: "p" });
     await expect(
       history.getByText("Trailing Monthly Average (0 complete months)"),
     ).toBeVisible();

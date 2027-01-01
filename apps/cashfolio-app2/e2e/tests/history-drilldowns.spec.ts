@@ -82,6 +82,94 @@ async function expectPeriodDestination(
     });
 }
 
+test.describe("Embedded History", () => {
+  test.use({ hasTouch: true });
+
+  test("keeps clipped dates and returns to the selected category and point", async ({
+    page,
+  }) => {
+    const book = "/" + seeded.accountBookId;
+    const source = book + "/dashboard?period=months_2026-01-05_2026-02-20";
+    const period = "months_2026-01-05_2026-01-31";
+    await page.goto(source);
+    const history = page.getByRole("region", { name: "Monthly History" });
+    const picker = history.getByRole("combobox", { name: "Explore Period" });
+    const metric = history.getByLabel("Metric");
+    await expect(picker).toBeVisible();
+    await metric.click();
+    await metric.fill(seeded.expenseAccount.name);
+    await history
+      .getByRole("option", { name: seeded.expenseAccount.name, exact: true })
+      .click();
+    // Locate January's rendered bar via the chart's keyboard focus indicator.
+    const chart = history.locator(".ag-charts-series-area");
+    await chart.scrollIntoViewIfNeeded();
+    await chart.focus();
+    await page.keyboard.press("Home");
+    const firstBar = history
+      .locator(
+        ".ag-charts-focus-indicator > div, .ag-charts-focus-svg-inner-path",
+      )
+      .first();
+    await expect(firstBar).toBeVisible();
+    const box = await firstBar.boundingBox();
+    expect(box).not.toBeNull();
+    await page.touchscreen.tap(
+      box!.x + box!.width / 2,
+      box!.y + box!.height / 2,
+    );
+    await expect(picker).toHaveValue("2026-01");
+    await expect(page).toHaveURL(source);
+    await history.getByRole("button", { name: "Category Ledger" }).tap();
+    await expectPeriodDestination(
+      page,
+      book + "/" + seeded.expenseAccount.id,
+      period,
+    );
+    await expect(page.getByText("History drill expense 2026-01")).toBeVisible();
+    await expect(page.getByText("History drill expense 2026-02")).toHaveCount(
+      0,
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(metric).toHaveValue(seeded.expenseAccount.name);
+    await expect(picker).toHaveValue("2026-01");
+    await expect(picker).toBeFocused();
+    await expect(picker).toBeInViewport();
+    await page.goForward();
+    await expect(page.getByText("History drill expense 2026-01")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(metric).toHaveValue(seeded.expenseAccount.name);
+    await expect(picker).toHaveValue("2026-01");
+    await expect(picker).toBeFocused();
+    await history.getByRole("button", { name: "Dashboard" }).click();
+    await expectPeriodDestination(page, book + "/dashboard", period);
+    await expect(picker.locator("option")).toHaveCount(2);
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(picker).toHaveValue("2026-01");
+    await expect(metric).toHaveValue(seeded.expenseAccount.name);
+    await picker.press("Escape");
+    await expect(picker).toHaveValue("");
+    await page.goForward();
+    await expectPeriodDestination(page, book + "/dashboard", period);
+    await expect(picker.locator("option")).toHaveCount(2);
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(picker.locator("option")).toHaveCount(3);
+    await expect(picker).toHaveValue("");
+
+    await page.goForward();
+    await expectPeriodDestination(page, book + "/dashboard", period);
+    await page.reload();
+    await expect(picker.locator('option[value="2026-01"]')).toHaveText(
+      /Jan 5\s*–\s*31, 2026/,
+    );
+    await expectPeriodDestination(page, book + "/dashboard", period);
+  });
+});
+
 test("monthly expense bar opens only that month and Back restores History scope", async ({
   page,
 }) => {

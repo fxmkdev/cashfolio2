@@ -195,6 +195,24 @@ describe("reportHistoryOptions", () => {
   };
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
   const dotted = { type: "line", lineDash: "dot" };
+  it("shows the final month's unpriced total for a category priced in an earlier month", () => {
+    const [january, february] = historyBatch.points;
+    const result = historySummary(
+      {
+        ...olderBook,
+        selectedGranularity: "month",
+        periodDateRange: { from: "2026-02-01", to: "2026-02-28" },
+        flowValuation: undefined,
+      },
+      [
+        january,
+        { ...february, expenses: 0, valuation: { expenses: "unavailable" } },
+      ],
+      "expenses",
+      historyBatch.scopeOptions.expenses[1],
+    );
+    expect(result).toMatchObject({ total: 0, issue: "unavailable" });
+  });
   it.each([
     ["unavailable", 0, null, "— · Valuation unavailable"],
     ["partial", 600, 600, "$600.00 · Partial Data"],
@@ -256,6 +274,22 @@ describe("reportHistoryOptions", () => {
       });
     },
   );
+
+  it("leaves a gap for an unavailable monthly balance but plots the measured zero", () => {
+    const points = historyBatch.points.slice(0, 2).map((point, i) => ({
+      ...point,
+      netWorth: 0,
+      valuation: i === 0 ? { netWorth: "unavailable" as const } : undefined,
+    }));
+    const chart = reportHistoryOptions(
+      { ...chartSettings, points, metric: "netWorth", average: null },
+      englishReportT,
+    );
+    expect(chart.data?.map((point) => point.netWorth)).toEqual([null, 0]);
+    expect(
+      historySummary(olderBook, points.slice(0, 1), "netWorth").issue,
+    ).toBe("unavailable");
+  });
 
   const years = ["2024", "2025"].map((periodValue) => ({
     ...historyBatch.points[0],

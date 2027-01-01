@@ -60,6 +60,14 @@ type HistoryBatchInput = {
   activeMetricScopeFilter?: HistoryMetricScopeFilter;
 };
 
+function valuationMode(data: HistoryInput) {
+  return data.annualReport
+    ? "annual"
+    : data.includeValuation
+      ? "embedded"
+      : undefined;
+}
+
 // Partial months and years must bypass full-period base data and metrics caches.
 async function loadPartialPeriods(args: HistoryBatchInput, cutoffs: Date[]) {
   const { data, context, activeMetricScopeFilter, periodValues } = args;
@@ -78,6 +86,7 @@ async function loadPartialPeriods(args: HistoryBatchInput, cutoffs: Date[]) {
       });
       const metrics = await loadPeriodHistoryPointMetrics({
         accountBookId: data.accountBookId,
+        valuationMode: valuationMode(data),
         baseData,
         valuationContext,
         metricScopeFilter: activeMetricScopeFilter,
@@ -100,7 +109,7 @@ export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
   const metrics = await readPeriodHistoryMetricsBatch({
     accountBookId: data.accountBookId,
     periods: periodValues,
-    annualReport: data.annualReport,
+    valuationMode: valuationMode(data),
     generation: context.revision,
     historyVersions: context.historyVersions,
     metricScopeFilter: activeMetricScopeFilter,

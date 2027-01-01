@@ -151,9 +151,20 @@ export function yearlySummary(
   const points = earlier.flatMap((point, i) => {
     const { from, to } = windows[i];
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
-    return [{ ...point, periodLabel: label(from, to) }];
+    return [{ ...point, periodStartDate: from, periodLabel: label(from, to) }];
   });
-  const { previous, average, count } = comparisonBaseline(points, metric);
+  // Summary cards use numeric baselines with a shared warning. Only the
+  // History chart leaves unavailable comparisons blank.
+  const baseline = comparisonBaseline(points, metric);
+  const previous =
+    points.at(-1)?.valuation?.[metric] === "unavailable"
+      ? null
+      : baseline.previous;
+  const average = points.some(
+    (point) => point.valuation?.[metric] === "unavailable",
+  )
+    ? null
+    : baseline.average;
   const { from, to } = overview.periodDateRange;
   const range = label(
     from > overview.minBookingDate ? from : overview.minBookingDate,
@@ -162,10 +173,16 @@ export function yearlySummary(
   points.push({
     ...lastMonth,
     [metric]: current,
-    // Use report-wide pricing evidence for the selected point.
-    valuation: issue ? { [metric]: issue } : undefined,
+    // Flows use report-wide evidence. Only balances describe the last close.
+    incomplete: balance ? lastMonth.incomplete : undefined,
+    valuation: balance
+      ? lastMonth.valuation
+      : issue
+        ? { [metric]: issue }
+        : undefined,
     periodValue: getSelectedExplicitPeriodValue(overview),
     periodLabel: range,
+    periodStartDate: from,
     periodEndDate: to,
   });
   return {
@@ -174,7 +191,7 @@ export function yearlySummary(
     range,
     previous,
     average,
-    count,
+    count: baseline.count,
     ...(issue && { issue }),
   };
 }

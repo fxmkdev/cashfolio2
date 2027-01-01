@@ -26,6 +26,7 @@ import {
 export type HistoryInput = {
   lifetimePeriod?: string;
   annualReport?: boolean;
+  includeValuation?: boolean;
   overviewRevision?: string;
   comparisonPeriod?: string;
   comparisonMode?: ChosenComparison;
@@ -76,6 +77,8 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     data.comparisonPeriod,
   );
   const mode = data.comparisonMode;
+  if (data.includeValuation !== undefined && data.includeValuation !== true)
+    throw new Error("Invalid History valuation request.");
   if (
     mode !== undefined &&
     (!isChosenComparison(mode) || !comparison || data.pageSize !== 1)
@@ -113,6 +116,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     throw new Error("Invalid lifetime History period.");
   return {
     ...book,
+    ...(data.includeValuation === true && { includeValuation: true }),
     ...(data.lifetimePeriod && { lifetimePeriod: data.lifetimePeriod }),
     ...(data.annualReport === true && {
       annualReport: true,

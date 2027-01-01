@@ -561,6 +561,7 @@
   },
   "reports": {
     "account": "Konto",
+    "accountLedger": "Kontoblatt",
     "acquired": "Erworben",
     "actions": "Aktionen",
     "adjustedHelp": "Angezeigte Beträge sind gerundet. Unterkonten mit nicht positiven oder auf null gerundeten Beträgen sind ausgeblendet. Die Summe der sichtbaren Unterkonten kann daher leicht von der übergeordneten Summe abweichen.",
@@ -629,6 +630,7 @@
     "cashHelp": "Die liquiden Mittel umfassen laufende Überträge zwischen Geldkonten. Für externe Zahlungsströme gilt das Buchungsdatum auf dem Geldkonto.",
     "cashListHelp": "Die Liste zeigt gebuchte Anpassungen der liquiden Mittel. Auch ohne Buchung können Wechselkursänderungen den Saldo verändern.",
     "categoryChange": "Änderung",
+    "categoryLedger": "Kategorieblatt",
     "change": "Gesamtänderung",
     "chart": "Diagramm",
     "classGroup": "Nach Anlageklasse",
@@ -709,6 +711,7 @@
     "explainDelta": "Realisierte Änderung erklären",
     "explainEvent": "Doppelklicken Sie auf eine Zeile, um die realisierte Änderung nachzuvollziehen.",
     "explore": "Zahlungsströme erkunden",
+    "explorePeriod": "Zeitraum erkunden",
     "flat": "Unverändert",
     "flowBreakdown": "Aufschlüsselung der Zahlungsströme",
     "flowDirections": "Gewinne fließen von links zu. Verluste fließen nach rechts ab.",

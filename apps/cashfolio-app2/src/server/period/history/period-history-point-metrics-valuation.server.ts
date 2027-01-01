@@ -43,12 +43,12 @@ async function settleValuations<T extends readonly unknown[]>(
 
 export async function loadHistoryPointValuations(args: {
   baseData: PeriodBaseData;
-  annualReport?: boolean;
+  includeValuation?: boolean;
   valuationContext?: HistoryValuationContext;
 }) {
   const { baseData } = args;
   const selection = baseData.selection;
-  const activity = args.annualReport ? createFlowActivity() : undefined;
+  const activity = args.includeValuation ? createFlowActivity() : undefined;
   const referenceCurrency = baseData.referenceCurrency;
   const exchangeRateByKey =
     args.valuationContext?.exchangeRateByKey ??

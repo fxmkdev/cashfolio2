@@ -561,6 +561,7 @@
   },
   "reports": {
     "account": "Account",
+    "accountLedger": "Account Ledger",
     "acquired": "Acquired",
     "actions": "Actions",
     "adjustedHelp": "Amounts are rounded for display, and non-positive or rounded-to-zero child accounts are hidden. Parent totals can therefore differ slightly from the sum of visible children.",
@@ -629,6 +630,7 @@
     "cashHelp": "Cash includes transfers in transit between cash accounts. External flows use the cash posting date.",
     "cashListHelp": "The list shows recorded cash adjustments. Exchange rates can also change the balance without a booking.",
     "categoryChange": "Change",
+    "categoryLedger": "Category Ledger",
     "change": "Total Change",
     "chart": "Chart",
     "classGroup": "By Asset Class",
@@ -709,6 +711,7 @@
     "explainDelta": "Explain Realised Delta",
     "explainEvent": "Double-click an event row to explain the realised delta.",
     "explore": "Explore Flows",
+    "explorePeriod": "Explore Period",
     "flat": "Flat",
     "flowBreakdown": "Flow Breakdown",
     "flowDirections": "Gains enter from the left. Losses leave on the right.",

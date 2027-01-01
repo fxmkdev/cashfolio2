@@ -23,6 +23,7 @@ import { useHistoryView } from "./-history/use-history-view";
 import { summaryComparisons } from "./-summary-comparisons";
 import { ReportHistoryCard } from "./-history/card";
 import type { LoadReportHistory } from "./-history/use-report-history";
+import type { HistoryNavigation } from "./-history/point-navigation";
 import { ensureChartModulesRegistered } from "@/ag-chart-modules";
 import {
   ReportHeader,
@@ -61,6 +62,7 @@ export type ReportPageViewProps = {
   selectedPeriodValue: string;
   netWorthReconciliation?: NetWorthReconciliationModel | null;
   loadHistory?: LoadReportHistory;
+  historyNavigation?: HistoryNavigation;
   loadFundTransactions?: LoadFundTransactions;
   loadBreakdownComparisons?: LoadBreakdownComparisons;
   loadBreakdownAverages?: LoadBreakdownAverages;
@@ -78,12 +80,17 @@ function ReportHeaderAndSummary({
   accountBookId,
   overview,
   loadHistory,
+  historyNavigation,
   colors,
   currencyFormatter,
   userLocale,
 }: Pick<
   ReportPageViewProps,
-  "accountBookId" | "overview" | "loadHistory" | "netWorthReconciliation"
+  | "accountBookId"
+  | "overview"
+  | "loadHistory"
+  | "historyNavigation"
+  | "netWorthReconciliation"
 > & {
   header: ReportHeaderProps;
   comparison: ComparisonMode;
@@ -99,6 +106,7 @@ function ReportHeaderAndSummary({
     { accountBookId, overview, loadHistory, locale: userLocale },
     comparison,
     allowExtras,
+    historyNavigation,
   );
   const { showHistory, bookComparison, view, onChange: setView } = history;
   const { loading, error, data, retry } = bookComparison;
@@ -196,11 +204,13 @@ function ReportHeaderAndSummary({
 
         {showHistory ? (
           <ReportHistoryCard
+            key={historyNavigation?.restoreKey}
             overview={overview}
             colors={colors}
             currencyFormatter={currencyFormatter}
             locale={userLocale}
             history={history}
+            navigation={historyNavigation}
           />
         ) : null}
       </Stack>
@@ -211,6 +221,7 @@ function ReportHeaderAndSummary({
 export function ReportPageView({
   accountBookId,
   overview: source,
+  historyNavigation,
   selectedPeriodValue,
   netWorthReconciliation = null,
   loadHistory,
@@ -309,6 +320,7 @@ export function ReportPageView({
               allowExtras={allowExtras}
               comparison={session.comparison}
               key={accountBookId}
+              historyNavigation={historyNavigation}
               accountBookId={accountBookId}
               overview={source}
               loadHistory={loadHistory}

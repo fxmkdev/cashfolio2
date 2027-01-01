@@ -25,6 +25,7 @@ export const reportPageStoryMeta = {
     overview: baseOverview,
     selectedPeriodValue: DEFAULT_PERIOD_VALUE,
     onPeriodChange: fn(),
+    historyNavigation: { open: fn() },
     onBreakdownAccountDoubleClick: fn(),
     onGainLossUnitAccountDoubleClick: fn(),
   },

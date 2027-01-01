@@ -40,28 +40,61 @@ it("omits unpriced changes and distinguishes a partial zero from a measured zero
   expect(comparisons.change("gainsLosses")).toBe("-€500.00 (-100%)");
 });
 
-it("keeps the shared warning and numeric baseline for incomplete prior-year flows", () => {
-  const comparisons = summaryComparisons(
-    {
-      ...olderBook,
-      periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
-      stats: { ...olderBook.stats, expenses: 100 },
-    },
-    "previous",
-    [
+it.each([undefined, { expenses: "unavailable" as const }])(
+  "keeps the shared warning and numeric baseline with comparison evidence %j",
+  (valuation) => {
+    const comparisons = summaryComparisons(
       {
-        ...january,
-        periodValue: "2025",
-        periodEndDate: "2025-02-28",
-        expenses: 0,
-        incomplete: { flows: true, balances: false },
+        ...olderBook,
+        periodDateRange: { from: "2026-01-01", to: "2026-02-28" },
+        stats: { ...olderBook.stats, expenses: 100 },
       },
+      "previous",
+      [
+        {
+          ...january,
+          periodValue: "2025",
+          periodEndDate: "2025-02-28",
+          expenses: 0,
+          valuation,
+          incomplete: { flows: true, balances: false },
+        },
+      ],
+      currency,
+      englishReportT,
+    );
+    expect(comparisons.incomplete).toBe(true);
+    expect(comparisons.change("expenses")).toBe("+€100.00");
+  },
+);
+
+it("keeps Previous Period identical when reusing a longer monthly History response", () => {
+  const report = {
+    ...baseOverview,
+    stats: { ...baseOverview.stats, expenses: 100 },
+  };
+  const previous = {
+    ...january,
+    expenses: 0,
+    incomplete: { flows: true, balances: false },
+  };
+  for (const points of [
+    [previous],
+    [
+      december,
+      { ...previous, valuation: { expenses: "unavailable" as const } },
     ],
-    currency,
-    englishReportT,
-  );
-  expect(comparisons.incomplete).toBe(true);
-  expect(comparisons.change("expenses")).toBe("+€100.00");
+  ]) {
+    const comparison = summaryComparisons(
+      report,
+      "previous",
+      points,
+      currency,
+      englishReportT,
+    );
+    expect(comparison.incomplete).toBe(true);
+    expect(comparison.change("expenses")).toBe("+€100.00");
+  }
 });
 
 it("uses the current book values and previous month for all nine cards", () => {

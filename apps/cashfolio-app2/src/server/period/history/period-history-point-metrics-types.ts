@@ -36,8 +36,12 @@ export type PeriodHistoryPointMetricsResult = {
   cacheableFromPermanentValuationCache: boolean;
 };
 
+// Both embedded modes need price evidence. Only annual requests include
+// skipped and offsetting activity in the scope picker.
+export type HistoryValuationMode = "annual" | "embedded";
+
 export type HistoryPointMetricsInput = {
-  annualReport?: boolean;
+  valuationMode?: HistoryValuationMode;
   accountBookId: string;
   period?: unknown;
   baseData?: PeriodBaseData;

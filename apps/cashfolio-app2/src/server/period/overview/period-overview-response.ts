@@ -145,6 +145,30 @@ type OverviewArgs = {
   locale?: UserLocale;
 };
 
+function gainBreakdowns(args: OverviewArgs, activity?: FlowActivity) {
+  const contributions = gainDisplayContributions(
+    args.gainsLossesContributions ?? [],
+    activity,
+  );
+  const build = (grouping: ReportingGrouping) =>
+    buildGainsLossesBreakdown({
+      assetClasses: args.assetClasses,
+      contributions,
+      includeZero: !!activity,
+      accountAttributionById: args.gainLossAccountAttributionById,
+      referenceCurrency: args.referenceCurrency,
+      grouping,
+      ...(args.gainLossStructure ?? {
+        accounts: args.assetLiabilityAccounts,
+        groupById: args.groupById,
+      }),
+    });
+  return {
+    accountStructure: build("accountStructure"),
+    assetClass: build("assetClass"),
+  };
+}
+
 export function buildDecimalPeriodOverview(args: OverviewArgs) {
   const { income, expenses, explicitGainLoss } = args.equityAggregation;
   const realizedGainLoss = args.isBeforeAccountBookStart
@@ -219,10 +243,7 @@ export function buildDecimalPeriodOverview(args: OverviewArgs) {
     firstBookingDate: args.minPeriodDate,
     now: args.currentDay,
   });
-  const contributions = gainDisplayContributions(
-    args.gainsLossesContributions ?? [],
-    activity,
-  );
+  const gains = gainBreakdowns(args, activity);
   const buildAccountBreakdowns = (grouping: ReportingGrouping) => ({
     assetBreakdown: buildPeriodEndAllocationBreakdown({
       side: "asset",
@@ -238,18 +259,7 @@ export function buildDecimalPeriodOverview(args: OverviewArgs) {
       items: convertedPeriodEndBalances,
       groupById: args.groupById,
     }),
-    gainsLossesBreakdown: buildGainsLossesBreakdown({
-      assetClasses: args.assetClasses,
-      contributions,
-      includeZero: !!activity,
-      accountAttributionById: args.gainLossAccountAttributionById,
-      referenceCurrency: args.referenceCurrency,
-      grouping,
-      ...(args.gainLossStructure ?? {
-        accounts: args.assetLiabilityAccounts,
-        groupById: args.groupById,
-      }),
-    }),
+    gainsLossesBreakdown: gains[grouping],
   });
 
   const accountBreakdownsByGrouping = {
@@ -273,20 +283,27 @@ export function buildDecimalPeriodOverview(args: OverviewArgs) {
             args.groupById,
           ),
         };
+  // Partial reports can hide skipped-only accounts in their breakdowns.
+  // Include them for History pricing without changing the displayed hierarchy.
+  const historyGains =
+    historyScopeTotals &&
+    !activity &&
+    args.activity?.gains.gainsLosses.missing.size
+      ? gainBreakdowns(args, args.activity)
+      : gains;
   const flowValuation =
-    activity &&
+    args.activity &&
     historyScopeTotals &&
     buildFlowValuation({
-      activity,
+      activity: args.activity,
       historyScopeTotals,
       groupById: args.groupById,
-      gainHierarchies: Object.values(accountBreakdownsByGrouping).map(
-        (b) => b.gainsLossesBreakdown.hierarchy,
-      ),
+      gainHierarchies: Object.values(historyGains).map((b) => b.hierarchy),
     });
+  const hasIssues = flowValuation && Object.keys(flowValuation).length > 0;
   return {
-    ...(flowValuation &&
-      Object.keys(flowValuation).length > 0 && { flowValuation }),
+    ...(activity && hasIssues && { flowValuation }),
+    ...(!activity && hasIssues && { historyFlowValuation: flowValuation }),
     ...(args.selection.multiYear && { multiYear: args.selection.multiYear }),
     selectedPeriodValue: args.selection.periodValue,
     selectedPeriodSpecifier: args.selection.periodSpecifier,
