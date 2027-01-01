@@ -30,6 +30,50 @@ export function chartHistoryId(
   return datum.id;
 }
 
+function ChartHistoryControl({
+  label,
+  selectable,
+  show,
+  clear,
+}: {
+  label?: string;
+  selectable: boolean;
+  show: () => void;
+  clear?: () => void;
+}) {
+  const { t } = useTranslation("reports");
+  if (!label && !selectable) return null;
+  return (
+    <Group gap="xs" wrap="nowrap" h={30}>
+      {label && (
+        <Button
+          size="compact-sm"
+          variant="light"
+          leftSection={<IconChartLine size={15} />}
+          miw={0}
+          title={label}
+          onClick={show}
+        >
+          {label}
+        </Button>
+      )}
+      {clear ? (
+        <CloseButton
+          size="sm"
+          aria-label={t("reports:clearHistorySelection")}
+          onClick={clear}
+        />
+      ) : (
+        selectable && (
+          <Text size="xs" c="dimmed" truncate>
+            {t("reports:selectHistoryItem")}
+          </Text>
+        )
+      )}
+    </Group>
+  );
+}
+
 export function useChartHistory(
   metric: BreakdownMetric,
   currentId: string,
@@ -70,34 +114,13 @@ export function useChartHistory(
     actions &&
     (options?.data?.some(eligible) ||
       options?.series?.some((series) => series.data?.some(eligible)));
-  const control = actions && options && (label || selectable) && (
-    <Group gap="xs" wrap="nowrap" h={30}>
-      {label && (
-        <Button
-          size="compact-sm"
-          variant="light"
-          leftSection={<IconChartLine size={15} />}
-          miw={0}
-          title={label}
-          onClick={() => actions.show(id)}
-        >
-          {label}
-        </Button>
-      )}
-      {selected ? (
-        <CloseButton
-          size="sm"
-          aria-label={t("reports:clearHistorySelection")}
-          onClick={() => select(undefined)}
-        />
-      ) : (
-        selectable && (
-          <Text size="xs" c="dimmed" truncate>
-            {t("reports:selectHistoryItem")}
-          </Text>
-        )
-      )}
-    </Group>
+  const control = actions && options && (
+    <ChartHistoryControl
+      label={label}
+      selectable={!!selectable}
+      show={() => actions.show(id)}
+      clear={selected ? () => select(undefined) : undefined}
+    />
   );
   return { chart, control };
 }

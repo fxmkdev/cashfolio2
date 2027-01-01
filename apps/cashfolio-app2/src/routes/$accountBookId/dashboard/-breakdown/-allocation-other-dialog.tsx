@@ -21,6 +21,56 @@ import {
   isAllocationActionKey,
 } from "./-allocation-other-actions";
 
+function OtherRowActions({
+  row,
+  onOpen,
+  onHistory,
+}: {
+  row: PeriodBreakdownChartDatum;
+  onOpen: () => void;
+  onHistory?: () => void;
+}) {
+  const { t } = useTranslation("reports");
+  const label = getAllocationOtherAction(row, t);
+  if (!label) return null;
+  if (onHistory) {
+    return (
+      <RowActionsMenu
+        rowLabel={row.label}
+        actions={[
+          {
+            id: "ledger",
+            icon: <IconBook2 size={16} />,
+            label,
+            onClick: onOpen,
+          },
+          {
+            id: "history",
+            icon: <IconChartLine size={16} />,
+            label: t("reports:showNetWorthHistory"),
+            onClick: onHistory,
+          },
+        ]}
+      />
+    );
+  }
+  return (
+    <Button
+      variant="subtle"
+      size="compact-xs"
+      aria-label={`${label}: ${row.label}`}
+      tabIndex={-1}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      {label}
+    </Button>
+  );
+}
+
 export function AllocationOtherDialog({
   metric,
   opened,
@@ -86,47 +136,19 @@ export function AllocationOtherDialog({
           node,
         }: ICellRendererParams<PeriodBreakdownChartDatum>) => {
           if (!data || node.rowPinned) return null;
-          const label = getAllocationOtherAction(data, t);
-          if (!label) return null;
-          if (history?.resolve(data.id)) {
-            return (
-              <RowActionsMenu
-                rowLabel={data.label}
-                actions={[
-                  {
-                    id: "ledger",
-                    icon: <IconBook2 size={16} />,
-                    label,
-                    onClick: () => onRowOpen(data),
-                  },
-                  {
-                    id: "history",
-                    icon: <IconChartLine size={16} />,
-                    label: t("reports:showNetWorthHistory"),
-                    onClick: () => {
-                      // Wait until the modal releases its focus trap and scroll lock.
-                      setAfterClose(() => () => history.show(data.id));
-                      onClose();
-                    },
-                  },
-                ]}
-              />
-            );
-          }
+          const onHistory = history?.resolve(data.id)
+            ? () => {
+                // Wait until the modal releases its focus trap and scroll lock.
+                setAfterClose(() => () => history.show(data.id));
+                onClose();
+              }
+            : undefined;
           return (
-            <Button
-              variant="subtle"
-              size="compact-xs"
-              aria-label={`${label}: ${data.label}`}
-              tabIndex={-1}
-              onClick={(event) => {
-                event.stopPropagation();
-                onRowOpen(data);
-              }}
-              onDoubleClick={(event) => event.stopPropagation()}
-            >
-              {label}
-            </Button>
+            <OtherRowActions
+              row={data}
+              onOpen={() => onRowOpen(data)}
+              onHistory={onHistory}
+            />
           );
         },
       },

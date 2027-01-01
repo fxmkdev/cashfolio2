@@ -4,66 +4,13 @@ import { useState } from "react";
 import { monthlyActuals } from "./-history/card.story-fixtures";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { ReportPageView, type ReportPageViewProps } from "./-page-view";
+import { clearReportStorySessionStorage } from "./-page-view.story-fixtures";
 import {
-  baseOverview,
-  clearReportStorySessionStorage,
-} from "./-page-view.story-fixtures";
+  overview,
+  syntheticOverview,
+} from "./-allocation-other.story-fixtures";
 
 const bookId = "report-other-allocation";
-const hierarchy = [500, 400, 300, 200, 100, 50].map((amount, index) => ({
-  id: index === 4 ? "group:other-group" : `account:other-${index}`,
-  label: index === 4 ? "Smaller Group" : `Account ${index}`,
-  kind: index === 4 ? ("group" as const) : ("account" as const),
-  amount,
-  children:
-    index === 4
-      ? [30, 25, 20, 15, 6, 4].map((childAmount, childIndex) => ({
-          id: `account:child-${childIndex}`,
-          label: `Child ${childIndex}`,
-          kind: "account" as const,
-          amount: childAmount,
-          children: [],
-        }))
-      : [],
-}));
-function withAllocation(
-  grouping: typeof baseOverview.accountBreakdownsByGrouping.accountStructure,
-  nodes = hierarchy,
-) {
-  const items = nodes.map(({ id, label, kind, amount }) => ({
-    id,
-    label,
-    kind,
-    amount,
-    percentage: (amount / 1550) * 100,
-  }));
-  return {
-    ...grouping,
-    assetBreakdown: {
-      ...grouping.assetBreakdown,
-      hierarchy: nodes,
-      totalAmount: 1550,
-      items,
-    },
-    liabilityBreakdown: {
-      ...grouping.liabilityBreakdown,
-      hierarchy: nodes,
-      totalAmount: 1550,
-      items,
-    },
-  };
-}
-const overview = {
-  ...baseOverview,
-  accountBreakdownsByGrouping: {
-    accountStructure: withAllocation(
-      baseOverview.accountBreakdownsByGrouping.accountStructure,
-    ),
-    assetClass: withAllocation(
-      baseOverview.accountBreakdownsByGrouping.assetClass,
-    ),
-  },
-};
 
 function ContextHarness(props: ReportPageViewProps) {
   const [period, setPeriod] = useState(props.overview.selectedPeriodValue);
@@ -410,32 +357,8 @@ export const NarrowLayout: Story = {
   globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
 };
 
-const syntheticHierarchy = hierarchy.map((node) =>
-  node.id === "account:other-5"
-    ? {
-        ...node,
-        id: "account:virtual:transfer-clearing:account:currency:USD",
-        label: "USD Transfer Clearing",
-      }
-    : node,
-);
-
 export const SyntheticBalancesHaveNoLedgerView: Story = {
-  args: {
-    overview: {
-      ...overview,
-      accountBreakdownsByGrouping: {
-        accountStructure: withAllocation(
-          baseOverview.accountBreakdownsByGrouping.accountStructure,
-          syntheticHierarchy,
-        ),
-        assetClass: withAllocation(
-          baseOverview.accountBreakdownsByGrouping.assetClass,
-          syntheticHierarchy,
-        ),
-      },
-    },
-  },
+  args: { overview: syntheticOverview },
   name: "Synthetic Balances Have No Ledger Playground",
   tags: ["!regression"],
   play: undefined,

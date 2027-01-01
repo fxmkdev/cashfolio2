@@ -118,7 +118,9 @@ export const GroceryWalkthrough: Story = {
     await choose(canvasElement, "Group Accounts By", "Asset Class");
     await choose(canvasElement, "Show As", "Total");
     await waitFor(() =>
-      expect(within(row).getByRole("button")).toHaveTextContent("€36,000"),
+      expect(
+        within(row).getByRole("button", { name: /€36,000.00 over 5 years/ }),
+      ).toHaveTextContent("€36,000"),
     );
     await expect(load).toHaveBeenCalledTimes(2);
     await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
