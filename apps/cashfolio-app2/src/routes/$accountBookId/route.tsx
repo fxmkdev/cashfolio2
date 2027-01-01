@@ -16,6 +16,7 @@ import { UserLocaleProvider } from "@/user-locale-context";
 import {
   getActiveSection,
   getAccountsLinkSearch,
+  getCategoriesLinkSearch,
   getPeriodLinkSearch,
   hasLedgerAccountLoaderData,
 } from "./-route-helpers";
@@ -95,19 +96,21 @@ function AccountBookLayout() {
     canAccessAdmin,
   } = Route.useLoaderData();
   const { accountBookId } = Route.useParams();
-  const { href, pathname, locationSearch, matches } = useRouterState({
-    select: (state) => ({
-      href: state.location.href,
-      pathname: state.location.pathname,
-      locationSearch: state.location.search as Record<string, unknown>,
-      matches: state.matches.map((match) => ({
-        routeId: match.routeId,
-        account: hasLedgerAccountLoaderData(match.loaderData)
-          ? match.loaderData.account
-          : null,
-      })),
-    }),
-  });
+  const { href, pathname, locationSearch, matches, ledgerReturnTarget } =
+    useRouterState({
+      select: (state) => ({
+        href: state.location.href,
+        ledgerReturnTarget: state.location.state.ledgerReturnTarget,
+        pathname: state.location.pathname,
+        locationSearch: state.location.search as Record<string, unknown>,
+        matches: state.matches.map((match) => ({
+          routeId: match.routeId,
+          account: hasLedgerAccountLoaderData(match.loaderData)
+            ? match.loaderData.account
+            : null,
+        })),
+      }),
+    });
 
   return (
     <BookRoleContext.Provider value={role} key={accountBookId}>
@@ -137,6 +140,11 @@ function AccountBookLayout() {
               accountsLinkSearch={getAccountsLinkSearch({
                 locationSearch,
                 matches,
+              })}
+              categoriesLinkSearch={getCategoriesLinkSearch({
+                accountBookId,
+                matches,
+                ledgerReturnTarget,
               })}
               periodLinkSearch={getPeriodLinkSearch(locationSearch)}
             >

@@ -126,7 +126,7 @@ export function LedgerPageHeader(props: LedgerPageHeaderProps) {
     <TopPageHeader
       layout="responsive"
       heading={
-        props.account.type === AccountType.BALANCE && props.accountSwitcher ? (
+        props.accountSwitcher ? (
           <LedgerAccountSwitcher
             key={props.account.id}
             account={props.account}

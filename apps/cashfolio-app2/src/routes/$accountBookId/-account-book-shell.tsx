@@ -32,6 +32,7 @@ import {
   getActiveSection,
   parseDesktopRailCollapsedPreference,
   type AccountsLinkSearch,
+  type CategoriesLinkSearch,
   type AccountBookSection,
 } from "./-route-helpers";
 import {
@@ -49,6 +50,7 @@ export type AccountBookShellProps = {
   appVersion: string;
   userProfile: AuthenticatedUserProfile;
   accountsLinkSearch: AccountsLinkSearch;
+  categoriesLinkSearch?: CategoriesLinkSearch;
   activeSection?: AccountBookSection | null;
   periodLinkSearch: {
     period?: string;
@@ -109,6 +111,7 @@ export function AccountBookShell({
   appVersion,
   userProfile,
   accountsLinkSearch,
+  categoriesLinkSearch,
   activeSection: resolvedActiveSection,
   periodLinkSearch,
   children,
@@ -238,6 +241,7 @@ export function AccountBookShell({
               accountBookId={accountBookId}
               activeSection={activeSection}
               accountsLinkSearch={accountsLinkSearch}
+              categoriesLinkSearch={categoriesLinkSearch}
               collapsed={desktopRailCollapsed}
               onNavigate={closeMobile}
               periodLinkSearch={periodLinkSearch}

@@ -1,8 +1,10 @@
 import type { TreeNodeData } from "@mantine/core";
 import { describe, expect, it } from "vitest";
-import { AccountType } from "@/.prisma-client/enums";
+import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
+import { bookNames } from "@/shared/accounts/book-names";
 import {
   buildLedgerAccountSwitcherData,
+  buildLedgerCategorySwitcherData,
   filterLedgerAccountNode,
   filterLedgerAccounts,
   type NavigationGroup,
@@ -42,6 +44,98 @@ function account(
 function flatten(nodes: TreeNodeData[]): TreeNodeData[] {
   return nodes.flatMap((node) => [node, ...flatten(node.children ?? [])]);
 }
+
+describe("ledger category switcher data", () => {
+  function category(id: string, equityAccountSubtype: EquityAccountSubtype) {
+    return {
+      ...account(id, { type: AccountType.EQUITY }),
+      equityAccountSubtype,
+      groupPathOrder: [],
+      groupPathSegments: [],
+    };
+  }
+
+  it("keeps active categories in tab and sibling order and searches translated paths and aliases", () => {
+    const rent = {
+      ...category("rent", "EXPENSE"),
+      name: "Rent",
+      groupPathOrder: [
+        { id: "home", sortOrder: 0 },
+        { id: "flat", sortOrder: 0 },
+      ],
+      groupPathSegments: ["Home", "Flat"],
+    };
+    const tree = buildLedgerCategorySwitcherData({
+      income: "Einnahmen",
+      expenses: "Ausgaben",
+      names: bookNames(
+        {
+          languages: ["en", "de"],
+          groups: [
+            {
+              id: "home",
+              name: "Home",
+              parentGroupId: null,
+              nameTranslations: { de: "Wohnen" },
+            },
+            {
+              id: "flat",
+              name: "Flat",
+              parentGroupId: "home",
+              nameTranslations: { de: "Wohnung" },
+            },
+          ],
+          accounts: [
+            {
+              id: "rent",
+              name: "Rent",
+              groupId: "flat",
+              nameTranslations: { de: "Miete" },
+            },
+          ],
+        },
+        "de",
+      ),
+      accounts: [
+        { ...category("Coffee", "EXPENSE"), sortOrder: 1 },
+        rent,
+        category("Salary", "INCOME"),
+        { ...rent, id: "retired", isActive: false },
+        { ...category("Bank", "INCOME"), type: AccountType.BALANCE },
+        category("opening", "OPENING_BALANCES"),
+        category("gain", "GAIN_LOSS"),
+      ],
+    });
+    const nodes = flatten(tree.data);
+    expect(nodes.map((node) => node.label)).toEqual([
+      "Einnahmen",
+      "Salary",
+      "Ausgaben",
+      "Wohnen",
+      "Wohnung",
+      "Miete",
+      "Coffee",
+    ]);
+    expect(tree.accountIds).toEqual(new Set(["Salary", "rent", "Coffee"]));
+    expect(tree.ancestorsByAccountId.get("rent")).toEqual(
+      nodes.slice(2, 5).map((node) => node.value),
+    );
+    expect(
+      filterLedgerAccountNode("Ausgaben / Wohnen / Wohnung / Miete", nodes[5]!),
+    ).toBe(true);
+    expect(filterLedgerAccountNode("rent", nodes[5]!)).toBe(true);
+  });
+
+  it("omits branches with only archived categories", () => {
+    const tree = buildLedgerCategorySwitcherData({
+      income: "Income",
+      expenses: "Expenses",
+      accounts: [{ ...category("former", "INCOME"), isActive: false }],
+    });
+    expect(tree.data).toEqual([]);
+    expect(tree.accountIds.size).toBe(0);
+  });
+});
 
 describe("ledger account switcher data", () => {
   it("uses IDs to distinguish duplicate group names and treats slashes literally", () => {

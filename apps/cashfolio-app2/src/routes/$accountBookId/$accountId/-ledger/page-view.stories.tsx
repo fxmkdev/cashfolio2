@@ -209,6 +209,23 @@ export const ExpenseCategoryContext: Story = {
       canvas.getByRole("link", { name: "Back to Dashboard" }),
     ).toHaveAttribute("href", "/storybook-book/dashboard?period=2026-01");
     await userEvent.click(
+      canvas.getByRole("button", { name: "Switch Category: Groceries" }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Categories",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    await expect(
+      screen.getByRole("listbox", { name: "Categories" }),
+    ).toBeVisible();
+    await expect(
+      screen.getByRole("option", { name: "Groceries" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await userEvent.type(search, "Housing / Rent");
+    await expect(screen.getByRole("option", { name: "Rent" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(search).not.toBeInTheDocument());
+    await userEvent.click(
       canvas.getByRole("button", { name: "Category Actions" }),
     );
     await waitFor(() =>

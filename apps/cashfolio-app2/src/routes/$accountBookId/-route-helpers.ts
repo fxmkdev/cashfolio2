@@ -1,5 +1,9 @@
 import { bookNames, type BookNamesData } from "@/shared/accounts/book-names";
 import { isBalanceAccount } from "@/shared/accounts/account-presentation";
+import {
+  parseLedgerReturnTarget,
+  ledgerReturnSection,
+} from "@/shared/navigation/ledger-navigation";
 import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import {
   type AccountsMode,
@@ -31,6 +35,11 @@ export type AccountBookSection =
 export type AccountsLinkSearch = {
   tab: TabValue;
   mode: AccountsMode;
+};
+
+export type CategoriesLinkSearch = {
+  tab: "EQUITY-INCOME" | "EQUITY-EXPENSE";
+  showArchived: boolean;
 };
 
 export const DESKTOP_RAIL_COLLAPSED_STORAGE_KEY =
@@ -154,4 +163,36 @@ export function getAccountsLinkSearch(_args: {
   matches: readonly RouterMatchSnapshot[];
 }): AccountsLinkSearch {
   return DEFAULT_ACCOUNTS_LINK_SEARCH;
+}
+
+export function getCategoriesLinkSearch({
+  accountBookId,
+  matches,
+  ledgerReturnTarget,
+}: {
+  accountBookId: string;
+  matches: readonly RouterMatchSnapshot[];
+  ledgerReturnTarget: unknown;
+}): CategoriesLinkSearch | undefined {
+  const account = matches.find((match) =>
+    LEDGER_ROUTE_IDS.has(match.routeId),
+  )?.account;
+  if (!isLedgerAccount(account) || isBalanceAccount(account)) return;
+  const subtype = account.equityAccountSubtype;
+  if (
+    subtype !== EquityAccountSubtype.INCOME &&
+    subtype !== EquityAccountSubtype.EXPENSE
+  )
+    return;
+  const source = parseLedgerReturnTarget(ledgerReturnTarget, accountBookId);
+  const fromArchivedList =
+    source !== null &&
+    ledgerReturnSection(source.href) === "Categories" &&
+    new URL(source.href, "https://cashfolio.local").searchParams.get(
+      "showArchived",
+    ) === "true";
+  return {
+    tab: `EQUITY-${subtype}`,
+    showArchived: !account.isActive || fromArchivedList,
+  };
 }

@@ -17,7 +17,11 @@ import {
   type ReactNode,
 } from "react";
 import { LinkNavLink } from "@/components/navigation/link-nav-link";
-import type { AccountBookSection, AccountsLinkSearch } from "./-route-helpers";
+import type {
+  AccountBookSection,
+  AccountsLinkSearch,
+  CategoriesLinkSearch,
+} from "./-route-helpers";
 
 type AccountBookNavigationLink = {
   section: Exclude<AccountBookSection, "user-settings"> | "admin";
@@ -29,6 +33,7 @@ type AccountBookNavigationLinksProps = {
   accountBookId: string;
   activeSection: AccountBookSection | null;
   accountsLinkSearch: AccountsLinkSearch;
+  categoriesLinkSearch?: CategoriesLinkSearch;
   collapsed: boolean;
   onNavigate: () => void;
   periodLinkSearch: {
@@ -169,6 +174,7 @@ type AccountBookNavigationLinkItemOwnProps = {
   accountBookId: string;
   activeSection: AccountBookSection | null;
   accountsLinkSearch: AccountsLinkSearch;
+  categoriesLinkSearch?: CategoriesLinkSearch;
   collapsed?: boolean;
   link: AccountBookNavigationLink;
   onNavigate: () => void;
@@ -203,6 +209,7 @@ const AccountBookNavigationLinkItem = forwardRef<
     accountBookId,
     activeSection,
     accountsLinkSearch,
+    categoriesLinkSearch,
     collapsed = false,
     link,
     onNavigate,
@@ -277,7 +284,12 @@ const AccountBookNavigationLinkItem = forwardRef<
           {...sharedProps}
           to="/$accountBookId/categories"
           params={{ accountBookId }}
-          search={{ tab: "EQUITY-INCOME", showArchived: false }}
+          search={
+            categoriesLinkSearch ?? {
+              tab: "EQUITY-INCOME",
+              showArchived: false,
+            }
+          }
         />
       );
     case "asset-classes":

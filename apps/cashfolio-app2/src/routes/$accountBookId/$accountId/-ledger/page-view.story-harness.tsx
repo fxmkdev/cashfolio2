@@ -17,11 +17,50 @@ import {
 } from "./page-view.story-dialogs";
 import { useLedgerStoryPeriod } from "./page-view.story-period";
 import { createSwitcherStoryTree } from "./account-switcher.story-fixtures";
+import { buildLedgerCategorySwitcherData } from "./account-switcher-data";
 
 export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
   const navigate = useNavigate({ from: "/$accountBookId/$accountId" });
   const { returnTarget } = options;
   const account = createLedgerStoryAccount(options);
+  const isCategory =
+    options.equitySubtype === EquityAccountSubtype.EXPENSE ||
+    options.equitySubtype === EquityAccountSubtype.INCOME;
+  const tree =
+    account.type === AccountType.BALANCE
+      ? createSwitcherStoryTree(account)
+      : isCategory
+        ? buildLedgerCategorySwitcherData({
+            income: "Income",
+            expenses: "Expenses",
+            accounts: [
+              {
+                ...account,
+                groupPathSegments: [],
+                groupPathOrder: [],
+                sortOrder: 0,
+              },
+              {
+                ...account,
+                id: "rent",
+                name: "Rent",
+                equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+                groupPathSegments: ["Housing"],
+                groupPathOrder: [{ id: "housing", sortOrder: 1 }],
+                sortOrder: 0,
+              },
+              {
+                ...account,
+                id: "bonus",
+                name: "Bonus",
+                equityAccountSubtype: EquityAccountSubtype.INCOME,
+                groupPathSegments: [],
+                groupPathOrder: [],
+                sortOrder: 1,
+              },
+            ],
+          })
+        : undefined;
   const accountDialogs = useLedgerStoryAccountDialogs(account);
   const createDialogs = useLedgerStoryCreateDialogs(options);
   const editDialog = useLedgerStoryEditDialog(options);
@@ -50,9 +89,9 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
         {...actions.props}
         columnDefs={columnDefs}
         accountSwitcher={
-          account.type === AccountType.BALANCE
+          tree
             ? {
-                tree: createSwitcherStoryTree(account),
+                tree,
                 onSelectAccount: () => {},
               }
             : undefined
@@ -67,8 +106,7 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
             : undefined
         }
         onManageCategory={
-          options.equitySubtype === EquityAccountSubtype.EXPENSE ||
-          options.equitySubtype === EquityAccountSubtype.INCOME
+          isCategory
             ? () =>
                 void navigate({
                   to: "/$accountBookId/categories",
