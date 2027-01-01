@@ -126,6 +126,57 @@ describe("ledger category switcher data", () => {
     expect(filterLedgerAccountNode("rent", nodes[5]!)).toBe(true);
   });
 
+  it.each([null, 1])(
+    "uses stored sibling names before translation for tied positions (%s)",
+    (sortOrder) => {
+      const food = {
+        id: "food",
+        name: "Food",
+        nameTranslations: { de: "Lebensmittel" },
+      };
+      const gifts = {
+        id: "gifts",
+        name: "Gifts",
+        nameTranslations: { de: "Geschenke" },
+      };
+      const siblings = [gifts, food];
+      const tree = buildLedgerCategorySwitcherData({
+        income: "Einnahmen",
+        expenses: "Ausgaben",
+        names: bookNames(
+          {
+            languages: ["en", "de"],
+            groups: siblings.map((item) => ({ ...item, parentGroupId: null })),
+            accounts: siblings.map((item) => ({
+              ...item,
+              id: "item-" + item.id,
+              groupId: "food",
+            })),
+          },
+          "de",
+        ),
+        accounts: [
+          ...siblings.map((item) => ({
+            ...category("item-" + item.id, "EXPENSE"),
+            name: item.name,
+            sortOrder,
+            groupPathOrder: [{ id: "food", sortOrder }],
+            groupPathSegments: ["Food"],
+          })),
+          {
+            ...category("other", "EXPENSE"),
+            groupPathOrder: [{ id: "gifts", sortOrder }],
+            groupPathSegments: ["Gifts"],
+          },
+        ],
+      });
+      const groups = tree.data[0]!.children!;
+      const expected = ["Lebensmittel", "Geschenke"];
+      expect(groups.map((node) => node.label)).toEqual(expected);
+      expect(groups[0]!.children!.map((node) => node.label)).toEqual(expected);
+    },
+  );
+
   it("omits branches with only archived categories", () => {
     const tree = buildLedgerCategorySwitcherData({
       income: "Income",

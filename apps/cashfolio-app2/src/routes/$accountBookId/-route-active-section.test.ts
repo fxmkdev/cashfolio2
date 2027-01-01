@@ -197,6 +197,7 @@ describe("getCategoriesLinkSearch", () => {
     subtype: EquityAccountSubtype,
     href?: string,
     isActive = true,
+    categoryStatus?: { id: string; isActive: boolean },
   ) {
     return getCategoriesLinkSearch({
       accountBookId: "book",
@@ -204,6 +205,7 @@ describe("getCategoriesLinkSearch", () => {
         {
           routeId: "/$accountBookId/$accountId",
           account: {
+            id: "current",
             type: AccountType.EQUITY,
             equityAccountSubtype: subtype,
             isActive,
@@ -211,8 +213,23 @@ describe("getCategoriesLinkSearch", () => {
         },
       ],
       ledgerReturnTarget: href ? { href, label: "Categories" } : undefined,
+      categoryStatus,
     });
   }
+  it("applies a refreshed status only to the matching ledger", () => {
+    const archived = { id: "current", isActive: false };
+    expect(
+      search("EXPENSE", "/book/report", true, archived)?.showArchived,
+    ).toBe(true);
+    expect(
+      search("EXPENSE", "/book/report", true, { ...archived, id: "previous" })
+        ?.showArchived,
+    ).toBe(false);
+    expect(
+      search("INCOME", undefined, false, { id: "current", isActive: true })
+        ?.showArchived,
+    ).toBe(false);
+  });
   it("follows the displayed category while keeping the source list's archive setting", () => {
     expect(
       search("EXPENSE", "/book/categories?tab=EQUITY-INCOME&showArchived=true"),

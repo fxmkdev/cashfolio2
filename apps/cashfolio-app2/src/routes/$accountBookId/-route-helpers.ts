@@ -1,4 +1,5 @@
 import { bookNames, type BookNamesData } from "@/shared/accounts/book-names";
+import type { CategoryLedgerStatus } from "./-category-ledger-status";
 import { isBalanceAccount } from "@/shared/accounts/account-presentation";
 import {
   parseLedgerReturnTarget,
@@ -169,10 +170,12 @@ export function getCategoriesLinkSearch({
   accountBookId,
   matches,
   ledgerReturnTarget,
+  categoryStatus,
 }: {
   accountBookId: string;
   matches: readonly RouterMatchSnapshot[];
   ledgerReturnTarget: unknown;
+  categoryStatus?: CategoryLedgerStatus;
 }): CategoriesLinkSearch | undefined {
   const account = matches.find((match) =>
     LEDGER_ROUTE_IDS.has(match.routeId),
@@ -185,6 +188,10 @@ export function getCategoriesLinkSearch({
   )
     return;
   const source = parseLedgerReturnTarget(ledgerReturnTarget, accountBookId);
+  const isActive =
+    categoryStatus && "id" in account && categoryStatus.id === account.id
+      ? categoryStatus.isActive
+      : account.isActive;
   const fromArchivedList =
     source !== null &&
     ledgerReturnSection(source.href) === "Categories" &&
@@ -193,6 +200,6 @@ export function getCategoriesLinkSearch({
     ) === "true";
   return {
     tab: `EQUITY-${subtype}`,
-    showArchived: !account.isActive || fromArchivedList,
+    showArchived: !isActive || fromArchivedList,
   };
 }

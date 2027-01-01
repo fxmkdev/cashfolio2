@@ -18,13 +18,16 @@ test.beforeAll(async ({ e2eExternalId }) => {
   seeded = await seedDatabase({ userExternalId: e2eExternalId });
 });
 
-async function transfer(description: string) {
+async function transfer(
+  description: string,
+  counterId = seeded.savingsAccount.id,
+) {
   return prisma.transaction.create({
     data: {
       accountBookId: seeded.accountBookId,
       description,
       bookings: {
-        create: [seeded.cashAccount.id, seeded.savingsAccount.id].map(
+        create: [seeded.cashAccount.id, counterId].map(
           (accountId, sortOrder) => ({
             accountId,
             date: new Date("2026-05-10"),
@@ -91,6 +94,40 @@ async function expectRejected(editor: Locator, draft: string) {
   await expect(save).toBeEnabled();
   await expect(editor.getByLabel("Description")).toHaveValue(draft);
 }
+
+test("a stale save updates the sidebar when the current category has been archived", async ({
+  page,
+}) => {
+  const { accountBookId } = seeded;
+  const category = await prisma.account.create({
+    data: {
+      accountBookId,
+      name: "Former income",
+      type: "EQUITY",
+      equityAccountSubtype: "INCOME",
+    },
+  });
+  const original = await transfer("Concurrent category edit", category.id);
+  const editor = await edit(page, original.description, category.id);
+  const draft = "Keep the draft";
+  await editor.getByLabel("Description").fill(draft);
+  await prisma.transaction.update({
+    where: { id_accountBookId: { id: original.id, accountBookId } },
+    data: { description: "Updated in another tab" },
+  });
+  await prisma.account.update({
+    where: { id_accountBookId: { id: category.id, accountBookId } },
+    data: { isActive: false },
+  });
+  await expectRejected(editor, draft);
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Categories", exact: true }).click();
+  await expect(page).toHaveURL(
+    `/${accountBookId}/categories?tab=EQUITY-INCOME&showArchived=true`,
+  );
+  await expect(agGridRowByText(page, category.name)).toBeVisible();
+});
 
 test("a stale simple edit stays stale after refreshing choices and switching to split", async ({
   page,

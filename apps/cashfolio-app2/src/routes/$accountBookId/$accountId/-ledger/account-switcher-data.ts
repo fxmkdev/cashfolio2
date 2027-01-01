@@ -31,6 +31,7 @@ type NavigationNode = {
   nodeType: "account" | "accountGroup";
   parentId: string | undefined;
   name: string;
+  displayName?: string;
   sortOrder: number | null;
 };
 
@@ -125,14 +126,15 @@ export function buildLedgerCategorySwitcherData({
     let parentId = root;
     for (const [index, group] of account.groupPathOrder.entries()) {
       const id = `${root}:group:${group.id}`;
-      const fallback = account.groupPathSegments[index]!;
+      const name = account.groupPathSegments[index]!;
       groups.set(id, {
         id,
         isActive: names?.groups.get(group.id)?.isActive ?? true,
         parentId,
         nodeType: "accountGroup",
         sortOrder: group.sortOrder,
-        name: names?.group(group.id, fallback) ?? fallback,
+        name,
+        displayName: names?.group(group.id, name),
       });
       parentId = id;
     }
@@ -142,7 +144,8 @@ export function buildLedgerCategorySwitcherData({
       parentId,
       nodeType: "account",
       sortOrder: account.sortOrder,
-      name: names?.account(account.id, account.name) ?? account.name,
+      name: account.name,
+      displayName: names?.account(account.id, account.name),
     });
   }
   return buildSwitcherTree(
@@ -157,10 +160,14 @@ function buildSwitcherTree(
   hierarchy: NavigationNode[],
   names?: BookNames,
 ): LedgerAccountSwitcherData {
+  // Categories breaks sort-order ties by stored name before translating labels.
   const nodes = sortAccountHierarchyNodes(hierarchy);
   const parentIdById = new Map(nodes.map((node) => [node.id, node.parentId]));
   const treeNodeById = new Map<string, TreeNodeData>(
-    nodes.map((node) => [node.id, { value: node.id, label: node.name }]),
+    nodes.map((node) => [
+      node.id,
+      { value: node.id, label: node.displayName ?? node.name },
+    ]),
   );
   const data: TreeNodeData[] = [];
   const ancestorsByAccountId = new Map<string, string[]>();

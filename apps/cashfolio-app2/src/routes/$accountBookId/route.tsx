@@ -1,4 +1,9 @@
 import { pendingImport } from "./-import-arrival";
+import { useState } from "react";
+import {
+  CategoryLedgerStatusContext,
+  type CategoryLedgerStatus,
+} from "./-category-ledger-status";
 import { getBookNames } from "@/server/accounts";
 import { BookNamesProvider } from "@/book-names-context";
 import { BookRoleContext } from "@/components/book-role";
@@ -96,6 +101,7 @@ function AccountBookLayout() {
     canAccessAdmin,
   } = Route.useLoaderData();
   const { accountBookId } = Route.useParams();
+  const [categoryStatus, setCategoryStatus] = useState<CategoryLedgerStatus>();
   const { href, pathname, locationSearch, matches, ledgerReturnTarget } =
     useRouterState({
       select: (state) => ({
@@ -145,11 +151,14 @@ function AccountBookLayout() {
                 accountBookId,
                 matches,
                 ledgerReturnTarget,
+                categoryStatus,
               })}
               periodLinkSearch={getPeriodLinkSearch(locationSearch)}
             >
               <ReturnFeatureFlagsProvider flags={returnFeatureFlags}>
-                <Outlet />
+                <CategoryLedgerStatusContext.Provider value={setCategoryStatus}>
+                  <Outlet />
+                </CategoryLedgerStatusContext.Provider>
               </ReturnFeatureFlagsProvider>
             </AccountBookShell>
           </UserLocaleProvider>

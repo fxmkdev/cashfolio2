@@ -1,5 +1,6 @@
 import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { pendingImport } from "../-import-arrival";
+import { useCategoryLedgerStatus } from "../-category-ledger-status";
 import {
   LedgerLoadError,
   ImportArrival,
@@ -236,6 +237,11 @@ export function LedgerPageContent() {
         search: { period: selectedPeriod?.value },
       }),
   });
+
+  useCategoryLedgerStatus(
+    isCategory ? viewProps.account : undefined,
+    loaderData.account.isActive,
+  );
 
   return (
     <Suspense fallback={null}>

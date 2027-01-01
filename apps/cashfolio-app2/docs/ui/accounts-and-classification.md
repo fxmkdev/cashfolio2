@@ -118,19 +118,21 @@ Account management uses one Accounts hierarchy without asset/liability tabs.
 **Categories** and **Asset Classes** are separate sidebar destinations below
 History. Both use a page header with management actions. Categories places the
 Income and Expenses tabs and **Show Archived** below the header. The sidebar
-opens Income with archived items hidden. Income and expense ledgers highlight
-Categories, including when archived. Gain/Loss and Opening Balances remain
-system managed, with no creation tabs or active sidebar item.
+opens Income with archived items hidden by default. On income and expense
+ledgers, it highlights Categories and opens the displayed category’s tab. It
+preserves **Show Archived** from the source list and always enables it for an
+archived category. Gain/Loss and Opening Balances remain system managed, with no
+creation tabs or active sidebar item.
 
-Accounts combines active and archived items in one hierarchy. Categories
-defaults to active items; enabling **Show Archived** requests both states and
-reuses the same collapsed virtual Archived branches, sorting, and archived-row
-actions. Visibility lives in the `showArchived` URL boolean, persists across
-type changes, reloads and browser history, and defaults off on fresh visits.
-Legacy `mode=archived` links normalize to visibility enabled with replacement
-navigation. Creation always produces active items. Real-group expansion
-preferences retain the existing per-book/type active-view session key. Category
-archive tooltips explain preserved history rather than financial totals.
+Accounts combines active and archived items in one hierarchy. Categories loads
+both states and shows active items by default. **Show Archived** reveals
+archived rows in their existing hierarchy. Visibility lives in the
+`showArchived` URL boolean, persists across type changes, reloads and browser
+history, and defaults off on fresh visits. Legacy `mode=archived` links
+normalize to visibility enabled with replacement navigation. Creation always
+produces active items. Real-group expansion preferences retain the existing
+per-book/type active-view session key. Category archive tooltips explain
+preserved history rather than financial totals.
 
 Categories have explicit **category groups**, backed by `AccountGroup`. Groups
 can contain categories and nested groups; categories can also be at the root.
