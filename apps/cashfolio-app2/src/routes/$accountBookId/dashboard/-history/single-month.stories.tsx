@@ -112,3 +112,31 @@ export const BalancesWithoutLookback: Story = {
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
   },
 };
+
+export const Lookback: Story = {
+  name: "Month Lookback Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "mtd",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("mtd"),
+      minBookingDate: "2025-08-12",
+      periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
+    },
+    loadHistory: fn<LoadReportHistory>(async ({ data }) =>
+      monthlyActuals(data),
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await expect(
+      await history.findByRole("button", { name: "8 Months" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(history.queryByRole("slider")).toBeNull();
+    const short = history.getByRole("button", { name: "3 Months" });
+    await userEvent.click(short);
+    await expect(short).toHaveAttribute("aria-pressed", "true");
+    await expect(history.getByText(/Mar 1.*17, 2026/)).toBeVisible();
+    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+  },
+};
