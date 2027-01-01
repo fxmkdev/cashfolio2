@@ -3,6 +3,7 @@ import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
 import { resolveBookingPeriodRange } from "@/shared/transactions/transaction-period";
 import { historyPointChoices, historyPointPeriod } from "./point-navigation";
 import { yearlySummary } from "./yearly-history";
+import { historySummary } from "./summary";
 import { historyBatch, olderBook } from "./card.story-fixtures";
 
 const book = {
@@ -34,6 +35,51 @@ test("only labels a selected flow as partial when its pricing evidence warrants 
   expect(
     historyPointChoices(current, olderBook, "expenses", "en-US")[0].issue,
   ).toBeUndefined();
+});
+
+test("uses full-range pricing for partial Yearly choices even when March is priced", () => {
+  const groceries = historyBatch.scopeOptions.expenses[1];
+  function choices(issue?: "partial" | "unavailable", scoped = false) {
+    const expenses = issue === "partial" ? 600 : 0;
+    const overview = {
+      ...olderBook,
+      stats: { ...olderBook.stats, expenses: scoped ? 800 : expenses },
+      historyScopeTotals: {
+        ...olderBook.historyScopeTotals,
+        expenses: { [groceries.value]: expenses },
+      },
+      historyFlowValuation: issue && {
+        expenses: {
+          total: scoped ? ("partial" as const) : issue,
+          [groceries.value]: issue,
+        },
+      },
+    };
+    const summary = historySummary(
+      overview,
+      historyBatch.points,
+      "expenses",
+      scoped ? groceries : undefined,
+    );
+    if (!("total" in summary)) throw new Error("Expected a flow total");
+    const yearly = yearlySummary(
+      overview,
+      "expenses",
+      summary.total,
+      historyBatch.points[2],
+      [],
+      "en-US",
+      summary.issue,
+    );
+    return historyPointChoices(yearly.points, overview, "expenses", "en-US");
+  }
+  expect(choices("unavailable")).toEqual([]);
+  expect(choices("unavailable", true)).toEqual([]);
+  expect(choices("partial", true)[0]).toMatchObject({
+    amount: 600,
+    issue: "partial",
+  });
+  expect(choices()[0]).toMatchObject({ amount: 0, issue: undefined });
 });
 
 test("excludes unpriced monthly and prior closes while preserving a measured zero and fully valued account", () => {

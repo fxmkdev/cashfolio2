@@ -89,6 +89,8 @@ export async function loadPeriodOverview(args: {
   } = preparePeriodCalculationContext(baseData);
 
   const track = tracksFlowValuation(selection, minPeriodDate);
+  // History also synthesizes a Yearly point for partial reports without averages.
+  const trackHistory = selection.granularity !== "month";
   const all = scopeState(track);
   const activities: CashActivity[] = [];
   let cashSkipped = 0;
@@ -154,7 +156,7 @@ export async function loadPeriodOverview(args: {
 
     const holdingGainLossTotals = await computePeriodHoldingGainLoss({
       periodStart: getEffectivePeriodStart(selection),
-      onGainActivity: track ? activity.recordGain : undefined,
+      onGainActivity: trackHistory ? activity.recordGain : undefined,
       movements: track ? activity : undefined,
       periodEndExclusive: queryEndExclusive,
       periodEnd: selection.to,
@@ -198,7 +200,7 @@ export async function loadPeriodOverview(args: {
       transactions: baseData.cashFlowTransactions,
       onActivity: (a) => {
         activities.push(a);
-        if (!track) return;
+        if (!trackHistory) return;
         recordSkippedCash(activity, a.unpriced, queryStart, queryEndExclusive);
       },
       periodStart: queryStart,

@@ -80,7 +80,9 @@ Select a bar or balance marker in the Dashboard's History card, or use **Explore
 Period** to select the same dates by keyboard or touch. A separate action opens
 the destination. Escape clears the selection and returns focus to the picker.
 Zero values are selectable. Averages, reference lines and missing valuations
-have no action. Keep partial valuation warnings with the value.
+have no action. Keep partial valuation warnings with the value. For the current
+Yearly flow point, check pricing across the full interval for the selected
+scope, including year-to-date and clipped rolling periods.
 
 Keep the chosen bar outlined or balance marker ringed while hovering elsewhere.
 Shade the chosen bar's column so a zero value stays visible. The picker and

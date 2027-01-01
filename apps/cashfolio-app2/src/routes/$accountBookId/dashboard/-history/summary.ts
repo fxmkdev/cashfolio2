@@ -107,7 +107,9 @@ export function historySummary(
   const issue =
     overview.selectedGranularity === "month"
       ? points[points.length - 1].valuation?.[metric]
-      : overview.flowValuation?.[metric]?.[option?.value ?? "total"];
+      : (overview.flowValuation ?? overview.historyFlowValuation)?.[metric]?.[
+          option?.value ?? "total"
+        ];
   return {
     total,
     issue,
