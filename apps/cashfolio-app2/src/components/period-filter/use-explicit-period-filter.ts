@@ -1,4 +1,3 @@
-import { parseCalendarRange } from "@/shared/reporting/calendar-range";
 import {
   parseLifetimePeriod,
   type LifetimePreset,
@@ -80,8 +79,7 @@ export function useExplicitPeriodFilter({
   const selectedPeriod = useMemo<PeriodSelection | null>(() => {
     if (!available) return null;
     const value = period ?? defaultPeriod;
-    const pinnedRange =
-      value && (parseLifetimePeriod(value) ?? parseCalendarRange(value));
+    const pinnedRange = value && parseLifetimePeriod(value);
     if (pinnedRange)
       return {
         ...pinnedRange,

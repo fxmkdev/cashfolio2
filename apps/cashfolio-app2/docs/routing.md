@@ -666,6 +666,10 @@ existing controllers.
       periods before an asset/liability account's first booking. Previous is
       disabled for periods entirely before that booking. Next advances a single
       month or year to the first selectable period.
+    - If a custom range ends beyond the destination ledger's last selectable
+      month or year, shift the range back to end in that unit. Keep its length
+      where the book start permits. Preserve exact dates on valid Dashboard
+      links. Automatic corrections replace the current history entry.
 - `$accountBookId/transactions/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight all visible booking
     rows for a transaction

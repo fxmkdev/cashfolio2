@@ -1,11 +1,8 @@
 import { Temporal } from "../../src/shared/temporal";
 import { seedDatabase, seedThreeBookingSplitTransaction } from "../support/db";
-import { expect, test } from "../support/fixtures";
+import { expect, test, type Page } from "../support/fixtures";
 
-test("Back skips an automatically corrected category period but keeps explicit selections", async ({
-  page,
-  e2eExternalId,
-}) => {
+async function seedScheduledCategories(e2eExternalId: string) {
   const {
     accountBookId,
     cashAccount,
@@ -15,7 +12,7 @@ test("Back skips an automatically corrected category period but keeps explicit s
   } = await seedDatabase({ userExternalId: e2eExternalId });
   const year = Temporal.Now.plainDateISO("UTC").year + 1;
   for (const [category, month] of [
-    [source, "05"],
+    [source, "06"],
     [destination, "04"],
   ] as const) {
     await seedThreeBookingSplitTransaction({
@@ -27,16 +24,27 @@ test("Back skips an automatically corrected category period but keeps explicit s
     });
   }
 
+  return { accountBookId, year, source, destination };
+}
+
+async function switchCategory(page: Page, source: string, destination: string) {
+  await page
+    .getByRole("button", { name: `Switch Category: ${source}` })
+    .click();
+  await page.getByRole("option", { name: destination, exact: true }).click();
+}
+
+test("Back skips an automatically corrected category period but keeps explicit selections", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const { accountBookId, year, source, destination } =
+    await seedScheduledCategories(e2eExternalId);
   const may = `/${accountBookId}/${source.id}?period=${year}-05`;
   const april = `/${accountBookId}/${destination.id}?period=${year}-04`;
   const period = page.getByTestId("period-picker-trigger");
   await page.goto(may);
-  await page
-    .getByRole("button", { name: `Switch Category: ${source.name}` })
-    .click();
-  await page
-    .getByRole("option", { name: destination.name, exact: true })
-    .click();
+  await switchCategory(page, source.name, destination.name);
   await expect(page).toHaveURL(april);
   await expect(period).toHaveText(`April ${year}`);
   await page.goBack();
@@ -54,4 +62,28 @@ test("Back skips an automatically corrected category period but keeps explicit s
   await page.goBack();
   await expect(page).toHaveURL(april);
   await expect(period).toHaveText(`April ${year}`);
+});
+
+test("Back and Forward preserve a two-month span across different category bounds", async ({
+  page,
+  e2eExternalId,
+}) => {
+  const { accountBookId, year, source, destination } =
+    await seedScheduledCategories(e2eExternalId);
+  const mayJune = `/${accountBookId}/${source.id}?period=months_${year}-05-01_${year}-06-30`;
+  const marchApril = `/${accountBookId}/${destination.id}?period=months_${year}-03-01_${year}-04-30`;
+  const period = page.getByTestId("period-picker-trigger");
+  await page.goto(mayJune);
+  await switchCategory(page, source.name, destination.name);
+  await expect(page).toHaveURL(marchApril);
+  await expect(period).toContainText(/Mar.*Apr/);
+  await expect(
+    page.getByRole("button", { name: "Previous Period" }),
+  ).toBeEnabled();
+  await page.goBack();
+  await expect(page).toHaveURL(mayJune);
+  await expect(period).toContainText(/May.*Jun/);
+  await page.goForward();
+  await expect(page).toHaveURL(marchApril);
+  await expect(period).toContainText(/Mar.*Apr/);
 });
