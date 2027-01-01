@@ -39,13 +39,69 @@ function renderFilter(
 }
 
 describe("explicit period filter configuration and actions", () => {
+  test.each([
+    ["months_2028-04-01_2028-05-31", "months_2028-02-01_2028-03-31"],
+    ["months_2028-02-01_2028-04-30", "months_2028-01-01_2028-03-31"],
+    ["years_2029-01-01_2030-12-31", "years_2027-01-01_2028-12-31"],
+  ])(
+    "keeps the span of %s within the destination ledger",
+    (period, expected) => {
+      const filter = renderFilter({
+        period,
+        clampMinDate: new Date("2020-01-01"),
+        navigationMinDate: new Date("2020-01-01"),
+        maxDate: new Date("2028-03-15"),
+      });
+      expect(filter.selectedPeriod?.value).toBe(expected);
+      expect(filter.controls.picker.active).not.toBeNull();
+      expect(filter.controls.canGoToPreviousPeriod).toBe(true);
+      expect(filter.controls.canGoToNextPeriod).toBe(false);
+    },
+  );
+
+  test("shortens a shifted range at book opening", () => {
+    const filter = renderFilter({ period: "months_2027-01-01_2027-12-31" });
+    expect(filter.selectedPeriod?.value).toBe("months_2026-01-08_2026-10-31");
+  });
+
+  test("keeps a valid link when the book opens after the destination maximum", () => {
+    const period = "months_2027-01-01_2027-02-28";
+    const filter = renderFilter({
+      period,
+      clampMinDate: new Date("2027-01-01"),
+      navigationMinDate: new Date("2027-01-01"),
+    });
+    expect(filter.controls.picker.empty).toBe(true);
+    expect(filter.selectedPeriod?.value).toBe(period);
+  });
+
+  test.each([
+    "months_2026-09-01_2026-10-09",
+    "months_2026-09-01_2026-10-31",
+    "years_2026-01-08_2026-12-31",
+  ])("preserves exact dates in a selectable ledger range %s", (period) => {
+    expect(renderFilter({ period }).selectedPeriod?.value).toBe(period);
+  });
+
+  test("retains a custom Transactions range without applying ledger bounds", () => {
+    const period = "months_2026-09-01_2026-12-31";
+    const filter = renderFilter({
+      period,
+      parsePeriod: parseTransactionsExplicitPeriod,
+      clampPeriod: clampTransactionsExplicitPeriodToBounds,
+    });
+    expect(filter.selectedPeriod?.value).toBe(period);
+  });
+
   test("keeps an empty ledger period selected below its picker minimum", () => {
     const filter = renderFilter({ period: "2026-01" });
     expect(filter.selectedPeriod?.value).toBe("2026-01");
     expect(filter.controls.picker.active?.from.toString()).toBe("2026-01-08");
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     filter.controls.onPeriodStep(1);
-    expect(filter.onPeriodChange.mock.calls).toEqual([["2026-03"]]);
+    expect(filter.onPeriodChange.mock.calls).toEqual([
+      ["2026-03", "selection"],
+    ]);
   });
 
   test("uses Transactions' implicit default without offering clear", () => {
@@ -96,10 +152,10 @@ describe("explicit period filter configuration and actions", () => {
     filter.controls.onClearFilter?.();
     filter.setPeriodFilter("2026-08");
     expect(filter.onPeriodChange.mock.calls).toEqual([
-      ["2026-04"],
-      ["2026"],
-      [undefined],
-      ["2026-08"],
+      ["2026-04", "selection"],
+      ["2026", "selection"],
+      [undefined, "selection"],
+      ["2026-08", "selection"],
     ]);
   });
 

@@ -185,6 +185,7 @@ export const ExpenseCategoryContextView: Story = {
     <LedgerPageStoryHarness
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.EXPENSE}
+      groupPathSegments={["Household", "Food"]}
       returnTarget={{
         label: "Dashboard",
         href: "/storybook-book/dashboard?period=2026-01",
@@ -206,8 +207,31 @@ export const ExpenseCategoryContext: Story = {
       canvas.getByText("Expense Category", { exact: true }),
     ).toBeVisible();
     await expect(
+      canvas.getByTestId("ledger-header-metadata"),
+    ).toHaveTextContent(/^Household \/ Food$/);
+    await expect(
       canvas.getByRole("link", { name: "Back to Dashboard" }),
     ).toHaveAttribute("href", "/storybook-book/dashboard?period=2026-01");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Switch Category: Groceries" }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Categories",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole("listbox", { name: "Categories" })).toBeVisible(),
+    );
+    await expect(
+      screen.queryByRole("checkbox", { name: /Show Archived/ }),
+    ).not.toBeInTheDocument();
+    await expect(
+      screen.getByRole("option", { name: "Groceries" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await userEvent.type(search, "Housing / Rent");
+    await expect(screen.getByRole("option", { name: "Rent" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(search).not.toBeInTheDocument());
     await userEvent.click(
       canvas.getByRole("button", { name: "Category Actions" }),
     );
@@ -234,8 +258,57 @@ export const IncomeCategoryMobile: Story = {
       canvas.getByText("Income Category", { exact: true }),
     ).toBeVisible();
     await expect(
+      canvas.getByTestId("ledger-header-metadata"),
+    ).toHaveTextContent(/^Top Level$/);
+    await expect(
       canvas.getByRole("link", { name: "Back to Checking" }),
     ).toHaveAttribute("href", "/storybook-book/checking");
+  },
+};
+
+export const ArchivedCategoryMobile: Story = {
+  globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
+  render: () => (
+    <LedgerPageStoryHarness
+      accountType={AccountType.EQUITY}
+      equitySubtype={EquityAccountSubtype.EXPENSE}
+      accountActive={false}
+      groupPathSegments={[
+        "Household and Living Expenses",
+        "Food and Everyday Essentials",
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Archived", { exact: true })).toBeVisible();
+    const path = canvas.getByTestId("ledger-header-metadata");
+    await expect(path).toHaveTextContent(
+      /^Household and Living Expenses \/ Food and Everyday Essentials$/,
+    );
+    await expect(path.scrollWidth).toBeLessThanOrEqual(path.clientWidth);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Switch Category: Groceries" }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Categories",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    const toggle = screen.getByRole("checkbox", { name: "Show Archived (1)" });
+    await expect(toggle).toBeChecked();
+    const current = screen.getByRole("option", { name: /Groceries Archived/ });
+    await expect(current).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(search).toHaveAttribute("aria-activedescendant", current.id),
+    );
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(toggle).not.toBeChecked();
+    await expect(search).toHaveFocus();
+    await expect(search).not.toHaveAttribute("aria-activedescendant");
+    await expect(current).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(search).not.toBeInTheDocument());
   },
 };
 
@@ -261,6 +334,9 @@ export const OpeningBalancesDirectVisit: Story = {
     await expect(
       canvas.getByText("System Account", { exact: true }),
     ).toBeVisible();
+    await expect(
+      canvas.queryByTestId("ledger-header-metadata"),
+    ).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("link", { name: /^Back to/ }),
     ).not.toBeInTheDocument();
@@ -297,6 +373,9 @@ export const GainLossContext: Story = {
     await expect(
       canvas.getByText("System-Managed Category", { exact: true }),
     ).toBeVisible();
+    await expect(
+      canvas.queryByTestId("ledger-header-metadata"),
+    ).not.toBeInTheDocument();
     await expect(
       canvas.getByRole("link", { name: "Back to History" }),
     ).toHaveAttribute("href", "/storybook-book/history");

@@ -1,17 +1,18 @@
 import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { pendingImport } from "../-import-arrival";
+import { useCategoryLedgerStatus } from "../-category-ledger-status";
 import {
   LedgerLoadError,
   ImportArrival,
 } from "./-statement-import/confirmed-import";
 import { titleNames } from "../-route-helpers";
-import { useBookNames } from "@/book-names-context";
 import {
   isIncomeAccount,
   isExpenseAccount,
 } from "@/shared/accounts/account-utils";
 import {
   parseLedgerReturnTarget,
+  ledgerReturnSection,
   getLedgerReturnDelta,
 } from "@/shared/navigation/ledger-navigation";
 import {
@@ -35,7 +36,10 @@ import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { useUserLocale } from "@/user-locale-context";
 import { useLedgerPageController } from "./-ledger/page-controller";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
-import { useExplicitPeriodFilter } from "@/components/period-filter/use-explicit-period-filter";
+import {
+  type PeriodChangeHandler,
+  useExplicitPeriodFilter,
+} from "@/components/period-filter/use-explicit-period-filter";
 import {
   parseLedgerExplicitPeriod,
   parseLedgerSearch,
@@ -43,7 +47,6 @@ import {
 } from "./-ledger/page-types";
 import { clampLedgerExplicitPeriodToBounds } from "./-ledger/explicit-period-bounds";
 import { resolvePeriodFilterMinBookingDate } from "./-ledger/period-filter-min-booking-date";
-import { buildLedgerAccountSwitcherData } from "./-ledger/account-switcher-data";
 
 const LedgerPageView = lazy(async () => {
   const module = await import("./-ledger/page-view");
@@ -111,7 +114,9 @@ export function LedgerPageContent() {
     accountBookId,
   );
   const returnNavigation =
-    !isBalanceAccount(loaderData.account) && returnTarget
+    !isBalanceAccount(loaderData.account) &&
+    returnTarget &&
+    ledgerReturnSection(returnTarget.href) !== "Categories"
       ? {
           target: returnTarget,
           onReturn: () => {
@@ -167,9 +172,11 @@ export function LedgerPageContent() {
       loaderData.account.type,
     ],
   );
-  const onPeriodChange = useCallback(
-    (nextPeriodValue: string | undefined) => {
+  const onPeriodChange = useCallback<PeriodChangeHandler>(
+    (nextPeriodValue, reason) => {
       navigate({
+        // Back must skip the out-of-bounds period after switching ledgers.
+        replace: reason === "clamp",
         state: true,
         search: (previousSearch) => ({
           ...previousSearch,
@@ -195,6 +202,8 @@ export function LedgerPageContent() {
       onPeriodChange,
     });
 
+  const isCategory =
+    isIncomeAccount(loaderData.account) || isExpenseAccount(loaderData.account);
   const viewProps = useLedgerPageController({
     loaderData,
     accountBookId,
@@ -202,6 +211,19 @@ export function LedgerPageContent() {
     selectedPeriodValue: selectedPeriod?.value,
     setPeriodFilter,
     pendingScrollRef,
+    onSelectAccount: (nextAccountId) => {
+      pendingScrollRef.current = undefined;
+      void navigate({
+        to: "/$accountBookId/$accountId",
+        params: { accountBookId, accountId: nextAccountId },
+        search: { period: selectedPeriod?.value },
+        state: {
+          ledgerReturnTarget: isCategory
+            ? (returnTarget ?? undefined)
+            : undefined,
+        },
+      });
+    },
     invalidate: () => {
       router.invalidate();
     },
@@ -221,17 +243,9 @@ export function LedgerPageContent() {
       }),
   });
 
-  const names = useBookNames();
-  const accountSwitcherTree = useMemo(
-    () =>
-      isBalanceAccount(loaderData.account)
-        ? buildLedgerAccountSwitcherData({
-            accounts: loaderData.accounts,
-            groups: loaderData.navigationGroups,
-            names,
-          })
-        : undefined,
-    [loaderData, names],
+  useCategoryLedgerStatus(
+    isCategory ? viewProps.account : undefined,
+    loaderData.account.isActive,
   );
 
   return (
@@ -259,26 +273,9 @@ export function LedgerPageContent() {
         }
 
         {...viewProps}
-        accountSwitcher={
-          accountSwitcherTree
-            ? {
-                tree: accountSwitcherTree,
-                onSelectAccount: (nextAccountId) => {
-                  pendingScrollRef.current = undefined;
-                  void navigate({
-                    to: "/$accountBookId/$accountId",
-                    params: { accountBookId, accountId: nextAccountId },
-                    search: { period: selectedPeriod?.value },
-                    state: { ledgerReturnTarget: undefined },
-                  });
-                },
-              }
-            : undefined
-        }
         returnNavigation={returnNavigation}
         onManageCategory={
-          isIncomeAccount(loaderData.account) ||
-          isExpenseAccount(loaderData.account)
+          isCategory
             ? () =>
                 void navigate({
                   ...getAccountManagementDestination(

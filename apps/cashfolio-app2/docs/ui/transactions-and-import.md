@@ -36,21 +36,25 @@ layout/loader for ledger child routes.
     visible. Quick Picks and Apply enforce the same limit.
   - bounds extend through the account's latest booking date, so scheduled future
     bookings can be viewed without turning reports into projections
+  - switching ledgers keeps the selected period within the destination ledger's
+    bounds. Automatic corrections replace the destination history entry so Back
+    returns to the source ledger in one step. User selections add history
+    entries.
   - filtered asset/liability ledgers append a virtual `Balance carried forward`
     row when prior bookings exist
 - **Counterparty names**: Derived from sibling bookings on the same transaction,
   deduplicated
 - **Navigation**: Asset/liability ledgers highlight Accounts. Income and expense
-  ledgers highlight Categories. System ledgers leave navigation unselected. Both
-  types show a compact `Back to {source}` link when opened within the app. The
-  source is captured in router history state from account/category grids,
-  transaction/counterparty links, Dashboard, History, and reconciliation. It
-  preserves the source URL, period, and fragment without adding ledger query
-  parameters or preferences. Opening another ledger captures the immediate
-  source; same-ledger period and transaction-selection changes retain the
-  original context. Reload and Back/Forward preserve context, while
-  direct/new-tab visits without state omit the link. Return traverses to the
-  source history entry, falling back to URL replacement when its index is
+  ledgers highlight Categories. System ledgers leave navigation unselected. When
+  opened from Categories, the sidebar link returns to the displayed category's
+  tab and preserves **Show Archived**, enabling it for an archived category.
+  Drilldowns from Dashboard, History, Transactions and reconciliation into
+  category and system ledgers show a compact `Back to {source}` link.
+  Counterparty links capture the immediate source. Switching categories by
+  title, changing periods and selecting transactions retain the original source
+  URL, period and fragment in router history state. Reload and Back/Forward
+  preserve context. Direct visits without state omit the link. Return traverses
+  to the source history entry, falling back to URL replacement when its index is
   unavailable.
 - **Classification badges**: Income Category, Expense Category, System Account
   (Opening Balances), and System-Managed Category (Gain/Loss). Names remain user

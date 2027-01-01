@@ -1,4 +1,9 @@
 import { pendingImport } from "./-import-arrival";
+import { useState } from "react";
+import {
+  CategoryLedgerStatusContext,
+  type CategoryLedgerStatus,
+} from "./-category-ledger-status";
 import { getBookNames } from "@/server/accounts";
 import { BookNamesProvider } from "@/book-names-context";
 import { BookRoleContext } from "@/components/book-role";
@@ -16,6 +21,7 @@ import { UserLocaleProvider } from "@/user-locale-context";
 import {
   getActiveSection,
   getAccountsLinkSearch,
+  getCategoriesLinkSearch,
   getPeriodLinkSearch,
   hasLedgerAccountLoaderData,
 } from "./-route-helpers";
@@ -95,19 +101,22 @@ function AccountBookLayout() {
     canAccessAdmin,
   } = Route.useLoaderData();
   const { accountBookId } = Route.useParams();
-  const { href, pathname, locationSearch, matches } = useRouterState({
-    select: (state) => ({
-      href: state.location.href,
-      pathname: state.location.pathname,
-      locationSearch: state.location.search as Record<string, unknown>,
-      matches: state.matches.map((match) => ({
-        routeId: match.routeId,
-        account: hasLedgerAccountLoaderData(match.loaderData)
-          ? match.loaderData.account
-          : null,
-      })),
-    }),
-  });
+  const [categoryStatus, setCategoryStatus] = useState<CategoryLedgerStatus>();
+  const { href, pathname, locationSearch, matches, ledgerReturnTarget } =
+    useRouterState({
+      select: (state) => ({
+        href: state.location.href,
+        ledgerReturnTarget: state.location.state.ledgerReturnTarget,
+        pathname: state.location.pathname,
+        locationSearch: state.location.search as Record<string, unknown>,
+        matches: state.matches.map((match) => ({
+          routeId: match.routeId,
+          account: hasLedgerAccountLoaderData(match.loaderData)
+            ? match.loaderData.account
+            : null,
+        })),
+      }),
+    });
 
   return (
     <BookRoleContext.Provider value={role} key={accountBookId}>
@@ -138,10 +147,18 @@ function AccountBookLayout() {
                 locationSearch,
                 matches,
               })}
+              categoriesLinkSearch={getCategoriesLinkSearch({
+                accountBookId,
+                matches,
+                ledgerReturnTarget,
+                categoryStatus,
+              })}
               periodLinkSearch={getPeriodLinkSearch(locationSearch)}
             >
               <ReturnFeatureFlagsProvider flags={returnFeatureFlags}>
-                <Outlet />
+                <CategoryLedgerStatusContext.Provider value={setCategoryStatus}>
+                  <Outlet />
+                </CategoryLedgerStatusContext.Provider>
               </ReturnFeatureFlagsProvider>
             </AccountBookShell>
           </UserLocaleProvider>

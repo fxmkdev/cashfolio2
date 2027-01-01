@@ -13,6 +13,8 @@ export function clampTransactionsExplicitPeriodToBounds(args: {
   maxDate: Date;
 }): string {
   const { selectedPeriod, minBookingDate, maxDate } = args;
+  // Transaction links retain the exact calendar range from the source.
+  if (selectedPeriod.granularity === "multi-year") return selectedPeriod.value;
   const { minYear, maxYear } = getYearBounds({ minBookingDate, maxDate });
   const clampedYear = Math.min(Math.max(selectedPeriod.year, minYear), maxYear);
 

@@ -182,12 +182,15 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     system ledgers leave the sidebar unselected. Nested gain/loss reconciliation
     remains under Dashboard.
   - Ledger entry links capture their immediate source URL, label, and history
-    index in typed router history state. Category/system ledgers show a compact
-    return link that preserves source search/fragment state and survives reload
-    and Back/Forward. Same-ledger period changes and transaction highlighting
-    preserve this state. Direct visits have no inferred return destination.
-    Return navigation traverses to the source history index when available,
-    otherwise replaces the current entry with the validated same-book URL.
+    index in typed router history state. Category and system ledgers show a
+    compact return link for drilldowns. When the source is Categories, the
+    sidebar link serves this purpose. It opens the displayed category's tab and
+    preserves Show Archived. Archived ledgers always enable Show Archived on
+    that link. Direct visits have no inferred return destination. The source
+    URL, including search and fragment, survives reload, Back/Forward, period
+    changes, transaction highlighting and switching categories by title. Return
+    navigation traverses to the source history index when available, otherwise
+    replaces the current entry with the validated same-book URL.
   - Loads account-book switcher options and current user profile claims at shell
     level. The footer keeps account-book actions in the account-book menu and
     sign-out in the user menu. The shared user menu links to isolated
@@ -663,6 +666,10 @@ existing controllers.
       periods before an asset/liability account's first booking. Previous is
       disabled for periods entirely before that booking. Next advances a single
       month or year to the first selectable period.
+    - If a custom range ends beyond the destination ledger's last selectable
+      month or year, shift the range back to end in that unit. Keep its length
+      where the book start permits. Preserve exact dates on valid Dashboard
+      links. Automatic corrections replace the current history entry.
 - `$accountBookId/transactions/route.tsx` uses:
   - `transactionId?: string` to auto-scroll and highlight all visible booking
     rows for a transaction

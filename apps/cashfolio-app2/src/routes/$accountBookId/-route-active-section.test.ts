@@ -3,6 +3,7 @@ import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
 import {
   titleNames,
   getAccountsLinkSearch,
+  getCategoriesLinkSearch,
   getActiveSection,
   parseDesktopRailCollapsedPreference,
 } from "./-route-helpers";
@@ -188,6 +189,69 @@ describe("getActiveSection", () => {
         accountBookId: "book-1",
       }),
     ).toBe("settings");
+  });
+});
+
+describe("getCategoriesLinkSearch", () => {
+  function search(
+    subtype: EquityAccountSubtype,
+    href?: string,
+    isActive = true,
+    categoryStatus?: { id: string; isActive: boolean },
+  ) {
+    return getCategoriesLinkSearch({
+      accountBookId: "book",
+      matches: [
+        {
+          routeId: "/$accountBookId/$accountId",
+          account: {
+            id: "current",
+            type: AccountType.EQUITY,
+            equityAccountSubtype: subtype,
+            isActive,
+          },
+        },
+      ],
+      ledgerReturnTarget: href ? { href, label: "Categories" } : undefined,
+      categoryStatus,
+    });
+  }
+  it("applies a refreshed status only to the matching ledger", () => {
+    const archived = { id: "current", isActive: false };
+    expect(
+      search("EXPENSE", "/book/report", true, archived)?.showArchived,
+    ).toBe(true);
+    expect(
+      search("EXPENSE", "/book/report", true, { ...archived, id: "previous" })
+        ?.showArchived,
+    ).toBe(false);
+    expect(
+      search("INCOME", undefined, false, { id: "current", isActive: true })
+        ?.showArchived,
+    ).toBe(false);
+  });
+  it("follows the displayed category while keeping the source list's archive setting", () => {
+    expect(
+      search("EXPENSE", "/book/categories?tab=EQUITY-INCOME&showArchived=true"),
+    ).toEqual({
+      tab: "EQUITY-EXPENSE",
+      showArchived: true,
+    });
+    expect(search("INCOME", undefined, false)).toEqual({
+      tab: "EQUITY-INCOME",
+      showArchived: true,
+    });
+    expect(search("GAIN_LOSS")).toBeUndefined();
+  });
+  it.each([
+    "/book/cash?showArchived=true",
+    "/other/categories?showArchived=true",
+    "/book/categories?showArchived=false",
+  ])("does not infer archive visibility from %s", (href) => {
+    expect(search("EXPENSE", href)).toEqual({
+      tab: "EQUITY-EXPENSE",
+      showArchived: false,
+    });
   });
 });
 

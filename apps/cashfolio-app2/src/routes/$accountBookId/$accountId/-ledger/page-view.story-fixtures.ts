@@ -153,7 +153,7 @@ export function createLedgerStoryAccount(
         isActive: options.accountActive ?? true,
         type: AccountType.EQUITY,
         isCashAccount: false,
-        groupPathSegments: ["Equity"],
+        groupPathSegments: options.groupPathSegments ?? [],
       }
     : {
         ...assetAccount,

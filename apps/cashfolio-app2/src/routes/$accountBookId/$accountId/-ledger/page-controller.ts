@@ -8,9 +8,18 @@ import { deleteTransactions, rebookBookings } from "@/server/transactions";
 import { useRebookTargets } from "@/hooks/use-rebook-targets";
 import { useBulkTransactionActions } from "@/hooks/use-bulk-transaction-actions";
 import { useCallback, useMemo } from "react";
-import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
+import { AccountType } from "@/.prisma-client/enums";
 import type { SimpleTransactionDraftValues } from "@/components/transactions/simple-transaction-modal";
 import { createAccountBookUnitUsage } from "@/shared/accounts/account-book-unit-usage";
+import {
+  isExpenseAccount,
+  isIncomeAccount,
+  isOpeningBalancesAccount,
+} from "@/shared/accounts/account-utils";
+import {
+  buildLedgerAccountSwitcherData,
+  buildLedgerCategorySwitcherData,
+} from "./account-switcher-data";
 import {
   useLedgerAccountActions,
   type OnLedgerAccountDeleted,
@@ -35,6 +44,7 @@ type LedgerPageControllerArgs = {
   pendingScrollRef: { current: string | undefined };
   invalidate: () => void;
   onAccountDeleted: OnLedgerAccountDeleted;
+  onSelectAccount: (accountId: string) => void;
   onOpenImportPage: () => void;
 };
 
@@ -50,6 +60,22 @@ function useLedgerSource(args: LedgerPageControllerArgs) {
       }),
     );
   const names = useBookNames();
+  const { t } = useTranslation("accounts");
+  const tree = useMemo(() => {
+    if (isIncomeAccount(source.account) || isExpenseAccount(source.account))
+      return buildLedgerCategorySwitcherData({
+        accounts: source.accounts,
+        names,
+        income: t("income"),
+        expenses: t("expenses"),
+      });
+    if (source.account.type === AccountType.BALANCE)
+      return buildLedgerAccountSwitcherData({
+        accounts: source.accounts,
+        groups: source.navigationGroups,
+        names,
+      });
+  }, [source, names, t]);
   const loaderData = useMemo(
     () => ({
       ...source,
@@ -69,13 +95,13 @@ function useLedgerSource(args: LedgerPageControllerArgs) {
       refreshNames(),
     ]);
   }, [refreshPageConstraints, refreshAssetClasses, refreshNames]);
-  return { loaderData, onRefreshConstraints };
+  return { loaderData, onRefreshConstraints, tree };
 }
 
 export function useLedgerPageController(
   args: LedgerPageControllerArgs,
 ): Omit<LedgerPageViewProps, "onRowDataUpdated"> {
-  const { loaderData, onRefreshConstraints } = useLedgerSource(args);
+  const { loaderData, onRefreshConstraints, tree } = useLedgerSource(args);
   const { account, accounts, accountGroups, existingNodes } = loaderData;
   const unitUsage = useMemo(
     () =>
@@ -191,15 +217,6 @@ export function useLedgerPageController(
     });
 
   const isEquity = account.type === AccountType.EQUITY;
-  const isIncome =
-    account.type === AccountType.EQUITY &&
-    account.equityAccountSubtype === EquityAccountSubtype.INCOME;
-  const isExpense =
-    account.type === AccountType.EQUITY &&
-    account.equityAccountSubtype === EquityAccountSubtype.EXPENSE;
-  const isOpeningBalances =
-    account.type === AccountType.EQUITY &&
-    account.equityAccountSubtype === EquityAccountSubtype.OPENING_BALANCES;
 
   const rows = loaderData.rows;
 
@@ -209,9 +226,9 @@ export function useLedgerPageController(
     selectedPeriodValue: args.selectedPeriodValue,
     referenceCurrency: loaderData.referenceCurrency,
     isEquity,
-    isOpeningBalances,
-    isIncome,
-    isExpense,
+    isOpeningBalances: isOpeningBalancesAccount(account),
+    isIncome: isIncomeAccount(account),
+    isExpense: isExpenseAccount(account),
     onEditClick: handleEditClick,
     onRebookClick: workflow.openRebook,
     onCopyClick: handleCopyClick,
@@ -225,6 +242,9 @@ export function useLedgerPageController(
 
   return {
     onRefreshConstraints,
+    accountSwitcher: tree
+      ? { tree, onSelectAccount: args.onSelectAccount }
+      : undefined,
     ...accountActions,
     bulkActions,
     account,

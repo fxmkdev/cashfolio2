@@ -58,8 +58,6 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         return t("navigation:dashboard");
       case "History":
         return t("navigation:history");
-      case "Categories":
-        return t("assetClasses:categories");
       default:
         return target.label;
     }

@@ -326,9 +326,10 @@ hierarchy. Show Archived sits beside the tabs, defaults off on fresh URLs, and
 filters real persisted rows without virtual Archived branches. Selection moves
 complete subtrees, including hidden archived descendants. Open Ledger and
 double-click both open an individual category’s ledger, including for archived
-categories. Back to Categories restores the tab and Show Archived setting.
-Existing lifecycle rules apply, including archiving nonzero-balance categories.
-Expansion survives visibility changes.
+categories. From a category ledger, the Categories sidebar link opens the
+current category’s tab and retains the list’s Show Archived setting. Existing
+lifecycle rules apply, including archiving nonzero-balance categories. Expansion
+survives visibility changes.
 
 Asset Classes retains direct assignment counts and explanatory copy. Every class
 can contain children. It has no Type/Status columns, archive actions, or Show

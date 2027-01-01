@@ -29,6 +29,8 @@ export function LedgerAccountSwitcher({
 }: LedgerAccountSwitcherProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { t } = useTranslation("transactions");
+  const categories = tree.kind === "categories";
+  const searchLabel = categories ? t("searchCategories") : t("search");
   const switcher = useAccountSwitcher({ account, tree, onSelectAccount });
   const {
     query,
@@ -70,7 +72,11 @@ export function LedgerAccountSwitcher({
           <UnstyledButton
             ref={triggerRef}
             className={classes.trigger}
-            aria-label={t("switchName", { name: account.name })}
+            aria-label={
+              categories
+                ? t("switchCategoryName", { name: account.name })
+                : t("switchName", { name: account.name })
+            }
             aria-haspopup="listbox"
             aria-expanded={combobox.dropdownOpened}
             aria-controls={combobox.dropdownOpened ? optionsId : undefined}
@@ -86,14 +92,14 @@ export function LedgerAccountSwitcher({
         </Combobox.Target>
         <Tooltip
           target={triggerRef}
-          label={t("switch")}
+          label={categories ? t("switchCategory") : t("switch")}
           disabled={combobox.dropdownOpened}
         />
         <FocusTrap active={combobox.dropdownOpened}>
           <Combobox.Dropdown>
             <Combobox.Search
-              aria-label={t("search")}
-              placeholder={t("search")}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               role="combobox"
               aria-expanded={combobox.dropdownOpened}
               aria-controls={optionsId}
@@ -107,7 +113,11 @@ export function LedgerAccountSwitcher({
             <Combobox.Options
               id={optionsId}
               ref={optionsRef}
-              aria-label={t("navigation:accounts")}
+              aria-label={
+                categories
+                  ? t("assetClasses:categories")
+                  : t("navigation:accounts")
+              }
               className={classes.options}
             >
               <ScrollArea.Autosize
@@ -147,7 +157,9 @@ export function LedgerAccountSwitcher({
                 ))}
               </ScrollArea.Autosize>
               {!options.length && (
-                <Combobox.Empty>{t("noAccounts")}</Combobox.Empty>
+                <Combobox.Empty>
+                  {categories ? t("noCategories") : t("noAccounts")}
+                </Combobox.Empty>
               )}
             </Combobox.Options>
             {switcher.hasArchived && (

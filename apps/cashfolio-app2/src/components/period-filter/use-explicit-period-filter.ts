@@ -1,4 +1,3 @@
-import { parseCalendarRange } from "@/shared/reporting/calendar-range";
 import {
   parseLifetimePeriod,
   type LifetimePreset,
@@ -32,6 +31,11 @@ type PeriodSelection = {
   lifetime?: LifetimePreset;
 };
 
+export type PeriodChangeHandler = (
+  value: string | undefined,
+  reason: "selection" | "clamp",
+) => void;
+
 type ExplicitPeriodFilterOptions = {
   available: boolean;
   period: string | undefined;
@@ -52,7 +56,7 @@ type ExplicitPeriodFilterOptions = {
   maxDate: Date;
   currentDate?: Date;
   allowClear: boolean;
-  onPeriodChange: (value: string | undefined) => void;
+  onPeriodChange: PeriodChangeHandler;
 };
 
 export function useExplicitPeriodFilter({
@@ -75,8 +79,7 @@ export function useExplicitPeriodFilter({
   const selectedPeriod = useMemo<PeriodSelection | null>(() => {
     if (!available) return null;
     const value = period ?? defaultPeriod;
-    const pinnedRange =
-      value && (parseLifetimePeriod(value) ?? parseCalendarRange(value));
+    const pinnedRange = value && parseLifetimePeriod(value);
     if (pinnedRange)
       return {
         ...pinnedRange,
@@ -138,7 +141,7 @@ export function useExplicitPeriodFilter({
       );
   }, [selectedPeriod]);
   const setPeriodFilter = useCallback(
-    (value: string | undefined) => onPeriodChange(value),
+    (value: string | undefined) => onPeriodChange(value, "selection"),
     [onPeriodChange],
   );
   useEffect(() => {
@@ -148,9 +151,9 @@ export function useExplicitPeriodFilter({
       clampedPeriodValue &&
       period !== clampedPeriodValue
     ) {
-      setPeriodFilter(clampedPeriodValue);
+      onPeriodChange(clampedPeriodValue, "clamp");
     }
-  }, [available, clampedPeriodValue, period, setPeriodFilter]);
+  }, [available, clampedPeriodValue, period, onPeriodChange]);
 
   const periodMode = selectedPeriod?.granularity ?? unfilteredPeriodMode;
   const selectedYear = selectedPeriod?.year ?? maxDate.getUTCFullYear();

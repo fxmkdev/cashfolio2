@@ -307,6 +307,9 @@ test("only editable category ledgers highlight Categories and offer management",
     await expect(
       page.getByRole("button", { name: /^Switch Account:/ }),
     ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /^Switch Category:/ }),
+    ).toHaveCount(id === archivedId ? 1 : 0);
     await expect(page.getByText(badge, { exact: true })).toBeVisible();
     await expectCategorySection(page, id !== archivedId);
     await expect(page.getByRole("link", { name: /^Back to/ })).toHaveCount(0);
@@ -399,7 +402,11 @@ test.describe("category ledger on touchscreens", () => {
     );
     await open.tap();
     await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
-    await page.getByRole("link", { name: "Back to Categories" }).click();
+    await expect(
+      page.getByRole("link", { name: "Back to Categories" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Toggle Navigation" }).tap();
+    await page.getByRole("link", { name: "Categories", exact: true }).tap();
     await expect(page).toHaveURL(source);
     await expect(open).toBeVisible();
   });
@@ -411,8 +418,14 @@ test("income category management retains its tab and fresh archive default", asy
   const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=false`;
   await page.goto(source);
   await agGridRowByText(page, "E2E Navigation Salary").dblclick();
-  const back = page.getByRole("link", { name: "Back to Categories" });
-  await expect(back).toHaveAttribute("href", source);
+  await expect(
+    page.getByRole("button", {
+      name: "Switch Category: E2E Navigation Salary",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Back to Categories" }),
+  ).toHaveCount(0);
   await expectCategorySection(page);
   await page
     .getByRole("button", { name: "Category Actions", exact: true })
@@ -424,6 +437,58 @@ test("income category management retains its tab and fresh archive default", asy
   await expect(
     page.getByRole("checkbox", { name: "Show Archived" }),
   ).not.toBeChecked();
+});
+
+test("switching from Income to Expenses preserves the list's archive setting", async ({
+  page,
+}) => {
+  const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=true`;
+  await page.goto(source);
+  await agGridRowByText(page, "E2E Navigation Salary").dblclick();
+  const path = page.getByTestId("ledger-header-metadata");
+  await expect(path).toHaveText("Top Level");
+  await page
+    .getByRole("button", { name: "Switch Category: E2E Navigation Salary" })
+    .click();
+  const search = page.getByRole("combobox", { name: "Search Categories" });
+  await search.fill("E2E Navigation Retired");
+  await expect(page.getByText("No categories found")).toBeVisible();
+  const toggle = page.getByRole("checkbox", { name: /Show Archived/ });
+  await expect(toggle).toHaveAccessibleName("Show Archived (1)");
+  await expect(toggle).not.toBeChecked();
+  await search.press("Alt+a");
+  await expect(search).toHaveValue("E2E Navigation Retired");
+  const archived = page.getByRole("option", {
+    name: /E2E Navigation Retired Archived/,
+  });
+  await expect(archived).toBeVisible();
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
+  await page
+    .getByRole("button", { name: "Switch Category: E2E Navigation Retired" })
+    .click();
+  await expect(toggle).toBeChecked();
+  await expect(archived).toHaveAttribute("aria-selected", "true");
+  await toggle.click();
+  await expect(archived).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
+  await search.fill(seeded.expenseAccount.name);
+  await page
+    .getByRole("option", { name: seeded.expenseAccount.name, exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/${seeded.expenseAccount.id}`,
+  );
+  await expect(path).toHaveText("Equity / E2E Expenses");
+  await expect(
+    page.getByRole("link", { name: "Back to Categories" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Categories", exact: true }).click();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/categories?tab=EQUITY-EXPENSE&showArchived=true`,
+  );
 });
 
 test("report category drilldown returns to the selected report period", async ({
@@ -454,6 +519,27 @@ test("report category drilldown returns to the selected report period", async ({
   const back = page.getByRole("link", { name: "Back to Dashboard" });
   await expect(back).toHaveAttribute("href", source);
   await expectCategorySection(page);
+  await page
+    .getByRole("button", {
+      name: `Switch Category: ${seeded.expenseAccount.name}`,
+    })
+    .click();
+  const search = page.getByRole("combobox", { name: "Search Categories" });
+  await search.fill("E2E Navigation Salary");
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/${incomeId}?period=2026-01`,
+  );
+  await expect(back).toHaveAttribute("href", source);
+  await page.goBack();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/${seeded.expenseAccount.id}?period=2026-01`,
+  );
+  await page.goForward();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/${incomeId}?period=2026-01`,
+  );
   await back.click();
   await expect(page).toHaveURL(source);
 });
@@ -515,17 +601,20 @@ test("browser Back restores the multi-year unit, category table and expanded pat
 test("return navigation falls back to the validated URL without a usable history index", async ({
   page,
 }) => {
-  const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=false`;
+  const source = `/${seeded.accountBookId}/transactions?period=2026-01`;
   await page.goto(`/${seeded.accountBookId}/${incomeId}`);
   await page.evaluate(
     (href) =>
       history.replaceState(
-        { ...history.state, ledgerReturnTarget: { href, label: "Categories" } },
+        {
+          ...history.state,
+          ledgerReturnTarget: { href, label: "Transactions" },
+        },
         "",
       ),
     source,
   );
   await page.reload();
-  await page.getByRole("link", { name: "Back to Categories" }).click();
+  await page.getByRole("link", { name: "Back to Transactions" }).click();
   await expect(page).toHaveURL(source);
 });
