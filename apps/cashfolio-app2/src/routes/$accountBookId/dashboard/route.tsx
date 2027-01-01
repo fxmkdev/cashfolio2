@@ -7,7 +7,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { Suspense, lazy, useMemo } from "react";
+import { Suspense, lazy, useEffect, useMemo } from "react";
 import { buildHistoryAccountDrillNavigation } from "@/shared/reporting/history-account-drilldown";
 import type {
   HistoryReturn,
@@ -93,13 +93,12 @@ function ReportLayout() {
 // Keep a bounded set of client-only snapshots, keyed by the actual source entry.
 const historyReturns = new Map<string, HistoryReturn>();
 
-export function ReportPageContent() {
+function useHistoryNavigation(
+  accountBookId: string,
+  selectedPeriodValue: string,
+): HistoryNavigation {
   const ledgerNavigationState = useLedgerNavigationState();
-  const { accountBookId } = Route.useParams();
-  const { period: selectedPeriodValue } = Route.useLoaderDeps();
-  const { overview, netWorthReconciliation } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/$accountBookId/dashboard" });
-  const detail = getReportDetailPeriods(overview);
   const entry = useRouterState({
     select: (state) => state.location.state.__TSR_key,
   });
@@ -109,7 +108,13 @@ export function ReportPageContent() {
     () => (key ? historyReturns.get(key) : undefined),
     [key],
   );
-  const historyNavigation: HistoryNavigation = {
+  // Consume a return once. Later visits after closing the picker shouldn't
+  // revive its selection or move focus back to the chart.
+  useEffect(() => {
+    if (key && restore && historyReturns.get(key) === restore)
+      historyReturns.delete(key);
+  }, [key, restore]);
+  return {
     restore,
     restoreKey: restore ? key : undefined,
     open(source, target) {
@@ -138,7 +143,19 @@ export function ReportPageContent() {
         });
     },
   };
+}
 
+export function ReportPageContent() {
+  const ledgerNavigationState = useLedgerNavigationState();
+  const { accountBookId } = Route.useParams();
+  const { period: selectedPeriodValue } = Route.useLoaderDeps();
+  const { overview, netWorthReconciliation } = Route.useLoaderData();
+  const navigate = useNavigate({ from: "/$accountBookId/dashboard" });
+  const detail = getReportDetailPeriods(overview);
+  const historyNavigation = useHistoryNavigation(
+    accountBookId,
+    selectedPeriodValue,
+  );
   return (
     <Suspense fallback={null}>
       <ReportPageView

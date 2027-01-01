@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
 import { resolveBookingPeriodRange } from "@/shared/transactions/transaction-period";
-import { historyPointPeriod } from "./point-navigation";
+import { historyPointChoices, historyPointPeriod } from "./point-navigation";
 import { yearlySummary } from "./yearly-history";
 import { historyBatch, olderBook } from "./card.story-fixtures";
 
@@ -9,6 +9,32 @@ const book = {
   minBookingDate: "2021-03-14T00:00:00.000Z",
   periodDateRange: { from: "2026-03-01", to: "2026-03-27" },
 };
+
+test("only labels a selected flow as partial when its pricing evidence warrants it", () => {
+  const incomplete = { flows: true, balances: false };
+  const [a, b, c] = historyBatch.points;
+  const points = [
+    { ...a, incomplete },
+    { ...b, incomplete, valuation: { income: "unavailable" as const } },
+    { ...c, incomplete, valuation: { expenses: "unavailable" as const } },
+  ];
+  const choices = historyPointChoices(points, book, "expenses", "en-US");
+  expect(choices.map((item) => [item.value, item.issue])).toEqual([
+    ["2026-01", "partial"],
+    ["2026-02", undefined],
+  ]);
+  const current = yearlySummary(
+    olderBook,
+    "expenses",
+    600,
+    points[2],
+    [],
+    "en-US",
+  ).points;
+  expect(
+    historyPointChoices(current, olderBook, "expenses", "en-US")[0].issue,
+  ).toBeUndefined();
+});
 test.each([
   ["2026-02", undefined, "2026-02-28", "2026-02", false],
   ["2026-03", undefined, "2026-03-27", "months_2026-03-01_2026-03-27", true],

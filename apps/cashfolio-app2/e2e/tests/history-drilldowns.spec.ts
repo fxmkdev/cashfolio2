@@ -120,6 +120,15 @@ test("embedded History keeps clipped dates and returns to the selected category 
   await expect(page).toHaveURL(source);
   await expect(picker).toHaveValue("2026-01");
   await expect(metric).toHaveValue(seeded.expenseAccount.name);
+  await picker.press("Escape");
+  await expect(picker).toHaveValue("");
+  await page.goForward();
+  await expectPeriodDestination(page, book + "/dashboard", period);
+  await expect(picker.locator("option")).toHaveCount(2);
+  await page.goBack();
+  await expect(page).toHaveURL(source);
+  await expect(picker.locator("option")).toHaveCount(3);
+  await expect(picker).toHaveValue("");
 });
 
 test("monthly expense bar opens only that month and Back restores History scope", async ({

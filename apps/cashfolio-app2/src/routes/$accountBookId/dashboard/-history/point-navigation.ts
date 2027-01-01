@@ -1,4 +1,9 @@
 import type { PeriodHistoryPoint } from "@/server/period-history";
+import {
+  isAreaHistoryMetric,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import type { UserLocale } from "@/user-locale";
 import type { HistoryViewSelection } from "@/shared/reporting/history-scope";
 import type { HistoryAccountDrillTarget } from "@/shared/reporting/history-account-drilldown";
 import { rangeValue } from "@/shared/reporting/calendar-range";
@@ -27,6 +32,46 @@ type Coverage = {
   periodDateRange: { from: string; to: string };
   minBookingDate: string;
 };
+
+export function historyPointChoices(
+  points: PeriodHistoryPoint[],
+  overview: Coverage,
+  metric: HistoryMetric,
+  locale: UserLocale,
+) {
+  const dates = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const kind = isAreaHistoryMetric(metric) ? "balances" : "flows";
+  return points.flatMap((point) => {
+    // Annual evidence is sparse. An absent key means this metric is fully
+    // valued, even if another flow or balance is incomplete.
+    const issue = point.valuation
+      ? point.valuation[metric]
+      : point.incomplete?.[kind]
+        ? ("partial" as const)
+        : undefined;
+    if (issue === "unavailable") return [];
+    const range = historyPointPeriod(point, overview);
+    if (!range) return [];
+    const end = new Date(range.to);
+    return [
+      {
+        ...range,
+        value: point.periodValue,
+        label: dates.formatRange(new Date(range.from), end),
+        close: dates.format(end),
+        amount: point[metric],
+        issue,
+      },
+    ];
+  });
+}
+
+export type HistoryChoice = ReturnType<typeof historyPointChoices>[number];
 
 // The label and periodValue can both describe a whole year even for YTD.
 // Earlier months in a single-month report also predate the report itself.

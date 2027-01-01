@@ -162,8 +162,13 @@ export function yearlySummary(
   points.push({
     ...lastMonth,
     [metric]: current,
-    // Use report-wide pricing evidence for the selected point.
-    valuation: issue ? { [metric]: issue } : undefined,
+    // Flows use report-wide evidence. Only balances describe the last close.
+    incomplete: balance ? lastMonth.incomplete : undefined,
+    valuation: balance
+      ? lastMonth.valuation
+      : issue
+        ? { [metric]: issue }
+        : undefined,
     periodValue: getSelectedExplicitPeriodValue(overview),
     periodLabel: range,
     periodStartDate: from,
