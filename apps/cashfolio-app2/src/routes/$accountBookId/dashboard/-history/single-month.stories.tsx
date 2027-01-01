@@ -35,12 +35,7 @@ export const MonthToDate: Story = {
     await expect(
       within(figures).getByRole("button", { name: /150\.00$/ }),
     ).toHaveTextContent(/150$/);
-    await expect(figures).toHaveTextContent(
-      "Trailing Monthly Average (2 complete months)",
-    );
-    await expect(
-      within(figures).getByRole("button", { name: /225\.00$/ }),
-    ).toHaveTextContent(/225$/);
+    await expect(figures).not.toHaveTextContent(/Average/);
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
@@ -62,10 +57,7 @@ export const PartialOpeningMonth: Story = {
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
     await history.findByText(/Mar 12.*17, 2026/, { selector: "p" });
-    await expect(
-      history.getByText("Trailing Monthly Average (0 complete months)"),
-    ).toBeVisible();
-    await expect(history.getByText("—")).toBeVisible();
+    await expect(history.queryByText(/Average/)).toBeNull();
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
     await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -93,8 +85,8 @@ export const BeforeOpeningMonth: Story = {
   },
 };
 
-export const BalanceAfterAverageFailure: Story = {
-  name: "Closing Balances After a Failed Monthly Average",
+export const BalancesWithoutLookback: Story = {
+  name: "Closing Balances Without Extra History",
   tags: ["regression", "!autodocs"],
   args: {
     selectedPeriodValue: "mtd",
@@ -111,12 +103,12 @@ export const BalanceAfterAverageFailure: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const history = await monthlyHistory(canvas);
-    await history.findByRole("button", { name: "Retry" });
+    await history.findByText("Total");
     for (const metric of ["netWorth", "assets", "liabilities"]) {
       await userEvent.click(canvas.getByTestId(`period-stat-card-${metric}`));
       await expect(await history.findByText("Closing Balance")).toBeVisible();
       await expect(history.queryByRole("alert")).toBeNull();
     }
-    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
   },
 };

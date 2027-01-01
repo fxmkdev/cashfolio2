@@ -33,12 +33,12 @@ function settings(count = 5) {
   };
 }
 it.each([3, 5, 10, 2])(
-  "preserves actuals, scale and annual average across display choices over %i years",
+  "preserves actuals and zero baseline across display choices over %i years",
   (count) => {
     const props = settings(count);
     for (const unit of ["total", "monthlyAverage", "annualAverage"] as const) {
       const { overview } = buildPeriodDisplay(props.overview, unit);
-      const { line, options } = annualChartModel(
+      const { amount, options } = annualChartModel(
         { ...props, overview },
         englishReportT,
       );
@@ -46,16 +46,11 @@ it.each([3, 5, 10, 2])(
         ...Array(count - 1).fill(0),
         1200,
       ]);
-      expect(options.axes?.y).toMatchObject({
-        preferredMax: 1200 / count,
-        crossLines: expect.arrayContaining([
-          expect.objectContaining({ value: 1200 / count, lineDash: "dot" }),
-        ]),
-      });
-      expect(line?.label).toBe(
-        `Annual Average (${2026 - count}–2025 · ${count} Years)`,
-      );
-      expect(line?.value).toBe(props.currencyFormatter.format(1200 / count));
+      expect(options.axes?.y?.crossLines).toMatchObject([
+        { value: 0, lineDash: [5, 5] },
+      ]);
+      expect(options.axes?.y).not.toHaveProperty("preferredMax");
+      expect(amount).toBe(1200);
     }
   },
 );
@@ -64,7 +59,7 @@ it("takes the signed scope total from the overview even when annual amounts roun
   const props = settings();
   props.overview.historyScopeTotals!.expenses["account:groceries"] = -51;
   props.points[4].expenses = -51.04;
-  const { line, primary, options } = annualChartModel(
+  const { amount, options } = annualChartModel(
     {
       ...props,
       scope: "account:groceries",
@@ -72,17 +67,13 @@ it("takes the signed scope total from the overview even when annual amounts roun
     },
     englishReportT,
   );
-  expect(primary.value).toBe("-€51.00");
-  expect(line?.value).toBe("-€10.20");
-  expect(options.axes?.y?.crossLines).toContainEqual(
-    expect.objectContaining({ value: -10.2 }),
-  );
+  expect(amount).toBe(-51);
   const renderer = options.series![0].tooltip!.renderer as (
     p: unknown,
   ) => unknown;
   expect(renderer({ datum: options.data![4] })).toEqual({
     heading: "2025",
-    data: [{ label: "Expenses / Groceries", value: "-€51.04" }, line],
+    data: [{ label: "Expenses / Groceries", value: "-€51.04" }],
   });
 });
 
@@ -91,13 +82,14 @@ it("retains a zero line but omits single-year and unavailable averages", () => {
   props.overview.stats.expenses = 0;
   const zero = annualChartModel(props, englishReportT);
   expect(zero.options.axes?.y?.crossLines).toMatchObject([
-    { lineDash: "dot", value: 0 },
+    { lineDash: [5, 5], value: 0 },
   ]);
-  expect(annualChartModel(settings(1), englishReportT).line).toBeUndefined();
+  expect(
+    annualChartModel(settings(1), englishReportT).options.series,
+  ).toHaveLength(1);
   props.overview.flowValuation = { expenses: { total: "unavailable" } };
   const unavailable = annualChartModel(props, englishReportT);
-  expect(unavailable.primary.value).toBe("—");
-  expect(unavailable.line).toBeUndefined();
+  expect(unavailable.amount).toBeNull();
 });
 
 it.each([-80, 0, 80])(
@@ -140,18 +132,14 @@ it("renders the latest scoped balance without a line and gaps only missing years
   props.points[1].valuation = { netWorth: "unavailable" };
   props.points[4].netWorth = -80;
   const chart = annualChartModel(props, englishReportT);
-  expect(chart.primary).toEqual({
-    label: "Closing Balance (Dec 31, 2025)",
-    value: "-€80.00",
-  });
-  expect(chart.line).toBeUndefined();
+  expect(chart.amount).toBe(-80);
   expect(chart.options.series?.[0].type).toBe("area");
   expect(chart.options.data?.[1].netWorth).toBeNull();
   props.points[4].valuation = { netWorth: "unavailable" };
-  expect(annualChartModel(props, englishReportT).primary.value).toBe("—");
+  expect(annualChartModel(props, englishReportT).amount).toBeNull();
 });
 
-it("labels partial and missing years accessibly and keeps the full divisor", () => {
+it("labels partial and missing years accessibly", () => {
   const props = settings();
   props.overview.flowValuation = { expenses: { total: "partial" } };
   props.points[0].valuation = { income: "unavailable" };
@@ -165,7 +153,7 @@ it("labels partial and missing years accessibly and keeps the full divisor", () 
     0,
     1200,
   ]);
-  expect(chart.line?.value).toBe("€240.00 · Partial Data");
+  expect(chart.issue).toBe("partial");
   const element = (
     <MantineProvider>
       <AnnualChart {...props} />
@@ -175,10 +163,10 @@ it("labels partial and missing years accessibly and keeps the full divisor", () 
   expect(html).toContain('aria-label="Expenses (2021–2025)"');
   expect(html).toContain("Gaps indicate missing valuations for 2022.");
   expect(html).toContain("2025 · €1,200.00 · Partial Data");
-  expect(renderReport(element, "de")).toContain(
+  expect(renderReport(element, "de")).not.toContain(
     "Jahresdurchschnitt (2021–2025 · 5 Jahre)",
   );
-  expect(renderReport(element, "es")).toContain(
+  expect(renderReport(element, "es")).not.toContain(
     "Promedio anual (2021–2025 · 5 años)",
   );
 });
@@ -201,8 +189,7 @@ it("labels both partial bars with actual dates and keeps conversion gaps without
   }));
   props.points[0].valuation = { expenses: "partial" };
   props.points[14].valuation = { expenses: "unavailable" };
-  const { options, line, actuals } = annualChartModel(props, englishReportT);
-  expect(line).toBeUndefined();
+  const { options, actuals } = annualChartModel(props, englishReportT);
   expect(options.data).toHaveLength(15);
   expect(options.data?.[0].year).toMatch(/Jul 15.*Dec 31.*2012/);
   expect(options.data?.[14].year).toMatch(/Jan 1.*Jul 14.*2026/);
@@ -211,13 +198,18 @@ it("labels both partial bars with actual dates and keeps conversion gaps without
   expect(actuals[0].status).toBe("partial");
 });
 
-it("shows the precise annual average in three-decimal currencies", () => {
+it("shows the precise total in three-decimal currencies", () => {
   const props = settings(2);
   props.currencyFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "KWD",
   });
   props.overview.stats.expenses = 2.99;
-  const { line } = annualChartModel(props, englishReportT);
-  expect(line?.value).toBe(props.currencyFormatter.format(1.495));
+  expect(
+    renderReport(
+      <MantineProvider>
+        <AnnualChart {...props} />
+      </MantineProvider>,
+    ),
+  ).toContain(props.currencyFormatter.format(2.99));
 });

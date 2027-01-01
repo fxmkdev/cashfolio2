@@ -114,19 +114,14 @@ export function createChangeFormatter(
   };
 }
 
-export function comparisonBaseline(
+export function comparisonAverage(
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
 ) {
-  const previous = points.at(-1)?.[metric] ?? null;
-  const count = points.length;
-  const average =
-    !isAreaHistoryMetric(metric) && count >= 2
-      ? toMoneyNumber(
-          moneyDivide(moneySum(points.map((point) => point[metric])), count),
-        )
-      : null;
-  return { previous, average, count };
+  if (points.length < 2) return null;
+  return toMoneyNumber(
+    moneyDivide(moneySum(points.map((point) => point[metric])), points.length),
+  );
 }
 
 export function yearlySummary(
@@ -153,18 +148,6 @@ export function yearlySummary(
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
     return [{ ...point, periodStartDate: from, periodLabel: label(from, to) }];
   });
-  // Summary cards use numeric baselines with a shared warning. Only the
-  // History chart leaves unavailable comparisons blank.
-  const baseline = comparisonBaseline(points, metric);
-  const previous =
-    points.at(-1)?.valuation?.[metric] === "unavailable"
-      ? null
-      : baseline.previous;
-  const average = points.some(
-    (point) => point.valuation?.[metric] === "unavailable",
-  )
-    ? null
-    : baseline.average;
   const { from, to } = overview.periodDateRange;
   const range = label(
     from > overview.minBookingDate ? from : overview.minBookingDate,
@@ -185,13 +168,5 @@ export function yearlySummary(
     periodStartDate: from,
     periodEndDate: to,
   });
-  return {
-    points,
-    current,
-    range,
-    previous,
-    average,
-    count: baseline.count,
-    ...(issue && { issue }),
-  };
+  return { points, range };
 }

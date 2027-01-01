@@ -172,7 +172,9 @@ export const July2012: Story = {
       }),
     );
     await choose("All Complete Years");
-    await canvas.findByText("Annual Average (2013–2025 · 13 Years)");
+    await within(
+      await canvas.findByRole("region", { name: "Yearly History" }),
+    ).findByText("2013–2025");
     await expect(show()).toHaveValue("Annual Average");
     await userEvent.click(show());
     await userEvent.click(

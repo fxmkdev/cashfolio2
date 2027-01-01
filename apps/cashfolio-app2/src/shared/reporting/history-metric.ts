@@ -47,3 +47,7 @@ export function isAreaHistoryMetric(
 ): metric is AreaHistoryMetric {
   return (AREA_HISTORY_METRICS as readonly string[]).includes(metric);
 }
+
+export function rollingWindowSize(mode: "month" | "year") {
+  return mode === "year" ? 5 : 12;
+}

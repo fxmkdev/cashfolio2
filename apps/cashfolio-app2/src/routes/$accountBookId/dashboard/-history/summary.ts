@@ -1,13 +1,11 @@
 import { reportAmount } from "../-amount-format";
 import type { TFunction } from "i18next";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
-import { moneyDivide, moneySum, toMoneyNumber } from "@/shared/money";
 import {
   isAreaHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
-import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import type { PeriodHistoryPoint } from "@/server/period-history";
 import type { ReportPageViewProps } from "../-page-view";
 
@@ -20,46 +18,12 @@ export function formatHistoryActual(
   t: TFunction<string>,
   rounded = false,
 ) {
-  if (issue === "unavailable") return "— · " + t("reports:valuationMissing");
+  if (issue === "unavailable")
+    return ["—", t("reports:valuationMissing")].join(" · ");
   const amount = rounded
     ? reportAmount(currency, value)
     : currency.format(value);
   return issue ? [amount, t("reports:partialData")].join(" · ") : amount;
-}
-
-function monthlyAverage(
-  overview: Pick<
-    Overview,
-    "minBookingDate" | "periodDateRange" | "selectedGranularity"
-  >,
-  points: PeriodHistoryPoint[],
-  metric: HistoryMetric,
-  earlierPoints: PeriodHistoryPoint[],
-) {
-  // Month charts include earlier points. Only the book opening can clip them.
-  const { from } = overview.periodDateRange;
-  const start = (
-    overview.selectedGranularity === "month" || from < overview.minBookingDate
-      ? overview.minBookingDate
-      : from
-  ).slice(0, 10);
-  const completeBars = points.filter((point) => {
-    const end = toUtcPlainDate(new Date(point.periodEndDate));
-    return (
-      end.day === end.daysInMonth && end.with({ day: 1 }).toString() >= start
-    );
-  });
-  // The earlier range contains only complete months, including zero months.
-  const complete = [...earlierPoints, ...completeBars];
-  const count = complete.length;
-  return {
-    count,
-    average: count
-      ? toMoneyNumber(
-          moneyDivide(moneySum(complete.map((point) => point[metric])), count),
-        )
-      : null,
-  };
 }
 
 export function historySummary(
@@ -67,7 +31,6 @@ export function historySummary(
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
   option?: HistoryScopeOption,
-  earlierPoints: PeriodHistoryPoint[] = [],
 ) {
   if (isAreaHistoryMetric(metric)) {
     return {
@@ -113,6 +76,5 @@ export function historySummary(
   return {
     total,
     issue,
-    ...monthlyAverage(overview, points, metric, earlierPoints),
   };
 }

@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { historyMetricOptions } from "@/shared/reporting/history-metric";
 import {
-  earlierAverageRange,
   matchesReportHistory,
   reportHasStarted,
   reportHistoryOptions,
@@ -17,21 +16,14 @@ import {
 
 describe("singleMonthHistoryRange", () => {
   it.each([
-    ["2026-02-28", "2020-01-01", "2025-03-01", 12, "2026-03", undefined],
-    [
-      "2026-03-17",
-      "2020-01-01",
-      "2025-04-01",
-      12,
-      undefined,
-      { from: "2025-03-01", to: "2025-03-31" },
-    ],
-    ["2026-03-17", "2025-03-10", "2025-04-01", 12, undefined, undefined],
-    ["2026-03-17", "2026-02-10", "2026-02-10", 2, undefined, undefined],
-    ["2026-03-17", "2026-03-17", "2026-03-17", 1, undefined, undefined],
+    ["2026-02-28", "2020-01-01", "2025-03-01", 12, "2026-03"],
+    ["2026-03-17", "2020-01-01", "2025-04-01", 12, undefined],
+    ["2026-03-17", "2025-04-10", "2025-04-10", 12, undefined],
+    ["2026-03-17", "2026-02-15", "2026-02-15", 2, undefined],
+    ["2026-03-17", "2026-03-17", "2026-03-17", 1, undefined],
   ] as const)(
     "shows history through %s for a book opened %s",
-    (to, minBookingDate, from, pageSize, before, earlier) => {
+    (to, minBookingDate, from, pageSize, before) => {
       const periodDateRange = singleMonthHistoryRange({
         periodDateRange: { from: to.slice(0, 7) + "-01", to },
         minBookingDate,
@@ -40,58 +32,6 @@ describe("singleMonthHistoryRange", () => {
       expect(
         reportHistoryWindow({ periodDateRange, currentMonthValue: "2026-03" }),
       ).toEqual({ pageSize, before });
-      expect(earlierAverageRange({ periodDateRange, minBookingDate })).toEqual(
-        earlier,
-      );
-    },
-  );
-});
-
-describe("earlierAverageRange", () => {
-  const periodDateRange = { from: "2026-01-01", to: "2026-04-21" };
-  it.each([
-    ["2026-01-15", "2025-01-01", 12],
-    ["2026-04-21", "2025-04-01", 9],
-    ["2026-04-30", "2025-05-01", 8],
-    ["2026-12-30", "2025-12-01", 1],
-  ])("fills the months before the report ending %s", (to, from, pageSize) => {
-    const range = earlierAverageRange({
-      periodDateRange: { ...periodDateRange, to },
-      minBookingDate: "2020-01-01",
-    });
-    expect(range).toEqual({ from, to: "2025-12-31" });
-    expect(
-      reportHistoryWindow({
-        periodDateRange: range!,
-        currentMonthValue: "2026-12",
-      }),
-    ).toEqual({ before: "2026-01", pageSize });
-  });
-
-  it.each([
-    ["2025-10-01", "2025-10-01"],
-    ["2025-10-02", "2025-11-01"],
-  ])(
-    "starts at the first complete month after opening on %s",
-    (minBookingDate, from) => {
-      expect(earlierAverageRange({ periodDateRange, minBookingDate })).toEqual({
-        from,
-        to: "2025-12-31",
-      });
-    },
-  );
-
-  it.each([
-    ["2025-01-01", "2025-12-31", "2021-01-01"],
-    ["2025-04-01", "2026-03-31", "2021-01-01"],
-    ["2026-01-01", "2026-04-21", "2025-12-15"],
-    ["2026-02-15", "2026-04-21", "2026-02-15"],
-  ])(
-    "needs no additional history for %s through %s (book starts %s)",
-    (from, to, minBookingDate) => {
-      expect(
-        earlierAverageRange({ periodDateRange: { from, to }, minBookingDate }),
-      ).toBeUndefined();
     },
   );
 });
@@ -194,7 +134,6 @@ describe("reportHistoryOptions", () => {
     }),
   };
   const baseline = { type: "line", value: 0, lineDash: [5, 5] };
-  const dotted = { type: "line", lineDash: "dot" };
   it("shows the final month's unpriced total for a category priced in an earlier month", () => {
     const [january, february] = historyBatch.points;
     const result = historySummary(
@@ -237,11 +176,11 @@ describe("reportHistoryOptions", () => {
       };
       const months = historyBatch.points.slice(0, 2);
       const monthly = historySummary(report, months, "expenses", option);
-      if (!("total" in monthly)) throw new Error("Expected a flow");
+      if (monthly.total === undefined) throw new Error("Expected a flow");
       expect(monthly.total).toBe(amount);
       expect(monthly.issue).toBe(issue);
       const actuals = reportHistoryOptions(
-        { ...chartSettings, points: months, metric: "expenses", average: null },
+        { ...chartSettings, points: months, metric: "expenses" },
         englishReportT,
       );
       expect(actuals.data?.map((row) => row.expenses)).toEqual([1500, 2800]);
@@ -260,7 +199,6 @@ describe("reportHistoryOptions", () => {
           points: yearly.points,
           yearly: true,
           metric: "expenses",
-          average: null,
         },
         englishReportT,
       );
@@ -282,7 +220,7 @@ describe("reportHistoryOptions", () => {
       valuation: i === 0 ? { netWorth: "unavailable" as const } : undefined,
     }));
     const chart = reportHistoryOptions(
-      { ...chartSettings, points, metric: "netWorth", average: null },
+      { ...chartSettings, points, metric: "netWorth" },
       englishReportT,
     );
     expect(chart.data?.map((point) => point.netWorth)).toEqual([null, 0]);
@@ -308,11 +246,11 @@ describe("reportHistoryOptions", () => {
       points,
     };
     const bars = reportHistoryOptions(
-      { ...settings, average: 5, metric: "expenses" },
+      { ...settings, metric: "expenses" },
       englishReportT,
     );
     expect(bars.axes?.y?.crossLines).toContainEqual(
-      expect.objectContaining({ ...dotted, value: 5 }),
+      expect.objectContaining(baseline),
     );
     expect(bars.data?.map((p) => (yearly ? p.year : p.month))).toEqual(
       yearly ? ["2024", "2025"] : ["Jan", "Feb"],
@@ -325,7 +263,7 @@ describe("reportHistoryOptions", () => {
     expect(bar.itemStyler({ datum: points[0] }).fillOpacity).toBe(0.45);
     expect(bar.itemStyler({ datum: points[1] }).fillOpacity).toBeUndefined();
     const area = reportHistoryOptions(
-      { ...settings, average: null, metric: "assets" },
+      { ...settings, metric: "assets" },
       englishReportT,
     );
     expect(area.axes?.y?.crossLines).toHaveLength(1);
@@ -345,45 +283,13 @@ describe("reportHistoryOptions", () => {
           ...p,
           periodValue: `12m-${p.periodValue}-12`,
         })),
-        average: null,
+
         metric: "netWorth",
       },
       englishReportT,
     );
     expect(rolling.data?.map((p) => p.year)).toEqual(["Dec 2024", "Dec 2025"]);
   });
-  it.each([
-    {
-      average: 225,
-      bounds: { preferredMax: 225 },
-      lines: [baseline, { ...dotted, value: 225 }],
-    },
-    {
-      average: -12.5,
-      bounds: { preferredMin: -12.5 },
-      lines: [baseline, { ...dotted, value: -12.5 }],
-    },
-    { average: 0, bounds: {}, lines: [{ ...dotted, value: 0 }] },
-    { average: null, bounds: {}, lines: [baseline] },
-  ])(
-    "uses the summary average $average for the reference line",
-    ({ average, bounds, lines }) => {
-      const seriesLabel = "Expenses / Food / Groceries";
-      const options = reportHistoryOptions(
-        {
-          ...chartSettings,
-          points: [],
-          metric: "expenses",
-          seriesLabel,
-          average,
-        },
-        englishReportT,
-      );
-      expect(options.axes?.y).toMatchObject({ ...bounds, crossLines: lines });
-      expect(options.series).toMatchObject([{ yName: seriesLabel }]);
-    },
-  );
-
   it.each(historyMetricOptions(englishReportT))(
     "shows one series for $label",
     ({ value: metric, label }) => {
@@ -406,12 +312,12 @@ describe("reportHistoryOptions", () => {
         {
           ...chartSettings,
           metric,
-          average: balance ? null : point[metric],
+
           points: [point],
         },
         englishReportT,
       );
-      expect(options.axes?.y?.crossLines).toHaveLength(balance ? 1 : 2);
+      expect(options.axes?.y?.crossLines).toMatchObject([baseline]);
       expect(options.data).toMatchObject([{ ...point, month: "May" }]);
       expect(options.series).toMatchObject([
         {

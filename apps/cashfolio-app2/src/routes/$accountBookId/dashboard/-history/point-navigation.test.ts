@@ -61,7 +61,7 @@ test("uses full-range pricing for partial Yearly choices even when March is pric
       "expenses",
       scoped ? groceries : undefined,
     );
-    if (!("total" in summary)) throw new Error("Expected a flow total");
+    if (summary.total === undefined) throw new Error("Expected a flow total");
     const yearly = yearlySummary(
       overview,
       "expenses",

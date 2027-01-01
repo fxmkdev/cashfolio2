@@ -160,3 +160,19 @@ export function createHistoryAreaSeries(
     },
   };
 }
+
+export function historyLineStyle(
+  kind: "rolling" | "cumulative",
+  stroke: string,
+  fill: string,
+) {
+  const rolling = kind === "rolling";
+  return {
+    type: "line" as const,
+    highlight: seriesHighlight.marker,
+    stroke,
+    strokeWidth: rolling ? 2 : 3,
+    ...(rolling && { lineDash: [6, 4] }),
+    marker: { size: rolling ? 5 : 6, fill, stroke },
+  };
+}

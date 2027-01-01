@@ -23,7 +23,6 @@ function chart(metric: "netWorth" | "expenses") {
       metric,
       colors,
       singleMonth: true,
-      average: metric === "expenses" ? 5 : null,
       currencyFormatter: new Intl.NumberFormat("en-US"),
       locale: "en-US",
     },

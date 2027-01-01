@@ -69,6 +69,21 @@ const scopedMetrics = [
   "netWorth",
 ] as const;
 
+export function sameHistorySnapshot(
+  a: ReportHistoryBatch,
+  b: ReportHistoryBatch,
+) {
+  return (
+    a.revision === b.revision &&
+    a.referenceCurrency === b.referenceCurrency &&
+    a.freshness?.userId === b.freshness?.userId &&
+    a.freshness?.utcDay === b.freshness?.utcDay &&
+    a.freshness?.publication === b.freshness?.publication &&
+    (!a.freshness || a.freshness.revision === a.revision) &&
+    (!b.freshness || b.freshness.revision === b.revision)
+  );
+}
+
 function matchesPage(
   overview: Overview,
   batch: ReportHistoryBatch,
@@ -160,6 +175,7 @@ export async function loadAnnualHistory(
   ) => Promise<ReportHistoryBatch>,
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,
+  purpose: "actuals" | "rolling" = "actuals",
 ) {
   let window = annualHistoryWindow(overview);
   const { count, month, unit, key } = historySpan(overview);
@@ -179,14 +195,7 @@ export async function loadAnnualHistory(
         )
       : undefined;
     if (window.lifetimePeriod && page.nextBefore !== next) return null;
-    const identity = pages[0]?.freshness;
-    if (
-      pages.length &&
-      (identity?.userId !== page.freshness?.userId ||
-        identity?.utcDay !== page.freshness?.utcDay ||
-        identity?.publication !== page.freshness?.publication)
-    )
-      return null;
+    if (pages.length && !sameHistorySnapshot(pages[0], page)) return null;
     pages.push(page);
     if (!page.nextBefore || !remaining) break;
     window = {
@@ -196,6 +205,9 @@ export async function loadAnnualHistory(
     };
   }
   if (!pages.length) return null;
+  // A scoped series can have no activity anywhere in the earlier window.
+  // The visible range already validated membership. Each page echoes the scope.
+  if (purpose === "rolling" && !remaining) return mergePages(pages);
   const merged = mergePages(pages);
   return matchesAnnualHistory(overview, merged, metric, scope) ? merged : null;
 }
@@ -211,19 +223,14 @@ export function annualSummary(
     return {
       balance: true,
       amount: issue === "unavailable" ? null : last[metric],
-      average: null,
       issue,
     };
   }
-  const averageUnit = monthlySeries(overview)
-    ? "monthlyAverage"
-    : "annualAverage";
-  const display = buildPeriodDisplay(overview, averageUnit);
+  const display = buildPeriodDisplay(overview, "total");
   const { total, value, issue } = display.flow(metric, scope);
   return {
     balance: false,
     amount: value === null ? null : total,
-    average: display.unit === averageUnit ? value : null,
     issue,
   };
 }

@@ -345,8 +345,11 @@ test("period picker keeps monthly history and the selected metric when switching
   await history.getByText("Yearly", { exact: true }).click();
   const yearly = page.getByRole("region", { name: "Yearly History" });
   await expect(
-    yearly.getByText("Previous Year", { exact: true }),
+    yearly.getByText("Closing Balance", { exact: true }),
   ).toBeVisible();
+  await expect(yearly.getByText("Previous Year", { exact: true })).toHaveCount(
+    0,
+  );
   await expect(yearly.getByLabel("Metric")).toHaveValue("Net Worth");
   await expect(yearly.locator("canvas").first()).toBeVisible();
   await yearly.getByText("Monthly", { exact: true }).click();

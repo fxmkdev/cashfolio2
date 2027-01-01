@@ -60,9 +60,7 @@ export const Manual: Story = {
       await canvas.findByRole("region", { name: "Monthly History" }),
     );
     await history.findByText(/Mar 1.*17, 2026/, { selector: "p" });
-    await history.findByText(
-      "Trailing Monthly Average (Last 12 Complete Months)",
-    );
+    await expect(history.queryByText("Change")).toBeNull();
     const expenses = canvas.getByRole("heading", {
       name: "Expenses Breakdown",
     });
@@ -93,13 +91,14 @@ export const Manual: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
     await expect(trigger).toHaveTextContent("Same Period Last Year");
-    // The chart, one additional complete month for the average and the comparison.
-    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
+    await history.findByText(/Mar 1.*17, 2025/);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
     await chooseComparison(canvasElement, "Select Another Period");
     const open = within(await canvas.findByRole("dialog"));
     await userEvent.click(open.getByRole("button", { name: "September 2025" }));
     await userEvent.click(open.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(trigger).toHaveFocus());
+    await history.findByText(/Sep 1.*17, 2025/);
     await header.findByText(/Compared with Sep 1.*17, 2025/);
     await expect(trigger).toHaveTextContent("Sep 2025");
     await userEvent.click(trigger);

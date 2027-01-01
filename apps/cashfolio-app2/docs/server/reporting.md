@@ -44,8 +44,28 @@ gain/loss and Flow of Funds detail requests.
 **Show As** uses the original overview in the browser. It changes neither loader
 inputs nor cache keys. Fixed spans load [annual History](#annual-history)
 independently of report comparisons and scope or detail reads. They skip
-trailing averages and monthly History. Switching units keeps the same overview,
-annual points and drill targets.
+trailing monthly averages and monthly History. Switching units keeps the same
+overview, annual points and drill targets.
+
+## Rolling History
+
+Only the optional rolling line needs extra chart data. Request the prefix before
+the first complete chart unit, up to 11 months or 4 years. A custom range that
+starts mid-month or mid-year may need that full unit in the prefix. Keep its
+clipped bar for actuals and cumulative amounts.
+
+Use the same scoped reader as the timeline, with exact date pins for custom and
+multi-year prefixes. Request per-metric pricing for monthly points, including
+rolling prefixes, and for all comparison windows. Annual batches already include
+this information. Validate dates, scope selection, currency, revision and
+snapshot identity. A selected scope may have no earlier activity. Use only
+visible points for scope options. On a failed prefix request keep the actuals
+and any averages with enough data, and offer Retry.
+
+Validate scoped actuals, comparisons and rolling points against the original
+book data's revision, user, UTC day and price publication. If the server reports
+a revision conflict or a snapshot differs, hide the affected data, keep verified
+actuals visible and offer Reload Dashboard.
 
 ## Annual History
 
@@ -63,10 +83,10 @@ flags describe the whole point, while `valuation` identifies partial or
 unavailable figures for the selected scope. Show a warning for a priced subtotal
 and a gap for a missing valuation. An inactive year remains zero.
 
-The annual reference line uses the selected flow's overview total and the
-eligible `annualAverage` from the
-[display model](../ui/reporting.md#display-model). It stays fixed across **Show
-As** changes. Year-end balances have no reference line.
+Use the selected scope's overview total or closing balance across **Show As**
+changes. Reuse the report comparison window for a book total. Request the same
+window for a selected scope, including a scope with no prior activity. Keep
+lifetime charts independent of comparison requests.
 
 ## Lifetime reports
 

@@ -1,16 +1,13 @@
+import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
 import type { TFunction } from "i18next";
-import { Temporal } from "@/shared/temporal";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import type {
   PeriodHistoryBatchResponse,
   PeriodHistoryPoint,
 } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
-import type {
-  AgCartesianChartOptions,
-  AgCartesianCrossLineOptions,
-} from "ag-charts-community";
+import type { AgCartesianChartOptions } from "ag-charts-community";
 import {
   getHistoryMetricLabel,
   isAreaHistoryMetric,
@@ -26,7 +23,6 @@ import {
 } from "@/components/charts/dashboard-chart-theme";
 
 type ReportDates = { from: string; to: string };
-export const AVERAGE_MONTHS = 12;
 
 // Only the chart looks back. The report and its comparisons stay on one month.
 export function singleMonthHistoryRange({
@@ -57,30 +53,6 @@ export function reportHasStarted({
   minBookingDate: string;
 }) {
   return periodDateRange.to.slice(0, 10) >= minBookingDate.slice(0, 10);
-}
-
-// Only fetch complete months that precede the visible bars. The day after
-// the report end falls in the first month excluded from the average.
-export function earlierAverageRange({
-  periodDateRange,
-  minBookingDate,
-}: {
-  periodDateRange: ReportDates;
-  minBookingDate: string;
-}): ReportDates | undefined {
-  const { first, end } = reportMonths(periodDateRange);
-  const start = end
-    .add({ days: 1 })
-    .with({ day: 1 })
-    .subtract({ months: AVERAGE_MONTHS });
-  const opening = toUtcPlainDate(new Date(minBookingDate));
-  const firstFull =
-    opening.day === 1 ? opening : opening.with({ day: 1 }).add({ months: 1 });
-  const from =
-    Temporal.PlainDate.compare(start, firstFull) < 0 ? firstFull : start;
-  const to = first.toPlainDate({ day: 1 }).subtract({ days: 1 });
-  if (Temporal.PlainDate.compare(from, to) > 0) return undefined;
-  return { from: from.toString(), to: to.toString() };
 }
 
 function reportMonths(range: ReportDates) {
@@ -164,53 +136,28 @@ export function matchesReportHistory(
 
 export const MONTHLY_CHART_HEIGHT = 320;
 
-function historyCrossLines(
-  average: number | null,
-  colors: DashboardChartThemeColors,
-): AgCartesianCrossLineOptions[] {
-  const crossLines: AgCartesianCrossLineOptions[] = [];
-  if (average !== 0) {
-    crossLines.push({
-      type: "line",
-      value: 0,
-      stroke: colors.zeroLineColor,
-      lineDash: [5, 5],
-    });
-  }
-  if (average !== null) {
-    crossLines.push({
-      type: "line",
-      value: average,
-      stroke: colors.chartTextColor,
-      strokeWidth: 2,
-      lineDash: "dot",
-    });
-  }
-  return crossLines;
-}
-
 export function reportHistoryOptions(
   {
     points,
     metric,
-    average,
     seriesLabel,
     yearly = false,
     singleMonth = false,
     annual = false,
     annualLabels,
+    lines,
     colors,
     currencyFormatter,
     locale,
   }: {
     points: PeriodHistoryPoint[];
     metric: HistoryMetric;
-    average: number | null;
     seriesLabel?: string;
     yearly?: boolean;
     singleMonth?: boolean;
     annual?: boolean;
     annualLabels?: string[];
+    lines?: HistoryLineModel;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -274,6 +221,7 @@ export function reportHistoryOptions(
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
+        ...lines?.rows[index],
         ...(point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]:
@@ -283,18 +231,26 @@ export function reportHistoryOptions(
     height: MONTHLY_CHART_HEIGHT,
     background: { visible: false },
     theme: { params: dashboardThemeParams(colors) },
-    legend: { enabled: false },
+    legend: lines ? { enabled: true, toggleSeries: false } : { enabled: false },
+    ...(lines && { tooltip: { mode: "shared" as const } }),
     axes: {
       x: { type: "category" },
       y: {
         type: "number",
-        // The trailing average can lie beyond every visible bar.
-        preferredMin: average !== null && average < 0 ? average : undefined,
-        preferredMax: average !== null && average > 0 ? average : undefined,
         label: { formatter: ({ value }) => compact.format(value) },
-        crossLines: historyCrossLines(average, colors),
+        crossLines: [
+          {
+            type: "line",
+            value: 0,
+            stroke: colors.zeroLineColor,
+            lineDash: [5, 5],
+          },
+        ],
       },
     },
-    series: [series],
+    series: [
+      series,
+      ...(lines ? lineSeries(lines, args.categoryKey, colors) : []),
+    ],
   };
 }

@@ -156,8 +156,8 @@ export const loadWithPriorMonths: LoadReportHistory = async (request) => {
       ],
     },
     points: Array.from({ length: request.data.pageSize }, (_, index) => {
-      const month = Temporal.PlainYearMonth.from("2025-03").add({
-        months: index,
+      const month = Temporal.PlainYearMonth.from("2026-01").subtract({
+        months: request.data.pageSize - index,
       });
       return {
         ...batch.points[0],
@@ -191,8 +191,7 @@ export const yearToDate = {
   minBookingDate: december.minBookingDate,
 };
 
-// December is both a complete report and the first month in the next year's
-// average. An absent category still contributes a zero to that average.
+// A retained category may disappear when switching back to December.
 export function loadWithDecember(available: boolean): LoadReportHistory {
   return async (request) => {
     const batch = await loadHistory(request);

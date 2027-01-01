@@ -132,7 +132,7 @@ export const Explore: Story = {
       { kind: "ledger", accountId: "groceries" },
     );
     await userEvent.click(card.getByText("Yearly"));
-    await card.findByText("Average (3 Years)");
+    await card.findByRole("option", { name: /2025/ });
     await expect(
       card.queryByRole("button", { name: "Category Ledger" }),
     ).toBeNull();
@@ -190,12 +190,73 @@ export const Restore: Story = {
 let scopedResponse: Promise<void>;
 let releaseScope: () => void;
 
-export const InterruptedRestore: Story = {
-  beforeEach: () => {
-    scopedResponse = new Promise<void>((resolve) => {
-      releaseScope = resolve;
-    });
+function deferScope() {
+  scopedResponse = new Promise<void>((resolve) => {
+    releaseScope = resolve;
+  });
+}
+
+export const ChooseDuringRestore: Story = {
+  beforeEach: deferScope,
+  args: {
+    ...Restore.args,
+    loadHistory: async (request) => {
+      if (request.data.expenseScope && request.data.comparisonPeriod)
+        await scopedResponse;
+      return loadWithPriorMonths(request);
+    },
   },
+  play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Yearly History",
+      }),
+    );
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await userEvent.selectOptions(picker, "2026");
+    await userEvent.tab();
+    releaseScope();
+    await within(picker).findByRole("option", { name: /2025/ });
+    await expect(picker).toHaveValue("2026");
+    await expect(picker).not.toHaveFocus();
+    await expect(card.getByText("Current Period")).toBeVisible();
+  },
+};
+
+let offline: boolean;
+export const RetryRestore: Story = {
+  beforeEach: () => {
+    offline = true;
+  },
+  args: {
+    ...Restore.args,
+    loadHistory: async (request) => {
+      if (offline && request.data.expenseScope && request.data.comparisonPeriod)
+        throw new Error("offline");
+      return loadWithPriorMonths(request);
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Yearly History",
+      }),
+    );
+    const retry = await card.findByRole("button", { name: "Retry" });
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    await expect(picker).toHaveValue("");
+    offline = false;
+    await userEvent.click(retry);
+    await within(picker).findByRole("option", { name: /2025/ });
+    await expect(picker).toHaveValue("2025");
+    await expect(picker).toHaveFocus();
+  },
+};
+
+export const InterruptedRestore: Story = {
+  beforeEach: deferScope,
   args: {
     historyNavigation: {
       open: fn(),

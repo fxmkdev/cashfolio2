@@ -147,6 +147,7 @@ function verifyPublications(
 }
 
 function readBatches(responses: Response[], total: number, scenario: Scenario) {
+  // The edit always falls in the last visible period, including on UTC boundaries.
   const batches = responses.map((response, index) => {
     expect(response.status()).toBe(200);
     const header = response.headers()["x-history-benchmark"];

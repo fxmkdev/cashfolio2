@@ -234,3 +234,31 @@ export const HistoryPricing: Story = {
     ).toBe(true);
   },
 };
+
+export const HistoryLinePricing: Story = {
+  name: "Unpriced and Partially Priced History Lines",
+  tags: ["regression", "!autodocs"],
+  args: HistoryPricing.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await userEvent.click(canvas.getByTestId("period-stat-card-income"));
+    await userEvent.click(
+      await history.findByRole("button", { name: "Lines" }),
+    );
+    const body = within(canvasElement.ownerDocument.body);
+    for (const name of ["Rolling Average", "Cumulative"]) {
+      await userEvent.click(
+        await body.findByRole("menuitemcheckbox", { name }),
+      );
+    }
+    await userEvent.keyboard("{Escape}");
+    await history.findByText(
+      /Rolling Average \(2 months\) — · Valuation unavailable · Cumulative — · Valuation unavailable/,
+    );
+    await selectGroceries(history);
+    await history.findByText(
+      /Rolling Average \(2 months\) CHF\s*50\.00 · Partial Data · Cumulative CHF\s*100\.00 · Partial Data/,
+    );
+  },
+};

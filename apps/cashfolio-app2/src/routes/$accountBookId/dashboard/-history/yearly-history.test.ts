@@ -80,7 +80,7 @@ describe("yearly report comparisons", () => {
     ])
       expect(matchesComparisons(overview, { ...batch, ...change })).toBe(false);
   });
-  it("uses the selected report total and averages only the three earlier totals", () => {
+  it("uses the selected report total alongside three earlier totals", () => {
     const summary = yearlySummary(
       overview,
       "expenses",
@@ -89,7 +89,6 @@ describe("yearly report comparisons", () => {
       earlier,
       "en-US",
     );
-    expect(summary).toMatchObject({ count: 3, average: 2600, previous: 2800 });
     expect(summary.points.map((p) => p.expenses)).toEqual([
       2400, 2600, 2800, 3000,
     ]);
@@ -105,7 +104,6 @@ describe("yearly report comparisons", () => {
       [earlier[0], point(2024, 0), earlier[2]],
       "en-US",
     );
-    expect(summary).toMatchObject({ average: 1400, count: 2, previous: 2800 });
     expect(summary.points).toHaveLength(3);
     const balance = yearlySummary(
       book,
@@ -115,10 +113,9 @@ describe("yearly report comparisons", () => {
       earlier,
       "en-US",
     );
-    expect(balance).toMatchObject({ average: null, count: 3, previous: 150 });
     expect(balance.points).toHaveLength(4);
   });
-  it.each([0, 1])("hides the average for %i prior years", (count) => {
+  it.each([0, 1])("keeps the current bar with %i prior years", (count) => {
     const summary = yearlySummary(
       { ...overview, minBookingDate: `${2026 - count}-01-01` },
       "expenses",
@@ -127,11 +124,7 @@ describe("yearly report comparisons", () => {
       earlier.slice(3 - count),
       "en-US",
     );
-    expect(summary).toMatchObject({
-      average: null,
-      count,
-      previous: count ? 2800 : null,
-    });
+    expect(summary.points).toHaveLength(count + 1);
   });
   it("keeps signed changes and restricts percentages to positive baselines", () => {
     expect(difference(0.3, 0.2)).toEqual({ amount: 0.1, rate: 0.5 });

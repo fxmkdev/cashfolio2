@@ -27,8 +27,7 @@ function barAxes(
   };
 }
 
-// The embedded chart has one actual series. Averages and reference lines
-// remain on the value axis, independent of selection and hover.
+// Only actuals are selectable. Keep optional lines and their tooltips intact.
 export function interactiveOptions(
   options: AgCartesianChartOptions,
   selected: string | undefined,
@@ -81,6 +80,7 @@ export function interactiveOptions(
             : base;
         },
       } satisfies AgBarSeriesOptions,
+      ...(options.series?.slice(1) ?? []),
     ],
   };
 }
