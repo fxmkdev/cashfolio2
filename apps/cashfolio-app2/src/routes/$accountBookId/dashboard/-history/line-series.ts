@@ -7,9 +7,28 @@ import type { PeriodHistoryPoint } from "@/server/period-history";
 import { historyLines, type LineSelection } from "./history-lines";
 import { formatHistoryActual } from "./summary";
 import type { HistoryRequestProps } from "./use-report-history";
+import { monthlyHeading } from "./point-navigation";
 import { monthlySeries } from "./annual-history";
 
 export type HistoryLineModel = ReturnType<typeof historyLineModel>;
+
+function lineHeading(
+  overview: HistoryRequestProps["overview"],
+  locale: string,
+) {
+  if (!overview.multiYear) return monthlyHeading(overview, locale);
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  return (point: PeriodHistoryPoint) =>
+    point.periodStartDate
+      ? date.formatRange(
+          new Date(point.periodStartDate),
+          new Date(point.periodEndDate),
+        )
+      : point.periodLabel;
+}
 
 export function historyLineModel(
   overview: HistoryRequestProps["overview"],
@@ -24,18 +43,8 @@ export function historyLineModel(
   const monthly = !overview.multiYear || monthlySeries(overview);
   const rolling = t("reports:historyRolling");
   const cumulative = t("reports:historyCumulative");
-  const date = new Intl.DateTimeFormat(currency.resolvedOptions().locale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
+  const heading = lineHeading(overview, currency.resolvedOptions().locale);
   const rows = values.map((item, index) => {
-    const point = points[index];
-    const heading = point.periodStartDate
-      ? date.formatRange(
-          new Date(point.periodStartDate),
-          new Date(point.periodEndDate),
-        )
-      : point.periodLabel;
     const field = (label: string, figure: typeof item.cumulative) =>
       figure && {
         label,
@@ -53,7 +62,7 @@ export function historyLineModel(
         ? t("calendar:monthCount", { count })
         : t("reports:historyYearCount", { count }));
     return {
-      heading,
+      heading: heading(points[index]),
       rolling: field(
         duration ? `${rolling} (${duration})` : rolling,
         item.rolling,

@@ -10,6 +10,7 @@ import {
   COMPARISON_YEARS,
   yearlyComparisons,
 } from "@/shared/reporting/yearly-comparisons";
+import { resourceFailure } from "@/shared/resources/resource-error";
 import { fetchWithResourceErrors } from "@/shared/resources/resource-fetch";
 import {
   matchesReportHistory,
@@ -27,13 +28,12 @@ export type ContextSource = HistoryRequestProps & {
   view: HistoryViewSelection;
 };
 
-export async function readContextPage(
-  { accountBookId, overview, locale, loadHistory, base, view }: ContextSource,
+function contextRequest(
+  { accountBookId, overview, locale, view }: ContextSource,
   loaded: number,
   target: number,
   signal: AbortSignal,
 ) {
-  if (!loadHistory) return null;
   const monthly = overview.selectedGranularity === "month";
   const metric =
     isHistoryScopedMetric(view.metric) && view.scope !== "total"
@@ -44,11 +44,11 @@ export async function readContextPage(
   const cursor = Temporal.PlainDate.from(end)
     .with({ day: 1 })
     .subtract({ months: loaded - 1 });
-  const batch = await loadHistory({
+  const request = {
     data: {
       accountBookId,
       locale,
-      includeValuation: true,
+      includeValuation: true as const,
       pageSize,
       ...(monthly
         ? {
@@ -64,7 +64,33 @@ export async function readContextPage(
     },
     signal,
     fetch: fetchWithResourceErrors,
-  });
+  };
+  return { request, metric, cursor };
+}
+
+export async function readContextPage(
+  source: ContextSource,
+  loaded: number,
+  target: number,
+  signal: AbortSignal,
+) {
+  const { overview, locale, loadHistory, base, view } = source;
+  if (!loadHistory) return null;
+  const { request, metric, cursor } = contextRequest(
+    source,
+    loaded,
+    target,
+    signal,
+  );
+  const { granularity, pageSize } = request.data;
+  let batch: ReportHistoryBatch;
+  try {
+    batch = await loadHistory(request);
+  } catch (error) {
+    if (resourceFailure(error)?.code === "history_revision_changed")
+      return null;
+    throw error;
+  }
   signal.throwIfAborted();
   if (
     !overview.bookRevision ||
@@ -75,7 +101,7 @@ export async function readContextPage(
     !sameHistorySnapshot(base, batch)
   )
     return null;
-  if (monthly) {
+  if (granularity === "month") {
     const periodDateRange = {
       from: cursor.subtract({ months: pageSize }).toString(),
       to: cursor.subtract({ days: 1 }).toString(),

@@ -1,4 +1,5 @@
 import { Box, Button } from "@mantine/core";
+import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { useState } from "react";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -102,6 +103,34 @@ export const Retry: Story = {
     );
     await expect(card.queryByRole("alert")).toBeNull();
     await expectActiveRange(card, "5Y");
+  },
+};
+
+export const RevisionConflict: Story = {
+  args: {
+    loadHistory: fn<LoadReportHistory>(async ({ data }) => {
+      if (data.before === "2024-07")
+        throw new ResourceLimitError(
+          "edited",
+          409,
+          0,
+          "history_revision_changed",
+        );
+      return monthlyActuals(data);
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(card, "1Y");
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.click(card.getByRole("button", { name: "3Y" }));
+    await card.findByRole("button", { name: "Reload Dashboard" });
+    await expect(card.queryByRole("button", { name: "Retry" })).toBeNull();
+    await expectActiveRange(card, "1Y");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(13);
+    await userEvent.selectOptions(picker, "2024-07");
+    await expect(picker).toHaveValue("2024-07");
+    await expect(card.getByRole("button", { name: "Dashboard" })).toBeVisible();
   },
 };
 

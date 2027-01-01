@@ -2,8 +2,7 @@ import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
 import {
   historyPointIssue,
-  historyPointPeriod,
-  pointLabels,
+  monthlyHeading,
   type HistoryCoverage,
 } from "./point-navigation";
 import type { TFunction } from "i18next";
@@ -167,16 +166,12 @@ function setActualTooltip(
     },
   ];
   if (series.type === "bar") {
-    const labels = pointLabels(locale);
+    const heading = monthlyCoverage && monthlyHeading(monthlyCoverage, locale);
     series.tooltip = {
-      renderer: ({ datum }: { datum: PeriodHistoryPoint }) => {
-        const month =
-          monthlyCoverage && historyPointPeriod(datum, monthlyCoverage);
-        return {
-          heading: month ? labels(month).label : datum.periodLabel,
-          data: tooltipData(datum),
-        };
-      },
+      renderer: ({ datum }: { datum: PeriodHistoryPoint }) => ({
+        heading: heading?.(datum) ?? datum.periodLabel,
+        data: tooltipData(datum),
+      }),
     };
   } else {
     const renderBalance = series.tooltip?.renderer;

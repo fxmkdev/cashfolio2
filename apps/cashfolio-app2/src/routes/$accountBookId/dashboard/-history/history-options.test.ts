@@ -1,3 +1,4 @@
+import { historyLineModel } from "./line-series";
 import { yearlySummary } from "./yearly-history";
 import { historySummary } from "./summary";
 import { historyBatch, monthlyActuals, olderBook } from "./card.story-fixtures";
@@ -92,6 +93,40 @@ describe("reportHistoryOptions", () => {
       expect(hover(1)).toMatchObject({ data: [{ value: "$0.00" }] });
     },
   );
+  it("groups a partial month's actual and cumulative values under one covered range", () => {
+    const { points } = historyBatch;
+    const lines = historyLineModel(
+      olderBook,
+      "expenses",
+      points,
+      [],
+      { cumulative: true, rolling: false },
+      chartSettings.currencyFormatter,
+      englishReportT,
+    );
+    const chart = reportHistoryOptions(
+      {
+        ...chartSettings,
+        overview: olderBook,
+        metric: "expenses",
+        points,
+        lines,
+      },
+      englishReportT,
+    );
+    const datum = chart.data!.at(-1);
+    const headings = chart.series!.map((series) => {
+      const render = series.tooltip?.renderer as (args: { datum: unknown }) => {
+        heading: string;
+      };
+      return render({ datum }).heading;
+    });
+    expect(headings).toHaveLength(2);
+    expect(headings[0]).toMatch(/Mar 1.*27, 2026/);
+    expect(headings[1]).toBe(headings[0]);
+    expect(lines.description).toContain(headings[0]);
+  });
+
   it("shows the final month's unpriced total for a category priced in an earlier month", () => {
     const [january, february] = historyBatch.points;
     const result = historySummary(

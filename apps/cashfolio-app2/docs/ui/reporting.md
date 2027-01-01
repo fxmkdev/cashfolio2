@@ -88,7 +88,9 @@ Use AG Charts’ native range buttons and compact dropdown. The Dashboard loads
 older pages and supplies only the visible points to the chart. The controls
 always show that entire set, with free zoom, panning and the navigator disabled.
 While a request is pending or after a failure, keep the last successful range
-active and its points available. Retry resumes at the missing page.
+active and its points available. Retry resumes at the missing page after a
+temporary failure. If the book revision changed, offer Reload Dashboard
+immediately.
 
 AG Charts can lose the active preset after a chart update or resize. Share
 standalone History’s bounded button restoration, ignoring synthetic clicks when
@@ -102,7 +104,9 @@ Lookbacks leave report figures, scope options, breakdowns, averages and
 **Compare With** unchanged. Label partial periods with the dates covered. Only
 visible points appear in **Explore Period**. Clear a hidden selection. On hover,
 show the same covered dates for monthly flows and the closing date for balances.
-Keep partial valuation warnings next to the amount in both tooltips.
+Keep partial valuation warnings next to the amount in both tooltips. When a
+monthly bar shares a tooltip with trend lines, use one heading with the exact
+covered dates for all rows.
 
 ### Exploring embedded History
 

@@ -35,7 +35,7 @@ export type HistoryCoverage = {
   minBookingDate: string;
 };
 
-export function pointLabels(locale: UserLocale) {
+function pointLabels(locale: string) {
   const year = { timeZone: "UTC", year: "numeric" } as const;
   const years = new Intl.DateTimeFormat(locale, year);
   const months = new Intl.DateTimeFormat(locale, { ...year, month: "long" });
@@ -69,6 +69,15 @@ export function pointLabels(locale: UserLocale) {
     else if (period.startsWith("12m-")) label = rolling.formatRange(start, end);
     else label = days.formatRange(start, end);
     return { label, close: days.format(end) };
+  };
+}
+
+// AG Charts groups shared tooltip rows by their exact heading.
+export function monthlyHeading(coverage: HistoryCoverage, locale: string) {
+  const labels = pointLabels(locale);
+  return (point: PeriodHistoryPoint) => {
+    const month = historyPointPeriod(point, coverage);
+    return month ? labels(month).label : point.periodLabel;
   };
 }
 
