@@ -17,6 +17,7 @@ import {
 } from "./-history-destinations";
 
 type Actions = {
+  chartContext: string;
   resolve: (id: string) => HistoryDestination | undefined;
   show: (id: string) => void;
 };
@@ -25,21 +26,26 @@ type History = Pick<
   "hasHistory" | "options" | "onChange"
 >;
 const HistoryContext = createContext<
-  (History & { reveal: () => void }) | undefined
+  (History & { reveal: () => void; chartContext: string }) | undefined
 >(undefined);
 
 export function BreakdownHistory({
   history: { hasHistory, options, onChange },
+  chartContext,
   reveal,
   children,
 }: {
   history: History;
+  chartContext: string;
   reveal: () => void;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => (hasHistory ? { hasHistory, options, onChange, reveal } : undefined),
-    [hasHistory, options, onChange, reveal],
+    () =>
+      hasHistory
+        ? { hasHistory, options, onChange, reveal, chartContext }
+        : undefined,
+    [hasHistory, options, onChange, reveal, chartContext],
   );
   return <HistoryContext value={value}>{children}</HistoryContext>;
 }
@@ -57,6 +63,7 @@ export function useBreakdownHistory(metric: BreakdownMetric) {
       history.options,
     );
     return {
+      chartContext: history.chartContext,
       resolve: (id) => destinations.get(id),
       show(id) {
         const selection = destinations.get(id);

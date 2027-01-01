@@ -75,6 +75,16 @@ function ChartHistoryControl({
   );
 }
 
+function hasChartItem(
+  options: PeriodBreakdownChartOptions | undefined,
+  matches: (item: ChartItem) => boolean,
+) {
+  return (
+    options?.data?.some(matches) ||
+    options?.series?.some((series) => series.data?.some(matches))
+  );
+}
+
 export function useChartHistory(
   metric: BreakdownMetric,
   currentId: string,
@@ -83,12 +93,19 @@ export function useChartHistory(
   const { t } = useTranslation("reports");
   const actions = useBreakdownHistory(metric);
   const [selected, select] = useState<{
-    options: PeriodBreakdownChartOptions;
+    context: string;
+    metric: BreakdownMetric;
+    currentId: string;
     id: string;
   }>();
+  // A late comparison rebuilds the options without changing the drill level.
   if (
     selected &&
-    (selected.options !== options || !actions?.resolve(selected.id))
+    (selected.context !== actions?.chartContext ||
+      selected.metric !== metric ||
+      selected.currentId !== currentId ||
+      !actions.resolve(selected.id) ||
+      !hasChartItem(options, (item) => item.id === selected.id))
   )
     select(undefined);
 
@@ -101,20 +118,21 @@ export function useChartHistory(
         ...options.listeners,
         seriesNodeClick: ({ datum, itemType, coordinates }: ChartClick) => {
           const id = chartHistoryId(datum, itemType, coordinates?.x?.value);
-          select(id && actions.resolve(id) ? { options, id } : undefined);
+          select(
+            id && actions.resolve(id)
+              ? { context: actions.chartContext, metric, currentId, id }
+              : undefined,
+          );
         },
       },
     };
-  }, [options, actions, selected?.id]);
+  }, [options, actions, selected?.id, metric, currentId]);
 
   const id = selected?.id ?? currentId;
   const destination = actions?.resolve(id);
   const label = destination && historyActionLabel(t, destination);
-  const eligible = (item: ChartItem) => actions?.resolve(item.id);
   const selectable =
-    actions &&
-    (options?.data?.some(eligible) ||
-      options?.series?.some((series) => series.data?.some(eligible)));
+    actions && hasChartItem(options, (item) => !!actions.resolve(item.id));
   const control = actions && options && (
     <ChartHistoryControl
       label={label}

@@ -124,9 +124,17 @@ export function AllocationOtherDialog({
         valueFormatter: ({ data }) => data?.percentageLabel ?? "",
       },
       {
+        ...rowActionsColumnProps,
         colId: "actions",
         headerName: t("reports:actions"),
-        initialWidth: 130,
+        // Single-action rows keep their visible text button in this column.
+        width: 130,
+        maxWidth: 130,
+        cellClass: undefined,
+        cellClassRules: {
+          [rowActionsColumnProps.cellClass]: ({ data }) =>
+            !!data && !!history?.resolve(data.id),
+        },
         suppressKeyboardEvent: (params) =>
           params.data && history?.resolve(params.data.id)
             ? rowActionsColumnProps.suppressKeyboardEvent(params)

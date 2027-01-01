@@ -130,7 +130,9 @@ export const OtherHistory: Story = {
     const menu = await dialog.findByRole("button", {
       name: "More Actions for Account 5",
     });
-    menu.closest<HTMLElement>('[role="gridcell"]')!.focus();
+    const cell = menu.closest<HTMLElement>('[role="gridcell"]')!;
+    await expect(cell).toHaveClass("actions-cell");
+    cell.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() =>
       expect(

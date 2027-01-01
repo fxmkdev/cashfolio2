@@ -8,6 +8,8 @@ import {
 import { loadWithPriorMonths, olderBook } from "./card.story-fixtures";
 import { monthlyHistory } from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
+import type { LoadBreakdownComparisons } from "../-breakdown/-use-breakdown-comparisons";
+import { snapshot } from "../-breakdown.story-fixtures";
 
 const groceries = {
   id: "account:groceries",
@@ -56,39 +58,43 @@ async function checkPosition(root: HTMLElement) {
   });
 }
 
+async function selectFood(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await canvas.findByRole("button", { name: "Show History · Expenses" });
+  const chart = canvas.getByTestId("period-breakdown-chart");
+  chart.scrollIntoView({ block: "center" });
+  let target: HTMLElement;
+  let coords: { clientX: number; clientY: number };
+  await waitFor(async () => {
+    target = chart.querySelector<HTMLElement>(".ag-charts-series-area")!;
+    const box = target.getBoundingClientRect();
+    coords = {
+      clientX: box.left + box.width * 0.1,
+      clientY: box.top + box.height * 0.75,
+    };
+    await userEvent.pointer({ target, coords });
+    expect(chart.querySelector(".ag-charts-tooltip")).toHaveTextContent("Food");
+  });
+  const top = chart.getBoundingClientRect().top;
+  await userEvent.pointer({
+    target: target!,
+    coords: coords!,
+    keys: "[MouseLeft]",
+  });
+  const show = await canvas.findByRole("button", {
+    name: "Show History · Food",
+  });
+  await expect(chart.getBoundingClientRect().top).toBe(top);
+  return { chart, target: target!, coords: coords!, show };
+}
+
 export const Chart: Story = {
   name: "Chart Selection Interaction Test",
   tags: ["regression", "!autodocs"],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const history = await monthlyHistory(canvas);
-    await canvas.findByRole("button", { name: "Show History · Expenses" });
-    const chart = canvas.getByTestId("period-breakdown-chart");
-    chart.scrollIntoView({ block: "center" });
-    let target: HTMLElement;
-    let coords: { clientX: number; clientY: number };
-    await waitFor(async () => {
-      target = chart.querySelector<HTMLElement>(".ag-charts-series-area")!;
-      const box = target.getBoundingClientRect();
-      coords = {
-        clientX: box.left + box.width * 0.1,
-        clientY: box.top + box.height * 0.75,
-      };
-      await userEvent.pointer({ target, coords });
-      expect(chart.querySelector(".ag-charts-tooltip")).toHaveTextContent(
-        "Food",
-      );
-    });
-    const top = chart.getBoundingClientRect().top;
-    await userEvent.pointer({
-      target: target!,
-      coords: coords!,
-      keys: "[MouseLeft]",
-    });
-    const show = await canvas.findByRole("button", {
-      name: "Show History · Food",
-    });
-    await expect(chart.getBoundingClientRect().top).toBe(top);
+    const { chart, target, coords, show } = await selectFood(canvasElement);
     await expect(history.getByLabelText("Metric")).toHaveValue("Total Return");
     await userEvent.click(show);
     await history.findByRole("group", { name: "Expenses / Food" });
@@ -101,14 +107,72 @@ export const Chart: Story = {
     );
     await canvas.findByRole("button", { name: "Show History · Expenses" });
     await userEvent.pointer({
-      target: target!,
-      coords: coords!,
+      target,
+      coords,
       keys: "[MouseLeft][MouseLeft]",
     });
     await canvas.findByText("Food", { exact: true });
     await expect(
       canvas.getByRole("button", { name: "Show History · Food" }),
     ).toBeVisible();
+  },
+};
+
+let comparison: Promise<void>;
+let releaseComparison: () => void;
+
+export const LateComparison: Story = {
+  name: "Selection Survives Late Comparison Interaction Test",
+  tags: ["regression", "!autodocs"],
+  beforeEach: () => {
+    comparison = new Promise<void>((resolve) => {
+      releaseComparison = resolve;
+    });
+  },
+  args: {
+    loadBreakdownComparisons: fn<LoadBreakdownComparisons>(async ({ data }) => {
+      await comparison;
+      const periods = [
+        { periodValue: "2025", from: "2025-01-01", to: "2025-03-27" },
+      ];
+      return {
+        ...snapshot,
+        periodDateRange: olderBook.periodDateRange,
+        mode: data.mode,
+        periods,
+        averages: {
+          count: 1,
+          ranges: periods,
+          income: { total: 0, skipped: 0, rows: [] },
+          expense: {
+            total: 400,
+            skipped: 0,
+            rows: [
+              {
+                id: "group:food",
+                name: "Food",
+                parentId: undefined,
+                kind: "group",
+                average: 400,
+              },
+            ],
+          },
+        },
+      };
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await chooseComparison(canvasElement, "Previous Period");
+    const history = await monthlyHistory(canvas);
+    await selectFood(canvasElement);
+    await expect(canvas.queryByTestId("period-breakdown-key")).toBeNull();
+    releaseComparison();
+    await canvas.findByTestId("period-breakdown-key");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Show History · Food" }),
+    );
+    await history.findByRole("group", { name: "Expenses / Food" });
   },
 };
 

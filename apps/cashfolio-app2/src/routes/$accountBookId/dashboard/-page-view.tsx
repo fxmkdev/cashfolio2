@@ -219,7 +219,14 @@ function ReportContent({
           />
         ) : null}
       </Stack>
-      <BreakdownHistory history={history} reveal={revealHistory}>
+      <BreakdownHistory
+        history={history}
+        reveal={revealHistory}
+        chartContext={JSON.stringify([
+          getSelectedExplicitPeriodValue(overview),
+          header.session.selectedGrouping,
+        ])}
+      >
         {children}
       </BreakdownHistory>
     </>
