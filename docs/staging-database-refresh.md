@@ -98,11 +98,16 @@ Try these periods with the automated fixture dated **2026-10-10**.
 | Period                         | What to look for                                                                                                       |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | January 2018                   | Utilities total CHF 310.25. Open Electricity to see the CHF 68.25 bill.                                                |
-| 2019–2023                      | The household buys a car, pays down the loan over 48 months and returns to public transport.                           |
+| 2019–2023                      | The CHF 16,800 car depreciates by CHF 2,575 each year for four years. The household sells it for CHF 6,500.            |
 | 2020–2022                      | No flights. Eating out also stops for a year.                                                                          |
-| December 2021 and January 2022 | The CHF 1,890 laptop refund makes Electronics negative in January.                                                     |
-| 2022                           | Five months without salary and a dental bill push expenses CHF 6,199.75 above income. Savings transfers cover the gap. |
+| December 2021 and January 2022 | The household pays a CHF 1,890 laptop deposit in December and receives the refund in January.                          |
+| 2022                           | With five months off work, dental costs and depreciation, expenses exceed income by CHF 10,664.75.                     |
 | 2024 and 2025                  | A move raises rent and furniture costs, followed by a year with CHF 9,100 in flights and hotels.                       |
+
+The [refund](../apps/cashfolio-app2/docs/server/reporting.md#income-expenses-and-refunds)
+clears **Refundable laptop deposit CHF** against **Everyday account CHF**.
+Neither transfer contributes to Income, Expenses or Savings. Electronics
+records a separate home office computer purchase in April 2021.
 
 Earlier activity uses CHF only. Three years before the seed date, the household
 uses savings to fund foreign currencies, securities, crypto and the managed
@@ -126,9 +131,9 @@ and archived accounts:
 | Managed Portfolio CHF; credit-card and loan accounts                                         | Other Assets            |
 | Unlisted investment in Valuation Edge Cases                                                  | Alternative Investments |
 
-Income, expense, Opening Balances and system Gain/Loss accounts remain
-Unclassified. These assignments are staging examples, independent of Unit,
-cash-flow eligibility and valuation configuration. Ordinary new accounts and
+The laptop deposit, used car, income, expense, Opening Balances and system
+Gain/Loss accounts remain Unclassified. These staging examples are independent
+of unit, cash-flow eligibility and valuation. Ordinary new accounts and
 seed accounts without an explicit selection still default to Unclassified;
 classification remains manual, with no inference or backfill. The Empty Demo
 stays empty apart from its system Gain/Loss account. The curated values take
@@ -260,9 +265,10 @@ expense paths are in Categories with **Show Archived** enabled:
 | Asset     | Cash → Archived → UBS → Savings account CHF / USD                                             |
 | Asset     | Investments → Shares → Archived → Closed Apple position                                       |
 | Asset     | Investments → Archived → Credit Suisse portfolio → Equities → Apple shares / Microsoft shares |
+| Asset     | Archived → Refundable laptop deposit CHF / Used car CHF                                       |
 | Liability | Archived → Repaid car loan CHF                                                                |
 | Income    | Consulting → One-off project                                                                  |
-| Expense   | Transportation → Car → Fuel / Vehicle insurance / Car Purchase and Sale                       |
+| Expense   | Transportation → Car → Fuel / Vehicle insurance / Car Depreciation                            |
 | Expense   | Leisure → Sports club membership                                                              |
 
 The archived Credit Suisse portfolio also contains a Settlement account USD. It

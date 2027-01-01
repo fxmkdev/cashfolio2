@@ -130,6 +130,11 @@ pnpm lint:workflows                           # actionlint check for GitHub work
   transport boundaries; distinguish UTC accounting days from local picker days.
 - For server-side monetary math, use `decimal.js` to preserve precision (avoid
   native `number` arithmetic for money values).
+- Report Income and Expenses as positive amounts for activity and zero for
+  inactivity. Book Income as credits (negative) and Expenses as debits
+  (positive). Model refunds through balance accounts, including in fixtures,
+  tests and stories. See
+  [Income, Expenses and refunds](apps/cashfolio-app2/docs/server/reporting.md#income-expenses-and-refunds).
 - Use `react-number-format` for locale-aware number inputs.
 - Use the active user locale for number formatting, with `en-US` as the fallback
   defined in `src/user-locale.ts`.

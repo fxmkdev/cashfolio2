@@ -24,7 +24,7 @@ import {
 const both = { rolling: true, cumulative: true };
 const points = historyBatch.points;
 
-it("starts at the report, includes refunds and partial months, and shortens only at book opening", () => {
+it("starts at the report, includes negative savings and partial months, and shortens only at book opening", () => {
   const results = historyLines(overview, "savings", points, [], both);
   expect(results.map((row) => row.cumulative?.value)).toEqual([
     1000, 700, 2500,
@@ -304,12 +304,12 @@ it("leaves gaps for unpriced monthly flows without losing inactive and measured 
 
   const offsetting = months.map((point, index) => ({
     ...point,
-    expenses: [100, -100, 0][index],
+    cashFlow: [100, -100, 0][index],
     incomplete: undefined,
   }));
   const measured = historyLines(
     { ...report, flowValuation: undefined },
-    "expenses",
+    "cashFlow",
     offsetting,
     [],
     both,

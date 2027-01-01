@@ -33,7 +33,7 @@ type Props = ChartProps & {
 const pointerRange = 8;
 
 // The native tooltip and style callbacks use the formatted label on implicit
-// nodes. Keep that text unique even when a refund and payment share a name.
+// nodes. Keep that text unique even when two categories share a name.
 function nodeLabels(
   items: Map<string, FlowItem>,
   scope: string,
@@ -307,7 +307,7 @@ export function SourcesChart(props: Props) {
             return {
               heading: item?.label ?? scope,
               // Implicit node titles include amounts. Show the side instead so
-              // a payment and refund with the same name stay distinguishable.
+              // inflows and outflows with the same name stay distinguishable.
               title: datum
                 ? name(datum.from) + " → " + name(datum.to)
                 : item?.node

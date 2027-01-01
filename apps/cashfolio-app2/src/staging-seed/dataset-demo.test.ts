@@ -53,7 +53,9 @@ it("changes yearly spending even without closed categories or currency conversio
       .map((a) => a.key),
   );
   // Booked income is negative. Expenses exceed income in this CHF-only year.
-  expect(sum(gapYear.filter((p) => flows.has(p.accountKey))).gt(0)).toBe(true);
+  expect(sum(gapYear.filter((p) => flows.has(p.accountKey))).toString()).toBe(
+    "10664.75",
+  );
 });
 
 it("gives both active subgroups distinct histories and keeps the car archived", () => {
@@ -83,14 +85,40 @@ it("gives both active subgroups distinct histories and keeps the car archived", 
     true,
   );
   expect(postings.filter((p) => p.accountKey === "repairs")).toHaveLength(1);
-  expect(amounts("electronics", "2022-01").isNegative()).toBe(true);
-  expect(
-    amounts("electronics", "2021-12")
-      .plus(amounts("electronics", "2022-01"))
-      .isZero(),
-  ).toBe(true);
+  expect(amounts("car-depreciation", "2022").toString()).toBe("2575");
+  expect(amounts("closed-car", "2023").toString()).toBe("-6500");
   expect(amounts("closed-fuel", "2022").gt(0)).toBe(true);
   expect(amounts("closed-fuel", "2023").isZero()).toBe(true);
+});
+
+it("settles the laptop deposit across years using only balance accounts", () => {
+  const deposit = "laptop-deposit";
+  expect(demo.accounts.find((a) => a.key === deposit)).toMatchObject({
+    type: "BALANCE",
+    isCashAccount: false,
+    currency: "CHF",
+  });
+  const transfers = demo.transactions.filter(({ bookings }) =>
+    bookings.some((b) => b.accountKey === deposit),
+  );
+  expect(
+    transfers.map(({ bookings }) =>
+      bookings.map(({ date, accountKey, value }) => [
+        date.toISOString().slice(0, 10),
+        accountKey,
+        value,
+      ]),
+    ),
+  ).toEqual([
+    [
+      ["2021-12-22", "current", "-1890"],
+      ["2021-12-22", deposit, "1890"],
+    ],
+    [
+      ["2022-01-06", deposit, "-1890"],
+      ["2022-01-06", "current", "1890"],
+    ],
+  ]);
 });
 
 it.each([

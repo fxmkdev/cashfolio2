@@ -44,8 +44,8 @@ describe("multi-year fund attribution", () => {
             ],
           },
           {
-            id: "refund",
-            bookings: [leg("Bank", 20), leg("Tax", -20, date, expense)],
+            id: "interest",
+            bookings: [leg("Bank", 20), leg("Interest", -20, date, income)],
           },
         ],
         { Bank: [0, 820], Other: [0, -25, "XXX"] },
@@ -79,9 +79,9 @@ describe("multi-year fund attribution", () => {
         const group = roots.find((n) => n.id === "group:group")!;
         for (const node of [group, group.children[0]!]) {
           expect(model.fundMovements(scope, node)).toMatchObject({
-            inflows: { value: 4, issue: undefined },
+            inflows: { value: 0, issue: undefined },
             outflows: { value: 40, issue: "partial" },
-            movement: { value: -36, issue: "partial" },
+            movement: { value: -40, issue: "partial" },
           });
         }
       }

@@ -4,6 +4,7 @@ import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import {
   snapshot,
+  feeOverview,
   loadAverages,
   loadComparisons,
   january,
@@ -16,29 +17,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const RefundOnlyComparison: Story = {
-  name: "Refund Previous Period Marker Interaction Test",
+export const FirstExpenseComparison: Story = {
+  name: "First Expense Previous Period Marker Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     overview: {
-      ...baseOverview,
+      ...feeOverview,
       minBookingDate: january.from,
-      stats: { ...baseOverview.stats, expenses: -20 },
-      expenseBreakdown: {
-        ...baseOverview.expenseBreakdown,
-        items: [],
-        hierarchy: [],
-        totalAmount: 0,
-        tableHierarchy: [
-          {
-            id: "account:refund",
-            label: "Refund",
-            kind: "account",
-            amount: -20,
-            children: [],
-          },
-        ],
-      },
     },
     loadBreakdownComparisons: async ({ data }) => ({
       ...snapshot,

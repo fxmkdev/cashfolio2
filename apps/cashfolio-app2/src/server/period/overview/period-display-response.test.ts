@@ -111,8 +111,7 @@ describe("multi-year overview display", () => {
       [
         booking("food", 20),
         booking("missing", 5, "EXPENSE", "XXX", "food"),
-        booking("a", 15, "EXPENSE", "EUR", "offset"),
-        booking("b", -15, "EXPENSE", "EUR", "offset"),
+        booking("tiny", 0.004),
         booking("gain", 10, "GAIN_LOSS", "XXX"),
       ].map((b) => ({ ...b, date: new Date("2026-02-10") })),
       "ytd",
@@ -122,7 +121,7 @@ describe("multi-year overview display", () => {
       "group:group": "partial",
       "account:food": "partial",
     });
-    expect(result.historyScopeTotals?.expenses["account:offset"]).toBe(0);
+    expect(result.historyScopeTotals?.expenses["account:tiny"]).toBe(0);
     expect(result.historyFlowValuation?.gainsLosses).toMatchObject({
       total: "unavailable",
       "gain-loss-account:gain": "unavailable",
@@ -150,13 +149,12 @@ describe("multi-year overview display", () => {
     expect(model.flow("cashFlow").value).toBeNull();
     expect(result.stats.cashFlow).toBe(0);
   });
-  it("retains the signed table and original chart, including a silent year and zero net activity", async () => {
+  it("retains small expenses in the table when the chart hides rounded zeros", async () => {
     const result = await read([
       booking("groceries", 36000),
       booking("repair", 1200),
-      booking("refund", -60),
-      booking("a", 1, "EXPENSE", "EUR", "offset"),
-      booking("b", -1, "EXPENSE", "EUR", "offset"),
+      booking("fees", 60),
+      booking("tiny", 0.004),
     ]);
     const annual = buildPeriodDisplay(result);
     const monthly = buildPeriodDisplay(result, "monthlyAverage");
@@ -164,24 +162,24 @@ describe("multi-year overview display", () => {
     expect(monthly.flow("expenses", "account:groceries").value).toBe(600);
     expect(annual.flow("expenses", "account:repair").value).toBe(240);
     expect(monthly.flow("expenses", "account:repair").value).toBe(20);
-    expect(monthly.flow("expenses", "account:refund").value).toBe(-1);
-    expect(monthly.flow("expenses", "account:offset").value).toBe(0);
-    expect(monthly.flow("savings").value).toBe(-619);
+    expect(monthly.flow("expenses", "account:fees").value).toBe(1);
+    expect(monthly.flow("expenses", "account:tiny").value).toBe(0);
+    expect(monthly.flow("savings").value).toBe(-621);
     expect(monthly.savingsRate).toBeNull();
     const rows = monthly.table("expenses", result.expenseBreakdown);
     expect(rows[0]?.children.map((c) => c.display.value)).toEqual([
-      600, 20, 0, -1,
+      600, 20, 1, 0,
     ]);
     expect(
       monthly.overview.expenseBreakdown.tableHierarchy?.[0]?.children.map(
         (c) => c.amount,
       ),
-    ).toEqual([36000, 1200, 0, -60]);
+    ).toEqual([36000, 1200, 60, 0]);
     expect(
       monthly.overview.expenseBreakdown.hierarchy[0]?.children,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(monthly.overview.expenseBreakdown.hasHiddenAmountDiscrepancy).toBe(
-      true,
+      false,
     );
   });
   it("divides groups, leaves and pinned totals independently in both groupings", async () => {

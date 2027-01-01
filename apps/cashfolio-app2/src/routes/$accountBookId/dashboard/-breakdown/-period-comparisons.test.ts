@@ -165,12 +165,12 @@ test.each(["2026-01", undefined])(
 );
 
 test.each([19.2, 20])(
-  "hides shares for a nonpositive net after a %s refund",
-  (refund) => {
+  "defensively hides shares when an invalid negative row of -%s makes the total nonpositive",
+  (invalidAmount) => {
     const tree = comparisonTree(
       {
         hierarchy: [],
-        tableHierarchy: [12.8, 6.4, -refund].map((amount, i) => ({
+        tableHierarchy: [12.8, 6.4, -invalidAmount].map((amount, i) => ({
           id: "account:" + i,
           label: "Category " + i,
           kind: "account",
@@ -213,7 +213,7 @@ test.each([
   },
 );
 
-test("a refund after an idle month has a zero marker and no percentage change", () => {
+test("a purchase after an idle month has a zero marker and no percentage change", () => {
   const tree = comparisonTree(
     {
       hierarchy: [],
@@ -222,7 +222,7 @@ test("a refund after an idle month has a zero marker and no percentage change", 
           id: travel.id,
           label: travel.name,
           kind: "account",
-          amount: -20,
+          amount: 20,
           children: [],
         },
       ],
@@ -233,9 +233,9 @@ test("a refund after an idle month has a zero marker and no percentage change", 
   const { bars } = chart([], "2026-01", tree);
   expect(bars[0].errorBar?.yLowerKey).toBe("baseline");
   expect(bars[0].data?.[0]).toMatchObject({
-    amount: -20,
+    amount: 20,
     baseline: 0,
-    changeLabel: "-$20.00",
+    changeLabel: "+$20.00",
   });
 });
 

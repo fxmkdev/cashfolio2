@@ -36,7 +36,7 @@ import {
   type PeriodGroupNode,
 } from "../breakdown/period-breakdown-state";
 
-// History includes refunds and offsetting accounts that the breakdown can hide.
+// History includes sub-cent amounts that the breakdown chart can hide.
 // Aggregate exact amounts before rounding each group independently.
 export function buildHistoryScopeTotals(
   accounts: Map<string, BreakdownHierarchyAccumulatorItem>,

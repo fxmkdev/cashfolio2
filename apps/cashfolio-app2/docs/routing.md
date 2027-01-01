@@ -397,8 +397,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     bookings and balances, bypassing full-period caches. The monthly report data
     remains the source of picker options and the selected period's closing
     balances.
-  - Monthly bars include refunds and partial months. Keep the zero line. Zoom
-    remains on the History page.
+  - Monthly bars include partial months and can show negative Savings or Cash
+    Flow. Keep the zero line. Zoom remains on the History page.
   - **Lines** offers **Rolling Average** and **Cumulative** independently on
     flow timelines with multiple points. Both start off. Year and **12 Months**
     support them in Monthly mode. Custom, fixed multi-year and lifetime reports

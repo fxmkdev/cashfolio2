@@ -6,7 +6,7 @@ import {
   loadPeriodOverview,
 } from "../period-decimal-pipeline.test-support";
 import type { Contribution } from "./contributions";
-import { book, date, leg, expense } from "./report.test-support";
+import { book, date, leg, expense, income } from "./report.test-support";
 
 function asJanuary(january: ReturnType<typeof book>) {
   january.equityBookings = [];
@@ -314,18 +314,18 @@ describe("Cash exchange fees", () => {
     },
   );
 
-  it("retains gross contributions when a fee and rebate offset on the same exchange leg", async () => {
+  it("retains gross contributions when a fee and interest payment offset on the same exchange leg", async () => {
     const report = await loadPeriodOverview({
       accountBookId: "book-1",
       baseData: book(
         [
           {
-            id: "fee-refund",
+            id: "fee-and-interest",
             bookings: [
               leg("CHF", -100),
               leg("USD", 110, date, null, "USD"),
               leg("Fee", 2, date, expense, "USD"),
-              leg("Refund", -2, date, expense, "USD"),
+              leg("Interest", -2, date, income, "USD"),
             ],
           },
         ],
@@ -346,7 +346,7 @@ describe("Cash exchange fees", () => {
     expect(cash.sources.accountStructure).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: "Fee", outflows: 1.8 }),
-        expect.objectContaining({ label: "Refund", inflows: 1.8 }),
+        expect.objectContaining({ label: "Interest", inflows: 1.8 }),
       ]),
     );
   });

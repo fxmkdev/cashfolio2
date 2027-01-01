@@ -7,7 +7,13 @@ import {
 import { detailCollector } from "./contributions";
 import { book, date, leg, load, income, expense } from "./report.test-support";
 describe("Flow of Funds", () => {
-  it("preserves both directions of a split and reconciles with both metric pipelines", async () => {
+  it("keeps a deposit refund out of income and expenses while reconciling both scopes", async () => {
+    const deposit = (amount: number, day = date) => {
+      const booking = leg("Deposit", amount, day);
+      booking.account.isCashAccount = false;
+      return booking;
+    };
+    const returned = new Date("2026-02-12");
     const baseData = book(
       [
         {
@@ -19,18 +25,25 @@ describe("Flow of Funds", () => {
           ],
         },
         {
+          id: "deposit",
+          bookings: [leg("Bank", -20), deposit(20)],
+        },
+        {
           id: "refund",
-          bookings: [leg("Bank", 20), leg("Tax", -20, date, expense)],
+          bookings: [leg("Bank", 20, returned), deposit(-20, returned)],
         },
       ],
-      { Bank: [100, 920] },
+      { Bank: [100, 900], Deposit: [0, 0] },
     );
+    baseData.baseAssetLiabilityAccounts.find(
+      (a) => a.id === "Deposit",
+    )!.isCashAccount = false;
     const { collect, page } = detailCollector({
       accountBookId: "book-1",
       period: "2026-02",
       scope: "cash",
       kind: "source",
-      accountId: "Tax",
+      accountId: "Deposit",
       revision: "rev",
       page: 0,
     });
@@ -45,28 +58,36 @@ describe("Flow of Funds", () => {
     for (const scope of [all, cash]) {
       expect(scope).toMatchObject({
         opening: 100,
-        inflows: 1020,
-        outflows: 200,
-        movement: 820,
-        afterFlow: 920,
-        change: 820,
-        closing: 920,
+        inflows: scope === cash ? 1020 : 1000,
+        outflows: scope === cash ? 220 : 200,
+        movement: 800,
+        afterFlow: 900,
+        change: 800,
+        closing: 900,
         difference: 0,
         allocationDifference: 0,
       });
       const tax = scope.sources.accountStructure.find((n) => n.label === "Tax");
       expect(tax?.netWeight).toBeUndefined();
       expect(tax).toMatchObject({
-        inflows: 20,
+        inflows: 0,
         outflows: 200,
-        movement: -180,
+        movement: -200,
       });
     }
+    expect(stats).toMatchObject({ income: 1000, expenses: 200, savings: 800 });
+    expect(
+      cash.sources.accountStructure.find((n) => n.label === "Deposit"),
+    ).toMatchObject({
+      inflows: 20,
+      outflows: 20,
+      movement: 0,
+    });
     expect(all.movement).toBe(stats.savings);
     expect(all.change).toBe(stats.totalReturn);
     expect(all.closing).toBe(stats.endOfPeriodNetWorth);
     expect(cash.movement).toBe(stats.cashFlow);
-    expect(page().rows.map((r) => r.amount)).toEqual([20, -200]);
+    expect(page().rows.map((r) => r.amount)).toEqual([20, -20]);
   });
   it("recognizes only the fee on a split transfer and releases clearing when settled", async () => {
     const transfer = (out: Date, arrive: Date) => [
@@ -363,7 +384,7 @@ describe("Flow of Funds", () => {
       difference: 0,
     });
   });
-  it("uses the same cent rounding as Savings and discloses an independent gross rounding difference", async () => {
+  it("rounds income and expenses separately for Savings and discloses the allocation difference", async () => {
     const {
       flowOfFunds: { all },
       stats,
@@ -371,11 +392,11 @@ describe("Flow of Funds", () => {
       book(
         [
           {
-            id: "reversal",
+            id: "interest-withholding",
             bookings: [
               leg("Bank", 0.01),
-              leg("Salary", -0.005, date, income),
-              leg("Refund", -0.005, date, expense),
+              leg("Interest", -0.015, date, income),
+              leg("Tax", 0.005, date, expense),
             ],
           },
         ],
@@ -384,15 +405,17 @@ describe("Flow of Funds", () => {
     );
     expect(all.movement).toBe(stats.savings);
     expect(
-      all.sources.accountStructure.find((n) => n.label === "Salary")?.weights,
+      all.sources.accountStructure.find((n) => n.label === "Interest")?.weights,
     ).toEqual({
-      inflows: "0.005",
+      inflows: "0.015",
       outflows: "0",
     });
     expect(all).toMatchObject({
-      movement: 0,
-      inflows: 0.01,
-      sourceDifference: 0.01,
+      movement: 0.02,
+      inflows: 0.02,
+      outflows: 0,
+      sourceDifference: 0,
+      allocationDifference: -0.01,
       valuation: 0,
     });
   });

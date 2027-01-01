@@ -8,7 +8,12 @@ import {
   type FlowPaths,
 } from "./chart-model";
 import { back, focusGroup, navigateGroup } from "./flow-navigation";
-import { exampleFunds, mixedValuations, smallBranchFunds } from "./fixtures";
+import {
+  exampleFunds,
+  mixedValuations,
+  smallBranchFunds,
+  source,
+} from "./fixtures";
 
 const empty = { inflows: [], outflows: [] };
 const both = { inflows: ["income"], outflows: ["housing"] };
@@ -147,19 +152,21 @@ describe("Sources & Uses", () => {
     ).toEqual(["income"]);
   });
 
-  it("keeps payments and refunds distinct and balances negative and zero changes", () => {
+  it("keeps interest earned and paid distinct and balances negative and zero changes", () => {
     const data = exampleFunds(false);
-    const refund = {
-      ...data.sources.accountStructure[2]!,
-      inflows: 10,
-      outflows: 25,
-    };
-    data.sources.accountStructure = [refund];
+    const interest = (id: string, amount: number) => ({
+      ...source(id, amount),
+      label: "Interest",
+    });
+    data.sources.accountStructure = [
+      interest("earned", 10),
+      interest("paid", -25),
+    ];
     const chart = buildRibbons(data, "exclude", empty, englishReportT);
     expect(chart.links[0]?.from).not.toBe(chart.links[1]?.to);
     expect(byName(chart, "Decrease").amount).toBe(15);
     checkConservation(chart);
-    refund.outflows = 10;
+    data.sources.accountStructure[1] = interest("paid", -10);
     expect(
       buildRibbons(data, "exclude", empty, englishReportT).links,
     ).toHaveLength(2);
@@ -191,12 +198,8 @@ describe("Sources & Uses", () => {
 
   it("retains fractional root contributions when each label rounds to zero", () => {
     const data = exampleFunds(false);
-    data.sources.accountStructure = ["Salary", "Refund"].map((id) => ({
-      ...data.sources.accountStructure[2]!,
-      id,
-      label: id,
-      inflows: 0,
-      outflows: 0,
+    data.sources.accountStructure = ["Salary", "Interest"].map((id) => ({
+      ...source(id, 0),
       weights: { inflows: "0.005", outflows: "0" },
     }));
     const chart = buildRibbons(data, "exclude", empty, englishReportT);

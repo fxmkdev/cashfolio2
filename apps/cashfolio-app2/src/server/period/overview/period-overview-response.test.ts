@@ -73,18 +73,18 @@ describe("period overview response", () => {
     expect(result.totalAmount.toNumber()).toBe(20);
   });
 
-  it("includes refunds and rounds only after grouping history amounts", () => {
+  it("rounds history amounts only after grouping categories", () => {
     const amounts = new Map(
       [
         ["a", "10.004"],
         ["b", "10.004"],
-        ["refund", "-3"],
+        ["travel", "3"],
       ].map(([accountId, value]) => [
         accountId,
         {
           accountId,
           accountName: accountId,
-          groupId: accountId === "refund" ? "all" : "food",
+          groupId: accountId === "travel" ? "all" : "food",
           amount: toMoney(value),
         },
       ]),
@@ -94,10 +94,10 @@ describe("period overview response", () => {
       ["food", { id: "food", name: "Food", parentGroupId: "all" }],
     ]);
     const totals = buildHistoryScopeTotals(amounts, groups);
-    expect(totals["account:refund"].toNumber()).toBe(-3);
+    expect(totals["account:travel"].toNumber()).toBe(3);
     expect(totals["account:a"].toNumber()).toBe(10);
     expect(totals["group:food"].toNumber()).toBe(20.01);
-    expect(totals["group:all"].toNumber()).toBe(17.01);
+    expect(totals["group:all"].toNumber()).toBe(23.01);
   });
   it("keeps gains/losses zeroed before account-book start", () => {
     const equityAggregation = createPeriodOverviewEquityAggregation();

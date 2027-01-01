@@ -29,7 +29,7 @@ function group(id: string, label: string, child: FundNode): FundNode {
   };
 }
 
-function source(label: string, value: number) {
+export function source(label: string, value: number) {
   return node(label, label, {
     inflows: Math.max(value, 0),
     outflows: Math.max(-value, 0),
