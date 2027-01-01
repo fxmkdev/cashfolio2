@@ -5,7 +5,24 @@ import { englishReportT } from "@/shared/reporting/report-test-support";
 import { buildPeriodDisplay } from "@/shared/reporting/period-display";
 import { renderReport } from "../-render-test-helpers";
 import { annualFixture } from "./annual-history.test-support";
-import { AnnualChart, annualChartModel } from "./annual-chart";
+import { AnnualFigures, annualFigures } from "./annual-chart";
+import { reportHistoryOptions } from "./monthly-history";
+import { timelineOptions } from "./timeline-options";
+import { historyCalendar } from "./chart-range";
+import { historyBatch } from "./card.story-fixtures";
+function annualChartModel(
+  props: Parameters<typeof annualFigures>[0] & {
+    colors: ReturnType<typeof getDashboardChartThemeColors>;
+  },
+  t: typeof englishReportT,
+) {
+  const options = timelineOptions(
+    reportHistoryOptions({ ...props, yearly: true }, t),
+    historyCalendar({ overview: props.overview, base: historyBatch }, true),
+    props.colors.incomeStrokeColor,
+  );
+  return { options, ...annualFigures(props, t) };
+}
 
 vi.mock("@/components/charts/localized-chart", () => ({
   LocalizedChart: () => null,
@@ -71,7 +88,7 @@ it("takes the scope total from the overview even when annual amounts round diffe
   const renderer = options.series![0].tooltip!.renderer as (
     p: unknown,
   ) => unknown;
-  expect(renderer({ datum: options.data![4] })).toEqual({
+  expect(renderer({ datum: options.data![4] })).toMatchObject({
     heading: "2025",
     data: [{ label: "Expenses / Groceries", value: "€51.04" }],
   });
@@ -156,7 +173,7 @@ it("labels partial and missing years accessibly", () => {
   expect(chart.issue).toBe("partial");
   const element = (
     <MantineProvider>
-      <AnnualChart {...props} />
+      <AnnualFigures {...props} />
     </MantineProvider>
   );
   const html = renderReport(element);
@@ -191,10 +208,10 @@ it("labels both partial bars with actual dates and keeps conversion gaps without
   props.points[14].valuation = { expenses: "unavailable" };
   const { options, actuals } = annualChartModel(props, englishReportT);
   expect(options.data).toHaveLength(15);
-  expect(options.data?.[0].year).toMatch(/Jul 15.*Dec 31.*2012/);
-  expect(options.data?.[14].year).toMatch(/Jan 1.*Jul 14.*2026/);
+  expect(actuals[0].year).toMatch(/Jul 15.*Dec 31.*2012/);
+  expect(actuals[14].year).toMatch(/Jan 1.*Jul 14.*2026/);
   expect(options.data?.[14].expenses).toBeNull();
-  expect(actuals[0].heading).toBe(options.data?.[0].year);
+  expect(actuals[0].heading).toBe(actuals[0].year);
   expect(actuals[0].status).toBe("partial");
 });
 
@@ -208,7 +225,7 @@ it("shows the precise total in three-decimal currencies", () => {
   expect(
     renderReport(
       <MantineProvider>
-        <AnnualChart {...props} />
+        <AnnualFigures {...props} />
       </MantineProvider>,
     ),
   ).toContain(props.currencyFormatter.format(2.99));

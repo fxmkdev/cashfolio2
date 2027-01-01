@@ -1,59 +1,75 @@
 import { expect, it } from "vitest";
 import { englishReportT } from "@/shared/reporting/report-test-support";
-import { contextCount, rangePresets } from "./chart-range";
-import { olderBook } from "./card.story-fixtures";
+import {
+  historyCalendar,
+  rangePresets,
+  zoomRatio,
+  navigatorDates,
+} from "./chart-range";
+import { historyBatch, olderBook } from "./card.story-fixtures";
 import { yearlyComparisons } from "@/shared/reporting/yearly-comparisons";
 
-it.each<[boolean, number, string[]]>([
-  [true, 61, ["6M", "1Y", "3Y", "5Y", "All"]],
-  [true, 36, ["6M", "1Y", "All"]],
-  [true, 8, ["6M", "All"]],
-  [true, 6, ["All"]],
-  [false, 11, ["3Y", "5Y", "10Y", "All"]],
-  [false, 5, ["3Y", "All"]],
-  [false, 1, ["All"]],
-])(
-  "offers only distinct ranges within the book (monthly %s, count %i)",
-  (monthly, count, labels) => {
-    const options = rangePresets(monthly, count, englishReportT);
-    expect(options.map((p) => p.label)).toEqual(labels);
-    expect(options.at(-1)?.size).toBe(count);
-  },
-);
-
-it("includes the opening month and the selected partial month", () => {
+const overview = {
+  ...olderBook,
+  minBookingDate: "2019-03-14",
+  periodDateRange: { from: "2025-01-01", to: "2025-12-31" },
+};
+const calendar = historyCalendar({ overview, base: historyBatch }, false);
+it("anchors durations on the report and extends All through yesterday", () => {
   expect(
-    contextCount(
-      {
-        ...olderBook,
-        selectedGranularity: "month",
-        minBookingDate: "2025-08-31",
-      },
-      "expenses",
-    ),
-  ).toBe(8);
+    rangePresets(calendar, englishReportT).map((p) => [p.value, p.dates]),
+  ).toEqual([
+    ["Report", overview.periodDateRange],
+    ["6M", { from: "2025-07-01", to: "2025-12-31" }],
+    ["3Y", { from: "2023-01-01", to: "2025-12-31" }],
+    ["5Y", { from: "2021-01-01", to: "2025-12-31" }],
+    ["All", { from: "2019-03-14", to: "2026-03-27" }],
+  ]);
 });
+it("counts a partial opening year once and omits duplicate presets", () => {
+  const years = historyCalendar(
+    {
+      overview: {
+        ...overview,
+        minBookingDate: "2023-03-01",
+        maxDate: "2026-01-01",
+      },
+      base: historyBatch,
+    },
+    true,
+  );
+  expect(rangePresets(years, englishReportT).map((p) => p.value)).toEqual([
+    "Report",
+    "All",
+  ]);
+  expect(years.count).toBe(3);
+});
+it.each([true, false])(
+  "restores single units and arbitrary spans (yearly %s)",
+  (yearly) => {
+    const c = historyCalendar({ overview, base: historyBatch }, yearly);
 
-it.each([
-  ["year", "2021-02-01", 5, 6],
-  ["year", "2021-05-01", 5, 5],
-  ["rolling", "2021-04-01", 5, 5],
-  ["rolling", "2021-05-01", 4, 5],
-  ["rolling", "2025-05-01", 1, 1],
-] as const)(
-  "counts only eligible %s windows from %s",
-  (selectedGranularity, minBookingDate, flow, balance) => {
-    const report = {
-      ...olderBook,
-      selectedGranularity,
-      minBookingDate,
-      periodDateRange: { from: "2025-04-01", to: "2026-03-31" },
-    };
-    expect(contextCount(report, "income")).toBe(flow);
-    expect(contextCount(report, "assets")).toBe(balance);
+    for (const dates of [
+      c.domain,
+      c.report,
+      c.span(1, 1),
+      c.span(0, 2),
+      c.span(2, c.count - 1),
+    ]) {
+      const ratio = zoomRatio(c, dates);
+      expect(navigatorDates(c, ratio.start, ratio.end)).toEqual(dates);
+    }
   },
 );
-
+it("keeps the original report boundaries for calendar years crossing a rolling period", () => {
+  const periodDateRange = { from: "2024-07-01", to: "2025-06-30" };
+  const c = historyCalendar(
+    { overview: { ...overview, periodDateRange }, base: historyBatch },
+    true,
+  );
+  expect(c.snap(c.report)).toEqual({ from: "2024-01-01", to: "2025-12-31" });
+  expect(c.report).toEqual(periodDateRange);
+});
 it("keeps leap-day cutoffs anchored on the selected year across pages", () => {
   const prior = yearlyComparisons("2028-02-29", false, "2000-01-01", 3, 2);
   expect(prior.map((p) => p.to)).toEqual(["2023-02-28", "2024-02-29"]);

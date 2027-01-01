@@ -60,7 +60,7 @@ export const Yearly: Story = {
     await expect(history.getByText(/600/)).toBeVisible();
     await expect(history.getByText(/100.*\+20%/)).toBeVisible();
     await expect(history.queryByText(/Average/)).toBeNull();
-    await expect(args.loadHistory).toHaveBeenLastCalledWith(
+    await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           granularity: "year",
@@ -94,7 +94,7 @@ export const SharedComparisons: Story = {
         await history.findByText(/Average \(3 Years\)/);
       else await expect(history.queryByText("Change")).toBeNull();
       await expect(history.queryByText("Previous Year")).toBeNull();
-      await expectActiveRange(history, "3Y");
+      await expectActiveRange(history, "Report");
       await expect(
         canvas
           .getByTestId("period-stat-card-expenses")
@@ -283,7 +283,7 @@ export const ScopedPublicationChange: Story = {
     await expect(history.queryByText("Total")).toBeNull();
     await expect(history.queryByRole("button", { name: "Lines" })).toBeNull();
     await userEvent.click(history.getByText("Yearly"));
-    await expect(await history.findByText(/600/)).toBeVisible();
+    await expect(history.queryByText(/600/)).toBeNull();
     await expect(history.queryByText("Change")).toBeNull();
     await expect(
       history.getByRole("button", { name: "Reload Dashboard" }),

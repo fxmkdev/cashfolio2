@@ -51,21 +51,30 @@ cutoff snapshots for elapsed dates. Custom ranges encode the exact last day in
 the period key. Both readers retain the existing long price read checkpoints.
 Changing the display unit reuses the source totals.
 
-## Dashboard History lookbacks
+## Dashboard History timeline
 
-The initial monthly and comparison batches still supply the figures and scope
-options. Longer lookbacks request only missing points, newest page first.
-Monthly pages use the exclusive `before` cursor with at most 24 months. For
-yearly context, `contextYearOffset` counts earlier years already loaded. The
-first extra page skips the three earlier windows in the comparison batch.
-Require a pinned year or rolling period, embedded valuation, no comparison mode
-and at most three points per page. Subtract each offset from the original cutoff
-so leap days and rolling month ends stay accurate.
+The report batch owns the figures and scope options. Keep matched comparison
+windows separate. Seed the chart cache from actuals only when the calendar key
+and coverage match. The navigator spans book opening through yesterday UTC,
+including dates after historical reports. It needs no miniature series.
 
-Keep the chart on the last verified range until the requested pages arrive.
-Validate scope, dates, currency, revision, user, UTC day and price publication
-before combining pages. Retry from the failed page. Offer Reload Dashboard if a
-response no longer matches.
+Read missing contiguous runs in the requested interval, newest first. Ordinary
+month pages use up to 24 points and an exclusive `before` cursor. Use
+`annualReport`, the overview revision and an inclusive `all-time` date pin for
+calendar years, months before year 1000 and exact clipped contributions. Limit
+pinned pages to 20 units. Calendar years replace the previous use of
+`contextYearOffset` for matched yearly windows in the chart.
+
+Coalesce navigator events, abort superseded requests and reuse verified runs
+within the same book, locale, report, grouping, metric and scope. Validate
+coverage, scope, currency, revision, user, UTC day and price publication. Keep
+the last verified window while loading. Retry missing pages or offer Reload
+Dashboard on conflict. A long monthly **All** selection can need many pages.
+Users can cancel without losing verified data.
+
+For monthly cumulative values in a year-based report, reuse complete earlier
+report years and read missing months from the start of the first visible report
+year. Clip contributions to the report without changing calendar bars.
 
 ## Fixed multi-year reports
 
@@ -79,23 +88,21 @@ gain/loss and Flow of Funds detail requests.
 **Show As** uses the original overview in the browser. It changes neither loader
 inputs nor cache keys. Fixed spans load [annual History](#annual-history)
 independently of report comparisons and scope or detail reads. They skip
-trailing monthly averages and monthly History. Switching units keeps the same
-overview, annual points and drill targets.
+trailing monthly averages and initially omit monthly History. Switching units
+keeps the same overview, annual points and drill targets.
 
 ## Rolling History
 
-Only the optional rolling line needs extra chart data. Request the prefix before
-the first complete chart unit, up to 11 months or 4 years. A custom range that
-starts mid-month or mid-year may need that full unit in the prefix. Keep its
-clipped bar for actuals and cumulative amounts.
+For the optional rolling line, request the prefix before the first complete
+visible unit, up to 11 months or 4 years. Skip partial calendar units.
 
 Use the same scoped reader as the timeline, with exact date pins for custom and
 multi-year prefixes. Request per-metric pricing for monthly points, including
 rolling prefixes, and for all comparison windows. Annual batches already include
 this information. Validate dates, scope selection, currency, revision and
-snapshot identity. A selected scope may have no earlier activity. Use only
-visible points for scope options. On a failed prefix request keep the actuals
-and any averages with enough data, and offer Retry.
+snapshot identity. A selected scope may have no earlier activity. Keep the
+report's original scope options. On a failed prefix request keep the actuals and
+any averages with enough data, and offer Retry.
 
 Validate scoped actuals, comparisons and rolling points against the original
 book data's revision, user, UTC day and price publication. If the server reports

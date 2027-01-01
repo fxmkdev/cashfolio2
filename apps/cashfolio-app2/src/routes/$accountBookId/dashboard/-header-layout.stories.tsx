@@ -270,7 +270,7 @@ export const ReportPosition: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const picker = canvas.getByTestId("period-picker-trigger");
     const history = () =>
-      canvas.getByRole("region", { name: "Monthly History" });
+      canvas.getByRole("region", { name: /^(Monthly|Yearly) History$/ });
     const expenses = canvas.getByRole("heading", {
       name: "Expenses Breakdown",
     });
@@ -301,6 +301,7 @@ export const ReportPosition: Story = {
     await within(yearly).findByText("Total");
     yearly.scrollIntoView();
     await choose("Last Month");
+    await expect(history()).toHaveAccessibleName("Yearly History");
     await waitFor(() => {
       expect(within(history()).getByText("Feb 2026")).toBeVisible();
       expect(

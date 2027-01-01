@@ -23,12 +23,14 @@ export function LinesMenu({ lines }: { lines: NonNullable<Lines> }) {
         <Menu.CheckboxItem checked={lines.rolling} onChange={lines.setRolling}>
           {t("reports:historyRolling")}
         </Menu.CheckboxItem>
-        <Menu.CheckboxItem
-          checked={lines.cumulative}
-          onChange={lines.setCumulative}
-        >
-          {t("reports:historyCumulative")}
-        </Menu.CheckboxItem>
+        {lines.canAccumulate && (
+          <Menu.CheckboxItem
+            checked={lines.cumulative}
+            onChange={lines.setCumulative}
+          >
+            {t("reports:historyCumulative")}
+          </Menu.CheckboxItem>
+        )}
       </Menu.Dropdown>
     </Menu>
   );
@@ -39,7 +41,7 @@ export function LineStatus({
   model,
   yearly,
 }: {
-  prior?: NonNullable<Lines>["prior"];
+  prior?: ReturnType<typeof import("./use-report-history").useReportHistory>;
   model?: HistoryLineModel;
   yearly: boolean;
 }) {

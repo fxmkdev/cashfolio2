@@ -1,3 +1,5 @@
+import { useTimelineLines } from "./use-timeline-lines";
+import { useLookback } from "./use-lookback";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   harness,
@@ -116,7 +118,7 @@ it("keeps actuals but cancels comparisons when switching them off", async () => 
   late.resolve({ ...historyBatch, revision: "outdated" });
   await settle();
   const restored = view(false);
-  expect(restored.years).toBeUndefined();
+
   expect(restored.bookComparison.data).toBeUndefined();
   expect(restored.request.data).toBe(actuals);
   expect(load).toHaveBeenCalledTimes(2);
@@ -205,7 +207,7 @@ it("shares pending previous-period data with Yearly History without blocking act
   expect(result.yearly).toBe(true);
   expect(result.request.data).toBe(actuals);
   expect(result.bookComparison.loading).toBe(true);
-  expect(result.years).toBe(result.bookComparison);
+
   expect(result.comparison?.request).toBe(result.bookComparison);
   pending.resolve(historyBatch);
   await settle();
@@ -253,6 +255,31 @@ it("cancels superseded comparison reads without losing annual actuals", async ()
   expect(loadHistory).toHaveBeenCalledTimes(3);
 });
 
+function withTimeline(
+  overview: typeof olderBook | ReturnType<typeof annualFixture>["overview"],
+  loadHistory: LoadReportHistory,
+  base: ReportHistoryBatch,
+) {
+  return renderHook(() => {
+    const props = {
+      overview,
+      loadHistory,
+      accountBookId: "book",
+      locale: "en-US" as const,
+    };
+    const view = useHistoryView(props, "off");
+    const source = { ...props, base, view: view.view };
+    const range = useLookback(source, view.yearly);
+    const { prior } = useTimelineLines(
+      source,
+      range,
+      view.lines,
+      new Intl.NumberFormat("en-US"),
+    );
+    return { ...view, prior };
+  });
+}
+
 it("loads earlier years only for rolling and drops them when switching to balances", async () => {
   const { overview, batch } = annualFixture();
   const load = vi.fn<LoadReportHistory>(async ({ data }) =>
@@ -268,17 +295,17 @@ it("loads earlier years only for rolling and drops them when switching to balanc
         }
       : batch,
   );
-  render(overview, load);
+  withTimeline(overview, load, batch);
   await settle();
-  render(overview, load).lines!.setCumulative(true);
-  const view = render(overview, load);
+  withTimeline(overview, load, batch).lines!.setCumulative(true);
+  const view = withTimeline(overview, load, batch);
   expect(view.lines?.cumulative).toBe(true);
   expect(load).toHaveBeenCalledTimes(1);
   view.lines!.setRolling(true);
-  render(overview, load);
+  withTimeline(overview, load, batch);
   await settle();
-  const active = render(overview, load);
-  expect(active.lines?.prior.data?.points).toHaveLength(4);
+  const active = withTimeline(overview, load, batch);
+  expect(active.prior.data?.points).toHaveLength(4);
   expect(active.request.data).toBe(batch);
   expect(load.mock.calls[1][0].data).toMatchObject({
     lifetimePeriod: "all-time_2017-01-01_2020-12-31",
@@ -287,7 +314,7 @@ it("loads earlier years only for rolling and drops them when switching to balanc
     annualReport: true,
   });
   active.onChange({ metric: "netWorth", scope: "total" });
-  expect(render(overview, load).lines).toBeUndefined();
+  expect(withTimeline(overview, load, batch).lines).toBeUndefined();
   expect(load).toHaveBeenCalledTimes(2);
 });
 
@@ -297,25 +324,14 @@ it("keeps monthly actuals when a rolling request fails, retries and rejects stal
     if (data.before === "2026-01") throw new Error("offline");
     return loadWithPriorMonths(request);
   });
-  const view = () =>
-    renderHook(() =>
-      useHistoryView(
-        {
-          overview: olderBook,
-          loadHistory: load,
-          accountBookId: "book",
-          locale: "en-US",
-        },
-        "off",
-      ),
-    );
+  const view = () => withTimeline(olderBook, load, historyBatch);
   view();
   await settle();
   view().lines!.setRolling(true);
   view();
   await settle();
   const failed = view();
-  expect(failed.lines?.prior.error).toBe("reports:historyRollingFailed");
+  expect(failed.prior.error).toBe("reports:historyRollingFailed");
   expect(failed.request.data?.points).toHaveLength(3);
   expect(load.mock.calls[1][0].data).toMatchObject({
     before: "2026-01",
@@ -325,14 +341,14 @@ it("keeps monthly actuals when a rolling request fails, retries and rejects stal
   load.mockRejectedValueOnce(
     new ResourceLimitError("edited", 409, 0, "history_revision_changed"),
   );
-  failed.lines!.prior.retry();
+  failed.prior.retry();
   view();
   await settle();
-  expect(view().lines?.prior.data).toBeNull();
-  expect(view().lines?.prior.error).toBeUndefined();
+  expect(view().prior.data).toBeNull();
+  expect(view().prior.error).toBeUndefined();
   expect(view().request.data?.points).toHaveLength(3);
   view().setYearly(true);
-  expect(view().lines).toBeUndefined();
+  expect(view().lines?.canAccumulate).toBe(false);
 });
 
 it("keeps scoped Yearly bars while comparing with an inactive earlier year", async () => {
@@ -371,15 +387,15 @@ it("keeps scoped Yearly bars while comparing with an inactive earlier year", asy
   initial.setYearly(true);
   view("off");
   await settle();
-  const bars = view("off").years?.data;
-  expect(bars?.points.map((p) => p.expenses)).toEqual([300, 400, 500]);
+  const bars = view("off").request.data;
+  expect(bars?.points.map((p) => p.expenses)).toEqual([450, 0, 150]);
   view(manual);
   await settle();
   const compared = view(manual);
   expect(compared.comparison?.scoped).toBe(true);
   expect(compared.comparison?.request.data?.points[0].expenses).toBe(0);
   expect(compared.bookComparison.data?.points[0].expenses).toBe(900);
-  expect(compared.years?.data).toBe(bars);
-  expect(view("off").years?.data).toBe(bars);
+  expect(compared.request.data).toBe(bars);
+  expect(view("off").request.data).toBe(bars);
   expect(loadHistory).toHaveBeenCalledTimes(4);
 });

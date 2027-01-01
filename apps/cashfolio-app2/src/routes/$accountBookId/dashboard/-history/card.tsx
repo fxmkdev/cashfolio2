@@ -1,7 +1,4 @@
-import { historyLineModel } from "./line-series";
-import { LinesMenu, LineStatus, type Lines } from "./line-controls";
-import { HistoryRequestStatus } from "./figures";
-import { monthlySeries } from "./annual-history";
+import { LinesMenu, type Lines } from "./line-controls";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -17,7 +14,7 @@ import {
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { useLookbackSelection } from "./use-lookback";
-import type { Lookback } from "./chart-range";
+import type { Selection } from "./use-lookback";
 import type { useHistoryView } from "./use-history-view";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import { MONTHLY_CHART_HEIGHT } from "./monthly-history";
@@ -28,22 +25,19 @@ import type { useReportHistory } from "./use-report-history";
 function HistoryContent({
   lines,
   request,
-  years,
   yearly,
   ...props
 }: HistoryProps & {
-  lookback?: Lookback;
-  setLookback: (value: Lookback) => void;
+  lookback?: Selection;
+  setLookback: (value: Selection) => void;
   lines: Lines;
   request: ReturnType<typeof useReportHistory>;
-  years?: ReturnType<typeof useReportHistory>;
   yearly: boolean;
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
   const { error, loading, retry } = request;
-  const prior = lines?.rolling ? lines.prior : undefined;
   if (data === null) {
     return (
       <Group>
@@ -86,48 +80,27 @@ function HistoryContent({
           : t("reports:emptyYear")}
       </Text>
     );
-  const model =
-    lines && (lines.rolling || lines.cumulative)
-      ? historyLineModel(
-          props.overview,
-          props.view.metric,
-          data.points,
-          prior?.data?.points ?? [],
-          {
-            rolling: lines.rolling,
-            cumulative: lines.cumulative,
-            scope: props.option?.value ?? "total",
-          },
-          props.currencyFormatter,
-          t,
-        )
-      : undefined;
   return (
-    <>
-      {years && years !== props.comparison?.request && (
-        <HistoryRequestStatus request={years} />
-      )}
-      <LineStatus prior={prior} model={model} yearly={yearly} />
-      <HistoryChart
-        key={JSON.stringify([
-          props.view.metric,
-          props.option?.value,
-          yearly,
-          props.overview.selectedPeriodValue,
-          data.revision,
-          props.locale,
-          data.freshness?.userId,
-          data.freshness?.utcDay,
-          data.freshness?.publication,
-        ])}
-        base={data}
-        yearsReady={!!years?.data}
-        lines={model}
-        {...props}
-        points={data.points}
-        comparisons={years ? (years.data?.points ?? []) : undefined}
-      />
-    </>
+    <HistoryChart
+      key={JSON.stringify([
+        props.view.metric,
+        props.option?.value,
+        yearly,
+        props.overview.selectedPeriodValue,
+        props.overview.periodDateRange,
+        data.referenceCurrency,
+        data.revision,
+        props.locale,
+        data.freshness?.userId,
+        data.freshness?.utcDay,
+        data.freshness?.publication,
+      ])}
+      base={data}
+      yearly={yearly}
+      lines={lines}
+      {...props}
+      points={data.points}
+    />
   );
 }
 
@@ -138,21 +111,13 @@ export function ReportHistoryCard(
   },
 ) {
   const { t } = useTranslation("reports");
-  const {
-    yearly: annual,
-    setYearly,
-    options,
-    option,
-    request,
-    years,
-    showFallback,
-  } = props.history;
-  const yearly = annual && !monthlySeries(props.overview);
+  const { yearly, setYearly, options, option, request, showFallback } =
+    props.history;
   const { view, onChange } = props.history;
   const { metric } = view;
   const [lookback, setLookback] = useLookbackSelection(
     props.overview,
-    props.navigation?.restore?.lookback,
+    props.navigation?.restore?.viewport ?? props.navigation?.restore?.lookback,
   );
   return (
     <Card
@@ -172,20 +137,17 @@ export function ReportHistoryCard(
             <Title order={4} tabIndex={-1} data-history-heading>
               {t("reports:history")}
             </Title>
-            {props.history.canCompareYears && (
-              <SegmentedControl
-                aria-label={t("reports:historyPeriod")}
-                value={yearly ? "year" : "month"}
-                data={[
-                  { label: t("reports:monthly"), value: "month" },
-                  { label: t("reports:yearly"), value: "year" },
-                ]}
-                onChange={(value) => {
-                  setLookback(undefined);
-                  setYearly(value === "year");
-                }}
-              />
-            )}
+            <SegmentedControl
+              aria-label={t("reports:historyPeriod")}
+              value={yearly ? "year" : "month"}
+              data={[
+                { label: t("reports:monthly"), value: "month" },
+                { label: t("reports:yearly"), value: "year" },
+              ]}
+              onChange={(value) => {
+                setYearly(value === "year");
+              }}
+            />
             {props.history.lines && <LinesMenu lines={props.history.lines} />}
           </Group>
           <Box w={{ base: "100%", sm: "20rem" }}>
@@ -213,11 +175,7 @@ export function ReportHistoryCard(
               discard: props.history.discardReturn,
               option,
               yearly,
-              // Keep Back pending until prior years arrive, including after Retry.
-              pending:
-                years?.loading || years?.error
-                  ? undefined
-                  : props.history.pendingReturn,
+              pending: props.history.pendingReturn,
               clearPendingReturn: props.history.clearPendingReturn,
             }
           }
@@ -225,7 +183,6 @@ export function ReportHistoryCard(
           comparison={props.history.comparison}
           view={view}
           request={request}
-          years={years}
           yearly={yearly}
           option={option}
         />

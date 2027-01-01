@@ -85,12 +85,12 @@ async function expectPeriodDestination(
 test.describe("Embedded History", () => {
   test.use({ hasTouch: true });
 
-  test("keeps clipped dates and returns to the selected category and point", async ({
+  test("opens the calendar month and returns to the clipped report, category and point", async ({
     page,
   }) => {
     const book = "/" + seeded.accountBookId;
     const source = book + "/dashboard?period=months_2026-01-05_2026-02-20";
-    const period = "months_2026-01-05_2026-01-31";
+    const period = "2026-01";
     await page.goto(source);
     const history = page.getByRole("region", { name: "Monthly History" });
     const picker = history.getByRole("combobox", { name: "Explore Period" });
@@ -119,6 +119,9 @@ test.describe("Embedded History", () => {
       box!.y + box!.height / 2,
     );
     await expect(picker).toHaveValue("2026-01");
+    await expect(history.getByRole("status")).toContainText(
+      /January 2026.*Report.*Jan 5.*31, 2026/,
+    );
     await expect(page).toHaveURL(source);
     await history.getByRole("button", { name: "Category Ledger" }).tap();
     await expectPeriodDestination(
@@ -164,7 +167,7 @@ test.describe("Embedded History", () => {
     await expectPeriodDestination(page, book + "/dashboard", period);
     await page.reload();
     await expect(picker.locator('option[value="2026-01"]')).toHaveText(
-      /Jan 5\s*–\s*31, 2026/,
+      "January 2026",
     );
     await expectPeriodDestination(page, book + "/dashboard", period);
   });

@@ -4,24 +4,23 @@ import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { memo } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { HistoryPlot, type ExploreHistory } from "./history-plot";
+
 import type { HistoryViewSelection } from "@/shared/reporting/history-scope";
 import { annualSummary, monthlySeries } from "./annual-history";
-import { reportHistoryOptions } from "./monthly-history";
+import type { reportHistoryOptions } from "./monthly-history";
 import type { HistoryRequestProps } from "./use-report-history";
 
 type AnnualProps = HistoryViewSelection &
   Pick<HistoryRequestProps, "overview"> &
   Pick<
     Parameters<typeof reportHistoryOptions>[0],
-    "points" | "lines" | "colors" | "currencyFormatter" | "locale"
+    "points" | "currencyFormatter" | "locale"
   > & {
     seriesLabel: string;
     comparison?: HistoryComparison;
-    explore?: ExploreHistory;
   };
 
-function annualFigures(props: AnnualProps, t: TFunction<string>) {
+export function annualFigures(props: AnnualProps, t: TFunction<string>) {
   const { overview, points, metric, currencyFormatter, locale } = props;
   const { balance, amount, issue } = annualSummary(overview, points, props);
   const date = new Intl.DateTimeFormat(locale, {
@@ -76,48 +75,9 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
   return { issue, actuals, range, amount };
 }
 
-export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
-  const figures = annualFigures(props, t);
-  const { actuals } = figures;
-  const options = reportHistoryOptions(
-    {
-      ...props,
-      yearly: true,
-      annual: true,
-      annualLabels: actuals.map((a) => a.year),
-    },
-    t,
-  );
-  const series = options.series![0];
-  const annualTooltip = ({ datum }: { datum: { year: string } }) => {
-    const actual = actuals.find((item) => item.year === datum.year)!;
-    return {
-      heading: actual.heading,
-      data: [{ label: props.seriesLabel, value: actual.value }],
-    };
-  };
-  if (series.type === "area") {
-    // Keep the shared balance symbol, including the Net Worth sign color.
-    const renderBalance = series.tooltip?.renderer;
-    series.tooltip = {
-      ...series.tooltip,
-      renderer: (params) => {
-        const balance = renderBalance?.(params);
-        return {
-          ...(typeof balance === "object" && balance),
-          ...annualTooltip(params),
-        };
-      },
-    };
-  } else {
-    series.tooltip = { renderer: annualTooltip };
-  }
-  return { options, ...figures };
-}
-
-export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
+export const AnnualFigures = memo(function AnnualFigures(props: AnnualProps) {
   const { t } = useTranslation("reports");
-  const { options, issue, actuals, range, amount } = annualChartModel(props, t);
+  const { issue, actuals, range, amount } = annualFigures(props, t);
   const years = (status: "partial" | "unavailable") =>
     actuals
       .filter((a) => a.status === status)
@@ -157,7 +117,6 @@ export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
           {actuals.map((a) => `${a.heading} · ${a.value}`).join(", ")}
         </VisuallyHidden>
       </Stack>
-      <HistoryPlot {...props} options={options} />
     </>
   );
 });

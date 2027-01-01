@@ -317,7 +317,7 @@ test("period picker keeps monthly history and the selected metric when switching
 
   const history = page.getByRole("region", { name: "Monthly History" });
   await expect(history.locator("canvas").first()).toBeVisible();
-  await expect(history.getByText("Yearly", { exact: true })).toHaveCount(0);
+  await expect(history.getByText("Yearly", { exact: true })).toBeVisible();
   await page.getByTestId("period-stat-card-netWorth").click();
   await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
   const monthPicker = await openPeriodPicker("period-month-picker");
@@ -390,7 +390,7 @@ test("changing to a single month keeps Expenses below the pinned header as Histo
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(picker).toHaveText("April 2026");
   await expect(history.locator("canvas").first()).toBeVisible();
-  await expect(history.getByText("Yearly", { exact: true })).toHaveCount(0);
+  await expect(history.getByText("Yearly", { exact: true })).toBeVisible();
   await expect
     .poll(() =>
       expenses.evaluate((element) =>
@@ -476,7 +476,7 @@ test("Dashboard loads earlier balance points and restores the native range on Ba
   await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
   const picker = history.getByRole("combobox", { name: "Explore Period" });
   const toolbar = history.getByRole("toolbar", { name: "History Range" });
-  await expect(toolbar.getByRole("button", { name: "1Y" })).toHaveAttribute(
+  await expect(toolbar.getByRole("button", { name: "Report" })).toHaveAttribute(
     "aria-current",
     "true",
   );

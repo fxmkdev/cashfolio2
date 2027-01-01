@@ -32,6 +32,7 @@ export const Manual: Story = {
     overview: {
       ...deriveOverviewFromSelectedPeriodValue("2026-03"),
       periodDateRange,
+      maxDate: "2026-03-18",
     },
     loadHistory: fn<LoadReportHistory>(async ({ data }) => {
       if (!data.comparisonPeriod) return monthlyActuals(data);

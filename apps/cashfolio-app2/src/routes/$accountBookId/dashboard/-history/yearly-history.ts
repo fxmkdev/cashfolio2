@@ -1,23 +1,17 @@
 import { reportAmount } from "../-amount-format";
-import type { ConversionIssue } from "@/shared/reporting/period-display";
 import {
   moneyDivide,
   moneySubtract,
   moneySum,
   toMoneyNumber,
 } from "@/shared/money";
-import {
-  isAreaHistoryMetric,
-  type HistoryMetric,
-} from "@/shared/reporting/history-metric";
+import { type HistoryMetric } from "@/shared/reporting/history-metric";
 import {
   comparisonRange,
   type FlowComparisonMode,
 } from "@/shared/reporting/comparison-calendar";
 import { comparisonPeriods } from "@/shared/reporting/comparison-periods";
-import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import type { PeriodHistoryPoint } from "@/server/period-history";
-import type { UserLocale } from "@/user-locale";
 import type { ReportPageViewProps } from "../-page-view";
 import type { ReportHistoryBatch } from "./monthly-history";
 
@@ -122,55 +116,4 @@ export function comparisonAverage(
   return toMoneyNumber(
     moneyDivide(moneySum(points.map((point) => point[metric])), points.length),
   );
-}
-
-export function contextLabel(locale: UserLocale, balance: boolean) {
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  return (from: string, to: string) =>
-    balance
-      ? dates.format(new Date(to))
-      : dates.formatRange(new Date(from), new Date(to));
-}
-
-export function yearlySummary(
-  overview: Overview,
-  metric: HistoryMetric,
-  current: number,
-  lastMonth: PeriodHistoryPoint,
-  earlier: PeriodHistoryPoint[],
-  locale: UserLocale,
-  issue?: ConversionIssue,
-) {
-  const balance = isAreaHistoryMetric(metric);
-  const windows = priorWindows(overview);
-  const label = contextLabel(locale, balance);
-  const points = earlier.flatMap((point, i) => {
-    const { from, to } = windows[i];
-    if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
-    return [{ ...point, periodStartDate: from, periodLabel: label(from, to) }];
-  });
-  const { from, to } = overview.periodDateRange;
-  const range = label(
-    from > overview.minBookingDate ? from : overview.minBookingDate,
-    to,
-  );
-  points.push({
-    ...lastMonth,
-    [metric]: current,
-    // Flows use report-wide evidence. Only balances describe the last close.
-    incomplete: balance ? lastMonth.incomplete : undefined,
-    valuation: balance
-      ? lastMonth.valuation
-      : issue
-        ? { [metric]: issue }
-        : undefined,
-    periodValue: getSelectedExplicitPeriodValue(overview),
-    periodLabel: range,
-    periodStartDate: from,
-    periodEndDate: to,
-  });
-  return { points, range };
 }

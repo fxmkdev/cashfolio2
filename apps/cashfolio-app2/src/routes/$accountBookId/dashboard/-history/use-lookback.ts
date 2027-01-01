@@ -1,75 +1,150 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGainLossRequest } from "@/hooks/use-gain-loss-request";
-import { contextCount, rangePresets, type Lookback } from "./chart-range";
-import { readContextPage, type ContextSource } from "./context-page";
-import type { ReportHistoryBatch } from "./monthly-history";
+import {
+  historyCalendar,
+  rangePresets,
+  sameDates,
+  type Viewport,
+  type Lookback,
+  type Calendar,
+  type Dates,
+} from "./chart-range";
+import {
+  calendarPoints,
+  missingPage,
+  readContextPage,
+  type ContextSource,
+} from "./context-page";
+
+export type Selection = Viewport | Lookback;
 
 export function useLookbackSelection(
   { selectedPeriodValue, periodDateRange }: ContextSource["overview"],
-  restored?: Lookback,
+  restored?: Selection,
 ) {
-  const [lookback, setLookback] = useState(restored);
+  const [selection, setSelection] = useState<Selection | undefined>(
+    typeof restored === "object" && restored.preset === "Report"
+      ? "Report"
+      : restored,
+  );
   const period = JSON.stringify([
     selectedPeriodValue,
     periodDateRange.from,
     periodDateRange.to,
   ]);
-  const [previousPeriod, setPreviousPeriod] = useState(period);
-  if (previousPeriod !== period) {
-    setPreviousPeriod(period);
-    setLookback(undefined);
+  const [previous, setPrevious] = useState(period);
+  if (previous !== period) {
+    setPrevious(period);
+    setSelection(undefined);
   }
-  return [lookback, setLookback] as const;
+  return [selection, setSelection] as const;
 }
 
-// The card keeps the chosen preset across scope changes. This cache belongs
-// only to the mounted chart for one metric, scope, mode and report snapshot.
+export function pointsInRange(
+  calendar: Calendar,
+  cache: ReturnType<typeof calendarPoints>,
+  dates: Dates,
+) {
+  const first = calendar.index(dates.from),
+    last = calendar.index(dates.to);
+  const points = [];
+  for (let i = first; i <= last; i++) {
+    const point = cache.get(i);
+    if (!point) return [];
+    points.push(point);
+  }
+  return points;
+}
+
+// The parent keys this component by book, report snapshot, grouping and scope.
 export function useLookback(
   source: ContextSource,
-  points: ReportHistoryBatch["points"],
-  enabled: boolean,
-  requested?: Lookback,
+  yearly: boolean,
+  selection?: Selection,
 ) {
   const { t } = useTranslation("reports");
-  const { overview, view, base, loadHistory, accountBookId, locale } = source;
-  const monthly = overview.selectedGranularity === "month";
-  const count = enabled ? contextCount(overview, view.metric) : points.length;
-  const presets = enabled ? rangePresets(monthly, count, t) : [];
-  const initial = Math.min(monthly ? 12 : 3, count);
-  const target = !enabled
-    ? count
-    : requested
-      ? (presets.find((p) => p.value === requested)?.size ?? count)
-      : initial;
-  const [older, setOlder] = useState<ReportHistoryBatch["points"]>([]);
-  const loaded = older.length + points.length;
-  // The initial Yearly comparison can arrive after the selected point.
-  const [lastShown, setShown] = useState<number>();
-  const shown = enabled ? (lastShown ?? initial) : count;
-  const load = useCallback(
-    (signal: AbortSignal) =>
-      readContextPage(
-        { overview, view, base, loadHistory, accountBookId, locale },
-        loaded,
-        target,
-        signal,
-      ),
-    [overview, view, base, loadHistory, accountBookId, locale, loaded, target],
+  const { overview, base, view, loadHistory, locale, accountBookId } = source;
+  const calendar = useMemo(
+    () => historyCalendar({ overview, base }, yearly),
+    [overview, base, yearly],
   );
-  // Fetch one bounded page at a time. A retry resumes at the missing page.
+  const presets = useMemo(() => rangePresets(calendar, t), [calendar, t]);
+  const target = useMemo(() => {
+    if (typeof selection === "object") {
+      const dates = calendar.snap(selection);
+      const match = presets.find(
+        (p) => p.value === selection.preset && sameDates(p.dates, dates),
+      );
+      return { ...dates, preset: match?.value };
+    }
+    const preset = presets.find((p) => p.value === selection) ?? presets[0];
+    return { ...preset.dates, preset: preset.value };
+  }, [calendar, selection, presets]);
+  const [cache, setCache] = useState(() =>
+    calendarPoints(calendar, base.points),
+  );
+  const [previous, setPrevious] = useState<Viewport | undefined>(() => {
+    const dates = calendar.snap(calendar.report);
+    if (!missingPage(calendar, cache, dates))
+      return { ...dates, preset: "Report" };
+  });
+  const missing = useMemo(
+    () => missingPage(calendar, cache, target),
+    [calendar, cache, target],
+  );
+  const load = useCallback(
+    async (signal: AbortSignal) =>
+      missing
+        ? readContextPage(
+            { overview, base, view, loadHistory, locale, accountBookId },
+            calendar,
+            missing,
+            signal,
+          )
+        : null,
+    [
+      overview,
+      base,
+      view,
+      loadHistory,
+      locale,
+      accountBookId,
+      calendar,
+      missing,
+    ],
+  );
   const page = useGainLossRequest({
-    enabled: enabled && loaded < target,
-    scopeKey: String(target),
-    refreshKey: older,
+    enabled: !!missing,
+    scopeKey: JSON.stringify(target),
+    refreshKey: cache,
     load,
     errorMessage: t("historyFailed"),
   });
-  if (page.data) setOlder([...page.data, ...older]);
-  if (loaded >= target && shown !== target) setShown(target);
+  if (page.data && missing) {
+    const next = new Map(cache);
+    page.data.forEach((point, i) => next.set(missing.left + i, point));
+    setCache(next);
+  }
+  const unchanged =
+    previous &&
+    sameDates(previous, target) &&
+    previous.preset === target.preset;
+  if (!missing && !unchanged) setPrevious(target);
+  const shown = missing || unchanged ? previous : target;
   const visible = useMemo(
-    () => (!enabled ? points : [...older, ...points].slice(-shown)),
-    [enabled, older, points, shown],
+    () => (shown ? pointsInRange(calendar, cache, shown) : []),
+    [calendar, cache, shown],
   );
-  return { visible, presets, target, shown, page, monthly };
+  return {
+    calendar,
+    cache,
+    visible,
+    presets,
+    target,
+    shown,
+    page,
+    monthly: !yearly,
+    restoring: !!missing,
+  };
 }

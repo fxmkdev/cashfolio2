@@ -43,7 +43,7 @@ export const ShortBook: Story = {
     const card = await canvas.findByRole("region", { name: "Yearly History" });
     const history = within(card);
     await history.findByText("2024–2025");
-    await expect(history.queryByText("Monthly")).toBeNull();
+    await expect(history.getByText("Monthly")).toBeVisible();
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show History · Expenses" }),
     );

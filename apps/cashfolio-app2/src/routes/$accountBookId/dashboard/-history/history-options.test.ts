@@ -1,5 +1,6 @@
+import { historyCalendar } from "./chart-range";
 import { historyLineModel } from "./line-series";
-import { yearlySummary } from "./yearly-history";
+import { timelineOptions } from "./timeline-options";
 import { historySummary } from "./summary";
 import { historyBatch, monthlyActuals, olderBook } from "./card.story-fixtures";
 import { englishReportT } from "@/shared/reporting/report-test-support";
@@ -58,8 +59,8 @@ describe("reportHistoryOptions", () => {
             };
           },
         },
-        60,
-        76,
+        historyCalendar({ overview, base: historyBatch }, false),
+        { left: 0, last: 15 },
         new AbortController().signal,
       );
       if (!points) throw new Error("Expected the opening page");
@@ -70,7 +71,7 @@ describe("reportHistoryOptions", () => {
           ...chartSettings,
           overview,
           points,
-          singleMonth: true,
+
           metric,
         },
         englishReportT,
@@ -177,19 +178,17 @@ describe("reportHistoryOptions", () => {
         englishReportT,
       );
       expect(actuals.data?.map((row) => row.expenses)).toEqual([1500, 2800]);
-      const yearly = yearlySummary(
-        report,
-        "expenses",
-        monthly.total,
-        months[1],
-        [],
-        "en-US",
-        monthly.issue,
-      );
+      const calendarYear = {
+        ...months[1],
+        periodValue: "2026",
+        periodEndDate: "2026-12-31",
+        expenses: amount,
+        valuation: { expenses: issue },
+      };
       const chart = reportHistoryOptions(
         {
           ...chartSettings,
-          points: yearly.points,
+          points: [calendarYear],
           yearly: true,
           metric: "expenses",
         },
@@ -235,7 +234,6 @@ describe("reportHistoryOptions", () => {
         ...chartSettings,
         points,
         metric: "expenses",
-        singleMonth: true,
       },
       englishReportT,
     );
@@ -250,59 +248,49 @@ describe("reportHistoryOptions", () => {
     periodEndDate: `${periodValue}-12-31`,
   }));
 
-  it.each(["year", "month"])("highlights the selected %s", (unit) => {
-    const yearly = unit === "year";
-    const points = yearly ? years : historyBatch.points.slice(0, 2);
-    const settings = {
-      ...chartSettings,
-      yearly,
-      singleMonth: !yearly,
-      points,
+  it("shows actual calendar days inside the two yearly bars of a rolling report", () => {
+    const overview = {
+      ...olderBook,
+      periodDateRange: { from: "2024-07-01", to: "2025-06-30" },
     };
-    const bars = reportHistoryOptions(
-      { ...settings, metric: "expenses" },
-      englishReportT,
+    const calendar = historyCalendar({ overview, base: historyBatch }, true);
+    const options = timelineOptions(
+      reportHistoryOptions(
+        {
+          ...chartSettings,
+          overview,
+          yearly: true,
+          points: years,
+          metric: "expenses",
+        },
+        englishReportT,
+      ),
+      calendar,
+      "blue",
     );
-    expect(bars.axes?.y?.crossLines).toContainEqual(
-      expect.objectContaining(baseline),
+    expect(options.axes?.x).toMatchObject({
+      type: "time",
+      min: new Date("2021-01-01"),
+      max: new Date("2027-01-01"),
+    });
+    expect(options.axes?.x?.crossLines).toContainEqual(
+      expect.objectContaining({
+        range: [new Date("2024-07-01"), new Date("2025-07-01")],
+      }),
     );
-    expect(bars.data?.map((p) => (yearly ? p.year : p.month))).toEqual(
-      yearly ? ["2024", "2025"] : ["Jan", "Feb"],
-    );
-    type Style = (p: { datum: unknown }) => {
-      fillOpacity?: number;
-      size?: number;
-    };
-    const bar = bars.series![0] as unknown as { itemStyler: Style };
-    expect(bar.itemStyler({ datum: points[0] }).fillOpacity).toBe(0.45);
-    expect(bar.itemStyler({ datum: points[1] }).fillOpacity).toBeUndefined();
-    const area = reportHistoryOptions(
-      { ...settings, metric: "assets" },
-      englishReportT,
-    );
-    expect(area.axes?.y?.crossLines).toHaveLength(1);
-    const { marker } = area.series![0] as unknown as {
-      marker: { itemStyler: Style };
-    };
-    expect(marker.itemStyler({ datum: points[1] }).size).toBe(10);
-    expect(marker.itemStyler({ datum: points[0] }).size).toBeUndefined();
-  });
-
-  it("includes the end month in rolling comparison labels", () => {
-    const rolling = reportHistoryOptions(
-      {
-        ...chartSettings,
-        yearly: true,
-        points: years.map((p) => ({
-          ...p,
-          periodValue: `12m-${p.periodValue}-12`,
-        })),
-
-        metric: "netWorth",
-      },
-      englishReportT,
-    );
-    expect(rolling.data?.map((p) => p.year)).toEqual(["Dec 2024", "Dec 2025"]);
+    expect(options.data?.map((p) => p.inReport)).toEqual([true, true]);
+    const series = options.series![0];
+    if (series.type !== "bar") throw new Error("Expected a bar");
+    const render = series.tooltip!.renderer!;
+    expect(
+      render({ datum: options.data![1] } as Parameters<typeof render>[0]),
+    ).toMatchObject({
+      heading: "2025",
+      data: [
+        { value: "$1,500.00" },
+        { value: expect.stringMatching(/Jan 1.*Jun 30, 2025/) },
+      ],
+    });
   });
   it.each(historyMetricOptions(englishReportT))(
     "shows one series for $label",

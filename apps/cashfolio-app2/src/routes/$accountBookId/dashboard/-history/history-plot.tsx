@@ -39,6 +39,7 @@ export type ExploreHistory = {
   option?: HistoryScopeOption;
   yearly: boolean;
   lookback?: HistoryReturn["lookback"];
+  viewport?: HistoryReturn["viewport"];
   restoring?: boolean;
 };
 
@@ -209,6 +210,9 @@ function PointStatus({
           isAreaHistoryMetric(metric)
             ? `${choice.label} · ${t("reports:closingBalance")} (${choice.close})`
             : choice.label,
+          ...(choice.overlap
+            ? [[t("reports:historyReport"), choice.overlap].join(" · ")]
+            : []),
           formatHistoryActual(
             choice.amount,
             choice.issue,
@@ -234,6 +238,7 @@ function InteractivePlot(props: InteractiveProps) {
       {
         view: { metric, scope: option?.value ?? "total" },
         ...(props.explore.lookback && { lookback: props.explore.lookback }),
+        ...(props.explore.viewport && { viewport: props.explore.viewport }),
         yearly,
         period: choice.period,
         offset: picker.current.getBoundingClientRect().top,
@@ -266,7 +271,13 @@ function InteractivePlot(props: InteractiveProps) {
               <option value="">{t("reports:explorePeriod")}</option>
               {choices.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.label}
+                  {item.overlap
+                    ? [
+                        item.label,
+                        t("reports:historyReport"),
+                        item.overlap,
+                      ].join(" · ")
+                    : item.label}
                 </option>
               ))}
             </NativeSelect>

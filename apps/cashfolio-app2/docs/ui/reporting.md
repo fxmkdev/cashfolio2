@@ -69,44 +69,35 @@ Changing the period or comparison from the header keeps the current card in view
 while History and comparison rows resize. If the card itself disappears, return
 to the summary or the empty report.
 
-### History lookbacks
+### History timeline
 
-Charts that divide the report into months or years always show the covered
-period. Only offer lookbacks when one point represents the selected report. Keep
-that point highlighted at the right edge and count it in every preset.
+The Dashboard has one timeline. The report controls its figures, comparison,
+scope choices and highlighted dates. The chart controls its own visible dates
+and grouping. Panning, zooming and selecting a point leave the URL, summary
+cards and breakdowns alone. **Show As** leaves History in actual amounts.
 
-- Single-month reports offer **6M**, **1Y** (default), **3Y**, **5Y** and
-  **All**. For June 2025, 3Y shows July 2022 through June 2025.
-- Yearly context offers **3Y** (default), **5Y**, **10Y** and **All**. A 2025
-  report starts with 2023–2025. Keep the existing year-to-date cutoffs and
-  rolling windows.
-
-**All** shows the eligible history through the selected report. Omit shortcuts
-that exceed or duplicate All and hide a lone choice.
-
-Use AG Charts’ native range buttons and compact dropdown. The Dashboard loads
-older pages and supplies only the visible points to the chart. The controls
-always show that entire set, with free zoom, panning and the navigator disabled.
-While a request is pending or after a failure, keep the last successful range
-active and its points available. Retry resumes at the missing page after a
-temporary failure. If the book revision changed, offer Reload Dashboard
-immediately.
-
-AG Charts can lose the active preset after a chart update or resize. Share
-standalone History’s bounded button restoration, ignoring synthetic clicks when
-loading Dashboard data. In compact mode, synchronize the dropdown label directly
-because clicking a hidden preset would open the menu.
-
-Keep the lookback across metric, scope and comparison changes, including **Show
-History** from a breakdown. Reset it for a new book, period or chart mode.
-
-Lookbacks leave report figures, scope options, breakdowns, averages and
-**Compare With** unchanged. Label partial periods with the dates covered. Only
-visible points appear in **Explore Period**. Clear a hidden selection. On hover,
-show the same covered dates for monthly flows and the closing date for balances.
-Keep partial valuation warnings next to the amount in both tooltips. When a
-monthly bar shares a tooltip with trend lines, use one heading with the exact
-covered dates for all rows.
+- **Report** shows the calendar units covering the report. A single month opens
+  on one point. Choose **1Y** for up to a year of context. Start in **Monthly**
+  for month, year, rolling and custom month reports. Start in **Yearly** for
+  year ranges, fixed spans and lifetime reports.
+- Count back from the last report unit for **6M**, **1Y**, **3Y** and **5Y** in
+  Monthly, or **3Y**, **5Y** and **10Y** in Yearly. Hide unavailable and
+  duplicate choices. **All** and the navigator include later activity through
+  yesterday UTC. Keep native AG Charts range buttons and their compact menu.
+- Snap the navigator to whole units. Offer keyboard buttons to move or zoom by
+  one unit. Changing grouping covers the same dates and switching back restores
+  them until the next range adjustment. For 2025 Groceries, **3Y** shows 36
+  months or three years ending in December 2025. Only 2025 is shaded. Show the
+  direction back to the report if it leaves the visible range.
+- Clip actuals only at book opening and yesterday UTC. For July 2024 through
+  June 2025, Yearly shows calendar 2024 and 2025. Shade July through June and
+  identify the overlap separately from each point's coverage. Keep matched
+  rolling windows and year-to-date cutoffs in **Compare With**.
+- Keep dates and grouping when changing metric, comparison or scope, including
+  **Show History**. A new report returns to **Report** with the chosen grouping
+  and any still available scope. A new book starts fresh. Keep the last verified
+  window during same-view loads, cancellation and errors. Allow a retry or
+  reload for a changed snapshot.
 
 ### Exploring embedded History
 
@@ -114,14 +105,13 @@ Select a bar or balance marker in the Dashboard's History card, or use **Explore
 Period** to select the same dates by keyboard or touch. A separate action opens
 the destination. Escape clears the selection and returns focus to the picker.
 Zero values are selectable. Optional lines, reference lines and missing
-valuations have no action. Keep partial valuation warnings with the value. For
-the current Yearly flow point, check pricing across the full interval for the
-selected scope, including year-to-date and clipped rolling periods.
+valuations have no action. Keep partial valuation warnings with the value. Use
+pricing for the full calendar point and selected scope.
 
 Keep the chosen bar outlined or balance marker ringed while hovering elsewhere.
 Shade the chosen bar's column so a zero value stays visible. The picker and
-selection summary use the same localized month, year or rolling month range.
-Show exact dates for partial periods and include the closing date for balances.
+selection summary use the same localized month or year. Show exact dates for
+partial periods and include the closing date for balances.
 
 **Dashboard** opens the book for the point's dates. Show **Current Period** when
 those dates are already open. Standalone History keeps its double-click
@@ -134,13 +124,13 @@ behavior. Both views use the same rules for detail links.
 - All other metrics and aggregate scopes offer only the Dashboard.
 
 Use the point's actual dates for every action, including partial opening and
-closing periods, earlier lookback months and prior year-to-date comparisons. A
-balance shows the closing date and opens the period ending on that date. Browser
-Back restores the source dashboard, metric, scope, chart mode, lookback, point
-and picker position after the needed pages load. Changing the selection, chart
-view or book revision invalidates the saved point. Embedded History requests
-pricing evidence for each metric and scope, including partial comparisons. An
-unavailable close leaves a gap while a valued zero remains selectable.
+closing periods, even when a point extends past the report. A balance shows the
+closing date and opens the period ending on that date. Browser Back restores the
+source dashboard, metric, scope, grouping, visible dates, point and picker
+position after the needed pages load. Changing the selection, chart view or book
+revision invalidates the saved point. Embedded History requests pricing evidence
+for each metric and scope, including partial comparisons. An unavailable close
+leaves a gap while a valued zero remains selectable.
 
 ## Complete calendar years
 
@@ -171,13 +161,13 @@ entire month count, including inactive months. For example, a book opened
 October 1 with a rolling cutoff of December 31 divides by three. An October 2
 opening keeps Total. Never round either boundary to make an average available.
 
-History shows actuals. The selected unit determines whether custom ranges have
-monthly or yearly points. Label partial edges with their actual dates. A custom
-month range defaults to Total. For eligible ranges, single comparisons work in
-Total, Monthly Average and Annual Average. Divide both flows and their
-difference by the same unit count. Compute percentage changes from totals. Keep
-balances, rates, History and individual bookings unscaled. Suspend a saved
-Historical Average while it is unavailable and restore it when eligible.
+History shows actuals. The selected unit sets the initial grouping. Label
+partial edges with their actual dates. A custom month range defaults to Total.
+For eligible ranges, single comparisons work in Total, Monthly Average and
+Annual Average. Divide both flows and their difference by the same unit count.
+Compute percentage changes from totals. Keep balances, rates, History and
+individual bookings unscaled. Suspend a saved Historical Average while it is
+unavailable and restore it when eligible.
 
 For each flow in the selected report, use the same pricing status in Total and
 Monthly Average. Show a dash and omit the change when the selected amount is
@@ -228,7 +218,7 @@ Escape or selection.
 
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual
-amounts. Annual History always shows actual years.
+amounts. Yearly History always shows actual calendar years.
 
 ## History lines
 
@@ -239,15 +229,15 @@ the latest eligible closing date. Show a percentage only for a positive
 baseline. Keep these amounts unscaled under **Show As**. Hide the comparison
 figures when comparison is off or paused.
 
-The Yearly view keeps its earlier bars even if the comparison falls outside
-those dates. Changing the comparison never changes the plotted dates. Flow
-charts keep the zero line. The **Lines** menu offers two optional series, both
-off by default. The shared tooltip shows the selected scope and each enabled
-value.
+Changing the comparison never changes the plotted dates. Flow charts keep the
+zero line. The **Lines** menu offers two optional series, both off by default.
+The shared tooltip shows the selected scope and each enabled value.
 
 - **Cumulative** adds the signed amounts from the start of the report through
-  each bar, including partial periods. The report total stays authoritative
-  because the individual bars can round separately.
+  each report unit, including exact partial contributions. Offer it for two or
+  more report units. Carry earlier report amounts into a zoomed window and stop
+  at the report cutoff. The report total stays authoritative because the
+  individual bars can round separately.
 - **Rolling Average** uses up to 12 complete UTC months or 5 complete calendar
   years ending at each point. Include inactive units. Skip clipped points.
   Shorten a window only at book opening, skipping a partial opening unit. Show
