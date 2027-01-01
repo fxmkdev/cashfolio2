@@ -312,7 +312,9 @@ export function ReportHistoryCard(
       <Stack gap="sm">
         <Group justify="space-between">
           <Group gap="sm">
-            <Title order={4}>{t("reports:history")}</Title>
+            <Title order={4} tabIndex={-1} data-history-heading>
+              {t("reports:history")}
+            </Title>
             {props.history.canCompareYears && (
               <SegmentedControl
                 aria-label={t("reports:historyPeriod")}

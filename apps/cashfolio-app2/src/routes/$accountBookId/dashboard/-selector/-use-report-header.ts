@@ -34,18 +34,20 @@ export function useReportHeader(
     () => comparisonOptions(overview, requested, allowExtras),
     [overview, requested, allowExtras],
   );
-  const { shell, changePeriod, changeComparison } = useReportPosition(
-    selectedPeriodValue,
-    onPeriodChange,
-    requested,
-    session.setComparison,
-  );
+  const { shell, changePeriod, changeComparison, revealHistory } =
+    useReportPosition(
+      selectedPeriodValue,
+      onPeriodChange,
+      requested,
+      session.setComparison,
+    );
   const period = useReportPeriodFilterActionProps({
     overview,
     onPeriodChange: changePeriod,
   });
   return {
     shell,
+    revealHistory,
     allowExtras,
     comparisonPaused: options.mode !== requested,
     header: {

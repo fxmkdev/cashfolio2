@@ -26,6 +26,19 @@
   border-radius: 4px;
 }
 
+.historyCell:global(.ag-cell.actions-cell) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+@media (hover: none) {
+  .historyCell:global(.ag-cell.actions-cell) {
+    opacity: 1;
+  }
+}
+
 .chartContainer {
   margin-top: 20px;
   width: 100%;

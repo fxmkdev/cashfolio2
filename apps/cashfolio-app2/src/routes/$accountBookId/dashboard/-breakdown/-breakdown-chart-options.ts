@@ -76,7 +76,7 @@ type ChartArgs = {
 };
 
 // AG Charts also reports a hit on the comparison tick as a bar double-click.
-function hitsCurrentBar(amount: number, x: unknown) {
+export function hitsCurrentBar(amount: number, x: unknown) {
   return (
     typeof x === "number" &&
     amount !== 0 &&

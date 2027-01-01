@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Group } from "@mantine/core";
 import { useState } from "react";
+import { monthlyActuals } from "./-history/card.story-fixtures";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { ReportPageView, type ReportPageViewProps } from "./-page-view";
 import {
@@ -155,6 +156,53 @@ async function navigateToOtherAction(
   await expect(actionCell).toHaveFocus();
   return actionCell;
 }
+
+export const OtherHistory: Story = {
+  name: "Other Account History Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async ({ data }) => {
+      const batch = monthlyActuals(data);
+      return {
+        ...batch,
+        scopeSelection: {
+          ...batch.scopeSelection,
+          netWorth: data.netWorthScope ?? "total",
+        },
+        scopeOptions: {
+          ...batch.scopeOptions,
+          netWorth: [
+            { kind: "account", value: "account:other-5", label: "Account 5" },
+          ],
+        },
+      };
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const dialog = await openOther(canvasElement);
+    const menu = await dialog.findByRole("button", {
+      name: "More Actions for Account 5",
+    });
+    menu.closest<HTMLElement>('[role="gridcell"]')!.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: "Open Ledger" }),
+      ).toBeVisible(),
+    );
+    const show = await screen.findByRole("menuitem", {
+      name: "Show Net Worth History",
+    });
+    await userEvent.click(show);
+    const canvas = within(canvasElement);
+    await canvas.findByRole("group", { name: "Net Worth / Account 5" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(canvas.getByRole("heading", { name: "History" })).toHaveFocus();
+    });
+    await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
+  },
+};
 
 export const OtherDetailsAndNavigationView: Story = {
   name: "Other Details And Navigation Playground",

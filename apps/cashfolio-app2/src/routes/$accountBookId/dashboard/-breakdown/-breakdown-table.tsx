@@ -1,5 +1,6 @@
 import { useDisplay, displayColumn, type ReportDisplay } from "../-display";
 import type { BreakdownFlow } from "@/shared/reporting/period-display";
+import { useHistoryColumn } from "./-history-column";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import { useTranslation } from "react-i18next";
 import { useMemo } from "react";
@@ -25,7 +26,7 @@ import {
 
 import { useBreakdownColumns } from "./-breakdown-columns";
 type BreakdownTableProps = {
-  metric?: BreakdownFlow;
+  metric: BreakdownFlow | "assets" | "liabilities";
   comparison?: BreakdownComparison;
   averages?: CategoryAverages;
   averageLabel?: string;
@@ -40,7 +41,7 @@ type BreakdownTableProps = {
 };
 
 export function BreakdownTable({
-  metric,
+  metric: historyMetric,
   averages,
   averageLabel,
   comparison,
@@ -57,6 +58,11 @@ export function BreakdownTable({
   const { labelFor } = useReportLabels();
 
   const display = useDisplay();
+  const historyColumns = useHistoryColumn<BreakdownGridRow>(historyMetric);
+  const metric =
+    historyMetric === "assets" || historyMetric === "liabilities"
+      ? undefined
+      : historyMetric;
   const issues = metric && display?.overview.flowValuation?.[metric];
   const baseline = comparison?.values;
   const comparing = !!comparison;
@@ -115,7 +121,7 @@ export function BreakdownTable({
     averageTooltip,
   });
   const columnDefs = useMemo(() => {
-    if (!display || !metric) return columns;
+    if (!display || !metric) return [...columns, ...historyColumns];
     const figures = new Map<string, ReturnType<typeof display.flow>>();
     function visit(rows: ReturnType<ReportDisplay["table"]>) {
       for (const row of rows) {
@@ -138,8 +144,9 @@ export function BreakdownTable({
         ),
       },
       ...columns.slice(1),
+      ...historyColumns,
     ];
-  }, [display, metric, hierarchy, columns]);
+  }, [display, metric, hierarchy, columns, historyColumns]);
   return (
     <DataGrid
       containerStyle={{ height: 440 }}
@@ -180,7 +187,11 @@ export function BreakdownTable({
       }
       onRowGroupOpened={expandedGroupsStorageKey ? onRowGroupOpened : undefined}
       onCellDoubleClicked={(event) => {
-        if (!onAccountDoubleClick || !event.data) {
+        if (
+          !onAccountDoubleClick ||
+          !event.data ||
+          event.column.getColId() === "history"
+        ) {
           return;
         }
 

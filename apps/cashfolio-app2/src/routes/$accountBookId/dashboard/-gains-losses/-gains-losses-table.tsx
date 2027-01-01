@@ -1,4 +1,5 @@
 import { amountColumn } from "../-amount";
+import { useHistoryColumn } from "../-breakdown/-history-column";
 import { createDisplayNumberFormatter } from "@/shared/units/unit-format";
 import { useUserLocale } from "@/user-locale-context";
 import { useDisplay, displayColumn } from "../-display";
@@ -74,6 +75,7 @@ export function GainsLossesTable({
     expandedGroupsStorageKey,
   );
 
+  const historyColumns = useHistoryColumn<GainsLossesGridRow>("gainsLosses");
   const display = useDisplay();
   const locale = useUserLocale();
   const columnDefs = useMemo<ColDef<GainsLossesGridRow>[]>(
@@ -94,8 +96,9 @@ export function GainsLossesTable({
               : display.gainLoss(row).total,
           )),
       },
+      ...historyColumns,
     ],
-    [t, displayDecimals, display, locale],
+    [t, displayDecimals, display, locale, historyColumns],
   );
 
   return (
@@ -137,8 +140,8 @@ export function GainsLossesTable({
       }}
       isGroupOpenByDefault={isGroupOpenByDefault}
       onRowGroupOpened={onRowGroupOpened}
-      onRowDoubleClicked={(event) => {
-        if (!event.data) {
+      onCellDoubleClicked={(event) => {
+        if (!event.data || event.column.getColId() === "history") {
           return;
         }
 

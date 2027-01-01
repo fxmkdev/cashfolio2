@@ -44,6 +44,12 @@ export const ShortBook: Story = {
     const history = within(card);
     await history.findByText("Annual Average (2024–2025 · 2 Years)");
     await expect(history.queryByText("Monthly")).toBeNull();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Show History · Expenses" }),
+    );
+    await expect(
+      await history.findByRole("group", { name: "Expenses (2024–2025)" }),
+    ).toBeVisible();
     await expect(canvas.queryByText("Compare With")).toBeNull();
     await selectGroceries(history);
     await expect(
@@ -97,6 +103,9 @@ export const RetryAndReload: Story = {
     await expect(
       await history.findByRole("button", { name: "Reload Dashboard" }),
     ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: /Show History/ }),
+    ).toBeNull();
     await expect(
       canvas.getByTestId("period-analysis-section"),
     ).toBeInTheDocument();

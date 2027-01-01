@@ -2,7 +2,13 @@ import { amountColumn, AmountTooltipContext } from "../-amount";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, useState } from "react";
+import { IconBook2, IconChartLine } from "@tabler/icons-react";
+import {
+  rowActionsColumnProps,
+  RowActionsMenu,
+} from "@/components/grid/row-actions-menu";
+import { useBreakdownHistory } from "./-history-actions";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import {
   DataGrid,
@@ -16,6 +22,7 @@ import {
 } from "./-allocation-other-actions";
 
 export function AllocationOtherDialog({
+  metric,
   opened,
   currencyFormatter,
   onClose,
@@ -23,6 +30,7 @@ export function AllocationOtherDialog({
   subtotal,
   onRowOpen,
 }: {
+  metric: "assets" | "liabilities";
   opened: boolean;
   currencyFormatter: Intl.NumberFormat;
   onClose: () => void;
@@ -33,6 +41,9 @@ export function AllocationOtherDialog({
   const { t } = useTranslation("reports");
 
   const display = useDisplay();
+  const [afterClose, setAfterClose] = useState<() => void>();
+  if (opened && afterClose) setAfterClose(undefined);
+  const history = useBreakdownHistory(metric);
   const [tooltipCount, trackTooltip] = useReducer(
     (count: number, delta: number) => count + delta,
     0,
@@ -66,7 +77,10 @@ export function AllocationOtherDialog({
         colId: "actions",
         headerName: t("reports:actions"),
         initialWidth: 130,
-        suppressKeyboardEvent: ({ event }) => isAllocationActionKey(event),
+        suppressKeyboardEvent: (params) =>
+          params.data && history?.resolve(params.data.id)
+            ? rowActionsColumnProps.suppressKeyboardEvent(params)
+            : isAllocationActionKey(params.event),
         cellRenderer: ({
           data,
           node,
@@ -74,6 +88,31 @@ export function AllocationOtherDialog({
           if (!data || node.rowPinned) return null;
           const label = getAllocationOtherAction(data, t);
           if (!label) return null;
+          if (history?.resolve(data.id)) {
+            return (
+              <RowActionsMenu
+                rowLabel={data.label}
+                actions={[
+                  {
+                    id: "ledger",
+                    icon: <IconBook2 size={16} />,
+                    label,
+                    onClick: () => onRowOpen(data),
+                  },
+                  {
+                    id: "history",
+                    icon: <IconChartLine size={16} />,
+                    label: t("reports:showNetWorthHistory"),
+                    onClick: () => {
+                      // Wait until the modal releases its focus trap and scroll lock.
+                      setAfterClose(() => () => history.show(data.id));
+                      onClose();
+                    },
+                  },
+                ]}
+              />
+            );
+          }
           return (
             <Button
               variant="subtle"
@@ -92,7 +131,7 @@ export function AllocationOtherDialog({
         },
       },
     ],
-    [t, onRowOpen, currencyFormatter],
+    [t, onRowOpen, currencyFormatter, history, onClose],
   );
   const subtotalRows = useMemo(
     () => [{ ...subtotal, label: t("reports:subtotal") }],
@@ -101,6 +140,8 @@ export function AllocationOtherDialog({
   return (
     <Modal
       opened={opened}
+      returnFocus={!afterClose}
+      onExitTransitionEnd={afterClose}
       closeOnEscape={tooltipCount === 0}
       onClose={onClose}
       title={[t("reports:otherAllocation"), display?.closing]
@@ -125,6 +166,7 @@ export function AllocationOtherDialog({
               if (
                 !("column" in event) ||
                 event.column.getColId() !== "actions" ||
+                history?.resolve(event.data?.id) ||
                 !(key instanceof KeyboardEvent) ||
                 !isAllocationActionKey(key)
               )
@@ -140,7 +182,9 @@ export function AllocationOtherDialog({
                 onRowOpen(event.data);
               }
             }}
-            onRowDoubleClicked={({ data, node }) => {
+            onCellDoubleClicked={({ data, node, column }) => {
+              if (column.getColId() === "actions" && history?.resolve(data?.id))
+                return;
               if (data && !node.rowPinned && getAllocationOtherAction(data, t))
                 onRowOpen(data);
             }}

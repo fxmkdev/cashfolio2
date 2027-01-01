@@ -1,5 +1,5 @@
 import type { ComparisonMode } from "@/shared/reporting/comparison-calendar";
-import { useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
 type Position = {
   period: string;
@@ -32,7 +32,10 @@ function capturePosition(root: HTMLElement, period: string): Position | null {
   return null;
 }
 
-function restorePosition(root: HTMLElement, position: Position) {
+function restorePosition(
+  root: HTMLElement,
+  position: Pick<Position, "section" | "offset">,
+) {
   const toolbar = root.querySelector("[data-report-toolbar]");
   const cards = sections(root);
   const target = cards.find(
@@ -82,7 +85,12 @@ function revealFocusedControl(event: FocusEvent) {
   )
     return;
   const toolbar = currentTarget.querySelector("[data-report-toolbar]");
-  if (!toolbar || toolbar.contains(target)) return;
+  if (
+    !toolbar ||
+    toolbar.contains(target) ||
+    target.hasAttribute("data-history-heading")
+  )
+    return;
   // Mantine's segmented controls focus a visually hidden radio beside its label.
   const control =
     target instanceof HTMLInputElement && target.type === "radio"
@@ -102,6 +110,20 @@ export function useReportPosition(
 ) {
   const shell = useRef<HTMLDivElement>(null);
   const pending = useRef<Position | null>(null);
+  const stopRestoring = useRef<(() => void) | undefined>(undefined);
+
+  const revealHistory = useCallback(() => {
+    const root = shell.current;
+    const heading = root?.querySelector<HTMLElement>("[data-history-heading]");
+    if (!root || !heading) return;
+    pending.current = null;
+    stopRestoring.current?.();
+    heading.focus({ preventScroll: true });
+    stopRestoring.current = restorePosition(root, {
+      section: "history",
+      offset: 8,
+    });
+  }, []);
 
   function changeComparison(mode: ComparisonMode) {
     if (mode === comparison) return;
@@ -136,9 +158,10 @@ export function useReportPosition(
     const position = pending.current;
     pending.current = null;
     if (shell.current && position?.period === period) {
-      return restorePosition(shell.current, position);
+      stopRestoring.current = restorePosition(shell.current, position);
     }
+    return () => stopRestoring.current?.();
   }, [period, comparison]);
 
-  return { shell, changePeriod, changeComparison };
+  return { shell, changePeriod, changeComparison, revealHistory };
 }

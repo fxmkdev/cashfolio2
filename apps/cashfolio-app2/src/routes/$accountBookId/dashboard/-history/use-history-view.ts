@@ -116,6 +116,7 @@ function useChartSeries(
     onChange,
     request,
     options,
+    hasHistory: !!totals.data?.points.length,
     option,
     selection,
     monthlyAverage: option ? scopedAverage : average,
