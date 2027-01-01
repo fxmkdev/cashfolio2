@@ -304,12 +304,13 @@ Selecting an account opens its ledger and preserves the selected month, year, or
 All Periods state, subject to existing account-book date bounds. Transaction
 targeting and bulk selection are cleared. Normal browser history returns to the
 previous ledger. Arrow Down from search highlights the current account or first
-search result. Focus stays in search, with the highlighted option exposed
-through `aria-activedescendant`. Up/Down browse options; Left/Right navigate
-branches and Enter activates an account or toggles a group. Selection, Escape,
-outside click, and the title button close the popover. Dismissal restores focus
-to the title button. Keep the popover within the viewport and its tree
-scrollable on narrow layouts.
+matching account. If only collapsed groups are visible, it highlights the first
+group. Focus stays in search, with the highlighted option exposed through
+`aria-activedescendant`. Up/Down browse options; Left/Right navigate branches
+and Enter activates an account or toggles a group. Selection, Escape, outside
+click, and the title button close the popover. Dismissal restores focus to the
+title button. Keep the popover within the viewport and its tree scrollable on
+narrow layouts.
 
 ## Document Title Pattern
 

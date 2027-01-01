@@ -10,11 +10,9 @@ export const switcherStoryAccount = {
   groupPathSegments: ["Banking", "Main Bank"],
 };
 
-export function createSwitcherStoryTree(
-  current: typeof switcherStoryAccount & {
-    isActive?: boolean;
-  } = switcherStoryAccount,
-) {
+type StoryAccount = typeof switcherStoryAccount & { isActive?: boolean };
+
+function createSwitcherStoryData(current: StoryAccount) {
   const groups: NavigationGroup[] = current.groupPathSegments.map(
     (name, index) => ({
       id: `current-group-${index}`,
@@ -64,7 +62,7 @@ export function createSwitcherStoryTree(
   const currentGroupId = current.groupPathSegments.length
     ? `current-group-${current.groupPathSegments.length - 1}`
     : null;
-  return buildLedgerAccountSwitcherData({
+  return {
     groups,
     accounts: [
       account(
@@ -79,5 +77,13 @@ export function createSwitcherStoryTree(
       account("retired", "Retired Account", currentGroupId, false),
       account("closed", "Closed Savings", "old-bank", false),
     ],
-  });
+  };
+}
+
+export const switcherStoryData = createSwitcherStoryData(switcherStoryAccount);
+
+export function createSwitcherStoryTree(current?: StoryAccount) {
+  return buildLedgerAccountSwitcherData(
+    current ? createSwitcherStoryData(current) : switcherStoryData,
+  );
 }

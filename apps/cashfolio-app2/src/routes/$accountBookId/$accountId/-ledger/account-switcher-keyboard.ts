@@ -35,7 +35,8 @@ export function handleAccountSwitcherKeyDown(
       const current =
         !state.query.trim() &&
         options.find(({ node }) => node.value === state.accountId);
-      setHighlightedValue((current || first)?.node.value ?? null);
+      // Hiding an archived branch can leave only collapsed groups.
+      setHighlightedValue((current || first || options[0])?.node.value ?? null);
     } else {
       if (event.key === "ArrowDown") combobox.selectNextOption();
       else combobox.selectPreviousOption();
