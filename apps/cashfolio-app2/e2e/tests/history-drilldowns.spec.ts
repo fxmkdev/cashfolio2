@@ -129,6 +129,14 @@ test("embedded History keeps clipped dates and returns to the selected category 
   await expect(page).toHaveURL(source);
   await expect(picker.locator("option")).toHaveCount(3);
   await expect(picker).toHaveValue("");
+
+  await page.goForward();
+  await expectPeriodDestination(page, book + "/report", period);
+  await page.reload();
+  await expect(picker.locator('option[value="2026-01"]')).toHaveText(
+    /1\/5\/2026.*1\/31\/2026/,
+  );
+  await expectPeriodDestination(page, book + "/report", period);
 });
 
 test("monthly expense bar opens only that month and Back restores History scope", async ({
