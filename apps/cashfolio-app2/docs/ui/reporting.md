@@ -16,6 +16,7 @@ has no abbreviation at that scale, keep all whole digits. Keep chart axes and
 percentages at their existing precision.
 
 Show a nonzero magnitude below one as `<$1` or `-<$1` in US dollars. Preserve
+the sign position used by the locale, such as `CHF-<1` in Swiss German. Keep
 zero, missing values and partial conversion warnings. Calculate each label from
 its own total and divisor. Rounded rows can differ from a rounded total.
 Sorting, filtering, chart geometry and calculations use the underlying values.
@@ -128,8 +129,9 @@ Pass the overview and the requested unit (`total`, `annualAverage` or
 `monthlyAverage`). The model divides each signed total independently. For
 example, two €1 expenses over three years each show €0.33 per year on inspection
 and their parent shows €0.67. Use the original total and divisor for the
-whole-unit label to avoid rounding twice. A partial conversion keeps the full
-divisor.
+whole-unit label to avoid rounding twice. Inspect averages at the reference
+currency’s display precision, including currencies with three decimal places. A
+partial conversion keeps the full divisor.
 
 Use `flow(metric, scope)` with a History scope ID or the default `total`. Use
 `table` for signed Income and Expenses rows and retain `unvaluedRows` for

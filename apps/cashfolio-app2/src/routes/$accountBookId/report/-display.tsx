@@ -78,27 +78,16 @@ export function useReportDisplay(
       coverage ? overview.selectedPeriodLabel : range,
     ].join(" · ");
     const warning = t("reports:partialData");
-    function format(
-      figure: Figure,
-      context: AmountContext | "standard" = "table",
-    ) {
+    function format(figure: Figure, context: AmountContext = "table") {
       return figure.value === null
         ? "—"
-        : (context === "standard"
-            ? currency.format(figure.value)
-            : reportAmount(currency, figure.total, context, figure.divisor)) +
+        : reportAmount(currency, figure.total, context, figure.divisor) +
             (figure.issue ? " ⚠" : "");
     }
-    function detail(
-      figure: Figure,
-      context: AmountContext | "standard" = "standard",
-    ) {
+    function detail(figure: Figure, context: AmountContext = "standard") {
       if (figure.value === null) return t("reports:valuationMissing");
       if (!count) return figure.issue ? warning : "";
-      const amount =
-        context === "standard"
-          ? currency.format(figure.total)
-          : reportAmount(currency, figure.total, context);
+      const amount = reportAmount(currency, figure.total, context);
       const text = monthly
         ? t("reports:overMonths", { amount, number: model.divisor })
         : t("reports:overYears", { amount, count });

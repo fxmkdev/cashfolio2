@@ -68,14 +68,16 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
     value: format(amount),
   };
   const line =
-    average === null
+    average === null || amount === null
       ? undefined
       : {
           label: t(monthly ? "reports:monthlyUnit" : "reports:annualAverage", {
             range,
             number: new Intl.NumberFormat(locale).format(points.length),
           }),
-          value: format(average) + (issue === "partial" ? ` · ${partial}` : ""),
+          value:
+            reportAmount(currencyFormatter, amount, "standard", points.length) +
+            (issue === "partial" ? ` · ${partial}` : ""),
         };
   const actuals = points.map((point, index) => {
     const status = point.valuation?.[metric];

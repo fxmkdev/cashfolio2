@@ -1,5 +1,5 @@
 import { Tooltip, UnstyledButton } from "@mantine/core";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { reportAmount } from "./-amount-format";
 
@@ -13,21 +13,26 @@ export function useAmountTooltip(cell?: HTMLElement) {
     return () => window.clearTimeout(timer);
   }, [trigger]);
 
+  // A hover tooltip can be open while keyboard focus is elsewhere.
+  useEffect(() => {
+    if (!trigger) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTrigger(null);
+    };
+    document.addEventListener("keydown", dismiss, true);
+    return () => document.removeEventListener("keydown", dismiss, true);
+  }, [trigger]);
+
   // AG Grid moves keyboard focus between the cells themselves.
   useEffect(() => {
     if (!cell) return;
     const show = () => setTrigger("focus");
     const hide = () => setTrigger(null);
-    const dismiss = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") hide();
-    };
     cell.addEventListener("focus", show);
     cell.addEventListener("blur", hide);
-    cell.addEventListener("keydown", dismiss);
     return () => {
       cell.removeEventListener("focus", show);
       cell.removeEventListener("blur", hide);
-      cell.removeEventListener("keydown", dismiss);
     };
   }, [cell]);
 
@@ -39,9 +44,6 @@ export function useAmountTooltip(cell?: HTMLElement) {
       onClick: () => setTrigger("tap"),
       onMouseEnter: () => setTrigger("hover"),
       onMouseLeave: () => setTrigger(null),
-      onKeyDown: (event: KeyboardEvent) => {
-        if (event.key === "Escape") setTrigger(null);
-      },
     },
   };
 }
@@ -92,18 +94,22 @@ export function RoundedAmount({
 
 export function amountColumn<T>(
   format: Intl.NumberFormat,
-  empty = "—",
+  hide?: (row: T) => boolean,
 ): Pick<ColDef<T, number>, "valueFormatter" | "cellRenderer"> {
   return {
-    valueFormatter: ({ value }) =>
-      value == null ? empty : reportAmount(format, value),
+    valueFormatter: ({ value, data }) =>
+      data && hide?.(data)
+        ? ""
+        : value == null
+          ? "—"
+          : reportAmount(format, value),
     cellRenderer: ({
       value,
       eGridCell,
       valueFormatted,
     }: ICellRendererParams<T, number>) =>
-      value == null ? (
-        empty
+      value == null || !valueFormatted ? (
+        (valueFormatted ?? "—")
       ) : (
         <AmountButton cell={eGridCell} detail={format.format(value)}>
           {valueFormatted}

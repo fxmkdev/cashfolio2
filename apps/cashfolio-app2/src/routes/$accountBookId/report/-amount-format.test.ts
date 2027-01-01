@@ -50,3 +50,27 @@ it("keeps signs on changes without rounding a nonzero change to zero", () => {
   expect(reportAmount(signed, -0.5)).toBe("-<1");
   expect(reportAmount(signed, 0)).toBe("0");
 });
+
+it("puts the bound after a currency-prefixed sign in Swiss locales", () => {
+  for (const locale of ["de-CH", "en-CH", "it-CH"]) {
+    const chf = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "CHF",
+    });
+    expect(reportAmount(chf, -0.25)).toBe("CHF-<1");
+  }
+});
+
+it("uses the currency precision when inspecting an average", () => {
+  const kwd = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "KWD",
+  });
+  const yen = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "JPY",
+  });
+  expect(reportAmount(kwd, 2.99, "standard", 2)).toBe(kwd.format(1.495));
+  expect(reportAmount(yen, 299, "standard", 200)).toBe(yen.format(1));
+  expect(reportAmount(usd, 2.97, "standard", 2)).toBe("$1.48");
+});

@@ -122,13 +122,11 @@ export function FundTable({
     initialWidth: 166,
     type: "numericColumn",
     filter: "agNumberColumnFilter",
-    ...amountColumn<Row>(format, ""),
-    ...(field === "inflows" || field === "outflows"
-      ? {
-          valueGetter: ({ data }: { data?: Row }) =>
-            data?.valuationRow ? null : data?.[field],
-        }
-      : {}),
+    ...amountColumn<Row>(format, (row) =>
+      Boolean(
+        row.valuationRow && (field === "inflows" || field === "outflows"),
+      ),
+    ),
     ...(display &&
       (field === "opening" || field === "closing"
         ? {

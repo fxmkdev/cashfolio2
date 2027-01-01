@@ -1,6 +1,6 @@
-import { moneyDivide, toMoneyNumber } from "@/shared/money";
+import { moneyDivide, moneyRound2, toMoneyNumber } from "@/shared/money";
 
-export type AmountContext = "table" | "card" | "chart";
+export type AmountContext = "standard" | "table" | "card" | "chart";
 
 const formats = new WeakMap<
   Intl.NumberFormat,
@@ -29,17 +29,31 @@ export function reportAmount(
   context: AmountContext = "table",
   divisor = 1,
 ) {
+  // The period model rounds averages to cents. Preserve its half-even
+  // rounding for cents, but let other currencies use their own display digits.
+  let amount = value;
+  if (divisor !== 1) {
+    const average = moneyDivide(value, divisor);
+    const roundToCents =
+      context === "standard" &&
+      standard.resolvedOptions().maximumFractionDigits === 2;
+    amount = toMoneyNumber(roundToCents ? moneyRound2(average) : average) || 0;
+  }
+  if (context === "standard") return standard.format(amount);
   let format = formats.get(standard);
   if (!format) {
     format = createFormats(standard);
     formats.set(standard, format);
   }
-  const amount =
-    divisor === 1 ? value : toMoneyNumber(moneyDivide(value, divisor));
   const magnitude = Math.abs(amount);
   if (magnitude > 0 && magnitude < 1) {
-    const unit = format.whole.format(Math.sign(amount));
-    return unit.replace(/^([+−-]?)/, "$1<");
+    // Swiss formats place the sign after the currency, e.g. CHF-1.
+    const parts = format.whole.formatToParts(Math.sign(amount));
+    const sign = parts.find(
+      (part) => part.type === "minusSign" || part.type === "plusSign",
+    );
+    if (sign) sign.value += "<";
+    return (sign ? "" : "<") + parts.map((part) => part.value).join("");
   }
   if (
     (context === "card" && magnitude >= 100_000) ||
