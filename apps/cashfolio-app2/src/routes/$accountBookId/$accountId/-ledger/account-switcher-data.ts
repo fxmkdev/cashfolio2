@@ -22,6 +22,7 @@ export type NavigationGroup = {
 
 type NavigationNode = {
   id: string;
+  isActive: boolean;
   nodeType: "account" | "accountGroup";
   parentId: string | undefined;
   name: string;
@@ -31,6 +32,7 @@ type NavigationNode = {
 export type LedgerAccountSwitcherData = {
   data: TreeNodeData[];
   accountIds: Set<string>;
+  archivedAccountIds: Set<string>;
   ancestorsByAccountId: Map<string, string[]>;
 };
 
@@ -44,7 +46,7 @@ export function buildLedgerAccountSwitcherData({
   groups: NavigationGroup[];
 }): LedgerAccountSwitcherData {
   const financialAccounts = accounts.filter(
-    (account) => account.type === AccountType.BALANCE && account.isActive,
+    (account) => account.type === AccountType.BALANCE,
   );
   const groupsById = new Map(groups.map((group) => [group.id, group]));
   const neededGroupIds = new Set<string>();
@@ -94,6 +96,7 @@ export function buildLedgerAccountSwitcherData({
         ? names.aliases([...names.accountPath(node.id), account])
         : [];
     treeNode.nodeProps = {
+      archived: !node.isActive,
       searchLabel:
         [...ancestors, node.id]
           .map((id) => treeNodeById.get(id)!.label)
@@ -114,6 +117,11 @@ export function buildLedgerAccountSwitcherData({
   return {
     data,
     accountIds: new Set(financialAccounts.map((account) => account.id)),
+    archivedAccountIds: new Set(
+      financialAccounts
+        .filter((account) => !account.isActive)
+        .map((account) => account.id),
+    ),
     ancestorsByAccountId,
   };
 }
@@ -122,4 +130,32 @@ export function filterLedgerAccountNode(query: string, node: TreeNodeData) {
   return String(node.nodeProps?.searchLabel ?? node.label)
     .toLowerCase()
     .includes(query.trim().toLowerCase());
+}
+
+export function filterLedgerAccounts(
+  tree: LedgerAccountSwitcherData,
+  query: string,
+  showArchived: boolean,
+) {
+  let archivedMatchCount = 0;
+  function filterBranch(nodes: TreeNodeData[]): TreeNodeData[] {
+    const visible: TreeNodeData[] = [];
+    for (const node of nodes) {
+      if (node.children) {
+        const children = filterBranch(node.children);
+        if (children.length) visible.push({ ...node, children });
+        continue;
+      }
+      // Each account's search label includes its full path and aliases.
+      if (!filterLedgerAccountNode(query, node)) continue;
+      if (tree.archivedAccountIds.has(node.value)) {
+        archivedMatchCount++;
+        if (!showArchived) continue;
+      }
+      visible.push(node);
+    }
+    return visible;
+  }
+  const data = filterBranch(tree.data);
+  return { data, archivedMatchCount };
 }

@@ -11,6 +11,10 @@ import {
 import { IconChevronDown } from "@tabler/icons-react";
 import { useRef } from "react";
 import {
+  ArchivedAccountLabel,
+  ArchiveFooter,
+} from "@/components/account-tree/archived-account";
+import {
   useAccountSwitcher,
   type LedgerAccountSwitcherProps,
 } from "./use-account-switcher";
@@ -116,7 +120,18 @@ export function LedgerAccountSwitcher({
                 {options.map((option) => (
                   <TreeSelectOption
                     key={option.node.value}
-                    node={option.node}
+                    node={
+                      option.node.nodeProps?.archived
+                        ? {
+                            ...option.node,
+                            label: (
+                              <ArchivedAccountLabel>
+                                {option.node.label}
+                              </ArchivedAccountLabel>
+                            ),
+                          }
+                        : option.node
+                    }
                     level={option.level}
                     hasChildren={option.hasChildren}
                     expanded={option.expanded}
@@ -135,6 +150,13 @@ export function LedgerAccountSwitcher({
                 <Combobox.Empty>{t("noAccounts")}</Combobox.Empty>
               )}
             </Combobox.Options>
+            {switcher.hasArchived && (
+              <ArchiveFooter
+                checked={switcher.showArchived}
+                matchCount={switcher.archivedMatchCount}
+                onToggle={switcher.toggleArchived}
+              />
+            )}
           </Combobox.Dropdown>
         </FocusTrap>
       </Combobox>

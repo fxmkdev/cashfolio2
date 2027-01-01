@@ -12,6 +12,7 @@ type KeyboardOptions = {
   combobox: ComboboxStore;
   activate: (value: string) => void;
   toggleExpanded: (value: string) => void;
+  toggleArchived?: () => void;
 };
 
 export function handleAccountSwitcherKeyDown(
@@ -19,6 +20,11 @@ export function handleAccountSwitcherKeyDown(
   state: KeyboardOptions,
 ) {
   if (event.nativeEvent.isComposing) return;
+  if (state.toggleArchived && event.altKey && event.code === "KeyA") {
+    event.preventDefault();
+    state.toggleArchived();
+    return;
+  }
   const { options, combobox, highlightedValue, setHighlightedValue } = state;
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();

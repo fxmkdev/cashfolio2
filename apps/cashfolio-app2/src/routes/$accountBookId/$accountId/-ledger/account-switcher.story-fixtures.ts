@@ -39,6 +39,13 @@ export function createSwitcherStoryTree(
       isActive: true,
       sortOrder: 2,
     },
+    {
+      id: "old-bank",
+      name: "Old Bank",
+      parentGroupId: null,
+      isActive: false,
+      sortOrder: 3,
+    },
   );
   const account = (
     id: string,
@@ -70,6 +77,7 @@ export function createSwitcherStoryTree(
       account("travel", "Travel EUR", "other-bank"),
       account("other-checking", "Checking", "other-bank", true, 1),
       account("retired", "Retired Account", currentGroupId, false),
+      account("closed", "Closed Savings", "old-bank", false),
     ],
   });
 }

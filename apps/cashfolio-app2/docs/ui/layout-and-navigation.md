@@ -283,26 +283,33 @@ hover states, and selection markers match form TreeSelect controls. Use public
 TreeSelect's line and spacing variables; do not copy row CSS or import private
 Mantine files. This navigation control is an exception to the form-field
 TreeSelect pattern. It follows the Accounts page's configured hierarchy and
-sibling ordering within the current account book. Only active financial accounts
-are destinations; omit archived accounts and groups without active account
-descendants. Retain the real ancestor groups of active destinations. Groups
-expand and collapse but cannot be selected. There is no archived-account option.
+sibling ordering within the current account book. Only financial accounts are
+destinations. Groups expand and collapse but cannot be selected. Omit branches
+with no visible accounts.
 
-Each opening clears the search and reveals the current active account's branch
-and siblings. When viewing an archived ledger directly, preserve its title,
-offer active destinations without a selected option, and reveal the first active
-account's branch. If none exist, show “No accounts found”. Search matches full
-hierarchy paths, preserving ancestor context; slashes inside names remain
-literal. Selecting an account opens its ledger and preserves the selected month,
-year, or All Periods state, subject to existing account-book date bounds.
-Transaction targeting and bulk selection are cleared. Normal browser history
-returns to the previous ledger. Arrow Down from search highlights the current
-account or first search result. Focus stays in search, with the highlighted
-option exposed through `aria-activedescendant`. Up/Down browse options;
-Left/Right navigate branches and Enter activates an account or toggles a group.
-Selection, Escape, outside click, and the title button close the popover.
-Dismissal restores focus to the title button. Keep the popover within the
-viewport and its tree scrollable on narrow layouts.
+Each opening clears the search and reveals the current account's branch and
+siblings. **Show Archived** starts on for an archived ledger and off for an
+active ledger. Show the fixed footer only when the book has archived financial
+accounts. Use the same checkbox, Alt+A shortcut, muted labels and **Archived**
+badges as the account inputs. Mark only accounts and groups that are themselves
+archived. Turning the setting off hides all archived accounts. If the current
+account is archived, its ledger stays open and no row has a checkmark.
+
+Search matches full hierarchy paths and aliases, preserving ancestor context.
+Slashes inside names remain literal. The footer counts matching archived
+accounts even when hidden. If no accounts are visible, show “No accounts found”
+and keep the footer available. Toggling preserves the search, focus and branch
+expansion. Clear the keyboard highlight if the highlighted row disappears.
+Selecting an account opens its ledger and preserves the selected month, year, or
+All Periods state, subject to existing account-book date bounds. Transaction
+targeting and bulk selection are cleared. Normal browser history returns to the
+previous ledger. Arrow Down from search highlights the current account or first
+search result. Focus stays in search, with the highlighted option exposed
+through `aria-activedescendant`. Up/Down browse options; Left/Right navigate
+branches and Enter activates an account or toggles a group. Selection, Escape,
+outside click, and the title button close the popover. Dismissal restores focus
+to the title button. Keep the popover within the viewport and its tree
+scrollable on narrow layouts.
 
 ## Document Title Pattern
 

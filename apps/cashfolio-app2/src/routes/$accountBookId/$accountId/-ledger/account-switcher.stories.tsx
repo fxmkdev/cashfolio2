@@ -79,7 +79,7 @@ export const BrowseAndSearch: Story = {
     await userEvent.type(search, "Retired Account");
     await expect(screen.getByText("No accounts found")).toBeVisible();
     await expect(
-      screen.queryByRole("option", { name: "Retired Account" }),
+      screen.queryByRole("option", { name: /Retired Account/ }),
     ).not.toBeInTheDocument();
     await userEvent.clear(search);
     await userEvent.click(screen.getByText("Other Bank", { exact: true }));
@@ -102,6 +102,11 @@ export const BrowseAndSearch: Story = {
     await expect(
       screen.getByRole("option", { name: "Travel EUR" }),
     ).toBeVisible();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      screen.getByRole("option", { name: "Travel EUR" }),
+    ).toBeVisible();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
     await userEvent.type(search, "Checking");
     await expect(
       screen.getAllByRole("option", { name: "Checking" }),
@@ -123,6 +128,46 @@ export const BrowseAndSearch: Story = {
     await expect(args.onSelectAccount).toHaveBeenCalledTimes(1);
     await expectClosed();
     await expect(trigger).toHaveFocus();
+  },
+};
+
+export const SearchArchived: Story = {
+  ...Default,
+  name: "Search Archived Interaction Test",
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: "Switch Account: Checking",
+      }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Accounts",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    const toggle = screen.getByRole("checkbox", { name: "Show Archived (2)" });
+    await expect(toggle).not.toBeChecked();
+    await userEvent.type(search, "Old Bank");
+    await expect(screen.getByText("No accounts found")).toBeVisible();
+    await userEvent.click(screen.getByText("Show Archived (1)"));
+    await expect(toggle).toBeChecked();
+    await expect(search).toHaveFocus();
+    await expect(search).toHaveValue("Old Bank");
+    await expect(
+      screen.getByRole("option", { name: /Old Bank Archived/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      screen.getByRole("option", { name: /Closed Savings Archived/ }),
+    ).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{Alt>}[KeyA]{/Alt}{Enter}");
+    await expect(search).not.toHaveAttribute("aria-activedescendant");
+    await expect(args.onSelectAccount).not.toHaveBeenCalled();
+    await expectOpen();
+    await userEvent.click(toggle);
+    await expect(search).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(args.onSelectAccount).toHaveBeenCalledWith("closed");
+    await expectClosed();
   },
 };
 
@@ -255,6 +300,9 @@ export const ScrollToCurrentAccount: Story = {
     const selected = await screen.findByRole("option", {
       name: "Last Account",
     });
+    await expect(
+      screen.queryByRole("checkbox", { name: /Show Archived/ }),
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       const viewport = selected
         .closest("[data-scrollarea-viewport]")!
@@ -361,12 +409,19 @@ export const ArchivedLedger: Story = {
     );
     await expectOpen();
     const list = screen.getByRole("listbox", { name: "Accounts" });
+    const toggle = screen.getByRole("checkbox", { name: /Show Archived/ });
+    await expect(toggle).toBeChecked();
+    await expect(
+      within(list).getByRole("option", { selected: true }),
+    ).toHaveAccessibleName("Retired Account Archived");
+    await userEvent.click(toggle);
     await expect(
       within(list).queryAllByRole("option", { selected: true }),
     ).toHaveLength(0);
     await expect(
-      screen.queryByRole("option", { name: "Retired Account" }),
+      screen.queryByRole("option", { name: /Retired Account/ }),
     ).not.toBeInTheDocument();
+    await expect(args.onSelectAccount).not.toHaveBeenCalled();
     const search = screen.getByRole("combobox", { name: "Search Accounts" });
     await expect(search).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
@@ -424,6 +479,9 @@ export const NoActiveAccounts: Story = {
       }),
     );
     await expectOpen();
+    const toggle = screen.getByRole("checkbox", { name: "Show Archived (1)" });
+    await expect(toggle).toBeChecked();
+    await userEvent.click(toggle);
     await expect(screen.getByText("No accounts found")).toBeVisible();
     await expect(screen.queryAllByRole("option")).toHaveLength(0);
     await userEvent.keyboard("{ArrowDown}{Enter}");
@@ -433,5 +491,18 @@ export const NoActiveAccounts: Story = {
     ).not.toHaveAttribute("aria-activedescendant");
     await userEvent.keyboard("{Escape}");
     await expectClosed();
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: "Switch Account: Retired Account",
+      }),
+    );
+    await expectOpen();
+    await expect(
+      screen.getByRole("checkbox", { name: "Show Archived (1)" }),
+    ).toBeChecked();
+    await expect(
+      screen.getByRole("option", { selected: true }),
+    ).toHaveAccessibleName("Retired Account Archived");
+    await userEvent.keyboard("{Escape}");
   },
 };
