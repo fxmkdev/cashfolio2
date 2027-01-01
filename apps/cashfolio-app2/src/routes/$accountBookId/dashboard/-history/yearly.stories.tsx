@@ -210,3 +210,43 @@ export const FirstDayOfYear: Story = {
     await expect(args.onPeriodChange).toHaveBeenCalledWith("2025");
   },
 };
+
+export const StaleScopeComparison: Story = {
+  name: "Keep Actuals Across a Price Publication",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async (request) => {
+      const batch = await loadWithPriorMonths(request);
+      const changed =
+        request.data.comparisonPeriod && request.data.expenseScope;
+      return {
+        ...batch,
+        freshness: {
+          utcDay: "2026-03-28",
+          userId: "user",
+          revision: batch.revision,
+          validUntil: 0,
+          publication: changed ? "2026-03-27" : "2026-03-26",
+        },
+      };
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await selectGroceries(history);
+    await history.findByText(/600/);
+    await chooseComparison(canvasElement, "Previous Period");
+    await history.findByRole("button", { name: "Reload Dashboard" });
+    await expect(history.queryByText("Change")).toBeNull();
+    await expect(history.getByText(/600/)).toBeVisible();
+    await userEvent.click(history.getByText("Yearly"));
+    await expect(history.getByText(/600/)).toBeVisible();
+    await expect(
+      history.getByRole("button", { name: "Reload Dashboard" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByTestId("period-stat-card-expenses"),
+    ).toHaveTextContent(/358\.3%/);
+  },
+};

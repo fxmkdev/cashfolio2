@@ -12,6 +12,7 @@ import {
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import type { ReportHistoryBatch } from "./monthly-history";
 import type { HistoryNavigation, HistoryReturn } from "./point-navigation";
+import { sameHistorySnapshot } from "./annual-history";
 import { priorWindows } from "./yearly-history";
 import {
   useReportHistory,
@@ -28,11 +29,23 @@ const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
   gainsLosses: [],
 };
 
+// A publication or UTC day can change between reads without a book edit.
+// Suppress only the mismatched extra data and keep the verified chart.
+function forSnapshot(
+  request: ReturnType<typeof useReportHistory>,
+  actuals: ReportHistoryBatch | null | undefined,
+) {
+  return actuals && request.data && !sameHistorySnapshot(actuals, request.data)
+    ? { ...request, data: null }
+    : request;
+}
+
 function useComparisons(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
   count: number,
   chartNeedsYears: boolean,
+  actuals: ReportHistoryBatch | null | undefined,
   selection?: Parameters<typeof useReportHistory>[2],
 ) {
   const { overview } = props;
@@ -61,14 +74,17 @@ function useComparisons(
   );
   // Previous Period and Historical Average can share the Yearly chart's windows.
   // An explicitly chosen range must never replace those contextual bars.
-  const windows = useReportHistory(
-    props,
-    useSingleMonth ? "previousMonth" : "comparison",
-    selection,
-    count > 0 &&
-      (chartNeedsYears ||
-        comparisonMode === "previous" ||
-        comparisonMode === "average"),
+  const windows = forSnapshot(
+    useReportHistory(
+      props,
+      useSingleMonth ? "previousMonth" : "comparison",
+      selection,
+      count > 0 &&
+        (chartNeedsYears ||
+          comparisonMode === "previous" ||
+          comparisonMode === "average"),
+    ),
+    actuals,
   );
   if (expanded && (!reusable || comparisonMode === "off" || chosen))
     setExpanded(undefined);
@@ -81,7 +97,10 @@ function useComparisons(
   )
     setExpanded({ overview, selection });
 
-  return { comparison: chosen ? selected : windows, windows };
+  return {
+    comparison: chosen ? forSnapshot(selected, actuals) : windows,
+    windows,
+  };
 }
 
 function useChartSeries(
@@ -126,12 +145,43 @@ function useChartSeries(
     view,
     onChange,
     request,
+    bookData: totals.data,
     options,
     hasHistory: !!totals.data?.points.length,
     option,
     selection,
     showFallback: resetForPeriod === period,
   };
+}
+
+function useLines(
+  props: HistoryRequestProps,
+  series: ReturnType<typeof useChartSeries>,
+  timeline: boolean,
+) {
+  const [rolling, setRolling] = useState(false);
+  const [cumulative, setCumulative] = useState(false);
+  const canShowLines =
+    timeline &&
+    !isAreaHistoryMetric(series.view.metric) &&
+    (series.view.metric !== "cashFlow" || props.overview.hasCashAccounts) &&
+    (series.request.data?.points.length ?? 0) > 1;
+  const prior = useReportHistory(
+    props,
+    "rolling",
+    series.selection,
+    canShowLines && rolling && (!series.selection || !!series.option),
+  );
+
+  return canShowLines
+    ? {
+        rolling,
+        setRolling,
+        cumulative,
+        setCumulative,
+        prior: forSnapshot(prior, series.request.data),
+      }
+    : undefined;
 }
 
 export function useHistoryView(
@@ -162,19 +212,7 @@ export function useHistoryView(
       setYearly(canCompareYears && restore.yearly);
     }
   }
-  const [rolling, setRolling] = useState(false);
-  const [cumulative, setCumulative] = useState(false);
-  const canShowLines =
-    (annual || (canCompareYears && !yearly)) &&
-    !isAreaHistoryMetric(series.view.metric) &&
-    (series.view.metric !== "cashFlow" || overview.hasCashAccounts) &&
-    (series.request.data?.points.length ?? 0) > 1;
-  const prior = useReportHistory(
-    props,
-    "rolling",
-    series.selection,
-    canShowLines && rolling && (!series.selection || !!series.option),
-  );
+  const lines = useLines(props, series, annual || (canCompareYears && !yearly));
   const count = useMemo(
     () =>
       annual && comparisonMode !== "previous"
@@ -189,12 +227,14 @@ export function useHistoryView(
     comparisonMode,
     count,
     needsYears && !series.option,
+    series.bookData,
   );
   const scoped = useComparisons(
     props,
     series.option ? comparisonMode : "off",
     count,
     needsYears && !!series.option,
+    series.request.data,
     series.selection,
   );
   const active = series.option ? scoped : book;
@@ -218,9 +258,7 @@ export function useHistoryView(
     pendingReturn,
     clearPendingReturn,
     onChange,
-    lines: canShowLines
-      ? { rolling, setRolling, cumulative, setCumulative, prior }
-      : undefined,
+    lines,
     showHistory,
     canCompareYears,
     yearly,

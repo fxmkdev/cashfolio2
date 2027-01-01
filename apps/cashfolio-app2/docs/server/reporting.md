@@ -59,7 +59,9 @@ multi-year prefixes. Validate dates, scope selection, currency, revision and
 snapshot identity. A selected scope may have no earlier activity. Use only
 visible points for scope options. On a failed prefix request keep the actuals
 and any averages with enough data, and offer Retry. A stale response requires
-Reload Report.
+Reload Dashboard. Validate comparison windows against the actuals’ book
+revision, user, UTC day and price publication, just like earlier rolling points.
+A mismatch hides the affected data while keeping verified actuals visible.
 
 ## Annual History
 

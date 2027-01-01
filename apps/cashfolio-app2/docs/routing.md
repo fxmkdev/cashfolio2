@@ -410,9 +410,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     monthly total reuses the original data. Month reports use the last validated
     point for scoped figures. Validate the scope, revision, currency, dates and
     cutoffs on every load. If a comparison fails, retain verified actuals and
-    offer Retry or Reload Dashboard for a stale response. Only the optional rolling
-    line can request extra data for the chart's lookback. Earlier points never
-    add bars or picker options.
+    offer Retry or Reload Dashboard for a stale response. Only the optional
+    rolling line can request extra data for the chart's lookback. Earlier points
+    never add bars or picker options.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

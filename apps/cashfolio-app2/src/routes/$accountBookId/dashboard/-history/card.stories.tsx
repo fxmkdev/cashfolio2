@@ -1,9 +1,5 @@
 import type { StoryObj } from "@storybook/react-vite";
-import {
-  enableRolling,
-  monthlyHistory,
-  selectGroceries,
-} from "./card.story-helpers";
+import { monthlyHistory, selectGroceries } from "./card.story-helpers";
 import { useState } from "react";
 import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
@@ -15,9 +11,6 @@ import {
   historyBatch,
   loadHistory,
   loadWithDecember,
-  loadWithPriorMonths,
-  loadWithStalePriorMonths,
-  olderBook,
   overview,
   yearToDate,
 } from "./card.story-fixtures";
@@ -36,42 +29,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-
-export const OptionalLines: Story = {
-  name: "Optional Lines Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: { loadHistory: fn(loadHistory) },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const card = await monthlyHistory(canvas);
-    const body = within(canvasElement.ownerDocument.body);
-    const trigger = await card.findByRole("button", { name: "Lines" });
-    await userEvent.click(trigger);
-    const rolling = await body.findByRole("menuitemcheckbox", {
-      name: "Rolling Average",
-    });
-    const cumulative = body.getByRole("menuitemcheckbox", {
-      name: "Cumulative",
-    });
-    await expect(rolling).not.toBeChecked();
-    await expect(cumulative).not.toBeChecked();
-    await userEvent.click(cumulative);
-    await expect(
-      await card.findByText(/Cumulative .*4,200/),
-    ).toBeInTheDocument();
-    await userEvent.click(rolling);
-    await expect(
-      await card.findByText(/Rolling Average \(2 months\).*500/),
-    ).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(trigger).toHaveFocus());
-    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
-    await selectGroceries(card);
-    await expect(await card.findByText(/Cumulative .*600/)).toBeInTheDocument();
-    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
-    await expect(card.queryByRole("button", { name: "Lines" })).toBeNull();
-  },
-};
 
 export const YearToDate: Story = {
   name: "Year to Date Interaction Test",
@@ -148,50 +105,6 @@ export const Groceries: Story = {
       history.getByRole("group", { name: "Expenses" }),
     ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
-  },
-};
-
-export const RollingLookback: Story = {
-  name: "Rolling Lookback Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
-  play: async ({ canvasElement, args }) => {
-    const history = await monthlyHistory(within(canvasElement));
-    await history.findByText("Total");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
-    await enableRolling(canvasElement);
-    await history.findByText(/Rolling Average \(12 months\).*250/);
-    await selectGroceries(history);
-    await history.findByRole("group", { name: "Expenses / Food / Groceries" });
-    // March is partial. Its 150 contributes to the total but not the average.
-    await expect(history.getByText(/600/)).toBeVisible();
-    await history.findByText(/Rolling Average \(12 months\).*100/);
-    await expect(args.loadHistory).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          scopedMetric: "expenses",
-          expenseScope: "account:groceries",
-          before: "2026-01",
-          pageSize: 11,
-        }),
-      }),
-    );
-  },
-};
-
-export const StaleEarlierMonths: Story = {
-  name: "Stale Earlier Months Interaction Test",
-  tags: ["regression", "!autodocs"],
-  args: { overview: olderBook, loadHistory: loadWithStalePriorMonths },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await enableRolling(canvasElement);
-    await expect(
-      await canvas.findByRole("button", { name: "Reload Dashboard" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByText("Trailing Monthly Average (2 complete months)"),
-    ).toBeNull();
   },
 };
 

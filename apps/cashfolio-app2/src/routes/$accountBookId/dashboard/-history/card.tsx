@@ -1,11 +1,11 @@
 import { historyLineModel, type HistoryLineModel } from "./line-series";
-import { IconChevronDown } from "@tabler/icons-react";
+import { LinesMenu, LineStatus, type Lines } from "./line-controls";
 import {
   HistoryFigures,
   HistoryRequestStatus,
   type HistoryComparison,
 } from "./figures";
-import { sameHistorySnapshot, monthlySeries } from "./annual-history";
+import { monthlySeries } from "./annual-history";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
@@ -15,7 +15,6 @@ import {
   Card,
   Center,
   Group,
-  Menu,
   VisuallyHidden,
   SegmentedControl,
   Stack,
@@ -205,8 +204,6 @@ function ComparisonChart({
   );
 }
 
-type Lines = ReturnType<typeof useHistoryView>["lines"];
-
 function HistoryContent({
   lines,
   request,
@@ -224,11 +221,7 @@ function HistoryContent({
   const { data } = request;
   const { error, loading, retry } = request;
   const prior = lines?.rolling ? lines.prior : undefined;
-  if (
-    data === null ||
-    prior?.data === null ||
-    (data && prior?.data && !sameHistorySnapshot(data, prior.data))
-  ) {
+  if (data === null) {
     return (
       <Group>
         <Text role="alert">
@@ -287,32 +280,7 @@ function HistoryContent({
       {years && years !== props.comparison?.request && (
         <HistoryRequestStatus request={years} />
       )}
-      {prior?.loading && (
-        <Text role="status" size="sm" c="dimmed">
-          {t("reports:historyRollingLoading")}
-        </Text>
-      )}
-      {prior?.error && (
-        <Group>
-          <Text role="alert">{prior.error}</Text>
-          <Button variant="light" onClick={prior.retry}>
-            {t("reports:retry")}
-          </Button>
-        </Group>
-      )}
-      {model?.selection.rolling &&
-        !prior?.loading &&
-        !prior?.error &&
-        !model.rows.some((row) => row.rolling) && (
-          <Text role="status" c="dimmed" size="sm">
-            {t("reports:historyRollingEmpty")}
-          </Text>
-        )}
-      {model?.incomplete && (
-        <Text c="orange" size="sm">
-          {t("reports:historyLinesIncomplete")}
-        </Text>
-      )}
+      <LineStatus prior={prior} model={model} yearly={yearly} />
       <HistoryChart
         key={JSON.stringify([
           props.view.metric,
@@ -327,34 +295,6 @@ function HistoryContent({
         comparisons={years ? (years.data?.points ?? []) : undefined}
       />
     </>
-  );
-}
-
-function LinesMenu({ lines }: { lines: NonNullable<Lines> }) {
-  const { t } = useTranslation("reports");
-  return (
-    <Menu position="bottom-start">
-      <Menu.Target>
-        <Button
-          size="xs"
-          variant={lines.rolling || lines.cumulative ? "light" : "default"}
-          rightSection={<IconChevronDown size={14} />}
-        >
-          {t("reports:historyLines")}
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.CheckboxItem checked={lines.rolling} onChange={lines.setRolling}>
-          {t("reports:historyRolling")}
-        </Menu.CheckboxItem>
-        <Menu.CheckboxItem
-          checked={lines.cumulative}
-          onChange={lines.setCumulative}
-        >
-          {t("reports:historyCumulative")}
-        </Menu.CheckboxItem>
-      </Menu.Dropdown>
-    </Menu>
   );
 }
 
