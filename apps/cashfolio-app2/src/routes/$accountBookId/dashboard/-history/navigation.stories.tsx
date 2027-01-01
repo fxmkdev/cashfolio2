@@ -100,11 +100,14 @@ export const Explore: Story = {
         },
       };
     };
+    const march = within(picker).getByRole("option", {
+      name: /Mar 1.*27, 2026/,
+    });
     await waitFor(async () => {
       await userEvent.pointer(marchBar());
       expect(
         canvasElement.ownerDocument.querySelector(".ag-charts-tooltip"),
-      ).toHaveTextContent("March 2026");
+      ).toHaveTextContent(march.textContent!);
     });
     await expect(picker).toHaveValue("2026-01");
     await expect(open).not.toHaveBeenCalled();
