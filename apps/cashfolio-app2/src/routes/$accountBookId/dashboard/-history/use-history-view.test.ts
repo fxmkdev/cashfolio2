@@ -321,11 +321,15 @@ it("keeps monthly actuals when a rolling request fails, retries and rejects stal
     before: "2026-01",
     pageSize: 11,
   });
-  load.mockResolvedValueOnce({ ...historyBatch, revision: "stale" });
+  load.mockRejectedValueOnce(
+    new ResourceLimitError("edited", 409, 0, "history_revision_changed"),
+  );
   failed.lines!.prior.retry();
   view();
   await settle();
   expect(view().lines?.prior.data).toBeNull();
+  expect(view().lines?.prior.error).toBeUndefined();
+  expect(view().request.data?.points).toHaveLength(3);
   view().setYearly(true);
   expect(view().lines).toBeUndefined();
 });

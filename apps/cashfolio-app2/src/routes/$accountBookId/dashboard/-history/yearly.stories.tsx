@@ -1,3 +1,4 @@
+import { ResourceLimitError } from "@/shared/resources/resource-error";
 import type { StoryObj } from "@storybook/react-vite";
 import { Box } from "@mantine/core";
 import { ReportPageView } from "../-page-view";
@@ -248,5 +249,69 @@ export const StaleScopeComparison: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
     ).toHaveTextContent(/358\.3%/);
+  },
+};
+
+export const ScopedPublicationChange: Story = {
+  name: "Reject a Newer Scope and Comparison Together",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async (request) => {
+      const batch = await loadWithPriorMonths(request);
+      return {
+        ...batch,
+        freshness: {
+          utcDay: "2026-03-28",
+          userId: "user",
+          revision: batch.revision,
+          validUntil: 0,
+          publication: request.data.expenseScope ? "2026-03-27" : "2026-03-26",
+        },
+      };
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const history = await monthlyHistory(canvas);
+    await chooseComparison(canvasElement, "Previous Period");
+    await history.findByText("Change");
+    await selectGroceries(history);
+    await history.findByRole("button", { name: "Reload Dashboard" });
+    await expect(history.queryByText("Change")).toBeNull();
+    await expect(history.queryByText("Total")).toBeNull();
+    await expect(history.queryByRole("button", { name: "Lines" })).toBeNull();
+    await userEvent.click(history.getByText("Yearly"));
+    await expect(await history.findByText(/600/)).toBeVisible();
+    await expect(history.queryByText("Change")).toBeNull();
+    await expect(
+      history.getByRole("button", { name: "Reload Dashboard" }),
+    ).toBeVisible();
+  },
+};
+
+export const ScopedComparisonConflict: Story = {
+  name: "Reload a Conflicting Scoped Comparison",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async (request) => {
+      if (request.data.expenseScope && request.data.comparisonPeriod)
+        throw new ResourceLimitError(
+          "edited",
+          409,
+          0,
+          "history_revision_changed",
+        );
+      return loadWithPriorMonths(request);
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await selectGroceries(history);
+    await history.findByText(/600/);
+    await chooseComparison(canvasElement, "Previous Period");
+    await history.findByRole("button", { name: "Reload Dashboard" });
+    await expect(history.queryByRole("button", { name: "Retry" })).toBeNull();
+    await expect(history.queryByText("Change")).toBeNull();
+    await expect(history.getByText(/600/)).toBeVisible();
   },
 };

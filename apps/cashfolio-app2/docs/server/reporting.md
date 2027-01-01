@@ -58,10 +58,12 @@ Use the same scoped reader as the timeline, with exact date pins for custom and
 multi-year prefixes. Validate dates, scope selection, currency, revision and
 snapshot identity. A selected scope may have no earlier activity. Use only
 visible points for scope options. On a failed prefix request keep the actuals
-and any averages with enough data, and offer Retry. A stale response requires
-Reload Dashboard. Validate comparison windows against the actuals’ book
-revision, user, UTC day and price publication, just like earlier rolling points.
-A mismatch hides the affected data while keeping verified actuals visible.
+and any averages with enough data, and offer Retry.
+
+Validate scoped actuals, comparisons and rolling points against the original
+book data's revision, user, UTC day and price publication. If the server reports
+a revision conflict or a snapshot differs, hide the affected data, keep verified
+actuals visible and offer Reload Dashboard.
 
 ## Annual History
 

@@ -129,7 +129,9 @@ function useChartSeries(
   const needsSeries =
     !!option && (kind === "annual" || !yearly || metric === "netWorth");
   const scoped = useReportHistory(props, kind, selection, needsSeries);
-  const request = needsSeries ? scoped : totals;
+  // Anchor all reads to the original book data. A scope and its comparison
+  // can both arrive after a new price publication.
+  const request = needsSeries ? forSnapshot(scoped, totals.data) : totals;
 
   // Bounded History batches can echo an absent scope. Check the period's
   // options before requesting it or showing its label.
@@ -179,7 +181,7 @@ function useLines(
         setRolling,
         cumulative,
         setCumulative,
-        prior: forSnapshot(prior, series.request.data),
+        prior: forSnapshot(prior, series.bookData),
       }
     : undefined;
 }
@@ -234,7 +236,7 @@ export function useHistoryView(
     series.option ? comparisonMode : "off",
     count,
     needsYears && !!series.option,
-    series.request.data,
+    series.bookData,
     series.selection,
   );
   const active = series.option ? scoped : book;

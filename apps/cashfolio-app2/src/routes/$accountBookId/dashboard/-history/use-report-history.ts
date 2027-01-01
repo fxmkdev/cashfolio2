@@ -138,37 +138,39 @@ export function useReportHistory(
           fetch: fetchWithResourceErrors,
         });
       };
-      if (annual)
-        return loadAnnualHistory(
-          range,
-          request,
-          metric,
-          scope,
-          rolling ? "rolling" : "actuals",
-        ).catch((error: unknown) => {
-          if (resourceFailure(error)?.code === "history_revision_changed")
-            return null;
-          throw error;
-        });
-      const window = comparison
-        ? {
-            granularity: monthly ? ("month" as const) : ("year" as const),
-            comparisonPeriod: getSelectedExplicitPeriodValue(range),
-            ...(comparisonMode && { comparisonMode }),
-            pageSize: comparisonMode
-              ? 1
-              : monthly
-                ? months
-                : range.multiYear
-                  ? 1
-                  : COMPARISON_YEARS,
-          }
-        : { granularity: "month" as const, ...reportHistoryWindow(range) };
-      const batch = await request(window);
-      const matches = comparison
-        ? matchesComparisons(range, batch, months, comparisonMode)
-        : matchesReportHistory(range, batch);
-      return matches && matchesScope(batch, metric, scope) ? batch : null;
+      try {
+        if (annual)
+          return await loadAnnualHistory(
+            range,
+            request,
+            metric,
+            scope,
+            rolling ? "rolling" : "actuals",
+          );
+        const window = comparison
+          ? {
+              granularity: monthly ? ("month" as const) : ("year" as const),
+              comparisonPeriod: getSelectedExplicitPeriodValue(range),
+              ...(comparisonMode && { comparisonMode }),
+              pageSize: comparisonMode
+                ? 1
+                : monthly
+                  ? months
+                  : range.multiYear
+                    ? 1
+                    : COMPARISON_YEARS,
+            }
+          : { granularity: "month" as const, ...reportHistoryWindow(range) };
+        const batch = await request(window);
+        const matches = comparison
+          ? matchesComparisons(range, batch, months, comparisonMode)
+          : matchesReportHistory(range, batch);
+        return matches && matchesScope(batch, metric, scope) ? batch : null;
+      } catch (error) {
+        if (resourceFailure(error)?.code === "history_revision_changed")
+          return null;
+        throw error;
+      }
     },
     [
       accountBookId,
