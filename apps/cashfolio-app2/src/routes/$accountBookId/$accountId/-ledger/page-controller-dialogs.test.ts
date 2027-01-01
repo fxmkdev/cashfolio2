@@ -7,6 +7,9 @@ import { deferred } from "@/server/test-support/deferred";
 import { getTransaction, rebookBooking } from "@/server/transactions";
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerPageController } from "./page-controller";
+import { loadLedgerPageData } from "./page-loader";
+import type { LedgerPageLoaderData } from "./page-view.types";
+import { bookNames } from "@/shared/accounts/book-names";
 import { assetAccount as account, rows } from "./page-view.story-fixtures";
 import type { LoadedTransaction } from "./transaction-workflow";
 
@@ -36,10 +39,8 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@mantine/notifications", () => ({ notifications: { show: vi.fn() } }));
 vi.mock("@/book-names-context", () => ({
-  useBookNames: () => ({
-    accountWithPath: (item: unknown) => item,
-    accountLabel: (item: unknown) => item,
-  }),
+  useBookNames: () =>
+    bookNames({ languages: ["en"], accounts: [], groups: [] }, "en"),
   useRefreshBookNames: () => vi.fn(),
 }));
 vi.mock("@/classification-context", () => ({
@@ -75,67 +76,103 @@ beforeEach(() => {
 });
 afterEach(() => harness.cleanups.forEach((cleanup) => cleanup()));
 
-function render(accounts: (typeof account)[] = []) {
+function createLoaderData(accounts: (typeof account)[]): LedgerPageLoaderData {
+  return {
+    account,
+    accounts: accounts.map((item) => ({
+      ...item,
+      accountBookId: "book",
+      groupId: null,
+      group: null,
+      groupPath: "",
+      groupPathSegments: [],
+      groupPathOrder: [],
+      statementImportCsvFormat: null,
+      nameTranslations: {},
+      sortOrder: null,
+      createdAt: new Date("2026-01-01"),
+      updatedAt: new Date("2026-01-01"),
+    })),
+    accountGroups: [],
+    existingNodes: [],
+    rows,
+    accountTreeRow: {
+      ...account,
+      nodeType: "account",
+      groupId: "group",
+      parentId: "group",
+      sortOrder: null,
+      balance: 0,
+      balanceInReferenceCurrency: null,
+      openingBalance: 0,
+      deletable: true,
+      deleteDisabledReason: undefined,
+      archivable: true,
+      archiveDisabledReason: undefined,
+      unarchivable: false,
+      unarchiveDisabledReason: undefined,
+    },
+    navigationGroups: [],
+    showGainLoss: false,
+    periodBounds: {
+      minBookingDate: "2026-01-01",
+      maxDate: "2026-01-31",
+      currentDate: "2026-01-31",
+      openingBalancesBookingDate: "2025-12-31",
+    },
+    referenceCurrency: "CHF",
+    firstBookingDate: null,
+    balanceBeforePeriod: 0,
+    hasBookingsBeforePeriod: false,
+  };
+}
+
+function renderPage(loaderData: LedgerPageLoaderData) {
   return renderHook(() =>
     useLedgerPageController({
-      loaderData: {
-        account,
-        accounts: accounts.map((item) => ({
-          ...item,
-          accountBookId: "book",
-          groupId: null,
-          group: null,
-          groupPath: "",
-          groupPathSegments: [],
-          groupPathOrder: [],
-          statementImportCsvFormat: null,
-          nameTranslations: {},
-          sortOrder: null,
-          createdAt: new Date("2026-01-01"),
-          updatedAt: new Date("2026-01-01"),
-        })),
-        accountGroups: [],
-        existingNodes: [],
-        rows,
-        accountTreeRow: {
-          ...account,
-          nodeType: "account",
-          groupId: "group",
-          parentId: "group",
-          sortOrder: null,
-          balance: 0,
-          balanceInReferenceCurrency: null,
-          openingBalance: 0,
-          deletable: true,
-          deleteDisabledReason: undefined,
-          archivable: true,
-          archiveDisabledReason: undefined,
-          unarchivable: false,
-          unarchiveDisabledReason: undefined,
-        },
-        navigationGroups: [],
-        showGainLoss: false,
-        periodBounds: {
-          minBookingDate: "2026-01-01",
-          maxDate: "2026-01-31",
-          currentDate: "2026-01-31",
-          openingBalancesBookingDate: "2025-12-31",
-        },
-        referenceCurrency: "CHF",
-        firstBookingDate: null,
-        balanceBeforePeriod: 0,
-        hasBookingsBeforePeriod: false,
-      },
+      loaderData,
       accountBookId: "book",
       hasPeriodFilter: false,
       setPeriodFilter: vi.fn(),
       pendingScrollRef: { current: undefined },
       invalidate: vi.fn(),
       onAccountDeleted: vi.fn(),
+      onSelectAccount: vi.fn(),
       onOpenImportPage: vi.fn(),
     }),
   );
 }
+
+function render(accounts: (typeof account)[] = []) {
+  return renderPage(createLoaderData(accounts));
+}
+
+it("updates category destinations when a constraint refresh reports an archive", async () => {
+  const data = createLoaderData([account, { ...account, id: "other" }]);
+  const expense = {
+    type: "EQUITY",
+    equityAccountSubtype: "EXPENSE",
+    unit: null,
+    currency: null,
+  } as const;
+  data.account = { ...data.account, ...expense };
+  data.accounts = data.accounts.map((item) => ({ ...item, ...expense }));
+  const page = renderPage(data);
+  expect(page.accountSwitcher?.tree.accountIds).toEqual(
+    new Set([account.id, "other"]),
+  );
+  vi.mocked(loadLedgerPageData).mockResolvedValueOnce({
+    ...data,
+    accounts: data.accounts.map((item) => ({
+      ...item,
+      isActive: item.id !== "other",
+    })),
+  });
+  await page.onRefreshConstraints!();
+  expect(renderPage(data).accountSwitcher?.tree.accountIds).toEqual(
+    new Set([account.id]),
+  );
+});
 
 it.each([
   ["onEditClick", "edit account"],

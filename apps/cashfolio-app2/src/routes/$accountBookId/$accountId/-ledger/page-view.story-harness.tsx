@@ -16,8 +16,10 @@ import {
   useLedgerStoryTransactionActions,
 } from "./page-view.story-dialogs";
 import { useLedgerStoryPeriod } from "./page-view.story-period";
-import { createSwitcherStoryTree } from "./account-switcher.story-fixtures";
-import { buildLedgerCategorySwitcherData } from "./account-switcher-data";
+import {
+  createSwitcherStoryTree,
+  createCategorySwitcherStoryTree,
+} from "./account-switcher.story-fixtures";
 
 export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
   const navigate = useNavigate({ from: "/$accountBookId/$accountId" });
@@ -30,40 +32,7 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
     account.type === AccountType.BALANCE
       ? createSwitcherStoryTree(account)
       : isCategory
-        ? buildLedgerCategorySwitcherData({
-            income: "Income",
-            expenses: "Expenses",
-            accounts: [
-              {
-                ...account,
-                groupPathOrder: account.groupPathSegments.map((_, index) => ({
-                  id: `current-group-${index}`,
-                  sortOrder: 0,
-                })),
-                sortOrder: 0,
-              },
-              {
-                ...account,
-                id: "rent",
-                isActive: true,
-                name: "Rent",
-                equityAccountSubtype: EquityAccountSubtype.EXPENSE,
-                groupPathSegments: ["Housing"],
-                groupPathOrder: [{ id: "housing", sortOrder: 1 }],
-                sortOrder: 0,
-              },
-              {
-                ...account,
-                id: "bonus",
-                isActive: true,
-                name: "Bonus",
-                equityAccountSubtype: EquityAccountSubtype.INCOME,
-                groupPathSegments: [],
-                groupPathOrder: [],
-                sortOrder: 1,
-              },
-            ],
-          })
+        ? createCategorySwitcherStoryTree(account)
         : undefined;
   const accountDialogs = useLedgerStoryAccountDialogs(account);
   const createDialogs = useLedgerStoryCreateDialogs(options);

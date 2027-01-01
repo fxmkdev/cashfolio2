@@ -1,6 +1,8 @@
-import { AccountType } from "@/.prisma-client/enums";
+import { AccountType, EquityAccountSubtype } from "@/.prisma-client/enums";
+import type { LedgerAccount } from "./page-types";
 import {
   buildLedgerAccountSwitcherData,
+  buildLedgerCategorySwitcherData,
   type NavigationGroup,
 } from "./account-switcher-data";
 
@@ -9,6 +11,43 @@ export const switcherStoryAccount = {
   name: "Checking",
   groupPathSegments: ["Banking", "Main Bank"],
 };
+
+export function createCategorySwitcherStoryTree(account: LedgerAccount) {
+  return buildLedgerCategorySwitcherData({
+    income: "Income",
+    expenses: "Expenses",
+    accounts: [
+      {
+        ...account,
+        groupPathOrder: account.groupPathSegments.map((_, index) => ({
+          id: `current-group-${index}`,
+          sortOrder: 0,
+        })),
+        sortOrder: 0,
+      },
+      {
+        ...account,
+        id: "rent",
+        isActive: true,
+        name: "Rent",
+        equityAccountSubtype: EquityAccountSubtype.EXPENSE,
+        groupPathSegments: ["Housing"],
+        groupPathOrder: [{ id: "housing", sortOrder: 1 }],
+        sortOrder: 0,
+      },
+      {
+        ...account,
+        id: "bonus",
+        isActive: true,
+        name: "Bonus",
+        equityAccountSubtype: EquityAccountSubtype.INCOME,
+        groupPathSegments: [],
+        groupPathOrder: [],
+        sortOrder: 1,
+      },
+    ],
+  });
+}
 
 type StoryAccount = typeof switcherStoryAccount & { isActive?: boolean };
 
