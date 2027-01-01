@@ -36,7 +36,10 @@ import { createDocumentTitleHead } from "@/shared/navigation/document-title";
 import { useUserLocale } from "@/user-locale-context";
 import { useLedgerPageController } from "./-ledger/page-controller";
 import { PeriodFilterAction } from "@/components/period-filter/period-filter-action";
-import { useExplicitPeriodFilter } from "@/components/period-filter/use-explicit-period-filter";
+import {
+  type PeriodChangeHandler,
+  useExplicitPeriodFilter,
+} from "@/components/period-filter/use-explicit-period-filter";
 import {
   parseLedgerExplicitPeriod,
   parseLedgerSearch,
@@ -169,9 +172,11 @@ export function LedgerPageContent() {
       loaderData.account.type,
     ],
   );
-  const onPeriodChange = useCallback(
-    (nextPeriodValue: string | undefined) => {
+  const onPeriodChange = useCallback<PeriodChangeHandler>(
+    (nextPeriodValue, reason) => {
       navigate({
+        // Back must skip the out-of-bounds period after switching ledgers.
+        replace: reason === "clamp",
         state: true,
         search: (previousSearch) => ({
           ...previousSearch,

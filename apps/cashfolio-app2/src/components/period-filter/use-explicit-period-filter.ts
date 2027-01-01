@@ -32,6 +32,11 @@ type PeriodSelection = {
   lifetime?: LifetimePreset;
 };
 
+export type PeriodChangeHandler = (
+  value: string | undefined,
+  reason: "selection" | "clamp",
+) => void;
+
 type ExplicitPeriodFilterOptions = {
   available: boolean;
   period: string | undefined;
@@ -52,7 +57,7 @@ type ExplicitPeriodFilterOptions = {
   maxDate: Date;
   currentDate?: Date;
   allowClear: boolean;
-  onPeriodChange: (value: string | undefined) => void;
+  onPeriodChange: PeriodChangeHandler;
 };
 
 export function useExplicitPeriodFilter({
@@ -138,7 +143,7 @@ export function useExplicitPeriodFilter({
       );
   }, [selectedPeriod]);
   const setPeriodFilter = useCallback(
-    (value: string | undefined) => onPeriodChange(value),
+    (value: string | undefined) => onPeriodChange(value, "selection"),
     [onPeriodChange],
   );
   useEffect(() => {
@@ -148,9 +153,9 @@ export function useExplicitPeriodFilter({
       clampedPeriodValue &&
       period !== clampedPeriodValue
     ) {
-      setPeriodFilter(clampedPeriodValue);
+      onPeriodChange(clampedPeriodValue, "clamp");
     }
-  }, [available, clampedPeriodValue, period, setPeriodFilter]);
+  }, [available, clampedPeriodValue, period, onPeriodChange]);
 
   const periodMode = selectedPeriod?.granularity ?? unfilteredPeriodMode;
   const selectedYear = selectedPeriod?.year ?? maxDate.getUTCFullYear();

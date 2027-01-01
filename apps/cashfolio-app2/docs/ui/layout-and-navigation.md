@@ -311,8 +311,8 @@ destinations even when hidden. If none are visible, show “No accounts found”
 search, focus and branch expansion. On the highlighted row, use the row's
 foreground color for archived names and badges. Clear the keyboard highlight if
 the highlighted row disappears. Selecting a destination opens its ledger and
-preserves the selected month, year, or All Periods state, subject to existing
-account-book date bounds. Transaction targeting and bulk selection are cleared.
+preserves the selected month, year, or All Periods state within the destination
+ledger's date bounds. Transaction targeting and bulk selection are cleared.
 Normal browser history returns to the previous ledger. Arrow Down from search
 highlights the current ledger or first matching destination. If only collapsed
 groups are visible, it highlights the first group. Focus stays in search, with

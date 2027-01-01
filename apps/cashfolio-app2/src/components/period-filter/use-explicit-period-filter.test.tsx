@@ -45,7 +45,9 @@ describe("explicit period filter configuration and actions", () => {
     expect(filter.controls.picker.active?.from.toString()).toBe("2026-01-08");
     expect(filter.controls.canGoToPreviousPeriod).toBe(false);
     filter.controls.onPeriodStep(1);
-    expect(filter.onPeriodChange.mock.calls).toEqual([["2026-03"]]);
+    expect(filter.onPeriodChange.mock.calls).toEqual([
+      ["2026-03", "selection"],
+    ]);
   });
 
   test("uses Transactions' implicit default without offering clear", () => {
@@ -96,10 +98,10 @@ describe("explicit period filter configuration and actions", () => {
     filter.controls.onClearFilter?.();
     filter.setPeriodFilter("2026-08");
     expect(filter.onPeriodChange.mock.calls).toEqual([
-      ["2026-04"],
-      ["2026"],
-      [undefined],
-      ["2026-08"],
+      ["2026-04", "selection"],
+      ["2026", "selection"],
+      [undefined, "selection"],
+      ["2026-08", "selection"],
     ]);
   });
 
