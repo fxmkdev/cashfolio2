@@ -1,3 +1,4 @@
+import { useDisplay, type ReportDisplay } from "../-display";
 import { amountColumn, AmountButton } from "../-amount";
 import { reportAmount } from "../-amount-format";
 import { moneyDivide, toMoneyNumber } from "@/shared/money";
@@ -12,13 +13,26 @@ import { difference } from "../-history/yearly-history";
 import type { BreakdownGridRow } from "./-breakdown-table-rows";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 
+function comparisonDetail(
+  format: Intl.NumberFormat,
+  total: number,
+  display?: ReportDisplay,
+) {
+  if (!display || display.divisor === 1) return format.format(total);
+  return [
+    reportAmount(format, total, "standard", display.divisor),
+    display.detail(display.amount(total)),
+  ].join(" · ");
+}
+
 function changeColumn(
   locale: string,
   displayDecimals: number,
   headerName: string,
   headerTooltip: string,
-  divisor: number,
+  display?: ReportDisplay,
 ): ColDef<BreakdownGridRow> {
+  const divisor = display?.divisor ?? 1;
   const signed = new Intl.NumberFormat(locale, {
     minimumFractionDigits: displayDecimals,
     maximumFractionDigits: displayDecimals,
@@ -58,16 +72,18 @@ function changeColumn(
     cellRenderer: ({
       data,
       valueFormatted,
-      value,
       eGridCell,
     }: ICellRendererParams<BreakdownGridRow>) => {
       if (data?.value == null || data.baseline == null) return "—";
-      const { rate } = difference(data.value, data.baseline);
+      const { amount, rate } = difference(data.value, data.baseline);
       return (
         <Stack gap={0} align="flex-end" justify="center" h="100%">
           <AmountButton
             cell={eGridCell}
-            detail={signed.format(value) + (data.partial ? " ⚠" : "")}
+            detail={
+              comparisonDetail(signed, amount, display) +
+              (data.partial ? " ⚠" : "")
+            }
           >
             <Text span size="sm" lh={1.3}>
               {valueFormatted}
@@ -85,20 +101,20 @@ function changeColumn(
   };
 }
 export function useBreakdownColumns({
-  divisor = 1,
   displayDecimals,
   valueHeaderName,
   comparison,
   averageLabel,
   averageTooltip,
 }: {
-  divisor?: number;
   displayDecimals: number;
   valueHeaderName: string;
   comparison?: BreakdownComparison;
   averageLabel?: string;
   averageTooltip?: string;
 }) {
+  const display = useDisplay();
+  const divisor = display?.divisor ?? 1;
   const locale = useUserLocale();
   const { t } = useTranslation("reports");
   return useMemo<ColDef<BreakdownGridRow>[]>(() => {
@@ -146,7 +162,12 @@ export function useBreakdownColumns({
         autoHeaderHeight: true,
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
-        ...amountColumn<BreakdownGridRow>(formatter),
+        ...amountColumn<BreakdownGridRow>(formatter, {
+          detail: (row) =>
+            field === "baseline" && row.baseline != null
+              ? comparisonDetail(formatter, row.baseline, display)
+              : undefined,
+        }),
       };
     };
     if (comparison) {
@@ -163,7 +184,7 @@ export function useBreakdownColumns({
           displayDecimals,
           t("reports:categoryChange"),
           t("reports:sortChangeHelp"),
-          divisor,
+          display,
         ),
       );
     }
@@ -171,6 +192,7 @@ export function useBreakdownColumns({
       columns.push(referenceColumn("average", averageLabel, averageTooltip));
     return columns;
   }, [
+    display,
     divisor,
     displayDecimals,
     valueHeaderName,

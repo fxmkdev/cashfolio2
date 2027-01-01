@@ -1,7 +1,18 @@
 import { Tooltip, UnstyledButton } from "@mantine/core";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import { reportAmount } from "./-amount-format";
+
+// Let a containing dialog defer its Escape shortcut until all tooltips close.
+export const AmountTooltipContext = createContext<
+  ((delta: number) => void) | undefined
+>(undefined);
 
 export function useAmountTooltip(cell?: HTMLElement) {
   const [trigger, setTrigger] = useState<"hover" | "focus" | "tap" | null>(
@@ -12,6 +23,14 @@ export function useAmountTooltip(cell?: HTMLElement) {
     const timer = window.setTimeout(() => setTrigger(null), 3000);
     return () => window.clearTimeout(timer);
   }, [trigger]);
+
+  const onCountChange = useContext(AmountTooltipContext);
+  const opened = trigger !== null;
+  useEffect(() => {
+    if (!opened || !onCountChange) return;
+    onCountChange(1);
+    return () => onCountChange(-1);
+  }, [opened, onCountChange]);
 
   // A hover tooltip can be open while keyboard focus is elsewhere.
   useEffect(() => {
@@ -37,7 +56,7 @@ export function useAmountTooltip(cell?: HTMLElement) {
   }, [cell]);
 
   return {
-    opened: trigger !== null,
+    opened,
     events: {
       onFocus: () => setTrigger("focus"),
       onBlur: () => setTrigger(null),
@@ -94,7 +113,13 @@ export function RoundedAmount({
 
 export function amountColumn<T>(
   format: Intl.NumberFormat,
-  hide?: (row: T) => boolean,
+  {
+    hide,
+    detail,
+  }: {
+    hide?: (row: T) => boolean;
+    detail?: (row: T) => string | undefined;
+  } = {},
 ): Pick<ColDef<T, number>, "valueFormatter" | "cellRenderer"> {
   return {
     valueFormatter: ({ value, data }) =>
@@ -105,13 +130,17 @@ export function amountColumn<T>(
           : reportAmount(format, value),
     cellRenderer: ({
       value,
+      data,
       eGridCell,
       valueFormatted,
     }: ICellRendererParams<T, number>) =>
       value == null || !valueFormatted ? (
         (valueFormatted ?? "—")
       ) : (
-        <AmountButton cell={eGridCell} detail={format.format(value)}>
+        <AmountButton
+          cell={eGridCell}
+          detail={(data && detail?.(data)) ?? format.format(value)}
+        >
           {valueFormatted}
         </AmountButton>
       ),

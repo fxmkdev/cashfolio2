@@ -85,8 +85,8 @@ export function FlowMenu({
                     rightSection={
                       <Text size="xs" c="dimmed">
                         {display
-                          ? display.format(display.ribbon(item))
-                          : reportAmount(format, item.amount)}
+                          ? display.format(display.ribbon(item), "standard")
+                          : format.format(item.amount)}
                       </Text>
                     }
                   >

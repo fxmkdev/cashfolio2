@@ -94,6 +94,17 @@ export const PreviousRange: Story = {
     await expect(prior.querySelector('[col-id="baseline"]')).toHaveTextContent(
       "500",
     );
+    const body = within(canvasElement.ownerDocument.body);
+    for (const name of [
+      "500.00 · €18,000.00 over 36 months",
+      "-500.00 · -€18,000.00 over 36 months",
+    ]) {
+      const amount = within(prior).getByRole("button", { name });
+      await userEvent.click(amount);
+      await expect(await body.findByRole("tooltip")).toHaveTextContent(name);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
+    }
     await showAs(canvasElement, "Total");
     await waitFor(() => expect(card).toHaveTextContent("+€18,000 (+100%)"));
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);

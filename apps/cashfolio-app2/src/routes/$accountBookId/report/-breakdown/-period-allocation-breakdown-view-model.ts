@@ -52,6 +52,8 @@ export type PeriodAllocationBreakdownViewModel = {
   hasAllocationBreakdownAmountDiscrepancy: boolean;
   hasAllocationBreakdown: boolean;
   emptyAllocationBreakdownMessage: string;
+  currentAllocationLevelTotalAmount: number;
+  totalAllocationAmountLabel: string;
   allocationChartOptions: ReturnType<typeof useAllocationChartOptions>;
   otherRows: PeriodBreakdownChartDatum[];
   otherSubtotal: PeriodBreakdownChartDatum | undefined;
@@ -330,6 +332,8 @@ export function usePeriodAllocationBreakdownViewModel(args: {
     hasAllocationBreakdownAmountDiscrepancy,
     hasAllocationBreakdown,
     emptyAllocationBreakdownMessage,
+    currentAllocationLevelTotalAmount,
+    totalAllocationAmountLabel,
     allocationChartOptions,
     otherRows,
     otherSubtotal,

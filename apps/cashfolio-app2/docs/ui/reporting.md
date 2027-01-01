@@ -21,10 +21,14 @@ zero, missing values and partial conversion warnings. Calculate each label from
 its own total and divisor. Rounded rows can differ from a rounded total.
 Sorting, filtering, chart geometry and calculations use the underlying values.
 
-Hover, focus or tap a card or grid amount to see standard currency precision. A
-tap on a card also selects its metric when History is available. Escape
-dismisses the tooltip. Keep standard precision in chart tooltips, transaction
-lists, gain/loss details and the Flow of Funds reconciliation.
+Hover, focus or tap a card or grid amount to see standard currency precision.
+For averages, include the original total and period count for both the baseline
+and the change. A tap on a card also selects its metric when History is
+available. The amount beside the allocation breadcrumb reveals the current
+group's total. In Other Allocation, Escape dismisses the tooltip before it
+closes the dialog. Keep standard precision in chart tooltips, Explore Flows menu
+items, transaction lists, gain/loss details and the Flow of Funds
+reconciliation.
 
 ## Period selection
 

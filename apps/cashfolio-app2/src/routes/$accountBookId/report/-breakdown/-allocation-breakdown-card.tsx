@@ -1,3 +1,4 @@
+import { AmountButton } from "../-amount";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Flex, SegmentedControl, Text } from "@mantine/core";
@@ -37,6 +38,8 @@ type PeriodAllocationBreakdownCardProps = {
   currencyFormatter: Intl.NumberFormat;
   emptyBreakdownMessage: string;
   breakdownHierarchy: BreakdownHierarchyNode[];
+  chartAmount: number;
+  chartAmountLabel: string;
   chartOptions: PeriodBreakdownChartOptions;
   onSelectedBreakdownChange: (value: AllocationBreakdownType) => void;
   onSelectedChartTypeChange: (value: AllocationChartType) => void;
@@ -73,6 +76,8 @@ export function PeriodAllocationBreakdownCard({
   currencyFormatter,
   emptyBreakdownMessage,
   breakdownHierarchy,
+  chartAmount,
+  chartAmountLabel,
   chartOptions,
   onSelectedBreakdownChange,
   onSelectedChartTypeChange,
@@ -99,6 +104,19 @@ export function PeriodAllocationBreakdownCard({
       title={breakdownTitle}
       subtitle={breakdownSubtitle}
       breadcrumbs={breadcrumbs}
+      currentAmount={
+        hasBreakdown && (
+          <AmountButton
+            detail={currencyFormatter.format(chartAmount)}
+            label={[
+              breadcrumbs.at(-1)?.label,
+              currencyFormatter.format(chartAmount),
+            ].join(" · ")}
+          >
+            {chartAmountLabel}
+          </AmountButton>
+        )
+      }
       clampedPath={clampedPath}
       hasAmountDiscrepancy={hasBreakdownAmountDiscrepancy}
       hasData={isTableView ? hasTableBreakdown : hasBreakdown}
