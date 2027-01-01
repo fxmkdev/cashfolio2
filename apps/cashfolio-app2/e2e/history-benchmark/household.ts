@@ -24,9 +24,12 @@ import { assertSafeWriteTarget, prisma } from "../support/db-client";
 
 export const today = startOfUtcDay(new Date());
 const day = toUtcPlainDate(today);
+// History ends on the last closed UTC day, even at month and year boundaries.
+export const lastHistoryDay = day.subtract({ days: 1 });
+
 function startDate(years: number) {
   return fromUtcPlainDate(
-    day.with({ month: 1, day: 1 }).subtract({ years: years - 1 }),
+    lastHistoryDay.with({ month: 1, day: 1 }).subtract({ years: years - 1 }),
   );
 }
 
@@ -157,7 +160,7 @@ export async function seedHousehold(externalId: string, years: number) {
     accounts,
     transactions,
     bookings,
-    months: (years - 1) * 12 + day.month,
+    months: (years - 1) * 12 + lastHistoryDay.month,
     opening: expectedOpening(household),
   };
 }
@@ -177,7 +180,7 @@ export async function editExpense(accountBookId: string) {
     where: {
       accountBookId,
       description: "Morning coffee at the station",
-      bookings: { some: { date: fromUtcPlainDate(day.subtract({ days: 1 })) } },
+      bookings: { some: { date: fromUtcPlainDate(lastHistoryDay) } },
     },
     select: { bookings: { select: { id: true, value: true, currency: true } } },
   });
