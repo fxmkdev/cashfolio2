@@ -653,7 +653,7 @@ in-flight jobs.
 Annual History requests carry the overview revision. After authorization the
 server checks it before consuming a continuation, against the loaded context and
 before saving progress or returning a result. A change triggers
-`history_revision_changed` and **Reload Report**. Transient storage failures
+`history_revision_changed` and **Reload Dashboard**. Transient storage failures
 still offer **Retry**. Annual metrics use the step's original publication. Their
 lifetime ends by the next publication and a year started after that cutoff
 cannot write a stale entry.

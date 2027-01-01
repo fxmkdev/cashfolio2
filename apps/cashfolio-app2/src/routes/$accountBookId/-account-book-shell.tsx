@@ -125,8 +125,6 @@ export function AccountBookShell({
   const accountBookSwitcherMenuProps = {
     accountBookId,
     accountBooks,
-    accountsTab: accountsLinkSearch.tab,
-    accountsMode: accountsLinkSearch.mode,
     createNewReturnTo: currentHref,
   };
   const toggleLabel = desktopRailCollapsed ? t("expand") : t("collapse");

@@ -111,9 +111,8 @@ test("creates a new empty account book and makes it available in navigation", as
   await page.getByRole("button", { name: secondAccountBookName }).click();
   await page.getByRole("menuitem", { name: firstAccountBookName }).click();
 
-  await expect(page).toHaveURL(
-    new RegExp(`/${firstAccountBookId}/accounts\\?`),
-  );
+  await expect(page).toHaveURL(`/${firstAccountBookId}/dashboard`);
+  await expect(page.getByTestId("period-picker-trigger")).toBeVisible();
   await expect(
     page.getByRole("button", { name: firstAccountBookName }),
   ).toBeVisible();

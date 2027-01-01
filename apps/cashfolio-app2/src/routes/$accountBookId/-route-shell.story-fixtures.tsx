@@ -12,7 +12,7 @@ function getHeadingLabel(pathname: string): string {
   const section = segments[1];
 
   if (section === "transactions") return "Transactions";
-  if (section === "report") return "Report";
+  if (section === "dashboard") return "Dashboard";
   if (section === "history") return "History";
   if (section === "securities") return "Security Search";
   if (section === "categories") return "Categories";

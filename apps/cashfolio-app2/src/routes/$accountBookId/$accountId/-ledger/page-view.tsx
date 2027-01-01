@@ -54,8 +54,8 @@ export function LedgerPageView(props: LedgerPageViewProps) {
         return t("navigation:accounts");
       case "Transactions":
         return t("navigation:transactions");
-      case "Report":
-        return t("navigation:report");
+      case "Dashboard":
+        return t("navigation:dashboard");
       case "History":
         return t("navigation:history");
       case "Categories":

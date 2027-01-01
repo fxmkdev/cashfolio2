@@ -87,7 +87,7 @@ topic pages.
 - <a id="theme--styling"></a>[Theme & Styling](ui/layout-and-navigation.md#theme--styling)
 - <a id="ag-grid-36-containers-and-diagnostics"></a>[AG Grid containers and diagnostics](ui/grids-and-hierarchies.md#ag-grid-containers-and-diagnostics)
 - <a id="rejected-book-mutations"></a>[Rejected book mutations](ui/dialogs-and-forms.md#rejected-book-mutations)
-- <a id="balance-based-report-and-history-allocation"></a>[Balance-based Report and History Allocation](ui/reporting.md#balance-based-report-and-history-allocation)
+- <a id="balance-based-report-and-history-allocation"></a>[Balance-based Dashboard and History Allocation](ui/reporting.md#balance-based-dashboard-and-history-allocation)
 - <a id="calendar-dates-and-temporal"></a>[Calendar Dates and Temporal](ui/copy-and-formatting.md#calendar-dates-and-temporal)
 - <a id="classification-management"></a>[Classification Management](ui/accounts-and-classification.md#classification-management)
 - <a id="account-return-percentages"></a>[Account Return Percentages](ui/accounts-and-classification.md#account-return-percentages)

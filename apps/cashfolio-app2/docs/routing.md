@@ -53,7 +53,7 @@ publish a recent chart while earlier history loads. Its route loader supplies a
 refresh key so router invalidation restarts loading. The surrounding
 authenticated account-book shell still uses SSR.
 
-Fixed and lifetime multi-year links on Report (including gain/loss),
+Fixed and lifetime multi-year links on Dashboard (including gain/loss),
 Transactions and account ledgers run their route loaders in the browser. Each
 price continuation then crosses a real HTTP boundary. The loader publishes the
 complete result once and forwards cancellation on navigation. Month, Year and 12
@@ -166,9 +166,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   `POST /api/logto/sign-out`
 - `$accountBookId/route.tsx` - shared account-book shell route using Mantine
   `AppShell` with a mobile-only header toggle.
-  - Groups Accounts, Transactions, Report and History under the book switcher.
-    Categories and Asset Classes form a second group above Settings in the
-    expanded sidebar, collapsed rail and mobile menu.
+  - Groups Dashboard, Accounts, Transactions and History under the book
+    switcher. Categories and Asset Classes form a second group above Settings in
+    the expanded sidebar, collapsed rail and mobile menu.
   - Places Tools above the footer divider. Below it, users with the `ADMIN` role
     see an Admin link to `/admin` above the user menu. The sidebar scrolls when
     its contents exceed the available height.
@@ -180,7 +180,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   - Keeps `Accounts` highlighted for `/accounts` and loaded asset/liability
     ledgers. Income and expense ledgers highlight Categories. Unresolved and
     system ledgers leave the sidebar unselected. Nested gain/loss reconciliation
-    remains under Report.
+    remains under Dashboard.
   - Ledger entry links capture their immediate source URL, label, and history
     index in typed router history state. Category/system ledgers show a compact
     return link that preserves source search/fragment state and survives reload
@@ -193,7 +193,8 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     sign-out in the user menu. The shared user menu links to isolated
     `/user-settings` with the current URL as `returnTo`.
 - `$accountBookId/index.tsx` - index redirect route that forwards to
-  `$accountBookId/accounts`
+  `$accountBookId/dashboard` when opening or switching books. Initial setup
+  still opens Accounts after book creation.
 - `$accountBookId/accounts/route.tsx` - accounts page with one balance-account
   hierarchy containing active and archived accounts and groups. There are no
   separate Assets/Liabilities tabs or archived view. Accounts URLs canonicalize
@@ -244,31 +245,37 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
   Reuses account-management editor metadata and the shared hierarchy grid. The
   General form is not mounted on this route. Category ledgers retain their
   existing URLs and remain directly accessible from transactions and reports.
-- `$accountBookId/report/route.tsx` - period layout route with shared period
+- Legacy `/$accountBookId/report` links redirect to `/$accountBookId/dashboard`.
+  Gain/loss links retain the account, and both routes keep explicit periods. An
+  omitted period on an old link means **Last Month**. Dashboard links now
+  include `?period=last-month` for that choice.
+- `$accountBookId/dashboard/route.tsx` - period layout route with shared period
   search validation and loader data used by nested report pages
-- `$accountBookId/report/index.tsx` - report overview page with Flow of Funds,
-  contribution, allocation, and gains/losses breakdown cards. **Group Accounts
-  By** in the [report header](ui/reporting.md#report-header) switches Assets,
-  Liabilities, Gain/Loss and financial accounts in both Flow of Funds views
-  together between Account Structure (default) and Asset Class. Grouping and
-  independent drill paths are stored per book in session storage. Expenses and
-  Income retain their category structure.
+- `$accountBookId/dashboard/index.tsx` - Dashboard overview page with Flow of
+  Funds, contribution, allocation, and gains/losses breakdown cards. **Group
+  Accounts By** in the [Dashboard header](ui/reporting.md#dashboard-header)
+  switches Assets, Liabilities, Gain/Loss and financial accounts in both Flow of
+  Funds views together between Account Structure (default) and Asset Class.
+  Grouping and independent drill paths are stored per book in session storage.
+  Expenses and Income retain their category structure.
   - Reports, Transactions and eligible ledgers share
     [Quick Picks and free selection](ui/reporting.md#period-selection). Only a
     Quick Pick, Apply or a navigation arrow changes the URL. Each arrow moves by
     one full range. For example, Previous takes `12m-2026-06` to `12m-2025-06`.
-    The Period report defaults to Last Month.
+    Dashboard defaults to **Last 12 Months**, ending with the last completed UTC
+    month.
   - Custom links use `months_YYYY-MM-DD_YYYY-MM-DD` or
     `years_YYYY-MM-DD_YYYY-MM-DD`. Both dates are inclusive. The prefix
     preserves the picker mode. Reports clip to book opening and yesterday UTC.
-    Report details pin the resolved dates, including partial months and years.
-    Direct booking filters include today and scheduled bookings.
-  - Year and **12 Months** default to **Total**. Each remembers its own **Show
-    As** choice per book in the tab. A saved **Monthly Average** applies only
-    when the effective UTC range consists of at least two whole months. A
-    partial opening or closing month keeps Total, including all its bookings.
-    The preference resumes on the next eligible range. Only `period` enters the
-    URL. Details pin the year or rolling end month and show actual amounts.
+    Dashboard details pin the resolved dates, including partial months and
+    years. Direct booking filters include today and scheduled bookings.
+  - Year defaults to **Total**. **12 Months** defaults to **Monthly Average**
+    when available. Each remembers its own **Show As** choice per book in the
+    tab. A saved **Monthly Average** applies only when the effective UTC range
+    consists of at least two whole months. A partial opening or closing month
+    keeps Total, including all its bookings. The preference resumes on the next
+    eligible range. Only `period` enters the URL. Details pin the year or
+    rolling end month and show actual amounts.
   - Wait for session restoration before requesting comparisons or earlier
     months. Single-period comparisons work in either average unit. Preserve the
     Historical Average preference and comparison-only paths while it is
@@ -343,7 +350,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     a positive baseline, its percentage. Savings Rate stays separate. A dash and
     a shared explanation indicate insufficient history. If a baseline skipped
     valuations, a shared warning explains that changes use available values. A
-    failed request offers Retry. A report mismatch offers Reload Report.
+    failed request offers Retry. A report mismatch offers Reload Dashboard.
   - Month, Year and **12 Months** reports show a History card below the summary.
     The searchable **Metric** selector starts on Total Return. Expenses, Income,
     Cash Flow, Gain/Loss and Net Worth offer the same scopes as standalone
@@ -386,7 +393,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     bookings and balances, bypassing full-period caches. The monthly report data
     remains the source of picker options and the selected period's closing
     balances.
-  - Monthly bars show flows. The total uses Report's full period, including
+  - Monthly bars show flows. The total uses Dashboard's full period, including
     refunds and partial months. **Trailing Monthly Average (Last 12 Complete
     Months)** excludes the month in progress. It uses the last 12 complete UTC
     calendar months through the report end, including months with zero activity.
@@ -407,11 +414,11 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     takes scoped flow totals directly from the report. Switching back to a
     monthly total reuses the original data. The card checks the selection, book
     revision, reference currency, months and closing dates on every load,
-    including Retry. On a mismatch it offers Reload Report and hides the chart.
-    Month reports use the last validated point for scoped figures. A month in
-    progress may need one extra complete month for the average. Summary
+    including Retry. On a mismatch it offers Reload Dashboard and hides the
+    chart. Month reports use the last validated point for scoped figures. A
+    month in progress may need one extra complete month for the average. Summary
     comparisons use separate requests with their own cutoffs.
-- `$accountBookId/report/gains-losses/$accountId/route.tsx` - dedicated
+- `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
   with the resolved reconciliation period and transaction ID, selecting the full
@@ -531,23 +538,23 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - The account route directory keeps only `route.tsx`, `index.tsx`, and
       `import-statement.tsx` as route entry files alongside these private
       folders.
-  - Report overview modules
-    - `$accountBookId/report/-page-view.tsx` composes the header, summary,
+  - Dashboard overview modules
+    - `$accountBookId/dashboard/-page-view.tsx` composes the header, summary,
       analysis and Flow of Funds card.
-    - `$accountBookId/report/-history/use-history-view.ts` coordinates chart
+    - `$accountBookId/dashboard/-history/use-history-view.ts` coordinates chart
       requests and book comparisons. `-summary-comparisons.ts` selects the
       baseline and formats changes for the summary cards.
-    - `$accountBookId/report/-analysis-section.tsx` owns the analysis cards and
-      synchronizes their drill paths with the active hierarchies.
-    - `$accountBookId/report/-flow-of-funds/` owns the reconciliation, chart
+    - `$accountBookId/dashboard/-analysis-section.tsx` owns the analysis cards
+      and synchronizes their drill paths with the active hierarchies.
+    - `$accountBookId/dashboard/-flow-of-funds/` owns the reconciliation, chart
       navigation, allocation, tables and transaction details.
   - period gain/loss reconciliation modules:
-    - `$accountBookId/report/gains-losses/$accountId/-page-view.tsx`
-    - `$accountBookId/report/gains-losses/$accountId/-page-view-types.ts`
-    - `$accountBookId/report/gains-losses/$accountId/-page-view-formatters.ts`
-    - `$accountBookId/report/gains-losses/$accountId/-page-view-columns.tsx`
-    - `$accountBookId/report/gains-losses/$accountId/-realized-event-explain-drawer.tsx`
-    - `$accountBookId/report/gains-losses/$accountId/-reconciliation-stat-cards.tsx`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-page-view.tsx`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-page-view-types.ts`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-page-view-formatters.ts`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-page-view-columns.tsx`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-realized-event-explain-drawer.tsx`
+    - `$accountBookId/dashboard/gains-losses/$accountId/-reconciliation-stat-cards.tsx`
   - history route modules:
     - `$accountBookId/history/-page-loader.ts`
     - `$accountBookId/history/-page-types.ts`
@@ -557,7 +564,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     - `$accountBookId/history/-chart-options.ts`
     - `$accountBookId/history/-page-view.tsx`
 - Large route-local surfaces may also use `-`-prefixed private folders. The
-  report route uses `-breakdown/`, `-gains-losses/`, `-selector/`, and
+  Dashboard route uses `-breakdown/`, `-gains-losses/`, `-selector/`, and
   `-net-worth/` to keep URL routes separate from page internals.
 
 ### Shared Route Dependencies
@@ -583,7 +590,7 @@ fixtures may still use route-local helpers or shell decoration.
   function after successful creation, update, and deletion, before their
   existing navigation or router invalidation. Creation's loader continues to
   fetch options directly from the server function.
-- Report and reconciliation share the pure period-search contract in
+- Dashboard and reconciliation share the pure period-search contract in
   `src/shared/reporting/report-period-search.ts`. Period constants are imported
   directly from `src/shared/reporting/period.ts`.
 
@@ -626,7 +633,7 @@ Neither the feature nor its story harness imports route-private modules.
 
 Ledger and Transactions share `use-explicit-period-filter.ts` beside the
 period-filter component in `src/components/period-filter/`. The component also
-serves Report and reconciliation. The hook owns picker state, period mode,
+serves Dashboard and reconciliation. The hook owns picker state, period mode,
 explicit selection derivation, URL normalization, stepping, picker callbacks,
 and optional clearing, and returns typed `PeriodFilterAction` props. Each route
 supplies its parser, clamping policy, bounds, availability, and navigation
@@ -639,8 +646,8 @@ account-specific picker/navigation minimums, so empty periods before the first
 account booking remain selected. Transactions defaults to the loader's current
 month without adding an implicit period to the URL and does not offer clearing.
 The routes retain their different clamping algorithms. Only explicitly supplied
-out-of-range URL periods are normalized. Report and History keep their existing
-controllers.
+out-of-range URL periods are normalized. Dashboard and History keep their
+existing controllers.
 
 - Routes use `validateSearch` to define typed, validated search parameters
 - `$accountBookId/accounts/route.tsx` uses:
@@ -661,13 +668,13 @@ controllers.
     rows for a transaction
   - `period?: string` for explicit period filtering; omitted values default to
     the current month to keep the initial Transactions payload bounded
-- `$accountBookId/report/route.tsx` and
-  `$accountBookId/report/gains-losses/$accountId/route.tsx` both use
+- `$accountBookId/dashboard/route.tsx` and
+  `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` both use
   `period?: string` with the same normalized period semantics.
   - Direct links accept `last-3-years`, `last-5-years` and `last-10-years`. A
     pin such as `5y-2025` fixes the inclusive end year. Arrows move by the full
-    span. Future ends clamp to the last completed UTC year. Invalid values
-    retain the Last Month default. Existing shorter links show actual coverage.
+    span. Future ends clamp to the last completed UTC year. Invalid values use
+    the Last 12 Months default. Existing shorter links show actual coverage.
   - `all-time` includes the book start through yesterday UTC. A fresh tab
     defaults to Total. `all-complete-years` includes every complete calendar
     year since opening and follows the fixed spans' defaults. They retain
@@ -706,7 +713,7 @@ controllers.
     when the range starts at book opening, independently of Compare With.
   - `12m-YYYY-MM` pins the ending month. For example, `12m-2026-06` covers July
     2025 through June 2026 for a book with enough history.
-  - Report links to reconciliation, ledgers and Transactions pin the ending
+  - Dashboard links to reconciliation, ledgers and Transactions pin the ending
     month. The rolling filter uses the book's start date even for an account
     whose first booking came later. The last eligible month is the previous UTC
     month, even if there are future bookings. Ledger and Transactions enforce
@@ -822,13 +829,13 @@ a refreshable provider to account editors, bulk assignment, Accounts columns,
 and ledger badges. Assignment counts are loaded only by the Asset Classes page.
 Mutation recovery refreshes node choices alongside page constraints without
 remounting drafts. Router invalidation refreshes these choices after taxonomy
-changes. Gain/loss Report drill paths and History scopes retain stable class IDs
-when nodes move or are renamed. Report drill paths fall back to the deepest
-surviving saved ancestor, rebuilding its current path after reparenting; only
-paths with no surviving ancestor reset to the root. Invalid History scopes fall
-back to Total. Asset/liability allocation retains the Account Structure / Asset
-Class grouping lens; the latter uses the current class hierarchy and sibling
-order.
+changes. Gain/loss Dashboard drill paths and History scopes retain stable class
+IDs when nodes move or are renamed. Dashboard drill paths fall back to the
+deepest surviving saved ancestor, rebuilding its current path after reparenting;
+only paths with no surviving ancestor reset to the root. Invalid History scopes
+fall back to Total. Asset/liability allocation retains the Account Structure /
+Asset Class grouping lens; the latter uses the current class hierarchy and
+sibling order.
 
 ### Hierarchy Editor Navigation
 

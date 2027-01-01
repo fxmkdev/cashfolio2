@@ -88,10 +88,10 @@ describe("Flow of Funds details", () => {
       }),
     ).rejects.toThrow("Invalid flow");
   });
-  it("rejects a stale report or an invalid page", async () => {
+  it("rejects stale Dashboard data or an invalid page", async () => {
     await expect(
       getFundTransactions({ data: { ...data, revision: "stale" } }),
-    ).rejects.toThrow("report has changed");
+    ).rejects.toThrow("dashboard has changed");
     await expect(
       getFundTransactions({ data: { ...data, page: -1 } }),
     ).rejects.toThrow("Invalid flow");
@@ -99,7 +99,7 @@ describe("Flow of Funds details", () => {
   it("rejects different reporting dates even with the same book revision", async () => {
     await expect(
       getFundTransactions({ data: { ...data, period: "2026-01" } }),
-    ).rejects.toThrow("report has changed");
+    ).rejects.toThrow("dashboard has changed");
   });
   it("does not read before authorization", async () => {
     ensureAuthorizedForAccountBookId.mockRejectedValueOnce(new Error("denied"));

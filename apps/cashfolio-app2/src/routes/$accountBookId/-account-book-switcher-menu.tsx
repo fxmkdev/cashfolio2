@@ -22,7 +22,6 @@ import {
 import type { UserAccountBookOption } from "@/server/home";
 import { markPendingAccountBookSwitch } from "./-account-book-switch-notification";
 import { SIDEBAR_WIDTH } from "@/components/layout/sidebar-dimensions";
-import type { AccountsMode, TabValue } from "@/shared/accounts/account-tabs";
 
 const MenuItemLinkBase = forwardRef<
   HTMLAnchorElement,
@@ -42,8 +41,6 @@ const triggerLabelStyle = {
 type AccountBookSwitcherMenuProps = {
   accountBookId: string;
   accountBooks: UserAccountBookOption[];
-  accountsTab: TabValue;
-  accountsMode: AccountsMode;
   createNewReturnTo: string;
   collapsed?: boolean;
 };
@@ -72,8 +69,6 @@ function handleAccountBookSwitchClick(
 export function AccountBookSwitcherMenu({
   accountBookId,
   accountBooks,
-  accountsTab,
-  accountsMode,
   createNewReturnTo,
   collapsed = false,
 }: AccountBookSwitcherMenuProps) {
@@ -113,26 +108,14 @@ export function AccountBookSwitcherMenu({
         {accountBooks.map((accountBook) => {
           const isCurrentBook = accountBook.id === accountBookId;
 
-          if (isCurrentBook) {
-            return (
-              <LinkMenuItem
-                key={accountBook.id}
-                leftSection={<IconCheck size={16} />}
-                to="/$accountBookId/accounts"
-                params={{ accountBookId }}
-                search={{ tab: accountsTab, mode: accountsMode }}
-              >
-                {accountBook.name}
-              </LinkMenuItem>
-            );
-          }
-
           return (
             <LinkMenuItem
               key={accountBook.id}
-              to="/$accountBookId"
+              leftSection={isCurrentBook && <IconCheck size={16} />}
+              to="/$accountBookId/dashboard"
               params={{ accountBookId: accountBook.id }}
               onClick={(event) =>
+                !isCurrentBook &&
                 handleAccountBookSwitchClick(event, accountBook)
               }
             >

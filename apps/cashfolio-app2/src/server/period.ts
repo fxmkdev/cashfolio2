@@ -168,7 +168,7 @@ const getFundTransactionsStep = createServerFn({ method: "GET" })
         fundRevision(generation, report.periodDateRange) !== data.revision
       ) {
         throw new Error(
-          "The report has changed. Refresh it to view transactions.",
+          "The dashboard has changed. Refresh it to view transactions.",
         );
       }
       return details.page();

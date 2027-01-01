@@ -23,7 +23,7 @@ test.beforeAll(async ({ e2eExternalId }) => {
 test("report page shows KPI waterfall and updated income/expenses wording", async ({
   page,
 }) => {
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-04`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-04`);
   await expect(page.getByRole("heading", { name: "April 2026" })).toBeVisible();
 
   const waterfallHeading = page.getByRole("heading", {
@@ -101,7 +101,7 @@ test("period allocation shows partial-data warning when valuation is missing", a
     counterAccountId: seeded.cashAccount.id,
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-04`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-04`);
   await expect(page.getByRole("heading", { name: "April 2026" })).toBeVisible();
   await expect(
     page.getByText(
@@ -138,7 +138,7 @@ test("period breakdown account leaf drilldown opens ledger with period filter", 
     }),
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=${period}`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=${period}`);
 
   await expect(page.getByRole("heading", { name: "April 2026" })).toBeVisible();
   await expect(
@@ -185,7 +185,7 @@ test("report page persists card state, drill state, and table expansion across r
     date: "2026-04-07T00:00:00.000Z",
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=${period}`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=${period}`);
   await expect(page.getByRole("heading", { name: "April 2026" })).toBeVisible();
 
   const breakdownTypeControl = page.getByRole("radiogroup", {
@@ -300,7 +300,7 @@ test("period picker keeps monthly history and the selected metric when switching
     date: "2025-04-07T00:00:00.000Z",
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=2025-04`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2025-04`);
   await expect(page.getByRole("heading", { name: "April 2025" })).toBeVisible();
 
   const periodPickerTrigger = page.getByTestId("period-picker-trigger");
@@ -364,12 +364,12 @@ test("changing to a single month keeps Expenses below the pinned header as Histo
   await page.setViewportSize({ width: 1280, height: 540 });
   await seedThreeBookingSplitTransaction({
     accountBookId: seeded.accountBookId,
-    description: "E2E Report Scroll Seed",
+    description: "E2E Dashboard Scroll Seed",
     currentAccountId: seeded.cashAccount.id,
     debitAccountIds: [seeded.savingsAccount.id, seeded.expenseAccount.id],
     date: "2025-02-07T00:00:00.000Z",
   });
-  await page.goto(`/${seeded.accountBookId}/report?period=12m-2026-04`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=12m-2026-04`);
   const history = page.getByRole("region", { name: "Monthly History" });
   await expect(history.locator("canvas").first()).toBeVisible();
   const expenses = page.getByRole("heading", { name: "Expenses Breakdown" });
@@ -419,7 +419,7 @@ test("period previous/next controls update the period query parameter", async ({
     date: "2026-04-07T00:00:00.000Z",
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-04`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-04`);
   await expect(page.getByRole("heading", { name: "April 2026" })).toBeVisible();
 
   const periodPickerTrigger = page.getByTestId("period-picker-trigger");
@@ -448,7 +448,7 @@ test("Previous and Next keep July to June together", async ({ page }) => {
     debitAccountIds: [seeded.savingsAccount.id, seeded.expenseAccount.id],
     date: "2024-06-07T00:00:00.000Z",
   });
-  const path = "/" + seeded.accountBookId + "/report?period=";
+  const path = "/" + seeded.accountBookId + "/dashboard?period=";
   await page.goto(path + "2026-06");
   await page.getByTestId("period-picker-trigger").click();
   await page.getByRole("button", { name: "Select Another Period" }).click();

@@ -8,7 +8,8 @@ const sectionLabels: Record<string, string> = {
   accounts: "Accounts",
   categories: "Categories",
   transactions: "Transactions",
-  report: "Report",
+  dashboard: "Dashboard",
+  report: "Dashboard",
   history: "History",
 };
 
@@ -31,10 +32,10 @@ function getSourceLabel(
     return sectionLabels[segments[1]];
   if (
     segments.length === 4 &&
-    segments[1] === "report" &&
+    (segments[1] === "dashboard" || segments[1] === "report") &&
     segments[2] === "gains-losses"
   )
-    return "Report";
+    return "Dashboard";
   if (
     segments.length === 3 &&
     segments[1] === "settings" &&

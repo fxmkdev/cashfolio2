@@ -78,7 +78,7 @@ test("report selectors stay disabled until hydration and preserve the first sele
   const table = allocation.getByRole("radio", { name: "Table" });
 
   await beforeHydration(page, async () => {
-    await page.goto(`/${seeded.accountBookId}/report?period=2026-01`, {
+    await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-01`, {
       waitUntil: "commit",
     });
     await expect(grouping).toBeVisible();

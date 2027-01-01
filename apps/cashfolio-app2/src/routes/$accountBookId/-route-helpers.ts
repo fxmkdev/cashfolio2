@@ -20,7 +20,7 @@ export function titleNames(
 export type AccountBookSection =
   | "transactions"
   | "accounts"
-  | "report"
+  | "dashboard"
   | "categories"
   | "asset-classes"
   | "settings"
@@ -70,13 +70,14 @@ export function getActiveSection(args: {
 
   const section = segments[1];
   if (section === "transactions") return "transactions";
-  if (section === "report") return "report";
+  if (!section || section === "dashboard" || section === "report")
+    return "dashboard";
   if (section === "categories" || section === "asset-classes") return section;
   if (section === "settings") return "settings";
   if (section === "user-settings") return "user-settings";
   if (section === "securities") return "securities";
   if (section === "history") return "history";
-  if (section === "accounts" || !section) return "accounts";
+  if (section === "accounts") return "accounts";
   const ledger = args.matches?.find((match) =>
     LEDGER_ROUTE_IDS.has(match.routeId),
   );

@@ -381,9 +381,11 @@ test("history page is reachable and persists selected period mode across refresh
 
   await page
     .getByRole("navigation")
-    .getByRole("link", { name: "Report" })
+    .getByRole("link", { name: "Dashboard" })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/${seeded.accountBookId}/report$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/${seeded.accountBookId}/dashboard$`),
+  );
   await expect(page.getByTestId("period-picker-trigger")).toBeVisible();
 });
 

@@ -171,12 +171,8 @@ for (const scenario of ["missing book", "missing ledger", "unmatched path"]) {
 
     await expectDirectNotFound(page, path);
     await page.getByRole("link", { name: "Go to App" }).click();
-    await expect(page).toHaveURL(
-      new RegExp(`/${seeded.accountBookId}/accounts(?:\\?|$)`),
-    );
-    await expect(
-      page.getByRole("heading", { name: "Accounts", exact: true }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(`/${seeded.accountBookId}/dashboard`);
+    await expect(page.getByTestId("period-picker-trigger")).toBeVisible();
     expect(browserErrors).toEqual([]);
   });
 }
@@ -225,9 +221,7 @@ test("a deleted book URL shows a 404 and recovers to its replacement", async ({
 
   await expectDirectNotFound(page, path);
   await page.getByRole("link", { name: "Go to App" }).click();
-  await expect(page).toHaveURL(
-    new RegExp(`/${replacement.accountBookId}/accounts(?:\\?|$)`),
-  );
+  await expect(page).toHaveURL(`/${replacement.accountBookId}/dashboard`);
 });
 
 test("client navigation after a book is deleted shows the standalone 404", async ({

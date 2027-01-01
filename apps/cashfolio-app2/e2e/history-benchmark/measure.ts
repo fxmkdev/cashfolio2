@@ -6,8 +6,7 @@ import type {
 } from "../../src/server/period-history";
 import type { HistoryMetricsBatchStats } from "../../src/server/period/cache/period-history-metrics-cache.server";
 import { expect, type Page } from "../support/fixtures";
-import { toUtcPlainDate } from "../../src/shared/temporal-adapters";
-import { today, type Household } from "./household";
+import { lastHistoryDay, type Household } from "./household";
 
 export type Mode = PeriodHistoryGranularity;
 export type Scenario = "cold" | "warm" | "return" | "post-edit";
@@ -55,8 +54,10 @@ async function verifyDefaultRange(page: Page, mode: Mode) {
       new Date(value).toISOString().slice(0, 10),
     );
   });
-  const date = toUtcPlainDate(today);
-  const end = date.with({ month: mode === "year" ? 1 : date.month, day: 1 });
+  const end = lastHistoryDay.with({
+    month: mode === "year" ? 1 : lastHistoryDay.month,
+    day: 1,
+  });
   const start = end.subtract({ years: mode === "year" ? 5 : 1 });
   expect(range).toEqual([start.toString(), end.toString()]);
 }
@@ -145,17 +146,7 @@ function verifyPublications(
   return { initial, total, latestNetWorth: last.latestNetWorth };
 }
 
-function readBatches(
-  responses: Response[],
-  total: number,
-  scenario: Scenario,
-  mode: Mode,
-) {
-  // The edit is dated yesterday. On a UTC boundary it affects two points.
-  const day = toUtcPlainDate(today);
-  const crossedBoundary =
-    mode === "month" ? day.day === 1 : day.dayOfYear === 1;
-  const editedPoints = crossedBoundary ? 2 : 1;
+function readBatches(responses: Response[], total: number, scenario: Scenario) {
   const batches = responses.map((response, index) => {
     expect(response.status()).toBe(200);
     const header = response.headers()["x-history-benchmark"];
@@ -173,7 +164,7 @@ function readBatches(
       scenario === "cold"
         ? batch.points
         : scenario === "post-edit" && index === 0
-          ? editedPoints
+          ? 1
           : 0;
     expect(batch.hits).toBe(batch.points - misses);
     expect(batch.misses).toBe(misses);
@@ -267,7 +258,7 @@ export async function measure(
       revision,
       reused,
     );
-    const batches = readBatches(responses, reused ? 0 : total, scenario, mode);
+    const batches = readBatches(responses, reused ? 0 : total, scenario);
     await verifyCompletedChart(page, book, mode);
     return {
       latestNetWorth,

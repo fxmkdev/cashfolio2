@@ -91,7 +91,7 @@ test("synthetic household data supports reports and twelve complete years of his
   // heavier than ordinary page checks, especially with revision triggers.
   test.setTimeout(120_000);
   const household = seededBook("household");
-  await page.goto(`/${household.id}/report?period=2026-10`);
+  await page.goto(`/${household.id}/dashboard?period=2026-10`);
   await expect(
     page.getByRole("heading", { name: "October 2026" }),
   ).toBeVisible();
@@ -140,7 +140,7 @@ test("historical expenses drill through Housing and Utilities to the electricity
   page,
 }) => {
   const household = seededBook("household");
-  await page.goto(`/${household.id}/report?period=2018-01`);
+  await page.goto(`/${household.id}/dashboard?period=2018-01`);
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Breakdown Type", exact: true }),
     "Expenses",
@@ -176,7 +176,7 @@ test("historical expenses drill through Housing and Utilities to the electricity
 test("the default cash hierarchy rolls up populated sibling asset classes", async ({
   page,
 }) => {
-  await page.goto(`/${seededBook("household").id}/report?period=2026-10`);
+  await page.goto(`/${seededBook("household").id}/dashboard?period=2026-10`);
   await selectReportGrouping(page, "Asset Class");
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Allocation Chart Type" }),
@@ -212,7 +212,7 @@ test("USD investment grouping combines two active currency accounts", async ({
   page,
 }) => {
   const household = seededBook("household");
-  await page.goto(`/${household.id}/report?period=2026-10`);
+  await page.goto(`/${household.id}/dashboard?period=2026-10`);
   await selectReportGrouping(page, "Asset Class");
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Gains/Losses Chart Type" }),
@@ -297,7 +297,7 @@ test("the managed portfolio separates cash flows from explicit statement gains a
     ["2026-10", "600"],
     ["2023-11", "-350"],
   ]) {
-    await page.goto(`/${household.id}/report?period=${period}`);
+    await page.goto(`/${household.id}/dashboard?period=${period}`);
     await selectReportGrouping(page, "Asset Class");
     await selectSegmentedControlOption(
       page.getByRole("radiogroup", { name: "Gains/Losses Chart Type" }),
@@ -336,7 +336,7 @@ test("the managed portfolio separates cash flows from explicit statement gains a
     await portfolioRow.dblclick();
     await expect(page).toHaveURL(
       new RegExp(
-        `/${household.id}/report/gains-losses/${portfolio.id}\\?period=${period}$`,
+        `/${household.id}/dashboard/gains-losses/${portfolio.id}\\?period=${period}$`,
       ),
     );
     await expect(
@@ -367,7 +367,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   for (const booking of purchase.bookings) {
     expect(booking.date.toISOString()).toBe("2026-10-08T00:00:00.000Z");
   }
-  await page.goto(`/${household.id}/report?period=2026-10`);
+  await page.goto(`/${household.id}/dashboard?period=2026-10`);
   await selectReportGrouping(page, "Asset Class");
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Gains/Losses Chart Type" }),
@@ -406,7 +406,7 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
   await travelRow.dblclick();
   await expect(page).toHaveURL(
     new RegExp(
-      `/${household.id}/report/gains-losses/${travel.id}\\?period=2026-10$`,
+      `/${household.id}/dashboard/gains-losses/${travel.id}\\?period=2026-10$`,
     ),
   );
   await expect(
@@ -445,7 +445,8 @@ test("configured testers can switch to empty and valuation edge-case books", asy
   await page.goto(`/${household.id}/accounts?tab=ASSET&mode=active`);
   await page.getByRole("button", { name: household.name, exact: true }).click();
   await page.getByRole("menuitem", { name: empty.name, exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/${empty.id}/accounts\\?`));
+  await expect(page).toHaveURL(`/${empty.id}/dashboard`);
+  await page.getByRole("link", { name: "Accounts", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Add Account", exact: true }),
@@ -454,6 +455,7 @@ test("configured testers can switch to empty and valuation edge-case books", asy
   await page
     .getByRole("menuitem", { name: edgeCases.name, exact: true })
     .click();
+  await expect(page).toHaveURL(`/${edgeCases.id}/dashboard`);
   await page.goto(`/${edgeCases.id}/accounts?tab=ASSET`);
   await scrollGridToRight(page);
   await expect(
@@ -472,7 +474,7 @@ test("configured testers can switch to empty and valuation edge-case books", asy
   await expect(
     page.getByTitle("Asset Class: Alternative Investments", { exact: true }),
   ).toBeVisible();
-  await page.goto(`/${edgeCases.id}/report?period=2026-10`);
+  await page.goto(`/${edgeCases.id}/dashboard?period=2026-10`);
   await expect(
     page.getByRole("heading", { name: "October 2026" }),
   ).toBeVisible();

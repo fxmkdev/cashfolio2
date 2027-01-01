@@ -25,6 +25,7 @@ import {
 } from "./-use-new-account-book-form";
 
 const accountBooks = [{ id: "storybook-book", name: "Storybook Book" }];
+const dashboardHref = "/storybook-book/dashboard?period=2026-01#rows";
 const userProfile = {
   displayName: "Storybook User",
   avatarUrl: null,
@@ -187,12 +188,12 @@ export const LanguageRetry: Story = {
 };
 
 export const ReturnToBook: Story = {
-  args: { returnTo: "/storybook-book/report?period=2026-01#rows" },
+  args: { returnTo: dashboardHref },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole("link", { name: "Back to Storybook Book" }),
-    ).toHaveAttribute("href", "/storybook-book/report?period=2026-01#rows");
+    ).toHaveAttribute("href", dashboardHref);
     await expect(
       canvas.queryByRole("button", { name: /Open user menu/ }),
     ).not.toBeInTheDocument();
@@ -329,7 +330,7 @@ export const RouteSmoke: Story = {
   parameters: {
     router: {
       initialPath:
-        "/account-books/new?returnTo=%2Fstorybook-book%2Freport%3Fperiod%3D2026-01%23rows",
+        "/account-books/new?returnTo=" + encodeURIComponent(dashboardHref),
     },
   },
   play: async ({ canvasElement }) => {
@@ -342,7 +343,7 @@ export const RouteSmoke: Story = {
     );
     await waitFor(() =>
       expect(canvas.getByTestId("router-href")).toHaveTextContent(
-        "/storybook-book/report?period=2026-01#rows",
+        dashboardHref,
       ),
     );
   },

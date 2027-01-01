@@ -29,7 +29,7 @@ flow. Selecting the Cash & Cash Equivalents asset class does not enable this
 setting, and changing cash-flow inclusion does not change the asset class. Child
 accounts inherit cash-flow inclusion from their parent group.
 
-Report offers Account Structure and Asset Class grouping for Assets,
+Dashboard offers Account Structure and Asset Class grouping for Assets,
 Liabilities, and Gain/Loss. History offers the same two lenses within its
 Gain/Loss View selector. Both use the current account structure/classification
 for all periods, including archived accounts. Asset classes form an editable
@@ -47,10 +47,10 @@ instead; their recorded and calculated FX returns stay together. Tracking method
 is current reporting metadata, independent of valuation and FIFO identity, and
 applies to all historical periods.
 
-In Report's Asset Class view, account leaves include their current account-group
-path for context. Tables display it beneath the account name; chart labels and
-tooltips include the full path. Account groups do not add drill-down levels to
-this view.
+In Dashboard's Asset Class view, account leaves include their current
+account-group path for context. Tables display it beneath the account name;
+chart labels and tooltips include the full path. Account groups do not add
+drill-down levels to this view.
 
 - The account list route (`$accountBookId/accounts/route.tsx`) renders `Balance`
   and `Balance (<referenceCurrency>)` columns.
@@ -91,14 +91,14 @@ and **Asset Class**. The grouping is preserved in the URL and when returning
 from a ledger. Switching grouping reuses the current balance and gain/loss data.
 Asset Class shows occupied classes and their ancestors, then a unit grouping
 level beneath each assigned class. Unassigned accounts appear under
-**Unclassified**, also grouped by unit. Unit identities are shared with Report:
-currency codes, cryptocurrency codes, and security symbols (combining trade
-currencies for the same symbol), with **Total Value Accounts** for total-value
-tracking and **Unknown Unit** for missing identities. Unit groups appear even
-for a single account and retain zero, negative, and unvalued accounts.
-Subclasses precede directly assigned unit groups; units and accounts sort
-alphabetically by default. The **Account Group** column replaces **Asset Class**
-in this view and shows each account's original account-group hierarchy,
+**Unclassified**, also grouped by unit. Unit identities are shared with
+Dashboard: currency codes, cryptocurrency codes, and security symbols (combining
+trade currencies for the same symbol), with **Total Value Accounts** for
+total-value tracking and **Unknown Unit** for missing identities. Unit groups
+appear even for a single account and retain zero, negative, and unvalued
+accounts. Subclasses precede directly assigned unit groups; units and accounts
+sort alphabetically by default. The **Account Group** column replaces **Asset
+Class** in this view and shows each account's original account-group hierarchy,
 excluding its own name, with spaced `/` separators. Ungrouped accounts,
 headings, and the total row have blank Account Group cells. Account Group has
 its own text filter and full-path tooltip. Names remain single-line at the
@@ -263,7 +263,7 @@ Dynamic PR preview deployment (`.github/workflows/build.yml`) sets:
 Account-list native and reference-currency balances retain their signed booking
 values for both assets and liabilities: positive means owned, negative means
 owed. Group and footer balances sum these signed amounts; missing-conversion
-rules remain unchanged. This presentation does not alter Report/History
+rules remain unchanged. This presentation does not alter Dashboard/History
 classification, net worth, or the gain/loss calculations below.
 
 The unified Accounts list displays Total, Realised, and Unrealised under
@@ -271,7 +271,7 @@ The unified Accounts list displays Total, Realised, and Unrealised under
 account-book start through today, using the existing opening valuation on the
 day before book start as the basis for opening holdings. They include calculated
 holding price/FX gains and losses plus recorded Gain/Loss adjustments attributed
-to the financial account using the Report/History rules. Realised includes
+to the financial account using the Dashboard/History rules. Realised includes
 recorded adjustments for reporting; this does not establish economic
 realisation. Income such as dividends and interest remains excluded. Securities
 traded in the reference currency are eligible; reference-currency balance
@@ -290,7 +290,7 @@ Recorded adjustments use the Gain/Loss equity booking date for inclusion and
 conversion, independently of the counterpart booking date. Tracking Method does
 not restrict inclusion. Missing conversion makes Realised and Total unavailable
 with a diagnostic while retaining the calculated Unrealised result. Legacy
-missing/ambiguous counterparts retain Report/History attribution and are not
+missing/ambiguous counterparts retain Dashboard/History attribution and are not
 assigned arbitrarily to real accounts. Recorded totals and account eligibility
 are retained in the historical basis cache; adjustment detail rows are loaded
 only for the requested calculation drawer.
@@ -388,7 +388,7 @@ using the selected month/year end capped at today (today when unfiltered).
 `View Calculation` loads a drawer with separately listed recorded adjustments,
 transaction links, realised execution pricing, FIFO matches, unrealised open
 lots, and completeness diagnostics. Summary and drawer use the same range
-calculation. Report and History retain their existing period meaning;
+calculation. Dashboard and History retain their existing period meaning;
 accumulated realised/unrealised values are not sums of period splits. Opening an
 event in the ledger closes the calculation drawer before navigating to the
 transaction and clearing the ledger's period filter.
@@ -524,5 +524,5 @@ cost basis need no market prices; replay-dependent transfer fallbacks remain on
 demand. All historical dependencies finish before a basis can be cached. Closing
 prices for open positions are then prefetched separately, including on
 basis-cache hits; closed and skipped holdings require no closing lookup.
-Callbacks, diagnostics, and lot replay retain their order. Report and History
+Callbacks, diagnostics, and lot replay retain their order. Dashboard and History
 retain their existing lookup behavior.

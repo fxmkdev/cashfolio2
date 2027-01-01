@@ -40,7 +40,8 @@ test("share a book with a verified Viewer and revoke access", async ({
     await viewer.goto(link);
     await expect(viewer).toHaveTitle("Account Book Invitation · Cashfolio");
     await viewer.getByRole("button", { name: "Accept Invitation" }).click();
-    await expect(viewer).toHaveURL(/\/accounts\?/);
+    await expect(viewer).toHaveURL(root + "/dashboard");
+    await viewer.getByRole("link", { name: "Accounts", exact: true }).click();
     await deletion.getByRole("button", { name: "Delete Account Book" }).click();
     await expect(deletion.getByRole("alert")).toContainText(
       "The number of Viewers has changed",
@@ -68,7 +69,7 @@ test("share a book with a verified Viewer and revoke access", async ({
     ).toHaveAccessibleDescription(
       "Press Enter on a transaction cell to view details.",
     );
-    await viewer.goto(root + "/report");
+    await viewer.goto(root + "/dashboard?period=last-month");
     await selectReportGrouping(viewer, "Asset Class");
     await viewer.goto(root + "/settings/members");
     await expect(

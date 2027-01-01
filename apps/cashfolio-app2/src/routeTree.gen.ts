@@ -19,8 +19,8 @@ import { Route as AccountBookIdAccountIdRouteRouteImport } from "./routes/$accou
 import { Route as AccountBookIdAccountsRouteRouteImport } from "./routes/$accountBookId/accounts/route";
 import { Route as AccountBookIdAssetClassesRouteRouteImport } from "./routes/$accountBookId/asset-classes/route";
 import { Route as AccountBookIdCategoriesRouteRouteImport } from "./routes/$accountBookId/categories/route";
+import { Route as AccountBookIdDashboardRouteRouteImport } from "./routes/$accountBookId/dashboard/route";
 import { Route as AccountBookIdHistoryRouteRouteImport } from "./routes/$accountBookId/history/route";
-import { Route as AccountBookIdReportRouteRouteImport } from "./routes/$accountBookId/report/route";
 import { Route as AccountBookIdSecuritiesRouteRouteImport } from "./routes/$accountBookId/securities/route";
 import { Route as AccountBookIdSettingsRouteRouteImport } from "./routes/$accountBookId/settings/route";
 import { Route as AccountBookIdTransactionsRouteRouteImport } from "./routes/$accountBookId/transactions/route";
@@ -32,6 +32,7 @@ import { Route as AdminValuationProviderUsageRouteRouteImport } from "./routes/a
 import { Route as UserDeleteRouteImport } from "./routes/user/delete";
 import { Route as AccountBookIdAccountIdIndexRouteImport } from "./routes/$accountBookId/$accountId/index";
 import { Route as AccountBookIdAccountIdImportStatementRouteImport } from "./routes/$accountBookId/$accountId/import-statement";
+import { Route as AccountBookIdDashboardIndexRouteImport } from "./routes/$accountBookId/dashboard/index";
 import { Route as AccountBookIdReportIndexRouteImport } from "./routes/$accountBookId/report/index";
 import { Route as AccountBookIdSettingsIndexRouteImport } from "./routes/$accountBookId/settings/index";
 import { Route as AccountBookIdSettingsCategoriesRouteImport } from "./routes/$accountBookId/settings/categories";
@@ -39,6 +40,7 @@ import { Route as AccountBookIdSettingsClassificationsRouteImport } from "./rout
 import { Route as AccountBookIdSettingsMembersRouteImport } from "./routes/$accountBookId/settings/members";
 import { Route as AccountBookIdTransactionsIndexRouteImport } from "./routes/$accountBookId/transactions/index";
 import { Route as ApiLogtoActionRouteImport } from "./routes/api/logto/$action";
+import { Route as AccountBookIdDashboardGainsLossesAccountIdRouteRouteImport } from "./routes/$accountBookId/dashboard/gains-losses/$accountId/route";
 import { Route as AccountBookIdReportGainsLossesAccountIdRouteRouteImport } from "./routes/$accountBookId/report/gains-losses/$accountId/route";
 
 const IndexRoute = IndexRouteImport.update({
@@ -95,16 +97,16 @@ const AccountBookIdCategoriesRouteRoute =
     path: "/categories",
     getParentRoute: () => AccountBookIdRouteRoute,
   } as any);
+const AccountBookIdDashboardRouteRoute =
+  AccountBookIdDashboardRouteRouteImport.update({
+    id: "/dashboard",
+    path: "/dashboard",
+    getParentRoute: () => AccountBookIdRouteRoute,
+  } as any);
 const AccountBookIdHistoryRouteRoute =
   AccountBookIdHistoryRouteRouteImport.update({
     id: "/history",
     path: "/history",
-    getParentRoute: () => AccountBookIdRouteRoute,
-  } as any);
-const AccountBookIdReportRouteRoute =
-  AccountBookIdReportRouteRouteImport.update({
-    id: "/report",
-    path: "/report",
     getParentRoute: () => AccountBookIdRouteRoute,
   } as any);
 const AccountBookIdSecuritiesRouteRoute =
@@ -169,11 +171,17 @@ const AccountBookIdAccountIdImportStatementRoute =
     path: "/import-statement",
     getParentRoute: () => AccountBookIdAccountIdRouteRoute,
   } as any);
-const AccountBookIdReportIndexRoute =
-  AccountBookIdReportIndexRouteImport.update({
+const AccountBookIdDashboardIndexRoute =
+  AccountBookIdDashboardIndexRouteImport.update({
     id: "/",
     path: "/",
-    getParentRoute: () => AccountBookIdReportRouteRoute,
+    getParentRoute: () => AccountBookIdDashboardRouteRoute,
+  } as any);
+const AccountBookIdReportIndexRoute =
+  AccountBookIdReportIndexRouteImport.update({
+    id: "/report/",
+    path: "/report/",
+    getParentRoute: () => AccountBookIdRouteRoute,
   } as any);
 const AccountBookIdSettingsIndexRoute =
   AccountBookIdSettingsIndexRouteImport.update({
@@ -210,11 +218,17 @@ const ApiLogtoActionRoute = ApiLogtoActionRouteImport.update({
   path: "/api/logto/$action",
   getParentRoute: () => rootRouteImport,
 } as any);
-const AccountBookIdReportGainsLossesAccountIdRouteRoute =
-  AccountBookIdReportGainsLossesAccountIdRouteRouteImport.update({
+const AccountBookIdDashboardGainsLossesAccountIdRouteRoute =
+  AccountBookIdDashboardGainsLossesAccountIdRouteRouteImport.update({
     id: "/gains-losses/$accountId",
     path: "/gains-losses/$accountId",
-    getParentRoute: () => AccountBookIdReportRouteRoute,
+    getParentRoute: () => AccountBookIdDashboardRouteRoute,
+  } as any);
+const AccountBookIdReportGainsLossesAccountIdRouteRoute =
+  AccountBookIdReportGainsLossesAccountIdRouteRouteImport.update({
+    id: "/report/gains-losses/$accountId",
+    path: "/report/gains-losses/$accountId",
+    getParentRoute: () => AccountBookIdRouteRoute,
   } as any);
 
 export interface FileRoutesByFullPath {
@@ -227,8 +241,8 @@ export interface FileRoutesByFullPath {
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
   "/$accountBookId/asset-classes": typeof AccountBookIdAssetClassesRouteRoute;
   "/$accountBookId/categories": typeof AccountBookIdCategoriesRouteRoute;
+  "/$accountBookId/dashboard": typeof AccountBookIdDashboardRouteRouteWithChildren;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
-  "/$accountBookId/report": typeof AccountBookIdReportRouteRouteWithChildren;
   "/$accountBookId/securities": typeof AccountBookIdSecuritiesRouteRoute;
   "/$accountBookId/settings": typeof AccountBookIdSettingsRouteRouteWithChildren;
   "/$accountBookId/transactions": typeof AccountBookIdTransactionsRouteRouteWithChildren;
@@ -245,9 +259,11 @@ export interface FileRoutesByFullPath {
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
+  "/$accountBookId/dashboard/": typeof AccountBookIdDashboardIndexRoute;
   "/$accountBookId/report/": typeof AccountBookIdReportIndexRoute;
   "/$accountBookId/settings/": typeof AccountBookIdSettingsIndexRoute;
   "/$accountBookId/transactions/": typeof AccountBookIdTransactionsIndexRoute;
+  "/$accountBookId/dashboard/gains-losses/$accountId": typeof AccountBookIdDashboardGainsLossesAccountIdRouteRoute;
   "/$accountBookId/report/gains-losses/$accountId": typeof AccountBookIdReportGainsLossesAccountIdRouteRoute;
 }
 export interface FileRoutesByTo {
@@ -272,9 +288,11 @@ export interface FileRoutesByTo {
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId": typeof AccountBookIdAccountIdIndexRoute;
+  "/$accountBookId/dashboard": typeof AccountBookIdDashboardIndexRoute;
   "/$accountBookId/report": typeof AccountBookIdReportIndexRoute;
   "/$accountBookId/settings": typeof AccountBookIdSettingsIndexRoute;
   "/$accountBookId/transactions": typeof AccountBookIdTransactionsIndexRoute;
+  "/$accountBookId/dashboard/gains-losses/$accountId": typeof AccountBookIdDashboardGainsLossesAccountIdRouteRoute;
   "/$accountBookId/report/gains-losses/$accountId": typeof AccountBookIdReportGainsLossesAccountIdRouteRoute;
 }
 export interface FileRoutesById {
@@ -288,8 +306,8 @@ export interface FileRoutesById {
   "/$accountBookId/accounts": typeof AccountBookIdAccountsRouteRoute;
   "/$accountBookId/asset-classes": typeof AccountBookIdAssetClassesRouteRoute;
   "/$accountBookId/categories": typeof AccountBookIdCategoriesRouteRoute;
+  "/$accountBookId/dashboard": typeof AccountBookIdDashboardRouteRouteWithChildren;
   "/$accountBookId/history": typeof AccountBookIdHistoryRouteRoute;
-  "/$accountBookId/report": typeof AccountBookIdReportRouteRouteWithChildren;
   "/$accountBookId/securities": typeof AccountBookIdSecuritiesRouteRoute;
   "/$accountBookId/settings": typeof AccountBookIdSettingsRouteRouteWithChildren;
   "/$accountBookId/transactions": typeof AccountBookIdTransactionsRouteRouteWithChildren;
@@ -306,9 +324,11 @@ export interface FileRoutesById {
   "/$accountBookId/settings/members": typeof AccountBookIdSettingsMembersRoute;
   "/api/logto/$action": typeof ApiLogtoActionRoute;
   "/$accountBookId/$accountId/": typeof AccountBookIdAccountIdIndexRoute;
+  "/$accountBookId/dashboard/": typeof AccountBookIdDashboardIndexRoute;
   "/$accountBookId/report/": typeof AccountBookIdReportIndexRoute;
   "/$accountBookId/settings/": typeof AccountBookIdSettingsIndexRoute;
   "/$accountBookId/transactions/": typeof AccountBookIdTransactionsIndexRoute;
+  "/$accountBookId/dashboard/gains-losses/$accountId": typeof AccountBookIdDashboardGainsLossesAccountIdRouteRoute;
   "/$accountBookId/report/gains-losses/$accountId": typeof AccountBookIdReportGainsLossesAccountIdRouteRoute;
 }
 export interface FileRouteTypes {
@@ -323,8 +343,8 @@ export interface FileRouteTypes {
     | "/$accountBookId/accounts"
     | "/$accountBookId/asset-classes"
     | "/$accountBookId/categories"
+    | "/$accountBookId/dashboard"
     | "/$accountBookId/history"
-    | "/$accountBookId/report"
     | "/$accountBookId/securities"
     | "/$accountBookId/settings"
     | "/$accountBookId/transactions"
@@ -341,9 +361,11 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
+    | "/$accountBookId/dashboard/"
     | "/$accountBookId/report/"
     | "/$accountBookId/settings/"
     | "/$accountBookId/transactions/"
+    | "/$accountBookId/dashboard/gains-losses/$accountId"
     | "/$accountBookId/report/gains-losses/$accountId";
   fileRoutesByTo: FileRoutesByTo;
   to:
@@ -368,9 +390,11 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId"
+    | "/$accountBookId/dashboard"
     | "/$accountBookId/report"
     | "/$accountBookId/settings"
     | "/$accountBookId/transactions"
+    | "/$accountBookId/dashboard/gains-losses/$accountId"
     | "/$accountBookId/report/gains-losses/$accountId";
   id:
     | "__root__"
@@ -383,8 +407,8 @@ export interface FileRouteTypes {
     | "/$accountBookId/accounts"
     | "/$accountBookId/asset-classes"
     | "/$accountBookId/categories"
+    | "/$accountBookId/dashboard"
     | "/$accountBookId/history"
-    | "/$accountBookId/report"
     | "/$accountBookId/securities"
     | "/$accountBookId/settings"
     | "/$accountBookId/transactions"
@@ -401,9 +425,11 @@ export interface FileRouteTypes {
     | "/$accountBookId/settings/members"
     | "/api/logto/$action"
     | "/$accountBookId/$accountId/"
+    | "/$accountBookId/dashboard/"
     | "/$accountBookId/report/"
     | "/$accountBookId/settings/"
     | "/$accountBookId/transactions/"
+    | "/$accountBookId/dashboard/gains-losses/$accountId"
     | "/$accountBookId/report/gains-losses/$accountId";
   fileRoutesById: FileRoutesById;
 }
@@ -490,18 +516,18 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AccountBookIdCategoriesRouteRouteImport;
       parentRoute: typeof AccountBookIdRouteRoute;
     };
+    "/$accountBookId/dashboard": {
+      id: "/$accountBookId/dashboard";
+      path: "/dashboard";
+      fullPath: "/$accountBookId/dashboard";
+      preLoaderRoute: typeof AccountBookIdDashboardRouteRouteImport;
+      parentRoute: typeof AccountBookIdRouteRoute;
+    };
     "/$accountBookId/history": {
       id: "/$accountBookId/history";
       path: "/history";
       fullPath: "/$accountBookId/history";
       preLoaderRoute: typeof AccountBookIdHistoryRouteRouteImport;
-      parentRoute: typeof AccountBookIdRouteRoute;
-    };
-    "/$accountBookId/report": {
-      id: "/$accountBookId/report";
-      path: "/report";
-      fullPath: "/$accountBookId/report";
-      preLoaderRoute: typeof AccountBookIdReportRouteRouteImport;
       parentRoute: typeof AccountBookIdRouteRoute;
     };
     "/$accountBookId/securities": {
@@ -581,12 +607,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AccountBookIdAccountIdImportStatementRouteImport;
       parentRoute: typeof AccountBookIdAccountIdRouteRoute;
     };
+    "/$accountBookId/dashboard/": {
+      id: "/$accountBookId/dashboard/";
+      path: "/";
+      fullPath: "/$accountBookId/dashboard/";
+      preLoaderRoute: typeof AccountBookIdDashboardIndexRouteImport;
+      parentRoute: typeof AccountBookIdDashboardRouteRoute;
+    };
     "/$accountBookId/report/": {
       id: "/$accountBookId/report/";
-      path: "/";
+      path: "/report";
       fullPath: "/$accountBookId/report/";
       preLoaderRoute: typeof AccountBookIdReportIndexRouteImport;
-      parentRoute: typeof AccountBookIdReportRouteRoute;
+      parentRoute: typeof AccountBookIdRouteRoute;
     };
     "/$accountBookId/settings/": {
       id: "/$accountBookId/settings/";
@@ -630,12 +663,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ApiLogtoActionRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/$accountBookId/dashboard/gains-losses/$accountId": {
+      id: "/$accountBookId/dashboard/gains-losses/$accountId";
+      path: "/gains-losses/$accountId";
+      fullPath: "/$accountBookId/dashboard/gains-losses/$accountId";
+      preLoaderRoute: typeof AccountBookIdDashboardGainsLossesAccountIdRouteRouteImport;
+      parentRoute: typeof AccountBookIdDashboardRouteRoute;
+    };
     "/$accountBookId/report/gains-losses/$accountId": {
       id: "/$accountBookId/report/gains-losses/$accountId";
-      path: "/gains-losses/$accountId";
+      path: "/report/gains-losses/$accountId";
       fullPath: "/$accountBookId/report/gains-losses/$accountId";
       preLoaderRoute: typeof AccountBookIdReportGainsLossesAccountIdRouteRouteImport;
-      parentRoute: typeof AccountBookIdReportRouteRoute;
+      parentRoute: typeof AccountBookIdRouteRoute;
     };
   }
 }
@@ -657,21 +697,21 @@ const AccountBookIdAccountIdRouteRouteWithChildren =
     AccountBookIdAccountIdRouteRouteChildren,
   );
 
-interface AccountBookIdReportRouteRouteChildren {
-  AccountBookIdReportIndexRoute: typeof AccountBookIdReportIndexRoute;
-  AccountBookIdReportGainsLossesAccountIdRouteRoute: typeof AccountBookIdReportGainsLossesAccountIdRouteRoute;
+interface AccountBookIdDashboardRouteRouteChildren {
+  AccountBookIdDashboardIndexRoute: typeof AccountBookIdDashboardIndexRoute;
+  AccountBookIdDashboardGainsLossesAccountIdRouteRoute: typeof AccountBookIdDashboardGainsLossesAccountIdRouteRoute;
 }
 
-const AccountBookIdReportRouteRouteChildren: AccountBookIdReportRouteRouteChildren =
+const AccountBookIdDashboardRouteRouteChildren: AccountBookIdDashboardRouteRouteChildren =
   {
-    AccountBookIdReportIndexRoute: AccountBookIdReportIndexRoute,
-    AccountBookIdReportGainsLossesAccountIdRouteRoute:
-      AccountBookIdReportGainsLossesAccountIdRouteRoute,
+    AccountBookIdDashboardIndexRoute: AccountBookIdDashboardIndexRoute,
+    AccountBookIdDashboardGainsLossesAccountIdRouteRoute:
+      AccountBookIdDashboardGainsLossesAccountIdRouteRoute,
   };
 
-const AccountBookIdReportRouteRouteWithChildren =
-  AccountBookIdReportRouteRoute._addFileChildren(
-    AccountBookIdReportRouteRouteChildren,
+const AccountBookIdDashboardRouteRouteWithChildren =
+  AccountBookIdDashboardRouteRoute._addFileChildren(
+    AccountBookIdDashboardRouteRouteChildren,
   );
 
 interface AccountBookIdSettingsRouteRouteChildren {
@@ -714,12 +754,14 @@ interface AccountBookIdRouteRouteChildren {
   AccountBookIdAccountsRouteRoute: typeof AccountBookIdAccountsRouteRoute;
   AccountBookIdAssetClassesRouteRoute: typeof AccountBookIdAssetClassesRouteRoute;
   AccountBookIdCategoriesRouteRoute: typeof AccountBookIdCategoriesRouteRoute;
+  AccountBookIdDashboardRouteRoute: typeof AccountBookIdDashboardRouteRouteWithChildren;
   AccountBookIdHistoryRouteRoute: typeof AccountBookIdHistoryRouteRoute;
-  AccountBookIdReportRouteRoute: typeof AccountBookIdReportRouteRouteWithChildren;
   AccountBookIdSecuritiesRouteRoute: typeof AccountBookIdSecuritiesRouteRoute;
   AccountBookIdSettingsRouteRoute: typeof AccountBookIdSettingsRouteRouteWithChildren;
   AccountBookIdTransactionsRouteRoute: typeof AccountBookIdTransactionsRouteRouteWithChildren;
   AccountBookIdIndexRoute: typeof AccountBookIdIndexRoute;
+  AccountBookIdReportIndexRoute: typeof AccountBookIdReportIndexRoute;
+  AccountBookIdReportGainsLossesAccountIdRouteRoute: typeof AccountBookIdReportGainsLossesAccountIdRouteRoute;
 }
 
 const AccountBookIdRouteRouteChildren: AccountBookIdRouteRouteChildren = {
@@ -728,13 +770,17 @@ const AccountBookIdRouteRouteChildren: AccountBookIdRouteRouteChildren = {
   AccountBookIdAccountsRouteRoute: AccountBookIdAccountsRouteRoute,
   AccountBookIdAssetClassesRouteRoute: AccountBookIdAssetClassesRouteRoute,
   AccountBookIdCategoriesRouteRoute: AccountBookIdCategoriesRouteRoute,
+  AccountBookIdDashboardRouteRoute:
+    AccountBookIdDashboardRouteRouteWithChildren,
   AccountBookIdHistoryRouteRoute: AccountBookIdHistoryRouteRoute,
-  AccountBookIdReportRouteRoute: AccountBookIdReportRouteRouteWithChildren,
   AccountBookIdSecuritiesRouteRoute: AccountBookIdSecuritiesRouteRoute,
   AccountBookIdSettingsRouteRoute: AccountBookIdSettingsRouteRouteWithChildren,
   AccountBookIdTransactionsRouteRoute:
     AccountBookIdTransactionsRouteRouteWithChildren,
   AccountBookIdIndexRoute: AccountBookIdIndexRoute,
+  AccountBookIdReportIndexRoute: AccountBookIdReportIndexRoute,
+  AccountBookIdReportGainsLossesAccountIdRouteRoute:
+    AccountBookIdReportGainsLossesAccountIdRouteRoute,
 };
 
 const AccountBookIdRouteRouteWithChildren =

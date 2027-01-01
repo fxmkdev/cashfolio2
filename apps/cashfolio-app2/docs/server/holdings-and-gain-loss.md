@@ -170,10 +170,10 @@ historical basis caching before falling back to a complete replay.
 
 Account-list and ledger G/L Since Start includes recorded Gain/Loss adjustments
 in Realised and Total, using the same counterpart attribution, signs, and
-booking-date conversion as Report/History. Calculated Unrealised is unchanged.
-The summary labels remain Realised; help text explains the recorded component.
-The calculation response includes `recordedAdjustments` source rows separately
-from FIFO events, with links to complete transactions.
+booking-date conversion as Dashboard/History. Calculated Unrealised is
+unchanged. The summary labels remain Realised; help text explains the recorded
+component. The calculation response includes `recordedAdjustments` source rows
+separately from FIFO events, with links to complete transactions.
 
 Reference-currency balance accounts become eligible when recorded adjustments
 exist in the book-start/as-of range, even if they net to zero.
@@ -194,8 +194,8 @@ calculation separates chronological execution/transfer replay from closing
 valuation. A basis hit needs only lightweight validity reads and closing-price
 lookups; it does not load historical transactions or reprice executions.
 Calculation drawers still replay independently, using the same stages and
-retaining detailed execution explanations. Period Report and History use the
-shared matching rules with their own period-opening bases and do not use this
+retaining detailed execution explanations. Dashboard and History use the shared
+matching rules with their own period-opening bases and do not use this
 historical basis cache.
 
 - Key:

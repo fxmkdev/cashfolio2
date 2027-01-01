@@ -176,9 +176,8 @@ function createStoryRouter(Story: ComponentType, initialPath: string) {
 
       return (
         <Navigate
-          to="/$accountBookId/accounts"
+          to="/$accountBookId/dashboard"
           params={{ accountBookId }}
-          search={{ tab: "BALANCE", mode: "active" }}
           replace
         />
       );
@@ -195,9 +194,9 @@ function createStoryRouter(Story: ComponentType, initialPath: string) {
     path: "/transactions",
     component: () => <Story />,
   });
-  const accountBookReportRoute = createRoute({
+  const accountBookDashboardRoute = createRoute({
     getParentRoute: () => accountBookRoute,
-    path: "/report",
+    path: "/dashboard",
     component: () => <Story />,
   });
   const accountBookSecuritiesRoute = createRoute({
@@ -315,7 +314,7 @@ function createStoryRouter(Story: ComponentType, initialPath: string) {
     accountBookIndexRoute,
     accountBookAccountsRoute,
     accountBookTransactionsRoute,
-    accountBookReportRoute,
+    accountBookDashboardRoute,
     accountBookHistoryRoute,
     accountBookSecuritiesRoute,
     accountBookPeriodRoute,

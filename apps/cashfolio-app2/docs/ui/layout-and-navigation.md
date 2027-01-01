@@ -183,7 +183,7 @@ router behavior, timing, and overlapping task handling.
 - Use:
   - `LinkAnchor` for text links/breadcrumbs
   - `LinkButton` for button-styled navigation actions (for example Accounts or
-    Report)
+    Dashboard)
   - `LinkTab` for route-driven tab navigation (for example Income/Expenses in
     Categories)
 - Keep real `<Button onClick={...}>` controls for non-navigation actions only
@@ -244,8 +244,9 @@ render trees in extracted `*PageView` components.
 
 - Use `TopPageHeader` (`src/components/layout/top-page-header.tsx`) for
   page-level headers on account-book routes. The
-  [report overview](reporting.md#report-header) uses its own pinned header so
-  the period picker can serve as the heading while coverage details scroll away.
+  [Dashboard overview](reporting.md#dashboard-header) uses its own pinned header
+  so the period picker can serve as the heading while coverage details scroll
+  away.
 - Keep layout props centralized in `TopPageHeader`. The default layout uses
   `mb="lg"`, `justify="space-between"`, `align="center"`, `mih={36}`, and
   `flex="0 0 auto"`. Headers retain their full content height inside constrained

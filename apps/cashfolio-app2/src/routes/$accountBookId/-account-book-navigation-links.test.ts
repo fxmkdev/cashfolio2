@@ -76,6 +76,7 @@ describe("account book navigation", () => {
       "de",
     );
     expect(markup).toContain('href="/book-1/accounts">Konten');
+    expect(markup).toContain('href="/book-1/dashboard">Dashboard');
     expect(markup).toContain('aria-label="Werkzeuge"');
     expect(markup).toContain('href="/book-1/securities">Wertpapiersuche');
   });
@@ -89,6 +90,9 @@ describe("account book navigation", () => {
       ),
     );
 
+    expect(markup).toMatch(
+      />Dashboard<.*>Accounts<.*>Transactions<.*>History</,
+    );
     expect(markup).toMatch(
       /History.*href="\/book-1\/categories">Categories.*href="\/book-1\/asset-classes">Asset Classes.*href="\/book-1\/settings">Settings/,
     );
