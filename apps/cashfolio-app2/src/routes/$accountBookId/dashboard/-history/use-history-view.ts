@@ -1,5 +1,5 @@
 import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import {
   DEFAULT_HISTORY_METRIC,
@@ -186,18 +186,25 @@ export function useHistoryView(
     count > 0 && needsYearly && !!series.option,
   );
   const comparison = series.option ? scopedComparison : bookComparison;
+  // Keep breakdown grid actions mounted while the History series loads.
+  const discard = navigation?.discard;
+  const changeView = series.onChange;
+  const onChange = useCallback(
+    (view: HistoryViewSelection) => {
+      discard?.();
+      changeView(view);
+    },
+    [discard, changeView],
+  );
   return {
     ...series,
-    onChange(view: HistoryViewSelection) {
-      navigation?.discard?.();
-      series.onChange(view);
-    },
+    onChange,
     allowExtras,
     showHistory,
     canCompareYears,
     yearly,
     setYearly(value: boolean) {
-      navigation?.discard?.();
+      discard?.();
       setYearly(value);
     },
     bookComparison: chosen ? selected : bookComparison,

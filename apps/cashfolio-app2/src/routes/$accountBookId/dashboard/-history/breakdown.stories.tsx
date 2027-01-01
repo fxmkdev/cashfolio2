@@ -224,8 +224,20 @@ export const Table: Story = {
     cell.focus();
     await userEvent.keyboard(" ");
     await checkPosition(canvasElement);
+    const picker = yearly.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.selectOptions(picker, "2025");
+    await expect(
+      yearly.getByRole("button", { name: "Category Ledger" }),
+    ).toBeVisible();
     await userEvent.click(action);
     await yearly.findByRole("group", { name: "Expenses / Food" });
+    await expect(
+      yearly.getByRole("combobox", { name: "Explore Period" }),
+    ).toHaveValue("");
+    await expect(
+      yearly.queryByRole("button", { name: "Category Ledger" }),
+    ).toBeNull();
+    await checkPosition(canvasElement);
     await userEvent.dblClick(table.getByText("Groceries"));
     await expect(args.onBreakdownAccountDoubleClick).toHaveBeenCalledWith(
       "groceries",
