@@ -121,7 +121,9 @@ test("a stale save updates the sidebar when the current category has been archiv
   });
   await expectRejected(editor, draft);
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Archived", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Categories", exact: true }).click();
   await expect(page).toHaveURL(
     `/${accountBookId}/categories?tab=EQUITY-INCOME&showArchived=true`,
