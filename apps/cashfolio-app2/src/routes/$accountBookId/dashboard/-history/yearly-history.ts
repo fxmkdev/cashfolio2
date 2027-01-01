@@ -124,6 +124,17 @@ export function comparisonAverage(
   );
 }
 
+export function contextLabel(locale: UserLocale, balance: boolean) {
+  const dates = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  return (from: string, to: string) =>
+    balance
+      ? dates.format(new Date(to))
+      : dates.formatRange(new Date(from), new Date(to));
+}
+
 export function yearlySummary(
   overview: Overview,
   metric: HistoryMetric,
@@ -135,14 +146,7 @@ export function yearlySummary(
 ) {
   const balance = isAreaHistoryMetric(metric);
   const windows = priorWindows(overview);
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  const label = (from: string, to: string) =>
-    balance
-      ? dates.format(new Date(to))
-      : dates.formatRange(new Date(from), new Date(to));
+  const label = contextLabel(locale, balance);
   const points = earlier.flatMap((point, i) => {
     const { from, to } = windows[i];
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];

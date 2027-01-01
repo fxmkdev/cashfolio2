@@ -38,6 +38,8 @@ export type ExploreHistory = {
   clearPendingReturn: () => void;
   option?: HistoryScopeOption;
   yearly: boolean;
+  lookback?: HistoryReturn["lookback"];
+  restoring?: boolean;
 };
 
 type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
@@ -59,7 +61,14 @@ export function HistoryPlot(props: PlotProps) {
 type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
 function usePointSelection({
-  explore: { pending: source, clearPendingReturn, option, yearly, discard },
+  explore: {
+    pending: source,
+    clearPendingReturn,
+    option,
+    yearly,
+    discard,
+    restoring,
+  },
   points,
   metric,
   overview,
@@ -73,10 +82,11 @@ function usePointSelection({
   const select = useCallback(
     (value: string) => {
       if (value === selected) return;
+      clearPendingReturn();
       discard?.();
       setSelected(value);
     },
-    [discard, selected],
+    [discard, clearPendingReturn, selected],
   );
   const scope = option?.value ?? "total";
   const choices = useMemo(
@@ -84,6 +94,7 @@ function usePointSelection({
     [points, overview, metric, locale],
   );
   const choice = choices.find((item) => item.value === selected);
+  if (selected && !choice) setSelected("");
   const chart = useMemo(() => {
     if (!choices.length) return options;
     return interactiveOptions(
@@ -102,7 +113,7 @@ function usePointSelection({
   }, [options, choices, choice, chartTextColor, select]);
 
   useLayoutEffect(() => {
-    if (!source) return;
+    if (!source || restoring) return;
     clearPendingReturn();
     if (
       source.view.metric !== metric ||
@@ -116,7 +127,7 @@ function usePointSelection({
     setSelected(choice.value);
     element.focus({ preventScroll: true });
     window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
-  }, [source, clearPendingReturn, choices, metric, scope, yearly]);
+  }, [source, clearPendingReturn, choices, metric, scope, yearly, restoring]);
 
   function clear() {
     select("");
@@ -212,6 +223,7 @@ function InteractivePlot(props: InteractiveProps) {
     open(
       {
         view: { metric, scope: option?.value ?? "total" },
+        ...(props.explore.lookback && { lookback: props.explore.lookback }),
         yearly,
         period: choice.period,
         offset: picker.current.getBoundingClientRect().top,

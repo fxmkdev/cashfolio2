@@ -32,6 +32,22 @@ cutoff snapshots for elapsed dates. Custom ranges encode the exact last day in
 the period key. Both readers retain the existing long price read checkpoints.
 Changing the display unit reuses the source totals.
 
+## Dashboard History lookbacks
+
+The initial monthly and comparison batches still supply the figures and scope
+options. Longer lookbacks request only missing points, newest page first.
+Monthly pages use the exclusive `before` cursor with at most 24 months. For
+yearly context, `contextYearOffset` counts earlier years already loaded. The
+first extra page skips the three earlier windows in the comparison batch.
+Require a pinned year or rolling period, embedded valuation, no comparison mode
+and at most three points per page. Subtract each offset from the original cutoff
+so leap days and rolling month ends stay accurate.
+
+Keep the chart on the last verified range until the requested pages arrive.
+Validate scope, dates, currency, revision, user, UTC day and price publication
+before combining pages. Retry from the failed page. Offer Reload Dashboard if a
+response no longer matches.
+
 ## Fixed multi-year reports
 
 The Period picker sends a moving preset such as `last-5-years` or a pinned value

@@ -16,6 +16,7 @@ import { Temporal } from "@/shared/temporal";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 
 export type HistoryReturn = {
+  lookback?: import("./chart-range").Lookback;
   view: HistoryViewSelection;
   yearly: boolean;
   period: string;

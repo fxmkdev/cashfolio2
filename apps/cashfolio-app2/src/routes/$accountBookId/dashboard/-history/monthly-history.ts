@@ -169,7 +169,7 @@ export function reportHistoryOptions(
       !yearly || points.at(-1)?.periodValue.startsWith("12m-")
         ? "short"
         : undefined,
-    year: yearly ? "numeric" : undefined,
+    year: yearly || (singleMonth && points.length > 12) ? "numeric" : undefined,
     timeZone: "UTC",
   });
   const compact = new Intl.NumberFormat(locale, {

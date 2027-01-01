@@ -364,16 +364,17 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
   - **Last Month**, **Month to Date** and individual calendar months show
-    monthly History only. Highlight the selected month after up to 11 earlier
-    months, starting no earlier than the opening month. Show the selected
-    month's total or closing balance. Label partial months with the dates
-    covered, starting at book opening if later than the first of the month and
-    ending at yesterday UTC for a month in progress. A category active only in
-    earlier visible months remains selectable and has zero activity in the
-    selected month. **Compare With** leaves the chart dates unchanged.
+    monthly History only. By default, highlight the selected month after up to
+    11 earlier months, starting no earlier than the opening month. Show the
+    selected month's total or closing balance. Label partial months with the
+    dates covered, starting at book opening if later than the first of the month
+    and ending at yesterday UTC for a month in progress. A category active only
+    in earlier months of the initial request remains selectable and has zero
+    activity in the selected month. **Compare With** leaves the chart dates
+    unchanged.
   - Year and **12 Months** start in **Monthly**. Switching to **Yearly**
     preserves the selected metric or category and report amount. The chart
-    highlights the selected period alongside up to three earlier years.
+    highlights the selected period alongside up to two earlier years by default.
     Completed years use full calendar years. Year-to-date comparisons end on the
     same month and day in each year (February 28 for a February 29 cutoff in a
     non-leap year). **12 Months** compares consecutive 12-month windows ending
@@ -404,14 +405,17 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     use the chart's calendar unit. Single-month reports and the Yearly
     comparison switch keep their existing charts. See
     [History lines](ui/reporting.md#history-lines).
+  - [History lookbacks](ui/reporting.md#history-lookbacks) load additional
+    points on demand. The report dates and URL stay fixed. Back restores the
+    selected lookback before selecting and focusing an older point.
   - One request loads all nine monthly book totals and scope options for the
-    visible months. Monthly requests the same dates for a selected scope. Yearly
+    initial months. Monthly requests the same dates for a selected scope. Yearly
     takes scoped flow totals directly from the report. Switching back to a
     monthly total reuses the original data. Month reports use the last validated
     point for scoped figures. Validate the scope, revision, currency, dates and
     cutoffs on every load. If a comparison fails, retain verified actuals and
-    offer Retry or Reload Dashboard for a stale response. Only the optional
-    rolling line can request extra data for the chart's lookback. Earlier points
+    offer Retry or Reload Dashboard for a stale response. The optional
+    rolling line can request earlier points for its calculation. Those points
     never add bars or picker options.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses

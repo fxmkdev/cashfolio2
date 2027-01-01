@@ -93,6 +93,10 @@ export const SharedComparisons: Story = {
         await history.findByText(/Average \(3 Years\)/);
       else await expect(history.queryByText("Change")).toBeNull();
       await expect(history.queryByText("Previous Year")).toBeNull();
+      await expect(history.getByRole("button", { name: "3Y" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       await expect(
         canvas
           .getByTestId("period-stat-card-expenses")

@@ -1,6 +1,6 @@
 import { yearlySummary } from "./yearly-history";
 import { historySummary } from "./summary";
-import { historyBatch, olderBook } from "./card.story-fixtures";
+import { historyBatch, monthlyActuals, olderBook } from "./card.story-fixtures";
 import { englishReportT } from "@/shared/reporting/report-test-support";
 import { DEFAULT_THEME } from "@mantine/core";
 import { describe, expect, it } from "vitest";
@@ -227,6 +227,27 @@ describe("reportHistoryOptions", () => {
     expect(
       historySummary(olderBook, points.slice(0, 1), "netWorth").issue,
     ).toBe("unavailable");
+  });
+
+  it("distinguishes repeated months in longer single-month charts", () => {
+    const { points } = monthlyActuals({
+      accountBookId: "book",
+      locale: "en-US",
+      granularity: "month",
+      pageSize: 36,
+      before: "2025-07",
+    });
+    const options = reportHistoryOptions(
+      {
+        ...chartSettings,
+        points,
+        metric: "expenses",
+        singleMonth: true,
+      },
+      englishReportT,
+    );
+    expect(new Set(options.data?.map((p) => p.month)).size).toBe(36);
+    expect(options.data?.at(-1)?.month).toContain("2025");
   });
 
   const years = ["2024", "2025"].map((periodValue) => ({

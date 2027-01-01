@@ -251,3 +251,56 @@ it.each([
     getPeriodHistory({ data: { ...data, ...change } }),
   ).rejects.toThrow("Invalid History comparison");
 });
+
+const context = {
+  ...data,
+  includeValuation: true,
+  contextYearOffset: 3,
+  pageSize: 2,
+};
+it("loads additional YTD points without changing the comparison baseline", async () => {
+  const result = await getPeriodHistory({
+    data: {
+      ...context,
+      scopedMetric: "expenses",
+      expenseScope: "account:groceries",
+    },
+  });
+  expect(
+    result.points.map((p) => [p.periodEndDate.slice(0, 10), p.expenses]),
+  ).toEqual([
+    ["2021-03-17", 0],
+    ["2022-03-17", 0],
+  ]);
+  const ordinary = await getPeriodHistory({ data });
+  expect(ordinary.points.map((p) => p.periodValue)).toEqual([
+    "2023",
+    "2024",
+    "2025",
+  ]);
+});
+it("loads rolling context using the selected end month", async () => {
+  const result = await getPeriodHistory({
+    data: { ...context, comparisonPeriod: "12m-2025-05" },
+  });
+  expect(result.points.map((p) => p.periodValue)).toEqual([
+    "12m-2020-05",
+    "12m-2021-05",
+  ]);
+  expect(snapshots).not.toHaveBeenCalled();
+});
+it.each([
+  { contextYearOffset: -1 },
+  { contextYearOffset: 2 },
+  { contextYearOffset: 3.5 },
+  { contextYearOffset: 9999 },
+  { pageSize: 4 },
+  { includeValuation: undefined },
+  { comparisonPeriod: undefined },
+  { comparisonMode: "lastYear", pageSize: 1 },
+  { comparisonPeriod: "2025-02", granularity: "month", pageSize: 1 },
+])("rejects an invalid context window %j", async (change) => {
+  await expect(
+    getPeriodHistory({ data: { ...context, ...change } }),
+  ).rejects.toThrow("Invalid History context window.");
+});

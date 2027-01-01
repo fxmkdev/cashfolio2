@@ -1,67 +1,67 @@
 import { expect, it } from "vitest";
 import { englishReportT } from "@/shared/reporting/report-test-support";
-import {
-  chartBounds,
-  panRange,
-  rangePresets,
-  type ChartMode,
-} from "./chart-range";
-import { historyBatch } from "./card.story-fixtures";
-import { annualFixture } from "./annual-history.test-support";
+import { contextCount, rangePresets } from "./chart-range";
+import { olderBook } from "./card.story-fixtures";
+import { yearlyComparisons } from "@/shared/reporting/yearly-comparisons";
 
-it.each<[ChartMode, number, string[]]>([
-  ["months", 12, ["3M", "6M", "All"]],
-  ["months", 37, ["3M", "6M", "1Y", "3Y", "All"]],
-  ["years", 10, ["3Y", "5Y", "All"]],
-  ["years", 11, ["3Y", "5Y", "10Y", "All"]],
-  ["monthContext", 12, ["3 Months", "6 Months", "12 Months"]],
-  ["monthContext", 8, ["3 Months", "6 Months", "8 Months"]],
-  ["monthContext", 3, ["3 Months"]],
-  ["yearContext", 4, ["1 Prior Period", "2 Prior Periods", "3 Prior Periods"]],
-  ["yearContext", 1, []],
+it.each<[boolean, number, string[]]>([
+  [true, 61, ["6M", "1Y", "3Y", "5Y", "All"]],
+  [true, 36, ["6M", "1Y", "All"]],
+  [true, 8, ["6M", "All"]],
+  [true, 6, ["All"]],
+  [false, 11, ["3Y", "5Y", "10Y", "All"]],
+  [false, 5, ["3Y", "All"]],
+  [false, 1, ["All"]],
 ])(
-  "only offers distinct %s ranges that fit %i points",
-  (mode, count, expected) => {
-    expect(
-      rangePresets(mode, count, englishReportT).map((p) => p.label),
-    ).toEqual(expected);
+  "offers only distinct ranges within the book (monthly %s, count %i)",
+  (monthly, count, labels) => {
+    const options = rangePresets(monthly, count, englishReportT);
+    expect(options.map((p) => p.label)).toEqual(labels);
+    expect(options.at(-1)?.size).toBe(count);
   },
 );
 
-it("keeps zero months and gaps within the actual book bounds", () => {
-  const points = historyBatch.points.map((point) => ({ ...point, income: 0 }));
-  points[2].valuation = { income: "unavailable" };
-  expect(chartBounds(points, "2026-02-15", "months")).toEqual({
-    offset: 1,
-    count: 2,
-    context: false,
-    start: 0,
-    end: 2,
-  });
-  expect(chartBounds([], "2026-02-15", "months").end).toBe(0);
-});
-
-it("moves a window without resizing or crossing either report boundary", () => {
-  const { batch } = annualFixture(10, 10);
-  const selection = panRange(7, 10, 10, -4);
+it("includes the opening month and the selected partial month", () => {
   expect(
-    chartBounds(batch.points, "2010-01-01", "years", selection),
-  ).toMatchObject({ start: 3, end: 6 });
-  expect(panRange(3, 6, 10, -20)).toEqual({ size: 3, skip: 7 });
-  expect(panRange(3, 6, 10, 20)).toEqual({ size: 3, skip: 0 });
-});
-
-it("anchors a lookback at the selected point and clamps to the metric's eligible history", () => {
-  const range = { size: 2, skip: 1 };
-  expect(
-    chartBounds(historyBatch.points, "2025-01-01", "yearContext", range),
-  ).toMatchObject({ start: 1, end: 3 });
-  expect(
-    chartBounds(
-      historyBatch.points.slice(-1),
-      "2025-01-01",
-      "yearContext",
-      range,
+    contextCount(
+      {
+        ...olderBook,
+        selectedGranularity: "month",
+        minBookingDate: "2025-08-31",
+      },
+      "expenses",
     ),
-  ).toMatchObject({ start: 0, end: 1 });
+  ).toBe(8);
+});
+
+it.each([
+  ["year", "2021-02-01", 5, 6],
+  ["year", "2021-05-01", 5, 5],
+  ["rolling", "2021-04-01", 5, 5],
+  ["rolling", "2021-05-01", 4, 5],
+  ["rolling", "2025-05-01", 1, 1],
+] as const)(
+  "counts only eligible %s windows from %s",
+  (selectedGranularity, minBookingDate, flow, balance) => {
+    const report = {
+      ...olderBook,
+      selectedGranularity,
+      minBookingDate,
+      periodDateRange: { from: "2025-04-01", to: "2026-03-31" },
+    };
+    expect(contextCount(report, "income")).toBe(flow);
+    expect(contextCount(report, "assets")).toBe(balance);
+  },
+);
+
+it("keeps leap-day cutoffs anchored on the selected year across pages", () => {
+  const prior = yearlyComparisons("2028-02-29", false, "2000-01-01", 3, 2);
+  expect(prior.map((p) => p.to)).toEqual(["2023-02-28", "2024-02-29"]);
+  expect(yearlyComparisons("2028-02-29", true, "2000-01-01", 3, 1)).toEqual([
+    {
+      periodValue: "12m-2024-02",
+      from: "2023-03-01",
+      to: "2024-02-29",
+    },
+  ]);
 });

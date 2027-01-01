@@ -24,7 +24,9 @@ import {
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useLookback } from "./use-lookback";
+import type { Lookback } from "./chart-range";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { useHistoryView } from "./use-history-view";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
@@ -46,7 +48,7 @@ import type {
   HistoryRequestProps,
 } from "./use-report-history";
 
-type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
+type HistoryProps = HistoryRequestProps & {
   explore?: ExploreHistory;
   comparison?: HistoryComparison;
   view: HistoryViewSelection;
@@ -55,6 +57,10 @@ type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
 };
 
 type ChartProps = HistoryProps & {
+  base: ReportHistoryBatch;
+  lookback?: Lookback;
+  setLookback: (value: Lookback) => void;
+  yearsReady: boolean;
   lines?: HistoryLineModel;
   comparisons?: ReportHistoryBatch["points"];
   points: ReportHistoryBatch["points"];
@@ -119,22 +125,25 @@ function selectedMonthLabel(
   return rangeLabel("months", from, to, locale);
 }
 
-function ComparisonChart({
-  explore,
-  overview,
-  points,
-  view: { metric },
-  comparison,
-  option,
-  lines,
-  comparisons,
-  locale,
-  seriesLabel,
-  colors,
-  currencyFormatter,
-}: ChartProps & { seriesLabel: string }) {
+function ComparisonChart(props: ChartProps & { seriesLabel: string }) {
+  const {
+    lookback,
+    setLookback,
+    explore,
+    overview,
+    points,
+    view: { metric },
+    comparison,
+    option,
+    lines,
+    comparisons,
+    locale,
+    seriesLabel,
+    colors,
+    currencyFormatter,
+  } = props;
   const { t } = useTranslation("reports");
-  const { summary, yearly, options } = useMemo(() => {
+  const { summary, yearly } = useMemo(() => {
     const summary = historySummary(overview, points, metric, option);
     const yearly =
       comparisons &&
@@ -147,34 +156,44 @@ function ComparisonChart({
         locale,
         summary.issue,
       );
-    const options = reportHistoryOptions(
-      {
-        points: yearly?.points ?? points,
-        lines,
-        yearly: !!yearly,
-        singleMonth: overview.selectedGranularity === "month",
-        metric,
-        seriesLabel,
-        colors,
-        currencyFormatter,
-        locale,
-      },
+    return { summary, yearly };
+  }, [overview, points, metric, option, comparisons, locale]);
+  const range = useLookback(
+    props,
+    yearly?.points ?? points,
+    overview.selectedGranularity === "month" || (!!yearly && props.yearsReady),
+    lookback,
+  );
+  const { visible, presets, target, shown, page, monthly } = range;
+  const options = useMemo(
+    () =>
+      reportHistoryOptions(
+        {
+          points: visible,
+          lines,
+          yearly: !!yearly,
+          singleMonth: overview.selectedGranularity === "month",
+          metric,
+          seriesLabel,
+          colors,
+          currencyFormatter,
+          locale,
+        },
+        t,
+      ),
+    [
+      overview,
+      visible,
+      metric,
+      yearly,
+      lines,
+      locale,
+      seriesLabel,
+      colors,
+      currencyFormatter,
       t,
-    );
-    return { summary, yearly, options };
-  }, [
-    overview,
-    points,
-    metric,
-    option,
-    comparisons,
-    lines,
-    locale,
-    seriesLabel,
-    colors,
-    currencyFormatter,
-    t,
-  ]);
+    ],
+  );
   return (
     <>
       <HistoryFigures
@@ -187,9 +206,64 @@ function ComparisonChart({
         issue={summary.issue}
         range={yearly?.range ?? selectedMonthLabel(overview, locale)}
       />
+      {presets.length > 1 && (
+        <Group gap={4} role="group" aria-label={t("historyRange")}>
+          {presets.map(({ value, label, size }) => (
+            <Button
+              key={value}
+              size="compact-sm"
+              variant={size === target ? "light" : "subtle"}
+              aria-pressed={size === target}
+              onClick={() => {
+                if (explore) {
+                  explore.clearPendingReturn();
+                  explore.discard?.();
+                }
+                setLookback(value);
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+          {page.loading && (
+            <Text size="sm" role="status">
+              {monthly ? t("loadingMonthly") : t("loadingYearly")}
+            </Text>
+          )}
+          {page.error && (
+            <>
+              <Text role="alert" size="sm">
+                {page.error}
+              </Text>
+              <Button size="compact-sm" variant="light" onClick={page.retry}>
+                {t("retry")}
+              </Button>
+            </>
+          )}
+          {page.data === null && (
+            <>
+              <Text role="alert" size="sm">
+                {monthly ? t("monthlyStale") : t("yearlyStale")}
+              </Text>
+              <Button
+                size="compact-sm"
+                variant="light"
+                onClick={() => window.location.reload()}
+              >
+                {t("reload")}
+              </Button>
+            </>
+          )}
+        </Group>
+      )}
       <HistoryPlot
         {...{
-          explore,
+          explore: explore && {
+            ...explore,
+            lookback: presets.find((p) => p.size === shown)?.value,
+            restoring: target !== shown,
+          },
+
           options,
           colors,
           overview,
@@ -198,7 +272,7 @@ function ComparisonChart({
           metric,
           seriesLabel,
         }}
-        points={yearly?.points ?? points}
+        points={visible}
       />
     </>
   );
@@ -211,6 +285,8 @@ function HistoryContent({
   yearly,
   ...props
 }: HistoryProps & {
+  lookback?: Lookback;
+  setLookback: (value: Lookback) => void;
   lines: Lines;
   request: ReturnType<typeof useReportHistory>;
   years?: ReturnType<typeof useReportHistory>;
@@ -292,7 +368,14 @@ function HistoryContent({
           yearly,
           props.overview.selectedPeriodValue,
           data.revision,
+          props.locale,
+          data.freshness?.userId,
+          data.freshness?.utcDay,
+          data.freshness?.publication,
+          !!years?.data,
         ])}
+        base={data}
+        yearsReady={!!years?.data}
         lines={model}
         {...props}
         points={data.points}
@@ -321,6 +404,18 @@ export function ReportHistoryCard(
   const yearly = annual && !monthlySeries(props.overview);
   const { view, onChange } = props.history;
   const { metric } = view;
+  const [lookback, setLookback] = useState(props.navigation?.restore?.lookback);
+  const { selectedPeriodValue, periodDateRange } = props.overview;
+  const period = JSON.stringify([
+    selectedPeriodValue,
+    periodDateRange.from,
+    periodDateRange.to,
+  ]);
+  const [previousPeriod, setPreviousPeriod] = useState(period);
+  if (previousPeriod !== period) {
+    setPreviousPeriod(period);
+    setLookback(undefined);
+  }
   return (
     <Card
       component="section"
@@ -347,7 +442,10 @@ export function ReportHistoryCard(
                   { label: t("reports:monthly"), value: "month" },
                   { label: t("reports:yearly"), value: "year" },
                 ]}
-                onChange={(value) => setYearly(value === "year")}
+                onChange={(value) => {
+                  setLookback(undefined);
+                  setYearly(value === "year");
+                }}
               />
             )}
             {props.history.lines && <LinesMenu lines={props.history.lines} />}
@@ -369,6 +467,8 @@ export function ReportHistoryCard(
         )}
         <HistoryContent
           {...props}
+          lookback={lookback}
+          setLookback={setLookback}
           explore={
             props.navigation && {
               open: props.navigation.open,

@@ -1,72 +1,67 @@
 import type { TFunction } from "i18next";
-import type { ReportHistoryBatch } from "./monthly-history";
+import { Temporal } from "@/shared/temporal";
+import {
+  isAreaHistoryMetric,
+  type HistoryMetric,
+} from "@/shared/reporting/history-metric";
+import { yearlyComparisons } from "@/shared/reporting/yearly-comparisons";
+import type { HistoryRequestProps } from "./use-report-history";
 
-export type ChartMode = "months" | "years" | "monthContext" | "yearContext";
-// Count back from the latest point. Earlier context can differ by metric.
-export type ChartRange = { size: number; skip: number };
-export type RangeControl = {
-  range?: ChartRange;
-  onRangeChange: (range?: ChartRange) => void;
-};
+export type Lookback = "6M" | "1Y" | "3Y" | "5Y" | "10Y" | "All";
+type Overview = HistoryRequestProps["overview"];
 
-export function chartBounds(
-  points: ReportHistoryBatch["points"],
-  bookStart: string,
-  mode: ChartMode,
-  range?: ChartRange,
-) {
-  // Ordinary monthly responses may include months before book opening.
-  const offset = points.filter(
-    (point) => point.periodEndDate.slice(0, 10) < bookStart.slice(0, 10),
-  ).length;
-  const count = points.length - offset;
-  const context = mode === "monthContext" || mode === "yearContext";
-  const size = Math.min(count, range?.size ?? count);
-  const end = count - (context ? 0 : Math.min(range?.skip ?? 0, count - size));
-  return { offset, count, context, start: end - size, end };
+export function contextCount(overview: Overview, metric: HistoryMetric) {
+  // Explicit calendar periods start at year 1000. Earlier dates use lifetime pins.
+  const first = Temporal.PlainDate.from(
+    overview.minBookingDate < "1000-01-01"
+      ? "1000-01-01"
+      : overview.minBookingDate.slice(0, 10),
+  );
+  const last = Temporal.PlainDate.from(
+    overview.periodDateRange.to.slice(0, 10),
+  );
+  if (overview.selectedGranularity === "month") {
+    return (
+      first
+        .toPlainYearMonth()
+        .until(last.toPlainYearMonth(), { largestUnit: "months" }).months + 1
+    );
+  }
+  // At most the first two candidate windows can predate book opening
+  // (a rolling year ending during the following year can still start too early).
+  const prior = last.year - first.year;
+  const covered = Math.max(0, prior - 2);
+  const oldest = yearlyComparisons(
+    last.toString(),
+    overview.selectedGranularity === "rolling",
+    first.toString(),
+    covered,
+    prior - covered,
+  );
+  return (
+    1 +
+    covered +
+    oldest.filter(
+      ({ from }) => isAreaHistoryMetric(metric) || from >= first.toString(),
+    ).length
+  );
 }
 
-export function rangePresets(mode: ChartMode, count: number, t: TFunction) {
-  if (mode === "yearContext") {
-    return Array.from({ length: count - 1 }, (_, index) => ({
-      size: index + 2,
-      label: t("reports:historyPrior", { count: index + 1 }),
-    }));
-  }
-  if (mode === "monthContext") {
-    return [...[3, 6].filter((size) => size < count), count].map((size) => ({
-      size,
-      label: t("reports:historyMonths", { count: size }),
-    }));
-  }
-  const presets =
-    mode === "months"
-      ? [
-          { size: 3, label: t("chart:threeMonths") },
-          { size: 6, label: t("chart:sixMonths") },
-          { size: 12, label: t("chart:oneYear") },
-          { size: 36, label: t("chart:threeYears") },
-        ]
-      : [
-          { size: 3, label: t("chart:threeYears") },
-          { size: 5, label: t("chart:fiveYears") },
-          { size: 10, label: t("chart:tenYears") },
-        ];
+export function rangePresets(monthly: boolean, count: number, t: TFunction) {
+  const spans: { value: Lookback; size: number; label: string }[] = monthly
+    ? [
+        { value: "6M", size: 6, label: t("chart:sixMonths") },
+        { value: "1Y", size: 12, label: t("chart:oneYear") },
+        { value: "3Y", size: 36, label: t("chart:threeYears") },
+        { value: "5Y", size: 60, label: t("chart:fiveYears") },
+      ]
+    : [
+        { value: "3Y", size: 3, label: t("chart:threeYears") },
+        { value: "5Y", size: 5, label: t("chart:fiveYears") },
+        { value: "10Y", size: 10, label: t("chart:tenYears") },
+      ];
   return [
-    ...presets.filter(({ size }) => size < count),
-    { size: count, label: t("chart:all") },
+    ...spans.filter(({ size }) => size < count),
+    { value: "All" as const, size: count, label: t("chart:all") },
   ];
-}
-
-export function panRange(
-  start: number,
-  end: number,
-  count: number,
-  delta: number,
-): ChartRange {
-  const size = end - start;
-  return {
-    size,
-    skip: Math.max(0, Math.min(count - size, count - end - delta)),
-  };
 }

@@ -9,10 +9,13 @@ export function yearlyComparisons(
   end: string,
   rolling: boolean,
   bookStart: string,
+  offset = 0,
+  count = COMPARISON_YEARS,
 ) {
   const close = Temporal.PlainDate.from(end.slice(0, 10));
   const periods = [];
-  for (let years = COMPARISON_YEARS; years > 0; years--) {
+  // Always subtract from the original cutoff, including across leap years.
+  for (let years = offset + count; years > offset; years--) {
     const prior = close.subtract({ years });
     // Rolling periods always include the entire last month, even in leap years.
     const to = rolling ? prior.with({ day: prior.daysInMonth }) : prior;

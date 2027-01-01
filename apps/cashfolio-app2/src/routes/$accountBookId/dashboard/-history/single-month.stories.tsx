@@ -130,13 +130,15 @@ export const Lookback: Story = {
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
     await expect(
-      await history.findByRole("button", { name: "8 Months" }),
+      await history.findByRole("button", { name: "All" }),
     ).toHaveAttribute("aria-pressed", "true");
     await expect(history.queryByRole("slider")).toBeNull();
-    const short = history.getByRole("button", { name: "3 Months" });
+    const short = history.getByRole("button", { name: "6M" });
     await userEvent.click(short);
     await expect(short).toHaveAttribute("aria-pressed", "true");
-    await expect(history.getByText(/Mar 1.*17, 2026/)).toBeVisible();
+    await expect(
+      history.getByText(/Mar 1.*17, 2026/, { selector: "p" }),
+    ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
   },
 };
