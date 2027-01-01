@@ -143,8 +143,11 @@ export function useHistoryView(
   // A drill into another Period reuses this component. Apply a snapshot only
   // on return, so ordinary header changes keep the user's latest view.
   const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
+  const [pendingReturn, setPendingReturn] = useState<HistoryReturn>();
+  const clearPendingReturn = useCallback(() => setPendingReturn(undefined), []);
   if (previousReturn !== restore) {
     setPreviousReturn(restore);
+    setPendingReturn(restore);
     if (restore) {
       series.onChange(restore.view);
       setYearly(canCompareYears && restore.yearly);
@@ -188,23 +191,30 @@ export function useHistoryView(
   const comparison = series.option ? scopedComparison : bookComparison;
   // Keep breakdown grid actions mounted while the History series loads.
   const discard = navigation?.discard;
+  const discardReturn = useCallback(() => {
+    // An explicit choice supersedes Back even if the same scope is loading.
+    clearPendingReturn();
+    discard?.();
+  }, [clearPendingReturn, discard]);
   const changeView = series.onChange;
   const onChange = useCallback(
     (view: HistoryViewSelection) => {
-      discard?.();
+      discardReturn();
       changeView(view);
     },
-    [discard, changeView],
+    [discardReturn, changeView],
   );
   return {
     ...series,
+    pendingReturn,
+    clearPendingReturn,
     onChange,
     allowExtras,
     showHistory,
     canCompareYears,
     yearly,
     setYearly(value: boolean) {
-      discard?.();
+      discardReturn();
       setYearly(value);
     },
     bookComparison: chosen ? selected : bookComparison,

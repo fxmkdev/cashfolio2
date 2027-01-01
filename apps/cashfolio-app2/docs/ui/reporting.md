@@ -492,7 +492,9 @@ The table action also works with Enter or Space.
   Keep the selected period, grouping, comparison, display unit and drill state.
   History keeps its time scale and shows actuals.
 - Focus the History heading below the sticky toolbar, even on repeat selections.
-  Keep the card in place while data loads until the reader scrolls.
+  Keep the card in place while data loads until the reader scrolls. If Back is
+  still restoring a chart point, **Show History** cancels that pending selection
+  even when the reader chooses the same scope.
 
 ## Balance-based Dashboard and History Allocation
 

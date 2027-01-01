@@ -187,6 +187,64 @@ export const Restore: Story = {
   },
 };
 
+let scopedResponse: Promise<void>;
+let releaseScope: () => void;
+
+export const InterruptedRestore: Story = {
+  beforeEach: () => {
+    scopedResponse = new Promise<void>((resolve) => {
+      releaseScope = resolve;
+    });
+  },
+  args: {
+    historyNavigation: {
+      open: fn(),
+      discard: fn(),
+      restoreKey: "source",
+      restore: {
+        view: { metric: "expenses", scope: "group:food" },
+        yearly: false,
+        period: "2026-01",
+        offset: 215,
+      },
+    },
+    loadHistory: async (request) => {
+      if (request.data.expenseScope && !request.data.before)
+        await scopedResponse;
+      return loadWithPriorMonths(request);
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const card = within(
+      await canvas.findByRole("region", { name: "Monthly History" }),
+    );
+    await userEvent.click(
+      within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
+        name: "Table",
+      }),
+    );
+    const show = await canvas.findByRole("button", {
+      name: "Show History · Food",
+    });
+    await card.findByRole("status");
+    show.scrollIntoView({ block: "center" });
+    await userEvent.click(show);
+    await expect(args.historyNavigation!.discard).toHaveBeenCalled();
+    const heading = card.getByRole("heading", { name: "History" });
+    await expect(heading).toHaveFocus();
+    releaseScope();
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await expect(
+      card.getByRole("group", { name: "Expenses / Food" }),
+    ).toBeVisible();
+    await expect(heading).toHaveFocus();
+    await expect(picker).toHaveValue("");
+  },
+};
+
 export const AccountDetails: Story = {
   args: {
     historyNavigation: { open: fn() },
