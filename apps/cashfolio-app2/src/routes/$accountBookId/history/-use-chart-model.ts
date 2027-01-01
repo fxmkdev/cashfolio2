@@ -22,7 +22,7 @@ import {
   rebaseHistoryChartDataCumulativeToVisibleRange,
   type HistoryVisibleRange,
 } from "./-chart-options";
-import type { HistoryAccountDrillTarget } from "./-account-drilldown";
+import type { HistoryAccountDrillTarget } from "@/shared/reporting/history-account-drilldown";
 import { useDefaultHistoryChartRange } from "./-use-default-chart-range";
 
 export type HistoryChartModelArgs = {

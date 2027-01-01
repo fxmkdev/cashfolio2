@@ -14,9 +14,10 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { LocalizedChart } from "@/components/charts/localized-chart";
+import { HistoryPlot, type ExploreHistory } from "./history-plot";
+import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { useHistoryView } from "./use-history-view";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
@@ -40,6 +41,7 @@ import type {
 } from "./use-report-history";
 
 type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
+  explore?: ExploreHistory;
   allowExtras: boolean;
   view: HistoryViewSelection;
   colors: DashboardChartThemeColors;
@@ -73,6 +75,7 @@ function HistoryChart(props: ChartProps) {
   if (props.overview.multiYear)
     return (
       <AnnualChart
+        explore={props.explore}
         overview={props.overview}
         points={props.points}
         colors={props.colors}
@@ -99,6 +102,7 @@ function selectedMonthLabel(
 }
 
 function ComparisonChart({
+  explore,
   overview,
   points,
   view: { metric },
@@ -181,7 +185,18 @@ function ComparisonChart({
           currencyFormatter={currencyFormatter}
         />
       )}
-      <LocalizedChart options={options} />
+      <HistoryPlot
+        {...{
+          explore,
+          options,
+          overview,
+          locale,
+          currencyFormatter,
+          metric,
+          seriesLabel,
+        }}
+        points={yearly?.points ?? points}
+      />
     </>
   );
 }
@@ -246,6 +261,13 @@ function HistoryContent({
     );
   return (
     <HistoryChart
+      key={JSON.stringify([
+        props.view.metric,
+        props.option?.value,
+        yearly,
+        props.overview.selectedPeriodValue,
+        data.revision,
+      ])}
       {...props}
       points={data.points}
       earlierPoints={yearly ? undefined : extra.data?.points}
@@ -255,8 +277,9 @@ function HistoryContent({
 }
 
 export function ReportHistoryCard(
-  props: Omit<HistoryProps, "view" | "allowExtras"> & {
+  props: Omit<HistoryProps, "view" | "allowExtras" | "explore"> & {
     history: ReturnType<typeof useHistoryView>;
+    navigation?: HistoryNavigation;
   },
 ) {
   const { t } = useTranslation("reports");
@@ -272,6 +295,7 @@ export function ReportHistoryCard(
   const yearly = annual && !monthlySeries(props.overview);
   const { view, onChange } = props.history;
   const { metric } = view;
+  const pending = useRef(props.navigation?.restore);
   return (
     <Card
       component="section"
@@ -317,6 +341,14 @@ export function ReportHistoryCard(
         )}
         <HistoryContent
           {...props}
+          explore={
+            props.navigation && {
+              open: props.navigation.open,
+              option,
+              yearly,
+              pending,
+            }
+          }
           allowExtras={props.history.allowExtras}
           view={view}
           request={request}

@@ -151,7 +151,7 @@ export function yearlySummary(
   const points = earlier.flatMap((point, i) => {
     const { from, to } = windows[i];
     if (!balance && from < overview.minBookingDate.slice(0, 10)) return [];
-    return [{ ...point, periodLabel: label(from, to) }];
+    return [{ ...point, periodStartDate: from, periodLabel: label(from, to) }];
   });
   const { previous, average, count } = comparisonBaseline(points, metric);
   const { from, to } = overview.periodDateRange;
@@ -166,6 +166,7 @@ export function yearlySummary(
     valuation: issue ? { [metric]: issue } : undefined,
     periodValue: getSelectedExplicitPeriodValue(overview),
     periodLabel: range,
+    periodStartDate: from,
     periodEndDate: to,
   });
   return {

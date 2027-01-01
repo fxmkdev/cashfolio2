@@ -5,7 +5,7 @@ import { Group, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { memo } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { LocalizedChart } from "@/components/charts/localized-chart";
+import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import type { HistoryViewSelection } from "@/shared/reporting/history-scope";
 import { annualSummary, monthlySeries } from "./annual-history";
 import { reportHistoryOptions } from "./monthly-history";
@@ -16,7 +16,7 @@ type AnnualProps = HistoryViewSelection &
   Pick<
     Parameters<typeof reportHistoryOptions>[0],
     "points" | "colors" | "currencyFormatter" | "locale"
-  > & { seriesLabel: string };
+  > & { seriesLabel: string; explore?: ExploreHistory };
 
 function annualFigures(props: AnnualProps, t: TFunction<string>) {
   const { overview, points, metric, currencyFormatter, locale } = props;
@@ -205,7 +205,7 @@ export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
           {actuals.map((a) => `${a.heading} · ${a.value}`).join(", ")}
         </VisuallyHidden>
       </Stack>
-      <LocalizedChart options={options} />
+      <HistoryPlot {...props} options={options} />
     </>
   );
 });

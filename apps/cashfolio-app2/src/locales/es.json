@@ -592,6 +592,7 @@
   },
   "reports": {
     "account": "Cuenta",
+    "accountLedger": "Libro mayor de la cuenta",
     "acquired": "Adquisición",
     "actions": "Acciones",
     "adjustedHelp": "Los importes se muestran redondeados y se ocultan las subcuentas con valores negativos, iguales a cero o que se redondean a cero. Por eso, los totales del nivel superior pueden diferir ligeramente de la suma de las subcuentas visibles.",
@@ -661,6 +662,7 @@
     "cashHelp": "El efectivo incluye las transferencias en tránsito entre cuentas de efectivo. Los flujos externos usan la fecha del apunte de efectivo.",
     "cashListHelp": "La lista muestra los ajustes de efectivo registrados. Los tipos de cambio también pueden modificar el saldo sin que haya un apunte.",
     "categoryChange": "Variación",
+    "categoryLedger": "Libro mayor de la categoría",
     "change": "Variación total",
     "chart": "Gráfico",
     "classGroup": "Por clase de activo",
@@ -744,6 +746,7 @@
     "explainDelta": "Explicar la variación realizada",
     "explainEvent": "Haz doble clic en la fila de un evento para ver la explicación de la variación realizada.",
     "explore": "Explorar flujos",
+    "explorePeriod": "Explorar período",
     "flat": "Sin cambio",
     "flowBreakdown": "Desglose de flujos",
     "flowDirections": "Las ganancias entran por la izquierda. Las pérdidas salen por la derecha.",

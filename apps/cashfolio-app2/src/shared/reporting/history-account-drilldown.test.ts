@@ -3,7 +3,7 @@ import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import {
   buildHistoryAccountDrillNavigation,
   resolveHistoryAccountDrillTarget,
-} from "./-account-drilldown";
+} from "./history-account-drilldown";
 
 const options: HistoryScopeOption[] = [
   { value: "total", label: "Total", kind: "total" },

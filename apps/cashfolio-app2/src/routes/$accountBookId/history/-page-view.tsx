@@ -26,7 +26,7 @@ import { HistoryViewSelect } from "@/components/history/history-view-select";
 import {
   resolveHistoryAccountDrillTarget,
   type HistoryAccountDrillTarget,
-} from "./-account-drilldown";
+} from "@/shared/reporting/history-account-drilldown";
 import { HistoryChart } from "./-chart";
 import { useHistoryChartModel } from "./-use-chart-model";
 import classes from "./-page-view.module.css";

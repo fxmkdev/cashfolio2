@@ -74,6 +74,30 @@ after up to 11 earlier months. Label its total or closing balance with the
 month, showing the actual dates for a month in progress. The trailing average
 uses complete months independently of **Compare With**.
 
+### Exploring embedded History
+
+Select a bar or balance marker in the Dashboard's History card, or use
+**Explore Period** to select the same dates by keyboard or touch. A separate
+action opens the destination. Escape clears the selection and returns focus to
+the picker. Zero values are selectable. Averages, reference lines and missing
+valuations have no action. Keep partial valuation warnings with the value.
+
+**Dashboard** opens the book for the point's dates. Show **Current Period**
+when those dates are already open. Standalone History keeps its double-click
+behavior. Both views use the same rules for detail links.
+
+- Income and Expenses offer **Category Ledger** for a single real category.
+- Cash Flow and Net Worth offer **Account Ledger** for a single real account.
+- Gain/Loss offers **Gain/Loss Reconciliation** for an account in either
+  grouping, including supported virtual accounts.
+- All other metrics and aggregate scopes offer only the Dashboard.
+
+Use the point's actual dates for every action, including partial opening and
+closing periods, earlier lookback months and prior year-to-date comparisons. A
+balance shows the closing date and opens the period ending on that date. Browser
+Back restores the source dashboard, metric, scope, chart mode, point and picker
+position during the session.
+
 ## Complete calendar years
 
 Short books exclude a partial opening year. All complete years count, including

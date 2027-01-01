@@ -1,0 +1,254 @@
+import type { StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { reportPageStoryMeta } from "../-page-view.story-meta";
+import { loadWithPriorMonths, olderBook } from "./card.story-fixtures";
+import { selectGroceries } from "./card.story-helpers";
+import { annualFixture } from "./annual-history.test-support";
+
+const meta = {
+  ...reportPageStoryMeta,
+  title: "Screens/Dashboard/History/Navigation",
+  tags: ["regression", "!autodocs"],
+  args: {
+    ...reportPageStoryMeta.args,
+    overview: olderBook,
+    selectedPeriodValue: "2026",
+    loadHistory: loadWithPriorMonths,
+  },
+};
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const view = { metric: "expenses", scope: "account:groceries" } as const;
+const annual = annualFixture(3, 3);
+export const AnnualValuations: Story = {
+  args: {
+    overview: annual.overview,
+    selectedPeriodValue: annual.overview.selectedPeriodValue,
+    historyNavigation: { open: fn() },
+    loadHistory: async () => ({
+      ...annual.batch,
+      points: annual.batch.points.map((point, i) => ({
+        ...point,
+        valuation: { totalReturn: i === 0 ? "unavailable" : "partial" },
+      })),
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Yearly History",
+      }),
+    );
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await expect(within(picker).getAllByRole("option")).toHaveLength(3);
+    await expect(picker.querySelector('[value="2023"]')).toBeNull();
+    await userEvent.selectOptions(picker, "2024");
+    await expect(card.getByRole("status")).toHaveTextContent("Partial Data");
+    await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
+    await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
+      expect.objectContaining({ period: "2024", yearly: true }),
+      undefined,
+    );
+  },
+};
+
+export const Explore: Story = {
+  args: { historyNavigation: { open: fn() } },
+  play: async ({ canvasElement, args }) => {
+    const region = await within(canvasElement).findByRole("region", {
+      name: "Monthly History",
+    });
+    const card = within(region);
+    await card.findByText("Total");
+    await selectGroceries(card);
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    region.scrollIntoView({ block: "center" });
+    const open = args.historyNavigation!.open;
+    await waitFor(async () => {
+      const target = region.querySelector<HTMLElement>(
+        ".ag-charts-series-area",
+      )!;
+      const box = target.getBoundingClientRect();
+      const coords = {
+        clientX: box.left + box.width / 6,
+        clientY: box.top + box.height / 2,
+      };
+      await userEvent.pointer({ target, coords });
+      const tooltip =
+        canvasElement.ownerDocument.querySelector(".ag-charts-tooltip");
+      expect(tooltip).toBeVisible();
+      expect(tooltip).toHaveTextContent("Groceries");
+      await userEvent.pointer({ target, coords, keys: "[MouseLeft]" });
+      expect(picker).toHaveValue("2026-01");
+    });
+    await expect(open).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await expect(picker).toHaveFocus();
+    await expect(picker).toHaveValue("");
+    await userEvent.selectOptions(picker, "2026-02");
+    await expect(card.getByRole("status")).toHaveTextContent(
+      /Groceries.*0\.00/,
+    );
+    await userEvent.tab();
+    await expect(
+      card.getByRole("button", { name: "Dashboard" }),
+    ).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({ period: "2026-02", view, yearly: false }),
+      undefined,
+    );
+    await userEvent.selectOptions(picker, "2026-03");
+    await userEvent.pointer({
+      target: card.getByRole("button", { name: "Category Ledger" }),
+      keys: "[TouchA]",
+    });
+    await expect(open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ period: "months_2026-03-01_2026-03-27", view }),
+      { kind: "ledger", accountId: "groceries" },
+    );
+    await userEvent.click(card.getByText("Yearly"));
+    await card.findByText("Average (3 Years)");
+    await expect(
+      card.queryByRole("button", { name: "Category Ledger" }),
+    ).toBeNull();
+  },
+};
+
+export const Restore: Story = {
+  args: {
+    historyNavigation: {
+      open: fn(),
+      restoreKey: "source",
+      restore: {
+        view,
+        yearly: true,
+        period: "years_2025-01-01_2025-03-27",
+        offset: 340,
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Yearly History",
+      }),
+    );
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await waitFor(() => expect(picker).toHaveFocus());
+    await expect(picker).toHaveValue("2025");
+    await expect(card.getByRole("textbox", { name: "Metric" })).toHaveValue(
+      "Groceries",
+    );
+    await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
+    await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        view,
+        yearly: true,
+        period: "years_2025-01-01_2025-03-27",
+      }),
+      undefined,
+    );
+    await userEvent.selectOptions(picker, "2026");
+    await expect(card.getByText("Current Period")).toBeVisible();
+    await expect(
+      card.queryByRole("button", { name: "Dashboard" }),
+    ).toBeNull();
+    await expect(
+      card.getByRole("button", { name: "Category Ledger" }),
+    ).toBeVisible();
+  },
+};
+
+export const AccountDetails: Story = {
+  args: {
+    historyNavigation: { open: fn() },
+    loadHistory: async (request) => {
+      const batch = await loadWithPriorMonths(request);
+      return {
+        ...batch,
+        points: batch.points.map((point, i) => ({
+          ...point,
+          netWorth: [-100, 0, 100][i] ?? 0,
+        })),
+        scopeSelection: {
+          ...batch.scopeSelection,
+          netWorth: request.data.netWorthScope ?? "total",
+          gainsLosses: request.data.gainLossScope ?? "total",
+        },
+        scopeOptions: {
+          ...batch.scopeOptions,
+          netWorth: [
+            { kind: "account", value: "account:checking", label: "Checking" },
+          ],
+          gainsLosses: [
+            {
+              kind: "gainLoss",
+              value: "gain-loss-account:investment",
+              accountId: "investment",
+              label: "Brokerage",
+            },
+          ],
+        },
+      };
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const region = await within(canvasElement).findByRole("region", {
+      name: "Monthly History",
+    });
+    const card = within(region);
+    const search = card.getByRole("textbox", { name: "Metric" });
+    const picker = () =>
+      card.findByRole("combobox", { name: "Explore Period" });
+    const choose = async (name: string) => {
+      await userEvent.click(search);
+      await userEvent.clear(search);
+      await userEvent.type(search, name);
+      await userEvent.click(await card.findByRole("option", { name }));
+    };
+    await userEvent.selectOptions(await picker(), "2026-01");
+    await expect(
+      card.queryByRole("button", { name: /Ledger|Reconciliation/ }),
+    ).toBeNull();
+    await choose("Checking");
+    const dates = await picker();
+    region.scrollIntoView({ block: "center" });
+    await waitFor(async () => {
+      const target = region.querySelector<HTMLElement>(
+        ".ag-charts-series-area",
+      )!;
+      const box = target.getBoundingClientRect();
+      const coords = {
+        clientX: box.left + box.width / 2,
+        clientY: box.top + box.height / 2,
+      };
+      await userEvent.pointer({ target, coords, keys: "[MouseLeft]" });
+      expect(dates).toHaveValue("2026-02");
+    });
+    await expect(card.getByRole("status")).toHaveTextContent(
+      /Checking.*Closing Balance.*0\.00/,
+    );
+    await userEvent.click(card.getByRole("button", { name: "Account Ledger" }));
+    await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
+      expect.objectContaining({ period: "2026-02" }),
+      { kind: "ledger", accountId: "checking" },
+    );
+    await choose("Brokerage");
+    await userEvent.selectOptions(await picker(), "2026-03");
+    await userEvent.click(
+      card.getByRole("button", { name: "Gain/Loss Reconciliation" }),
+    );
+    await expect(args.historyNavigation!.open).toHaveBeenLastCalledWith(
+      expect.objectContaining({ period: "months_2026-03-01_2026-03-27" }),
+      { kind: "reconciliation", accountId: "investment" },
+    );
+  },
+};

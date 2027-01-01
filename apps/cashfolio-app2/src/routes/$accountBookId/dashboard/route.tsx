@@ -1,8 +1,18 @@
 import { parseMultiYearRequest } from "@/shared/reporting/multi-year-period";
 import { getPeriodHistory } from "@/server/period-history";
 import { useLedgerNavigationState } from "@/hooks/use-ledger-navigation-state";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { Suspense, lazy } from "react";
+import {
+  createFileRoute,
+  Outlet,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
+import { Suspense, lazy, useMemo } from "react";
+import { buildHistoryAccountDrillNavigation } from "@/shared/reporting/history-account-drilldown";
+import type {
+  HistoryReturn,
+  HistoryNavigation,
+} from "./-history/point-navigation";
 import {
   getBreakdownAverages,
   getBreakdownComparisons,
@@ -79,6 +89,10 @@ function ReportLayout() {
   return <Outlet />;
 }
 
+// Back can remount the report (ledger) or reuse it (another period).
+// Keep a bounded set of client-only snapshots, keyed by the actual source entry.
+const historyReturns = new Map<string, HistoryReturn>();
+
 export function ReportPageContent() {
   const ledgerNavigationState = useLedgerNavigationState();
   const { accountBookId } = Route.useParams();
@@ -86,6 +100,44 @@ export function ReportPageContent() {
   const { overview, netWorthReconciliation } = Route.useLoaderData();
   const navigate = useNavigate({ from: "/$accountBookId/dashboard" });
   const detail = getReportDetailPeriods(overview);
+  const entry = useRouterState({
+    select: (state) => state.location.state.__TSR_key,
+  });
+  const key =
+    entry && JSON.stringify([accountBookId, selectedPeriodValue, entry]);
+  const restore = useMemo(
+    () => (key ? historyReturns.get(key) : undefined),
+    [key],
+  );
+  const historyNavigation: HistoryNavigation = {
+    restore,
+    restoreKey: restore ? key : undefined,
+    open(source, target) {
+      if (key) {
+        historyReturns.set(key, source);
+        if (historyReturns.size > 50)
+          historyReturns.delete(historyReturns.keys().next().value!);
+      }
+      if (!target) {
+        void navigate({
+          to: "/$accountBookId/dashboard",
+          params: { accountBookId },
+          search: { period: source.period },
+        });
+        return;
+      }
+      const destination = buildHistoryAccountDrillNavigation({
+        accountBookId,
+        target,
+        periodValue: source.period,
+      });
+      if (destination)
+        void navigate({
+          ...destination,
+          state: target.kind === "ledger" ? ledgerNavigationState : undefined,
+        });
+    },
+  };
 
   return (
     <Suspense fallback={null}>
@@ -104,6 +156,7 @@ export function ReportPageContent() {
           })
         }
         loadHistory={getPeriodHistory}
+        historyNavigation={historyNavigation}
         loadFundTransactions={getFundTransactions}
         loadBreakdownAverages={getBreakdownAverages}
         loadBreakdownComparisons={getBreakdownComparisons}

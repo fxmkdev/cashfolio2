@@ -11,6 +11,7 @@ import {
 } from "@/shared/reporting/history-scope";
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import type { ReportHistoryBatch } from "./monthly-history";
+import type { HistoryReturn } from "./point-navigation";
 import { priorWindows } from "./yearly-history";
 import {
   useReportHistory,
@@ -126,6 +127,7 @@ export function useHistoryView(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
   allowExtras = true,
+  restore?: HistoryReturn,
 ) {
   const { overview } = props;
   const showHistory = !!props.loadHistory;
@@ -136,6 +138,16 @@ export function useHistoryView(
   if (!canCompareYears && compareYears) setYearly(false);
   const yearly = annual || compareYears;
   const series = useChartSeries(props, showHistory, yearly, allowExtras);
+  // A drill into another Period reuses this component. Apply a snapshot only
+  // on return, so ordinary header changes keep the user's latest view.
+  const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
+  if (previousReturn !== restore) {
+    setPreviousReturn(restore);
+    if (restore) {
+      series.onChange(restore.view);
+      setYearly(canCompareYears && restore.yearly);
+    }
+  }
   const count = useMemo(
     () =>
       (!allowExtras || annual) && comparisonMode !== "previous"
