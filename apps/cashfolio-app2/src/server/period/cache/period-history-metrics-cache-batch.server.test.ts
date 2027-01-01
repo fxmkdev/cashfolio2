@@ -32,23 +32,31 @@ describe("History batch metrics cache", () => {
   beforeEach(resetHistoryMetricsCache);
   afterEach(cleanupHistoryMetricsCache);
 
+  it("isolates embedded pricing from annual and standalone scope lists", async () => {
+    for (const valuationMode of [undefined, "annual", "embedded"] as const) {
+      const args = { ...batchArgs, valuationMode };
+      const batch = await readPeriodHistoryMetricsBatch(args);
+      expect(batch.stats.hits).toBe(0);
+      for (const period of args.periods) await batch.load(input(period));
+      expect((await readPeriodHistoryMetricsBatch(args)).stats.hits).toBe(2);
+    }
+  });
+
   it("isolates annual report hits and recomputes incomplete points in mixed batches", async () => {
     const args = {
       ...batchArgs,
       periods: ["2024", "2025"],
-      includeValuation: true,
+      valuationMode: "annual" as const,
     };
     const incomplete = { flows: true, balances: true };
     const valuation = { expenses: "partial", netWorth: "unavailable" };
     loadPeriodHistoryPointMetricsWithCacheability.mockImplementation(
-      async ({ period, includeValuation }) => ({
+      async ({ period, valuationMode }) => ({
         metrics: createMetrics(
-          period === "2024" && includeValuation
-            ? { incomplete, valuation }
-            : {},
+          period === "2024" && valuationMode ? { incomplete, valuation } : {},
         ),
         cacheableFromPermanentValuationCache:
-          period !== "2024" || !includeValuation,
+          period !== "2024" || !valuationMode,
       }),
     );
     await getOrLoadPeriodHistoryPointMetrics(input("2024"));
@@ -80,7 +88,7 @@ describe("History batch metrics cache", () => {
       const args = {
         ...batchArgs,
         periods: ["2024", "2025"],
-        includeValuation: true,
+        valuationMode: "annual" as const,
       };
       const annualKey = (year: string) =>
         key(year).replace(":total", ":annual:total");
@@ -99,7 +107,10 @@ describe("History batch metrics cache", () => {
       expect(
         loadPeriodHistoryPointMetricsWithCacheability,
       ).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ period: "2024", includeValuation: true }),
+        expect.objectContaining({
+          period: "2024",
+          valuationMode: "annual" as const,
+        }),
       );
       expect((await readPeriodHistoryMetricsBatch(args)).stats.hits).toBe(2);
     },

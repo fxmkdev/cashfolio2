@@ -116,9 +116,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     throw new Error("Invalid lifetime History period.");
   return {
     ...book,
-    ...((data.annualReport || data.includeValuation) && {
-      includeValuation: true,
-    }),
+    ...(data.includeValuation === true && { includeValuation: true }),
     ...(data.lifetimePeriod && { lifetimePeriod: data.lifetimePeriod }),
     ...(data.annualReport === true && {
       annualReport: true,

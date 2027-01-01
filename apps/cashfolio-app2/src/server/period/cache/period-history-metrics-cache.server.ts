@@ -28,6 +28,7 @@ import {
   loadPeriodHistoryPointMetricsWithCacheability,
   type PeriodHistoryPointMetrics,
   type HistoryValuationContext,
+  type HistoryValuationMode,
 } from "../history/period-history-point-metrics.server";
 import type { HistoryMetricScopeFilter } from "../history/period-history-scopes.server";
 import { isHistoryMetricsCacheEntry } from "./period-history-metrics-cache-validation";
@@ -41,7 +42,7 @@ type MetricsInput = {
 };
 
 type MetricsBatchInput = {
-  includeValuation?: boolean;
+  valuationMode?: HistoryValuationMode;
   accountBookId: string;
   periods: string[];
   historyVersions?: HistoryCacheVersions;
@@ -180,10 +181,9 @@ async function readBatchEntries(
           accountBookId: args.accountBookId,
           periodValue: period,
         }),
-        // The original annual namespace isolates all reports that collect
-        // scoped pricing evidence from standalone History.
+        // Scope eligibility differs between ordinary and annual reports.
         scopeKey:
-          (args.includeValuation ? "annual:" : "") +
+          (args.valuationMode ? args.valuationMode + ":" : "") +
           getScopeKey(args.metricScopeFilter),
       }),
     ),
@@ -208,7 +208,7 @@ async function readBatchEntries(
 async function loadBatchMiss(
   input: MetricsInput & {
     baseData?: PeriodBaseData;
-    includeValuation?: boolean;
+    valuationMode?: HistoryValuationMode;
   },
   options: {
     redis: RedisClient | null;
@@ -271,7 +271,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
       const result =
         cached[index] ??
         (await loadBatchMiss(
-          { ...input, baseData, includeValuation: args.includeValuation },
+          { ...input, baseData, valuationMode: args.valuationMode },
           {
             redis,
             generation: args.generation,
@@ -288,7 +288,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
 async function loadMetricsAtRevision(
   args: MetricsInput & {
     baseData?: PeriodBaseData;
-    includeValuation?: boolean;
+    valuationMode?: HistoryValuationMode;
   },
   options: {
     redis: RedisClient;
@@ -316,7 +316,7 @@ async function loadMetricsAtRevision(
       period: args.period,
       metricScopeFilter: args.metricScopeFilter,
       baseData: args.baseData,
-      includeValuation: args.includeValuation,
+      valuationMode: args.valuationMode,
       valuationContext: isSharedResourceWork()
         ? undefined
         : args.valuationContext,

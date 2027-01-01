@@ -76,19 +76,19 @@ uses complete months independently of **Compare With**.
 
 ### Exploring embedded History
 
-Select a bar or balance marker in the Dashboard's History card, or use
-**Explore Period** to select the same dates by keyboard or touch. A separate
-action opens the destination. Escape clears the selection and returns focus to
-the picker. Zero values are selectable. Averages, reference lines and missing
-valuations have no action. Keep partial valuation warnings with the value.
+Select a bar or balance marker in the Dashboard's History card, or use **Explore
+Period** to select the same dates by keyboard or touch. A separate action opens
+the destination. Escape clears the selection and returns focus to the picker.
+Zero values are selectable. Averages, reference lines and missing valuations
+have no action. Keep partial valuation warnings with the value.
 
 Keep the chosen bar outlined or balance marker ringed while hovering elsewhere.
 Shade the chosen bar's column so a zero value stays visible. The picker and
 selection summary use the same localized month, year or rolling month range.
 Show exact dates for partial periods and include the closing date for balances.
 
-**Dashboard** opens the book for the point's dates. Show **Current Period**
-when those dates are already open. Standalone History keeps its double-click
+**Dashboard** opens the book for the point's dates. Show **Current Period** when
+those dates are already open. Standalone History keeps its double-click
 behavior. Both views use the same rules for detail links.
 
 - Income and Expenses offer **Category Ledger** for a single real category.
@@ -151,7 +151,9 @@ selected scope's unscaled total and status. An unavailable total leaves a gap in
 the selected Yearly bar. Monthly bars and the independent trailing window keep
 their own actual amounts. Monthly History offers an expense category in the
 picker when at least one month has a nonzero converted amount. A category with
-only unpriced bookings is absent.
+only unpriced bookings is absent. If an earlier priced month makes a category
+eligible, use the selected month's own pricing status for its History total.
+Keep monthly scope lists separate from annual and standalone cache entries.
 
 ### Display model
 

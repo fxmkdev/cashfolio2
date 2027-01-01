@@ -47,17 +47,45 @@ export function createEmptyHistoryPointMetrics(
   };
 }
 
+function gainHierarchies(
+  baseData: PeriodBaseData,
+  valuations: HistoryPointValuations,
+  includeZero: boolean,
+) {
+  const contributions = gainDisplayContributions(
+    Array.from(valuations.gainsLossesContributionByKey.values()),
+    includeZero ? valuations.activity : undefined,
+  );
+  const gains = {
+    contributions,
+    includeZero,
+    accountAttributionById: buildGainLossAccountAttribution(
+      baseData,
+      contributions,
+    ),
+    referenceCurrency: baseData.referenceCurrency,
+  };
+  return [
+    buildGainsLossesBreakdown({ ...gains, assetClasses: baseData.assetClasses })
+      .hierarchy,
+    buildGainsLossesBreakdown({
+      ...gains,
+      grouping: "accountStructure",
+      ...prepareGainLossStructure(baseData),
+    }).hierarchy,
+  ] as const;
+}
+
 export function assembleHistoryPointMetrics(args: {
+  annualReport?: boolean;
   baseData: PeriodBaseData;
   valuations: HistoryPointValuations;
   metricScopeFilter?: HistoryMetricScopeFilter;
 }): PeriodHistoryPointMetricsResult {
   const { baseData } = args;
-  const referenceCurrency = baseData.referenceCurrency;
+  const activity = args.annualReport ? args.valuations.activity : undefined;
   const {
     equityAggregation,
-    activity,
-    gainsLossesContributionByKey,
     holdingGainLossTotals,
     endOfPeriodBalanceStats,
     cashFlowResult,
@@ -114,35 +142,26 @@ export function assembleHistoryPointMetrics(args: {
     ),
     groups: allAccountGroups.filter((group) => group.id.startsWith("virtual:")),
   });
-  const contributions = gainDisplayContributions(
-    Array.from(gainsLossesContributionByKey.values()),
-    activity,
+  const hierarchies = gainHierarchies(
+    baseData,
+    args.valuations,
+    !!args.annualReport,
   );
-  const gains = {
-    contributions,
-    includeZero: !!activity,
-    accountAttributionById: buildGainLossAccountAttribution(
-      baseData,
-      contributions,
-    ),
-    referenceCurrency,
-  };
-  const gainsLossesBreakdown = buildGainsLossesBreakdown({
-    ...gains,
-    assetClasses: baseData.assetClasses,
-  });
-  const accountStructureGainsLossesBreakdown = buildGainsLossesBreakdown({
-    ...gains,
-    grouping: "accountStructure",
-    ...prepareGainLossStructure(baseData),
-  });
+  const [assetClasses, accountStructure] = hierarchies;
+  // A scope offered by an earlier month can have only missing quotes in
+  // this month. Include those accounts for pricing, not for the picker.
+  const pricing =
+    !args.annualReport &&
+    args.valuations.activity?.gains.gainsLosses.missing.size
+      ? gainHierarchies(baseData, args.valuations, true)
+      : hierarchies;
   const gainLossScopeOptions = [
     ...buildHistoryGainLossScopeOptions({
-      hierarchy: accountStructureGainsLossesBreakdown.hierarchy,
+      hierarchy: accountStructure,
       grouping: "accountStructure",
     }),
     ...buildHistoryGainLossScopeOptions({
-      hierarchy: gainsLossesBreakdown.hierarchy,
+      hierarchy: assetClasses,
       grouping: "assetClass",
     }),
   ];
@@ -154,9 +173,8 @@ export function assembleHistoryPointMetrics(args: {
       expenses: equityAggregation.expenseAmountByAccountId,
       netWorth: netWorthAmountByAccountId,
     },
-    gainsLossesHierarchy: gainsLossesBreakdown.hierarchy,
-    accountStructureGainsLossesHierarchy:
-      accountStructureGainsLossesBreakdown.hierarchy,
+    gainsLossesHierarchy: assetClasses,
+    accountStructureGainsLossesHierarchy: accountStructure,
     allAccountGroups,
   });
 
@@ -164,8 +182,7 @@ export function assembleHistoryPointMetrics(args: {
     metrics: {
       incomplete: args.valuations.incomplete,
       valuation: annualValuation(args.valuations, args.metricScopeFilter, [
-        gainsLossesBreakdown.hierarchy,
-        accountStructureGainsLossesBreakdown.hierarchy,
+        ...pricing,
       ]),
       totalReturn: roundedTotalReturn,
       savings: roundedSavings,

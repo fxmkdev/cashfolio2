@@ -72,8 +72,8 @@ it("separates embedded monthly pricing evidence from standalone and handles part
   expect(
     vi
       .mocked(readPeriodHistoryMetricsBatch)
-      .mock.calls.map(([args]) => args.includeValuation),
-  ).toEqual([undefined, true]);
+      .mock.calls.map(([args]) => args.valuationMode),
+  ).toEqual([undefined, "embedded"]);
   const filter = { metric: "netWorth", scope: "account:debt" };
   expect(readPeriodHistoryMetricsBatch).toHaveBeenLastCalledWith(
     expect.objectContaining({ metricScopeFilter: filter }),
@@ -83,7 +83,7 @@ it("separates embedded monthly pricing evidence from standalone and handles part
   });
   expect(metrics).toHaveBeenCalledWith(
     expect.objectContaining({
-      includeValuation: true,
+      valuationMode: "embedded",
       metricScopeFilter: filter,
     }),
   );

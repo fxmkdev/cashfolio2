@@ -116,9 +116,7 @@ export const Explore: Story = {
       /Groceries.*0\.00/,
     );
     await userEvent.tab();
-    await expect(
-      card.getByRole("button", { name: "Dashboard" }),
-    ).toHaveFocus();
+    await expect(card.getByRole("button", { name: "Dashboard" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(open).toHaveBeenCalledWith(
       expect.objectContaining({ period: "2026-02", view, yearly: false }),
@@ -182,9 +180,7 @@ export const Restore: Story = {
     );
     await userEvent.selectOptions(picker, "2026");
     await expect(card.getByText("Current Period")).toBeVisible();
-    await expect(
-      card.queryByRole("button", { name: "Dashboard" }),
-    ).toBeNull();
+    await expect(card.queryByRole("button", { name: "Dashboard" })).toBeNull();
     await expect(
       card.getByRole("button", { name: "Category Ledger" }),
     ).toBeVisible();
