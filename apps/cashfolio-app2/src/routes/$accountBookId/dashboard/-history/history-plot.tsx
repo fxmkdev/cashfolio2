@@ -82,11 +82,10 @@ function usePointSelection({
   const select = useCallback(
     (value: string) => {
       if (value === selected) return;
-      clearPendingReturn();
       discard?.();
       setSelected(value);
     },
-    [discard, clearPendingReturn, selected],
+    [discard, selected],
   );
   const scope = option?.value ?? "total";
   const choices = useMemo(
@@ -113,21 +112,31 @@ function usePointSelection({
   }, [options, choices, choice, chartTextColor, select]);
 
   useLayoutEffect(() => {
-    if (!source || restoring) return;
-    clearPendingReturn();
+    // Back may show cached data before revalidation replaces the picker.
+    // Restore once per picker until the reader changes the view or point.
+    if (!source || restoring || selected) return;
     if (
       source.view.metric !== metric ||
       source.view.scope !== scope ||
       source.yearly !== yearly
     )
-      return;
+      return clearPendingReturn();
     const choice = choices.find((item) => item.period === source.period);
     const element = picker.current;
-    if (!choice || !element) return;
+    if (!choice || !element) return clearPendingReturn();
     setSelected(choice.value);
     element.focus({ preventScroll: true });
     window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
-  }, [source, clearPendingReturn, choices, metric, scope, yearly, restoring]);
+  }, [
+    source,
+    clearPendingReturn,
+    choices,
+    metric,
+    scope,
+    yearly,
+    restoring,
+    selected,
+  ]);
 
   function clear() {
     select("");

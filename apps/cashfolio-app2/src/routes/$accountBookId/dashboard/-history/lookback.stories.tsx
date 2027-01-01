@@ -1,7 +1,8 @@
-import { Box } from "@mantine/core";
+import { Box, Button } from "@mantine/core";
+import { useState } from "react";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { ReportPageView } from "../-page-view";
+import { ReportPageView, type ReportPageViewProps } from "../-page-view";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import {
   chooseComparison,
@@ -131,6 +132,44 @@ export const Back: Story = {
       expect.objectContaining({ period: "2022-07", lookback: "3Y" }),
       undefined,
     );
+  },
+};
+
+function RefreshReport(props: ReportPageViewProps) {
+  const [overview, setOverview] = useState(props.overview);
+  return (
+    <>
+      <Button onClick={() => setOverview({ ...overview })}>
+        Refresh Report
+      </Button>
+      <ReportPageView {...props} overview={overview} />
+    </>
+  );
+}
+
+export const RefreshAfterBack: Story = {
+  args: Back.args,
+  render: (args) => <RefreshReport {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = await monthlyHistory(canvas);
+    const picker = () => card.getByRole("combobox", { name: "Explore Period" });
+    const refresh = canvas.getByRole("button", { name: "Refresh Report" });
+    await waitFor(() => expect(picker()).toHaveValue("2022-07"));
+    const initial = picker();
+    await userEvent.click(refresh);
+    await waitFor(() => expect(initial).not.toBeInTheDocument());
+    await waitFor(() => expect(picker()).toHaveValue("2022-07"));
+    await expect(picker()).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    const cleared = picker();
+    await userEvent.click(refresh);
+    await waitFor(() => expect(cleared).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(picker()).getAllByRole("option")).toHaveLength(37),
+    );
+    await expect(picker()).toHaveValue("");
+    await expect(refresh).toHaveFocus();
   },
 };
 
