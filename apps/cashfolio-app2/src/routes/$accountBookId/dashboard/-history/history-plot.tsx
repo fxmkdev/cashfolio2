@@ -9,7 +9,7 @@ import {
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
-import { LocalizedChart } from "@/components/charts/localized-chart";
+import { LookbackChart, type ChartLookback } from "./lookback-chart";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { interactiveOptions } from "./interactive-options";
 import {
@@ -44,6 +44,7 @@ export type ExploreHistory = {
 
 type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
+  range?: ChartLookback;
   options: AgCartesianChartOptions;
   colors: DashboardChartThemeColors;
   points: ReportHistoryBatch["points"];
@@ -54,7 +55,7 @@ type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
 
 export function HistoryPlot(props: PlotProps) {
   const { explore, options } = props;
-  if (!explore) return <LocalizedChart options={options} />;
+  if (!explore) return <LookbackChart options={options} range={props.range} />;
   return <InteractivePlot {...props} explore={explore} />;
 }
 
@@ -242,7 +243,7 @@ function InteractivePlot(props: InteractiveProps) {
   }
   return (
     <>
-      <LocalizedChart options={chart} />
+      <LookbackChart options={chart} range={props.range} />
       {choices.length > 0 && (
         <Stack
           ref={actions}

@@ -14,7 +14,7 @@ import {
   monthlyActuals,
   olderBook,
 } from "./card.story-fixtures";
-import { monthlyHistory } from "./card.story-helpers";
+import { expectActiveRange, monthlyHistory } from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
 
 const meta = {
@@ -50,6 +50,7 @@ export const Months: Story = {
       name: "Explore Period",
     });
     const options = () => within(picker).getAllByRole("option");
+    await expectActiveRange(card, "1Y");
     await expect(options()).toHaveLength(13);
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
     await userEvent.click(card.getByRole("button", { name: "3Y" }));
@@ -87,22 +88,20 @@ export const Retry: Story = {
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
+    await expectActiveRange(card, "1Y");
     await userEvent.click(card.getByRole("button", { name: "5Y" }));
     const button = await card.findByRole("button", { name: "Retry" });
-    await expect(card.getByRole("button", { name: "1Y" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expectActiveRange(card, "1Y");
     await expect(within(picker).getAllByRole("option")).toHaveLength(13);
+    await userEvent.click(card.getByRole("button", { name: "5Y" }));
+    await expectActiveRange(card, "1Y");
+    await expect(retry).toHaveBeenCalledTimes(2);
     await userEvent.click(button);
     await waitFor(() =>
       expect(within(picker).getAllByRole("option")).toHaveLength(61),
     );
     await expect(card.queryByRole("alert")).toBeNull();
-    await expect(card.getByRole("button", { name: "5Y" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expectActiveRange(card, "5Y");
   },
 };
 
@@ -125,6 +124,7 @@ export const Back: Story = {
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
+    await expectActiveRange(card, "3Y");
     await waitFor(() => expect(picker).toHaveFocus());
     await expect(picker).toHaveValue("2022-07");
     await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
@@ -196,7 +196,7 @@ export const YearToDate: Story = {
     const card = await monthlyHistory(within(canvasElement));
     await card.findByText("Total");
     await expect(
-      card.queryByRole("group", { name: "History Range" }),
+      card.queryByRole("toolbar", { name: "History Range" }),
     ).toBeNull();
     await userEvent.click(card.getByText("Yearly"));
     await card.findByRole("button", { name: "3Y" });
@@ -220,10 +220,7 @@ export const YearToDate: Story = {
     await expect(card.queryByText("Change")).toBeNull();
     await chooseComparison(canvasElement, "Historical Average");
     await expect(await card.findByText(/Average \(3 Years\)/)).toBeVisible();
-    await expect(card.getByRole("button", { name: "All" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expectActiveRange(card, "All");
     await userEvent.selectOptions(picker, "2022");
     await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
     await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
@@ -239,18 +236,11 @@ export const YearToDate: Story = {
       }),
     );
     await card.findByRole("group", { name: "Expenses" });
-    await waitFor(() =>
-      expect(card.getByRole("button", { name: "All" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      ),
-    );
+    await expectActiveRange(card, "All");
     await userEvent.click(card.getByText("Monthly"));
     await card.findByText("Total");
     await userEvent.click(card.getByText("Yearly"));
-    await expect(
-      await card.findByRole("button", { name: "3Y" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expectActiveRange(card, "3Y");
   },
 };
 
@@ -279,7 +269,70 @@ export const ChangedPublication: Story = {
       await card.findByRole("button", { name: "Reload Dashboard" }),
     ).toBeVisible();
     await expect(
-      card.queryByRole("group", { name: "History Range" }),
+      card.queryByRole("toolbar", { name: "History Range" }),
     ).toBeNull();
+  },
+};
+
+export const Dropdown: Story = {
+  args: Retry.args,
+  beforeEach: Retry.beforeEach,
+  play: async ({ canvasElement, args }) => {
+    const region = await within(canvasElement).findByRole("region", {
+      name: "Monthly History",
+    });
+    const card = within(region);
+    const body = within(canvasElement.ownerDocument.body);
+    const toolbar = () =>
+      within(card.getByRole("toolbar", { name: "History Range" }));
+    await expectActiveRange(card, "1Y");
+    // Force AG's compact layout even on a wide test runner.
+    region.style.width = "220px";
+    await waitFor(() =>
+      expect(toolbar().getAllByRole("button")).toHaveLength(1),
+    );
+    await userEvent.click(toolbar().getByRole("button", { name: "1Y" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "3Y" }));
+    const retry = await card.findByRole("button", { name: "Retry" });
+    await waitFor(() =>
+      expect(toolbar().getByRole("button", { name: "1Y" })).toBeVisible(),
+    );
+    await userEvent.click(retry);
+    await waitFor(() =>
+      expect(toolbar().getByRole("button", { name: "3Y" })).toBeVisible(),
+    );
+    await expect(body.queryByRole("menuitem", { name: "3Y" })).toBeNull();
+    region.style.width = "";
+    await expectActiveRange(card, "3Y");
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
+  },
+};
+
+export const SupersededRequest: Story = {
+  args: {
+    loadHistory: fn<LoadReportHistory>(async ({ data, signal }) => {
+      if (data.before === "2024-07")
+        await new Promise<void>((resolve) =>
+          signal.addEventListener("abort", () => resolve(), { once: true }),
+        );
+      return monthlyActuals(data);
+    }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await expectActiveRange(card, "1Y");
+    const button = card.getByRole("button", { name: "3Y" });
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(args.loadHistory).toHaveBeenCalledTimes(2));
+    await expectActiveRange(card, "1Y");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(13);
+    await userEvent.click(card.getByRole("button", { name: "6M" }));
+    await expectActiveRange(card, "6M");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };

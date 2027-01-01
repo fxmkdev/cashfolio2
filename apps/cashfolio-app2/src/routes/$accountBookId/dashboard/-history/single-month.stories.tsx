@@ -3,7 +3,11 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { loadHistory, monthlyActuals } from "./card.story-fixtures";
-import { monthlyHistory, selectGroceries } from "./card.story-helpers";
+import {
+  expectActiveRange,
+  monthlyHistory,
+  selectGroceries,
+} from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
 
 const meta = {
@@ -129,13 +133,11 @@ export const Lookback: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await expect(
-      await history.findByRole("button", { name: "All" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expectActiveRange(history, "All");
     await expect(history.queryByRole("slider")).toBeNull();
     const short = history.getByRole("button", { name: "6M" });
     await userEvent.click(short);
-    await expect(short).toHaveAttribute("aria-pressed", "true");
+    await expectActiveRange(history, "6M");
     await expect(
       history.getByText(/Mar 1.*17, 2026/, { selector: "p" }),
     ).toBeVisible();

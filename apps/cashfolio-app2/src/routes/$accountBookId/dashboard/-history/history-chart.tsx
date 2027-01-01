@@ -6,7 +6,7 @@ import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import { useMemo } from "react";
-import { LookbackControls } from "./lookback-controls";
+import { LookbackStatus } from "./lookback-status";
 import { useLookback } from "./use-lookback";
 import type { Lookback } from "./chart-range";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -183,14 +183,21 @@ function ComparisonChart(props: ChartProps & { seriesLabel: string }) {
         issue={summary.issue}
         range={yearly?.range ?? selectedMonthLabel(overview, locale)}
       />
-      <LookbackControls
-        range={range}
-        onChange={(value) => {
-          explore?.discard?.();
-          setLookback(value);
-        }}
-      />
+      <LookbackStatus range={range} />
       <HistoryPlot
+        range={
+          presets.length > 1
+            ? {
+                presets,
+                shown,
+                target,
+                onChange(value) {
+                  explore?.discard?.();
+                  setLookback(value);
+                },
+              }
+            : undefined
+        }
         {...{
           explore: explore && {
             ...explore,

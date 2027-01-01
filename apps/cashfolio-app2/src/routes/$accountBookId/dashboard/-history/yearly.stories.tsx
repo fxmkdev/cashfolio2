@@ -9,6 +9,7 @@ import {
 } from "../-page-view.story-meta";
 import {
   enableRolling,
+  expectActiveRange,
   monthlyHistory,
   selectGroceries,
 } from "./card.story-helpers";
@@ -93,10 +94,7 @@ export const SharedComparisons: Story = {
         await history.findByText(/Average \(3 Years\)/);
       else await expect(history.queryByText("Change")).toBeNull();
       await expect(history.queryByText("Previous Year")).toBeNull();
-      await expect(history.getByRole("button", { name: "3Y" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      await expectActiveRange(history, "3Y");
       await expect(
         canvas
           .getByTestId("period-stat-card-expenses")
