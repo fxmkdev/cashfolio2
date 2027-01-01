@@ -372,11 +372,14 @@ export function ReportHistoryCard(
           explore={
             props.navigation && {
               open: props.navigation.open,
-              discard: props.navigation.discard,
+              discard: props.history.discardReturn,
               option,
               yearly,
-              // A restored year may arrive after the current bar.
-              pending: years?.loading ? undefined : props.history.pendingReturn,
+              // Keep Back pending until prior years arrive, including after Retry.
+              pending:
+                years?.loading || years?.error
+                  ? undefined
+                  : props.history.pendingReturn,
               clearPendingReturn: props.history.clearPendingReturn,
             }
           }

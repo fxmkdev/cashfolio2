@@ -259,6 +259,7 @@ export function useHistoryView(
     ...series,
     pendingReturn,
     clearPendingReturn,
+    discardReturn,
     onChange,
     lines,
     showHistory,
