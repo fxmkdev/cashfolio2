@@ -59,7 +59,7 @@ export const Manual: Story = {
     const history = within(
       await canvas.findByRole("region", { name: "Monthly History" }),
     );
-    await history.findByText(/Mar 1.*17, 2026/);
+    await history.findByText(/Mar 1.*17, 2026/, { selector: "p" });
     await history.findByText(
       "Trailing Monthly Average (Last 12 Complete Months)",
     );
