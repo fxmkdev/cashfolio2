@@ -1,3 +1,4 @@
+import { luminance } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
@@ -60,6 +61,52 @@ export const ArchivedLedgerView: Story = {
   name: "Archived Ledger Playground",
   tags: ["!regression"],
   play: undefined,
+};
+
+async function expectHighlightedLabel(name: string) {
+  const label = screen.getByText(name);
+  const option = label.closest<HTMLElement>('[role="option"]')!;
+  await expect(option).toHaveAttribute("data-combobox-selected");
+  const row = getComputedStyle(option);
+  const foreground = getComputedStyle(label).color;
+  await expect(foreground).toBe(row.color);
+  const badge = within(option).getByText("Archived");
+  await expect(getComputedStyle(badge).color).toBe(row.color);
+  const contrast =
+    (luminance(foreground) + 0.05) / (luminance(row.backgroundColor) + 0.05);
+  await expect(contrast).toBeGreaterThanOrEqual(4.5);
+}
+
+export const ArchivedHighlightLight: Story = {
+  ...ArchivedLedgerView,
+  name: "Archived Highlight Light Interaction Test",
+  parameters: { colorScheme: "light" },
+  tags: ["regression", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /^Switch Account:/ }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Accounts",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    await userEvent.type(search, "Closed Savings");
+    const label = screen.getByText("Closed Savings");
+    const muted = getComputedStyle(label).color;
+    await userEvent.keyboard("{ArrowDown}");
+    await expectHighlightedLabel("Closed Savings");
+    await expect(getComputedStyle(label).color).not.toBe(muted);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expectHighlightedLabel("Old Bank");
+    await expect(getComputedStyle(label).color).toBe(muted);
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+export const ArchivedHighlightDark: Story = {
+  ...ArchivedHighlightLight,
+  name: "Archived Highlight Dark Interaction Test",
+  parameters: { colorScheme: "dark" },
 };
 
 export const ArchivedLedger: Story = {

@@ -299,18 +299,19 @@ Search matches full hierarchy paths and aliases, preserving ancestor context.
 Slashes inside names remain literal. The footer counts matching archived
 accounts even when hidden. If no accounts are visible, show “No accounts found”
 and keep the footer available. Toggling preserves the search, focus and branch
-expansion. Clear the keyboard highlight if the highlighted row disappears.
-Selecting an account opens its ledger and preserves the selected month, year, or
-All Periods state, subject to existing account-book date bounds. Transaction
-targeting and bulk selection are cleared. Normal browser history returns to the
-previous ledger. Arrow Down from search highlights the current account or first
-matching account. If only collapsed groups are visible, it highlights the first
-group. Focus stays in search, with the highlighted option exposed through
-`aria-activedescendant`. Up/Down browse options; Left/Right navigate branches
-and Enter activates an account or toggles a group. Selection, Escape, outside
-click, and the title button close the popover. Dismissal restores focus to the
-title button. Keep the popover within the viewport and its tree scrollable on
-narrow layouts.
+expansion. On the highlighted row, use the row's foreground color for archived
+names and badges. Clear the keyboard highlight if the highlighted row
+disappears. Selecting an account opens its ledger and preserves the selected
+month, year, or All Periods state, subject to existing account-book date bounds.
+Transaction targeting and bulk selection are cleared. Normal browser history
+returns to the previous ledger. Arrow Down from search highlights the current
+account or first matching account. If only collapsed groups are visible, it
+highlights the first group. Focus stays in search, with the highlighted option
+exposed through `aria-activedescendant`. Up/Down browse options; Left/Right
+navigate branches and Enter activates an account or toggles a group. Selection,
+Escape, outside click, and the title button close the popover. Dismissal
+restores focus to the title button. Keep the popover within the viewport and its
+tree scrollable on narrow layouts.
 
 ## Document Title Pattern
 

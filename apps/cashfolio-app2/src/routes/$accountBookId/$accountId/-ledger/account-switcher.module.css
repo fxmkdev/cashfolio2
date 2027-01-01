@@ -52,3 +52,13 @@
 .options :global(.mantine-Badge-root) {
   flex-shrink: 0;
 }
+
+.options [data-combobox-selected] {
+  --mantine-color-dimmed: currentColor;
+  background-color: var(--mantine-primary-color-8);
+}
+
+.options [data-combobox-selected] :global(.mantine-Badge-root) {
+  color: inherit;
+  background-color: var(--mantine-primary-color-9);
+}
