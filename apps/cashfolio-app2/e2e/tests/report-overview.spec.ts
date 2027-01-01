@@ -465,3 +465,36 @@ test("Previous and Next keep July to June together", async ({ page }) => {
   await page.getByRole("button", { name: "Next Period" }).click();
   await expect(page).toHaveURL(path + "12m-2026-06");
 });
+
+test("Dashboard loads earlier balance points and restores the native range on Back", async ({
+  page,
+}) => {
+  const source = `/${seeded.accountBookId}/dashboard?period=2025-06`;
+  await page.goto(source);
+  const history = page.getByRole("region", { name: "Monthly History" });
+  await page.getByTestId("period-stat-card-netWorth").click();
+  await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
+  const picker = history.getByRole("combobox", { name: "Explore Period" });
+  const toolbar = history.getByRole("toolbar", { name: "History Range" });
+  await expect(toolbar.getByRole("button", { name: "1Y" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  const threeYears = toolbar.getByRole("button", { name: "3Y" });
+  await threeYears.click();
+  await expect(picker.locator('option[value="2022-07"]')).toHaveText(
+    "July 2022",
+  );
+  await expect(threeYears).toHaveAttribute("aria-current", "true");
+  await expect(page).toHaveURL(source);
+  await picker.selectOption("2022-07");
+  await history.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await expect(page).toHaveURL(
+    `/${seeded.accountBookId}/dashboard?period=2022-07`,
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(source);
+  await expect(threeYears).toHaveAttribute("aria-current", "true");
+  await expect(picker).toHaveValue("2022-07");
+  await expect(picker).toBeFocused();
+});

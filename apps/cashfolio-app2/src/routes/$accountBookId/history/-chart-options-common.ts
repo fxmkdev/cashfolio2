@@ -1,3 +1,4 @@
+import { getHistoryRangeControlStyles } from "@/components/charts/history-range-styles";
 import type { TFunction } from "i18next";
 import { dashboardThemeParams } from "@/components/charts/dashboard-chart-theme";
 import {
@@ -8,10 +9,7 @@ import type { AgCartesianChartOptions } from "ag-charts-community";
 import type { HistoryChartOptionsArgs } from "./-chart-options-types";
 import { currentHistoryPeriod, type HistoryChartDatum } from "./-chart-data";
 import { getAxisDomainForMetric } from "./-chart-options-axis-domain";
-import {
-  getHistoryRangeButtons,
-  getHistoryRangeControlStyles,
-} from "./-range-controls";
+import { getHistoryRangeButtons } from "./-range-controls";
 import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
 
 export function createHistorySeriesContext(

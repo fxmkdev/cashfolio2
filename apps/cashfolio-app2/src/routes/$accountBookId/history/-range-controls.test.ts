@@ -1,9 +1,9 @@
+import { getHistoryRangeControlStyles } from "@/components/charts/history-range-styles";
 import type { MantineTheme } from "@mantine/core";
 import { describe, expect, test } from "vitest";
 import {
   getDefaultRangeButtonLabel,
   getHistoryRangeButtons,
-  getHistoryRangeControlStyles,
 } from "./-range-controls";
 
 const mockTheme = {

@@ -9,7 +9,7 @@ import {
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
-import { LocalizedChart } from "@/components/charts/localized-chart";
+import { LookbackChart, type ChartLookback } from "./lookback-chart";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { interactiveOptions } from "./interactive-options";
 import {
@@ -38,10 +38,13 @@ export type ExploreHistory = {
   clearPendingReturn: () => void;
   option?: HistoryScopeOption;
   yearly: boolean;
+  lookback?: HistoryReturn["lookback"];
+  restoring?: boolean;
 };
 
 type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
+  range?: ChartLookback;
   options: AgCartesianChartOptions;
   colors: DashboardChartThemeColors;
   points: ReportHistoryBatch["points"];
@@ -52,14 +55,21 @@ type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
 
 export function HistoryPlot(props: PlotProps) {
   const { explore, options } = props;
-  if (!explore) return <LocalizedChart options={options} />;
+  if (!explore) return <LookbackChart options={options} range={props.range} />;
   return <InteractivePlot {...props} explore={explore} />;
 }
 
 type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
 function usePointSelection({
-  explore: { pending: source, clearPendingReturn, option, yearly, discard },
+  explore: {
+    pending: source,
+    clearPendingReturn,
+    option,
+    yearly,
+    discard,
+    restoring,
+  },
   points,
   metric,
   overview,
@@ -84,6 +94,7 @@ function usePointSelection({
     [points, overview, metric, locale],
   );
   const choice = choices.find((item) => item.value === selected);
+  if (selected && !choice) setSelected("");
   const chart = useMemo(() => {
     if (!choices.length) return options;
     return interactiveOptions(
@@ -102,21 +113,31 @@ function usePointSelection({
   }, [options, choices, choice, chartTextColor, select]);
 
   useLayoutEffect(() => {
-    if (!source) return;
-    clearPendingReturn();
+    // Back may show cached data before revalidation replaces the picker.
+    // Restore once per picker until the reader changes the view or point.
+    if (!source || restoring || selected) return;
     if (
       source.view.metric !== metric ||
       source.view.scope !== scope ||
       source.yearly !== yearly
     )
-      return;
+      return clearPendingReturn();
     const choice = choices.find((item) => item.period === source.period);
     const element = picker.current;
-    if (!choice || !element) return;
+    if (!choice || !element) return clearPendingReturn();
     setSelected(choice.value);
     element.focus({ preventScroll: true });
     window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
-  }, [source, clearPendingReturn, choices, metric, scope, yearly]);
+  }, [
+    source,
+    clearPendingReturn,
+    choices,
+    metric,
+    scope,
+    yearly,
+    restoring,
+    selected,
+  ]);
 
   function clear() {
     select("");
@@ -212,6 +233,7 @@ function InteractivePlot(props: InteractiveProps) {
     open(
       {
         view: { metric, scope: option?.value ?? "total" },
+        ...(props.explore.lookback && { lookback: props.explore.lookback }),
         yearly,
         period: choice.period,
         offset: picker.current.getBoundingClientRect().top,
@@ -221,7 +243,7 @@ function InteractivePlot(props: InteractiveProps) {
   }
   return (
     <>
-      <LocalizedChart options={chart} />
+      <LookbackChart options={chart} range={props.range} />
       {choices.length > 0 && (
         <Stack
           ref={actions}

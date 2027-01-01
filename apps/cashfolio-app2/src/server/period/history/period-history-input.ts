@@ -29,6 +29,7 @@ export type HistoryInput = {
   includeValuation?: boolean;
   overviewRevision?: string;
   comparisonPeriod?: string;
+  contextYearOffset?: number;
   comparisonMode?: ChosenComparison;
   before?: string;
   pageSize: number;
@@ -77,6 +78,22 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     data.comparisonPeriod,
   );
   const mode = data.comparisonMode;
+  const offset = data.contextYearOffset;
+  if (
+    offset !== undefined &&
+    (typeof offset !== "number" ||
+      !Number.isInteger(offset) ||
+      offset < COMPARISON_YEARS ||
+      !comparison ||
+      (comparison.granularity !== "year" &&
+        comparison.granularity !== "rolling") ||
+      mode !== undefined ||
+      data.includeValuation !== true ||
+      typeof data.pageSize !== "number" ||
+      data.pageSize > COMPARISON_YEARS ||
+      comparison.year - offset - data.pageSize < 1000)
+  )
+    throw new Error("Invalid History context window.");
   if (data.includeValuation !== undefined && data.includeValuation !== true)
     throw new Error("Invalid History valuation request.");
   if (
@@ -96,7 +113,9 @@ export function validateHistoryInput(data: unknown): HistoryInput {
           ? granularity !== "month" ||
             (data.pageSize !== 1 && data.pageSize !== COMPARISON_MONTHS)
           : granularity !== "year" ||
-            (!mode && data.pageSize !== COMPARISON_YEARS)))
+            (!mode &&
+              offset === undefined &&
+              data.pageSize !== COMPARISON_YEARS)))
   )
     throw new Error("Invalid History comparison period.");
   if (
@@ -123,6 +142,7 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       overviewRevision: requireStringField(data, "overviewRevision"),
     }),
     comparisonPeriod: comparison?.value,
+    ...(offset !== undefined && { contextYearOffset: offset }),
     ...(mode && { comparisonMode: mode }),
     before: readHistoryCursor(data.before),
     granularity,

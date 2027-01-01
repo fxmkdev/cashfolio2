@@ -206,7 +206,9 @@ function ReportContent({
 
         {showHistory ? (
           <ReportHistoryCard
-            key={historyNavigation?.restoreKey}
+            key={JSON.stringify([accountBookId, historyNavigation?.restoreKey])}
+            accountBookId={accountBookId}
+            loadHistory={loadHistory}
             overview={overview}
             colors={colors}
             currencyFormatter={currencyFormatter}

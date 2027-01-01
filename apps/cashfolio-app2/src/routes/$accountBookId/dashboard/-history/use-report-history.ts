@@ -26,7 +26,7 @@ import {
   type ReportHistoryBatch,
 } from "./monthly-history";
 
-const scopeKeys = {
+export const scopeKeys = {
   income: "incomeScope",
   expenses: "expenseScope",
   cashFlow: "cashFlowScope",
@@ -45,6 +45,7 @@ type HistoryWindow = {
   lifetimePeriod?: string;
   overviewRevision?: string | null;
   comparisonPeriod?: string;
+  contextYearOffset?: number;
   comparisonMode?: ChosenComparison;
   pageSize: number;
   before?: string;
@@ -86,7 +87,7 @@ function historyRange(
     : overview;
 }
 
-function matchesScope(
+export function matchesScope(
   batch: ReportHistoryBatch,
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,

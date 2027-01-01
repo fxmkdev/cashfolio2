@@ -1,5 +1,10 @@
 import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
+import {
+  historyPointIssue,
+  monthlyHeading,
+  type HistoryCoverage,
+} from "./point-navigation";
 import type { TFunction } from "i18next";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import type {
@@ -7,7 +12,11 @@ import type {
   PeriodHistoryPoint,
 } from "@/server/period-history";
 import type { UserLocale } from "@/user-locale";
-import type { AgCartesianChartOptions } from "ag-charts-community";
+import type {
+  AgAreaSeriesOptions,
+  AgBarSeriesOptions,
+  AgCartesianChartOptions,
+} from "ag-charts-community";
 import {
   getHistoryMetricLabel,
   isAreaHistoryMetric,
@@ -136,9 +145,52 @@ export function matchesReportHistory(
 
 export const MONTHLY_CHART_HEIGHT = 320;
 
+function setActualTooltip(
+  series: AgAreaSeriesOptions | AgBarSeriesOptions,
+  label: string,
+  metric: HistoryMetric,
+  currencyFormatter: Intl.NumberFormat,
+  t: TFunction<string>,
+  locale: UserLocale,
+  monthlyCoverage?: HistoryCoverage,
+) {
+  const tooltipData = (point: PeriodHistoryPoint) => [
+    {
+      label,
+      value: formatHistoryActual(
+        point[metric],
+        historyPointIssue(point, metric),
+        currencyFormatter,
+        t,
+      ),
+    },
+  ];
+  if (series.type === "bar") {
+    const heading = monthlyCoverage && monthlyHeading(monthlyCoverage, locale);
+    series.tooltip = {
+      renderer: ({ datum }: { datum: PeriodHistoryPoint }) => ({
+        heading: heading?.(datum) ?? datum.periodLabel,
+        data: tooltipData(datum),
+      }),
+    };
+  } else {
+    const renderBalance = series.tooltip?.renderer;
+    series.tooltip = {
+      renderer: (params) => {
+        const balance = renderBalance?.(params);
+        return {
+          ...(typeof balance === "object" && balance),
+          data: tooltipData(params.datum),
+        };
+      },
+    };
+  }
+}
+
 export function reportHistoryOptions(
   {
     points,
+    overview,
     metric,
     seriesLabel,
     yearly = false,
@@ -151,6 +203,7 @@ export function reportHistoryOptions(
     locale,
   }: {
     points: PeriodHistoryPoint[];
+    overview?: HistoryCoverage;
     metric: HistoryMetric;
     seriesLabel?: string;
     yearly?: boolean;
@@ -169,7 +222,7 @@ export function reportHistoryOptions(
       !yearly || points.at(-1)?.periodValue.startsWith("12m-")
         ? "short"
         : undefined,
-    year: yearly ? "numeric" : undefined,
+    year: yearly || (singleMonth && points.length > 12) ? "numeric" : undefined,
     timeZone: "UTC",
   });
   const compact = new Intl.NumberFormat(locale, {
@@ -198,23 +251,16 @@ export function reportHistoryOptions(
   const series = isAreaHistoryMetric(metric)
     ? createHistoryAreaSeries(args, context)
     : createHistoryBarSeries(args, context);
-  if (yearly && !annual && series.type === "bar") {
-    series.tooltip = {
-      renderer: ({ datum }: { datum: PeriodHistoryPoint }) => ({
-        heading: datum.periodLabel,
-        data: [
-          {
-            label: context.flowSeriesLabel,
-            value: formatHistoryActual(
-              datum[metric],
-              datum.valuation?.[metric],
-              currencyFormatter,
-              t,
-            ),
-          },
-        ],
-      }),
-    };
+  if (!annual) {
+    setActualTooltip(
+      series,
+      context.flowSeriesLabel,
+      metric,
+      currencyFormatter,
+      t,
+      locale,
+      yearly ? undefined : overview,
+    );
   }
   return {
     data: points.map((point, index) => {

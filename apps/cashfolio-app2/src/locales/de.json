@@ -748,6 +748,7 @@
     "historyLines": "Linien",
     "historyLinesIncomplete": "Einige Linienwerte beruhen auf unvollständigen Bewertungen.",
     "historyPeriod": "Zeitraum für den Verlauf",
+    "historyRange": "Diagrammzeitraum",
     "historyRolling": "Gleitender Durchschnitt",
     "historyRollingEmpty": "Der gleitende Durchschnitt erfordert mindestens einen vollständigen Zeitraum im gewählten Bereich.",
     "historyRollingFailed": "Frühere Zeiträume konnten nicht geladen werden. Einige gleitende Durchschnitte fehlen.",

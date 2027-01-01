@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 export async function monthlyHistory(canvas: ReturnType<typeof within>) {
   return within(await canvas.findByRole("region", { name: "Monthly History" }));
@@ -31,4 +31,16 @@ export async function enableRolling(canvasElement: HTMLElement) {
     ),
   );
   await userEvent.keyboard("{Escape}");
+}
+
+export async function expectActiveRange(
+  history: ReturnType<typeof within>,
+  name: string,
+) {
+  await waitFor(() =>
+    expect(history.getByRole("button", { name, exact: true })).toHaveAttribute(
+      "aria-current",
+      "true",
+    ),
+  );
 }

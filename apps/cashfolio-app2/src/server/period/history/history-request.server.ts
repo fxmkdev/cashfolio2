@@ -25,6 +25,7 @@ import {
 import { getHistoryWindow } from "./history-window";
 import { comparisonRange } from "../../../shared/reporting/comparison-calendar";
 import { comparisonPeriods } from "../../../shared/reporting/comparison-periods";
+import { yearlyComparisons } from "../../../shared/reporting/yearly-comparisons";
 import { toUtcPlainDate } from "../../../shared/temporal-adapters";
 import { resolvePeriodSelection } from "../period-selection";
 import {
@@ -155,14 +156,23 @@ function requestWindow(data: HistoryInput, minDate: Date, now: Date) {
     now,
   });
   const end = toUtcPlainDate(selected.to);
-  const windows = comparisonPeriods(
-    end.toString(),
-    selected.granularity,
-    minDate.toISOString(),
-    data.pageSize,
-    comparisonRange(selected.multiYear, selected.from.toISOString()),
-    data.comparisonMode,
-  );
+  const windows =
+    data.contextYearOffset !== undefined
+      ? yearlyComparisons(
+          end.toString(),
+          selected.granularity === "rolling",
+          minDate.toISOString(),
+          data.contextYearOffset,
+          data.pageSize,
+        )
+      : comparisonPeriods(
+          end.toString(),
+          selected.granularity,
+          minDate.toISOString(),
+          data.pageSize,
+          comparisonRange(selected.multiYear, selected.from.toISOString()),
+          data.comparisonMode,
+        );
   const partial =
     selected.granularity === "month"
       ? end.day !== end.daysInMonth

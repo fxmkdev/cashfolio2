@@ -69,9 +69,44 @@ Changing the period or comparison from the header keeps the current card in view
 while History and comparison rows resize. If the card itself disappears, return
 to the summary or the empty report.
 
-Single-month reports keep History in Monthly mode. Highlight the selected month
-after up to 11 earlier months. Label its total or closing balance with the
-month, showing the actual dates for a month in progress.
+### History lookbacks
+
+Charts that divide the report into months or years always show the covered
+period. Only offer lookbacks when one point represents the selected report. Keep
+that point highlighted at the right edge and count it in every preset.
+
+- Single-month reports offer **6M**, **1Y** (default), **3Y**, **5Y** and
+  **All**. For June 2025, 3Y shows July 2022 through June 2025.
+- Yearly context offers **3Y** (default), **5Y**, **10Y** and **All**. A 2025
+  report starts with 2023–2025. Keep the existing year-to-date cutoffs and
+  rolling windows.
+
+**All** shows the eligible history through the selected report. Omit shortcuts
+that exceed or duplicate All and hide a lone choice.
+
+Use AG Charts’ native range buttons and compact dropdown. The Dashboard loads
+older pages and supplies only the visible points to the chart. The controls
+always show that entire set, with free zoom, panning and the navigator disabled.
+While a request is pending or after a failure, keep the last successful range
+active and its points available. Retry resumes at the missing page after a
+temporary failure. If the book revision changed, offer Reload Dashboard
+immediately.
+
+AG Charts can lose the active preset after a chart update or resize. Share
+standalone History’s bounded button restoration, ignoring synthetic clicks when
+loading Dashboard data. In compact mode, synchronize the dropdown label directly
+because clicking a hidden preset would open the menu.
+
+Keep the lookback across metric, scope and comparison changes, including **Show
+History** from a breakdown. Reset it for a new book, period or chart mode.
+
+Lookbacks leave report figures, scope options, breakdowns, averages and
+**Compare With** unchanged. Label partial periods with the dates covered. Only
+visible points appear in **Explore Period**. Clear a hidden selection. On hover,
+show the same covered dates for monthly flows and the closing date for balances.
+Keep partial valuation warnings next to the amount in both tooltips. When a
+monthly bar shares a tooltip with trend lines, use one heading with the exact
+covered dates for all rows.
 
 ### Exploring embedded History
 
@@ -101,8 +136,8 @@ behavior. Both views use the same rules for detail links.
 Use the point's actual dates for every action, including partial opening and
 closing periods, earlier lookback months and prior year-to-date comparisons. A
 balance shows the closing date and opens the period ending on that date. Browser
-Back restores the source dashboard, metric, scope, chart mode, point and picker
-position on repeated visits during the session. Changing the selection, chart
+Back restores the source dashboard, metric, scope, chart mode, lookback, point
+and picker position after the needed pages load. Changing the selection, chart
 view or book revision invalidates the saved point. Embedded History requests
 pricing evidence for each metric and scope, including partial comparisons. An
 unavailable close leaves a gap while a valued zero remains selectable.

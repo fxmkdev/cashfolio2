@@ -748,6 +748,7 @@
     "historyLines": "Lines",
     "historyLinesIncomplete": "Some line values use incomplete valuations.",
     "historyPeriod": "History Period Mode",
+    "historyRange": "History Range",
     "historyRolling": "Rolling Average",
     "historyRollingEmpty": "The rolling average needs at least one complete period in this range.",
     "historyRollingFailed": "Earlier periods could not be loaded. Some rolling averages are missing.",

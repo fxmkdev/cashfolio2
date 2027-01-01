@@ -1,13 +1,7 @@
-import { historyLineModel, type HistoryLineModel } from "./line-series";
+import { historyLineModel } from "./line-series";
 import { LinesMenu, LineStatus, type Lines } from "./line-controls";
-import {
-  HistoryFigures,
-  HistoryRequestStatus,
-  type HistoryComparison,
-} from "./figures";
+import { HistoryRequestStatus } from "./figures";
 import { monthlySeries } from "./annual-history";
-import { rangeLabel } from "@/shared/reporting/calendar-range";
-import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -15,194 +9,21 @@ import {
   Card,
   Center,
   Group,
-  VisuallyHidden,
   SegmentedControl,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
-import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useMemo } from "react";
-import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
+import { useLookbackSelection } from "./use-lookback";
+import type { Lookback } from "./chart-range";
 import type { useHistoryView } from "./use-history-view";
-import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
-import {
-  type HistoryViewSelection,
-  type HistoryScopeOption,
-} from "@/shared/reporting/history-scope";
-import {
-  MONTHLY_CHART_HEIGHT,
-  reportHistoryOptions,
-  type ReportHistoryBatch,
-} from "./monthly-history";
-import { historySummary } from "./summary";
-import { yearlySummary } from "./yearly-history";
-import { AnnualChart } from "./annual-chart";
+import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
+import { MONTHLY_CHART_HEIGHT } from "./monthly-history";
+import { HistoryChart, type HistoryProps } from "./history-chart";
 import styles from "./card.module.css";
-import type {
-  useReportHistory,
-  HistoryRequestProps,
-} from "./use-report-history";
-
-type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
-  explore?: ExploreHistory;
-  comparison?: HistoryComparison;
-  view: HistoryViewSelection;
-  colors: DashboardChartThemeColors;
-  currencyFormatter: Intl.NumberFormat;
-};
-
-type ChartProps = HistoryProps & {
-  lines?: HistoryLineModel;
-  comparisons?: ReportHistoryBatch["points"];
-  points: ReportHistoryBatch["points"];
-  option?: HistoryScopeOption;
-};
-
-function HistoryChart(props: ChartProps) {
-  const {
-    view: { metric },
-    option,
-  } = props;
-  const { t } = useTranslation("reports");
-  const path = [getHistoryMetricLabel(metric, t)];
-
-  if (option && metric === "gainsLosses") {
-    path.push(
-      option.grouping === "accountStructure"
-        ? t("reports:structureGroup")
-        : t("reports:classGroup"),
-    );
-  }
-  if (option) path.push(option.label);
-  const seriesLabel = path.join(" / ");
-  const chart = props.overview.multiYear ? (
-    <AnnualChart
-      explore={props.explore}
-      comparison={props.comparison}
-      lines={props.lines}
-      overview={props.overview}
-      points={props.points}
-      colors={props.colors}
-      currencyFormatter={props.currencyFormatter}
-      locale={props.locale}
-      metric={metric}
-      scope={option?.value ?? "total"}
-      seriesLabel={seriesLabel}
-    />
-  ) : (
-    <ComparisonChart {...props} seriesLabel={seriesLabel} />
-  );
-  return (
-    <>
-      {chart}
-      {props.lines && (
-        <VisuallyHidden aria-live="polite">
-          {seriesLabel} · {props.lines.description}
-        </VisuallyHidden>
-      )}
-    </>
-  );
-}
-
-function selectedMonthLabel(
-  overview: HistoryProps["overview"],
-  locale: HistoryProps["locale"],
-) {
-  if (overview.selectedGranularity !== "month") return undefined;
-  const { from, to } = reportDates(
-    overview.periodDateRange,
-    overview.minBookingDate,
-  );
-  return rangeLabel("months", from, to, locale);
-}
-
-function ComparisonChart({
-  explore,
-  overview,
-  points,
-  view: { metric },
-  comparison,
-  option,
-  lines,
-  comparisons,
-  locale,
-  seriesLabel,
-  colors,
-  currencyFormatter,
-}: ChartProps & { seriesLabel: string }) {
-  const { t } = useTranslation("reports");
-  const { summary, yearly, options } = useMemo(() => {
-    const summary = historySummary(overview, points, metric, option);
-    const yearly =
-      comparisons &&
-      yearlySummary(
-        overview,
-        metric,
-        summary.closingBalance ?? summary.total,
-        points[points.length - 1],
-        comparisons,
-        locale,
-        summary.issue,
-      );
-    const options = reportHistoryOptions(
-      {
-        points: yearly?.points ?? points,
-        lines,
-        yearly: !!yearly,
-        singleMonth: overview.selectedGranularity === "month",
-        metric,
-        seriesLabel,
-        colors,
-        currencyFormatter,
-        locale,
-      },
-      t,
-    );
-    return { summary, yearly, options };
-  }, [
-    overview,
-    points,
-    metric,
-    option,
-    comparisons,
-    lines,
-    locale,
-    seriesLabel,
-    colors,
-    currencyFormatter,
-    t,
-  ]);
-  return (
-    <>
-      <HistoryFigures
-        overview={overview}
-        metric={metric}
-        comparison={comparison}
-        seriesLabel={seriesLabel}
-        currencyFormatter={currencyFormatter}
-        current={summary.closingBalance ?? summary.total}
-        issue={summary.issue}
-        range={yearly?.range ?? selectedMonthLabel(overview, locale)}
-      />
-      <HistoryPlot
-        {...{
-          explore,
-          options,
-          colors,
-          overview,
-          locale,
-          currencyFormatter,
-          metric,
-          seriesLabel,
-        }}
-        points={yearly?.points ?? points}
-      />
-    </>
-  );
-}
+import type { useReportHistory } from "./use-report-history";
 
 function HistoryContent({
   lines,
@@ -211,6 +32,8 @@ function HistoryContent({
   yearly,
   ...props
 }: HistoryProps & {
+  lookback?: Lookback;
+  setLookback: (value: Lookback) => void;
   lines: Lines;
   request: ReturnType<typeof useReportHistory>;
   years?: ReturnType<typeof useReportHistory>;
@@ -292,7 +115,13 @@ function HistoryContent({
           yearly,
           props.overview.selectedPeriodValue,
           data.revision,
+          props.locale,
+          data.freshness?.userId,
+          data.freshness?.utcDay,
+          data.freshness?.publication,
         ])}
+        base={data}
+        yearsReady={!!years?.data}
         lines={model}
         {...props}
         points={data.points}
@@ -321,6 +150,10 @@ export function ReportHistoryCard(
   const yearly = annual && !monthlySeries(props.overview);
   const { view, onChange } = props.history;
   const { metric } = view;
+  const [lookback, setLookback] = useLookbackSelection(
+    props.overview,
+    props.navigation?.restore?.lookback,
+  );
   return (
     <Card
       component="section"
@@ -347,7 +180,10 @@ export function ReportHistoryCard(
                   { label: t("reports:monthly"), value: "month" },
                   { label: t("reports:yearly"), value: "year" },
                 ]}
-                onChange={(value) => setYearly(value === "year")}
+                onChange={(value) => {
+                  setLookback(undefined);
+                  setYearly(value === "year");
+                }}
               />
             )}
             {props.history.lines && <LinesMenu lines={props.history.lines} />}
@@ -369,6 +205,8 @@ export function ReportHistoryCard(
         )}
         <HistoryContent
           {...props}
+          lookback={lookback}
+          setLookback={setLookback}
           explore={
             props.navigation && {
               open: props.navigation.open,

@@ -2,12 +2,14 @@ import {
   type HistoryMetric,
   isAreaHistoryMetric,
 } from "@/shared/reporting/history-metric";
-import { useCallback, useEffect, useRef, type RefObject } from "react";
-import type {
-  AgChartInstance,
-  AgChartOptions,
-  AgZoomEvent,
-} from "ag-charts-community";
+import { useCallback, useEffect, useRef } from "react";
+import type { AgZoomEvent } from "ag-charts-community";
+import {
+  activateRangeButton,
+  getRangeButtons,
+  scheduleRangeApplication,
+  type HistoryChart,
+} from "@/components/charts/history-range-buttons";
 import type { HistoryPeriodMode } from "./-page-types";
 import {
   getHistoryChartRange,
@@ -29,27 +31,11 @@ type RangeArgs = {
   isHistoryComplete?: boolean;
 };
 type RangeUpdate = Required<Omit<RangeArgs, "accountBookId">>;
-type HistoryChart = AgChartInstance<AgChartOptions>;
 type SavedRange = {
   book: string;
   mode: HistoryPeriodMode;
   selection: HistoryRangeSelection;
 };
-
-const activeClass = "ag-charts-toolbar__button--active";
-
-function getRangeButtons(chart: HistoryChart) {
-  const container = chart.getOptions().container;
-  if (!(container instanceof HTMLElement)) return [];
-  const buttons = container.querySelectorAll<HTMLElement>(
-    ".ag-charts-range-buttons--buttons .ag-charts-toolbar__button",
-  );
-  return Array.from(buttons, (button) => ({
-    button,
-    active: button.classList.contains(activeClass),
-    enabled: button.getAttribute("aria-disabled") === "false",
-  }));
-}
 
 function getRangeZoom(
   rangeX: NonNullable<ReturnType<typeof getHistoryChartRange>>,
@@ -129,11 +115,8 @@ async function applyRangeSelection(
   // A highlighted preset alone doesn't guarantee that AG Charts has
   // applied its dates to the updated axis.
   if (target) {
-    if (!target.active || !matches()) {
-      target.button.click();
-      await chart.waitForUpdate();
-    }
-    return target.button.classList.contains(activeClass) && matches();
+    if (target.active && matches()) return true;
+    return (await activateRangeButton(chart, target.button)) && matches();
   }
   if (!matches()) {
     await chart.setState({
@@ -158,45 +141,6 @@ async function markBenchmarkRender(chart: HistoryChart, complete: boolean) {
         performance.mark("history:complete");
     }),
   );
-}
-
-function scheduleRangeApplication(
-  chartRef: RefObject<HistoryChart | null>,
-  saved: SavedRange,
-  args: RangeUpdate,
-) {
-  let animationFrameId = 0;
-  let cancelled = false;
-  const applyRange = async (attemptsLeft: number) => {
-    const chart = chartRef.current;
-    if (chart) {
-      await chart.waitForUpdate();
-      if (cancelled) return;
-      if (await applyRangeSelection(chart, saved.selection, args)) {
-        if (
-          import.meta.env.MODE === "e2e" &&
-          import.meta.env.VITE_HISTORY_BENCHMARK === "1" &&
-          !cancelled
-        )
-          await markBenchmarkRender(chart, args.isHistoryComplete);
-        return;
-      }
-    }
-    if (!cancelled && attemptsLeft > 0)
-      animationFrameId = window.requestAnimationFrame(() =>
-        run(attemptsLeft - 1),
-      );
-  };
-  const run = (attemptsLeft: number) =>
-    void applyRange(attemptsLeft).catch((error: unknown) => {
-      if (!cancelled)
-        console.error("Failed to initialize History chart range.", error);
-    });
-  animationFrameId = window.requestAnimationFrame(() => run(4));
-  return () => {
-    cancelled = true;
-    window.cancelAnimationFrame(animationFrameId);
-  };
 }
 
 export function useDefaultHistoryChartRange({
@@ -248,12 +192,21 @@ export function useDefaultHistoryChartRange({
         book: accountBookId,
         selection: getDefaultRangeButtonLabel(selectedMode),
       };
-    return scheduleRangeApplication(chartRef, savedRange.current, {
-      chartData,
-      selectedMetric,
-      selectedMode,
-      isHistoryComplete,
-    });
+    const saved = savedRange.current;
+    return scheduleRangeApplication(
+      chartRef,
+      (chart) =>
+        applyRangeSelection(chart, saved.selection, {
+          chartData,
+          selectedMetric,
+          selectedMode,
+          isHistoryComplete,
+        }),
+      import.meta.env.MODE === "e2e" &&
+        import.meta.env.VITE_HISTORY_BENCHMARK === "1"
+        ? (chart) => markBenchmarkRender(chart, isHistoryComplete)
+        : undefined,
+    );
   }, [
     accountBookId,
     chartData,

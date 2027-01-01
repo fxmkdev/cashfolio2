@@ -3,7 +3,11 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
 import { loadHistory, monthlyActuals } from "./card.story-fixtures";
-import { monthlyHistory, selectGroceries } from "./card.story-helpers";
+import {
+  expectActiveRange,
+  monthlyHistory,
+  selectGroceries,
+} from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
 
 const meta = {
@@ -109,6 +113,34 @@ export const BalancesWithoutLookback: Story = {
       await expect(await history.findByText("Closing Balance")).toBeVisible();
       await expect(history.queryByRole("alert")).toBeNull();
     }
+    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const Lookback: Story = {
+  name: "Month Lookback Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "mtd",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("mtd"),
+      minBookingDate: "2025-08-12",
+      periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
+    },
+    loadHistory: fn<LoadReportHistory>(async ({ data }) =>
+      monthlyActuals(data),
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(history, "All");
+    await expect(history.queryByRole("slider")).toBeNull();
+    const short = history.getByRole("button", { name: "6M" });
+    await userEvent.click(short);
+    await expectActiveRange(history, "6M");
+    await expect(
+      history.getByText(/Mar 1.*17, 2026/, { selector: "p" }),
+    ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
   },
 };
