@@ -1,38 +1,27 @@
 import { Box, Text } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { AccountType } from "@/.prisma-client/enums";
 import { buildLedgerAccountSwitcherData } from "./account-switcher-data";
 import { LedgerAccountSwitcher } from "./account-switcher";
 import {
-  createSwitcherStoryTree,
   switcherStoryAccount,
+  switcherStoryData,
 } from "./account-switcher.story-fixtures";
+import {
+  expectClosed,
+  expectOpen,
+  switcherStoryMeta,
+  tree,
+} from "./account-switcher.story-support";
 
-const tree = createSwitcherStoryTree();
 const meta: Meta<typeof LedgerAccountSwitcher> = {
+  ...switcherStoryMeta,
   title: "Screens/Ledger/Account Switcher",
-  parameters: { layout: "fullscreen", controls: { disable: true } },
-  component: LedgerAccountSwitcher,
-  args: { account: switcherStoryAccount, tree, onSelectAccount: fn() },
 };
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-async function expectClosed() {
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("listbox", { name: "Accounts" }),
-    ).not.toBeInTheDocument(),
-  );
-}
-
-async function expectOpen() {
-  await waitFor(() =>
-    expect(screen.getByRole("listbox", { name: "Accounts" })).toBeVisible(),
-  );
-}
 
 export const Default: Story = {
   name: "Default",
@@ -79,7 +68,7 @@ export const BrowseAndSearch: Story = {
     await userEvent.type(search, "Retired Account");
     await expect(screen.getByText("No accounts found")).toBeVisible();
     await expect(
-      screen.queryByRole("option", { name: "Retired Account" }),
+      screen.queryByRole("option", { name: /Retired Account/ }),
     ).not.toBeInTheDocument();
     await userEvent.clear(search);
     await userEvent.click(screen.getByText("Other Bank", { exact: true }));
@@ -102,6 +91,11 @@ export const BrowseAndSearch: Story = {
     await expect(
       screen.getByRole("option", { name: "Travel EUR" }),
     ).toBeVisible();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(
+      screen.getByRole("option", { name: "Travel EUR" }),
+    ).toBeVisible();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
     await userEvent.type(search, "Checking");
     await expect(
       screen.getAllByRole("option", { name: "Checking" }),
@@ -255,6 +249,9 @@ export const ScrollToCurrentAccount: Story = {
     const selected = await screen.findByRole("option", {
       name: "Last Account",
     });
+    await expect(
+      screen.queryByRole("checkbox", { name: /Show Archived/ }),
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       const viewport = selected
         .closest("[data-scrollarea-viewport]")!
@@ -272,20 +269,17 @@ export const ScrollToCurrentAccount: Story = {
 
 export const SelectAndReopenView: Story = {
   render: function SelectAndReopenHarness() {
-    const [account, setAccount] = useState(switcherStoryAccount);
+    const [accountId, setAccountId] = useState(switcherStoryAccount.id);
+    const account = switcherStoryData.accounts.find(
+      ({ id }) => id === accountId,
+    )!;
     return (
       <Box w={300}>
         <LedgerAccountSwitcher
           key={account.id}
           account={account}
           tree={tree}
-          onSelectAccount={(id) =>
-            setAccount({
-              ...account,
-              id,
-              name: id === "savings" ? "Savings" : "Travel EUR",
-            })
-          }
+          onSelectAccount={setAccountId}
         />
         <Text data-testid="selected-account">{account.id}</Text>
       </Box>
@@ -336,102 +330,26 @@ export const SelectAndReopen: Story = {
     await expect(
       screen.queryByRole("option", { name: "Savings" }),
     ).not.toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-  },
-};
-
-export const ArchivedLedgerView: Story = {
-  args: { account: { id: "retired", name: "Retired Account" } },
-  name: "Archived Ledger Playground",
-  tags: ["!regression"],
-  play: undefined,
-};
-
-export const ArchivedLedger: Story = {
-  ...ArchivedLedgerView,
-  name: "Archived Ledger Interaction Test",
-  tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("heading", { name: "Retired Account", level: 2 }),
-    ).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Switch Account: Retired Account" }),
-    );
-    await expectOpen();
-    const list = screen.getByRole("listbox", { name: "Accounts" });
-    await expect(
-      within(list).queryAllByRole("option", { selected: true }),
-    ).toHaveLength(0);
-    await expect(
-      screen.queryByRole("option", { name: "Retired Account" }),
-    ).not.toBeInTheDocument();
-    const search = screen.getByRole("combobox", { name: "Search Accounts" });
-    await expect(search).toHaveFocus();
-    await userEvent.keyboard("{ArrowDown}");
-    await waitFor(() =>
-      expect(search).toHaveAttribute(
-        "aria-activedescendant",
-        screen.getByRole("option", { name: "Checking" }).id,
-      ),
-    );
-    await userEvent.keyboard("{Enter}");
-    await expect(args.onSelectAccount).toHaveBeenCalledWith("checking");
-    await expect(args.onSelectAccount).toHaveBeenCalledTimes(1);
-    await expectClosed();
-  },
-};
-
-export const NoActiveAccountsView: Story = {
-  args: {
-    account: { id: "retired", name: "Retired Account" },
-    tree: buildLedgerAccountSwitcherData({
-      groups: [
-        {
-          id: "bank",
-          name: "Bank",
-          parentGroupId: null,
-          isActive: true,
-          sortOrder: 0,
-        },
-      ],
-      accounts: [
-        {
-          id: "retired",
-          name: "Retired Account",
-          groupId: "bank",
-          type: AccountType.BALANCE,
-          isActive: false,
-          sortOrder: 0,
-        },
-      ],
-    }),
-  },
-  name: "No Active Accounts Playground",
-  tags: ["!regression"],
-  play: undefined,
-};
-
-export const NoActiveAccounts: Story = {
-  ...NoActiveAccountsView,
-  name: "No Active Accounts Interaction Test",
-  tags: ["regression", "!autodocs"],
-  play: async ({ canvasElement, args }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Switch Account: Retired Account",
-      }),
-    );
-    await expectOpen();
-    await expect(screen.getByText("No accounts found")).toBeVisible();
-    await expect(screen.queryAllByRole("option")).toHaveLength(0);
-    await userEvent.keyboard("{ArrowDown}{Enter}");
-    await expect(args.onSelectAccount).not.toHaveBeenCalled();
-    await expect(
+    await userEvent.type(
       screen.getByRole("combobox", { name: "Search Accounts" }),
-    ).not.toHaveAttribute("aria-activedescendant");
+      "Closed Savings",
+    );
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}{Enter}");
+    await expect(
+      canvas.getByRole("button", { name: "Switch Account: Closed Savings" }),
+    ).toBeVisible();
+    const search = await open();
+    await expect(
+      screen.getByRole("checkbox", { name: /Show Archived/ }),
+    ).toBeChecked();
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}{ArrowDown}");
+    const firstGroup = screen.getByRole("option", { name: /Banking/ });
+    await expect(search).toHaveAttribute(
+      "aria-activedescendant",
+      firstGroup.id,
+    );
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(firstGroup).toHaveAttribute("aria-expanded", "true");
     await userEvent.keyboard("{Escape}");
-    await expectClosed();
   },
 };

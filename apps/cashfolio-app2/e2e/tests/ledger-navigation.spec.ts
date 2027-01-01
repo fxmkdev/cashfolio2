@@ -179,10 +179,7 @@ for (const period of ["2026-01", "2026", undefined]) {
       page.getByText("No accounts found", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("option", {
-        name: "E2E Archived Financial Account",
-        exact: true,
-      }),
+      page.getByRole("option", { name: /E2E Archived Financial Account/ }),
     ).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.goBack();
@@ -206,16 +203,28 @@ for (const period of ["2026-01", "2026", undefined]) {
   });
 }
 
-test("an archived ledger offers only active destinations and preserves its period", async ({
+test("switching to and from an archived ledger preserves the period", async ({
   page,
 }) => {
   await page.goto(
+    `/${seeded.accountBookId}/${seeded.cashAccount.id}?period=2026-01`,
+  );
+  const switcher = page.getByRole("button", { name: /^Switch Account:/ });
+  const search = page.getByRole("combobox", { name: "Search Accounts" });
+  const toggle = page.getByRole("checkbox", { name: /Show Archived/ });
+  const archived = page.getByRole("option", {
+    name: /E2E Archived Financial Account/,
+  });
+  await switcher.click();
+  await search.fill("E2E Archived Financial Account");
+  await expect(toggle).toHaveAccessibleName("Show Archived (1)");
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(search).toBeFocused();
+  await archived.click();
+  await expect(page).toHaveURL(
     `/${seeded.accountBookId}/${archivedFinancialAccountId}?period=2026-01`,
   );
-  const switcher = page.getByRole("button", {
-    name: "Switch Account: E2E Archived Financial Account",
-    exact: true,
-  });
   await expect(
     page.getByRole("heading", {
       name: "E2E Archived Financial Account",
@@ -223,13 +232,10 @@ test("an archived ledger offers only active destinations and preserves its perio
     }),
   ).toBeVisible();
   await switcher.click();
-  const options = page.getByRole("listbox", { name: "Accounts" });
-  await expect(options.locator('[aria-selected="true"]')).toHaveCount(0);
-  const search = page.getByRole("combobox", { name: "Search Accounts" });
-  await search.fill("E2E Archived Financial Account");
-  await expect(
-    page.getByText("No accounts found", { exact: true }),
-  ).toBeVisible();
+  await expect(toggle).toBeChecked();
+  await expect(archived).toHaveAttribute("aria-selected", "true");
+  await search.press("Alt+a");
+  await expect(archived).toHaveCount(0);
   await search.fill(seeded.savingsAccount.name);
   await page
     .getByRole("option", { name: seeded.savingsAccount.name, exact: true })
@@ -237,6 +243,8 @@ test("an archived ledger offers only active destinations and preserves its perio
   await expect(page).toHaveURL(
     `/${seeded.accountBookId}/${seeded.savingsAccount.id}?period=2026-01`,
   );
+  await switcher.click();
+  await expect(toggle).not.toBeChecked();
 });
 
 test("counterparty navigation preserves the immediate source across filters, reload and history", async ({

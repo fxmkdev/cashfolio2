@@ -2,6 +2,7 @@ import { Box, Group, Stack, Text, TreeSelect } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { LedgerAccountSwitcher } from "./account-switcher";
+import { filterLedgerAccounts } from "./account-switcher-data";
 import {
   createSwitcherStoryTree,
   switcherStoryAccount,
@@ -39,7 +40,7 @@ function NativeDesignComparison() {
       <Box w={384} data-testid="native-tree-select">
         <TreeSelect
           label="Native TreeSelect"
-          data={tree.data}
+          data={filterLedgerAccounts(tree, "", false).data}
           value={switcherStoryAccount.id}
           dropdownOpened
           defaultExpandedValues={tree.ancestorsByAccountId.get(

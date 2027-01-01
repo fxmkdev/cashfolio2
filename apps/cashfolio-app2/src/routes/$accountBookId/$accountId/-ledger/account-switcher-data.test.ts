@@ -4,6 +4,7 @@ import { AccountType } from "@/.prisma-client/enums";
 import {
   buildLedgerAccountSwitcherData,
   filterLedgerAccountNode,
+  filterLedgerAccounts,
   type NavigationGroup,
 } from "./account-switcher-data";
 
@@ -99,7 +100,7 @@ describe("ledger account switcher data", () => {
     expect(tree.accountIds).toEqual(new Set(["child", "z", "a", "null"]));
   });
 
-  it("excludes archived accounts and prunes branches without active destinations", () => {
+  it("prunes hidden branches and counts matching archived accounts across the full hierarchy", () => {
     const tree = buildLedgerAccountSwitcherData({
       groups: [
         group("bank"),
@@ -120,33 +121,52 @@ describe("ledger account switcher data", () => {
         }),
       ],
     });
-    expect(flatten(tree.data).map((node) => node.value)).toEqual([
+    const hidden = filterLedgerAccounts(tree, "", false);
+    expect(hidden.archivedMatchCount).toBe(4);
+    expect(flatten(hidden.data).map((node) => node.value)).toEqual([
       "group:bank",
       "group:current",
       "active",
     ]);
-    expect(tree.accountIds).toEqual(new Set(["active"]));
-    expect(tree.ancestorsByAccountId.get("active")).toEqual([
+    expect(tree.ancestorsByAccountId.get("nested-archived")).toEqual([
       "group:bank",
-      "group:current",
+      "group:old",
+      "group:nested",
     ]);
-    expect(tree.ancestorsByAccountId.has("archived")).toBe(false);
+    const query = " BANK / old ";
+    expect(filterLedgerAccounts(tree, query, false)).toEqual({
+      data: [],
+      archivedMatchCount: 1,
+    });
+    const shown = filterLedgerAccounts(tree, query, true);
+    expect(shown.archivedMatchCount).toBe(1);
     expect(
-      filterLedgerAccountNode(
-        "bank / current / active",
-        flatten(tree.data).at(-1)!,
-      ),
-    ).toBe(true);
+      flatten(shown.data).map((node) => [node.value, node.nodeProps?.archived]),
+    ).toEqual([
+      ["group:bank", false],
+      ["group:old", true],
+      ["group:nested", true],
+      ["nested-archived", true],
+    ]);
+    expect(filterLedgerAccounts(tree, "bank", true).archivedMatchCount).toBe(3);
+    expect(
+      filterLedgerAccounts(tree, "current", false).archivedMatchCount,
+    ).toBe(0);
   });
 
-  it("returns no options or selected account when every financial account is archived", () => {
+  it("can reveal an archived ledger even without any active accounts", () => {
     const tree = buildLedgerAccountSwitcherData({
       groups: [group("bank"), group("empty")],
       accounts: [account("archived", { groupId: "bank", isActive: false })],
     });
-    expect(tree.data).toEqual([]);
-    expect(tree.accountIds.size).toBe(0);
-    expect(tree.ancestorsByAccountId.size).toBe(0);
+    expect(filterLedgerAccounts(tree, "", false).data).toEqual([]);
+    expect(tree.accountIds.has("archived")).toBe(true);
+    expect(tree.archivedAccountIds.has("archived")).toBe(true);
+    expect(
+      flatten(filterLedgerAccounts(tree, "", true).data).map(
+        (node) => node.value,
+      ),
+    ).toEqual(["group:bank", "archived"]);
   });
 
   it("excludes category/system accounts and supports empty and ungrouped account trees", () => {
@@ -154,13 +174,14 @@ describe("ledger account switcher data", () => {
       groups: [],
       accounts: [
         account("financial"),
-        account("category", { type: AccountType.EQUITY }),
+        account("category", { type: AccountType.EQUITY, isActive: false }),
         account("system", { type: AccountType.EQUITY }),
       ],
     });
     expect(tree.data.map((node) => node.value)).toEqual(["financial"]);
     expect(tree.ancestorsByAccountId.get("financial")).toEqual([]);
     expect(tree.accountIds).toEqual(new Set(["financial"]));
+    expect(tree.archivedAccountIds.size).toBe(0);
     expect(
       buildLedgerAccountSwitcherData({ groups: [], accounts: [] }).data,
     ).toEqual([]);
