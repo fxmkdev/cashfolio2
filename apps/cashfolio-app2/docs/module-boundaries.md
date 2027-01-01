@@ -52,7 +52,7 @@ Foundational `money.ts`, `date.ts`, `temporal.ts`, and `temporal-adapters.ts`
 remain at the shared root. Import Temporal through `src/shared/temporal.ts`.
 Currency and cryptocurrency constants keep their existing root owners.
 
-For example, Report and History import dashboard colors from
+For example, Dashboard and History import dashboard colors from
 `src/components/charts/dashboard-chart-theme.ts`. Shell dimensions belong to
 `src/components/layout/`; the browser account-book options cache and its loader
 belong to `src/components/account-book-navigation/`.

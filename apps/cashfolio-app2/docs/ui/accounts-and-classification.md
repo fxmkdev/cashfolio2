@@ -40,7 +40,7 @@ Ordinary cell clicks retain their existing behavior. Selection resets when
 switching account books or management contexts. The dialog freezes selected
 account IDs when opened, shows total and archived counts, and requires an
 explicit asset class or Unclassified. Applying replaces existing classifications
-for the selected accounts and all historical Report/History periods. Errors
+for the selected accounts and all historical Dashboard/History periods. Errors
 retain the choice for retry. Success clears selection and refreshes data. Groups
 do not store a class or provide inheritance.
 
@@ -52,7 +52,7 @@ accounts are selected. Its dialog freezes eligible account IDs, shows the
 affected and archived counts plus any skipped count, and requires an explicit
 **Individual Units** or **Total Value** choice. The shared field includes its
 help popover. Applying replaces tracking methods for all historical
-Report/History periods without rewriting bookings or changing valuation.
+Dashboard/History periods without rewriting bookings or changing valuation.
 Submission prevents duplicate requests and dismissal; errors retain the choice
 for refresh/retry, and success clears selection and refreshes data. Server
 validation rechecks every submitted account inside one authorized book mutation
@@ -68,7 +68,7 @@ group show `Account Group: Top Level`; unclassified accounts show
 U+00B7), keeping it attached to the preceding field when text wraps. Allow long
 paths to wrap. Category/equity ledger headers omit this metadata line.
 
-The current classification applies to all historical periods in Report and
+The current classification applies to all historical periods in Dashboard and
 History. Calculated and recorded gains/losses support either Account Structure
 or Asset Class → Subclass → Investment Group → Account; recorded adjustments use
 their counterpart financial account's class and group. Changing classification
@@ -154,8 +154,8 @@ Asset and liability account balances use the same signed convention: positive
 means owned and negative means owed. This applies to native and
 reference-currency balances, opening balances, ledger running balances, and
 statement import previews. Opening-balance inputs use that same sign without
-type-based inversion. Report and History classify Assets/Liabilities by balance
-sign; debt amounts are positive magnitudes in those reports.
+type-based inversion. Dashboard and History classify Assets/Liabilities by
+balance sign; debt amounts are positive magnitudes in those reports.
 
 ## Accounts List Columns
 
@@ -322,7 +322,7 @@ invalidates derived book caches.
 Accounts links canonicalize to `tab=BALANCE&mode=active`, including legacy
 asset/liability/archive links. Category redirects retain the category tab and
 map legacy archive mode to `showArchived=true`. Selectors use an Accounts root
-for balance accounts; ledger badges show Account with a neutral color. Report
+for balance accounts; ledger badges show Account with a neutral color. Dashboard
 Assets/Liabilities remain balance-based labels. Unified account expansion
 preferences use `cashfolio:expandedGroups:${accountBookId}:active:BALANCE`,
 initially seeded from the union of valid `active:ASSET` and `active:LIABILITY`
@@ -346,13 +346,13 @@ calculated FX gains/losses when its currency differs from the book's reference
 currency. Account Structure retains the account's physical group hierarchy.
 Existing accounts default to Individual Units; explicitly update manually valued
 accounts. Tracking Method remains editable after bookings exist and applies to
-all historical Report/History periods. It changes reporting placement without
+all historical Dashboard/History periods. It changes reporting placement without
 changing valuation, cash-flow eligibility, or gain/loss calculations. Only
 currency-denominated balance accounts support Total Value.
 
 The persisted `TOTAL_PORTFOLIO_VALUE` tracking method and `managed-portfolios`
 investment-group key remain internal compatibility identifiers, preserving
-existing Report drill paths and History selections.
+existing Dashboard drill paths and History selections.
 
 Record contributions and withdrawals as transfers between the portfolio and the
 funding or receiving account. When a new portfolio statement arrives, calculate:

@@ -161,7 +161,7 @@ test("Gain/Loss unit account bar opens period reconciliation", async ({
   await doubleClickHistoryPoint(page, 1);
   await expectPeriodDestination(
     page,
-    `/${seeded.accountBookId}/report/gains-losses/${seeded.securityAccount.id}`,
+    `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.securityAccount.id}`,
     "2026-02",
   );
   await expect(
@@ -178,7 +178,7 @@ test("legacy recorded G/L scope opens the unified account explanation", async ({
   await doubleClickHistoryPoint(page, 0);
   await expectPeriodDestination(
     page,
-    `/${seeded.accountBookId}/report/gains-losses/${seeded.cashAccount.id}`,
+    `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.cashAccount.id}`,
     "2026-01",
   );
   await expect(

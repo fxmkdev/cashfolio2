@@ -295,7 +295,7 @@ database-writing jobs to manage the interruption within a maintenance window.
    New environments can apply the full migration history normally.
 3. Verify migration and replacement success, with all web Machines running the
    new image. Check account/category lists, signed bank and credit-card
-   balances, opening-balance edits, imports, Gain/Loss, and Report/History
+   balances, opening-balance edits, imports, Gain/Loss, and Dashboard/History
    totals. Net worth and booking values must match the pre-cutover results using
    the same valuations. Verify account creation stores `BALANCE` and system
    Gain/Loss seeding still works.

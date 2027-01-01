@@ -186,8 +186,8 @@ export const ExpenseCategoryContextView: Story = {
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.EXPENSE}
       returnTarget={{
-        label: "Report",
-        href: "/storybook-book/report?period=2026-01",
+        label: "Dashboard",
+        href: "/storybook-book/dashboard?period=2026-01",
       }}
     />
   ),
@@ -206,8 +206,8 @@ export const ExpenseCategoryContext: Story = {
       canvas.getByText("Expense Category", { exact: true }),
     ).toBeVisible();
     await expect(
-      canvas.getByRole("link", { name: "Back to Report" }),
-    ).toHaveAttribute("href", "/storybook-book/report?period=2026-01");
+      canvas.getByRole("link", { name: "Back to Dashboard" }),
+    ).toHaveAttribute("href", "/storybook-book/dashboard?period=2026-01");
     await userEvent.click(
       canvas.getByRole("button", { name: "Category Actions" }),
     );

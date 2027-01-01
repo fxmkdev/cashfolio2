@@ -115,7 +115,7 @@ async function expectCategorySection(page: Page, system = false) {
   for (const name of [
     "Accounts",
     "Transactions",
-    "Report",
+    "Dashboard",
     "History",
     "Asset Classes",
     "Settings",
@@ -429,7 +429,7 @@ test("income category management retains its tab and fresh archive default", asy
 test("report category drilldown returns to the selected report period", async ({
   page,
 }) => {
-  const source = `/${seeded.accountBookId}/report?period=2026-01`;
+  const source = `/${seeded.accountBookId}/dashboard?period=2026-01`;
   await page.goto(source);
   await selectSegmentedControlOption(
     page.getByRole("radiogroup", { name: "Breakdown Type", exact: true }),
@@ -451,7 +451,7 @@ test("report category drilldown returns to the selected report period", async ({
   const expand = group.locator(".ag-group-contracted").first();
   if (await expand.isVisible()) await expand.click();
   await table.getByText(seeded.expenseAccount.name, { exact: true }).dblclick();
-  const back = page.getByRole("link", { name: "Back to Report" });
+  const back = page.getByRole("link", { name: "Back to Dashboard" });
   await expect(back).toHaveAttribute("href", source);
   await expectCategorySection(page);
   await back.click();
@@ -469,7 +469,7 @@ test("browser Back restores the multi-year unit, category table and expanded pat
     date: "2025-12-31T00:00:00.000Z",
     description,
   });
-  const source = `/${seeded.accountBookId}/report?period=5y-2025`;
+  const source = `/${seeded.accountBookId}/dashboard?period=5y-2025`;
   await page.goto(source);
   const unit = page.getByRole("combobox", { name: "Show As" });
   await expect(unit).toHaveValue("Annual Average");

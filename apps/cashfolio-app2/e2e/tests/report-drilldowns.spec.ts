@@ -78,7 +78,8 @@ async function doubleClickRowUntilLedgerNavigation(args: {
             const url = new URL(args.page.url());
             return {
               matchesLedgerPath: ledgerPathPattern.test(url.pathname),
-              isPeriodRoute: url.pathname === `/${args.accountBookId}/report`,
+              isPeriodRoute:
+                url.pathname === `/${args.accountBookId}/dashboard`,
               period: url.searchParams.get("period"),
             };
           },
@@ -132,7 +133,7 @@ test("period allocation table account drilldown opens ledger with selected perio
     counterAccountId: seeded.cashAccount.id,
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=${period}`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=${period}`);
   await expect(
     page.getByRole("heading", { name: "January 2026" }),
   ).toBeVisible();
@@ -167,7 +168,7 @@ test("period allocation table account drilldown opens ledger with selected perio
       period,
     });
   expect(new URL(page.url()).pathname).not.toBe(
-    `/${seeded.accountBookId}/report`,
+    `/${seeded.accountBookId}/dashboard`,
   );
   await expect(page.getByTestId("period-picker-trigger")).toContainText(
     "January 2026",
@@ -187,7 +188,7 @@ test("period gains/losses table account drilldown opens reconciliation page and 
     counterAccountId: seeded.cashAccount.id,
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=${period}`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=${period}`);
   await expect(
     page.getByRole("heading", { name: "February 2026" }),
   ).toBeVisible();
@@ -207,7 +208,7 @@ test("period gains/losses table account drilldown opens reconciliation page and 
   await gridRowByText(gainsLossesTable, seeded.securityAccount.name).dblclick();
   await expect(page).toHaveURL(
     new RegExp(
-      `/${seeded.accountBookId}/report/gains-losses/${seeded.securityAccount.id}\\?period=${period}$`,
+      `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.securityAccount.id}\\?period=${period}$`,
     ),
   );
   await expect(
@@ -236,7 +237,7 @@ test("period gains/losses table account drilldown opens reconciliation page and 
 
   await expect(page).toHaveURL(
     new RegExp(
-      `/${seeded.accountBookId}/report/gains-losses/${seeded.securityAccount.id}\\?period=${period}$`,
+      `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.securityAccount.id}\\?period=${period}$`,
     ),
   );
   await expect(
@@ -285,7 +286,7 @@ test("period recorded gains/losses rows open the reference-currency account expl
     counterAccountId: seeded.cashAccount.id,
   });
 
-  await page.goto(`/${seeded.accountBookId}/report?period=${period}`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=${period}`);
   await selectReportGrouping(page, "Asset Class");
   await expect(
     page.getByRole("heading", { name: "January 2026" }),
@@ -308,7 +309,7 @@ test("period recorded gains/losses rows open the reference-currency account expl
 
   await expect(page).toHaveURL(
     new RegExp(
-      `/${seeded.accountBookId}/report/gains-losses/${seeded.cashAccount.id}\\?period=${period}$`,
+      `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.cashAccount.id}\\?period=${period}$`,
     ),
   );
   await expect(page.getByTestId("period-picker-trigger")).toContainText(
@@ -336,7 +337,7 @@ test("period recorded gains/losses rows open the reference-currency account expl
   await page.goBack();
   await expect(page).toHaveURL(
     new RegExp(
-      `/${seeded.accountBookId}/report/gains-losses/${seeded.cashAccount.id}\\?period=${period}$`,
+      `/${seeded.accountBookId}/dashboard/gains-losses/${seeded.cashAccount.id}\\?period=${period}$`,
     ),
   );
   await expect(
@@ -400,7 +401,7 @@ for (const scenario of [
       ),
     });
     const periodSearch = defaultStringifySearch({ period: scenario.period });
-    const explanationPath = `/${book.accountBookId}/report/gains-losses/${book.cashAccount.id}${periodSearch}`;
+    const explanationPath = `/${book.accountBookId}/dashboard/gains-losses/${book.cashAccount.id}${periodSearch}`;
     await page.goto(explanationPath);
     await expect(page).toHaveURL(explanationPath);
     const recorded = page
@@ -495,7 +496,7 @@ test("archived manual portfolio reclassification moves historical G/L without ch
     accountBookId: book.accountBookId,
     counterAccountId: book.cashAccount.id,
   });
-  const reportUrl = `/${book.accountBookId}/report?period=2026-01`;
+  const reportUrl = `/${book.accountBookId}/dashboard?period=2026-01`;
   await page.goto(reportUrl);
   await selectReportGrouping(page, "Asset Class");
   let table = await openTableView({

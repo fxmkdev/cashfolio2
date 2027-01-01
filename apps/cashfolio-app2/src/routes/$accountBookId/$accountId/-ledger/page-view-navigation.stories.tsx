@@ -162,7 +162,7 @@ function StableLedgerNavigationHarness() {
       <Button
         onClick={async () => {
           await navigate({
-            to: "/$accountBookId/report",
+            to: "/$accountBookId/dashboard",
             params: { accountBookId: "storybook-book" },
             search: { period: "2026-02" },
           });
@@ -184,7 +184,7 @@ function StableLedgerNavigationHarness() {
 
 export const StableNavigationStateView: Story = {
   parameters: {
-    router: { initialPath: "/storybook-book/report?period=2026-01" },
+    router: { initialPath: "/storybook-book/dashboard?period=2026-01" },
   },
   render: () => <StableLedgerNavigationHarness />,
   name: "Stable Navigation State Playground",
@@ -211,7 +211,7 @@ export const StableNavigationState: Story = {
       canvas.getByRole("button", { name: "Change Source Period" }),
     );
     await expect(canvas.getByTestId("source-href")).toHaveTextContent(
-      "/storybook-book/report?period=2026-02",
+      "/storybook-book/dashboard?period=2026-02",
     );
     await expect(
       canvas.getByTestId("stable-navigation-state"),

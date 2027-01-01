@@ -49,11 +49,11 @@ describe("resolveNewAccountBookReturnTarget", () => {
     expect(
       resolveNewAccountBookReturnTarget({
         accountBooks,
-        returnTo: "/storybook-book/report?period=2026-01#rows",
+        returnTo: "/storybook-book/dashboard?period=2026-01#rows",
       }),
     ).toEqual({
       accountBookName: "Storybook Book",
-      href: "/storybook-book/report?period=2026-01#rows",
+      href: "/storybook-book/dashboard?period=2026-01#rows",
     });
   });
 

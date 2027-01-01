@@ -40,7 +40,7 @@ for (const timezoneId of ["America/Los_Angeles", "Europe/Zurich"]) {
         await expect(agGridCellByColId(carry, "date")).toHaveText("");
 
         await page.goto(
-          `/${accountBookId}/report/gains-losses/${cashAccount.id}?period=2026-01`,
+          `/${accountBookId}/dashboard/gains-losses/${cashAccount.id}?period=2026-01`,
         );
         const adjustment = page
           .getByRole("heading", { name: "Recorded Adjustments" })

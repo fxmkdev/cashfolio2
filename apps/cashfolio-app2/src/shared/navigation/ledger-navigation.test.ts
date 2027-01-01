@@ -7,13 +7,17 @@ import {
 } from "./ledger-navigation";
 
 describe("ledger return navigation", () => {
-  it("distinguishes an account named Report from the Report section", () => {
-    expect(ledgerReturnSection("/book/report?period=2026-01")).toBe("Report");
+  it("distinguishes an account named Dashboard from the Dashboard section", () => {
+    expect(ledgerReturnSection("/book/dashboard?period=2026-01")).toBe(
+      "Dashboard",
+    );
     expect(ledgerReturnSection("/book/cash")).toBeNull();
   });
   it.each([
-    ["/book/report?period=2026-01#income", "Report"],
-    ["/book/report/gains-losses/cash?period=2026", "Report"],
+    ["/book/dashboard?period=2026-01#income", "Dashboard"],
+    ["/book/dashboard/gains-losses/cash?period=2026", "Dashboard"],
+    ["/book/report?period=2026-01", "Dashboard"],
+    ["/book/report/gains-losses/cash?period=2026", "Dashboard"],
     ["/book/settings/categories?tab=EQUITY-INCOME", "Categories"],
     ["/book/history?metric=expenses", "History"],
     ["/book/transactions?period=2026", "Transactions"],
@@ -33,14 +37,14 @@ describe("ledger return navigation", () => {
   });
 
   it.each([
-    "https://evil.example/book/report",
-    "//evil.example/book/report",
-    "/other/report",
+    "https://evil.example/book/dashboard",
+    "//evil.example/book/dashboard",
+    "/other/dashboard",
     "/book/settings",
     "/book/asset-classes",
     "/book/user-settings",
     "/book/cash/import-statement",
-    "/book/../other/report",
+    "/book/../other/dashboard",
     "/book/\\evil",
   ])("rejects unsupported source %s", (href) => {
     expect(
@@ -55,7 +59,7 @@ describe("ledger return navigation", () => {
   it("omits return context for direct visits or missing ledger names", () => {
     expect(parseLedgerReturnTarget(undefined, "book")).toBeNull();
     expect(
-      parseLedgerReturnTarget({ href: 1, label: "Report" }, "book"),
+      parseLedgerReturnTarget({ href: 1, label: "Dashboard" }, "book"),
     ).toBeNull();
     expect(
       createLedgerReturnTarget({ accountBookId: "book", href: "/book/cash" }),
@@ -71,16 +75,20 @@ describe("ledger return navigation", () => {
   it("validates stored state and recomputes section labels", () => {
     expect(
       parseLedgerReturnTarget(
-        { href: "/book/report?period=2026", label: "Wrong", historyIndex: -1 },
+        {
+          href: "/book/dashboard?period=2026",
+          label: "Wrong",
+          historyIndex: -1,
+        },
         "book",
       ),
-    ).toEqual({ href: "/book/report?period=2026", label: "Report" });
+    ).toEqual({ href: "/book/dashboard?period=2026", label: "Dashboard" });
   });
 
   it("returns to the source past intervening period changes", () => {
     expect(
       getLedgerReturnDelta(
-        { href: "/book/report", label: "Report", historyIndex: 2 },
+        { href: "/book/dashboard", label: "Dashboard", historyIndex: 2 },
         5,
       ),
     ).toBe(-3);
@@ -91,12 +99,15 @@ describe("ledger return navigation", () => {
     (index) => {
       expect(
         getLedgerReturnDelta(
-          { href: "/book/report", label: "Report", historyIndex: 2 },
+          { href: "/book/dashboard", label: "Dashboard", historyIndex: 2 },
           index,
         ),
       ).toBeNull();
       expect(
-        getLedgerReturnDelta({ href: "/book/report", label: "Report" }, index),
+        getLedgerReturnDelta(
+          { href: "/book/dashboard", label: "Dashboard" },
+          index,
+        ),
       ).toBeNull();
     },
   );

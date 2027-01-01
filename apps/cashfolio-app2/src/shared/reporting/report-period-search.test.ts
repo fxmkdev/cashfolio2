@@ -4,7 +4,6 @@ import {
   isPeriodSearchValue,
   parsePeriodSearch,
 } from "./report-period-search";
-import { DEFAULT_PERIOD_VALUE } from "./period";
 
 describe("isPeriodSearchValue", () => {
   test("accepts preset values", () => {
@@ -57,12 +56,12 @@ describe("parsePeriodSearch", () => {
     "10y-10000",
     "3y-2025-01",
   ])("drops invalid span %s", (period) => {
-    expect(getPeriodValue(parsePeriodSearch({ period }))).toBe(
-      DEFAULT_PERIOD_VALUE,
-    );
+    expect(parsePeriodSearch({ period }).period).toBeUndefined();
   });
 
   test("keeps valid period values", () => {
+    expect(parsePeriodSearch({ period: 2025 })).toEqual({ period: "2025" });
+    expect(parsePeriodSearch({ period: 123 }).period).toBeUndefined();
     expect(parsePeriodSearch({ period: "ytd" })).toEqual({
       period: "ytd",
     });
@@ -99,17 +98,28 @@ describe("parsePeriodSearch", () => {
 });
 
 describe("getPeriodValue", () => {
-  test("falls back to default when search period is missing", () => {
-    expect(getPeriodValue(parsePeriodSearch({}))).toBe(DEFAULT_PERIOD_VALUE);
-  });
-
-  test("falls back to Last Month for the retired moving window", () => {
-    expect(
-      getPeriodValue(parsePeriodSearch({ period: "last-12-months" })),
-    ).toBe("last-month");
-  });
+  test.each([
+    ["2026-12-31T23:59:59Z", "12m-2026-11"],
+    ["2027-01-01T00:00:00Z", "12m-2026-12"],
+    ["2027-02-15T11:30:00Z", "12m-2027-01"],
+  ])(
+    "ends the default window at the last closed UTC month on %s",
+    (now, expected) => {
+      const today = new Date(now);
+      expect(getPeriodValue(parsePeriodSearch({}), today)).toBe(expected);
+      expect(
+        getPeriodValue(parsePeriodSearch({ period: "last-12-months" }), today),
+      ).toBe(expected);
+    },
+  );
 
   test("returns provided value when valid", () => {
+    expect(getPeriodValue(parsePeriodSearch({ period: "last-month" }))).toBe(
+      "last-month",
+    );
+    expect(getPeriodValue(parsePeriodSearch({ period: "12m-2025-04" }))).toBe(
+      "12m-2025-04",
+    );
     expect(getPeriodValue(parsePeriodSearch({ period: "2026" }))).toBe("2026");
   });
 });

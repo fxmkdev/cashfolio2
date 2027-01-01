@@ -587,5 +587,5 @@ application and Storybook. Development registers `ValidationModule` with
 overlay. Production omits that module. Cashfolio's charts remain standalone; no
 Integrated Charts or sparkline module is registered. Expanded account groups
 retain their existing session-storage keys and JSON array of group IDs.
-`RowAutoHeightModule` supports wrapping account paths in Report tables; retain
-it when updating the selective module list.
+`RowAutoHeightModule` supports wrapping account paths in Dashboard tables;
+retain it when updating the selective module list.

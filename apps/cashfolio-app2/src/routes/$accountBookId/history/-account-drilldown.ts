@@ -45,7 +45,7 @@ export function buildHistoryAccountDrillNavigation(args: {
     to:
       args.target.kind === "ledger"
         ? ("/$accountBookId/$accountId" as const)
-        : ("/$accountBookId/report/gains-losses/$accountId" as const),
+        : ("/$accountBookId/dashboard/gains-losses/$accountId" as const),
     params: {
       accountBookId: args.accountBookId,
       accountId: args.target.accountId,

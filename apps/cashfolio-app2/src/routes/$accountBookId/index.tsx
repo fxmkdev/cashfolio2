@@ -9,9 +9,8 @@ function AccountBookIndexRedirect() {
 
   return (
     <Navigate
-      to="/$accountBookId/accounts"
+      to="/$accountBookId/dashboard"
       params={{ accountBookId }}
-      search={{ tab: "BALANCE", mode: "active" }}
       replace
     />
   );

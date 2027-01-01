@@ -10,8 +10,8 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 Parse both inclusive dates with Temporal and retain the selected unit. Resolve
 the book start and the UTC report cutoff before loading data. Queries use the
 day after the final included date as the exclusive upper bound. Direct
-Transactions and ledger filters can include future bookings. Report links carry
-exact dates. The cache key includes the request and effective bounds.
+Transactions and ledger filters can include future bookings. Dashboard links
+carry exact dates. The cache key includes the request and effective bounds.
 
 Custom ranges use the existing long-period readers. Their coverage includes the
 unit, exact pin, years touched and count of whole months. A partial edge
@@ -50,7 +50,7 @@ annual points and drill targets.
 ## Annual History
 
 The
-[Period card](../../src/routes/$accountBookId/report/-history/annual-history.ts)
+[Period card](../../src/routes/$accountBookId/dashboard/-history/annual-history.ts)
 sends `annualReport: true` and the overview revision on yearly History requests.
 The exclusive `before` cursor is the year after the cutoff. Fixed spans request
 the actual year count in one page. [Lifetime reports](#lifetime-reports) can
@@ -92,7 +92,7 @@ The Period card follows `nextBefore` in pages of up to 20 years, below the
 100-year endpoint limit to bound quote checkpoint size. Merge scope options
 across all pages before checking scope membership. Validate the revision,
 currency, selected scopes, dates, cursor and calendar identity before showing
-any series. Retry a failed load from the beginning. Offer Reload Report for a
+any series. Retry a failed load from the beginning. Offer Reload Dashboard for a
 mismatch. Standalone History keeps its own pagination and comparison rules.
 
 ## Monthly averages on Year and 12 Months
@@ -140,13 +140,13 @@ separately prepares base data, runs equity/valuation aggregation, and assembles
 Decimal metrics and scopes. The shared valuation context, concurrency,
 cacheability tracking, and rounding order are preserved across these boundaries.
 
-Period owns selection, balance statistics, aggregation and the separate Report
-and History projections. Valuation owns reference conversion and rate lookup
-keys. Shared Units owns the unit labels used in reconciliation and Accounts.
-`period-calculation-context.ts` prepares the shared maps and virtual hierarchy
-from preloaded base data, as described in the
+Period owns selection, balance statistics, aggregation and the separate
+Dashboard and History projections. Valuation owns reference conversion and rate
+lookup keys. Shared Units owns the unit labels used in reconciliation and
+Accounts. `period-calculation-context.ts` prepares the shared maps and virtual
+hierarchy from preloaded base data, as described in the
 [reporting data-loading boundary](#reporting-data-loading-boundary).
-`period-helpers.ts` retains selection, year and rounding helpers. Report and
+`period-helpers.ts` retains selection, year and rounding helpers. Dashboard and
 History import breakdown operations directly from their owners.
 
 - `breakdown/period-breakdown-state.ts`: group paths, accumulator types, and
@@ -365,15 +365,15 @@ precision. The baseline is the All Funds opening value from the same snapshot.
 It values bookings strictly before the period and outstanding clearing balances
 at the previous day’s rates. In the first month or year it uses the account book
 start date as the cutoff, including opening bookings on the preceding day.
-Report, History and account gain/loss details use this same cutoff for holding
-quantities and the preceding day's rates for their opening value. For example,
-if a book starts on February 12, an idle USD 100 position valued at CHF 80 on
-February 11 and CHF 90 at month end contributes a CHF 10 gain and zero movement.
-The selected calendar period stays unchanged.
+Dashboard, History and account gain/loss details use this same cutoff for
+holding quantities and the preceding day's rates for their opening value. For
+example, if a book starts on February 12, an idle USD 100 position valued at CHF
+80 on February 11 and CHF 90 at month end contributes a CHF 10 gain and zero
+movement. The selected calendar period stays unchanged.
 
 ## Flow of Funds
 
-`getPeriodOverview` returns `flowOfFunds` for All Funds and Cash. The Report
+`getPeriodOverview` returns `flowOfFunds` for All Funds and Cash. The Dashboard
 snapshot adds opening balances, opening transfer clearing, and transactions
 whose cash postings span the entire period. History omits these extra reads. The
 two scopes include archived balance accounts under their current grouping. All
@@ -391,23 +391,23 @@ computations use Decimal and the existing request-local exchange-rate map.
   a single known origin determines the asset class. Mixed or unknown origins
   remain Unclassified.
 - Cash follows the dates of postings to accounts marked Include in Cash Flow.
-  The Report summary, Flow of Funds and History share `computePeriodCashFlow`.
-  Opening transactions and recorded gain/loss adjustments contribute no cash
-  flow. Decompose same-unit internal transfers before filtering by period. For
-  an exchange, reserve external costs or receipts before matching the remaining
-  quantities. Group fees by currency. When each currency has a unique matching
-  cash posting, reserve its fees there and retain their individual categories
-  for transaction details. If a separate cash posting pays the entire fee, only
-  the other postings enter the exchange and transfer clearing. This works when
-  several accounts fund an exchange and when both sides charge fees. For
-  example, a CHF fee on a January withdrawal and a USD fee on a February deposit
-  use their respective posting dates and rates. Split internal transfers by
-  native quantity when each side uses one currency. If a quote needed for
-  mixed-currency allocation is missing, flag partial data and keep the known fee
-  on its settlement date. A withdrawal of 102 with a fee of 2 and a later
-  deposit of 100 contributes the fee on withdrawal. If a USD 2 fee is withheld
-  from USD 110 of proceeds, the USD 108 deposit settles the transfer and records
-  the fee on receipt.
+  The Dashboard summary, Flow of Funds and History share
+  `computePeriodCashFlow`. Opening transactions and recorded gain/loss
+  adjustments contribute no cash flow. Decompose same-unit internal transfers
+  before filtering by period. For an exchange, reserve external costs or
+  receipts before matching the remaining quantities. Group fees by currency.
+  When each currency has a unique matching cash posting, reserve its fees there
+  and retain their individual categories for transaction details. If a separate
+  cash posting pays the entire fee, only the other postings enter the exchange
+  and transfer clearing. This works when several accounts fund an exchange and
+  when both sides charge fees. For example, a CHF fee on a January withdrawal
+  and a USD fee on a February deposit use their respective posting dates and
+  rates. Split internal transfers by native quantity when each side uses one
+  currency. If a quote needed for mixed-currency allocation is missing, flag
+  partial data and keep the known fee on its settlement date. A withdrawal of
+  102 with a fee of 2 and a later deposit of 100 contributes the fee on
+  withdrawal. If a USD 2 fee is withheld from USD 110 of proceeds, the USD 108
+  deposit settles the transfer and records the fee on receipt.
 - Cash Sources & Uses allocates each external settlement across its signed
   converted counterparts. A salary of 1,000 with 200 withheld contributes 1,000
   in and 200 out. Multiple settlements share the counterpart amounts. Ambiguous
@@ -579,13 +579,13 @@ PostgreSQL statistics predate a newly imported or seeded book, which can
 otherwise exhaust the snapshot timeout during cold yearly History loading.
 Opening-balance accounts remain excluded from period equity bookings.
 
-The Report payload includes a detail revision derived from the snapshot revision
-and reporting dates. History uses the snapshot revision internally. A base-cache
-miss is persisted only when the snapshot revision matches the lookup revision.
-Derived History metrics also recheck the revision after calculation and skip
-persistence if it changed or cannot be read. An overlapping mutation can
-therefore return a coherent older snapshot without contaminating a newer cache
-generation.
+The Dashboard payload includes a detail revision derived from the snapshot
+revision and reporting dates. History uses the snapshot revision internally. A
+base-cache miss is persisted only when the snapshot revision matches the lookup
+revision. Derived History metrics also recheck the revision after calculation
+and skip persistence if it changed or cannot be read. An overlapping mutation
+can therefore return a coherent older snapshot without contaminating a newer
+cache generation.
 
 Gain/loss reconciliation loads the same `PeriodBaseData` snapshot once and uses
 it for both contribution totals and real/virtual account explanation rows. Book
@@ -635,13 +635,13 @@ the complete load again; it does not reuse incomplete batches.
 
 ## Balance-based Asset and Liability Reporting
 
-Report and History classify each balance account by its exact reference-currency
-balance at the reporting date, before rounding or grouping. Positive balances
-contribute to Assets; absolute values of negative balances contribute to
-Liabilities. Zero balances contribute to neither. The stored `BALANCE` type
-determines eligibility; equity accounts are excluded. Virtual transfer-clearing
-accounts follow the same rule. Net worth remains Assets minus Liabilities and is
-unchanged by this classification.
+Dashboard and History classify each balance account by its exact
+reference-currency balance at the reporting date, before rounding or grouping.
+Positive balances contribute to Assets; absolute values of negative balances
+contribute to Liabilities. Zero balances contribute to neither. The stored
+`BALANCE` type determines eligibility; equity accounts are excluded. Virtual
+transfer-clearing accounts follow the same rule. Net worth remains Assets minus
+Liabilities and is unchanged by this classification.
 
 Allocation charts and tables support either the original account/group hierarchy
 or hierarchical Asset Class → Subclass → Investment Group → Account grouping on
@@ -657,10 +657,10 @@ and cryptocurrency codes, security symbols across trade currencies, and Total
 Value Accounts for Total Value tracking. Investment IDs are
 `allocation-investment:<classId>:<groupKey>`; class/account IDs stay stable.
 Discrepancy metadata includes affected investment groups and class ancestors.
-Report Asset Class account leaves include optional `accountGroupPath` metadata
-in root-to-parent order, resolved from the current financial account hierarchy.
-Names and navigation IDs remain separate from these display paths. Synthetic G/L
-entries retain their source labels.
+Dashboard Asset Class account leaves include optional `accountGroupPath`
+metadata in root-to-parent order, resolved from the current financial account
+hierarchy. Names and navigation IDs remain separate from these display paths.
+Synthetic G/L entries retain their source labels.
 
 History applies classification independently at every month/year endpoint and
 its opening baseline. Assets and Liabilities expose aggregate totals only. Net

@@ -3,7 +3,7 @@ import { Divider, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconAdjustments,
   IconReceipt,
-  IconCalendarMonth,
+  IconDashboard,
   IconChartBar,
   IconChartLine,
   IconListDetails,
@@ -42,6 +42,11 @@ export function AccountBookNavigationLinks(
   const { t } = useTranslation("navigation");
   const navigationLinks: AccountBookNavigationLink[] = [
     {
+      section: "dashboard",
+      label: t("dashboard"),
+      icon: (size) => <IconDashboard size={size} />,
+    },
+    {
       section: "accounts",
       label: t("accounts"),
       icon: (size) => <IconListDetails size={size} />,
@@ -50,11 +55,6 @@ export function AccountBookNavigationLinks(
       section: "transactions",
       label: t("transactions"),
       icon: (size) => <IconReceipt size={size} />,
-    },
-    {
-      section: "report",
-      label: t("report"),
-      icon: (size) => <IconCalendarMonth size={size} />,
     },
     {
       section: "history",
@@ -246,11 +246,11 @@ const AccountBookNavigationLinkItem = forwardRef<
           search={periodLinkSearch}
         />
       );
-    case "report":
+    case "dashboard":
       return (
         <LinkNavLink
           {...sharedProps}
-          to="/$accountBookId/report"
+          to="/$accountBookId/dashboard"
           params={{ accountBookId }}
           search={periodLinkSearch}
         />

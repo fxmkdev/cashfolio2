@@ -41,7 +41,7 @@ test("two viewers share report values and a History selection through rename and
       data: { language: "de", locale: "en-CH" },
     });
     const english = await other.newPage();
-    const report = "/" + accountBookId + "/report?period=2026-04";
+    const report = "/" + accountBookId + "/dashboard?period=2026-04";
     const history =
       "/" +
       accountBookId +

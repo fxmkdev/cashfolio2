@@ -83,10 +83,10 @@ test.beforeAll(async ({ e2eExternalId }) => {
   }
 });
 
-test("Report moves overdrafts and overpayments between allocation sides and preserves ledger navigation", async ({
+test("Dashboard moves overdrafts and overpayments between allocation sides and preserves ledger navigation", async ({
   page,
 }) => {
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-03`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-03`);
   const allocationType = page.getByRole("radiogroup", {
     name: "Allocation Type",
   });
@@ -188,10 +188,10 @@ test("History discards inactive legacy scopes and preserves aggregate links", as
   expect(new URL(page.url()).searchParams.has("liabilityScope")).toBe(false);
 });
 
-test("Report excludes zero balances and shows the correct side at each period end", async ({
+test("Dashboard excludes zero balances and shows the correct side at each period end", async ({
   page,
 }) => {
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-02`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-02`);
   await expect(
     page.getByText(
       "No positive, convertible account balances were found as of period end.",
@@ -206,7 +206,7 @@ test("Report excludes zero balances and shows the correct side at each period en
       "No negative, convertible account balances were found as of period end.",
     ),
   ).toBeVisible();
-  await page.goto(`/${seeded.accountBookId}/report?period=2026-01`);
+  await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-01`);
   await expect(
     page.getByTestId("period-stat-card-assets").getByTestId("stat-value"),
   ).toContainText(/100$/);

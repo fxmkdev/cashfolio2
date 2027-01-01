@@ -180,7 +180,7 @@ describe("History account drill-down", () => {
           to:
             kind === "ledger"
               ? "/$accountBookId/$accountId"
-              : "/$accountBookId/report/gains-losses/$accountId",
+              : "/$accountBookId/dashboard/gains-losses/$accountId",
           params: { accountBookId: "book", accountId: "asset" },
           search: { period: periodValue },
         });

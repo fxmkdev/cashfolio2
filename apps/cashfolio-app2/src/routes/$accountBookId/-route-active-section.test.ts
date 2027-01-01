@@ -149,19 +149,27 @@ describe("getActiveSection", () => {
     ).toBe("transactions");
   });
 
-  it("marks report section as active for nested report routes", () => {
+  it("marks Dashboard active when entering the book or opening an old link", () => {
+    for (const pathname of ["/book-1", "/book-1/report"]) {
+      expect(getActiveSection({ pathname, accountBookId: "book-1" })).toBe(
+        "dashboard",
+      );
+    }
+  });
+
+  it("marks dashboard section as active for nested dashboard routes", () => {
     expect(
       getActiveSection({
-        pathname: "/book-1/report",
+        pathname: "/book-1/dashboard",
         accountBookId: "book-1",
       }),
-    ).toBe("report");
+    ).toBe("dashboard");
     expect(
       getActiveSection({
-        pathname: "/book-1/report/gains-losses/account-cash",
+        pathname: "/book-1/dashboard/gains-losses/account-cash",
         accountBookId: "book-1",
       }),
-    ).toBe("report");
+    ).toBe("dashboard");
   });
 
   it("marks history section for its top-level route", () => {

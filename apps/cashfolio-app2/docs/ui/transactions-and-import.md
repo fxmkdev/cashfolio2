@@ -44,7 +44,7 @@ layout/loader for ledger child routes.
   ledgers highlight Categories. System ledgers leave navigation unselected. Both
   types show a compact `Back to {source}` link when opened within the app. The
   source is captured in router history state from account/category grids,
-  transaction/counterparty links, Report, History, and reconciliation. It
+  transaction/counterparty links, Dashboard, History, and reconciliation. It
   preserves the source URL, period, and fragment without adding ledger query
   parameters or preferences. Opening another ledger captures the immediate
   source; same-ledger period and transaction-selection changes retain the
@@ -79,7 +79,7 @@ panel. Account links and bulk-selection checkboxes do not open details.
 - **Period filter**: Uses the same explicit period filter control as the account
   ledger, bounded by the account-book start date and the latest booking date.
   Quick Picks and free selection support a single month or year and ranges of
-  either. Report drill-downs pin the report cutoff. Direct filters include
+  either. Dashboard drill-downs pin the report cutoff. Direct filters include
   scheduled bookings in the chosen months or years. Direct visits default to the
   current month. If any booking intersects the selected period, the page shows
   the complete transaction, including bookings outside that period.

@@ -16,10 +16,14 @@ test("account-book sidebar links navigate between key sections", async ({
 }) => {
   await page.goto(`/${seeded.accountBookId}`);
 
-  await expect(page).toHaveURL(
-    new RegExp(`/${seeded.accountBookId}/accounts\\?tab=BALANCE&mode=active$`),
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/dashboard`);
+  await expect(page.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+    "data-active",
+    "true",
   );
-  await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Show As" })).toHaveValue(
+    "Monthly Average",
+  );
 
   await page.getByRole("link", { name: "Transactions" }).click();
   await expect(page).toHaveURL(
@@ -29,8 +33,10 @@ test("account-book sidebar links navigate between key sections", async ({
     page.getByRole("heading", { name: "Transactions" }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Report" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${seeded.accountBookId}/report$`));
+  await page.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/${seeded.accountBookId}/dashboard$`),
+  );
   await expect(page.getByTestId("period-picker-trigger")).toBeVisible();
 
   await page.getByRole("link", { name: "History" }).click();
@@ -47,6 +53,26 @@ test("account-book sidebar links navigate between key sections", async ({
   );
 });
 
+test("legacy Report bookmarks retain their period and account", async ({
+  page,
+}) => {
+  const root = `/${seeded.accountBookId}`;
+  await page.goto(root + "/report");
+  await expect(page).toHaveURL(root + "/dashboard?period=last-month");
+  await page.reload();
+  await expect(page).toHaveURL(root + "/dashboard?period=last-month");
+  await page.goto(root + "/report?period=2025");
+  await expect(page.getByTestId("period-picker-trigger")).toHaveText("2025");
+  await page.goto(root + "/report?period=2026-04");
+  await expect(page).toHaveURL(root + "/dashboard?period=2026-04");
+  await expect(page.getByTestId("period-picker-trigger")).toHaveText(
+    "April 2026",
+  );
+  const detail = `/gains-losses/${seeded.cashAccount.id}?period=2026-04`;
+  await page.goto(root + "/report" + detail);
+  await expect(page).toHaveURL(root + "/dashboard" + detail);
+});
+
 test("mobile sidebar burger reveals and uses navigation links", async ({
   page,
 }) => {
@@ -57,6 +83,9 @@ test("mobile sidebar burger reveals and uses navigation links", async ({
   await expect(burger).toBeVisible();
 
   await burger.click();
+  await expect(
+    page.getByRole("navigation").getByRole("link").first(),
+  ).toHaveAccessibleName("Dashboard");
   const historyLink = page.getByRole("link", { name: "History" });
   await expect(historyLink).toBeVisible();
   await historyLink.click();

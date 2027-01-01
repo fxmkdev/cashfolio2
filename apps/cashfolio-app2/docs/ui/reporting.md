@@ -7,7 +7,7 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 
 ## Amount formatting
 
-Use `reportAmount` in the Report route for analytical amounts. Show whole
+Use `reportAmount` in the Dashboard route for analytical amounts. Show whole
 currency units in tables, embedded History figures and monetary changes. Summary
 cards use compact notation from 100,000. Labels inside charts use it from
 10,000. Apply the thresholds to the absolute value after dividing by the period
@@ -52,9 +52,9 @@ calendar units. July 2025 through June 2026 moves back to July 2024 through
 June 2025. Disable a direction that would shorten the requested step. A report
 includes dates through yesterday UTC. The current month or year stays empty
 until its first day closes. Direct booking searches include today and scheduled
-entries. Report links keep the exact dates shown in the report.
+entries. Dashboard links keep the exact dates shown in the report.
 
-### Report header
+### Dashboard header
 
 The period heading opens the shared picker. It stays pinned with the navigation
 arrows and report controls as you scroll. Coverage dates and availability
@@ -94,13 +94,14 @@ Apply the same defaults and short-book behavior as the fixed spans. Neither
 lifetime choice has end-year arrows, comparisons or trailing requests. Remember
 each choice's display unit independently.
 
-Year and **12 Months** default to Total. Offer **Monthly Average** only if the
-later of the report start and book opening is day one, the cutoff is month end
-and the range covers at least two months. Explain an unavailable choice. Show
-the effective dates and use the entire month count, including inactive months.
-For example, a book opened October 1 with a rolling cutoff of December 31
-divides by three. An October 2 opening keeps Total. Never round either boundary
-to make an average available.
+Year defaults to **Total**. The Dashboard opens on **Last 12 Months**. Rolling
+12-month periods default to **Monthly Average** when available and **Total**
+otherwise. Offer **Monthly Average** only if the later of the report start and
+book opening is day one, the cutoff is month end and the range covers at least
+two months. Explain an unavailable choice. Show the effective dates and use the
+entire month count, including inactive months. For example, a book opened
+October 1 with a rolling cutoff of December 31 divides by three. An October 2
+opening keeps Total. Never round either boundary to make an average available.
 
 History shows actuals. The selected unit determines whether custom ranges have
 monthly or yearly points. Label partial edges with their actual dates. A custom
@@ -162,7 +163,7 @@ annual reference line. Fixed spans omit trailing requests. **Trailing Monthly
 Average** on shorter periods describes a separate window of up to twelve
 complete months, with its own dates and count.
 
-## Report comparisons
+## Dashboard comparisons
 
 Open **Compare With** directly on wide reports or inside **View** on narrow
 reports. **Previous Period** steps back by the report duration. **Same Period
@@ -210,9 +211,9 @@ report type.
 
 ## Flow of Funds
 
-Flow of Funds is the last card on the Report page. It spans the full width below
-the analysis cards on desktop and mobile. All Funds is the default. Cash uses
-accounts marked Include in Cash Flow, including their internal transfers in
+Flow of Funds is the last card on the Dashboard page. It spans the full width
+below the analysis cards on desktop and mobile. All Funds is the default. Cash
+uses accounts marked Include in Cash Flow, including their internal transfers in
 transit. Net Flow and Total Change sit above the full balance reconciliation in
 every chart and table view. The amounts stack on narrow screens, leaving the
 full width of the card for the selected breakdown.
@@ -329,7 +330,7 @@ select Cash in Flow of Funds.
   example, hovering over a History period shows its value, rolling average, and
   cumulative value when enabled. Balance charts show a single value.
 
-- Report route (`src/routes/$accountBookId/report/route.tsx`) supports
+- Dashboard route (`src/routes/$accountBookId/dashboard/route.tsx`) supports
   drill-down in:
   - Expense/Income charts (`Bar`)
   - Assets/Liabilities Allocation charts (`Donut`)
@@ -379,12 +380,13 @@ select Cash in Flow of Funds.
   destination from node-ID prefixes.
 - Asset-class nodes drill into investment groups, which drill into accounts.
   Both group levels expand/collapse in tables and do not open a ledger.
-- In Report's Asset Class view, account leaves show their full current account
-  group path. Chart labels and tooltips use `Parent / Child / Account`; table
-  cells show the account name above a smaller, dimmed, wrapping parent path.
-  Table filtering and tooltips include the full path. Account Structure already
-  supplies the group context and keeps account names alone. Ungrouped accounts
-  and synthetic G/L entries retain their names without an invented path.
+- In Dashboard's Asset Class view, account leaves show their full current
+  account group path. Chart labels and tooltips use `Parent / Child / Account`;
+  table cells show the account name above a smaller, dimmed, wrapping parent
+  path. Table filtering and tooltips include the full path. Account Structure
+  already supplies the group context and keeps account names alone. Ungrouped
+  accounts and synthetic G/L entries retain their names without an invented
+  path.
 - Allocation processes each native double-click once across chart node and
   single-item container handlers, so opening an account requires a separate
   double-click after entering its investment group.
@@ -392,10 +394,10 @@ select Cash in Flow of Funds.
   side/path when toggling chart mode or breakdown side. When a comparison is
   active, wait for the combined category tree before pruning saved Income or
   Expenses paths. A group can exist only in the comparison window.
-- **Group Accounts By** in the [report header](#report-header) applies together
-  to Assets, Liabilities, Gains/Losses and Flow of Funds charts and tables. It
-  defaults to Account Structure and uses per-book session storage. Income and
-  Expenses always use their category hierarchies.
+- **Group Accounts By** in the [Dashboard header](#dashboard-header) applies
+  together to Assets, Liabilities, Gains/Losses and Flow of Funds charts and
+  tables. It defaults to Account Structure and uses per-book session storage.
+  Income and Expenses always use their category hierarchies.
 - Preserve allocation and G/L drill paths separately per grouping, and namespace
   expanded-table storage by grouping. Legacy allocation paths belong to Account
   Structure; legacy G/L paths belong to Asset Class. Chart type choices survive
@@ -431,11 +433,11 @@ select Cash in Flow of Funds.
   reconstruct that ancestor’s current stable-ID path after a reparent. Reset to
   the root only if no saved ancestor survives.
 
-## Balance-based Report and History Allocation
+## Balance-based Dashboard and History Allocation
 
 Assets include positive period-end account balances; Liabilities include the
 absolute values of negative balances, regardless of the stored account type. The
-Account management uses a stable balance-account hierarchy. Report allocation
+Account management uses a stable balance-account hierarchy. Dashboard allocation
 tables/charts and History totals use the same rule. An overdrawn asset account
 appears under Liabilities and an overpaid liability account appears under
 Assets, retaining its original group path and ledger link. A group can appear on

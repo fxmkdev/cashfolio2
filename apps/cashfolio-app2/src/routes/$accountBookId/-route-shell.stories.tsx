@@ -74,10 +74,10 @@ export const RouteSmoke: Story = {
       );
     });
 
-    await userEvent.click(canvas.getByRole("link", { name: "Report" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Dashboard" }));
     await waitFor(() => {
       expect(canvas.getByTestId("router-path")).toHaveTextContent(
-        "/storybook-book/report",
+        "/storybook-book/dashboard",
       );
     });
 
@@ -196,7 +196,7 @@ export const RouteSmoke: Story = {
     );
     await waitFor(() => {
       expect(canvas.getByTestId("router-path")).toHaveTextContent(
-        "/storybook-alt-book/accounts",
+        "/storybook-alt-book/dashboard",
       );
     });
     await expect(
@@ -247,11 +247,13 @@ export const DesktopRailSmoke: Story = {
     });
     await expect(canvas.queryByText("Valuation Cache")).not.toBeInTheDocument();
 
-    const reportRailLink = canvas.getByRole("link", { name: "Report" });
-    await expect(reportRailLink).toBeVisible();
-    await userEvent.hover(reportRailLink);
-    await expect(await body.findByRole("tooltip")).toHaveTextContent("Report");
-    await userEvent.unhover(reportRailLink);
+    const dashboardRailLink = canvas.getByRole("link", { name: "Dashboard" });
+    await expect(dashboardRailLink).toBeVisible();
+    await userEvent.hover(dashboardRailLink);
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(
+      "Dashboard",
+    );
+    await userEvent.unhover(dashboardRailLink);
 
     const searchRailLink = getSecuritySearchLink(canvasElement);
     await userEvent.hover(searchRailLink);
@@ -395,7 +397,7 @@ export const NeutralLedgerNavigation: Story = {
     for (const name of [
       "Accounts",
       "Transactions",
-      "Report",
+      "Dashboard",
       "History",
       "Categories",
       "Asset Classes",

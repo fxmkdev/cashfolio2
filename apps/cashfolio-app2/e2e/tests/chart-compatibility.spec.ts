@@ -51,7 +51,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         diagnostics.push({ type: "pageerror", text: error.message }),
       );
 
-      await page.goto(`/${seeded.accountBookId}/report?period=2026-02`);
+      await page.goto(`/${seeded.accountBookId}/dashboard?period=2026-02`);
       await expect(
         page.getByRole("heading", { name: "February 2026" }),
       ).toBeVisible();

@@ -143,10 +143,10 @@ describe("account-book creation route", () => {
   it("preserves returnTo parsing and passes controlled defaults and locale", () => {
     expect(
       route().validateSearch({
-        returnTo: "/existing/report?period=2026-01#rows",
+        returnTo: "/existing/dashboard?period=2026-01#rows",
       }),
     ).toEqual({
-      returnTo: "/existing/report?period=2026-01#rows",
+      returnTo: "/existing/dashboard?period=2026-01#rows",
     });
     expect(route().validateSearch({ returnTo: "" })).toEqual({});
     expect(route().validateSearch({ returnTo: 12 })).toEqual({});

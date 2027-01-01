@@ -187,12 +187,12 @@ export const LanguageRetry: Story = {
 };
 
 export const ReturnToBook: Story = {
-  args: { returnTo: "/storybook-book/report?period=2026-01#rows" },
+  args: { returnTo: "/storybook-book/dashboard?period=2026-01#rows" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByRole("link", { name: "Back to Storybook Book" }),
-    ).toHaveAttribute("href", "/storybook-book/report?period=2026-01#rows");
+    ).toHaveAttribute("href", "/storybook-book/dashboard?period=2026-01#rows");
     await expect(
       canvas.queryByRole("button", { name: /Open user menu/ }),
     ).not.toBeInTheDocument();
@@ -342,7 +342,7 @@ export const RouteSmoke: Story = {
     );
     await waitFor(() =>
       expect(canvas.getByTestId("router-href")).toHaveTextContent(
-        "/storybook-book/report?period=2026-01#rows",
+        "/storybook-book/dashboard?period=2026-01#rows",
       ),
     );
   },

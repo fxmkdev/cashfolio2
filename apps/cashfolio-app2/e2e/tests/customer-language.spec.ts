@@ -80,7 +80,12 @@ test("German titles and shared controls return after visiting English Admin", as
   page,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("Konten · Cashfolio");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page.getByRole("link", { name: "Konten", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/.+ · Cashfolio$/);
+  const dashboardTitle = await page.title();
   await page.getByRole("link", { name: "Administration" }).click();
   await expect(page).toHaveTitle("Admin · Cashfolio");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -89,7 +94,7 @@ test("German titles and shared controls return after visiting English Admin", as
   await expect(page.getByRole("menuitem", { name: "Sign Out" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Back to App" }).click();
-  await expect(page).toHaveTitle("Konten · Cashfolio");
+  await expect(page).toHaveTitle(dashboardTitle);
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await menu.click();
   await expect(page.getByRole("menuitem", { name: "Abmelden" })).toBeVisible();

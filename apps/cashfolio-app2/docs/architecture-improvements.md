@@ -149,7 +149,7 @@ link opens the same transaction in the same period.
 [#585](https://github.com/fxmkdev/cashfolio2/pull/585)
 
 **Implemented.** The [ownership map](architecture.md) identifies the modules
-that Report, History and account views use directly.
+that Dashboard, History and account views use directly.
 
 - [Valuation](../src/server/valuation/reference-conversion.server.ts) converts
   bookings and owns rate keys for Ledger, Transactions, Gain/Loss and Period.
@@ -163,7 +163,7 @@ that Report, History and account views use directly.
 - [Shared Accounts](../src/shared/accounts/group-path.ts) resolves group paths
   for selectors, Ledger and History.
 - [Period](server/reporting.md) owns report selection, aggregation and the
-  Report and History projections.
+  Dashboard and History projections.
 
 The [basis tests](../src/server/accounts/gain-loss/basis-cache.server.test.ts)
 cover FIFO lots and missing prices. The
