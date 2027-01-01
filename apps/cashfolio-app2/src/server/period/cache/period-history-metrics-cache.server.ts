@@ -41,7 +41,7 @@ type MetricsInput = {
 };
 
 type MetricsBatchInput = {
-  annualReport?: boolean;
+  includeValuation?: boolean;
   accountBookId: string;
   periods: string[];
   historyVersions?: HistoryCacheVersions;
@@ -180,8 +180,10 @@ async function readBatchEntries(
           accountBookId: args.accountBookId,
           periodValue: period,
         }),
+        // The original annual namespace isolates all reports that collect
+        // scoped pricing evidence from standalone History.
         scopeKey:
-          (args.annualReport ? "annual:" : "") +
+          (args.includeValuation ? "annual:" : "") +
           getScopeKey(args.metricScopeFilter),
       }),
     ),
@@ -204,7 +206,10 @@ async function readBatchEntries(
 }
 
 async function loadBatchMiss(
-  input: MetricsInput & { baseData?: PeriodBaseData; annualReport?: boolean },
+  input: MetricsInput & {
+    baseData?: PeriodBaseData;
+    includeValuation?: boolean;
+  },
   options: {
     redis: RedisClient | null;
     generation: string;
@@ -266,7 +271,7 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
       const result =
         cached[index] ??
         (await loadBatchMiss(
-          { ...input, baseData, annualReport: args.annualReport },
+          { ...input, baseData, includeValuation: args.includeValuation },
           {
             redis,
             generation: args.generation,
@@ -281,7 +286,10 @@ export async function readPeriodHistoryMetricsBatch(args: MetricsBatchInput) {
 }
 
 async function loadMetricsAtRevision(
-  args: MetricsInput & { baseData?: PeriodBaseData; annualReport?: boolean },
+  args: MetricsInput & {
+    baseData?: PeriodBaseData;
+    includeValuation?: boolean;
+  },
   options: {
     redis: RedisClient;
     generation: string;
@@ -308,7 +316,7 @@ async function loadMetricsAtRevision(
       period: args.period,
       metricScopeFilter: args.metricScopeFilter,
       baseData: args.baseData,
-      annualReport: args.annualReport,
+      includeValuation: args.includeValuation,
       valuationContext: isSharedResourceWork()
         ? undefined
         : args.valuationContext,

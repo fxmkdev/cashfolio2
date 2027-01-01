@@ -257,6 +257,22 @@ describe("reportHistoryOptions", () => {
     },
   );
 
+  it("leaves a gap for an unavailable monthly balance but plots the measured zero", () => {
+    const points = historyBatch.points.slice(0, 2).map((point, i) => ({
+      ...point,
+      netWorth: 0,
+      valuation: i === 0 ? { netWorth: "unavailable" as const } : undefined,
+    }));
+    const chart = reportHistoryOptions(
+      { ...chartSettings, points, metric: "netWorth", average: null },
+      englishReportT,
+    );
+    expect(chart.data?.map((point) => point.netWorth)).toEqual([null, 0]);
+    expect(
+      historySummary(olderBook, points.slice(0, 1), "netWorth").issue,
+    ).toBe("unavailable");
+  });
+
   const years = ["2024", "2025"].map((periodValue) => ({
     ...historyBatch.points[0],
     periodValue,

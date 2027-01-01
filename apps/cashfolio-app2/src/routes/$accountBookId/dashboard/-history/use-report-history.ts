@@ -41,6 +41,7 @@ type ScopeParams = Partial<
 type HistoryWindow = {
   granularity: "month" | "year";
   annualReport?: true;
+  includeValuation?: true;
   lifetimePeriod?: string;
   overviewRevision?: string | null;
   comparisonPeriod?: string;
@@ -126,6 +127,9 @@ export function useReportHistory(
           data: {
             accountBookId,
             locale,
+            ...((kind === "report" || kind === "comparison") && {
+              includeValuation: true,
+            }),
             ...window,
             ...(metric && { scopedMetric: metric, [scopeKeys[metric]]: scope }),
           },

@@ -36,17 +36,19 @@ describe("History batch metrics cache", () => {
     const args = {
       ...batchArgs,
       periods: ["2024", "2025"],
-      annualReport: true,
+      includeValuation: true,
     };
     const incomplete = { flows: true, balances: true };
     const valuation = { expenses: "partial", netWorth: "unavailable" };
     loadPeriodHistoryPointMetricsWithCacheability.mockImplementation(
-      async ({ period, annualReport }) => ({
+      async ({ period, includeValuation }) => ({
         metrics: createMetrics(
-          period === "2024" && annualReport ? { incomplete, valuation } : {},
+          period === "2024" && includeValuation
+            ? { incomplete, valuation }
+            : {},
         ),
         cacheableFromPermanentValuationCache:
-          period !== "2024" || !annualReport,
+          period !== "2024" || !includeValuation,
       }),
     );
     await getOrLoadPeriodHistoryPointMetrics(input("2024"));
@@ -78,7 +80,7 @@ describe("History batch metrics cache", () => {
       const args = {
         ...batchArgs,
         periods: ["2024", "2025"],
-        annualReport: true,
+        includeValuation: true,
       };
       const annualKey = (year: string) =>
         key(year).replace(":total", ":annual:total");
@@ -97,7 +99,7 @@ describe("History batch metrics cache", () => {
       expect(
         loadPeriodHistoryPointMetricsWithCacheability,
       ).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ period: "2024", annualReport: true }),
+        expect.objectContaining({ period: "2024", includeValuation: true }),
       );
       expect((await readPeriodHistoryMetricsBatch(args)).stats.hits).toBe(2);
     },

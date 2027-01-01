@@ -36,6 +36,44 @@ test("only labels a selected flow as partial when its pricing evidence warrants 
   ).toBeUndefined();
 });
 
+test("excludes unpriced monthly and prior closes while preserving a measured zero and fully valued account", () => {
+  const incomplete = { flows: false, balances: true };
+  const points = historyBatch.points.map((point, index) => ({
+    ...point,
+    incomplete,
+    netWorth: index === 2 ? 90 : 0,
+    valuation:
+      index === 0
+        ? { netWorth: "unavailable" as const }
+        : { liabilities: "unavailable" as const },
+  }));
+  const earlier = points.map((point, i) => ({
+    ...point,
+    periodValue: String(2023 + i),
+    periodEndDate: 2023 + i + "-03-27",
+  }));
+  const yearly = yearlySummary(
+    olderBook,
+    "netWorth",
+    90,
+    points[2],
+    earlier,
+    "en-US",
+  );
+  for (const series of [points, yearly.points]) {
+    const choices = historyPointChoices(series, olderBook, "netWorth", "en-US");
+    expect(choices.map((item) => item.value)).not.toContain(
+      series[0].periodValue,
+    );
+    expect(
+      choices.slice(0, 2).map((item) => [item.amount, item.issue]),
+    ).toEqual([
+      [0, undefined],
+      [90, undefined],
+    ]);
+  }
+});
+
 test("formats exact intervals in the user's locale without changing their destinations", () => {
   const points = [
     ["2026-01", "2026-01-01", "2026-01-31"],

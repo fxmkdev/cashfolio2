@@ -37,7 +37,7 @@ export type PeriodHistoryPointMetricsResult = {
 };
 
 export type HistoryPointMetricsInput = {
-  annualReport?: boolean;
+  includeValuation?: boolean;
   accountBookId: string;
   period?: unknown;
   baseData?: PeriodBaseData;

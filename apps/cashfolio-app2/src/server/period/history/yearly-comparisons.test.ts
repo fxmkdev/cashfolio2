@@ -7,6 +7,7 @@ import {
   loadPeriodHistoryPointContext,
   resetHistory,
 } from "./period-history.test-support";
+import { readPeriodHistoryMetricsBatch } from "../cache/period-history-metrics-cache.server";
 
 const snapshots = vi.hoisted(() => vi.fn());
 const metrics = vi.hoisted(() => vi.fn());
@@ -57,6 +58,38 @@ beforeEach(() => {
   });
 });
 afterEach(cleanupHistory);
+it("separates embedded monthly pricing evidence from standalone and handles partial comparisons", async () => {
+  const scope = { scopedMetric: "netWorth", netWorthScope: "account:debt" };
+  const monthly = {
+    ...scope,
+    accountBookId: "book-1",
+    granularity: "month",
+    pageSize: 1,
+    before: "2026-03",
+  };
+  await getPeriodHistory({ data: monthly });
+  await getPeriodHistory({ data: { ...monthly, includeValuation: true } });
+  expect(
+    vi
+      .mocked(readPeriodHistoryMetricsBatch)
+      .mock.calls.map(([args]) => args.includeValuation),
+  ).toEqual([undefined, true]);
+  const filter = { metric: "netWorth", scope: "account:debt" };
+  expect(readPeriodHistoryMetricsBatch).toHaveBeenLastCalledWith(
+    expect.objectContaining({ metricScopeFilter: filter }),
+  );
+  const result = await getPeriodHistory({
+    data: { ...data, ...scope, includeValuation: true },
+  });
+  expect(metrics).toHaveBeenCalledWith(
+    expect.objectContaining({
+      includeValuation: true,
+      metricScopeFilter: filter,
+    }),
+  );
+  expect(result.points[0].periodEndDate).toContain("2023-03-17");
+});
+
 it.each([
   ["lastYear", "2025-03"],
   ["months_2023-06-01_2023-06-30", "2023-06"],

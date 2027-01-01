@@ -274,8 +274,7 @@ export function reportHistoryOptions(
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
-        ...(yearly &&
-          point.valuation?.[metric] === "unavailable" && { [metric]: null }),
+        ...(point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]:
           annualLabels?.[index] ?? category.format(periodMetricDate),

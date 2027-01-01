@@ -61,7 +61,7 @@ function expense(
   };
 }
 const group = { id: "food", name: "Food", parentGroupId: null };
-const request = { accountBookId: "book", annualReport: true };
+const request = { accountBookId: "book", includeValuation: true };
 it("separates missing, offset, refund and empty scopes without losing the partial parent", async () => {
   const baseData = createBaseData({
     overrides: {

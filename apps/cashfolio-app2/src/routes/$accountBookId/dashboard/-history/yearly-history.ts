@@ -118,10 +118,16 @@ export function comparisonBaseline(
   points: PeriodHistoryPoint[],
   metric: HistoryMetric,
 ) {
-  const previous = points.at(-1)?.[metric] ?? null;
+  const last = points.at(-1);
+  const previous =
+    last?.valuation?.[metric] === "unavailable"
+      ? null
+      : (last?.[metric] ?? null);
   const count = points.length;
   const average =
-    !isAreaHistoryMetric(metric) && count >= 2
+    !isAreaHistoryMetric(metric) &&
+    count >= 2 &&
+    !points.some((point) => point.valuation?.[metric] === "unavailable")
       ? toMoneyNumber(
           moneyDivide(moneySum(points.map((point) => point[metric])), count),
         )

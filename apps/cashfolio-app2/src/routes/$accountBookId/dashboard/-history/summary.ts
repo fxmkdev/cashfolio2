@@ -72,7 +72,7 @@ export function historySummary(
   if (isAreaHistoryMetric(metric)) {
     return {
       closingBalance: points[points.length - 1][metric],
-      issue: undefined,
+      issue: points[points.length - 1].valuation?.[metric],
     } as const;
   }
   let total = overview.stats[metric];

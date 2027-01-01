@@ -78,6 +78,7 @@ async function loadPartialPeriods(args: HistoryBatchInput, cutoffs: Date[]) {
       });
       const metrics = await loadPeriodHistoryPointMetrics({
         accountBookId: data.accountBookId,
+        includeValuation: data.includeValuation,
         baseData,
         valuationContext,
         metricScopeFilter: activeMetricScopeFilter,
@@ -100,7 +101,7 @@ export async function loadHistoryBatchPoints(args: HistoryBatchInput) {
   const metrics = await readPeriodHistoryMetricsBatch({
     accountBookId: data.accountBookId,
     periods: periodValues,
-    annualReport: data.annualReport,
+    includeValuation: data.includeValuation,
     generation: context.revision,
     historyVersions: context.historyVersions,
     metricScopeFilter: activeMetricScopeFilter,
