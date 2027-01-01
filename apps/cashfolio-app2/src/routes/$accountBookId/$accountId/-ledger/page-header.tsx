@@ -6,6 +6,10 @@ import { AccountType } from "@/.prisma-client/enums";
 import { useAssetClasses } from "@/classification-context";
 import { TopPageHeader } from "@/components/layout/top-page-header";
 import {
+  isExpenseAccount,
+  isIncomeAccount,
+} from "@/shared/accounts/account-utils";
+import {
   assetClassDisplayNames,
   translatedDefaults,
 } from "@/shared/classification/asset-class-names";
@@ -29,7 +33,10 @@ export type LedgerPageHeaderProps = LedgerAccountActionsProps &
     | "onAddTransactionClick"
   >;
 
-function LedgerMetadata({ account }: Pick<LedgerPageHeaderProps, "account">) {
+function AccountMetadata({
+  account,
+  groupPath,
+}: Pick<LedgerPageHeaderProps, "account"> & { groupPath: string }) {
   const { t, i18n } = useTranslation("transactions");
   const nodes = useAssetClasses();
   const labels = assetClassDisplayNames(
@@ -41,17 +48,14 @@ function LedgerMetadata({ account }: Pick<LedgerPageHeaderProps, "account">) {
     classificationOptions(nodes, labels).find(
       (node) => node.value === account.assetClassId,
     )?.label ?? t("common:unclassified");
-  if (account.type !== AccountType.BALANCE) return null;
-  const accountGroupLabel =
-    account.groupPathSegments.join(" / ") || t("common:topLevel");
   return (
-    <Text size="sm" c="dimmed" data-testid="ledger-header-metadata">
-      <span>{t("accountGroup", { name: accountGroupLabel })}</span>
+    <>
+      <span>{t("accountGroup", { name: groupPath })}</span>
       <span aria-hidden="true">{"\u00a0·"}</span>{" "}
       <span title={t("assetClass", { name: assetClassLabel })}>
         {t("assetClass", { name: assetClassLabel })}
       </span>
-    </Text>
+    </>
   );
 }
 
@@ -122,6 +126,10 @@ function LedgerToolbar(props: LedgerPageHeaderProps) {
 }
 
 export function LedgerPageHeader(props: LedgerPageHeaderProps) {
+  const { t } = useTranslation("common");
+  const { account } = props;
+  const groupPath = account.groupPathSegments.join(" / ") || t("topLevel");
+  const isBalance = account.type === AccountType.BALANCE;
   return (
     <TopPageHeader
       layout="responsive"
@@ -137,8 +145,14 @@ export function LedgerPageHeader(props: LedgerPageHeaderProps) {
         )
       }
       description={
-        props.account.type === AccountType.BALANCE ? (
-          <LedgerMetadata account={props.account} />
+        isBalance || isIncomeAccount(account) || isExpenseAccount(account) ? (
+          <Text size="sm" c="dimmed" data-testid="ledger-header-metadata">
+            {isBalance ? (
+              <AccountMetadata account={account} groupPath={groupPath} />
+            ) : (
+              groupPath
+            )}
+          </Text>
         ) : undefined
       }
       headingAccessory={

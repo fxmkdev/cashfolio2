@@ -276,6 +276,12 @@ one **Switch Account** or **Switch Category** button inside the page heading.
 Display the name once, preserve heading typography, and let long names wrap.
 Opening Balances and system-managed Gain/Loss ledgers retain plain headings.
 
+Income and expense ledgers, including archived categories, show the translated
+parent group path in small, muted text below the heading. For Rent under Housing
+/ Living Expenses, display **Housing / Living Expenses**. Omit the category name
+and the Income or Expenses root. Show **Top Level** when the category has no
+parent group. Long paths wrap on narrow screens.
+
 The button opens a Mantine `Combobox` containing an autofocused **Search
 Accounts** or **Search Categories** field and hierarchical options. Render rows
 with the public `TreeSelectOption` export so spacing, connector lines, chevrons,

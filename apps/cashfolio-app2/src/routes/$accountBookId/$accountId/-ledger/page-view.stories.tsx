@@ -185,6 +185,7 @@ export const ExpenseCategoryContextView: Story = {
     <LedgerPageStoryHarness
       accountType={AccountType.EQUITY}
       equitySubtype={EquityAccountSubtype.EXPENSE}
+      groupPathSegments={["Household", "Food"]}
       returnTarget={{
         label: "Dashboard",
         href: "/storybook-book/dashboard?period=2026-01",
@@ -206,6 +207,9 @@ export const ExpenseCategoryContext: Story = {
       canvas.getByText("Expense Category", { exact: true }),
     ).toBeVisible();
     await expect(
+      canvas.getByTestId("ledger-header-metadata"),
+    ).toHaveTextContent(/^Household \/ Food$/);
+    await expect(
       canvas.getByRole("link", { name: "Back to Dashboard" }),
     ).toHaveAttribute("href", "/storybook-book/dashboard?period=2026-01");
     await userEvent.click(
@@ -215,9 +219,9 @@ export const ExpenseCategoryContext: Story = {
       name: "Search Categories",
     });
     await waitFor(() => expect(search).toHaveFocus());
-    await expect(
-      screen.getByRole("listbox", { name: "Categories" }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("listbox", { name: "Categories" })).toBeVisible(),
+    );
     await expect(
       screen.getByRole("option", { name: "Groceries" }),
     ).toHaveAttribute("aria-selected", "true");
@@ -251,8 +255,35 @@ export const IncomeCategoryMobile: Story = {
       canvas.getByText("Income Category", { exact: true }),
     ).toBeVisible();
     await expect(
+      canvas.getByTestId("ledger-header-metadata"),
+    ).toHaveTextContent(/^Top Level$/);
+    await expect(
       canvas.getByRole("link", { name: "Back to Checking" }),
     ).toHaveAttribute("href", "/storybook-book/checking");
+  },
+};
+
+export const ArchivedCategoryMobile: Story = {
+  globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
+  render: () => (
+    <LedgerPageStoryHarness
+      accountType={AccountType.EQUITY}
+      equitySubtype={EquityAccountSubtype.EXPENSE}
+      accountActive={false}
+      groupPathSegments={[
+        "Household and Living Expenses",
+        "Food and Everyday Essentials",
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Archived", { exact: true })).toBeVisible();
+    const path = canvas.getByTestId("ledger-header-metadata");
+    await expect(path).toHaveTextContent(
+      /^Household and Living Expenses \/ Food and Everyday Essentials$/,
+    );
+    await expect(path.scrollWidth).toBeLessThanOrEqual(path.clientWidth);
   },
 };
 
@@ -278,6 +309,9 @@ export const OpeningBalancesDirectVisit: Story = {
     await expect(
       canvas.getByText("System Account", { exact: true }),
     ).toBeVisible();
+    await expect(
+      canvas.queryByTestId("ledger-header-metadata"),
+    ).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("link", { name: /^Back to/ }),
     ).not.toBeInTheDocument();
@@ -314,6 +348,9 @@ export const GainLossContext: Story = {
     await expect(
       canvas.getByText("System-Managed Category", { exact: true }),
     ).toBeVisible();
+    await expect(
+      canvas.queryByTestId("ledger-header-metadata"),
+    ).not.toBeInTheDocument();
     await expect(
       canvas.getByRole("link", { name: "Back to History" }),
     ).toHaveAttribute("href", "/storybook-book/history");

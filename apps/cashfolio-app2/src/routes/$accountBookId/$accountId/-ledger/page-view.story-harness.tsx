@@ -36,13 +36,16 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
             accounts: [
               {
                 ...account,
-                groupPathSegments: [],
-                groupPathOrder: [],
+                groupPathOrder: account.groupPathSegments.map((_, index) => ({
+                  id: `current-group-${index}`,
+                  sortOrder: 0,
+                })),
                 sortOrder: 0,
               },
               {
                 ...account,
                 id: "rent",
+                isActive: true,
                 name: "Rent",
                 equityAccountSubtype: EquityAccountSubtype.EXPENSE,
                 groupPathSegments: ["Housing"],
@@ -52,6 +55,7 @@ export function LedgerPageStoryHarness(options: LedgerPageStoryOptions) {
               {
                 ...account,
                 id: "bonus",
+                isActive: true,
                 name: "Bonus",
                 equityAccountSubtype: EquityAccountSubtype.INCOME,
                 groupPathSegments: [],

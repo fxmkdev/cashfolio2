@@ -445,6 +445,8 @@ test("switching from Income to Expenses preserves the list's archive setting", a
   const source = `/${seeded.accountBookId}/categories?tab=EQUITY-INCOME&showArchived=true`;
   await page.goto(source);
   await agGridRowByText(page, "E2E Navigation Salary").dblclick();
+  const path = page.getByTestId("ledger-header-metadata");
+  await expect(path).toHaveText("Top Level");
   await page
     .getByRole("button", { name: "Switch Category: E2E Navigation Salary" })
     .click();
@@ -458,6 +460,7 @@ test("switching from Income to Expenses preserves the list's archive setting", a
   await expect(page).toHaveURL(
     `/${seeded.accountBookId}/${seeded.expenseAccount.id}`,
   );
+  await expect(path).toHaveText("Equity / E2E Expenses");
   await expect(
     page.getByRole("link", { name: "Back to Categories" }),
   ).toHaveCount(0);
