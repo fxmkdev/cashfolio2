@@ -61,6 +61,15 @@ export const ShortBook: Story = {
     await waitFor(() =>
       expect(card.querySelector("canvas")).toBeInTheDocument(),
     );
+    await userEvent.click(history.getByRole("button", { name: "Lines" }));
+    const menu = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await menu.findByRole("menuitemcheckbox", { name: "Rolling Average" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      await history.findByText(/Rolling Average \(2 years\).*300/),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
     await expect(await history.findByText(/Closing Balance/)).toBeVisible();
     await expect(history.queryByText(/Annual Average/)).toBeNull();

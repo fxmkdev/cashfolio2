@@ -15,7 +15,7 @@ type AnnualProps = HistoryViewSelection &
   Pick<HistoryRequestProps, "overview"> &
   Pick<
     Parameters<typeof reportHistoryOptions>[0],
-    "points" | "colors" | "currencyFormatter" | "locale"
+    "points" | "lines" | "colors" | "currencyFormatter" | "locale"
   > & { seriesLabel: string; explore?: ExploreHistory };
 
 function annualFigures(props: AnnualProps, t: TFunction<string>) {

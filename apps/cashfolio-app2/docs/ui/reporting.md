@@ -195,9 +195,29 @@ Escape or selection.
 Flow of Funds shows movement figures separately from the dated **Period Totals**
 reconciliation. Keep transaction details and the net worth bridge in actual
 amounts. Annual History always shows actual years and, for eligible flows, the
-annual reference line. Fixed spans omit trailing requests. **Trailing Monthly
-Average** on shorter periods describes a separate window of up to twelve
+annual reference line. Fixed spans omit trailing monthly requests. **Trailing
+Monthly Average** on shorter periods describes a separate window of up to twelve
 complete months, with its own dates and count.
+
+## History lines
+
+The Period History card keeps actual bars and any dotted reference line when
+either optional line is enabled. The **Lines** menu controls both series.
+Changing **Show As** or **Compare With** never rescales the chart. The shared
+tooltip shows the selected scope and each enabled value.
+
+- **Cumulative** adds the signed amounts from the start of the report through
+  each bar, including partial periods. The report total stays authoritative
+  because the individual bars can round separately.
+- **Rolling Average** uses up to 12 complete UTC months or 5 complete calendar
+  years ending at each point. Include inactive units. Skip clipped points.
+  Shorten a window only at book opening, skipping a partial opening unit. Show
+  the actual count in the tooltip. The dotted reference keeps its own window and
+  eligibility rules.
+
+Flag partial valuations. An unavailable value leaves a gap in every result that
+depends on it. Rolling averages can resume after it leaves the window.
+[Earlier data](../server/reporting.md#rolling-history) never adds visible bars.
 
 ## Dashboard comparisons
 

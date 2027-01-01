@@ -44,8 +44,23 @@ gain/loss and Flow of Funds detail requests.
 **Show As** uses the original overview in the browser. It changes neither loader
 inputs nor cache keys. Fixed spans load [annual History](#annual-history)
 independently of report comparisons and scope or detail reads. They skip
-trailing averages and monthly History. Switching units keeps the same overview,
-annual points and drill targets.
+trailing monthly averages and monthly History. Switching units keeps the same
+overview, annual points and drill targets.
+
+## Rolling History
+
+Only the optional rolling line needs additional data. Reuse earlier months
+already loaded for the fixed trailing average. Request the missing prefix before
+the first complete chart unit, up to 11 months or 4 years. A custom range that
+starts mid-month or mid-year may need that full unit in the prefix. Keep its
+clipped bar for actuals and cumulative amounts.
+
+Use the same scoped reader as the timeline, with exact date pins for custom and
+multi-year prefixes. Validate dates, scope selection, currency, revision and
+snapshot identity. A selected scope may have no earlier activity. Use only
+visible points for scope options. On a failed prefix request keep the actuals
+and any averages with enough data, and offer Retry. A stale response requires
+Reload Report.
 
 ## Annual History
 

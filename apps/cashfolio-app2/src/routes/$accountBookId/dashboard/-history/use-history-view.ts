@@ -153,6 +153,19 @@ export function useHistoryView(
       setYearly(canCompareYears && restore.yearly);
     }
   }
+  const [rolling, setRolling] = useState(false);
+  const [cumulative, setCumulative] = useState(false);
+  const canShowLines =
+    (annual || (canCompareYears && !yearly)) &&
+    !isAreaHistoryMetric(series.view.metric) &&
+    (series.view.metric !== "cashFlow" || overview.hasCashAccounts) &&
+    (series.request.data?.points.length ?? 0) > 1;
+  const prior = useReportHistory(
+    props,
+    allowExtras && !annual ? "rollingWithAverage" : "rolling",
+    series.selection,
+    canShowLines && rolling && (!series.selection || !!series.option),
+  );
   const count = useMemo(
     () =>
       (!allowExtras || annual) && comparisonMode !== "previous"
@@ -209,6 +222,9 @@ export function useHistoryView(
     pendingReturn,
     clearPendingReturn,
     onChange,
+    lines: canShowLines
+      ? { rolling, setRolling, cumulative, setCumulative, prior }
+      : undefined,
     allowExtras,
     showHistory,
     canCompareYears,

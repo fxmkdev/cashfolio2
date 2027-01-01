@@ -57,7 +57,7 @@ export function adjacentRange(
 // Booking searches may extend into scheduled dates. Only report reads pass
 // a cutoff. A report detail link already contains the exact last included day.
 export function resolveCalendarRange(
-  range: CalendarRange,
+  range: Pick<CalendarRange, "from" | "to" | "rangeUnit">,
   bookStart?: Date | null,
   cutoff?: Date,
 ) {

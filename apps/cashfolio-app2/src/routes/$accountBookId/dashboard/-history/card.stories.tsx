@@ -33,6 +33,42 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const OptionalLines: Story = {
+  name: "Optional Lines Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: { loadHistory: fn(loadHistory) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const card = await monthlyHistory(canvas);
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = await card.findByRole("button", { name: "Lines" });
+    await userEvent.click(trigger);
+    const rolling = await body.findByRole("menuitemcheckbox", {
+      name: "Rolling Average",
+    });
+    const cumulative = body.getByRole("menuitemcheckbox", {
+      name: "Cumulative",
+    });
+    await expect(rolling).not.toBeChecked();
+    await expect(cumulative).not.toBeChecked();
+    await userEvent.click(cumulative);
+    await expect(
+      await card.findByText(/Cumulative .*4,200/),
+    ).toBeInTheDocument();
+    await userEvent.click(rolling);
+    await expect(
+      await card.findByText(/Rolling Average \(2 months\).*500/),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+    await selectGroceries(card);
+    await expect(await card.findByText(/Cumulative .*600/)).toBeInTheDocument();
+    await userEvent.click(canvas.getByTestId("period-stat-card-netWorth"));
+    await expect(card.queryByRole("button", { name: "Lines" })).toBeNull();
+  },
+};
+
 export const YearToDate: Story = {
   name: "Year to Date Interaction Test",
   tags: ["regression", "!autodocs"],
@@ -267,6 +303,20 @@ export const GermanMobile: Story = {
         "Gleitender Monatsdurchschnitt (2 vollständige Monate)",
       ),
     ).toBeVisible();
+    await userEvent.click(history.getByRole("button", { name: "Linien" }));
+    const menu = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await menu.findByRole("menuitemcheckbox", {
+        name: "Gleitender Durchschnitt",
+      }),
+    );
+    await userEvent.click(
+      menu.getByRole("menuitemcheckbox", { name: "Kumuliert" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      await history.findByText(/Kumuliert .*600/),
+    ).toBeInTheDocument();
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1);
   },
 };

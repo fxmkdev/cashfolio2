@@ -1,3 +1,4 @@
+import { rollingHistoryRange } from "./history-lines";
 import type { ChosenComparison } from "@/shared/reporting/comparison-calendar";
 import { loadAnnualHistory } from "./annual-history";
 import { resourceFailure } from "@/shared/resources/resource-error";
@@ -70,12 +71,23 @@ export type HistoryRequestProps = Pick<
 
 type Selection = HistoryViewSelection & { metric: HistoryScopedMetric };
 type BatchKind =
-  "annual" | "report" | "average" | "comparison" | "previousMonth";
+  | "rolling"
+  | "rollingWithAverage"
+  | "annual"
+  | "report"
+  | "average"
+  | "comparison"
+  | "previousMonth";
 
 function historyRange(
   overview: HistoryRequestProps["overview"],
   kind: BatchKind,
 ) {
+  if (kind === "rolling" || kind === "rollingWithAverage")
+    return rollingHistoryRange(
+      overview,
+      kind === "rollingWithAverage" ? earlierAverageRange(overview) : undefined,
+    );
   if (overview.multiYear && kind !== "comparison")
     return kind === "annual" && overview.multiYear.yearCount
       ? overview
@@ -113,10 +125,15 @@ export function useReportHistory(
   const { t: translateResource } = useTranslation("mutation");
   const metric = selection?.metric;
   const scope = selection?.scope;
-  const range = useMemo(() => historyRange(overview, kind), [overview, kind]);
+  const rolling = kind === "rolling" || kind === "rollingWithAverage";
+  const annual = kind === "annual" || (rolling && !!overview.multiYear);
+  const range = useMemo(
+    () => (rolling && !enabled ? undefined : historyRange(overview, kind)),
+    [overview, kind, rolling, enabled],
+  );
   const load = useCallback(
     async (signal: AbortSignal) => {
-      if (!range || !loadHistory || (kind === "annual" && !range.bookRevision))
+      if (!range || !loadHistory || (annual && !range.bookRevision))
         return null;
       const comparison = kind === "comparison" || kind === "previousMonth";
       const monthly = range.selectedGranularity === "month";
@@ -137,14 +154,18 @@ export function useReportHistory(
           fetch: fetchWithResourceErrors,
         });
       };
-      if (kind === "annual")
-        return loadAnnualHistory(range, request, metric, scope).catch(
-          (error: unknown) => {
-            if (resourceFailure(error)?.code === "history_revision_changed")
-              return null;
-            throw error;
-          },
-        );
+      if (annual)
+        return loadAnnualHistory(
+          range,
+          request,
+          metric,
+          scope,
+          rolling ? "rolling" : "actuals",
+        ).catch((error: unknown) => {
+          if (resourceFailure(error)?.code === "history_revision_changed")
+            return null;
+          throw error;
+        });
       const window = comparison
         ? {
             granularity: monthly ? ("month" as const) : ("year" as const),
@@ -168,6 +189,8 @@ export function useReportHistory(
     [
       accountBookId,
       locale,
+      annual,
+      rolling,
       range,
       loadHistory,
       metric,
@@ -194,8 +217,10 @@ export function useReportHistory(
     load,
     errorMessage: (resource) =>
       resourceMessage(resource?.code, translateResource) ??
-      (kind === "annual" || kind === "comparison" || kind === "previousMonth"
-        ? t("reports:historyFailed")
-        : t("reports:monthlyFailed")),
+      (rolling
+        ? t("reports:historyRollingFailed")
+        : kind === "annual" || kind === "comparison" || kind === "previousMonth"
+          ? t("reports:historyFailed")
+          : t("reports:monthlyFailed")),
   });
 }

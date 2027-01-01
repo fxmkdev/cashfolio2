@@ -1,5 +1,7 @@
+import { historyLineModel, type HistoryLineModel } from "./line-series";
+import { IconChevronDown } from "@tabler/icons-react";
 import { MonthlyFigures } from "./monthly-figures";
-import { monthlySeries } from "./annual-history";
+import { sameHistorySnapshot, monthlySeries } from "./annual-history";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
@@ -9,6 +11,8 @@ import {
   Card,
   Center,
   Group,
+  Menu,
+  VisuallyHidden,
   SegmentedControl,
   Stack,
   Text,
@@ -49,6 +53,7 @@ type HistoryProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
 };
 
 type ChartProps = HistoryProps & {
+  lines?: HistoryLineModel;
   comparisons?: ReportHistoryBatch["points"];
   points: ReportHistoryBatch["points"];
   earlierPoints?: ReportHistoryBatch["points"];
@@ -72,21 +77,32 @@ function HistoryChart(props: ChartProps) {
   }
   if (option) path.push(option.label);
   const seriesLabel = path.join(" / ");
-  if (props.overview.multiYear)
-    return (
-      <AnnualChart
-        explore={props.explore}
-        overview={props.overview}
-        points={props.points}
-        colors={props.colors}
-        currencyFormatter={props.currencyFormatter}
-        locale={props.locale}
-        metric={metric}
-        scope={option?.value ?? "total"}
-        seriesLabel={seriesLabel}
-      />
-    );
-  return <ComparisonChart {...props} seriesLabel={seriesLabel} />;
+  const chart = props.overview.multiYear ? (
+    <AnnualChart
+      explore={props.explore}
+      lines={props.lines}
+      overview={props.overview}
+      points={props.points}
+      colors={props.colors}
+      currencyFormatter={props.currencyFormatter}
+      locale={props.locale}
+      metric={metric}
+      scope={option?.value ?? "total"}
+      seriesLabel={seriesLabel}
+    />
+  ) : (
+    <ComparisonChart {...props} seriesLabel={seriesLabel} />
+  );
+  return (
+    <>
+      {chart}
+      {props.lines && (
+        <VisuallyHidden aria-live="polite">
+          {seriesLabel} · {props.lines.description}
+        </VisuallyHidden>
+      )}
+    </>
+  );
 }
 
 function selectedMonthLabel(
@@ -109,6 +125,7 @@ function ComparisonChart({
   allowExtras,
   option,
   earlierPoints,
+  lines,
   comparisons,
   locale,
   seriesLabel,
@@ -139,6 +156,7 @@ function ComparisonChart({
     const options = reportHistoryOptions(
       {
         points: yearly?.points ?? points,
+        lines,
         yearly: !!yearly,
         singleMonth: overview.selectedGranularity === "month",
         metric,
@@ -159,6 +177,7 @@ function ComparisonChart({
     earlierPoints,
     allowExtras,
     comparisons,
+    lines,
     locale,
     seriesLabel,
     colors,
@@ -202,12 +221,16 @@ function ComparisonChart({
   );
 }
 
+type Lines = ReturnType<typeof useHistoryView>["lines"];
+
 function HistoryContent({
+  lines,
   request,
   extra,
   yearly,
   ...props
 }: HistoryProps & {
+  lines: Lines;
   request: ReturnType<typeof useReportHistory>;
   extra: ReturnType<typeof useReportHistory>;
   yearly: boolean;
@@ -218,7 +241,17 @@ function HistoryContent({
   const active =
     !props.overview.multiYear && data?.points.length ? extra : request;
   const { error, loading, retry } = active;
-  if (active.data === null) {
+  const prior = lines?.rolling ? lines.prior : undefined;
+  const earlier = yearly ? undefined : extra.data;
+  if (
+    active.data === null ||
+    prior?.data === null ||
+    (data &&
+      lines?.rolling &&
+      [prior?.data, earlier].some(
+        (batch) => batch && !sameHistorySnapshot(data, batch),
+      ))
+  ) {
     return (
       <Group>
         <Text role="alert">
@@ -260,20 +293,89 @@ function HistoryContent({
           : t("reports:emptyYear")}
       </Text>
     );
+  const model =
+    lines && (lines.rolling || lines.cumulative)
+      ? historyLineModel(
+          props.overview,
+          props.view.metric,
+          data.points,
+          [...(prior?.data?.points ?? []), ...(earlier?.points ?? [])],
+          lines,
+          props.currencyFormatter,
+          t,
+        )
+      : undefined;
   return (
-    <HistoryChart
-      key={JSON.stringify([
-        props.view.metric,
-        props.option?.value,
-        yearly,
-        props.overview.selectedPeriodValue,
-        data.revision,
-      ])}
-      {...props}
-      points={data.points}
-      earlierPoints={yearly ? undefined : extra.data?.points}
-      comparisons={yearly ? (extra.data?.points ?? []) : undefined}
-    />
+    <>
+      {prior?.loading && (
+        <Text role="status" size="sm" c="dimmed">
+          {t("reports:historyRollingLoading")}
+        </Text>
+      )}
+      {prior?.error && (
+        <Group>
+          <Text role="alert">{prior.error}</Text>
+          <Button variant="light" onClick={prior.retry}>
+            {t("reports:retry")}
+          </Button>
+        </Group>
+      )}
+      {model?.selection.rolling &&
+        !prior?.loading &&
+        !prior?.error &&
+        !model.rows.some((row) => row.rolling) && (
+          <Text role="status" c="dimmed" size="sm">
+            {t("reports:historyRollingEmpty")}
+          </Text>
+        )}
+      {model?.incomplete && (
+        <Text c="orange" size="sm">
+          {t("reports:historyLinesIncomplete")}
+        </Text>
+      )}
+      <HistoryChart
+        key={JSON.stringify([
+          props.view.metric,
+          props.option?.value,
+          yearly,
+          props.overview.selectedPeriodValue,
+          data.revision,
+        ])}
+        lines={model}
+        {...props}
+        points={data.points}
+        earlierPoints={yearly ? undefined : extra.data?.points}
+        comparisons={yearly ? (extra.data?.points ?? []) : undefined}
+      />
+    </>
+  );
+}
+
+function LinesMenu({ lines }: { lines: NonNullable<Lines> }) {
+  const { t } = useTranslation("reports");
+  return (
+    <Menu position="bottom-start">
+      <Menu.Target>
+        <Button
+          size="xs"
+          variant={lines.rolling || lines.cumulative ? "light" : "default"}
+          rightSection={<IconChevronDown size={14} />}
+        >
+          {t("reports:historyLines")}
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.CheckboxItem checked={lines.rolling} onChange={lines.setRolling}>
+          {t("reports:historyRolling")}
+        </Menu.CheckboxItem>
+        <Menu.CheckboxItem
+          checked={lines.cumulative}
+          onChange={lines.setCumulative}
+        >
+          {t("reports:historyCumulative")}
+        </Menu.CheckboxItem>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
 
@@ -325,6 +427,7 @@ export function ReportHistoryCard(
                 onChange={(value) => setYearly(value === "year")}
               />
             )}
+            {props.history.lines && <LinesMenu lines={props.history.lines} />}
           </Group>
           <Box w={{ base: "100%", sm: "20rem" }}>
             <HistoryViewSelect
@@ -353,6 +456,7 @@ export function ReportHistoryCard(
               clearPendingReturn: props.history.clearPendingReturn,
             }
           }
+          lines={props.history.lines}
           allowExtras={props.history.allowExtras}
           view={view}
           request={request}

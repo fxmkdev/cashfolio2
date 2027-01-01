@@ -6,7 +6,11 @@ import {
 } from "@/components/hierarchy-organize/organizer-test-hook-harness";
 import { deferred } from "@/server/test-support/deferred";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
-import { historyBatch, olderBook } from "./card.story-fixtures";
+import {
+  historyBatch,
+  olderBook,
+  loadWithPriorMonths,
+} from "./card.story-fixtures";
 import { annualFixture } from "./annual-history.test-support";
 import { matchesAnnualHistory, loadAnnualHistory } from "./annual-history";
 import { useHistoryView } from "./use-history-view";
@@ -346,4 +350,78 @@ it("cancels superseded comparison reads without losing annual actuals", async ()
   await settle();
   expect(view(next).bookComparison.data).toBe(selected);
   expect(loadHistory).toHaveBeenCalledTimes(3);
+});
+
+it("loads earlier years only for rolling and drops them when switching to balances", async () => {
+  const { overview, batch } = annualFixture();
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.lifetimePeriod
+      ? {
+          ...batch,
+          points: batch.points.slice(0, 4).map((point, index) => ({
+            ...point,
+            periodValue: String(2017 + index),
+            periodStartDate: `${2017 + index}-01-01`,
+            periodEndDate: `${2017 + index}-12-31`,
+          })),
+        }
+      : batch,
+  );
+  render(overview, load);
+  await settle();
+  render(overview, load).lines!.setCumulative(true);
+  const view = render(overview, load);
+  expect(view.lines?.cumulative).toBe(true);
+  expect(load).toHaveBeenCalledTimes(1);
+  view.lines!.setRolling(true);
+  render(overview, load);
+  await settle();
+  const active = render(overview, load);
+  expect(active.lines?.prior.data?.points).toHaveLength(4);
+  expect(active.request.data).toBe(batch);
+  expect(load.mock.calls[1][0].data).toMatchObject({
+    lifetimePeriod: "all-time_2017-01-01_2020-12-31",
+    before: "2021",
+    pageSize: 4,
+    annualReport: true,
+  });
+  active.onChange({ metric: "netWorth", scope: "total" });
+  expect(render(overview, load).lines).toBeUndefined();
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+it("keeps monthly actuals and the fixed average when a rolling request fails, retries and rejects stale data", async () => {
+  const load = vi.fn<LoadReportHistory>(async (request) => {
+    const { data } = request;
+    if (data.before === "2025-03") throw new Error("offline");
+    return loadWithPriorMonths(request);
+  });
+  const view = () =>
+    renderHook(() =>
+      useHistoryView(
+        {
+          overview: olderBook,
+          loadHistory: load,
+          accountBookId: "book",
+          locale: "en-US",
+        },
+        "off",
+      ),
+    );
+  view();
+  await settle();
+  view().lines!.setRolling(true);
+  view();
+  await settle();
+  const failed = view();
+  expect(failed.lines?.prior.error).toBe("reports:historyRollingFailed");
+  expect(failed.request.data?.points).toHaveLength(3);
+  expect(failed.extra.data?.points).toHaveLength(10);
+  load.mockResolvedValueOnce({ ...historyBatch, revision: "stale" });
+  failed.lines!.prior.retry();
+  view();
+  await settle();
+  expect(view().lines?.prior.data).toBeNull();
+  view().setYearly(true);
+  expect(view().lines).toBeUndefined();
 });

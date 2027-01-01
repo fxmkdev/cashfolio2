@@ -405,22 +405,28 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     complete months. A partial opening month never counts. A dotted horizontal
     line marks this average, replacing the dashed baseline when the average is
     zero. With no complete months the average is **—** and the line is omitted.
-    Balance charts show the closing balance without an average line. Zoom and a
-    moving average series remain on the History page.
+    Balance charts show the closing balance without an average line. Zoom
+    remains on the History page.
+  - **Lines** offers **Rolling Average** and **Cumulative** independently on
+    flow timelines with multiple points. Both start off. Year and **12 Months**
+    support them in Monthly mode. Custom, fixed multi-year and lifetime reports
+    use the chart's calendar unit. Single-month reports and the Yearly
+    comparison switch keep their existing charts. See
+    [History lines](ui/reporting.md#history-lines).
   - One request loads all nine monthly book totals and scope options for the
     visible months. When needed, a parallel request loads earlier months for the
-    monthly average only. These months never add bars or picker options.
-    Switching to Yearly drops that request, so an error loading the monthly
-    average cannot block the yearly comparison. Monthly requests the same dates
-    for a selected scope. Balance charts skip the earlier months used only for
-    flow averages, so failure to load those months cannot hide balances. Yearly
-    takes scoped flow totals directly from the report. Switching back to a
-    monthly total reuses the original data. The card checks the selection, book
-    revision, reference currency, months and closing dates on every load,
-    including Retry. On a mismatch it offers Reload Dashboard and hides the
-    chart. Month reports use the last validated point for scoped figures. A
-    month in progress may need one extra complete month for the average. Summary
-    comparisons use separate requests with their own cutoffs.
+    monthly average. These months never add bars or picker options. Switching to
+    Yearly drops that request, so an error loading the monthly average cannot
+    block the yearly comparison. Monthly requests the same dates for a selected
+    scope. Balance charts skip the earlier months used only for flow averages,
+    so failure to load those months cannot hide balances. Yearly takes scoped
+    flow totals directly from the report. Switching back to a monthly total
+    reuses the original data. The card checks the selection, book revision,
+    reference currency, months and closing dates on every load, including Retry.
+    On a mismatch it offers Reload Report and hides the chart. Month reports use
+    the last validated point for scoped figures. A month in progress may need
+    one extra complete month for the average. Summary comparisons use separate
+    requests with their own cutoffs.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -703,10 +709,10 @@ existing controllers.
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Fixed spans support a single
-    comparison window and skip trailing averages and the existing monthly
-    History requests. Their
-    [annual History card](server/reporting.md#annual-history) shows the actual
-    years and uses the selected scope's overview average for flows.
+    comparison window and skip the trailing monthly average and monthly History
+    requests. Their [annual History card](server/reporting.md#annual-history)
+    shows the actual years and uses the selected scope's overview average for
+    flows.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

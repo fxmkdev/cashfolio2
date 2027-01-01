@@ -6,6 +6,7 @@ import {
 } from "@/shared/reporting/period";
 import type { PeriodHistoryResponse } from "@/server/period-history";
 import {
+  rollingWindowSize,
   isAreaHistoryMetric,
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
@@ -231,10 +232,6 @@ export function currentHistoryPeriod(chartData: HistoryChartDatum[]) {
     : undefined;
 }
 
-function getRollingAverageWindowSize(periodMode: HistoryPeriodMode): number {
-  return periodMode === "year" ? 5 : 12;
-}
-
 export function addRollingAverageMetricToChartData(args: {
   chartData: HistoryChartDatum[];
   selectedMetric: HistoryMetric;
@@ -245,7 +242,7 @@ export function addRollingAverageMetricToChartData(args: {
     return args.chartData;
   }
 
-  const windowSize = getRollingAverageWindowSize(args.periodMode);
+  const windowSize = rollingWindowSize(args.periodMode);
   const current = currentHistoryPeriod(args.chartData);
 
   return args.chartData.map((datum, index) => {

@@ -1,3 +1,4 @@
+import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
 import type { TFunction } from "i18next";
 import { Temporal } from "@/shared/temporal";
@@ -12,6 +13,7 @@ import type {
   AgCartesianCrossLineOptions,
 } from "ag-charts-community";
 import {
+  rollingWindowSize,
   getHistoryMetricLabel,
   isAreaHistoryMetric,
   type HistoryMetric,
@@ -26,7 +28,7 @@ import {
 } from "@/components/charts/dashboard-chart-theme";
 
 type ReportDates = { from: string; to: string };
-export const AVERAGE_MONTHS = 12;
+export const AVERAGE_MONTHS = rollingWindowSize("month");
 
 // Only the chart looks back. The report and its comparisons stay on one month.
 export function singleMonthHistoryRange({
@@ -199,6 +201,7 @@ export function reportHistoryOptions(
     singleMonth = false,
     annual = false,
     annualLabels,
+    lines,
     colors,
     currencyFormatter,
     locale,
@@ -211,6 +214,7 @@ export function reportHistoryOptions(
     singleMonth?: boolean;
     annual?: boolean;
     annualLabels?: string[];
+    lines?: HistoryLineModel;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -274,6 +278,7 @@ export function reportHistoryOptions(
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
+        ...lines?.rows[index],
         ...(point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]:
@@ -283,7 +288,8 @@ export function reportHistoryOptions(
     height: MONTHLY_CHART_HEIGHT,
     background: { visible: false },
     theme: { params: dashboardThemeParams(colors) },
-    legend: { enabled: false },
+    legend: lines ? { enabled: true, toggleSeries: false } : { enabled: false },
+    ...(lines && { tooltip: { mode: "shared" as const } }),
     axes: {
       x: { type: "category" },
       y: {
@@ -295,6 +301,9 @@ export function reportHistoryOptions(
         crossLines: historyCrossLines(average, colors),
       },
     },
-    series: [series],
+    series: [
+      series,
+      ...(lines ? lineSeries(lines, args.categoryKey, colors) : []),
+    ],
   };
 }
