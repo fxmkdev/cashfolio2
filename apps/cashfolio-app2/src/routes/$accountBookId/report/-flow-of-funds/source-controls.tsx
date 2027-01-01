@@ -1,3 +1,5 @@
+import { AmountButton } from "../-amount";
+import { reportAmount } from "../-amount-format";
 import type { RibbonDisplay } from "./figures";
 import { useTranslation } from "react-i18next";
 import { Anchor, Breadcrumbs, Button, Group, Menu, Text } from "@mantine/core";
@@ -83,7 +85,7 @@ export function FlowMenu({
                     rightSection={
                       <Text size="xs" c="dimmed">
                         {display
-                          ? display.format(display.ribbon(item))
+                          ? display.format(display.ribbon(item), "standard")
                           : format.format(item.amount)}
                       </Text>
                     }
@@ -168,12 +170,27 @@ export function FlowBreadcrumbs({
         {ancestors.map((n) =>
           n === focus ? (
             <Text key={n.id} size="sm" fw={600}>
-              {n.label} ·{" "}
-              {display
-                ? [display.caption, display.tooltip(display.ribbon(n))].join(
-                    " · ",
-                  )
-                : format.format(n.amount)}
+              <AmountButton
+                detail={[
+                  n.label,
+                  display?.caption,
+                  display
+                    ? display.tooltip(display.ribbon(n))
+                    : format.format(n.amount),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
+                {[
+                  n.label,
+                  display?.caption,
+                  display
+                    ? display.summary(display.ribbon(n))
+                    : reportAmount(format, n.amount, "chart"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </AmountButton>
             </Text>
           ) : (
             <Anchor

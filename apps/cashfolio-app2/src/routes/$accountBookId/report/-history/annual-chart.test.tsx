@@ -210,3 +210,14 @@ it("labels both partial bars with actual dates and keeps conversion gaps without
   expect(actuals[0].heading).toBe(options.data?.[0].year);
   expect(actuals[0].status).toBe("partial");
 });
+
+it("shows the precise annual average in three-decimal currencies", () => {
+  const props = settings(2);
+  props.currencyFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "KWD",
+  });
+  props.overview.stats.expenses = 2.99;
+  const { line } = annualChartModel(props, englishReportT);
+  expect(line?.value).toBe(props.currencyFormatter.format(1.495));
+});

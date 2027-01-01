@@ -65,6 +65,20 @@ export const Monthly: Story = {
     );
     await chooseComparison(canvasElement, "Previous Period");
     await waitFor(() => expect(expenses).toHaveTextContent("266.7%"));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.hover(expenses);
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(
+      /5,500\.00/,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
+    await userEvent.unhover(expenses);
+    expenses.focus();
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(
+      /5,500\.00.*4,000\.00/,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
     await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -85,7 +99,6 @@ export const Monthly: Story = {
     });
     help.focus();
     await userEvent.keyboard("{Enter}");
-    const body = within(canvasElement.ownerDocument.body);
     const details = within(
       await body.findByRole("dialog", { name: "Show Comparison Details" }),
     );
@@ -208,7 +221,7 @@ export const IncompletePreviousMonth: Story = {
     );
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
-    ).toHaveTextContent("+CHF 50.00 (+100%)");
+    ).toHaveTextContent("+CHF 50 (+100%)");
     await chooseComparison(canvasElement, "No Comparison");
     await expect(warning).not.toBeInTheDocument();
   },

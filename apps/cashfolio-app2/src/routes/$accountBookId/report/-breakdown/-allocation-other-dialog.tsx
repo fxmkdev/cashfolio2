@@ -1,7 +1,8 @@
+import { amountColumn, AmountTooltipContext } from "../-amount";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
-import { useMemo } from "react";
+import { useMemo, useReducer } from "react";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import {
   DataGrid,
@@ -16,12 +17,14 @@ import {
 
 export function AllocationOtherDialog({
   opened,
+  currencyFormatter,
   onClose,
   rows,
   subtotal,
   onRowOpen,
 }: {
   opened: boolean;
+  currencyFormatter: Intl.NumberFormat;
   onClose: () => void;
   rows: PeriodBreakdownChartDatum[];
   subtotal: PeriodBreakdownChartDatum;
@@ -30,6 +33,10 @@ export function AllocationOtherDialog({
   const { t } = useTranslation("reports");
 
   const display = useDisplay();
+  const [tooltipCount, trackTooltip] = useReducer(
+    (count: number, delta: number) => count + delta,
+    0,
+  );
   const columnDefs = useMemo<ColDef<PeriodBreakdownChartDatum>[]>(
     () => [
       {
@@ -46,7 +53,7 @@ export function AllocationOtherDialog({
         headerName: t("reports:amount"),
         initialWidth: 160,
         type: FORMATTED_NUMERIC_COLUMN,
-        valueFormatter: ({ data }) => data?.amountLabel ?? "",
+        ...amountColumn<PeriodBreakdownChartDatum>(currencyFormatter),
       },
       {
         field: "percentage",
@@ -85,7 +92,7 @@ export function AllocationOtherDialog({
         },
       },
     ],
-    [t, onRowOpen],
+    [t, onRowOpen, currencyFormatter],
   );
   const subtotalRows = useMemo(
     () => [{ ...subtotal, label: t("reports:subtotal") }],
@@ -94,52 +101,55 @@ export function AllocationOtherDialog({
   return (
     <Modal
       opened={opened}
+      closeOnEscape={tooltipCount === 0}
       onClose={onClose}
       title={[t("reports:otherAllocation"), display?.closing]
         .filter(Boolean)
         .join(" · ")}
       size="xl"
     >
-      <Stack gap="sm">
-        <Text size="sm" c="dimmed">
-          {t("reports:otherHelp")}
-        </Text>
-        <DataGrid
-          containerStyle={{ height: 360 }}
-          rowData={rows}
-          columnDefs={columnDefs}
-          pinnedBottomRowData={subtotalRows}
-          defaultColDef={unsortableColumnDefaults}
-          getRowId={({ data }) => data.id}
-          onCellKeyDown={(event) => {
-            const key = event.event;
-            if (
-              !("column" in event) ||
-              event.column.getColId() !== "actions" ||
-              !(key instanceof KeyboardEvent) ||
-              !isAllocationActionKey(key)
-            )
-              return;
-            key.preventDefault();
-            if (
-              !key.repeat &&
-              !key.isComposing &&
-              event.data &&
-              !event.node.rowPinned &&
-              getAllocationOtherAction(event.data, t)
-            ) {
-              onRowOpen(event.data);
-            }
-          }}
-          onRowDoubleClicked={({ data, node }) => {
-            if (data && !node.rowPinned && getAllocationOtherAction(data, t))
-              onRowOpen(data);
-          }}
-        />
-        <Button variant="default" onClick={onClose}>
-          {t("reports:close")}
-        </Button>
-      </Stack>
+      <AmountTooltipContext value={trackTooltip}>
+        <Stack gap="sm">
+          <Text size="sm" c="dimmed">
+            {t("reports:otherHelp")}
+          </Text>
+          <DataGrid
+            containerStyle={{ height: 360 }}
+            rowData={rows}
+            columnDefs={columnDefs}
+            pinnedBottomRowData={subtotalRows}
+            defaultColDef={unsortableColumnDefaults}
+            getRowId={({ data }) => data.id}
+            onCellKeyDown={(event) => {
+              const key = event.event;
+              if (
+                !("column" in event) ||
+                event.column.getColId() !== "actions" ||
+                !(key instanceof KeyboardEvent) ||
+                !isAllocationActionKey(key)
+              )
+                return;
+              key.preventDefault();
+              if (
+                !key.repeat &&
+                !key.isComposing &&
+                event.data &&
+                !event.node.rowPinned &&
+                getAllocationOtherAction(event.data, t)
+              ) {
+                onRowOpen(event.data);
+              }
+            }}
+            onRowDoubleClicked={({ data, node }) => {
+              if (data && !node.rowPinned && getAllocationOtherAction(data, t))
+                onRowOpen(data);
+            }}
+          />
+          <Button variant="default" onClick={onClose}>
+            {t("reports:close")}
+          </Button>
+        </Stack>
+      </AmountTooltipContext>
     </Modal>
   );
 }

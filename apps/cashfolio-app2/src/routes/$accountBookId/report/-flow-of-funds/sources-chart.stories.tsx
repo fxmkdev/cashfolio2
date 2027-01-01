@@ -33,6 +33,13 @@ export const SmallBranch: Story = {
       await within(canvasElement).findByText(/Expanded Hobbies/),
     ).toBeVisible();
     const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      within(element).getByRole("button", { name: "Explore Flows" }),
+    );
+    const art = await body.findByRole("menuitem", { name: /Open Art Classes/ });
+    await expect(art).toHaveTextContent("6.25");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(art).not.toBeInTheDocument());
     // At the midpoint of the last stage the ribbons are ~12 px apart.
     // Both are in range here. The tooltip and click must pick the nearer one.
     for (const [label, x, offset] of [

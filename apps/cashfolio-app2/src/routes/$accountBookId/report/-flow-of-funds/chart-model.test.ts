@@ -44,10 +44,10 @@ describe("Sources & Uses", () => {
       "Art Classes and Supplies for Weekend Workshops",
     );
     expect(flowNodeLabel(child, format, 800, false)).toBe(
-      format.format(6.25) + " · " + child.label,
+      "6 CHF · " + child.label,
     );
     expect(flowNodeLabel(byName(chart, "Hobbies"), format, 800, false)).toBe(
-      "▾ Hobbies · " + format.format(20),
+      "▾ Hobbies · 20 CHF",
     );
     expect(flowNodeLabel(byName(chart, "Housing"), format, 800, false)).toBe(
       "Housing",

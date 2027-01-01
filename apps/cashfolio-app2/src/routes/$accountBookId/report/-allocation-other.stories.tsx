@@ -205,6 +205,15 @@ export const OtherDetailsAndNavigation: Story = {
       canvas.getByText("Smaller Group", { exact: true }),
     ).toBeVisible();
     await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
+    const total = canvas.getByRole("button", {
+      name: /Smaller Group · .*100\.00/,
+    });
+    await userEvent.click(total);
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "100.00",
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
     const nestedDialog = await openOther(canvasElement);
     await expect(nestedDialog.getByText("6.0%", { exact: true })).toBeVisible();
     await userEvent.dblClick(
@@ -259,7 +268,17 @@ export const OtherDetailsAndNavigation: Story = {
     await userEvent.click(
       allocationModes.getByRole("radio", { name: "Donut" }),
     );
-    await openOther(canvasElement);
+    const lastDialog = await openOther(canvasElement);
+    const amount = lastDialog.getByRole("button", { name: /100\.00/ });
+    amount.closest<HTMLElement>('[role="gridcell"]')!.focus();
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "100.00",
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    await expect(
+      screen.getByRole("dialog", { name: "Other Allocation" }),
+    ).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(

@@ -1,3 +1,4 @@
+import { reportAmount } from "../-amount-format";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { ReportingGrouping } from "@/shared/reporting/reporting-grouping";
@@ -51,6 +52,8 @@ export type PeriodAllocationBreakdownViewModel = {
   hasAllocationBreakdownAmountDiscrepancy: boolean;
   hasAllocationBreakdown: boolean;
   emptyAllocationBreakdownMessage: string;
+  currentAllocationLevelTotalAmount: number;
+  totalAllocationAmountLabel: string;
   allocationChartOptions: ReturnType<typeof useAllocationChartOptions>;
   otherRows: PeriodBreakdownChartDatum[];
   otherSubtotal: PeriodBreakdownChartDatum | undefined;
@@ -174,7 +177,12 @@ export function usePeriodAllocationBreakdownViewModel(args: {
   );
 
   const totalAllocationAmountLabel = useMemo(
-    () => currencyFormatter.format(currentAllocationLevelTotalAmount),
+    () =>
+      reportAmount(
+        currencyFormatter,
+        currentAllocationLevelTotalAmount,
+        "chart",
+      ),
     [currentAllocationLevelTotalAmount, currencyFormatter],
   );
 
@@ -324,6 +332,8 @@ export function usePeriodAllocationBreakdownViewModel(args: {
     hasAllocationBreakdownAmountDiscrepancy,
     hasAllocationBreakdown,
     emptyAllocationBreakdownMessage,
+    currentAllocationLevelTotalAmount,
+    totalAllocationAmountLabel,
     allocationChartOptions,
     otherRows,
     otherSubtotal,

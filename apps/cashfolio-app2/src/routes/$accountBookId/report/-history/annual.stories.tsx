@@ -51,7 +51,7 @@ export const ShortBook: Story = {
         name: "Expenses / Food / Groceries (2024–2025)",
       }),
     ).toBeVisible();
-    await expect(history.getByText(/300\.00/)).toBeVisible();
+    await expect(history.getByText(/300/)).toBeVisible();
     await waitFor(() =>
       expect(card.querySelector("canvas")).toBeInTheDocument(),
     );

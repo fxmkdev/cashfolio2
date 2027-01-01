@@ -115,7 +115,7 @@ export const RollingRows: Story = {
     );
     for (const unit of units) {
       await setUnit(canvasElement, unit);
-      const amount = unit === "Total" ? "600.00" : "300.00";
+      const amount = unit === "Total" ? "600" : "300";
       await waitFor(() => {
         for (const [root, column] of [
           [funds, "outflows"],
@@ -131,7 +131,7 @@ export const RollingRows: Story = {
             /Valuation unavailable/,
           );
           expect(cell(1)).toHaveTextContent(amount + " ⚠");
-          expect(cell(2)).toHaveTextContent(/CHF\s*0\.00$/);
+          expect(cell(2)).toHaveTextContent(/CHF\s*0$/);
         }
       });
     }
@@ -194,7 +194,7 @@ export const HistoryPricing: Story = {
       await expect(
         history.getByRole("textbox", { name: "Metric" }),
       ).toHaveValue("Groceries");
-      await check(/CHF\s*100\.00 · Partial Data/);
+      await check(/CHF\s*100 · Partial Data/);
     }
     for (const [index, unit] of units.entries()) {
       await setUnit(canvasElement, unit);
@@ -207,12 +207,12 @@ export const HistoryPricing: Story = {
         await check(/— · Valuation unavailable/);
         await expect(card("income")).toHaveTextContent("—");
         await userEvent.click(card("gainsLosses"));
-        await check(/CHF\s*0\.00$/);
+        await check(/CHF\s*0$/);
         await userEvent.click(card("expenses"));
         await expect(card("expenses")).toHaveTextContent(
-          averaging ? "300.00 ⚠" : "600.00 ⚠",
+          averaging ? "300 ⚠" : "600 ⚠",
         );
-        await check(/600\.00 · Partial Data/);
+        await check(/600 · Partial Data/);
         await selectGroceries(history);
         await checkGroceries();
         if (averaging) {

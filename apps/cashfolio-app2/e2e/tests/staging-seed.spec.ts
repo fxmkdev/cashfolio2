@@ -29,6 +29,16 @@ let seeded: SeedSummary;
 let bankAccountId: string;
 let previousLocale: string | null = null;
 
+async function preciseReportAmount(
+  row: ReturnType<typeof agGridRowByText>,
+  column: string,
+) {
+  const button = agGridCellByColId(row, column).getByRole("button");
+  const amount = await button.getAttribute("aria-label");
+  if (!amount) throw new Error("Missing precise report amount");
+  return new Decimal(amount.replace(/[^\d.-]/g, ""));
+}
+
 function seededBook(key: string) {
   const book = seeded.books.find((candidate) => candidate.key === key);
   if (!book) throw new Error(`Missing synthetic book ${key}.`);
@@ -148,7 +158,10 @@ test("historical expenses drill through Housing and Utilities to the electricity
     await expect(row).toBeVisible();
     if (label === "Utilities") {
       // CHF 68.25 electricity, 188 heating and 54 internet.
-      await expect(agGridCellByColId(row, "value")).toHaveText("310.25");
+      await expect(agGridCellByColId(row, "value")).toHaveText("310");
+      expect((await preciseReportAmount(row, "value")).toString()).toBe(
+        "310.25",
+      );
     }
     const expand = row.locator(".ag-group-contracted").first();
     if (await expand.isVisible()) await expand.click();
@@ -184,13 +197,7 @@ test("the default cash hierarchy rolls up populated sibling asset classes", asyn
   await expect(physicalCash).toBeVisible();
   await expect(deposits).toHaveClass(/\bag-row-level-1\b/);
   await expect(physicalCash).toHaveClass(/\bag-row-level-1\b/);
-  const amount = async (target: typeof cash) =>
-    new Decimal(
-      (await agGridCellByColId(target, "value").innerText()).replace(
-        /[^\d.-]/g,
-        "",
-      ),
-    );
+  const amount = (target: typeof cash) => preciseReportAmount(target, "value");
   expect((await amount(deposits)).isPositive()).toBe(true);
   expect((await amount(physicalCash)).isPositive()).toBe(true);
   expect(
@@ -224,13 +231,8 @@ test("USD investment grouping combines two active currency accounts", async ({
     const expander = row.locator(".ag-group-contracted");
     if (await expander.isVisible()) await expander.click();
   }
-  const amount = async (row: ReturnType<typeof agGridRowByText>) =>
-    new Decimal(
-      (await agGridCellByColId(row, "totalGainLoss").innerText()).replace(
-        /[^\d.-]/g,
-        "",
-      ),
-    );
+  const amount = (row: ReturnType<typeof agGridRowByText>) =>
+    preciseReportAmount(row, "totalGainLoss");
   const broker = table
     .locator(".ag-grid-scrolling-container > .ag-row")
     .filter({ hasText: "Broker cash USD" });
@@ -292,8 +294,8 @@ test("the managed portfolio separates cash flows from explicit statement gains a
   ).toHaveText(/64[’']100\.00/);
 
   for (const [period, expectedGainLoss] of [
-    ["2026-10", "600.00"],
-    ["2023-11", "-350.00"],
+    ["2026-10", "600"],
+    ["2023-11", "-350"],
   ]) {
     await page.goto(`/${household.id}/report?period=${period}`);
     await selectReportGrouping(page, "Asset Class");
@@ -397,9 +399,10 @@ test("the seeded EUR card purchase explains its gain/loss asset-class grouping",
     .filter({ hasText: /^Hotels\b/ });
   await expect(travelRow).toHaveCount(1);
   // E2E's fixed EUR/CHF rate is 0.5 / 1.1: EUR 100 minus CHF 105.
-  await expect(agGridCellByColId(travelRow, "totalGainLoss")).toHaveText(
-    "-59.55",
-  );
+  await expect(agGridCellByColId(travelRow, "totalGainLoss")).toHaveText("-60");
+  expect(
+    (await preciseReportAmount(travelRow, "totalGainLoss")).toString(),
+  ).toBe("-59.55");
   await travelRow.dblclick();
   await expect(page).toHaveURL(
     new RegExp(

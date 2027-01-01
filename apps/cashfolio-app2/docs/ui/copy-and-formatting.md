@@ -197,6 +197,9 @@ Precision behavior:
     example, COP and KRW use `0`, CHF uses `2`, KWD uses `3`, and CLF uses `4`
   - cryptocurrencies: Kraken `display_decimals` (with fallback to `8`)
   - securities: `0` decimals
+- **Report** rounds analytical amounts for display. See
+  [Report amount formatting](reporting.md#amount-formatting) for thresholds and
+  how to inspect values at standard precision.
 - **Ledger, Transactions and Accounts** use a dotted underline when the
   displayed amount hides nonzero digits. Hovering shows the exact value in the
   active locale. Check each balance independently, including when it displays as

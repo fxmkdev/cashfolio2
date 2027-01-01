@@ -22,6 +22,7 @@ type DrilldownCardShellProps = {
   section: "allocation" | "breakdown" | "gains";
   title: string;
   subtitle: string;
+  currentAmount?: ReactNode;
   breadcrumbs: BreakdownBreadcrumb[];
   clampedPath: string[];
   hasAmountDiscrepancy: boolean;
@@ -46,6 +47,7 @@ export function DrilldownCardShell({
   title,
   subtitle,
   breadcrumbs,
+  currentAmount,
   clampedPath,
   hasAmountDiscrepancy,
   hasData,
@@ -135,6 +137,7 @@ export function DrilldownCardShell({
                   );
                 })}
               </Breadcrumbs>
+              {currentAmount}
             </Group>
 
             <Text c="dimmed" size="xs">

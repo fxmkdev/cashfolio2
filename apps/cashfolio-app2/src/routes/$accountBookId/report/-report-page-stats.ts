@@ -1,3 +1,4 @@
+import { reportAmount } from "./-amount-format";
 import type { TFunction } from "i18next";
 import type { getPeriodOverview } from "@/server/period";
 import type { ReportDisplay } from "./-display";
@@ -47,26 +48,30 @@ export function buildReportPageStats(
   });
   const hasCashAccounts = overview.hasCashAccounts === true;
 
+  const cardAmount = (value: number) => ({
+    value: reportAmount(currencyFormatter, value, "card"),
+    precise: currencyFormatter.format(value),
+  });
   const statCards: StatCardData[] = [
     {
       id: "totalReturn",
       label: t("reports:totalReturn"),
-      value: currencyFormatter.format(overview.stats.totalReturn),
+      ...cardAmount(overview.stats.totalReturn),
       valueColor: overview.stats.totalReturn >= 0 ? "green" : "red",
     },
     {
       id: "savings",
       label: t("reports:savings"),
-      value: currencyFormatter.format(overview.stats.savings),
+      ...cardAmount(overview.stats.savings),
       valueColor: overview.stats.savings >= 0 ? "green" : "red",
       secondaryValue: savingsRateLabel,
     },
     {
       id: "cashFlow",
       label: t("reports:cashFlow"),
-      value: hasCashAccounts
-        ? currencyFormatter.format(overview.stats.cashFlow)
-        : "—",
+      ...(hasCashAccounts
+        ? cardAmount(overview.stats.cashFlow)
+        : { value: "—", precise: "—" }),
       valueColor: hasCashAccounts
         ? overview.stats.cashFlow >= 0
           ? "green"
@@ -76,19 +81,19 @@ export function buildReportPageStats(
     {
       id: "income",
       label: t("reports:income"),
-      value: currencyFormatter.format(overview.stats.income),
+      ...cardAmount(overview.stats.income),
       valueColor: "green",
     },
     {
       id: "expenses",
       label: t("reports:expenses"),
-      value: currencyFormatter.format(overview.stats.expenses),
+      ...cardAmount(overview.stats.expenses),
       valueColor: "red",
     },
     {
       id: "gainsLosses",
       label: gainsLossesLabel,
-      value: currencyFormatter.format(overview.stats.gainsLosses),
+      ...cardAmount(overview.stats.gainsLosses),
       valueColor: overview.stats.gainsLosses >= 0 ? "green" : "red",
     },
   ];
@@ -98,12 +103,17 @@ export function buildReportPageStats(
     for (const card of statCards) {
       if (isAreaHistoryMetric(card.id)) continue;
       const amount = display.flow(card.id);
-      card.value = display.format(amount);
-      if (amount.value === null) card.valueColor = "dimmed";
-      card.detail =
+      card.value = display.format(amount, "card");
+      card.precise = display.format(amount, "standard");
+      card.preciseDetail =
         card.id === "cashFlow" && !hasCashAccounts
           ? t("reports:noCashAccounts")
           : display.detail(amount);
+      if (amount.value === null) card.valueColor = "dimmed";
+      card.detail =
+        amount.value === null
+          ? card.preciseDetail
+          : display.detail(amount, "card");
       if (amount.value === null && card.id === "gainsLosses")
         card.label = t("reports:gainLoss");
       if (card.id === "savings") {
@@ -121,19 +131,19 @@ export function buildReportPageStats(
     {
       id: "netWorth",
       label: t("reports:netWorth"),
-      value: currencyFormatter.format(overview.stats.endOfPeriodNetWorth),
+      ...cardAmount(overview.stats.endOfPeriodNetWorth),
       valueColor: overview.stats.endOfPeriodNetWorth >= 0 ? "green" : "red",
     },
     {
       id: "assets",
       label: t("reports:assets"),
-      value: currencyFormatter.format(overview.stats.endOfPeriodAssets),
+      ...cardAmount(overview.stats.endOfPeriodAssets),
       valueColor: overview.stats.endOfPeriodAssets >= 0 ? "green" : "red",
     },
     {
       id: "liabilities",
       label: t("reports:liabilities"),
-      value: currencyFormatter.format(overview.stats.endOfPeriodLiabilities),
+      ...cardAmount(overview.stats.endOfPeriodLiabilities),
       valueColor: overview.stats.endOfPeriodLiabilities > 0 ? "red" : "green",
     },
   ];

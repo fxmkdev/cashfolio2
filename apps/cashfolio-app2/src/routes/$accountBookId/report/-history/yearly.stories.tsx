@@ -36,9 +36,9 @@ export const Yearly: Story = {
     const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     const selector = await selectGroceries(history);
-    await history.findByText(/600\.00/);
+    await history.findByText(/600/);
     const expenses = canvas.getByTestId("period-stat-card-expenses");
-    await expect(expenses).toHaveTextContent(/4,300\.00.*358\.3%/);
+    await expect(expenses).toHaveTextContent(/4,300.*358\.3%/);
     await expect(args.loadHistory).not.toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -50,10 +50,10 @@ export const Yearly: Story = {
     await userEvent.click(history.getByText("Yearly"));
     await history.findByText("Average (3 Years)");
     await expect(selector).toHaveValue("Groceries");
-    await expect(expenses).toHaveTextContent(/4,300\.00.*358\.3%/);
-    await expect(history.getByText(/600\.00/)).toBeVisible();
-    await expect(history.getByText(/100\.00.*\+20%/)).toBeVisible();
-    await expect(history.getByText(/200\.00.*\+50%/)).toBeVisible();
+    await expect(expenses).toHaveTextContent(/4,300.*358\.3%/);
+    await expect(history.getByText(/600/)).toBeVisible();
+    await expect(history.getByText(/100.*\+20%/)).toBeVisible();
+    await expect(history.getByText(/200.*\+50%/)).toBeVisible();
     await expect(args.loadHistory).toHaveBeenLastCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -141,7 +141,7 @@ export const IndependentAverage: Story = {
     await userEvent.click(history.getByText("Yearly"));
     await history.findByText("Average (3 Years)");
     await selectGroceries(history);
-    await expect(await history.findByText(/200\.00.*\+50%/)).toBeVisible();
+    await expect(await history.findByText(/200.*\+50%/)).toBeVisible();
     await expect(history.queryByRole("alert")).toBeNull();
   },
 };

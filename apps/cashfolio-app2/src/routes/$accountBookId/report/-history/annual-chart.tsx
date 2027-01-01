@@ -1,3 +1,5 @@
+import { reportAmount } from "../-amount-format";
+import { AmountButton } from "../-amount";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 import { Group, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { memo } from "react";
@@ -66,14 +68,16 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
     value: format(amount),
   };
   const line =
-    average === null
+    average === null || amount === null
       ? undefined
       : {
           label: t(monthly ? "reports:monthlyUnit" : "reports:annualAverage", {
             range,
             number: new Intl.NumberFormat(locale).format(points.length),
           }),
-          value: format(average) + (issue === "partial" ? ` · ${partial}` : ""),
+          value:
+            reportAmount(currencyFormatter, amount, "standard", points.length) +
+            (issue === "partial" ? ` · ${partial}` : ""),
         };
   const actuals = points.map((point, index) => {
     const status = point.valuation?.[metric];
@@ -88,7 +92,7 @@ function annualFigures(props: AnnualProps, t: TFunction<string>) {
       value: value + (status === "partial" ? ` · ${partial}` : ""),
     };
   });
-  return { primary, line, issue, actuals, range, average };
+  return { primary, line, issue, actuals, range, average, amount };
 }
 
 export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
@@ -136,10 +140,8 @@ export function annualChartModel(props: AnnualProps, t: TFunction<string>) {
 
 export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
   const { t } = useTranslation("reports");
-  const { options, primary, line, issue, actuals, range } = annualChartModel(
-    props,
-    t,
-  );
+  const { options, primary, line, issue, actuals, range, amount } =
+    annualChartModel(props, t);
   const years = (status: "partial" | "unavailable") =>
     actuals
       .filter((a) => a.status === status)
@@ -164,7 +166,21 @@ export const AnnualChart = memo(function AnnualChart(props: AnnualProps) {
                     {figure.label}
                   </Text>
                   <Text size="lg" fw={600}>
-                    {figure.value}
+                    {amount === null ? (
+                      "—"
+                    ) : (
+                      <AmountButton detail={figure.value}>
+                        {reportAmount(
+                          props.currencyFormatter,
+                          amount,
+                          "table",
+                          figure === line ? props.points.length : 1,
+                        )}
+                        {figure === line &&
+                          issue === "partial" &&
+                          " · " + t("reports:partialData")}
+                      </AmountButton>
+                    )}
                   </Text>
                 </div>
               ),

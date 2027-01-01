@@ -1,3 +1,4 @@
+import { reportAmount } from "../-amount-format";
 import type { ConversionIssue } from "@/shared/reporting/period-display";
 import {
   moneyDivide,
@@ -75,7 +76,10 @@ export function difference(value: number, baseline: number) {
   };
 }
 
-export function createChangeFormatter(currencyFormatter: Intl.NumberFormat) {
+export function createChangeFormatter(
+  currencyFormatter: Intl.NumberFormat,
+  overDuration?: (amount: string) => string,
+) {
   const { locale, currency, minimumFractionDigits, maximumFractionDigits } =
     currencyFormatter.resolvedOptions();
   const amountFormat = new Intl.NumberFormat(locale, {
@@ -90,12 +94,23 @@ export function createChangeFormatter(currencyFormatter: Intl.NumberFormat) {
     maximumFractionDigits: 1,
     signDisplay: "exceptZero",
   });
-  return (value: number, baseline: number, divisor = 1) => {
+  return (
+    value: number,
+    baseline: number,
+    divisor = 1,
+    precision: "standard" | "rounded" = "standard",
+  ) => {
     const delta = difference(value, baseline);
-    return (
-      amountFormat.format(toMoneyNumber(moneyDivide(delta.amount, divisor))) +
-      (delta.rate !== null ? ` (${percentFormat.format(delta.rate)})` : "")
-    );
+    const change =
+      (precision === "rounded"
+        ? reportAmount(amountFormat, delta.amount, "table", divisor)
+        : amountFormat.format(
+            toMoneyNumber(moneyDivide(delta.amount, divisor)),
+          )) +
+      (delta.rate !== null ? ` (${percentFormat.format(delta.rate)})` : "");
+    return precision === "standard" && divisor !== 1 && overDuration
+      ? [change, overDuration(amountFormat.format(delta.amount))].join(" · ")
+      : change;
   };
 }
 

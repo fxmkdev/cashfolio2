@@ -88,8 +88,8 @@ export const GroceryWalkthrough: Story = {
     await expect(analysis.getByText("Food")).toBeVisible();
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
-    ).toHaveTextContent("€600.00");
-    await expect(history.getByText("€7,200.00")).toBeVisible();
+    ).toHaveTextContent("€600");
+    await expect(history.getByText("€7,200")).toBeVisible();
     const chartType = () =>
       within(canvas.getByLabelText("Breakdown Chart Type"));
     await userEvent.click(chartType().getByRole("radio", { name: "Table" }));
@@ -118,7 +118,7 @@ export const GroceryWalkthrough: Story = {
     await choose(canvasElement, "Group Accounts By", "Asset Class");
     await choose(canvasElement, "Show As", "Total");
     await waitFor(() =>
-      expect(within(row).getByRole("button")).toHaveTextContent("€36,000.00"),
+      expect(within(row).getByRole("button")).toHaveTextContent("€36,000"),
     );
     await expect(load).toHaveBeenCalledTimes(2);
     await expect(args.onPeriodChange).toHaveBeenCalledTimes(1);
@@ -179,7 +179,7 @@ function fixedSpan(span: 3 | 10): Story {
       await choose(canvasElement, "Show As", "Monthly Average");
       await expect(
         canvas.getByTestId("period-stat-card-expenses"),
-      ).toHaveTextContent(span === 3 ? "33.33" : "10.00");
+      ).toHaveTextContent(span === 3 ? "33" : "10");
       await expect(funds.getByText(/Period Totals · /)).toBeVisible();
       await expect(funds.getByText(/11,000.00/)).toBeVisible();
       await expect(
@@ -193,7 +193,7 @@ function fixedSpan(span: 3 | 10): Story {
       await choose(canvasElement, "Show As", "Total");
       await expect(
         canvas.getByTestId("period-stat-card-expenses"),
-      ).toHaveTextContent("1,200.00");
+      ).toHaveTextContent("1,200");
       await expect(args.loadHistory).toHaveBeenCalledTimes(1);
       await expect(args.loadHistory).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -229,7 +229,7 @@ export const ShortBook: Story = {
     await choose(canvasElement, "Show As", "Monthly Average");
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
-    ).toHaveTextContent("€1,500.00");
+    ).toHaveTextContent("€1,500");
     await userEvent.click(canvas.getByTestId("period-picker-trigger"));
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() =>
@@ -285,7 +285,7 @@ export const OneYear: Story = {
     await choose(canvasElement, "Show As", "Monthly Average");
     await expect(
       canvas.getByTestId("period-stat-card-expenses"),
-    ).toHaveTextContent("€3,000.00");
+    ).toHaveTextContent("€3,000");
   },
 };
 export const EmptyBook: Story = {
@@ -366,13 +366,13 @@ function localized(language: string, label: string, monthly: string): Story {
       );
       await expect(
         canvas.getByTestId("period-stat-card-expenses"),
-      ).toHaveTextContent("€300.00 ⚠");
+      ).toHaveTextContent("€300 ⚠");
       await expect(
         canvas.getByTestId("period-stat-card-income"),
       ).toHaveTextContent("—");
       await expect(
         canvas.getByTestId("period-stat-card-assets"),
-      ).toHaveTextContent("€310,000.00");
+      ).toHaveTextContent("€310K");
       const funds = within(canvas.getByTestId("flow-of-funds"));
       await userEvent.click(
         funds.getByRole("button", {
@@ -391,9 +391,7 @@ function localized(language: string, label: string, monthly: string): Story {
       await userEvent.click(loss);
       await expect(
         await funds.findByText(
-          german
-            ? /Verluste -€0.67 ⚠ · -€80.00/
-            : /Pérdidas de -€0.67 ⚠ · -€80.00/,
+          german ? /Verluste -<€1 ⚠ · -€80/ : /Pérdidas de -<€1 ⚠ · -€80/,
         ),
       ).toBeVisible();
     },

@@ -485,8 +485,8 @@ test("browser Back restores the multi-year unit, category table and expanded pat
   await group.locator(".ag-group-contracted:visible").click();
   const leaf = table.locator(`[row-id="account:${seeded.expenseAccount.id}"]`);
   await expect(
-    leaf.getByRole("button", { name: /100\.00 over 60 months/ }),
-  ).toContainText("1.67");
+    leaf.getByRole("button", { name: /1\.67.*100\.00 over 60 months/ }),
+  ).toContainText(/2$/);
   await leaf.getByText(seeded.expenseAccount.name, { exact: true }).dblclick();
   await expect(page).toHaveURL(
     `/${seeded.accountBookId}/${seeded.expenseAccount.id}?period=5y-2025`,
@@ -500,8 +500,8 @@ test("browser Back restores the multi-year unit, category table and expanded pat
   await expect(unit).toHaveValue("Monthly Average");
   await expect(group.locator(".ag-group-expanded:visible")).toBeVisible();
   await expect(
-    leaf.getByRole("button", { name: /100\.00 over 60 months/ }),
-  ).toContainText("1.67");
+    leaf.getByRole("button", { name: /1\.67.*100\.00 over 60 months/ }),
+  ).toContainText(/2$/);
 });
 
 test("return navigation falls back to the validated URL without a usable history index", async ({

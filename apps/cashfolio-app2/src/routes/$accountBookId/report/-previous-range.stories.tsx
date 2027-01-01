@@ -44,6 +44,7 @@ export const PreviousRange: Story = {
                 periodValue: previous.periodValue,
                 periodEndDate: previous.to,
                 expenses: 18000,
+                income: 38499.99,
               },
             ]
           : batch.points,
@@ -68,7 +69,14 @@ export const PreviousRange: Story = {
               name: "Travel",
               kind: "account",
               parentId: undefined,
-              average: 18000,
+              average: 53.46,
+            },
+            {
+              id: "group:food",
+              name: "Food",
+              kind: "group",
+              parentId: undefined,
+              average: 17946.54,
             },
           ],
         },
@@ -79,9 +87,19 @@ export const PreviousRange: Story = {
     const canvas = within(canvasElement);
     await chooseComparison(canvasElement, "Previous Period");
     const card = canvas.getByTestId("period-stat-card-expenses");
-    await waitFor(() => expect(card).toHaveTextContent("+€6,000.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€6,000 (+100%)"));
     await showAs(canvasElement, "Monthly Average");
-    await waitFor(() => expect(card).toHaveTextContent("+€500.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€500 (+100%)"));
+    const body = within(canvasElement.ownerDocument.body);
+    const income = canvas.getByTestId("period-stat-card-income");
+    await expect(income).toHaveTextContent("+<€1");
+    await expect(income).toHaveAccessibleName(/\+€0\.01 over 36 months/);
+    await userEvent.hover(income);
+    await expect(await body.findByRole("tooltip")).toHaveTextContent(
+      "+€0.01 over 36 months",
+    );
+    await userEvent.unhover(income);
+    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
     await userEvent.click(
       within(canvas.getByLabelText("Breakdown Chart Type")).getByRole("radio", {
         name: "Table",
@@ -92,10 +110,20 @@ export const PreviousRange: Story = {
       ".ag-row",
     )!;
     await expect(prior.querySelector('[col-id="baseline"]')).toHaveTextContent(
-      "500.00",
+      "1",
     );
+    for (const name of [
+      "1.49 · €53.46 over 36 months",
+      "-1.49 · -€53.46 over 36 months",
+    ]) {
+      const amount = within(prior).getByRole("button", { name });
+      await userEvent.click(amount);
+      await expect(await body.findByRole("tooltip")).toHaveTextContent(name);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
+    }
     await showAs(canvasElement, "Total");
-    await waitFor(() => expect(card).toHaveTextContent("+€18,000.00 (+100%)"));
+    await waitFor(() => expect(card).toHaveTextContent("+€18,000 (+100%)"));
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };

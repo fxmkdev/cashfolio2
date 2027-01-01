@@ -1,3 +1,5 @@
+import { AmountButton } from "../-amount";
+import { reportAmount } from "../-amount-format";
 import { useMemo } from "react";
 import { ribbonDisplay } from "./figures";
 import { useDisplay } from "../-display";
@@ -47,11 +49,19 @@ export function SourcesView({
   ...chart
 }: Props) {
   const display = ribbonDisplay(useDisplay(), scope, mode, data);
-  const formatFigure = (amount: number) =>
-    display
-      ? display.tooltip(display.valuation(amount))
-      : chart.format.format(amount);
   const { t, i18n } = useTranslation("reports");
+  function formatFigure(amount: number, label: (value: string) => string) {
+    const figure = display?.valuation(amount);
+    const visible =
+      display && figure
+        ? display.summary(figure)
+        : reportAmount(chart.format, amount, "chart");
+    const precise =
+      display && figure ? display.tooltip(figure) : chart.format.format(amount);
+    return (
+      <AmountButton detail={label(precise)}>{label(visible)}</AmountButton>
+    );
+  }
 
   const { ref, width } = useElementSize();
   const { inflows, outflows, focus: focusPath } = paths;
@@ -162,8 +172,9 @@ export function SourcesView({
         !inDetail &&
         display.valuation(data.valuation).issue && (
           <Text size="sm">
-            {t("reports:gainsLosses")} · {display.caption} ·{" "}
-            {formatFigure(data.valuation)}
+            {formatFigure(data.valuation, (value) =>
+              [t("reports:gainsLosses"), display.caption, value].join(" · "),
+            )}
           </Text>
         )}
       {(inDetail || focus) && (
@@ -175,21 +186,20 @@ export function SourcesView({
           {inDetail && !focus && (
             <Group gap="md">
               <Text size="sm" fw={500} c="var(--mantine-color-green-text)">
-                {t("reports:gainAmount", {
-                  amount: formatFigure(graph.gains),
-                })}
+                {formatFigure(graph.gains, (amount) =>
+                  t("reports:gainAmount", { amount }),
+                )}
               </Text>
               <Text size="sm" fw={500} c="var(--mantine-color-red-text)">
-                {t("reports:lossAmount", {
-                  amount: formatFigure(
-                    display && graph.losses ? -graph.losses : graph.losses,
-                  ),
-                })}
+                {formatFigure(
+                  display && graph.losses ? -graph.losses : graph.losses,
+                  (amount) => t("reports:lossAmount", { amount }),
+                )}
               </Text>
               <Text size="sm" fw={600} c="var(--mantine-color-violet-text)">
-                {t("reports:netAmount", {
-                  amount: formatFigure(graph.displayedChange),
-                })}
+                {formatFigure(graph.displayedChange, (amount) =>
+                  t("reports:netAmount", { amount }),
+                )}
               </Text>
             </Group>
           )}

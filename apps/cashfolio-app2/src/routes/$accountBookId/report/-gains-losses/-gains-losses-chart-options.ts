@@ -75,7 +75,7 @@ export function useGainsLossesWaterfallChartOptions(args: {
           return [
             datum.id,
             display && figure?.issue
-              ? [datum.label, display.format(figure)].join(" · ")
+              ? [datum.label, display.format(figure, "chart")].join(" · ")
               : datum.label,
           ];
         }),

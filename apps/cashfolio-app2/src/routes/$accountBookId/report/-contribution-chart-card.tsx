@@ -1,3 +1,4 @@
+import { AmountButton } from "./-amount";
 import { useDisplay } from "./-display";
 import { seriesHighlight } from "@/components/charts/series-highlight";
 import type { TFunction } from "i18next";
@@ -271,7 +272,15 @@ export function ContributionChartCard(args: {
           <Stack gap={4}>
             {[...figures].map(([label, figure]) => (
               <Text key={label}>
-                {label} · {display.tooltip(figure)}
+                {figure.value === null ? (
+                  [label, display.tooltip(figure)].join(" · ")
+                ) : (
+                  <AmountButton
+                    detail={[label, display.tooltip(figure)].join(" · ")}
+                  >
+                    {label} · {display.summary(figure)}
+                  </AmountButton>
+                )}
               </Text>
             ))}
           </Stack>

@@ -46,7 +46,7 @@ function nodeLabels(
   const names = new Map<string, string>();
   const labels = new Map<string, FlowItem>();
   for (const item of items.values()) {
-    const amount = display?.format(display.ribbon(item));
+    const amount = display?.format(display.ribbon(item), "chart");
     let label = flowNodeLabel(item, format, width, focused, "", amount);
     let occurrence = 1;
     while (labels.has(label) || label === scope) {

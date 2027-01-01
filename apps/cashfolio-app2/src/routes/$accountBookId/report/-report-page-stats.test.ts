@@ -2,11 +2,13 @@ import { englishReportT } from "@/shared/reporting/report-test-support";
 import { describe, expect, it } from "vitest";
 import { buildReportPageStats } from "./-report-page-stats";
 
-function createFormatter(prefix: string): Intl.NumberFormat {
-  return {
-    format: (value: number) => `${prefix}:${value.toFixed(2)}`,
-  } as Intl.NumberFormat;
-}
+const currencyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const savingsRateFormatter = new Intl.NumberFormat("en-US", {
+  style: "percent",
+});
 
 describe("buildReportPageStats", () => {
   it("uses em dash savings rate when income is zero", () => {
@@ -28,8 +30,8 @@ describe("buildReportPageStats", () => {
             endOfPeriodLiabilities: 200,
           },
         } as never,
-        currencyFormatter: createFormatter("CHF"),
-        savingsRateFormatter: createFormatter("PCT"),
+        currencyFormatter,
+        savingsRateFormatter,
       },
       englishReportT,
     );
@@ -70,8 +72,8 @@ describe("buildReportPageStats", () => {
             endOfPeriodLiabilities: 550,
           },
         } as never,
-        currencyFormatter: createFormatter("CHF"),
-        savingsRateFormatter: createFormatter("PCT"),
+        currencyFormatter,
+        savingsRateFormatter,
       },
       englishReportT,
     );
@@ -95,7 +97,8 @@ describe("buildReportPageStats", () => {
     expect(cashFlowCard).toMatchObject({
       label: "Cash Flow",
       valueColor: "red",
-      value: "CHF:-25.00",
+      value: "-$25",
+      precise: "-$25.00",
     });
   });
 
@@ -118,8 +121,8 @@ describe("buildReportPageStats", () => {
             endOfPeriodLiabilities: 200,
           },
         } as never,
-        currencyFormatter: createFormatter("CHF"),
-        savingsRateFormatter: createFormatter("PCT"),
+        currencyFormatter,
+        savingsRateFormatter,
       },
       englishReportT,
     );
@@ -153,8 +156,8 @@ describe("buildReportPageStats", () => {
             endOfPeriodLiabilities: 200,
           },
         } as never,
-        currencyFormatter: createFormatter("CHF"),
-        savingsRateFormatter: createFormatter("PCT"),
+        currencyFormatter,
+        savingsRateFormatter,
       },
       englishReportT,
     );

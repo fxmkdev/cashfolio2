@@ -112,7 +112,7 @@ function ReportHeaderAndSummary({
           data?.points ?? [],
           currencyFormatter,
           t,
-          display?.divisor,
+          display,
         )
       : undefined;
   const savingsRateFormatter = useMemo(
