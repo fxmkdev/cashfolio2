@@ -5,6 +5,24 @@ import { contextCount, rangePresets, type Lookback } from "./chart-range";
 import { readContextPage, type ContextSource } from "./context-page";
 import type { ReportHistoryBatch } from "./monthly-history";
 
+export function useLookbackSelection(
+  { selectedPeriodValue, periodDateRange }: ContextSource["overview"],
+  restored?: Lookback,
+) {
+  const [lookback, setLookback] = useState(restored);
+  const period = JSON.stringify([
+    selectedPeriodValue,
+    periodDateRange.from,
+    periodDateRange.to,
+  ]);
+  const [previousPeriod, setPreviousPeriod] = useState(period);
+  if (previousPeriod !== period) {
+    setPreviousPeriod(period);
+    setLookback(undefined);
+  }
+  return [lookback, setLookback] as const;
+}
+
 // The card keeps the chosen preset across scope changes. This cache belongs
 // only to the mounted chart for one metric, scope, mode and report snapshot.
 export function useLookback(
@@ -26,7 +44,9 @@ export function useLookback(
       : initial;
   const [older, setOlder] = useState<ReportHistoryBatch["points"]>([]);
   const loaded = older.length + points.length;
-  const [shown, setShown] = useState(initial);
+  // The initial Yearly comparison can arrive after the selected point.
+  const [lastShown, setShown] = useState<number>();
+  const shown = enabled ? (lastShown ?? initial) : count;
   const load = useCallback(
     (signal: AbortSignal) =>
       readContextPage(

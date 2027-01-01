@@ -3,7 +3,10 @@ import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { ReportPageView } from "../-page-view";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
-import { reportPageStoryMeta } from "../-page-view.story-meta";
+import {
+  chooseComparison,
+  reportPageStoryMeta,
+} from "../-page-view.story-meta";
 import {
   historyBatch,
   loadWithPriorMonths,
@@ -61,9 +64,8 @@ export const Months: Story = {
     await userEvent.click(card.getByRole("button", { name: "All" }));
     await waitFor(() => expect(options()).toHaveLength(77));
     await expect(options()[1]).toHaveTextContent(/Mar 14.*31, 2019/);
-    await expect(card.getByText(/Trailing Monthly Average/)).toHaveTextContent(
-      "Last 12 Complete Months",
-    );
+    await expect(card.queryByText("Change")).toBeNull();
+    await expect(card.queryByRole("button", { name: "Lines" })).toBeNull();
     const region = canvas.getByRole("region", { name: "Monthly History" });
     await expect(region.scrollWidth).toBeLessThanOrEqual(
       region.clientWidth + 1,
@@ -86,12 +88,20 @@ export const Retry: Story = {
     });
     await userEvent.click(card.getByRole("button", { name: "5Y" }));
     const button = await card.findByRole("button", { name: "Retry" });
+    await expect(card.getByRole("button", { name: "1Y" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expect(within(picker).getAllByRole("option")).toHaveLength(13);
     await userEvent.click(button);
     await waitFor(() =>
       expect(within(picker).getAllByRole("option")).toHaveLength(61),
     );
     await expect(card.queryByRole("alert")).toBeNull();
+    await expect(card.getByRole("button", { name: "5Y" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
 
@@ -150,7 +160,8 @@ export const YearToDate: Story = {
       card.queryByRole("group", { name: "History Range" }),
     ).toBeNull();
     await userEvent.click(card.getByText("Yearly"));
-    await card.findByText("Average (3 Years)");
+    await card.findByRole("button", { name: "3Y" });
+    await expect(card.queryByRole("button", { name: "Lines" })).toBeNull();
     const picker = card.getByRole("combobox", { name: "Explore Period" });
     await expect(within(picker).getAllByRole("option")).toHaveLength(4);
     await expect(picker.querySelector('[value="2023"]')).toBeNull();
@@ -167,7 +178,13 @@ export const YearToDate: Story = {
         }),
       }),
     );
-    await expect(card.getByText("Average (3 Years)")).toBeVisible();
+    await expect(card.queryByText("Change")).toBeNull();
+    await chooseComparison(canvasElement, "Historical Average");
+    await expect(await card.findByText(/Average \(3 Years\)/)).toBeVisible();
+    await expect(card.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await userEvent.selectOptions(picker, "2022");
     await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
     await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
@@ -177,5 +194,53 @@ export const YearToDate: Story = {
       }),
       undefined,
     );
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "Show History · Expenses",
+      }),
+    );
+    await card.findByRole("group", { name: "Expenses" });
+    await waitFor(() =>
+      expect(card.getByRole("button", { name: "All" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
+    await userEvent.click(card.getByText("Monthly"));
+    await card.findByText("Total");
+    await userEvent.click(card.getByText("Yearly"));
+    await expect(
+      await card.findByRole("button", { name: "3Y" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+export const ChangedPublication: Story = {
+  args: {
+    overview: olderBook,
+    selectedPeriodValue: "2026",
+    loadHistory: fn<LoadReportHistory>(async (request) => ({
+      ...(await loadWithPriorMonths(request)),
+      freshness: {
+        userId: "user",
+        revision: historyBatch.revision,
+        utcDay: "2026-03-28",
+        publication: request.data.comparisonPeriod
+          ? "2026-03-27"
+          : "2026-03-26",
+        validUntil: 0,
+      },
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await card.findByText("Total");
+    await userEvent.click(card.getByText("Yearly"));
+    await expect(
+      await card.findByRole("button", { name: "Reload Dashboard" }),
+    ).toBeVisible();
+    await expect(
+      card.queryByRole("group", { name: "History Range" }),
+    ).toBeNull();
   },
 };

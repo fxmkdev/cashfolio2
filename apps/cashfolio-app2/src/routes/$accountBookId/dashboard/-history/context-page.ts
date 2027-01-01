@@ -1,3 +1,4 @@
+import { sameHistorySnapshot } from "./annual-history";
 import { Temporal } from "@/shared/temporal";
 import { getSelectedExplicitPeriodValue } from "@/shared/reporting/period";
 import { isAreaHistoryMetric } from "@/shared/reporting/history-metric";
@@ -65,17 +66,13 @@ export async function readContextPage(
     fetch: fetchWithResourceErrors,
   });
   signal.throwIfAborted();
-  const identity = batch.freshness;
   if (
     !overview.bookRevision ||
     batch.revision !== overview.bookRevision ||
     batch.referenceCurrency !== overview.referenceCurrency ||
     batch.points.length !== pageSize ||
     !matchesScope(batch, metric, view.scope) ||
-    identity?.userId !== base.freshness?.userId ||
-    identity?.utcDay !== base.freshness?.utcDay ||
-    identity?.publication !== base.freshness?.publication ||
-    (identity && identity.revision !== batch.revision)
+    !sameHistorySnapshot(base, batch)
   )
     return null;
   if (monthly) {
@@ -87,8 +84,19 @@ export async function readContextPage(
       ? batch.points
       : null;
   }
+  return yearlyPage(batch, overview, locale, view, loaded, pageSize);
+}
+
+function yearlyPage(
+  batch: ReportHistoryBatch,
+  overview: ContextSource["overview"],
+  locale: ContextSource["locale"],
+  view: HistoryViewSelection,
+  loaded: number,
+  pageSize: number,
+) {
   const windows = yearlyComparisons(
-    end,
+    overview.periodDateRange.to,
     overview.selectedGranularity === "rolling",
     overview.minBookingDate,
     loaded - 1,

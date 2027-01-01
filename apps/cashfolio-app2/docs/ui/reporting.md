@@ -82,9 +82,10 @@ that point highlighted at the right edge and count it in every preset.
   rolling windows.
 
 **All** shows the eligible history through the selected report. Omit shortcuts
-that exceed or duplicate All and hide a lone choice. Keep the current chart
-visible while loading older data. Keep the lookback across metric, scope and
-comparison changes. Reset it for a new book, period or chart mode.
+that exceed or duplicate All and hide a lone choice. Keep the current chart and
+its pressed preset visible until older data loads successfully. Keep the
+lookback across metric, scope and comparison changes, including **Show History**
+from a breakdown. Reset it for a new book, period or chart mode.
 
 Lookbacks leave report figures, scope options, breakdowns, averages and
 **Compare With** unchanged. Label partial periods with the dates covered. Only
