@@ -96,11 +96,13 @@ export function PeriodAllocationBreakdownCard({
 
   const display = useDisplay();
   const isTableView = selectedChartType === "table";
+  const metric = selectedBreakdown === "asset" ? "assets" : "liabilities";
   const hasTableBreakdown = breakdownHierarchy.length > 0;
 
   return (
     <DrilldownCardShell
       section="allocation"
+      historyMetric={metric}
       title={breakdownTitle}
       subtitle={breakdownSubtitle}
       breadcrumbs={breadcrumbs}
@@ -126,6 +128,7 @@ export function PeriodAllocationBreakdownCard({
       tableContent={
         isTableView ? (
           <BreakdownTable
+            metric={metric}
             key={tableExpandedGroupsStorageKey}
             totalAmount={totalAmount}
             hierarchy={breakdownHierarchy}
@@ -182,6 +185,7 @@ export function PeriodAllocationBreakdownCard({
           ) : null}
           {otherSubtotal && onCloseOtherDetails && onOtherRowOpen ? (
             <AllocationOtherDialog
+              metric={metric}
               currencyFormatter={currencyFormatter}
               opened={isOtherDetailsOpen}
               onClose={onCloseOtherDetails}

@@ -17,7 +17,8 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { ReportAnalysisSection } from "./-analysis-section";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { BreakdownHistory } from "./-breakdown/-history-actions";
 import { useTranslation } from "react-i18next";
 import { useHistoryView } from "./-history/use-history-view";
 import { summaryComparisons } from "./-summary-comparisons";
@@ -72,7 +73,9 @@ export type ReportPageViewProps = {
   onGainLossUnitAccountDoubleClick?: (accountId: string) => void;
 };
 
-function ReportHeaderAndSummary({
+function ReportContent({
+  children,
+  revealHistory,
   header,
   netWorthReconciliation = null,
   comparison,
@@ -92,6 +95,8 @@ function ReportHeaderAndSummary({
   | "historyNavigation"
   | "netWorthReconciliation"
 > & {
+  children: ReactNode;
+  revealHistory: () => void;
   header: ReportHeaderProps;
   comparison: ComparisonMode;
   allowExtras: boolean;
@@ -214,6 +219,16 @@ function ReportHeaderAndSummary({
           />
         ) : null}
       </Stack>
+      <BreakdownHistory
+        history={history}
+        reveal={revealHistory}
+        chartContext={JSON.stringify([
+          getSelectedExplicitPeriodValue(overview),
+          header.session.selectedGrouping,
+        ])}
+      >
+        {children}
+      </BreakdownHistory>
     </>
   );
 }
@@ -280,10 +295,11 @@ export function ReportPageView({
       }),
     [userLocale],
   );
-  const { header, allowExtras, comparisonPaused, shell } = useReportHeader(
-    { accountBookId, overview, selectedPeriodValue, onPeriodChange },
-    currencyFormatter,
-  );
+  const { header, allowExtras, comparisonPaused, shell, revealHistory } =
+    useReportHeader(
+      { accountBookId, overview, selectedPeriodValue, onPeriodChange },
+      currencyFormatter,
+    );
   const { session, display, options } = header;
   // Keep pricing evidence when displaying unscaled totals.
   const pricedDisplay =
@@ -313,22 +329,21 @@ export function ReportPageView({
             )}
           </>
         ) : (
-          <>
-            <ReportHeaderAndSummary
-              header={header}
-              netWorthReconciliation={netWorthReconciliation}
-              allowExtras={allowExtras}
-              comparison={session.comparison}
-              key={accountBookId}
-              historyNavigation={historyNavigation}
-              accountBookId={accountBookId}
-              overview={source}
-              loadHistory={loadHistory}
-              colors={colors}
-              currencyFormatter={currencyFormatter}
-              userLocale={userLocale}
-            />
-
+          <ReportContent
+            revealHistory={revealHistory}
+            header={header}
+            netWorthReconciliation={netWorthReconciliation}
+            allowExtras={allowExtras}
+            comparison={session.comparison}
+            key={accountBookId}
+            historyNavigation={historyNavigation}
+            accountBookId={accountBookId}
+            overview={source}
+            loadHistory={loadHistory}
+            colors={colors}
+            currencyFormatter={currencyFormatter}
+            userLocale={userLocale}
+          >
             <Stack gap="lg">
               <ReportAnalysisSection
                 {...{
@@ -379,7 +394,7 @@ export function ReportPageView({
                 onTransaction={onFundTransaction}
               />
             </Stack>
-          </>
+          </ReportContent>
         )}
 
         {selectedPeriodValue !== overview.selectedPeriodValue ? (

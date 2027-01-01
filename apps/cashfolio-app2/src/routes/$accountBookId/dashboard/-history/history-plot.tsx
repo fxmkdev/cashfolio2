@@ -6,14 +6,7 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import {
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
 import { LocalizedChart } from "@/components/charts/localized-chart";
@@ -41,7 +34,8 @@ import { formatHistoryActual } from "./summary";
 export type ExploreHistory = {
   open: HistoryNavigation["open"];
   discard: HistoryNavigation["discard"];
-  pending: RefObject<HistoryReturn | undefined>;
+  pending?: HistoryReturn;
+  clearPendingReturn: () => void;
   option?: HistoryScopeOption;
   yearly: boolean;
 };
@@ -65,7 +59,7 @@ export function HistoryPlot(props: PlotProps) {
 type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
 function usePointSelection({
-  explore: { pending, option, yearly, discard },
+  explore: { pending: source, clearPendingReturn, option, yearly, discard },
   points,
   metric,
   overview,
@@ -108,9 +102,8 @@ function usePointSelection({
   }, [options, choices, choice, chartTextColor, select]);
 
   useLayoutEffect(() => {
-    const source = pending.current;
     if (!source) return;
-    pending.current = undefined;
+    clearPendingReturn();
     if (
       source.view.metric !== metric ||
       source.view.scope !== scope ||
@@ -123,7 +116,7 @@ function usePointSelection({
     setSelected(choice.value);
     element.focus({ preventScroll: true });
     window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
-  }, [pending, choices, metric, scope, yearly]);
+  }, [source, clearPendingReturn, choices, metric, scope, yearly]);
 
   function clear() {
     select("");

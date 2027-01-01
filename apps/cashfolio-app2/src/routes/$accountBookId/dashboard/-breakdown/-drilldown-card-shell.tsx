@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { MouseEventHandler } from "react";
+import type { BreakdownMetric } from "./-history-destinations";
+import { useChartHistory } from "./-chart-history";
 import {
   Alert,
   Breadcrumbs,
@@ -20,6 +22,7 @@ import classes from "../-page-view.module.css";
 
 type DrilldownCardShellProps = {
   section: "allocation" | "breakdown" | "gains";
+  historyMetric: BreakdownMetric;
   title: string;
   subtitle: string;
   currentAmount?: ReactNode;
@@ -44,6 +47,7 @@ type DrilldownCardShellProps = {
 
 export function DrilldownCardShell({
   section,
+  historyMetric,
   title,
   subtitle,
   breadcrumbs,
@@ -66,6 +70,11 @@ export function DrilldownCardShell({
   drillHint,
 }: DrilldownCardShellProps) {
   const { t } = useTranslation("reports");
+  const { chart, control } = useChartHistory(
+    historyMetric,
+    clampedPath.at(-1) ?? "total",
+    hasData && displayMode === "chart" ? chartOptions : undefined,
+  );
 
   return (
     <Card withBorder radius="md" p="md" data-report-section={section}>
@@ -146,6 +155,7 @@ export function DrilldownCardShell({
           </Group>
         ) : null}
 
+        {control}
         {hasAmountDiscrepancy ? (
           <Alert
             variant="light"
@@ -165,7 +175,7 @@ export function DrilldownCardShell({
               data-testid={chartContainerTestId}
               onDoubleClick={onChartContainerDoubleClick ?? undefined}
             >
-              {chartOptions ? <LocalizedChart options={chartOptions} /> : null}
+              {chart ? <LocalizedChart options={chart} /> : null}
             </div>
           ) : (
             <div

@@ -1,68 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Group } from "@mantine/core";
 import { useState } from "react";
+import { monthlyActuals } from "./-history/card.story-fixtures";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { ReportPageView, type ReportPageViewProps } from "./-page-view";
+import { clearReportStorySessionStorage } from "./-page-view.story-fixtures";
 import {
-  baseOverview,
-  clearReportStorySessionStorage,
-} from "./-page-view.story-fixtures";
+  overview,
+  syntheticOverview,
+} from "./-allocation-other.story-fixtures";
 
 const bookId = "report-other-allocation";
-const hierarchy = [500, 400, 300, 200, 100, 50].map((amount, index) => ({
-  id: index === 4 ? "group:other-group" : `account:other-${index}`,
-  label: index === 4 ? "Smaller Group" : `Account ${index}`,
-  kind: index === 4 ? ("group" as const) : ("account" as const),
-  amount,
-  children:
-    index === 4
-      ? [30, 25, 20, 15, 6, 4].map((childAmount, childIndex) => ({
-          id: `account:child-${childIndex}`,
-          label: `Child ${childIndex}`,
-          kind: "account" as const,
-          amount: childAmount,
-          children: [],
-        }))
-      : [],
-}));
-function withAllocation(
-  grouping: typeof baseOverview.accountBreakdownsByGrouping.accountStructure,
-  nodes = hierarchy,
-) {
-  const items = nodes.map(({ id, label, kind, amount }) => ({
-    id,
-    label,
-    kind,
-    amount,
-    percentage: (amount / 1550) * 100,
-  }));
-  return {
-    ...grouping,
-    assetBreakdown: {
-      ...grouping.assetBreakdown,
-      hierarchy: nodes,
-      totalAmount: 1550,
-      items,
-    },
-    liabilityBreakdown: {
-      ...grouping.liabilityBreakdown,
-      hierarchy: nodes,
-      totalAmount: 1550,
-      items,
-    },
-  };
-}
-const overview = {
-  ...baseOverview,
-  accountBreakdownsByGrouping: {
-    accountStructure: withAllocation(
-      baseOverview.accountBreakdownsByGrouping.accountStructure,
-    ),
-    assetClass: withAllocation(
-      baseOverview.accountBreakdownsByGrouping.assetClass,
-    ),
-  },
-};
 
 function ContextHarness(props: ReportPageViewProps) {
   const [period, setPeriod] = useState(props.overview.selectedPeriodValue);
@@ -155,6 +103,55 @@ async function navigateToOtherAction(
   await expect(actionCell).toHaveFocus();
   return actionCell;
 }
+
+export const OtherHistory: Story = {
+  name: "Other Account History Interaction Test",
+  tags: ["regression", "!autodocs"],
+  args: {
+    loadHistory: async ({ data }) => {
+      const batch = monthlyActuals(data);
+      return {
+        ...batch,
+        scopeSelection: {
+          ...batch.scopeSelection,
+          netWorth: data.netWorthScope ?? "total",
+        },
+        scopeOptions: {
+          ...batch.scopeOptions,
+          netWorth: [
+            { kind: "account", value: "account:other-5", label: "Account 5" },
+          ],
+        },
+      };
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const dialog = await openOther(canvasElement);
+    const menu = await dialog.findByRole("button", {
+      name: "More Actions for Account 5",
+    });
+    const cell = menu.closest<HTMLElement>('[role="gridcell"]')!;
+    await expect(cell).toHaveClass("actions-cell");
+    cell.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: "Open Ledger" }),
+      ).toBeVisible(),
+    );
+    const show = await screen.findByRole("menuitem", {
+      name: "Show Net Worth History",
+    });
+    await userEvent.click(show);
+    const canvas = within(canvasElement);
+    await canvas.findByRole("group", { name: "Net Worth / Account 5" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(canvas.getByRole("heading", { name: "History" })).toHaveFocus();
+    });
+    await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
+  },
+};
 
 export const OtherDetailsAndNavigationView: Story = {
   name: "Other Details And Navigation Playground",
@@ -362,32 +359,8 @@ export const NarrowLayout: Story = {
   globals: { viewport: { value: "cashfolioMobile", isRotated: false } },
 };
 
-const syntheticHierarchy = hierarchy.map((node) =>
-  node.id === "account:other-5"
-    ? {
-        ...node,
-        id: "account:virtual:transfer-clearing:account:currency:USD",
-        label: "USD Transfer Clearing",
-      }
-    : node,
-);
-
 export const SyntheticBalancesHaveNoLedgerView: Story = {
-  args: {
-    overview: {
-      ...overview,
-      accountBreakdownsByGrouping: {
-        accountStructure: withAllocation(
-          baseOverview.accountBreakdownsByGrouping.accountStructure,
-          syntheticHierarchy,
-        ),
-        assetClass: withAllocation(
-          baseOverview.accountBreakdownsByGrouping.assetClass,
-          syntheticHierarchy,
-        ),
-      },
-    },
-  },
+  args: { overview: syntheticOverview },
   name: "Synthetic Balances Have No Ledger Playground",
   tags: ["!regression"],
   play: undefined,

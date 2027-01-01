@@ -469,6 +469,33 @@ select Cash in Flow of Funds.
   reconstruct that ancestor’s current stable-ID path after a reparent. Reset to
   the root only if no saved ancestor survives.
 
+### Show History from a breakdown
+
+Use **Show History** on a table row, or select a chart item and use the button
+above the chart. The selected bar, waterfall column or allocation slice stays
+outlined after the pointer moves away. A subtle band also marks the category on
+charts with axes. Clear the selection to return to the current drill level. Keep
+double-clicks for drilling down, opening ledgers and viewing gain/loss details.
+The table action also works with Enter or Space.
+
+- Match Income and Expenses by category or group ID. Match Gains/Losses by the
+  exact node in the active grouping. Use the metric total at the root and in the
+  pinned total row.
+- For individual balance accounts, **Show Net Worth History** shows signed
+  balances, including negative values for debts. This also works for accounts in
+  the **More Actions** menu in Other Allocation, alongside **Open Ledger**.
+  Close the dialog before focusing History. Allocation groups can span both
+  sides of zero, so omit their actions along with virtual balances and the Other
+  subtotal.
+- Offer actions only when the embedded card has current data and the requested
+  scope is available. A comparison or average alone cannot establish a match.
+  Keep the selected period, grouping, comparison, display unit and drill state.
+  History keeps its time scale and shows actuals.
+- Focus the History heading below the sticky toolbar, even on repeat selections.
+  Keep the card in place while data loads until the reader scrolls. If Back is
+  still restoring a chart point, **Show History** cancels that pending selection
+  even when the reader chooses the same scope.
+
 ## Balance-based Dashboard and History Allocation
 
 Assets include positive period-end account balances; Liabilities include the

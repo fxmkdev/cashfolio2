@@ -2,7 +2,13 @@ import { amountColumn, AmountTooltipContext } from "../-amount";
 import { useDisplay } from "../-display";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, Stack, Text } from "@mantine/core";
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, useState } from "react";
+import { IconBook2, IconChartLine } from "@tabler/icons-react";
+import {
+  rowActionsColumnProps,
+  RowActionsMenu,
+} from "@/components/grid/row-actions-menu";
+import { useBreakdownHistory } from "./-history-actions";
 import type { ColDef, ICellRendererParams } from "ag-grid-enterprise";
 import {
   DataGrid,
@@ -15,7 +21,58 @@ import {
   isAllocationActionKey,
 } from "./-allocation-other-actions";
 
+function OtherRowActions({
+  row,
+  onOpen,
+  onHistory,
+}: {
+  row: PeriodBreakdownChartDatum;
+  onOpen: () => void;
+  onHistory?: () => void;
+}) {
+  const { t } = useTranslation("reports");
+  const label = getAllocationOtherAction(row, t);
+  if (!label) return null;
+  if (onHistory) {
+    return (
+      <RowActionsMenu
+        rowLabel={row.label}
+        actions={[
+          {
+            id: "ledger",
+            icon: <IconBook2 size={16} />,
+            label,
+            onClick: onOpen,
+          },
+          {
+            id: "history",
+            icon: <IconChartLine size={16} />,
+            label: t("reports:showNetWorthHistory"),
+            onClick: onHistory,
+          },
+        ]}
+      />
+    );
+  }
+  return (
+    <Button
+      variant="subtle"
+      size="compact-xs"
+      aria-label={`${label}: ${row.label}`}
+      tabIndex={-1}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      {label}
+    </Button>
+  );
+}
+
 export function AllocationOtherDialog({
+  metric,
   opened,
   currencyFormatter,
   onClose,
@@ -23,6 +80,7 @@ export function AllocationOtherDialog({
   subtotal,
   onRowOpen,
 }: {
+  metric: "assets" | "liabilities";
   opened: boolean;
   currencyFormatter: Intl.NumberFormat;
   onClose: () => void;
@@ -33,6 +91,9 @@ export function AllocationOtherDialog({
   const { t } = useTranslation("reports");
 
   const display = useDisplay();
+  const [afterClose, setAfterClose] = useState<() => void>();
+  if (opened && afterClose) setAfterClose(undefined);
+  const history = useBreakdownHistory(metric);
   const [tooltipCount, trackTooltip] = useReducer(
     (count: number, delta: number) => count + delta,
     0,
@@ -63,36 +124,44 @@ export function AllocationOtherDialog({
         valueFormatter: ({ data }) => data?.percentageLabel ?? "",
       },
       {
+        ...rowActionsColumnProps,
         colId: "actions",
         headerName: t("reports:actions"),
-        initialWidth: 130,
-        suppressKeyboardEvent: ({ event }) => isAllocationActionKey(event),
+        // Single-action rows keep their visible text button in this column.
+        width: 130,
+        maxWidth: 130,
+        cellClass: undefined,
+        cellClassRules: {
+          [rowActionsColumnProps.cellClass]: ({ data }) =>
+            !!data && !!history?.resolve(data.id),
+        },
+        suppressKeyboardEvent: (params) =>
+          params.data && history?.resolve(params.data.id)
+            ? rowActionsColumnProps.suppressKeyboardEvent(params)
+            : isAllocationActionKey(params.event),
         cellRenderer: ({
           data,
           node,
         }: ICellRendererParams<PeriodBreakdownChartDatum>) => {
           if (!data || node.rowPinned) return null;
-          const label = getAllocationOtherAction(data, t);
-          if (!label) return null;
+          const onHistory = history?.resolve(data.id)
+            ? () => {
+                // Wait until the modal releases its focus trap and scroll lock.
+                setAfterClose(() => () => history.show(data.id));
+                onClose();
+              }
+            : undefined;
           return (
-            <Button
-              variant="subtle"
-              size="compact-xs"
-              aria-label={`${label}: ${data.label}`}
-              tabIndex={-1}
-              onClick={(event) => {
-                event.stopPropagation();
-                onRowOpen(data);
-              }}
-              onDoubleClick={(event) => event.stopPropagation()}
-            >
-              {label}
-            </Button>
+            <OtherRowActions
+              row={data}
+              onOpen={() => onRowOpen(data)}
+              onHistory={onHistory}
+            />
           );
         },
       },
     ],
-    [t, onRowOpen, currencyFormatter],
+    [t, onRowOpen, currencyFormatter, history, onClose],
   );
   const subtotalRows = useMemo(
     () => [{ ...subtotal, label: t("reports:subtotal") }],
@@ -101,6 +170,8 @@ export function AllocationOtherDialog({
   return (
     <Modal
       opened={opened}
+      returnFocus={!afterClose}
+      onExitTransitionEnd={afterClose}
       closeOnEscape={tooltipCount === 0}
       onClose={onClose}
       title={[t("reports:otherAllocation"), display?.closing]
@@ -125,6 +196,7 @@ export function AllocationOtherDialog({
               if (
                 !("column" in event) ||
                 event.column.getColId() !== "actions" ||
+                history?.resolve(event.data?.id) ||
                 !(key instanceof KeyboardEvent) ||
                 !isAllocationActionKey(key)
               )
@@ -140,7 +212,9 @@ export function AllocationOtherDialog({
                 onRowOpen(event.data);
               }
             }}
-            onRowDoubleClicked={({ data, node }) => {
+            onCellDoubleClicked={({ data, node, column }) => {
+              if (column.getColId() === "actions" && history?.resolve(data?.id))
+                return;
               if (data && !node.rowPinned && getAllocationOtherAction(data, t))
                 onRowOpen(data);
             }}

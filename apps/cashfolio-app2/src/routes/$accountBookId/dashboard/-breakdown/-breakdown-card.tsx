@@ -152,6 +152,7 @@ export function PeriodBreakdownCard({
   return (
     <DrilldownCardShell
       section="breakdown"
+      historyMetric={selectedBreakdown === "expense" ? "expenses" : "income"}
       title={breakdownTitle}
       subtitle={
         comparison && !showComparisonKey

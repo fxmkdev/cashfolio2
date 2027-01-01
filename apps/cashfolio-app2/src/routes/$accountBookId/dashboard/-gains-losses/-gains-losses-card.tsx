@@ -85,6 +85,7 @@ export function GainsLossesCard({
   return (
     <DrilldownCardShell
       section="gains"
+      historyMetric="gainsLosses"
       title={t("reports:gainsBreakdown")}
       subtitle={subtitle}
       breadcrumbs={breadcrumbs}

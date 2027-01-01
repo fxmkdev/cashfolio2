@@ -1,5 +1,5 @@
 import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import {
   DEFAULT_HISTORY_METRIC,
@@ -116,6 +116,7 @@ function useChartSeries(
     onChange,
     request,
     options,
+    hasHistory: !!totals.data?.points.length,
     option,
     selection,
     monthlyAverage: option ? scopedAverage : average,
@@ -142,8 +143,11 @@ export function useHistoryView(
   // A drill into another Period reuses this component. Apply a snapshot only
   // on return, so ordinary header changes keep the user's latest view.
   const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
+  const [pendingReturn, setPendingReturn] = useState<HistoryReturn>();
+  const clearPendingReturn = useCallback(() => setPendingReturn(undefined), []);
   if (previousReturn !== restore) {
     setPreviousReturn(restore);
+    setPendingReturn(restore);
     if (restore) {
       series.onChange(restore.view);
       setYearly(canCompareYears && restore.yearly);
@@ -185,18 +189,32 @@ export function useHistoryView(
     count > 0 && needsYearly && !!series.option,
   );
   const comparison = series.option ? scopedComparison : bookComparison;
+  // Keep breakdown grid actions mounted while the History series loads.
+  const discard = navigation?.discard;
+  const discardReturn = useCallback(() => {
+    // An explicit choice supersedes Back even if the same scope is loading.
+    clearPendingReturn();
+    discard?.();
+  }, [clearPendingReturn, discard]);
+  const changeView = series.onChange;
+  const onChange = useCallback(
+    (view: HistoryViewSelection) => {
+      discardReturn();
+      changeView(view);
+    },
+    [discardReturn, changeView],
+  );
   return {
     ...series,
-    onChange(view: HistoryViewSelection) {
-      navigation?.discard?.();
-      series.onChange(view);
-    },
+    pendingReturn,
+    clearPendingReturn,
+    onChange,
     allowExtras,
     showHistory,
     canCompareYears,
     yearly,
     setYearly(value: boolean) {
-      navigation?.discard?.();
+      discardReturn();
       setYearly(value);
     },
     bookComparison: chosen ? selected : bookComparison,

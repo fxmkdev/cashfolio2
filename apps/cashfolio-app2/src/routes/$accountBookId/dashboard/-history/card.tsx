@@ -17,7 +17,7 @@ import {
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import type { useHistoryView } from "./use-history-view";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
@@ -296,7 +296,6 @@ export function ReportHistoryCard(
   const yearly = annual && !monthlySeries(props.overview);
   const { view, onChange } = props.history;
   const { metric } = view;
-  const pending = useRef(props.navigation?.restore);
   return (
     <Card
       component="section"
@@ -312,7 +311,9 @@ export function ReportHistoryCard(
       <Stack gap="sm">
         <Group justify="space-between">
           <Group gap="sm">
-            <Title order={4}>{t("reports:history")}</Title>
+            <Title order={4} tabIndex={-1} data-history-heading>
+              {t("reports:history")}
+            </Title>
             {props.history.canCompareYears && (
               <SegmentedControl
                 aria-label={t("reports:historyPeriod")}
@@ -348,7 +349,8 @@ export function ReportHistoryCard(
               discard: props.navigation.discard,
               option,
               yearly,
-              pending,
+              pending: props.history.pendingReturn,
+              clearPendingReturn: props.history.clearPendingReturn,
             }
           }
           allowExtras={props.history.allowExtras}

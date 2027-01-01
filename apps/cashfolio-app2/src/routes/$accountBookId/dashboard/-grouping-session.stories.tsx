@@ -84,12 +84,16 @@ export const AccountBooksKeepIndependentPaths: Story = {
     await waitFor(() =>
       expect(comparison()).toHaveTextContent("Historical Average"),
     );
-    const card = within(
-      canvas
-        .getByRole("heading", { name: "Gains/Losses Breakdown" })
-        .closest<HTMLElement>(".mantine-Card-root")!,
-    );
-    await expect(await card.findByText("Cash", { exact: true })).toBeVisible();
+    // Each account book owns a separate report, including its History selection.
+    const card = () =>
+      within(
+        canvas
+          .getByRole("heading", { name: "Gains/Losses Breakdown" })
+          .closest<HTMLElement>(".mantine-Card-root")!,
+      );
+    await expect(
+      await card().findByText("Cash", { exact: true }),
+    ).toBeVisible();
     await expect(
       within(canvas.getByLabelText("Allocation Chart Type")).getByRole(
         "radio",
@@ -105,7 +109,7 @@ export const AccountBooksKeepIndependentPaths: Story = {
       canvas.getByRole("button", { name: "Switch Account Book" }),
     );
     await expect(
-      await card.findByText("Investments", { exact: true }),
+      await card().findByText("Investments", { exact: true }),
     ).toBeVisible();
     await expect(
       within(canvas.getByLabelText("Allocation Chart Type")).getByRole(
@@ -133,7 +137,9 @@ export const AccountBooksKeepIndependentPaths: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Switch Account Book" }),
     );
-    await expect(await card.findByText("Cash", { exact: true })).toBeVisible();
+    await expect(
+      await card().findByText("Cash", { exact: true }),
+    ).toBeVisible();
     await expect(comparison()).toHaveTextContent("Historical Average");
     await expect(
       within(canvas.getByLabelText("Allocation Chart Type")).getByRole(
