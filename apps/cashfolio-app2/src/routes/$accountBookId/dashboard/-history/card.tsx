@@ -345,6 +345,7 @@ export function ReportHistoryCard(
           explore={
             props.navigation && {
               open: props.navigation.open,
+              discard: props.navigation.discard,
               option,
               yearly,
               pending,

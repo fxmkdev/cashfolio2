@@ -101,7 +101,10 @@ Use the point's actual dates for every action, including partial opening and
 closing periods, earlier lookback months and prior year-to-date comparisons. A
 balance shows the closing date and opens the period ending on that date. Browser
 Back restores the source dashboard, metric, scope, chart mode, point and picker
-position during the session.
+position on repeated visits during the session. Changing the selection, chart
+view or book revision invalidates the saved point. Embedded History requests
+pricing evidence for each metric and scope, including partial comparisons. An
+unavailable close leaves a gap while a valued zero remains selectable.
 
 ## Complete calendar years
 

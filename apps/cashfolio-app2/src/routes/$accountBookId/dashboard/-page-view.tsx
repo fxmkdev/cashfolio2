@@ -106,7 +106,7 @@ function ReportHeaderAndSummary({
     { accountBookId, overview, loadHistory, locale: userLocale },
     comparison,
     allowExtras,
-    historyNavigation?.restore,
+    historyNavigation,
   );
   const { showHistory, bookComparison, view, onChange: setView } = history;
   const { loading, error, data, retry } = bookComparison;

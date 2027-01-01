@@ -11,7 +11,7 @@ import {
 } from "@/shared/reporting/history-scope";
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import type { ReportHistoryBatch } from "./monthly-history";
-import type { HistoryReturn } from "./point-navigation";
+import type { HistoryNavigation, HistoryReturn } from "./point-navigation";
 import { priorWindows } from "./yearly-history";
 import {
   useReportHistory,
@@ -127,8 +127,9 @@ export function useHistoryView(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
   allowExtras = true,
-  restore?: HistoryReturn,
+  navigation?: HistoryNavigation,
 ) {
+  const restore = navigation?.restore;
   const { overview } = props;
   const showHistory = !!props.loadHistory;
   const annual = !!overview.multiYear;
@@ -186,11 +187,18 @@ export function useHistoryView(
   const comparison = series.option ? scopedComparison : bookComparison;
   return {
     ...series,
+    onChange(view: HistoryViewSelection) {
+      navigation?.discard?.();
+      series.onChange(view);
+    },
     allowExtras,
     showHistory,
     canCompareYears,
     yearly,
-    setYearly,
+    setYearly(value: boolean) {
+      navigation?.discard?.();
+      setYearly(value);
+    },
     bookComparison: chosen ? selected : bookComparison,
     // A summary comparison must never block or replace History actuals.
     extra: needsYearly ? comparison : series.monthlyAverage,

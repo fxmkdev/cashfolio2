@@ -7,6 +7,7 @@ import {
   Text,
 } from "@mantine/core";
 import {
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -39,6 +40,7 @@ import { formatHistoryActual } from "./summary";
 
 export type ExploreHistory = {
   open: HistoryNavigation["open"];
+  discard: HistoryNavigation["discard"];
   pending: RefObject<HistoryReturn | undefined>;
   option?: HistoryScopeOption;
   yearly: boolean;
@@ -63,7 +65,7 @@ export function HistoryPlot(props: PlotProps) {
 type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
 function usePointSelection({
-  explore: { pending, option, yearly },
+  explore: { pending, option, yearly, discard },
   points,
   metric,
   overview,
@@ -73,7 +75,15 @@ function usePointSelection({
 }: InteractiveProps) {
   const picker = useRef<HTMLSelectElement>(null);
   const actions = useRef<HTMLDivElement>(null);
-  const [selected, select] = useState("");
+  const [selected, setSelected] = useState("");
+  const select = useCallback(
+    (value: string) => {
+      if (value === selected) return;
+      discard?.();
+      setSelected(value);
+    },
+    [discard, selected],
+  );
   const scope = option?.value ?? "total";
   const choices = useMemo(
     () => historyPointChoices(points, overview, metric, locale),
@@ -95,7 +105,7 @@ function usePointSelection({
         );
       },
     );
-  }, [options, choices, choice, chartTextColor]);
+  }, [options, choices, choice, chartTextColor, select]);
 
   useLayoutEffect(() => {
     const source = pending.current;
@@ -110,7 +120,7 @@ function usePointSelection({
     const choice = choices.find((item) => item.period === source.period);
     const element = picker.current;
     if (!choice || !element) return;
-    select(choice.value);
+    setSelected(choice.value);
     element.focus({ preventScroll: true });
     window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
   }, [pending, choices, metric, scope, yearly]);

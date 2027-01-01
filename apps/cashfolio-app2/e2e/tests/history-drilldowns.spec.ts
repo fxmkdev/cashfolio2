@@ -136,6 +136,13 @@ test.describe("Embedded History", () => {
     await expect(picker).toHaveValue("2026-01");
     await expect(picker).toBeFocused();
     await expect(picker).toBeInViewport();
+    await page.goForward();
+    await expect(page.getByText("History drill expense 2026-01")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect(metric).toHaveValue(seeded.expenseAccount.name);
+    await expect(picker).toHaveValue("2026-01");
+    await expect(picker).toBeFocused();
     await history.getByRole("button", { name: "Dashboard" }).click();
     await expectPeriodDestination(page, book + "/dashboard", period);
     await expect(picker.locator("option")).toHaveCount(2);

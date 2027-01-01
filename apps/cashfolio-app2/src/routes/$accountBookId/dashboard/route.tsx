@@ -7,7 +7,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { Suspense, lazy, useEffect, useMemo } from "react";
+import { Suspense, lazy, useCallback, useMemo } from "react";
 import { buildHistoryAccountDrillNavigation } from "@/shared/reporting/history-account-drilldown";
 import type {
   HistoryReturn,
@@ -96,6 +96,7 @@ const historyReturns = new Map<string, HistoryReturn>();
 function useHistoryNavigation(
   accountBookId: string,
   selectedPeriodValue: string,
+  revision: string | null,
 ): HistoryNavigation {
   const ledgerNavigationState = useLedgerNavigationState();
   const navigate = useNavigate({ from: "/$accountBookId/dashboard" });
@@ -103,19 +104,20 @@ function useHistoryNavigation(
     select: (state) => state.location.state.__TSR_key,
   });
   const key =
-    entry && JSON.stringify([accountBookId, selectedPeriodValue, entry]);
+    entry &&
+    JSON.stringify([accountBookId, selectedPeriodValue, entry, revision]);
   const restore = useMemo(
     () => (key ? historyReturns.get(key) : undefined),
     [key],
   );
-  // Consume a return once. Later visits after closing the picker shouldn't
-  // revive its selection or move focus back to the chart.
-  useEffect(() => {
-    if (key && restore && historyReturns.get(key) === restore)
-      historyReturns.delete(key);
-  }, [key, restore]);
+  // Keep an undisturbed entry across Forward and Back. Only a user change
+  // to this view invalidates its saved selection.
+  const discard = useCallback(() => {
+    if (key) historyReturns.delete(key);
+  }, [key]);
   return {
     restore,
+    discard,
     restoreKey: restore ? key : undefined,
     open(source, target) {
       if (key) {
@@ -155,6 +157,7 @@ export function ReportPageContent() {
   const historyNavigation = useHistoryNavigation(
     accountBookId,
     selectedPeriodValue,
+    overview.bookRevision,
   );
   return (
     <Suspense fallback={null}>

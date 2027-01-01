@@ -25,6 +25,7 @@ export type HistoryReturn = {
 export type HistoryNavigation = {
   restoreKey?: string;
   restore?: HistoryReturn;
+  discard?: () => void;
   open: (source: HistoryReturn, target?: HistoryAccountDrillTarget) => void;
 };
 
@@ -79,7 +80,7 @@ export function historyPointChoices(
   const labels = pointLabels(locale);
   const kind = isAreaHistoryMetric(metric) ? "balances" : "flows";
   return points.flatMap((point) => {
-    // Annual evidence is sparse. An absent key means this metric is fully
+    // Pricing evidence is sparse. An absent key means this metric is fully
     // valued, even if another flow or balance is incomplete.
     const issue = point.valuation
       ? point.valuation[metric]
