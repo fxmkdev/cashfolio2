@@ -1,4 +1,4 @@
-import { useDisplay } from "../-display";
+import { useDisplay, type ReportDisplay } from "../-display";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 import type { comparisonTree } from "./-breakdown-table-rows";
 import { createChangeFormatter } from "../-history/yearly-history";
@@ -48,25 +48,36 @@ function buildChartData(
   tree: ReturnType<typeof comparisonTree> | undefined,
   currencyFormatter: Intl.NumberFormat,
   percentageFormatter: Intl.NumberFormat,
-  divisor = 1,
+  display?: ReportDisplay,
 ): PeriodBreakdownChartDatum[] {
-  const change = createChangeFormatter(currencyFormatter);
+  const change = createChangeFormatter(
+    currencyFormatter,
+    display?.overDuration,
+  );
   const total = toMoneyNumber(moneySum(nodes.map((node) => node.amount)));
   return nodes.map((item) => {
     const percentage = total <= 0 ? 0 : (item.amount / total) * 100;
     const row = tree?.byId?.get(item.id);
     const unavailable = row?.value === null;
     const baseline = row?.baseline;
+    const reference =
+      baseline == null
+        ? baseline
+        : toMoneyNumber(moneyDivide(baseline, display?.divisor ?? 1));
     return {
       id: item.id,
       ...(row && {
-        baseline,
+        baseline: reference,
         baselineLabel:
-          baseline == null ? "—" : currencyFormatter.format(baseline),
+          reference == null || baseline == null
+            ? "—"
+            : display
+              ? display.comparisonDetail(currencyFormatter, reference, baseline)
+              : currencyFormatter.format(reference),
         changeLabel:
           baseline == null || unavailable
             ? "—"
-            : change(item.amount, baseline, divisor),
+            : change(item.amount, baseline, display?.divisor),
       }),
       label: item.label,
       kind: item.kind,
@@ -156,7 +167,7 @@ export function usePeriodBreakdownViewModel(args: {
       tree,
       currencyFormatter,
       percentageFormatter,
-      display?.divisor,
+      display,
     );
     if (!display) return data;
     const metric = selectedBreakdown === "expense" ? "expenses" : "income";
@@ -167,12 +178,6 @@ export function usePeriodBreakdownViewModel(args: {
       );
       return {
         ...item,
-        ...(item.baseline != null && {
-          baseline: toMoneyNumber(moneyDivide(item.baseline, figure.divisor)),
-          baselineLabel: currencyFormatter.format(
-            toMoneyNumber(moneyDivide(item.baseline, figure.divisor)),
-          ),
-        }),
         originalAmount: item.amount,
         amount: figure.value === null ? 0 : figure.total / figure.divisor,
         amountTitle: display.caption,

@@ -118,7 +118,7 @@ export function amountColumn<T>(
     detail,
   }: {
     hide?: (row: T) => boolean;
-    detail?: (row: T) => string | undefined;
+    detail?: (row: T, value: number) => string | undefined;
   } = {},
 ): Pick<ColDef<T, number>, "valueFormatter" | "cellRenderer"> {
   return {
@@ -139,7 +139,7 @@ export function amountColumn<T>(
       ) : (
         <AmountButton
           cell={eGridCell}
-          detail={(data && detail?.(data)) ?? format.format(value)}
+          detail={(data && detail?.(data, value)) ?? format.format(value)}
         >
           {valueFormatted}
         </AmountButton>

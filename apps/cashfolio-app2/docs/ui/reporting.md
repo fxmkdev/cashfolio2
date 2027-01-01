@@ -135,7 +135,9 @@ example, two €1 expenses over three years each show €0.33 per year on inspec
 and their parent shows €0.67. Use the original total and divisor for the
 whole-unit label to avoid rounding twice. Inspect averages at the reference
 currency’s display precision, including currencies with three decimal places. A
-partial conversion keeps the full divisor.
+partial conversion keeps the full divisor. Format comparison baselines and
+changes from the unrounded quotient in cards, charts and grids. Include the
+signed total change and period count even if the average rounds to zero.
 
 Use `flow(metric, scope)` with a History scope ID or the default `total`. Use
 `table` for signed Income and Expenses rows and retain `unvaluedRows` for

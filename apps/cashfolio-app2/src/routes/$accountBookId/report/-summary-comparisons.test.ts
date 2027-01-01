@@ -325,9 +325,12 @@ it("scales the change in spending but keeps the percentage and closing balance i
       [previous],
       currency,
       englishReportT,
-      divisor,
+      { divisor, overDuration: (total) => total + " over " + divisor },
     );
-    expect(changes.change("expenses")).toBe("+€" + amount + ".00 (+20%)");
+    const detail = divisor === 1 ? "" : " · +€3,600.00 over " + divisor;
+    expect(changes.change("expenses")).toBe(
+      "+€" + amount + ".00 (+20%)" + detail,
+    );
     expect(changes.change("netWorth")).toBe("+€5,000.00 (+50%)");
   }
   expect(priorWindows({ ...current, minBookingDate: "2020-01-02" })).toEqual(
@@ -362,9 +365,11 @@ it("matches one manual period by date, revision and currency and keeps the repor
     batch.points,
     currency,
     englishReportT,
-    2,
+    { divisor: 2, overDuration: (total) => total + " over 2 months" },
   );
-  expect(result.change("expenses")).toBe("+€100.00 (+200%)");
+  expect(result.change("expenses")).toBe(
+    "+€100.00 (+200%) · +€200.00 over 2 months",
+  );
   expect(result.change("netWorth")).toBe("+€200.00 (+20%)");
   expect(result.closingDate).toBe("Dec 31, 2025");
 });

@@ -84,13 +84,16 @@ export function useReportDisplay(
         : reportAmount(currency, figure.total, context, figure.divisor) +
             (figure.issue ? " ⚠" : "");
     }
+    function overDuration(amount: string) {
+      return monthly
+        ? t("reports:overMonths", { amount, number: model.divisor })
+        : t("reports:overYears", { amount, count });
+    }
     function detail(figure: Figure, context: AmountContext = "standard") {
       if (figure.value === null) return t("reports:valuationMissing");
       if (!count) return figure.issue ? warning : "";
       const amount = reportAmount(currency, figure.total, context);
-      const text = monthly
-        ? t("reports:overMonths", { amount, number: model.divisor })
-        : t("reports:overYears", { amount, count });
+      const text = overDuration(amount);
       return figure.issue ? [text, warning].join(" · ") : text;
     }
     return {
@@ -106,6 +109,18 @@ export function useReportDisplay(
       warning,
       format,
       detail,
+      overDuration,
+      comparisonDetail(
+        formatter: Intl.NumberFormat,
+        value: number,
+        total: number,
+      ) {
+        // Comparison charts and grids format the unrounded numeric quotient.
+        const amount = formatter.format(value);
+        return model.divisor === 1
+          ? amount
+          : [amount, overDuration(currency.format(total))].join(" · ");
+      },
       totals: t("reports:periodTotals", { period: range }),
       summary(figure: Figure) {
         return [format(figure, "chart"), detail(figure, "chart")]

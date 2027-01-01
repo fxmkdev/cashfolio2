@@ -1,3 +1,4 @@
+import type { ReportDisplay } from "./-display";
 import type {
   FlowComparisonMode,
   ComparisonPeriod,
@@ -130,13 +131,16 @@ export function summaryComparisons(
   points: PeriodHistoryPoint[],
   currencyFormatter: Intl.NumberFormat,
   t: TFunction<string>,
-  divisor = 1,
+  display?: Pick<ReportDisplay, "divisor" | "overDuration">,
 ) {
   const windows = priorWindows(overview, points.length, mode);
   const previous = windows.at(-1);
   const periods = flowComparisonPeriods(windows, overview.minBookingDate, mode);
   const flows = points.slice(points.length - periods.length);
-  const formatChange = createChangeFormatter(currencyFormatter);
+  const formatChange = createChangeFormatter(
+    currencyFormatter,
+    display?.overDuration,
+  );
   const { stats } = overview;
   const balances = {
     assets: stats.endOfPeriodAssets,
@@ -172,7 +176,7 @@ export function summaryComparisons(
       ];
       if (baseline === null) return "—";
       return (
-        formatChange(stats[metric], baseline, divisor, precision) +
+        formatChange(stats[metric], baseline, display?.divisor, precision) +
         (issue ? " ⚠" : "")
       );
     },

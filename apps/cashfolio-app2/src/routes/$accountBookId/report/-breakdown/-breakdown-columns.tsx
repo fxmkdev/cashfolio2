@@ -13,18 +13,6 @@ import { difference } from "../-history/yearly-history";
 import type { BreakdownGridRow } from "./-breakdown-table-rows";
 import type { BreakdownComparison } from "./-use-breakdown-comparisons";
 
-function comparisonDetail(
-  format: Intl.NumberFormat,
-  total: number,
-  display?: ReportDisplay,
-) {
-  if (!display || display.divisor === 1) return format.format(total);
-  return [
-    reportAmount(format, total, "standard", display.divisor),
-    display.detail(display.amount(total)),
-  ].join(" · ");
-}
-
 function changeColumn(
   locale: string,
   displayDecimals: number,
@@ -72,6 +60,7 @@ function changeColumn(
     cellRenderer: ({
       data,
       valueFormatted,
+      value,
       eGridCell,
     }: ICellRendererParams<BreakdownGridRow>) => {
       if (data?.value == null || data.baseline == null) return "—";
@@ -81,8 +70,8 @@ function changeColumn(
           <AmountButton
             cell={eGridCell}
             detail={
-              comparisonDetail(signed, amount, display) +
-              (data.partial ? " ⚠" : "")
+              (display?.comparisonDetail(signed, value, amount) ??
+                signed.format(value)) + (data.partial ? " ⚠" : "")
             }
           >
             <Text span size="sm" lh={1.3}>
@@ -163,9 +152,9 @@ export function useBreakdownColumns({
         type: FORMATTED_NUMERIC_COLUMN,
         filter: "agNumberColumnFilter",
         ...amountColumn<BreakdownGridRow>(formatter, {
-          detail: (row) =>
+          detail: (row, value) =>
             field === "baseline" && row.baseline != null
-              ? comparisonDetail(formatter, row.baseline, display)
+              ? display?.comparisonDetail(formatter, value, row.baseline)
               : undefined,
         }),
       };
