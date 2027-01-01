@@ -11,6 +11,7 @@ import {
 } from "./-breakdown-chart-options";
 import { historyActionLabel, useBreakdownHistory } from "./-history-actions";
 import type { BreakdownMetric } from "./-history-destinations";
+import { withChartSelection } from "./-chart-selection";
 
 type ChartItem = PeriodBreakdownChartDatum | GainsLossesWaterfallDatum;
 type ChartClick = AgNodeClickEvent<"seriesNodeClick", ChartItem>;
@@ -95,7 +96,7 @@ export function useChartHistory(
   const chart = useMemo<PeriodBreakdownChartOptions | undefined>(() => {
     if (!actions || !options) return options;
     return {
-      ...options,
+      ...withChartSelection(options, selected?.id),
       listeners: {
         ...options.listeners,
         seriesNodeClick: ({ datum, itemType, coordinates }: ChartClick) => {
@@ -104,7 +105,7 @@ export function useChartHistory(
         },
       },
     };
-  }, [options, actions]);
+  }, [options, actions, selected?.id]);
 
   const id = selected?.id ?? currentId;
   const destination = actions?.resolve(id);

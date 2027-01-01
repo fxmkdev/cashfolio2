@@ -96,6 +96,10 @@ export const Chart: Story = {
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
     await expect(args.onBreakdownAccountDoubleClick).not.toHaveBeenCalled();
     chart.scrollIntoView({ block: "center" });
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Clear History Selection" }),
+    );
+    await canvas.findByRole("button", { name: "Show History · Expenses" });
     await userEvent.pointer({
       target: target!,
       coords: coords!,

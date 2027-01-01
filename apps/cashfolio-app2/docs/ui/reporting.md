@@ -472,9 +472,11 @@ select Cash in Flow of Funds.
 ### Show History from a breakdown
 
 Use **Show History** on a table row, or select a chart item and use the button
-above the chart. Clear a chart selection to return to the current drill level.
-Keep double-clicks for drilling down, opening ledgers and viewing gain/loss
-details. The table action also works with Enter or Space.
+above the chart. The selected bar, waterfall column or allocation slice stays
+outlined after the pointer moves away. A subtle band also marks the category on
+charts with axes. Clear the selection to return to the current drill level. Keep
+double-clicks for drilling down, opening ledgers and viewing gain/loss details.
+The table action also works with Enter or Space.
 
 - Match Income and Expenses by category or group ID. Match Gains/Losses by the
   exact node in the active grouping. Use the metric total at the root and in the
