@@ -177,17 +177,16 @@ for (const destination of [
     await discardDialog(page)
       .getByRole("button", { name: "Discard and Leave" })
       .click();
-    const targetBook =
-      destination === "account book"
-        ? otherBook.accountBookId
-        : seeded.accountBookId;
-    const target =
-      destination === "breadcrumb" || destination === "Back"
-        ? seeded.cashAccount.id
-        : "accounts";
-    await expect(page).toHaveURL(
-      new RegExp(`/${targetBook}/${target}(?:[?]|$)`),
-    );
+    const ledger = `/${seeded.accountBookId}/${seeded.cashAccount.id}`;
+    const accounts = `/${seeded.accountBookId}/accounts`;
+    const target = {
+      breadcrumb: ledger,
+      sidebar: accounts,
+      "account book": `/${otherBook.accountBookId}/dashboard`,
+      Back: ledger,
+      Forward: accounts,
+    }[destination];
+    await expect(page).toHaveURL((url) => url.pathname === target);
     await expect(discardDialog(page)).toHaveCount(0);
   });
 }

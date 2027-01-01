@@ -189,7 +189,7 @@ async function navigate(page: Page, app: App, e: ReturnType<typeof expected>) {
     const start = performance.now();
     const path =
       route === "report"
-        ? "report?period=all-time"
+        ? "dashboard?period=all-time"
         : "transactions?period=" + e.pin;
     await page.goto("/" + e.accountBookId + "/" + path);
     if (route === "report") {
