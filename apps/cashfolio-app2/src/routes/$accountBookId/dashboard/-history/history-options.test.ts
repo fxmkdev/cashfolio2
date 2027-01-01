@@ -94,6 +94,46 @@ describe("reportHistoryOptions", () => {
       expect(hover(1)).toMatchObject({ data: [{ value: "$0.00" }] });
     },
   );
+  it("draws a single calendar bar with the report boundaries inside it", () => {
+    const overview = {
+      ...olderBook,
+      periodDateRange: { from: "2025-06-01", to: "2025-06-30" },
+    };
+    const point = {
+      ...historyBatch.points[0],
+      periodValue: "2025",
+      periodStartDate: "2025-01-01",
+      periodEndDate: "2025-12-31",
+    };
+    const chart = timelineOptions(
+      reportHistoryOptions(
+        {
+          ...chartSettings,
+          overview,
+          points: [point],
+          metric: "expenses",
+          yearly: true,
+        },
+        englishReportT,
+      ),
+      historyCalendar({ overview, base: historyBatch }, true),
+      "blue",
+    );
+    expect(chart.data).toHaveLength(1);
+    expect(chart.series?.[0].data).toMatchObject([
+      { periodValue: "2025", expenses: 1500 },
+      { expenses: null },
+    ]);
+    expect(chart.axes?.x?.crossLines?.at(-1)).toMatchObject({
+      range: [new Date("2025-06-01"), new Date("2025-07-01")],
+    });
+    expect(
+      historyPointChoices([point], overview, "expenses", "en-US"),
+    ).toMatchObject([
+      { label: "2025", overlap: expect.stringMatching(/Jun 1.*30, 2025/) },
+    ]);
+  });
+
   it("groups a partial month's actual and cumulative values under one covered range", () => {
     const { points } = historyBatch;
     const lines = historyLineModel(

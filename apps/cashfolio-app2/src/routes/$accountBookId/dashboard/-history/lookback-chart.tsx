@@ -191,6 +191,8 @@ function ContextChart({
     zoom: {
       enabled: count > 1,
       axes: "x",
+      // The persistent keyboard controls also work on touch and never cover the data.
+      buttons: { enabled: false },
       enableAxisDragging: false,
       enableAxisScrolling: false,
       enableDoubleClickToReset: false,
