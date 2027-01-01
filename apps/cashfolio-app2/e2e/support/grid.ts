@@ -91,13 +91,15 @@ export async function getRowAction(row: Locator, actionLabel: string) {
     name: actionLabel,
     exact: true,
   });
-  if (await direct.count()) return direct;
   const escapedLabel = actionLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const namedDirect = stableRow.getByRole("button", {
     name: new RegExp(`^${escapedLabel} `),
   });
-  if (await namedDirect.count()) return namedDirect;
   const trigger = stableRow.getByRole("button", { name: /^More Actions for / });
+  // Scrolling can mount the entire actions cell after the first locator query.
+  await expect(direct.or(namedDirect).or(trigger).first()).toBeVisible();
+  if (await direct.count()) return direct;
+  if (await namedDirect.count()) return namedDirect;
   if ((await trigger.getAttribute("aria-expanded")) !== "true") {
     await trigger.click();
   }
