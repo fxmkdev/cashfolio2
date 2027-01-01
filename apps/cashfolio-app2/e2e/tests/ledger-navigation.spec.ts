@@ -453,6 +453,27 @@ test("switching from Income to Expenses preserves the list's archive setting", a
   const search = page.getByRole("combobox", { name: "Search Categories" });
   await search.fill("E2E Navigation Retired");
   await expect(page.getByText("No categories found")).toBeVisible();
+  const toggle = page.getByRole("checkbox", { name: /Show Archived/ });
+  await expect(toggle).toHaveAccessibleName("Show Archived (1)");
+  await expect(toggle).not.toBeChecked();
+  await search.press("Alt+a");
+  await expect(search).toHaveValue("E2E Navigation Retired");
+  const archived = page.getByRole("option", {
+    name: /E2E Navigation Retired Archived/,
+  });
+  await expect(archived).toBeVisible();
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
+  await page
+    .getByRole("button", { name: "Switch Category: E2E Navigation Retired" })
+    .click();
+  await expect(toggle).toBeChecked();
+  await expect(archived).toHaveAttribute("aria-selected", "true");
+  await toggle.click();
+  await expect(archived).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(`/${seeded.accountBookId}/${archivedId}`);
   await search.fill(seeded.expenseAccount.name);
   await page
     .getByRole("option", { name: seeded.expenseAccount.name, exact: true })

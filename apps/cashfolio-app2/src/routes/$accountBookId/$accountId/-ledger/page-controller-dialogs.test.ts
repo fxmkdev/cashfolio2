@@ -5,6 +5,7 @@ import {
 } from "@/components/hierarchy-organize/organizer-test-hook-harness";
 import { deferred } from "@/server/test-support/deferred";
 import { getTransaction, rebookBooking } from "@/server/transactions";
+import { filterLedgerAccounts } from "./account-switcher-data";
 import { useLedgerColumnDefs } from "./page-columns";
 import { useLedgerPageController } from "./page-controller";
 import { loadLedgerPageData } from "./page-loader";
@@ -169,8 +170,13 @@ it("updates category destinations when a constraint refresh reports an archive",
     })),
   });
   await page.onRefreshConstraints!();
-  expect(renderPage(data).accountSwitcher?.tree.accountIds).toEqual(
-    new Set([account.id]),
+  const tree = renderPage(data).accountSwitcher!.tree;
+  expect(tree.archivedAccountIds).toEqual(new Set(["other"]));
+  expect(filterLedgerAccounts(tree, "", false).data[0]?.children).toEqual([
+    expect.objectContaining({ value: account.id }),
+  ]);
+  expect(filterLedgerAccounts(tree, "", true).data[0]?.children).toHaveLength(
+    2,
   );
 });
 

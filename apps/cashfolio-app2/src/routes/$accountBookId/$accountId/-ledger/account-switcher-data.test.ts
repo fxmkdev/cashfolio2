@@ -106,7 +106,7 @@ describe("ledger category switcher data", () => {
         category("gain", "GAIN_LOSS"),
       ],
     });
-    const nodes = flatten(tree.data);
+    const nodes = flatten(filterLedgerAccounts(tree, "", false).data);
     expect(nodes.map((node) => node.label)).toEqual([
       "Einnahmen",
       "Salary",
@@ -116,7 +116,10 @@ describe("ledger category switcher data", () => {
       "Miete",
       "Coffee",
     ]);
-    expect(tree.accountIds).toEqual(new Set(["Salary", "rent", "Coffee"]));
+    expect(tree.accountIds).toEqual(
+      new Set(["Salary", "rent", "Coffee", "retired"]),
+    );
+    expect(tree.archivedAccountIds).toEqual(new Set(["retired"]));
     expect(tree.ancestorsByAccountId.get("rent")).toEqual(
       nodes.slice(2, 5).map((node) => node.value),
     );
@@ -177,14 +180,71 @@ describe("ledger category switcher data", () => {
     },
   );
 
-  it("omits branches with only archived categories", () => {
+  it("counts hidden matches and marks only archived categories and their archived groups", () => {
     const tree = buildLedgerCategorySwitcherData({
       income: "Income",
       expenses: "Expenses",
-      accounts: [{ ...category("former", "INCOME"), isActive: false }],
+      names: bookNames(
+        {
+          languages: ["en"],
+          groups: [
+            group("Work"),
+            group("Former", { parentGroupId: "Work", isActive: false }),
+          ],
+          accounts: [],
+        },
+        "en",
+      ),
+      accounts: [
+        {
+          ...category("Bonus", "INCOME"),
+          isActive: false,
+          groupPathOrder: [
+            { id: "Work", sortOrder: 0 },
+            { id: "Former", sortOrder: 0 },
+          ],
+          groupPathSegments: ["Work", "Former"],
+        },
+        { ...category("Rent", "EXPENSE"), isActive: false },
+      ],
+    });
+    expect(filterLedgerAccounts(tree, "", false)).toEqual({
+      data: [],
+      archivedMatchCount: 2,
+    });
+    const query = "Work / Former";
+    expect(filterLedgerAccounts(tree, query, false)).toEqual({
+      data: [],
+      archivedMatchCount: 1,
+    });
+    const shown = filterLedgerAccounts(tree, query, true);
+    expect(shown.archivedMatchCount).toBe(1);
+    expect(
+      flatten(shown.data).map((node) => [node.label, node.nodeProps?.archived]),
+    ).toEqual([
+      ["Income", false],
+      ["Work", false],
+      ["Former", true],
+      ["Bonus", true],
+    ]);
+  });
+
+  it("ignores archived financial and system ledgers when offering archived categories", () => {
+    const tree = buildLedgerCategorySwitcherData({
+      income: "Income",
+      expenses: "Expenses",
+      accounts: [
+        {
+          ...category("Bank", "INCOME"),
+          type: AccountType.BALANCE,
+          isActive: false,
+        },
+        { ...category("opening", "OPENING_BALANCES"), isActive: false },
+        { ...category("gain", "GAIN_LOSS"), isActive: false },
+      ],
     });
     expect(tree.data).toEqual([]);
-    expect(tree.accountIds.size).toBe(0);
+    expect(tree.archivedAccountIds.size).toBe(0);
   });
 });
 

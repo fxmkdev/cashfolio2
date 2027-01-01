@@ -223,6 +223,9 @@ export const ExpenseCategoryContext: Story = {
       expect(screen.getByRole("listbox", { name: "Categories" })).toBeVisible(),
     );
     await expect(
+      screen.queryByRole("checkbox", { name: /Show Archived/ }),
+    ).not.toBeInTheDocument();
+    await expect(
       screen.getByRole("option", { name: "Groceries" }),
     ).toHaveAttribute("aria-selected", "true");
     await userEvent.type(search, "Housing / Rent");
@@ -284,6 +287,28 @@ export const ArchivedCategoryMobile: Story = {
       /^Household and Living Expenses \/ Food and Everyday Essentials$/,
     );
     await expect(path.scrollWidth).toBeLessThanOrEqual(path.clientWidth);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Switch Category: Groceries" }),
+    );
+    const search = await screen.findByRole("combobox", {
+      name: "Search Categories",
+    });
+    await waitFor(() => expect(search).toHaveFocus());
+    const toggle = screen.getByRole("checkbox", { name: "Show Archived (1)" });
+    await expect(toggle).toBeChecked();
+    const current = screen.getByRole("option", { name: /Groceries Archived/ });
+    await expect(current).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(search).toHaveAttribute("aria-activedescendant", current.id),
+    );
+    await userEvent.keyboard("{Alt>}[KeyA]{/Alt}");
+    await expect(toggle).not.toBeChecked();
+    await expect(search).toHaveFocus();
+    await expect(search).not.toHaveAttribute("aria-activedescendant");
+    await expect(current).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(search).not.toBeInTheDocument());
   },
 };
 

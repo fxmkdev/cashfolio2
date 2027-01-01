@@ -112,8 +112,7 @@ export function buildLedgerCategorySwitcherData({
   const categories: NavigationNode[] = [];
   for (const account of accounts) {
     const isIncome = isIncomeAccount(account);
-    if (!account.isActive || (!isIncome && !isExpenseAccount(account)))
-      continue;
+    if (!isIncome && !isExpenseAccount(account)) continue;
     const root = isIncome ? "root:income" : "root:expenses";
     groups.set(root, {
       id: root,

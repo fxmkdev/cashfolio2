@@ -290,35 +290,37 @@ hover states, and selection markers match form TreeSelect controls. Use public
 TreeSelect's line and spacing variables; do not copy row CSS or import private
 Mantine files. This navigation control is an exception to the form-field
 TreeSelect pattern. Financial ledgers follow the Accounts hierarchy. Category
-ledgers group active categories under Income and Expenses in tab order.
-Both follow the configured sibling order in the current book. Groups expand
-and collapse but cannot be selected. Omit branches with no visible destinations.
+ledgers group categories under Income and Expenses in tab order. Both follow the
+configured sibling order in the current book. Groups expand and collapse but
+cannot be selected. Omit branches with no visible destinations.
 
-Each opening clears the search and reveals the current account's branch and
+Each opening clears the search and reveals the current ledger's branch and
 siblings. **Show Archived** starts on for an archived ledger and off for an
-active ledger. Show the fixed footer only when the book has archived financial
-accounts. Use the same checkbox, Alt+A shortcut, muted labels and **Archived**
-badges as the account inputs. Mark only accounts and groups that are themselves
-archived. Turning the setting off hides all archived accounts. If the current
-account is archived, its ledger stays open and no row has a checkmark.
+active ledger, independently of the Categories list setting. Show the fixed
+footer only if the book has archived destinations for this switcher (financial
+accounts for **Switch Account**, income or expense categories for **Switch
+Category**). Use the same checkbox, Alt+A shortcut, muted labels and
+**Archived** badges as the account inputs. Mark each destination and group
+according to its own archive status. Hiding the current archived destination
+leaves its ledger open with no checkmark in the tree.
 
 Search matches full hierarchy paths and aliases, preserving ancestor context.
 Slashes inside names remain literal. The footer counts matching archived
-accounts even when hidden. If no accounts are visible, show “No accounts found”
-and keep the footer available. Toggling preserves the search, focus and branch
-expansion. On the highlighted row, use the row's foreground color for archived
-names and badges. Clear the keyboard highlight if the highlighted row
-disappears. Selecting an account opens its ledger and preserves the selected
-month, year, or All Periods state, subject to existing account-book date bounds.
-Transaction targeting and bulk selection are cleared. Normal browser history
-returns to the previous ledger. Arrow Down from search highlights the current
-account or first matching account. If only collapsed groups are visible, it
-highlights the first group. Focus stays in search, with the highlighted option
-exposed through `aria-activedescendant`. Up/Down browse options; Left/Right
-navigate branches and Enter activates an account or toggles a group. Selection,
-Escape, outside click, and the title button close the popover. Dismissal
-restores focus to the title button. Keep the popover within the viewport and its
-tree scrollable on narrow layouts.
+destinations even when hidden. If none are visible, show “No accounts found” or
+“No categories found” and keep the footer available. Toggling preserves the
+search, focus and branch expansion. On the highlighted row, use the row's
+foreground color for archived names and badges. Clear the keyboard highlight if
+the highlighted row disappears. Selecting a destination opens its ledger and
+preserves the selected month, year, or All Periods state, subject to existing
+account-book date bounds. Transaction targeting and bulk selection are cleared.
+Normal browser history returns to the previous ledger. Arrow Down from search
+highlights the current ledger or first matching destination. If only collapsed
+groups are visible, it highlights the first group. Focus stays in search, with
+the highlighted option exposed through `aria-activedescendant`. Up/Down browse
+options; Left/Right navigate branches and Enter opens a ledger or toggles a
+group. Selection, Escape, outside click, and the title button close the popover.
+Dismissal restores focus to the title button. Keep the popover within the
+viewport and its tree scrollable on narrow layouts.
 
 ## Document Title Pattern
 
