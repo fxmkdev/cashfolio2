@@ -46,6 +46,21 @@ it("starts at the report, includes negative savings and partial months, and shor
   ).toEqual([undefined, -300, undefined]);
 });
 
+it("pins a monthly rolling prefix that crosses into year 0999", () => {
+  const range = rollingHistoryRange({
+    ...olderBook,
+    minBookingDate: "0998-05-15",
+    periodDateRange: { from: "1000-01-01", to: "1000-01-31" },
+  })!;
+  expect(annualHistoryWindow(range)).toMatchObject({
+    annualReport: true,
+    granularity: "month",
+    lifetimePeriod: "all-time_0999-02-01_0999-12-31",
+    pageSize: 11,
+    before: "1000-01",
+  });
+});
+
 it("only requests the missing prefix and leaves dependent points empty while loading", () => {
   expect(rollingHistoryRange(olderBook)?.periodDateRange).toEqual({
     from: "2025-02-01",

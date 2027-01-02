@@ -59,7 +59,10 @@ export function rollingHistoryRange(overview: Overview) {
   if (compare(from, first) >= 0) return;
   const to = first.subtract({ days: 1 });
   const periodDateRange = { from: from.toString(), to: to.toString() };
-  if (!overview.multiYear) return { ...overview, periodDateRange };
+  // A visible month in 1000 can need a prefix in 0999. The ordinary
+  // month reader accepts years from 1000, so pin the entire prefix.
+  if (!overview.multiYear && from.year >= 1000)
+    return { ...overview, periodDateRange };
   const { multiYear } = resolveCalendarRange({ rangeUnit: unit, from, to });
   return { ...overview, periodDateRange, multiYear };
 }

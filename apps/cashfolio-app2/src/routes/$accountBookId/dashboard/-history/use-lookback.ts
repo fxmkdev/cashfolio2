@@ -84,10 +84,14 @@ export function useLookback(
   const [cache, setCache] = useState(() =>
     calendarPoints(calendar, base.points),
   );
-  const [previous, setPrevious] = useState<Viewport | undefined>(() => {
+  // Keep the displayed points and cumulative prefix stable while the next
+  // window arrives. Intermediate pages must not restart the line request.
+  const [previous, setPrevious] = useState<
+    { dates: Viewport; cache: typeof cache } | undefined
+  >(() => {
     const dates = calendar.snap(calendar.report);
     if (!missingPage(calendar, cache, dates))
-      return { ...dates, preset: "Report" };
+      return { dates: { ...dates, preset: "Report" }, cache };
   });
   const missing = useMemo(
     () => missingPage(calendar, cache, target),
@@ -128,17 +132,19 @@ export function useLookback(
   }
   const unchanged =
     previous &&
-    sameDates(previous, target) &&
-    previous.preset === target.preset;
-  if (!missing && !unchanged) setPrevious(target);
-  const shown = missing || unchanged ? previous : target;
+    sameDates(previous.dates, target) &&
+    previous.dates.preset === target.preset;
+  if (!missing && !unchanged) setPrevious({ dates: target, cache });
+  const displayingPrevious = missing || unchanged;
+  const shown = displayingPrevious ? previous?.dates : target;
+  const verifiedCache = displayingPrevious && previous ? previous.cache : cache;
   const visible = useMemo(
-    () => (shown ? pointsInRange(calendar, cache, shown) : []),
-    [calendar, cache, shown],
+    () => (shown ? pointsInRange(calendar, verifiedCache, shown) : []),
+    [calendar, verifiedCache, shown],
   );
   return {
     calendar,
-    cache,
+    cache: verifiedCache,
     visible,
     presets,
     target,

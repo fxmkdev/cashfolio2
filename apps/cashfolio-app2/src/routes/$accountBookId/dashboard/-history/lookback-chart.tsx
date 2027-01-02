@@ -95,22 +95,13 @@ async function syncPreset(
   }
 }
 
-function ContextChart({
-  options,
-  range,
-}: {
-  options: AgCartesianChartOptions;
-  range: ChartLookback;
-}) {
-  const theme = useMantineTheme();
-  const isDarkMode = useComputedColorScheme() === "dark";
+function useRangeSync(range: ChartLookback) {
   const { t } = useTranslation("reports");
   const chartRef = useRef<HistoryChart | null>(null);
   const syncing = useRef(false);
   const resync = useRef<(() => void) | null>(null);
 
   const { presets, shown, calendar, onChange } = range;
-  const { count, index } = calendar;
   const presetIndex = presets.findIndex((p) => p.value === shown.preset);
   const label = presets[presetIndex]?.label ?? t("historyCustom");
 
@@ -155,6 +146,56 @@ function ContextChart({
       cancel?.();
     };
   });
+  const listeners: AgCartesianChartOptions["listeners"] = {
+    zoom: (event) => {
+      if (
+        choosingPreset.current ||
+        syncing.current ||
+        event.source !== "user-interaction" ||
+        !event.ratioX
+      )
+        return;
+      if (
+        chartRef.current &&
+        getRangeButtons(chartRef.current).some((b) => b.active)
+      )
+        return;
+      const { start, end } = event.ratioX;
+      pending.current = true;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(
+        () => change(navigatorDates(calendar, start, end)),
+        160,
+      );
+    },
+  };
+  function choose(next: Viewport) {
+    if (syncing.current) return;
+    // Compact mode has no visible active button. Its zoom notification
+    // belongs to the range click, not a manual navigator move.
+    choosingPreset.current = true;
+    requestAnimationFrame(() => {
+      choosingPreset.current = false;
+    });
+    if (next.preset !== range.target.preset) change(next);
+    resync.current?.();
+  }
+  return { chartRef, label, listeners, choose };
+}
+
+function ContextChart({
+  options,
+  range,
+}: {
+  options: AgCartesianChartOptions;
+  range: ChartLookback;
+}) {
+  const theme = useMantineTheme();
+  const isDarkMode = useComputedColorScheme() === "dark";
+  const { t } = useTranslation("reports");
+  const { chartRef, label, listeners, choose } = useRangeSync(range);
+  const { presets, shown, calendar } = range;
+  const { count, index } = calendar;
   const a = index(shown.from),
     b = index(shown.to);
   const name = t("historyRange");
@@ -173,17 +214,8 @@ function ContextChart({
         label,
         enabled: true,
         value: ({ source }) => {
-          if (source === "user-interaction" && !syncing.current) {
-            // Compact mode has no visible active button. Its zoom notification
-            // belongs to the range click, not a manual navigator move.
-            choosingPreset.current = true;
-            requestAnimationFrame(() => {
-              choosingPreset.current = false;
-            });
-            if (value !== range.target.preset)
-              change({ ...dates, preset: value });
-            resync.current?.();
-          }
+          if (source === "user-interaction")
+            choose({ ...dates, preset: value });
           // Keep the verified window until the newly requested pages arrive.
           return [
             new Date(calendar.at(a).toString()),
@@ -209,29 +241,7 @@ function ContextChart({
       autoScaling: { enabled: false },
       onDataChange: { strategy: "preserveDomain" },
     },
-    listeners: {
-      zoom: (event) => {
-        if (
-          choosingPreset.current ||
-          syncing.current ||
-          event.source !== "user-interaction" ||
-          !event.ratioX
-        )
-          return;
-        if (
-          chartRef.current &&
-          getRangeButtons(chartRef.current).some((b) => b.active)
-        )
-          return;
-        const { start, end } = event.ratioX;
-        pending.current = true;
-        clearTimeout(timer.current);
-        timer.current = setTimeout(
-          () => change(navigatorDates(calendar, start, end)),
-          160,
-        );
-      },
-    },
+    listeners,
   };
 
   return (

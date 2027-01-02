@@ -668,9 +668,9 @@ existing controllers.
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Fixed spans support a single
     comparison window and skip the trailing monthly average and initial monthly
-    History requests. Their
-    [annual History card](server/reporting.md#annual-history) shows actual years
-    and the selected scope's total or closing balance.
+    History requests. Their [History timeline](ui/reporting.md#history-timeline)
+    starts with calendar years. Switching to months retains the selected scope's
+    report total or closing balance.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

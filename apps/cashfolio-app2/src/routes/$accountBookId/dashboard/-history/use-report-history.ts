@@ -111,11 +111,11 @@ export function useReportHistory(
   const metric = selection?.metric;
   const scope = selection?.scope;
   const rolling = kind === "rolling";
-  const annual = kind === "annual" || (rolling && !!overview.multiYear);
   const range = useMemo(
     () => (rolling && !enabled ? undefined : historyRange(overview, kind)),
     [overview, kind, rolling, enabled],
   );
+  const annual = kind === "annual" || (rolling && !!range?.multiYear);
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (!range || !loadHistory || (annual && !range.bookRevision))

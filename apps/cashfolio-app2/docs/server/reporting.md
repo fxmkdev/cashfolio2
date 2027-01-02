@@ -96,13 +96,14 @@ keeps the same overview, annual points and drill targets.
 For the optional rolling line, request the prefix before the first complete
 visible unit, up to 11 months or 4 years. Skip partial calendar units.
 
-Use the same scoped reader as the timeline, with exact date pins for custom and
-multi-year prefixes. Request per-metric pricing for monthly points, including
-rolling prefixes, and for all comparison windows. Annual batches already include
-this information. Validate dates, scope selection, currency, revision and
-snapshot identity. A selected scope may have no earlier activity. Keep the
-report's original scope options. On a failed prefix request keep the actuals and
-any averages with enough data, and offer Retry.
+Use the same scoped reader as the timeline. Pin yearly prefixes and monthly
+prefixes reaching before year 1000, even if the visible dates start later.
+Request per-metric pricing for monthly points, including rolling prefixes, and
+for all comparison windows. Annual batches already include this information.
+Validate dates, scope selection, currency, revision and snapshot identity. A
+selected scope may have no earlier activity. Keep the report's original scope
+options. On a failed prefix request keep the actuals and any averages with
+enough data, and offer Retry.
 
 Validate scoped actuals, comparisons and rolling points against the original
 book data's revision, user, UTC day and price publication. If the server reports
@@ -167,9 +168,10 @@ rolling report inputs to avoid reusing older entries without counts. Month and
 scalar History retain their existing inputs.
 
 The browser divides each authoritative flow independently. Changing units does
-not reload the overview. In Monthly Average, the chart requests only actual
-report months and any selected scope it needs. Yearly uses the selected period's
-actual total or closing balance. A requested comparison is separate.
+not reload the overview. History figures keep the report total or closing
+balance in either grouping. The chart loads calendar months or years for the
+visible dates independently of Monthly Average. Comparisons use separate
+requests.
 
 ## Period Module Organization
 
