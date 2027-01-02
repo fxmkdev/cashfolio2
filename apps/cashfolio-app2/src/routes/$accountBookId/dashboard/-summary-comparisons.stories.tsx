@@ -3,7 +3,10 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { chooseComparison, reportPageStoryMeta } from "./-page-view.story-meta";
 import { deriveOverviewFromSelectedPeriodValue } from "./-page-view.story-fixtures";
 import { historyBatch, monthlyActuals } from "./-history/card.story-fixtures";
-import { monthlyHistory } from "./-history/card.story-helpers";
+import {
+  expectActiveRange,
+  monthlyHistory,
+} from "./-history/card.story-helpers";
 import type { LoadReportHistory } from "./-history/use-report-history";
 
 const meta = {
@@ -11,7 +14,11 @@ const meta = {
   title: "Screens/Dashboard/Comparisons",
   args: {
     ...reportPageStoryMeta.args,
-    overview: deriveOverviewFromSelectedPeriodValue("2026-02"),
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("2026-02"),
+      // Match the partial March point returned by monthlyActuals.
+      maxDate: "2026-03-18",
+    },
     selectedPeriodValue: "2026-02",
   },
 };
@@ -42,7 +49,7 @@ export const Monthly: Story = {
   tags: ["regression", "!autodocs"],
   args: {
     overview: {
-      ...deriveOverviewFromSelectedPeriodValue("2026-02"),
+      ...meta.args.overview,
       minBookingDate: "2025-12-01",
     },
     loadHistory: fn<LoadReportHistory>(loadMonthlyHistory),
@@ -62,6 +69,9 @@ export const Monthly: Story = {
     await expect(expenses).not.toHaveTextContent("%");
     await userEvent.click(expenses);
     await expect(history.getByLabelText("Metric")).toHaveValue("Expenses");
+    await expectActiveRange(history, "All");
+    // The report and both metrics' March context load before comparisons.
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
     await expect(args.loadHistory).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ before: "2026-03", pageSize: 3 }),
@@ -140,7 +150,7 @@ export const Monthly: Story = {
     await expect(expenses).not.toHaveTextContent("%");
     await expect(history.getByLabelText("Metric")).toHaveValue("Expenses");
     await expect(history.queryByText("Change")).toBeNull();
-    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
+    await expect(args.loadHistory).toHaveBeenCalledTimes(5);
   },
 };
 export const GermanMobile: Story = {
@@ -282,7 +292,9 @@ export const SinglePriorMonth: Story = {
     await expect(
       canvas.getByTestId("period-stat-card-netWorth"),
     ).toHaveTextContent("1.1%");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+    await expectActiveRange(await monthlyHistory(canvas), "All");
+    // One report, one March context page and one previous-month comparison.
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
   },
 };
 
