@@ -8,7 +8,8 @@ import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
-import { useMemo } from "react";
+import { useImperativeHandle, useMemo, type Ref } from "react";
+import { UnavailablePeriods } from "./unavailable-periods";
 import { useCategoryDisplay } from "./use-category-display";
 import { LookbackStatus } from "./lookback-status";
 import { useLookback } from "./use-lookback";
@@ -29,6 +30,7 @@ export type HistoryProps = HistoryRequestProps & {
   explore?: ExploreHistory;
   comparison?: HistoryComparison;
   view: import("./point-navigation").ReportSelection;
+  keepVisibleRange?: Ref<() => void>;
   breakdown?: boolean;
   drill?: (child: HistoryScopeOption) => void;
   colors: DashboardChartThemeColors;
@@ -135,6 +137,11 @@ export function HistoryChart(props: ChartProps) {
       setLookback("Report");
     else setLookback(selection);
   };
+  // A category action refers to the stack on screen. A pending or failed
+  // page belongs to the old scope and must not move the replacement chart.
+  useImperativeHandle(props.keepVisibleRange, () => () => {
+    if (restoring && shown) change(shown);
+  });
   const viewport =
     typeof lookback === "object" && !restoring ? lookback : shown;
   return (
@@ -183,6 +190,14 @@ export function HistoryChart(props: ChartProps) {
       />
       <LookbackStatus range={{ ...range, page: extra }} />
       <LineStatus prior={prior} model={model} yearly={yearly} />
+      {categories && (
+        <UnavailablePeriods
+          points={visible}
+          calendar={calendar}
+          metric={metric}
+          locale={locale}
+        />
+      )}
       {categories?.series.length === 0 && (
         <Text size="sm" c="dimmed">
           {metric === "income"

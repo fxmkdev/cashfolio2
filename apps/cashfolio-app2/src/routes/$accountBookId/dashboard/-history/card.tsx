@@ -124,9 +124,8 @@ export function ReportHistoryCard(
   const { metric } = view;
   const { breakdown, path } = props.history;
   const category = metric === "expenses" || metric === "income";
-  const { heading, selected, setSelected, show } = useCategoryNavigation(
-    props.history,
-  );
+  const { heading, selected, setSelected, show, keepVisibleRange } =
+    useCategoryNavigation(props.history);
   const [lookback, setLookback] = useLookbackSelection(
     props.overview,
     props.navigation?.restore?.viewport ?? props.navigation?.restore?.lookback,
@@ -239,7 +238,11 @@ export function ReportHistoryCard(
                       selectedMetric={metric}
                       scopeOptions={pickerOptions}
                       scopeSelection={{ [metric]: option?.value ?? "total" }}
-                      onViewChange={onPickerChange}
+                      onViewChange={(next) => {
+                        if (category && next.metric === metric)
+                          keepVisibleRange.current?.();
+                        onPickerChange(next);
+                      }}
                     />
                   </Box>
                   <Tooltip label={action}>
@@ -265,6 +268,7 @@ export function ReportHistoryCard(
                 )}
                 <HistoryContent
                   {...props}
+                  keepVisibleRange={keepVisibleRange}
                   breakdown={breakdown}
                   drill={(child) => show([...path, child], true)}
                   lookback={lookback}

@@ -145,6 +145,106 @@ export const HistoricalIncome: Story = {
   },
 };
 
+async function openJune(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const card = await monthlyHistory(canvas);
+  await card.findByRole("combobox", { name: "Explore Period" });
+  await userEvent.click(canvas.getByTestId("period-stat-card-income"));
+  await userEvent.click(await card.findByText("Breakdown"));
+  await card.findByRole("button", { name: "Salary" });
+  return card;
+}
+
+export const MissingQuote: Story = {
+  args: {
+    ...HistoricalIncome.args,
+    loadHistory: async (request) => {
+      const batch = await previousIncome(request);
+      return {
+        ...batch,
+        points: batch.points.map((point) => {
+          if (point.periodValue === "2025-05")
+            return {
+              ...point,
+              income: 0,
+              valuation: { income: "unavailable" as const },
+              children: [
+                {
+                  option: account("Salary"),
+                  amount: "0",
+                  issue: "unavailable" as const,
+                },
+              ],
+            };
+          if (point.periodValue === "2025-04")
+            return { ...point, income: 0, children: [] };
+          return point;
+        }),
+      };
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = await openJune(canvasElement);
+    await userEvent.click(card.getByRole("button", { name: "Move Earlier" }));
+    const warning = await card.findByText(/Valuation unavailable.*May 2025/);
+    await expect(warning).toHaveAttribute("role", "status");
+    await expect(
+      card.queryByRole("combobox", { name: "Explore Period" }),
+    ).toBeNull();
+    await userEvent.click(card.getByRole("button", { name: "6M" }));
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await expect(
+      within(picker).queryByRole("option", { name: /May 2025/ }),
+    ).toBeNull();
+    await userEvent.selectOptions(picker, "2025-04");
+    await expect(picker).toHaveValue("2025-04");
+    await expect(
+      card.getByText(/Valuation unavailable.*May 2025/),
+    ).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Report" }));
+    await waitFor(() =>
+      expect(card.queryByText(/Valuation unavailable/)).toBeNull(),
+    );
+  },
+};
+
+function drillWhileMoving(fail: boolean): Story {
+  return {
+    args: {
+      ...HistoricalIncome.args,
+      loadHistory: async (request) => {
+        if (request.data.breakdown && request.data.before === "2025-06") {
+          if (fail) throw new Error("Offline");
+          await new Promise<void>((_, reject) =>
+            request.signal.addEventListener(
+              "abort",
+              () => reject(request.signal.reason),
+              { once: true },
+            ),
+          );
+        }
+        return previousIncome(request);
+      },
+    },
+    play: async ({ canvasElement }) => {
+      const card = await openJune(canvasElement);
+      const picker = () =>
+        card.getByRole("combobox", { name: "Explore Period" });
+      await userEvent.selectOptions(picker(), "2025-06");
+      await userEvent.click(card.getByRole("button", { name: "Move Earlier" }));
+      await card.findByRole("button", { name: fail ? "Retry" : "Cancel" });
+      await userEvent.click(card.getByRole("button", { name: /^Salary ·/ }));
+      await card.findByRole("button", { name: "Category Ledger" });
+      await expect(picker()).toHaveValue("2025-06");
+      await expect(card.getByRole("status")).toHaveTextContent("June 2025");
+    },
+  };
+}
+export const DrillWhileLoading = drillWhileMoving(false);
+export const DrillAfterFailure = drillWhileMoving(true);
+
 export const EmptyWindow: Story = {
   args: {
     loadHistory: async (request) => {

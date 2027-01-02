@@ -11,6 +11,7 @@ export function useCategoryNavigation(history: History) {
   const { view, onChange, snapshot, yearly } = history;
   const { metric } = view;
   // Keep the chosen point through a drill, including while its chart remounts.
+  const keepVisibleRange = useRef<(() => void) | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [selected, setSelected] = useState("");
   const pointKey = JSON.stringify([snapshot, yearly, metric]);
@@ -25,6 +26,7 @@ export function useCategoryNavigation(history: History) {
       setSelected("");
   }
   function show(next: HistoryScopeOption[], split: boolean) {
+    keepVisibleRange.current?.();
     const current = next.at(-1);
     // The category button disappears on drill. Keep keyboard focus in History.
     if ((current?.value ?? "total") !== view.scope)
@@ -40,7 +42,7 @@ export function useCategoryNavigation(history: History) {
     });
   }
 
-  return { heading, selected, setSelected, show };
+  return { heading, selected, setSelected, show, keepVisibleRange };
 }
 
 export function CategoryPath({

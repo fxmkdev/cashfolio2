@@ -125,17 +125,20 @@ range controls available to find earlier categories.
 
 Select a segment or use **Explore Period** to see amounts alongside the legend.
 The tooltip shows the same amounts and period total. A partial amount includes
-only priced activity. An unavailable amount has no bar. Zero activity remains
-selectable. Category amounts can round independently of the total.
+only priced activity. An unavailable amount has no bar. List fully unpriced
+dates above the chart, group adjacent gaps and omit those dates from Explore
+Period. Zero activity remains selectable. Category amounts can round
+independently of the total.
 
 Choose a category in the legend or inside Other to explore it across the same
 dates. For example, choose Food to see Groceries and Dining Out, then Groceries
 to see its Total and open its Category Ledger for the selected month. Use the
-breadcrumb to return to Food. Keep the selected period if still available.
-Groups found only in older dates are also available, even when their report
-total is zero. Choosing a historical parent in the Metric picker opens its
-Total. These extra choices stay local to History. Hide optional lines in
-Breakdown and restore the line settings on returning to Total.
+breadcrumb to return to Food. Keep the selected period if still available. If a
+range change is pending or has failed, drill into the dates still shown. Groups
+found only in older dates are also available, even when their report total is
+zero. Choosing a historical parent in the Metric picker opens its Total. These
+extra choices stay local to History. Hide optional lines in Breakdown and
+restore the line settings on returning to Total.
 
 ### Exploring embedded History
 
