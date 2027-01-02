@@ -43,7 +43,9 @@ export function historyLineModel(
   const monthly = !overview.multiYear || monthlySeries(overview);
   const rolling = t("reports:historyRolling");
   const cumulative = t("reports:historyCumulative");
-  const heading = lineHeading(overview, currency.resolvedOptions().locale);
+  const heading = selection.contributions
+    ? monthlyHeading(overview, currency.resolvedOptions().locale)
+    : lineHeading(overview, currency.resolvedOptions().locale);
   const rows = values.map((item, index) => {
     const field = (label: string, figure: typeof item.cumulative) =>
       figure && {

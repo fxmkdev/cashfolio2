@@ -3,7 +3,8 @@ import { yearlyComparisons } from "@/shared/reporting/yearly-comparisons";
 import {
   difference,
   matchesComparisons,
-  yearlySummary,
+  comparisonAverage,
+  priorWindows,
 } from "./yearly-history";
 import type { ReportHistoryBatch } from "./monthly-history";
 
@@ -80,51 +81,13 @@ describe("yearly report comparisons", () => {
     ])
       expect(matchesComparisons(overview, { ...batch, ...change })).toBe(false);
   });
-  it("uses the selected report total alongside three earlier totals", () => {
-    const summary = yearlySummary(
-      overview,
-      "expenses",
-      3000,
-      point(2026, 100),
-      earlier,
-      "en-US",
+  it("retains the matched opening window for balances and averages covered flows including zeros", () => {
+    const windows = priorWindows({ ...overview, minBookingDate: "2023-02-01" });
+    expect(windows[0].to).toBe("2023-06-15");
+    expect(comparisonAverage([point(2024, 0), earlier[2]], "expenses")).toBe(
+      1400,
     );
-    expect(summary.points.map((p) => p.expenses)).toEqual([
-      2400, 2600, 2800, 3000,
-    ]);
-    expect(summary.range).toContain("Jun");
-  });
-  it("includes a covered zero but excludes a partial opening year from flows", () => {
-    const book = { ...overview, minBookingDate: "2023-02-01" };
-    const summary = yearlySummary(
-      book,
-      "expenses",
-      3000,
-      point(2026, 0),
-      [earlier[0], point(2024, 0), earlier[2]],
-      "en-US",
-    );
-    expect(summary.points).toHaveLength(3);
-    const balance = yearlySummary(
-      book,
-      "netWorth",
-      220,
-      point(2026, 0),
-      earlier,
-      "en-US",
-    );
-    expect(balance.points).toHaveLength(4);
-  });
-  it.each([0, 1])("keeps the current bar with %i prior years", (count) => {
-    const summary = yearlySummary(
-      { ...overview, minBookingDate: `${2026 - count}-01-01` },
-      "expenses",
-      3000,
-      point(2026, 0),
-      earlier.slice(3 - count),
-      "en-US",
-    );
-    expect(summary.points).toHaveLength(count + 1);
+    expect(comparisonAverage([earlier[2]], "expenses")).toBeNull();
   });
   it("keeps signed changes and restricts percentages to positive baselines", () => {
     expect(difference(0.3, 0.2)).toEqual({ amount: 0.1, rate: 0.5 });

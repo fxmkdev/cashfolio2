@@ -3,6 +3,7 @@ import { formatHistoryActual } from "./summary";
 import {
   historyPointIssue,
   monthlyHeading,
+  reportOverlap,
   type HistoryCoverage,
 } from "./point-navigation";
 import type { TFunction } from "i18next";
@@ -33,7 +34,7 @@ import {
 
 type ReportDates = { from: string; to: string };
 
-// Only the chart looks back. The report and its comparisons stay on one month.
+// Retain the original scope choices and cache up to a year for a month report.
 export function singleMonthHistoryRange({
   periodDateRange,
   minBookingDate,
@@ -143,8 +144,6 @@ export function matchesReportHistory(
   );
 }
 
-export const MONTHLY_CHART_HEIGHT = 320;
-
 function setActualTooltip(
   series: AgAreaSeriesOptions | AgBarSeriesOptions,
   label: string,
@@ -154,17 +153,24 @@ function setActualTooltip(
   locale: UserLocale,
   monthlyCoverage?: HistoryCoverage,
 ) {
-  const tooltipData = (point: PeriodHistoryPoint) => [
-    {
-      label,
-      value: formatHistoryActual(
-        point[metric],
-        historyPointIssue(point, metric),
-        currencyFormatter,
-        t,
-      ),
-    },
-  ];
+  const tooltipData = (point: PeriodHistoryPoint) => {
+    const overlap =
+      monthlyCoverage && reportOverlap(point, monthlyCoverage, locale);
+    return [
+      {
+        label,
+        value: formatHistoryActual(
+          point[metric],
+          historyPointIssue(point, metric),
+          currencyFormatter,
+          t,
+        ),
+      },
+      ...(overlap
+        ? [{ label: t("reports:historyReport"), value: overlap }]
+        : []),
+    ];
+  };
   if (series.type === "bar") {
     const heading = monthlyCoverage && monthlyHeading(monthlyCoverage, locale);
     series.tooltip = {
@@ -194,9 +200,6 @@ export function reportHistoryOptions(
     metric,
     seriesLabel,
     yearly = false,
-    singleMonth = false,
-    annual = false,
-    annualLabels,
     lines,
     colors,
     currencyFormatter,
@@ -207,9 +210,6 @@ export function reportHistoryOptions(
     metric: HistoryMetric;
     seriesLabel?: string;
     yearly?: boolean;
-    singleMonth?: boolean;
-    annual?: boolean;
-    annualLabels?: string[];
     lines?: HistoryLineModel;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
@@ -218,11 +218,8 @@ export function reportHistoryOptions(
   t: TFunction<string>,
 ): AgCartesianChartOptions {
   const category = new Intl.DateTimeFormat(locale, {
-    month:
-      !yearly || points.at(-1)?.periodValue.startsWith("12m-")
-        ? "short"
-        : undefined,
-    year: yearly || (singleMonth && points.length > 12) ? "numeric" : undefined,
+    month: yearly ? undefined : "short",
+    year: yearly || points.length > 12 ? "numeric" : undefined,
     timeZone: "UTC",
   });
   const compact = new Intl.NumberFormat(locale, {
@@ -236,10 +233,6 @@ export function reportHistoryOptions(
       timeZone: "UTC",
     }),
     categoryKey: yearly ? ("year" as const) : ("month" as const),
-    selectedPeriod:
-      singleMonth || (yearly && !annual)
-        ? points.at(-1)?.periodValue
-        : undefined,
   };
   const context = {
     selectedMetricKey: metric,
@@ -251,17 +244,15 @@ export function reportHistoryOptions(
   const series = isAreaHistoryMetric(metric)
     ? createHistoryAreaSeries(args, context)
     : createHistoryBarSeries(args, context);
-  if (!annual) {
-    setActualTooltip(
-      series,
-      context.flowSeriesLabel,
-      metric,
-      currencyFormatter,
-      t,
-      locale,
-      yearly ? undefined : overview,
-    );
-  }
+  setActualTooltip(
+    series,
+    context.flowSeriesLabel,
+    metric,
+    currencyFormatter,
+    t,
+    locale,
+    overview,
+  );
   return {
     data: points.map((point, index) => {
       const periodMetricDate = new Date(point.periodEndDate);
@@ -270,11 +261,10 @@ export function reportHistoryOptions(
         ...lines?.rows[index],
         ...(point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
-        [args.categoryKey]:
-          annualLabels?.[index] ?? category.format(periodMetricDate),
+        [args.categoryKey]: category.format(periodMetricDate),
       };
     }),
-    height: MONTHLY_CHART_HEIGHT,
+    padding: { top: 4, right: 8, bottom: 4, left: 4 },
     background: { visible: false },
     theme: { params: dashboardThemeParams(colors) },
     legend: lines ? { enabled: true, toggleSeries: false } : { enabled: false },

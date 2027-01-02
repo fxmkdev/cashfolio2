@@ -27,6 +27,8 @@ export type LineSelection = {
   rolling: boolean;
   cumulative: boolean;
   scope?: HistoryScopeSelection;
+  // Exact report contributions, which can differ from the plotted calendar periods.
+  contributions?: PeriodHistoryPoint[];
 };
 
 function firstFullUnit(date: string, unit: RangeUnit) {
@@ -57,7 +59,10 @@ export function rollingHistoryRange(overview: Overview) {
   if (compare(from, first) >= 0) return;
   const to = first.subtract({ days: 1 });
   const periodDateRange = { from: from.toString(), to: to.toString() };
-  if (!overview.multiYear) return { ...overview, periodDateRange };
+  // A visible month in 1000 can need a prefix in 0999. The ordinary
+  // month reader accepts years from 1000, so pin the entire prefix.
+  if (!overview.multiYear && from.year >= 1000)
+    return { ...overview, periodDateRange };
   const { multiYear } = resolveCalendarRange({ rangeUnit: unit, from, to });
   return { ...overview, periodDateRange, multiYear };
 }
@@ -116,19 +121,29 @@ export function historyLines(
         ]
       : undefined;
   const complete = prior.map((point) => linePoint(point, metric));
+  const totals = new Map<
+    string,
+    { value: number | null; issue: ConversionIssue | undefined }
+  >();
   let running = toMoney(0);
   let runningIssue: ConversionIssue | undefined;
-  return points.map((point) => {
+  for (const point of selection.cumulative
+    ? (selection.contributions ?? points)
+    : []) {
     const current = linePoint(point, metric, reportIssue);
     const { issue } = current;
     if (issue === "unavailable" || !runningIssue) runningIssue = issue;
     running = moneyAdd(running, current.value);
-    const cumulative = selection.cumulative
-      ? {
-          value: runningIssue === "unavailable" ? null : toMoneyNumber(running),
-          issue: runningIssue,
-        }
-      : undefined;
+    totals.set(point.periodEndDate.slice(0, unit === "months" ? 7 : 4), {
+      value: runningIssue === "unavailable" ? null : toMoneyNumber(running),
+      issue: runningIssue,
+    });
+  }
+  return points.map((point) => {
+    const current = linePoint(point, metric, reportIssue);
+    const cumulative = totals.get(
+      point.periodEndDate.slice(0, unit === "months" ? 7 : 4),
+    );
     if (!selection.rolling) return { cumulative, rolling: undefined };
     const end = Temporal.PlainDate.from(point.periodEndDate.slice(0, 10)).add({
       days: 1,

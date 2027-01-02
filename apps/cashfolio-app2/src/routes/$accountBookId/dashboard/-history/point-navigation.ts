@@ -17,10 +17,12 @@ import { toUtcPlainDate } from "@/shared/temporal-adapters";
 
 export type HistoryReturn = {
   lookback?: import("./chart-range").Lookback;
+  viewport?: import("./chart-range").Viewport;
   view: HistoryViewSelection;
   yearly: boolean;
   period: string;
-  offset: number;
+  // An expanded chart has no meaningful picker position in the report.
+  offset: number | null;
 };
 
 export type HistoryNavigation = {
@@ -73,6 +75,24 @@ function pointLabels(locale: string) {
 }
 
 // AG Charts groups shared tooltip rows by their exact heading.
+export function reportOverlap(
+  point: PeriodHistoryPoint,
+  coverage: HistoryCoverage,
+  locale: string,
+) {
+  const actual = historyPointPeriod(point, coverage);
+  if (!actual) return;
+  const start = coverage.periodDateRange.from.slice(0, 10);
+  const end = coverage.periodDateRange.to.slice(0, 10);
+  const from = actual.from > start ? actual.from : start;
+  const to = actual.to < end ? actual.to : end;
+  if (from > to || (from === actual.from && to === actual.to)) return;
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    dateStyle: "medium",
+  }).formatRange(new Date(from), new Date(to));
+}
+
 export function monthlyHeading(coverage: HistoryCoverage, locale: string) {
   const labels = pointLabels(locale);
   return (point: PeriodHistoryPoint) => {
@@ -109,6 +129,7 @@ export function historyPointChoices(
         ...range,
         value: point.periodValue,
         ...labels(range),
+        overlap: reportOverlap(point, overview, locale),
         amount: point[metric],
         issue,
       },
@@ -157,7 +178,8 @@ export function historyPointPeriod(
       start >= "1000-01-01" ||
       start < opening ||
       start > to ||
-      point.periodValue !== start.slice(0, 4)
+      (point.periodValue !== start.slice(0, 4) &&
+        point.periodValue !== start.slice(0, 7))
     )
       return;
     from = start;

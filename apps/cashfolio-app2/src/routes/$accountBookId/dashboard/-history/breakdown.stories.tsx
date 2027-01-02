@@ -225,6 +225,8 @@ export const Table: Story = {
     await userEvent.keyboard(" ");
     await checkPosition(canvasElement);
     const picker = yearly.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.click(yearly.getByRole("button", { name: "3Y" }));
+    await within(picker).findByRole("option", { name: "2025" });
     await userEvent.selectOptions(picker, "2025");
     await expect(
       yearly.getByRole("button", { name: "Category Ledger" }),
@@ -232,7 +234,7 @@ export const Table: Story = {
     await userEvent.click(action);
     await yearly.findByRole("group", { name: "Expenses / Food" });
     await expect(
-      yearly.getByRole("combobox", { name: "Explore Period" }),
+      await yearly.findByRole("combobox", { name: "Explore Period" }),
     ).toHaveValue("");
     await expect(
       yearly.queryByRole("button", { name: "Category Ledger" }),

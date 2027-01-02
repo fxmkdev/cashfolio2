@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { parseExplicitPeriodSelection } from "@/shared/reporting/period";
 import { resolveBookingPeriodRange } from "@/shared/transactions/transaction-period";
 import { historyPointChoices, historyPointPeriod } from "./point-navigation";
-import { yearlySummary } from "./yearly-history";
+
 import { historySummary } from "./summary";
 import { historyBatch, olderBook } from "./card.story-fixtures";
 
@@ -24,17 +24,6 @@ test("only labels a selected flow as partial when its pricing evidence warrants 
     ["2026-01", "partial"],
     ["2026-02", undefined],
   ]);
-  const current = yearlySummary(
-    olderBook,
-    "expenses",
-    600,
-    points[2],
-    [],
-    "en-US",
-  ).points;
-  expect(
-    historyPointChoices(current, olderBook, "expenses", "en-US")[0].issue,
-  ).toBeUndefined();
 });
 
 test("uses full-range pricing for partial Yearly choices even when March is priced", () => {
@@ -62,16 +51,16 @@ test("uses full-range pricing for partial Yearly choices even when March is pric
       scoped ? groceries : undefined,
     );
     if (summary.total === undefined) throw new Error("Expected a flow total");
-    const yearly = yearlySummary(
-      overview,
-      "expenses",
-      summary.total,
-      historyBatch.points[2],
-      [],
-      "en-US",
-      summary.issue,
-    );
-    return historyPointChoices(yearly.points, overview, "expenses", "en-US");
+    const points = [
+      {
+        ...historyBatch.points[0],
+        periodValue: "2026",
+        periodEndDate: "2026-03-27",
+        expenses: summary.total,
+        valuation: { expenses: summary.issue },
+      },
+    ];
+    return historyPointChoices(points, overview, "expenses", "en-US");
   }
   expect(choices("unavailable")).toEqual([]);
   expect(choices("unavailable", true)).toEqual([]);
@@ -98,15 +87,7 @@ test("excludes unpriced monthly and prior closes while preserving a measured zer
     periodValue: String(2023 + i),
     periodEndDate: 2023 + i + "-03-27",
   }));
-  const yearly = yearlySummary(
-    olderBook,
-    "netWorth",
-    90,
-    points[2],
-    earlier,
-    "en-US",
-  );
-  for (const series of [points, yearly.points]) {
+  for (const series of [points, earlier]) {
     const choices = historyPointChoices(series, olderBook, "netWorth", "en-US");
     expect(choices.map((item) => item.value)).not.toContain(
       series[0].periodValue,
@@ -196,30 +177,22 @@ test.each([
   },
 );
 
-test("preserves the actual comparison windows after filtering and synthesizing the current point", () => {
-  const overview = { ...olderBook, minBookingDate: "2023-02-01" };
-  const earlier = historyBatch.points.map((point, index) => ({
-    ...point,
-    periodValue: String(2023 + index),
-    periodEndDate: 2023 + index + "-03-27",
+test("opens calendar years while identifying a rolling report's exact overlap", () => {
+  const overview = {
+    ...olderBook,
+    periodDateRange: { from: "2024-07-01", to: "2025-06-30" },
+  };
+  const points = ["2023", "2024", "2025"].map((periodValue) => ({
+    ...historyBatch.points[0],
+    periodValue,
+    periodEndDate: periodValue + "-12-31",
   }));
-  const periods = (metric: "netWorth" | "expenses") =>
-    yearlySummary(
-      overview,
-      metric,
-      1,
-      historyBatch.points[2],
-      earlier,
-      "en-US",
-    ).points.map((point) => historyPointPeriod(point, overview)?.period);
-  expect(periods("expenses")).toEqual([
-    "years_2024-01-01_2024-03-27",
-    "years_2025-01-01_2025-03-27",
-    "years_2026-01-01_2026-03-27",
-  ]);
-  expect(periods("netWorth")).toEqual([
-    "years_2023-02-01_2023-03-27",
-    ...periods("expenses"),
+  const choices = historyPointChoices(points, overview, "expenses", "en-US");
+  expect(choices.map((c) => c.period)).toEqual(["2023", "2024", "2025"]);
+  expect(choices.map((c) => c.overlap)).toEqual([
+    undefined,
+    expect.stringMatching(/Jul 1.*Dec 31, 2024/),
+    expect.stringMatching(/Jan 1.*Jun 30, 2025/),
   ]);
 });
 

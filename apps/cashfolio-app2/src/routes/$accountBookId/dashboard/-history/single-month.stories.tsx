@@ -52,6 +52,7 @@ export const PartialOpeningMonth: Story = {
     overview: {
       ...deriveOverviewFromSelectedPeriodValue("mtd"),
       minBookingDate: "2026-03-12",
+      maxDate: "2026-03-18",
       periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
     },
     loadHistory: fn<LoadReportHistory>(async ({ data }) =>
@@ -96,6 +97,7 @@ export const BalancesWithoutLookback: Story = {
     selectedPeriodValue: "mtd",
     overview: {
       ...deriveOverviewFromSelectedPeriodValue("mtd"),
+      maxDate: "2026-03-18",
       periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
     },
     loadHistory: fn<LoadReportHistory>(async ({ data }) => {
@@ -125,6 +127,7 @@ export const Lookback: Story = {
     overview: {
       ...deriveOverviewFromSelectedPeriodValue("mtd"),
       minBookingDate: "2025-08-12",
+      maxDate: "2026-03-18",
       periodDateRange: { from: "2026-03-01", to: "2026-03-17" },
     },
     loadHistory: fn<LoadReportHistory>(async ({ data }) =>
@@ -133,8 +136,10 @@ export const Lookback: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await expectActiveRange(history, "All");
-    await expect(history.queryByRole("slider")).toBeNull();
+    await expectActiveRange(history, "Report");
+    await expect(
+      history.getByRole("button", { name: "Zoom Out" }),
+    ).toBeVisible();
     const short = history.getByRole("button", { name: "6M" });
     await userEvent.click(short);
     await expectActiveRange(history, "6M");

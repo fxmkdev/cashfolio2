@@ -12,7 +12,7 @@ import {
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import type { ReportHistoryBatch } from "./monthly-history";
 import type { HistoryNavigation, HistoryReturn } from "./point-navigation";
-import { sameHistorySnapshot } from "./annual-history";
+import { monthlySeries, sameHistorySnapshot } from "./annual-history";
 import { priorWindows } from "./yearly-history";
 import {
   useReportHistory,
@@ -44,7 +44,6 @@ function useComparisons(
   props: HistoryRequestProps,
   comparisonMode: ComparisonMode,
   count: number,
-  chartNeedsYears: boolean,
   actuals: ReportHistoryBatch | null | undefined,
   selection?: Parameters<typeof useReportHistory>[2],
 ) {
@@ -72,17 +71,13 @@ function useComparisons(
     !!chosen,
     chosen,
   );
-  // Previous Period and Historical Average can share the Yearly chart's windows.
-  // An explicitly chosen range must never replace those contextual bars.
   const windows = forSnapshot(
     useReportHistory(
       props,
       useSingleMonth ? "previousMonth" : "comparison",
       selection,
       count > 0 &&
-        (chartNeedsYears ||
-          comparisonMode === "previous" ||
-          comparisonMode === "average"),
+        (comparisonMode === "previous" || comparisonMode === "average"),
     ),
     actuals,
   );
@@ -99,15 +94,10 @@ function useComparisons(
 
   return {
     comparison: chosen ? forSnapshot(selected, actuals) : windows,
-    windows,
   };
 }
 
-function useChartSeries(
-  props: HistoryRequestProps,
-  showHistory: boolean,
-  yearly: boolean,
-) {
+function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
   const [view, onChange] = useState<ReportHistoryView>({
     metric: DEFAULT_HISTORY_METRIC,
     scope: "total",
@@ -124,10 +114,7 @@ function useChartSeries(
       : undefined;
   const option =
     selection && options[selection.metric].find((item) => item.value === scope);
-  // Annual actuals need the selected scope's points. Yearly flows use
-  // scoped overview totals, but closing balances need the monthly series.
-  const needsSeries =
-    !!option && (kind === "annual" || !yearly || metric === "netWorth");
+  const needsSeries = !!option;
   const scoped = useReportHistory(props, kind, selection, needsSeries);
   // Anchor all reads to the original book data. A scope and its comparison
   // can both arrive after a new price publication.
@@ -159,31 +146,31 @@ function useChartSeries(
 function useLines(
   props: HistoryRequestProps,
   series: ReturnType<typeof useChartSeries>,
-  timeline: boolean,
+  yearly: boolean,
 ) {
   const [rolling, setRolling] = useState(false);
   const [cumulative, setCumulative] = useState(false);
-  const canShowLines =
-    timeline &&
-    !isAreaHistoryMetric(series.view.metric) &&
-    (series.view.metric !== "cashFlow" || props.overview.hasCashAccounts) &&
-    (series.request.data?.points.length ?? 0) > 1;
-  const prior = useReportHistory(
-    props,
-    "rolling",
-    series.selection,
-    canShowLines && rolling && (!series.selection || !!series.option),
-  );
-
-  return canShowLines
-    ? {
-        rolling,
-        setRolling,
-        cumulative,
-        setCumulative,
-        prior: forSnapshot(prior, series.bookData),
-      }
-    : undefined;
+  const { overview } = props;
+  const first =
+    overview.minBookingDate > overview.periodDateRange.from
+      ? overview.minBookingDate
+      : overview.periodDateRange.from;
+  const size = yearly ? 4 : 7;
+  const canAccumulate =
+    first.slice(0, size) !== overview.periodDateRange.to.slice(0, size);
+  if (
+    !series.request.data?.points.length ||
+    isAreaHistoryMetric(series.view.metric) ||
+    (series.view.metric === "cashFlow" && !overview.hasCashAccounts)
+  )
+    return;
+  return {
+    rolling,
+    setRolling,
+    cumulative: cumulative && canAccumulate,
+    setCumulative,
+    canAccumulate,
+  };
 }
 
 export function useHistoryView(
@@ -195,12 +182,9 @@ export function useHistoryView(
   const { overview } = props;
   const showHistory = !!props.loadHistory;
   const annual = !!overview.multiYear;
-  const canCompareYears =
-    showHistory && !annual && overview.selectedGranularity !== "month";
-  const [compareYears, setYearly] = useState(false);
-  if (!canCompareYears && compareYears) setYearly(false);
-  const yearly = annual || compareYears;
-  const series = useChartSeries(props, showHistory, yearly);
+  const [grouping, setYearly] = useState<boolean>();
+  const yearly = grouping ?? (annual && !monthlySeries(overview));
+  const series = useChartSeries(props, showHistory);
   // A drill into another Period reuses this component. Apply a snapshot only
   // on return, so ordinary header changes keep the user's latest view.
   const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
@@ -211,10 +195,10 @@ export function useHistoryView(
     setPendingReturn(restore);
     if (restore) {
       series.onChange(restore.view);
-      setYearly(canCompareYears && restore.yearly);
+      setYearly(restore.yearly);
     }
   }
-  const lines = useLines(props, series, annual || (canCompareYears && !yearly));
+  const lines = useLines(props, series, yearly);
   const count = useMemo(
     () =>
       annual && comparisonMode !== "previous"
@@ -222,20 +206,11 @@ export function useHistoryView(
         : priorWindows(overview).length,
     [overview, comparisonMode, annual],
   );
-  const needsYears =
-    canCompareYears && yearly && !!series.request.data?.points.length;
-  const book = useComparisons(
-    props,
-    comparisonMode,
-    count,
-    needsYears && !series.option,
-    series.bookData,
-  );
+  const book = useComparisons(props, comparisonMode, count, series.bookData);
   const scoped = useComparisons(
     props,
     series.option ? comparisonMode : "off",
     count,
-    needsYears && !!series.option,
     series.bookData,
     series.selection,
   );
@@ -263,7 +238,6 @@ export function useHistoryView(
     onChange,
     lines,
     showHistory,
-    canCompareYears,
     yearly,
     setYearly(value: boolean) {
       discardReturn();
@@ -278,6 +252,5 @@ export function useHistoryView(
             request: active.comparison,
             scoped: !!series.option,
           },
-    years: needsYears ? active.windows : undefined,
   };
 }

@@ -147,13 +147,28 @@ const actuals = fn<LoadReportHistory>(async ({ data }) => ({
     ...historyBatch.scopeSelection,
     expenses: data.expenseScope ?? "total",
   },
-  points: historyBatch.points.slice(0, 2).map((point, index) => ({
-    ...point,
-    expenses: data.expenseScope ? groceries[index] : index ? 500 : 100,
-    ...(index === 1 && { incomplete: { flows: true, balances: false } }),
-    income: 0,
-    gainsLosses: index ? 200 : -200,
-  })),
+  points: data.annualReport
+    ? [
+        {
+          ...historyBatch.points[1],
+          periodValue: "2026",
+          periodLabel: "2026",
+          periodStartDate: "2026-01-01",
+          periodEndDate: "2026-02-28",
+          income: 0,
+          expenses: data.expenseScope ? 100 : 600,
+          gainsLosses: 0,
+          incomplete: { flows: true, balances: false },
+          valuation: { income: "unavailable", expenses: "partial" },
+        },
+      ]
+    : historyBatch.points.slice(0, 2).map((point, index) => ({
+        ...point,
+        expenses: data.expenseScope ? groceries[index] : index ? 500 : 100,
+        ...(index === 1 && { incomplete: { flows: true, balances: false } }),
+        income: 0,
+        gainsLosses: index ? 200 : -200,
+      })),
 }));
 
 export const HistoryPricing: Story = {
@@ -215,6 +230,12 @@ export const HistoryPricing: Story = {
         await check(/600 · Partial Data/);
         await selectGroceries(history);
         await checkGroceries();
+        const picker = await history.findByRole("combobox", {
+          name: "Explore Period",
+        });
+        await expect(within(picker).getAllByRole("option")).toHaveLength(
+          view === "Yearly" ? 2 : 3,
+        );
         if (averaging) {
           await expect(
             history.queryByText(/Trailing Monthly Average|Previous Year/),
@@ -229,7 +250,13 @@ export const HistoryPricing: Story = {
     ).toBe(true);
     await expect(
       actuals.mock.calls.every(
-        ([{ data }]) => !data.comparisonPeriod && data.before === "2026-03",
+        ([{ data }]) =>
+          !data.comparisonPeriod &&
+          (data.annualReport
+            ? data.granularity === "year" &&
+              data.before === "2027" &&
+              data.lifetimePeriod === "all-time_2026-01-01_2026-02-28"
+            : data.before === "2026-03"),
       ),
     ).toBe(true);
   },

@@ -1,6 +1,9 @@
-import { type HistoryLineModel } from "./line-series";
+import { LineStatus, type Lines } from "./line-controls";
+import { useTimelineLines } from "./use-timeline-lines";
+import { timelineOptions } from "./timeline-options";
 import { HistoryFigures, type HistoryComparison } from "./figures";
-import { VisuallyHidden } from "@mantine/core";
+import { HistoryRangeControls } from "./lookback-chart";
+import { Group, VisuallyHidden } from "@mantine/core";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
@@ -8,7 +11,7 @@ import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import { useMemo } from "react";
 import { LookbackStatus } from "./lookback-status";
 import { useLookback } from "./use-lookback";
-import type { Lookback } from "./chart-range";
+import type { Selection } from "./use-lookback";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
 import {
@@ -20,8 +23,8 @@ import {
   type ReportHistoryBatch,
 } from "./monthly-history";
 import { historySummary } from "./summary";
-import { yearlySummary } from "./yearly-history";
-import { AnnualChart } from "./annual-chart";
+
+import { AnnualFigures } from "./annual-chart";
 import type { HistoryRequestProps } from "./use-report-history";
 
 export type HistoryProps = HistoryRequestProps & {
@@ -34,11 +37,10 @@ export type HistoryProps = HistoryRequestProps & {
 
 type ChartProps = HistoryProps & {
   base: ReportHistoryBatch;
-  lookback?: Lookback;
-  setLookback: (value: Lookback) => void;
-  yearsReady: boolean;
-  lines?: HistoryLineModel;
-  comparisons?: ReportHistoryBatch["points"];
+  lookback?: Selection;
+  setLookback: (value: Selection) => void;
+  yearly: boolean;
+  lines: Lines;
   points: ReportHistoryBatch["points"];
   option?: HistoryScopeOption;
 };
@@ -60,160 +62,156 @@ export function HistoryChart(props: ChartProps) {
   }
   if (option) path.push(option.label);
   const seriesLabel = path.join(" / ");
-  const chart = props.overview.multiYear ? (
-    <AnnualChart
-      explore={props.explore}
-      comparison={props.comparison}
-      lines={props.lines}
-      overview={props.overview}
-      points={props.points}
-      colors={props.colors}
-      currencyFormatter={props.currencyFormatter}
-      locale={props.locale}
-      metric={metric}
-      scope={option?.value ?? "total"}
-      seriesLabel={seriesLabel}
-    />
-  ) : (
-    <ComparisonChart {...props} seriesLabel={seriesLabel} />
-  );
-  return (
-    <>
-      {chart}
-      {props.lines && (
-        <VisuallyHidden aria-live="polite">
-          {seriesLabel} · {props.lines.description}
-        </VisuallyHidden>
-      )}
-    </>
-  );
-}
 
-function selectedMonthLabel(
-  overview: HistoryProps["overview"],
-  locale: HistoryProps["locale"],
-) {
-  if (overview.selectedGranularity !== "month") return undefined;
+  const {
+    explore,
+    overview,
+    yearly,
+    points,
+    comparison,
+    currencyFormatter,
+    locale,
+    colors,
+    lookback,
+    setLookback,
+  } = props;
+  const range = useLookback(props, yearly, lookback);
+  const { shown, calendar, visible, presets, restoring } = range;
+  const { prior, model, extra } = useTimelineLines(
+    props,
+    range,
+    props.lines,
+    currencyFormatter,
+  );
+  const summary = historySummary(overview, points, metric, option);
   const { from, to } = reportDates(
     overview.periodDateRange,
     overview.minBookingDate,
   );
-  return rangeLabel("months", from, to, locale);
-}
-
-function ComparisonChart(props: ChartProps & { seriesLabel: string }) {
-  const {
-    lookback,
-    setLookback,
-    explore,
-    overview,
-    points,
-    view: { metric },
-    comparison,
-    option,
-    lines,
-    comparisons,
-    locale,
-    seriesLabel,
-    colors,
-    currencyFormatter,
-  } = props;
-  const { t } = useTranslation("reports");
-  const { summary, yearly } = useMemo(() => {
-    const summary = historySummary(overview, points, metric, option);
-    const yearly =
-      comparisons &&
-      yearlySummary(
-        overview,
-        metric,
-        summary.closingBalance ?? summary.total,
-        points[points.length - 1],
-        comparisons,
-        locale,
-        summary.issue,
-      );
-    return { summary, yearly };
-  }, [overview, points, metric, option, comparisons, locale]);
-  const range = useLookback(
-    props,
-    yearly?.points ?? points,
-    overview.selectedGranularity === "month" || (!!yearly && props.yearsReady),
-    lookback,
-  );
-  const { visible, presets, target, shown } = range;
   const options = useMemo(
     () =>
-      reportHistoryOptions(
-        {
-          points: visible,
-          lines,
-          overview,
-          yearly: !!yearly,
-          singleMonth: overview.selectedGranularity === "month",
-          metric,
-          seriesLabel,
-          colors,
-          currencyFormatter,
-          locale,
-        },
-        t,
+      timelineOptions(
+        reportHistoryOptions(
+          {
+            points: visible,
+            overview,
+            lines: model,
+            yearly,
+            metric,
+            seriesLabel,
+            colors,
+            currencyFormatter,
+            locale,
+          },
+          t,
+        ),
+        calendar,
+        colors.incomeStrokeColor,
+        locale,
       ),
     [
-      overview,
       visible,
-      metric,
+      overview,
+      model,
       yearly,
-      lines,
-      locale,
+      metric,
       seriesLabel,
       colors,
       currencyFormatter,
+      locale,
       t,
+      calendar,
     ],
   );
+  const change = (selection: Selection) => {
+    explore?.discard?.();
+    if (typeof selection === "object" && selection.preset === "Report")
+      setLookback("Report");
+    else setLookback(selection);
+  };
+  const viewport =
+    typeof lookback === "object" && !restoring ? lookback : shown;
   return (
     <>
-      <HistoryFigures
-        overview={overview}
-        metric={metric}
-        comparison={comparison}
-        seriesLabel={seriesLabel}
-        currencyFormatter={currencyFormatter}
-        current={summary.closingBalance ?? summary.total}
-        issue={summary.issue}
-        range={yearly?.range ?? selectedMonthLabel(overview, locale)}
+      <Group justify="space-between" gap="xs">
+        {overview.multiYear ? (
+          <AnnualFigures
+            {...{
+              overview,
+              points,
+              comparison,
+              currencyFormatter,
+              metric,
+              seriesLabel,
+              locale,
+            }}
+            scope={option?.value ?? "total"}
+          />
+        ) : (
+          <HistoryFigures
+            {...{
+              overview,
+              metric,
+              comparison,
+              seriesLabel,
+              currencyFormatter,
+            }}
+            current={summary.closingBalance ?? summary.total}
+            issue={summary.issue}
+            range={rangeLabel("months", from, to, locale)}
+          />
+        )}
+        {shown && (
+          <HistoryRangeControls
+            shown={shown}
+            calendar={calendar}
+            locale={locale}
+            onChange={change}
+          />
+        )}
+      </Group>
+      <LookbackStatus
+        range={range}
+        cancel={shown ? () => change(shown) : range.pause}
+        resume={range.resume}
       />
-      <LookbackStatus range={range} />
-      <HistoryPlot
-        range={
-          presets.length > 1
-            ? {
-                presets,
-                shown,
-                target,
-                onChange(value) {
-                  explore?.discard?.();
-                  setLookback(value);
-                },
-              }
-            : undefined
-        }
-        {...{
-          explore: explore && {
-            ...explore,
-            lookback: presets.find((p) => p.size === shown)?.value,
-            restoring: target !== shown,
-          },
-          options,
-          colors,
-          overview,
-          locale,
-          currencyFormatter,
-          metric,
-          seriesLabel,
-        }}
-        points={visible}
-      />
+      <LookbackStatus range={{ ...range, page: extra }} />
+      <LineStatus prior={prior} model={model} yearly={yearly} />
+      {shown && (
+        <HistoryPlot
+          {...{
+            options,
+            colors,
+            overview,
+            locale,
+            currencyFormatter,
+            metric,
+            seriesLabel,
+          }}
+          points={visible}
+          range={{
+            calendar,
+            presets,
+            shown,
+            target: range.target,
+            locale,
+            onChange: change,
+          }}
+          explore={
+            explore && {
+              ...explore,
+              lookback: shown.preset,
+              viewport,
+              restoring,
+            }
+          }
+        />
+      )}
+      {model && (
+        <VisuallyHidden aria-live="polite">
+          {seriesLabel} · {model.description}
+        </VisuallyHidden>
+      )}
     </>
   );
 }

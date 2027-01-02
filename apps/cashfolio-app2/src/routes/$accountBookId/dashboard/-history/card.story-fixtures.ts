@@ -101,6 +101,22 @@ export const loadHistory: LoadReportHistory = async ({ data }) => {
         })),
       }
     : historyBatch;
+  if (data.annualReport && data.granularity === "year" && data.lifetimePeriod) {
+    const [, from, to] = data.lifetimePeriod.split("_");
+    return {
+      ...batch,
+      points: Array.from({ length: data.pageSize }, (_, i) => {
+        const year = String(Number(from.slice(0, 4)) + i);
+        return {
+          ...batch.points[0],
+          periodValue: year,
+          periodLabel: year,
+          periodStartDate: i ? year + "-01-01" : from,
+          periodEndDate: i === data.pageSize - 1 ? to : year + "-12-31",
+        };
+      }),
+    };
+  }
   return data.comparisonPeriod ? { ...batch, points: [] } : batch;
 };
 // February is the last closed month. March reports can use a partial cutoff.
@@ -145,7 +161,8 @@ export const loadWithPriorMonths: LoadReportHistory = async (request) => {
       })),
     };
   }
-  if (request.data.before !== "2026-01") return batch;
+  if (request.data.annualReport || request.data.before !== "2026-01")
+    return batch;
   return {
     ...batch,
     scopeOptions: {

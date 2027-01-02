@@ -288,7 +288,7 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     Monthly Average** over up to 12 complete UTC months through the report end,
     including zero months. The header tooltip gives the range and count.
   - Year and **12 Months** reports show **Average (3 Years)** or **Average (2
-    Years)** using the same prior periods as Yearly History. Year-to-date
+    Years)** using the same prior periods as Historical Average. Year-to-date
     comparisons match the cutoff in each prior year. Rolling comparisons use
     consecutive 12-month windows. Only fully covered prior periods count,
     including those with zero activity. The table header tooltip lists each date
@@ -346,8 +346,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     months. Averages require at least two fully covered windows and include zero
     activity. Averages exclude the report itself. Completed months compare
     through month end. Months in progress match the report's cutoff day, capped
-    at each earlier month's last day. Years and rolling windows follow the
-    Yearly History rules below.
+    at each earlier month's last day. Year-to-date matches the cutoff in each
+    prior year, capped at February 28 for a leap day in a common year. Rolling
+    comparisons use consecutive 12-month windows ending in the same month.
   - Net Worth, Assets and Liabilities use the comparison closing date.
     Historical Average uses the most recent prior closing date. The closing date
     can fall in a partial opening period. Cards show the signed change and, for
@@ -363,60 +364,27 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     totals and clicking one resets the selection to that metric's total. The
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
-  - **Last Month**, **Month to Date** and individual calendar months show
-    monthly History only. By default, highlight the selected month after up to
-    11 earlier months, starting no earlier than the opening month. Show the
-    selected month's total or closing balance. Label partial months with the
-    dates covered, starting at book opening if later than the first of the month
-    and ending at yesterday UTC for a month in progress. A category active only
-    in earlier months of the initial request remains selectable and has zero
-    activity in the selected month. **Compare With** leaves the chart dates
-    unchanged.
-  - Year and **12 Months** start in **Monthly**. Switching to **Yearly**
-    preserves the selected metric or category and report amount. The chart
-    highlights the selected period alongside up to two earlier years by default.
-    Completed years use full calendar years. Year-to-date comparisons end on the
-    same month and day in each year (February 28 for a February 29 cutoff in a
-    non-leap year). **12 Months** compares consecutive 12-month windows ending
-    in the same month, including the last day of each ending month. Both views
-    show the empty state if the report ends before the book opens, even within
-    the same month. The opening day itself is included.
-  - History shows the selected period's total or dated closing balance in actual
-    amounts across all **Show As** choices. An active **Compare With** adds the
-    matching baseline and signed change, including a percentage for positive
-    baselines. Historical Average uses eligible earlier periods for flows and
-    the latest eligible closing date for balances. Turning comparison off or
-    pausing it removes these figures. The Yearly chart keeps its earlier windows
-    even when comparison is off or a different baseline is selected.
-  - Summary cards and **Yearly** can share one book request across all nine
-    metrics for Previous Period and Historical Average. Scoped charts stay
-    separate. Last year and manual selections request just one comparison
-    window, independent of the chart. A monthly average uses up to 12. The
-    server derives the comparison dates from the selected report. Partial months
-    and years use separate snapshots with the cutoff applied before querying
-    bookings and balances, bypassing full-period caches. The monthly report data
-    remains the source of picker options and the selected period's closing
-    balances.
-  - Monthly bars include partial months and can show negative Savings or Cash
-    Flow. Keep the zero line. Zoom remains on the History page.
-  - **Lines** offers **Rolling Average** and **Cumulative** independently on
-    flow timelines with multiple points. Both start off. Year and **12 Months**
-    support them in Monthly mode. Custom, fixed multi-year and lifetime reports
-    use the chart's calendar unit. Single-month reports and the Yearly
-    comparison switch keep their existing charts. See
-    [History lines](ui/reporting.md#history-lines).
-  - [History lookbacks](ui/reporting.md#history-lookbacks) load additional
-    points on demand. The report dates and URL stay fixed. Back restores the
-    selected lookback before selecting and focusing an older point.
-  - One request loads all nine monthly book totals and scope options for the
-    initial months. Monthly requests the same dates for a selected scope. Yearly
-    takes scoped flow totals directly from the report. Switching back to a
-    monthly total reuses the original data. Month reports use the last validated
-    point for scoped figures. Validate the scope, revision, currency, dates and
-    cutoffs on every load. If a comparison fails, retain verified actuals and
-    offer Retry or Reload Dashboard for a stale response. The optional rolling
-    line can request earlier points for its calculation. Those points never add
-    bars or picker options.
+  - The [History timeline](ui/reporting.md#history-timeline) starts on
+    **Report**. Choose **Monthly** or **Yearly** independently of the report
+    period. The chart shows calendar units with the report dates shaded. Range
+    controls can reach dates before and after the report without changing the
+    URL, totals or comparisons. A month opens on one point. **1Y** adds context.
+  - Label partial months and years with the dates covered. Keep the zero line
+    for flows, including negative Savings and Cash Flow.
+  - Use the report batch for scope options and the selected period's total or
+    dated close. Keep History figures in actual amounts. **Compare With** adds
+    the matching baseline and signed change. A comparison request never supplies
+    calendar bars. Monthly reports retain eligible categories from the original
+    batch, including those inactive during the selected month.
+  - [Optional flow lines](ui/reporting.md#history-lines) start off. Rolling
+    averages use complete units. Cumulative amounts start at the report
+    boundary. Load
+    [missing points](server/reporting.md#dashboard-history-timeline) on demand.
+    **Explore Period** opens a point's labeled dates through an explicit action.
+    Back restores the source scope, grouping, visible dates, selected point,
+    scroll and focus after the needed pages load. Expansion is local to the
+    card. Back from an expanded chart returns to the regular card with **Explore
+    Period** in view.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions
@@ -699,9 +667,10 @@ existing controllers.
     `monthCount` alongside the effective dates. The first eligible January 1 is
     on or after the book start, regardless of booking activity. Zero years means
     an empty range and a null date label. Fixed spans support a single
-    comparison window and skip the trailing monthly average and monthly History
-    requests. Their [annual History card](server/reporting.md#annual-history)
-    shows actual years and the selected scope's total or closing balance.
+    comparison window and skip the trailing monthly average and initial monthly
+    History requests. Their [History timeline](ui/reporting.md#history-timeline)
+    starts with calendar years. Switching to months retains the selected scope's
+    report total or closing balance.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

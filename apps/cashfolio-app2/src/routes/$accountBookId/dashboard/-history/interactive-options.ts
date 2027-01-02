@@ -12,16 +12,24 @@ function barAxes(
   fill: string,
 ): AgCartesianChartOptions["axes"] {
   if (!selected || !axes?.x) return axes;
-  const category = data?.find((point) => point.periodValue === selected)?.[
-    xKey
-  ];
+  const point = data?.find((p) => p.periodValue === selected);
+  const category = point?.[xKey];
   if (!category) return axes;
   return {
     ...axes,
     x: {
       ...axes.x,
       crossLines: [
-        { type: "range", range: [category, category], fill, fillOpacity: 0.09 },
+        ...(axes.x.crossLines ?? []),
+        {
+          type: "range",
+          range: [
+            point?.startDate ?? category,
+            point?.endExclusive ?? category,
+          ],
+          fill,
+          fillOpacity: 0.09,
+        },
       ],
     },
   };

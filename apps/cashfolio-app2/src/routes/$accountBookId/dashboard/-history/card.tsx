@@ -1,10 +1,11 @@
-import { historyLineModel } from "./line-series";
-import { LinesMenu, LineStatus, type Lines } from "./line-controls";
-import { HistoryRequestStatus } from "./figures";
-import { monthlySeries } from "./annual-history";
+import { LinesMenu, type Lines } from "./line-controls";
 import { useTranslation } from "react-i18next";
 import {
+  ActionIcon,
   Box,
+  FocusTrap,
+  RemoveScroll,
+  Tooltip,
   Button,
   Card,
   Center,
@@ -17,10 +18,11 @@ import {
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { useLookbackSelection } from "./use-lookback";
-import type { Lookback } from "./chart-range";
+import type { Selection } from "./use-lookback";
 import type { useHistoryView } from "./use-history-view";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
-import { MONTHLY_CHART_HEIGHT } from "./monthly-history";
+import { IconMaximize, IconMinimize } from "@tabler/icons-react";
+import { useRef, useState } from "react";
 import { HistoryChart, type HistoryProps } from "./history-chart";
 import styles from "./card.module.css";
 import type { useReportHistory } from "./use-report-history";
@@ -28,22 +30,19 @@ import type { useReportHistory } from "./use-report-history";
 function HistoryContent({
   lines,
   request,
-  years,
   yearly,
   ...props
 }: HistoryProps & {
-  lookback?: Lookback;
-  setLookback: (value: Lookback) => void;
+  lookback?: Selection;
+  setLookback: (value: Selection) => void;
   lines: Lines;
   request: ReturnType<typeof useReportHistory>;
-  years?: ReturnType<typeof useReportHistory>;
   yearly: boolean;
   option?: HistoryScopeOption;
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
   const { error, loading, retry } = request;
-  const prior = lines?.rolling ? lines.prior : undefined;
   if (data === null) {
     return (
       <Group>
@@ -61,7 +60,7 @@ function HistoryContent({
   }
   if (loading) {
     return (
-      <Center h={MONTHLY_CHART_HEIGHT}>
+      <Center className={styles.chart}>
         <Text role="status" c="dimmed">
           {yearly ? t("reports:loadingYearly") : t("reports:loadingMonthly")}
         </Text>
@@ -86,48 +85,27 @@ function HistoryContent({
           : t("reports:emptyYear")}
       </Text>
     );
-  const model =
-    lines && (lines.rolling || lines.cumulative)
-      ? historyLineModel(
-          props.overview,
-          props.view.metric,
-          data.points,
-          prior?.data?.points ?? [],
-          {
-            rolling: lines.rolling,
-            cumulative: lines.cumulative,
-            scope: props.option?.value ?? "total",
-          },
-          props.currencyFormatter,
-          t,
-        )
-      : undefined;
   return (
-    <>
-      {years && years !== props.comparison?.request && (
-        <HistoryRequestStatus request={years} />
-      )}
-      <LineStatus prior={prior} model={model} yearly={yearly} />
-      <HistoryChart
-        key={JSON.stringify([
-          props.view.metric,
-          props.option?.value,
-          yearly,
-          props.overview.selectedPeriodValue,
-          data.revision,
-          props.locale,
-          data.freshness?.userId,
-          data.freshness?.utcDay,
-          data.freshness?.publication,
-        ])}
-        base={data}
-        yearsReady={!!years?.data}
-        lines={model}
-        {...props}
-        points={data.points}
-        comparisons={years ? (years.data?.points ?? []) : undefined}
-      />
-    </>
+    <HistoryChart
+      key={JSON.stringify([
+        props.view.metric,
+        props.option?.value,
+        yearly,
+        props.overview.selectedPeriodValue,
+        props.overview.periodDateRange,
+        data.referenceCurrency,
+        data.revision,
+        props.locale,
+        data.freshness?.userId,
+        data.freshness?.utcDay,
+        data.freshness?.publication,
+      ])}
+      base={data}
+      yearly={yearly}
+      lines={lines}
+      {...props}
+      points={data.points}
+    />
   );
 }
 
@@ -138,98 +116,158 @@ export function ReportHistoryCard(
   },
 ) {
   const { t } = useTranslation("reports");
-  const {
-    yearly: annual,
-    setYearly,
-    options,
-    option,
-    request,
-    years,
-    showFallback,
-  } = props.history;
-  const yearly = annual && !monthlySeries(props.overview);
+  const { yearly, setYearly, options, option, request, showFallback } =
+    props.history;
   const { view, onChange } = props.history;
   const { metric } = view;
   const [lookback, setLookback] = useLookbackSelection(
     props.overview,
-    props.navigation?.restore?.lookback,
+    props.navigation?.restore?.viewport ?? props.navigation?.restore?.lookback,
   );
+  const host = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const clearPoint = useRef<(() => boolean) | null>(null);
+  // Keep the card's place in the report while its contents fill the window.
+  const [position, setPosition] = useState<{
+    height: number;
+    scrollY: number;
+  }>();
+  const expanded = position !== undefined;
+  const expand = () => {
+    if (host.current)
+      setPosition({
+        height: host.current.getBoundingClientRect().height,
+        scrollY: window.scrollY,
+      });
+  };
+  const restore = () => {
+    setPosition(undefined);
+    if (position)
+      window.scrollTo({ top: position.scrollY, behavior: "instant" });
+    toggle.current?.focus({ preventScroll: true });
+  };
+  const action = expanded ? t("historyRestore") : t("historyExpand");
+  const Icon = expanded ? IconMinimize : IconMaximize;
   return (
-    <Card
-      component="section"
-      data-report-section="history"
-      className={styles.card}
-      aria-label={
-        yearly ? t("reports:yearlyHistory") : t("reports:monthlyHistory")
-      }
-      withBorder
-      radius="md"
-      p="md"
-    >
-      <Stack gap="sm">
-        <Group justify="space-between">
-          <Group gap="sm">
-            <Title order={4} tabIndex={-1} data-history-heading>
-              {t("reports:history")}
-            </Title>
-            {props.history.canCompareYears && (
-              <SegmentedControl
-                aria-label={t("reports:historyPeriod")}
-                value={yearly ? "year" : "month"}
-                data={[
-                  { label: t("reports:monthly"), value: "month" },
-                  { label: t("reports:yearly"), value: "year" },
-                ]}
-                onChange={(value) => {
-                  setLookback(undefined);
-                  setYearly(value === "year");
-                }}
-              />
-            )}
-            {props.history.lines && <LinesMenu lines={props.history.lines} />}
-          </Group>
-          <Box w={{ base: "100%", sm: "20rem" }}>
-            <HistoryViewSelect
-              label={t("reports:metric")}
-              selectedMetric={metric}
-              scopeOptions={options}
-              scopeSelection={{ [metric]: option?.value ?? "total" }}
-              onViewChange={onChange}
-            />
-          </Box>
-        </Group>
-        {showFallback && (
-          <Text role="status" c="dimmed" size="sm">
-            {t("reports:monthlyFallback")}
-          </Text>
-        )}
-        <HistoryContent
-          {...props}
-          lookback={lookback}
-          setLookback={setLookback}
-          explore={
-            props.navigation && {
-              open: props.navigation.open,
-              discard: props.history.discardReturn,
-              option,
-              yearly,
-              // Keep Back pending until prior years arrive, including after Retry.
-              pending:
-                years?.loading || years?.error
-                  ? undefined
-                  : props.history.pendingReturn,
-              clearPendingReturn: props.history.clearPendingReturn,
-            }
-          }
-          lines={props.history.lines}
-          comparison={props.history.comparison}
-          view={view}
-          request={request}
-          years={years}
-          yearly={yearly}
-          option={option}
-        />
-      </Stack>
-    </Card>
+    <div ref={host} style={{ height: position?.height }}>
+      <RemoveScroll enabled={expanded} allowPinchZoom forwardProps>
+        <div
+          className={expanded ? styles.overlay : undefined}
+          role={expanded ? "dialog" : undefined}
+          aria-modal={expanded || undefined}
+          aria-label={expanded ? t("history") : undefined}
+          onKeyDown={(event) => {
+            if (!expanded || event.key !== "Escape" || event.defaultPrevented)
+              return;
+            if (
+              event.currentTarget.querySelector(
+                '[aria-expanded="true"][aria-haspopup]',
+              ) ||
+              (event.target instanceof Element &&
+                event.target.closest('[role="menu"]'))
+            )
+              return;
+            event.stopPropagation();
+            if (!clearPoint.current?.()) restore();
+          }}
+        >
+          <FocusTrap active={expanded}>
+            <Card
+              component="section"
+              data-report-section="history"
+              className={styles.card}
+              aria-label={
+                yearly
+                  ? t("reports:yearlyHistory")
+                  : t("reports:monthlyHistory")
+              }
+              withBorder
+              radius="md"
+              p="md"
+            >
+              <Stack gap="xs" className={styles.content}>
+                <div className={styles.header}>
+                  <Title order={4} tabIndex={-1} data-history-heading>
+                    {t("reports:history")}
+                  </Title>
+                  <SegmentedControl
+                    aria-label={t("reports:historyPeriod")}
+                    value={yearly ? "year" : "month"}
+                    data={[
+                      { label: t("reports:monthly"), value: "month" },
+                      { label: t("reports:yearly"), value: "year" },
+                    ]}
+                    onChange={(value) => {
+                      setYearly(value === "year");
+                    }}
+                  />
+                  {props.history.lines && (
+                    <LinesMenu lines={props.history.lines} />
+                  )}
+                  <Box className={styles.metric}>
+                    <HistoryViewSelect
+                      hideLabel
+                      inDialog={expanded}
+                      label={t("reports:metric")}
+                      selectedMetric={metric}
+                      scopeOptions={options}
+                      scopeSelection={{ [metric]: option?.value ?? "total" }}
+                      onViewChange={onChange}
+                    />
+                  </Box>
+                  <Tooltip label={action}>
+                    <ActionIcon
+                      className={styles.expand}
+                      ref={toggle}
+                      data-autofocus={expanded || undefined}
+                      aria-label={action}
+                      variant="subtle"
+                      color="gray"
+                      size="lg"
+                      onClick={expanded ? restore : expand}
+                    >
+                      <Icon size={19} />
+                    </ActionIcon>
+                  </Tooltip>
+                </div>
+                {showFallback && (
+                  <Text role="status" c="dimmed" size="sm">
+                    {t("reports:monthlyFallback")}
+                  </Text>
+                )}
+                <HistoryContent
+                  {...props}
+                  lookback={lookback}
+                  setLookback={setLookback}
+                  explore={
+                    props.navigation && {
+                      clearPoint,
+                      open: (source, target) => {
+                        if (expanded) setPosition(undefined);
+                        props.navigation?.open(
+                          expanded ? { ...source, offset: null } : source,
+                          target,
+                        );
+                      },
+                      discard: props.history.discardReturn,
+                      option,
+                      yearly,
+                      pending: props.history.pendingReturn,
+                      clearPendingReturn: props.history.clearPendingReturn,
+                    }
+                  }
+                  lines={props.history.lines}
+                  comparison={props.history.comparison}
+                  view={view}
+                  request={request}
+                  yearly={yearly}
+                  option={option}
+                />
+              </Stack>
+            </Card>
+          </FocusTrap>
+        </div>
+      </RemoveScroll>
+    </div>
   );
 }

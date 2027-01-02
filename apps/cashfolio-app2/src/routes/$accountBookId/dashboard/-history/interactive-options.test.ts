@@ -22,7 +22,7 @@ function chart(metric: "netWorth" | "expenses") {
       points,
       metric,
       colors,
-      singleMonth: true,
+
       currencyFormatter: new Intl.NumberFormat("en-US"),
       locale: "en-US",
     },
@@ -61,7 +61,7 @@ test("outlines the chosen bar, shades a zero category and restores report emphas
   if (original.type !== "bar") throw new Error("Expected bars");
   expect(
     original.itemStyler!({ datum: points[0] } as Parameters<typeof style>[0]),
-  ).toMatchObject({ fillOpacity: 0.45, stroke: colors.negativeMarkerColor });
+  ).toMatchObject({ stroke: colors.negativeMarkerColor });
 });
 
 test("rings only the chosen close and preserves sign colors, hover, and the current-period marker", () => {
@@ -86,5 +86,5 @@ test("rings only the chosen close and preserves sign colors, hover, and the curr
   expect(marker(points[1])).toMatchObject({
     stroke: colors.positiveMarkerColor,
   });
-  expect(marker(points[2])).toMatchObject({ size: 10 });
+  expect(marker(points[2])).toMatchObject({ fill: colors.positiveMarkerColor });
 });

@@ -52,7 +52,10 @@ export const Monthly: Story = {
     const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     await expect(history.queryByText("Change")).toBeNull();
-    await expect(history.queryByRole("radiogroup")).toBeNull();
+    await expect(history.getByRole("radio", { name: "Monthly" })).toBeChecked();
+    await expect(
+      history.getByRole("radio", { name: "Yearly" }),
+    ).not.toBeChecked();
     const compare = canvas.getByRole("button", { name: "Compare With" });
     const expenses = canvas.getByTestId("period-stat-card-expenses");
     await expect(compare).toHaveTextContent("No Comparison");

@@ -1,3 +1,4 @@
+import { historyCalendar } from "./chart-range";
 import { expect, it, vi } from "vitest";
 import { historyBatch, monthlyActuals, olderBook } from "./card.story-fixtures";
 import { readContextPage, type ContextSource } from "./context-page";
@@ -18,10 +19,17 @@ const source: ContextSource = {
   base,
   view: { metric: "totalReturn", scope: "total" },
 };
+const years = historyCalendar(source, true);
+const months = historyCalendar(source, false);
 const page = {
   ...base,
   points: [
-    { ...base.points[0], periodValue: "2022", periodEndDate: "2022-03-27" },
+    {
+      ...base.points[0],
+      periodValue: "2022",
+      periodStartDate: "2022-01-01",
+      periodEndDate: "2022-12-31",
+    },
   ],
 };
 const signal = new AbortController().signal;
@@ -37,7 +45,12 @@ it("retains the verified scope and uses an exclusive month cursor", async () => 
     overview: { ...olderBook, selectedGranularity: "month" },
     view: { metric: "expenses", scope: "account:groceries" },
   };
-  const result = await readContextPage(monthly, 12, 60, signal);
+  const result = await readContextPage(
+    monthly,
+    months,
+    { left: 25, last: 48 },
+    signal,
+  );
   expect(loadHistory).toHaveBeenCalledWith(
     expect.objectContaining({
       signal,
@@ -58,8 +71,8 @@ it("retains the verified scope and uses an exclusive month cursor", async () => 
   expect(
     await readContextPage(
       { ...monthly, loadHistory: async () => base },
-      12,
-      15,
+      months,
+      { left: 46, last: 48 },
       signal,
     ),
   ).toBeNull();
@@ -85,33 +98,28 @@ it.each([
 ])("rejects a mismatched context page %j", async (change) => {
   const loadHistory: LoadReportHistory = async () => ({ ...page, ...change });
   expect(
-    await readContextPage({ ...source, loadHistory }, 4, 5, signal),
+    await readContextPage(
+      { ...source, loadHistory },
+      years,
+      { left: 1, last: 1 },
+      signal,
+    ),
   ).toBeNull();
 });
-it("attaches exact rolling dates to earlier balance choices", async () => {
-  const rolling: ContextSource = {
-    ...source,
-    overview: {
-      ...olderBook,
-      selectedGranularity: "rolling",
-      selectedMonth: 2,
-      periodDateRange: { from: "2025-04-01", to: "2026-03-31" },
-    },
-    view: { metric: "netWorth", scope: "total" },
-    loadHistory: async () => ({
-      ...page,
-      points: [
-        {
-          ...page.points[0],
-          periodValue: "12m-2022-03",
-          periodEndDate: "2022-03-31",
-        },
-      ],
-    }),
-  };
-  expect(await readContextPage(rolling, 4, 5, signal)).toMatchObject([
-    { periodStartDate: "2021-04-01", periodLabel: "Mar 31, 2022" },
-  ]);
+it("loads real calendar years for rolling reports with exact coverage", async () => {
+  const loadHistory = vi.fn<LoadReportHistory>(async () => page);
+  const result = await readContextPage(
+    { ...source, view: { metric: "netWorth", scope: "total" }, loadHistory },
+    years,
+    { left: 1, last: 1 },
+    signal,
+  );
+  expect(result).toEqual(page.points);
+  expect(loadHistory.mock.calls[0][0].data).toMatchObject({
+    annualReport: true,
+    before: "2023",
+    lifetimePeriod: "all-time_2022-01-01_2022-12-31",
+  });
 });
 it("discards an obsolete response even when a loader ignores abort", async () => {
   const controller = new AbortController();
@@ -120,6 +128,11 @@ it("discards an obsolete response even when a loader ignores abort", async () =>
     return page;
   };
   await expect(
-    readContextPage({ ...source, loadHistory }, 4, 5, controller.signal),
+    readContextPage(
+      { ...source, loadHistory },
+      years,
+      { left: 1, last: 1 },
+      controller.signal,
+    ),
   ).rejects.toMatchObject({ name: "AbortError" });
 });

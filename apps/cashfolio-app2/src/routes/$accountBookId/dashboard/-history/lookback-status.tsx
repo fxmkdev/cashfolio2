@@ -4,10 +4,22 @@ import type { useLookback } from "./use-lookback";
 
 export function LookbackStatus({
   range: { page, monthly },
+  cancel,
+  resume,
 }: {
   range: ReturnType<typeof useLookback>;
+  cancel?: () => void;
+  resume?: () => void;
 }) {
   const { t } = useTranslation("reports");
+  if (resume)
+    return (
+      <Group>
+        <Button variant="light" onClick={resume}>
+          {t("historyResume")}
+        </Button>
+      </Group>
+    );
   if (!page.loading && !page.error && page.data !== null) return null;
   return (
     <Group gap="xs">
@@ -15,6 +27,11 @@ export function LookbackStatus({
         <Text size="sm" role="status">
           {monthly ? t("loadingMonthly") : t("loadingYearly")}
         </Text>
+      )}
+      {page.loading && cancel && (
+        <Button size="compact-sm" variant="subtle" onClick={cancel}>
+          {t("historyCancel")}
+        </Button>
       )}
       {page.error && (
         <>

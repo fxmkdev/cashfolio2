@@ -135,7 +135,7 @@ export const Explore: Story = {
       { kind: "ledger", accountId: "groceries" },
     );
     await userEvent.click(card.getByText("Yearly"));
-    await card.findByRole("option", { name: /2025/ });
+    await card.findByRole("option", { name: /2026/ });
     await expect(
       card.queryByRole("button", { name: "Category Ledger" }),
     ).toBeNull();
@@ -150,7 +150,8 @@ export const Restore: Story = {
       restore: {
         view,
         yearly: true,
-        period: "years_2025-01-01_2025-03-27",
+        period: "2025",
+        lookback: "3Y",
         offset: 340,
       },
     },
@@ -166,9 +167,7 @@ export const Restore: Story = {
     });
     await waitFor(() => expect(picker).toHaveFocus());
     await expect(picker).toHaveValue("2025");
-    await expect(card.getByRole("status")).toHaveTextContent(
-      /Jan 1\s*–\s*Mar 27, 2025/,
-    );
+    await expect(card.getByRole("status")).toHaveTextContent(/2025/);
     await expect(card.getByRole("textbox", { name: "Metric" })).toHaveValue(
       "Groceries",
     );
@@ -177,7 +176,8 @@ export const Restore: Story = {
       expect.objectContaining({
         view,
         yearly: true,
-        period: "years_2025-01-01_2025-03-27",
+        period: "2025",
+        lookback: "3Y",
       }),
       undefined,
     );
@@ -203,8 +203,19 @@ export const ChooseDuringRestore: Story = {
   beforeEach: deferScope,
   args: {
     ...Restore.args,
+    historyNavigation: {
+      open: fn(),
+      restoreKey: "month",
+      restore: {
+        view,
+        yearly: false,
+        period: "2025-12",
+        offset: 340,
+        lookback: "1Y",
+      },
+    },
     loadHistory: async (request) => {
-      if (request.data.expenseScope && request.data.comparisonPeriod)
+      if (request.data.expenseScope && request.data.before === "2026-01")
         await scopedResponse;
       return loadWithPriorMonths(request);
     },
@@ -212,19 +223,19 @@ export const ChooseDuringRestore: Story = {
   play: async ({ canvasElement }) => {
     const card = within(
       await within(canvasElement).findByRole("region", {
-        name: "Yearly History",
+        name: "Monthly History",
       }),
     );
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
-    await userEvent.selectOptions(picker, "2026");
+    await userEvent.selectOptions(picker, "2026-01");
     await userEvent.tab();
     releaseScope();
-    await within(picker).findByRole("option", { name: /2025/ });
-    await expect(picker).toHaveValue("2026");
+    await within(picker).findByRole("option", { name: "December 2025" });
+    await expect(picker).toHaveValue("2026-01");
     await expect(picker).not.toHaveFocus();
-    await expect(card.getByText("Current Period")).toBeVisible();
+    await expect(card.getByRole("status")).toHaveTextContent("January 2026");
   },
 };
 
@@ -236,7 +247,7 @@ export const RetryRestore: Story = {
   args: {
     ...Restore.args,
     loadHistory: async (request) => {
-      if (offline && request.data.expenseScope && request.data.comparisonPeriod)
+      if (offline && request.data.expenseScope && request.data.annualReport)
         throw new Error("offline");
       return loadWithPriorMonths(request);
     },
@@ -248,10 +259,11 @@ export const RetryRestore: Story = {
       }),
     );
     const retry = await card.findByRole("button", { name: "Retry" });
-    const picker = card.getByRole("combobox", { name: "Explore Period" });
-    await expect(picker).toHaveValue("");
     offline = false;
     await userEvent.click(retry);
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
     await within(picker).findByRole("option", { name: /2025/ });
     await expect(picker).toHaveValue("2025");
     await expect(picker).toHaveFocus();
@@ -369,7 +381,7 @@ export const AccountDetails: Story = {
       )!;
       const box = target.getBoundingClientRect();
       const coords = {
-        clientX: box.left + box.width / 2,
+        clientX: box.left + (box.width * 58) / 90,
         clientY: box.top + box.height / 2,
       };
       await userEvent.pointer({ target, coords, keys: "[MouseLeft]" });

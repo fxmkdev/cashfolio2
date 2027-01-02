@@ -1,3 +1,4 @@
+import { monthlyActuals } from "./card.story-fixtures";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within, waitFor } from "storybook/test";
 import { reportPageStoryMeta } from "../-page-view.story-meta";
@@ -43,7 +44,7 @@ export const ShortBook: Story = {
     const card = await canvas.findByRole("region", { name: "Yearly History" });
     const history = within(card);
     await history.findByText("2024–2025");
-    await expect(history.queryByText("Monthly")).toBeNull();
+    await expect(history.getByText("Monthly")).toBeVisible();
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show History · Expenses" }),
     );
@@ -120,5 +121,45 @@ export const RetryAndReload: Story = {
     await expect(
       canvas.getByTestId("period-analysis-section"),
     ).toBeInTheDocument();
+  },
+};
+
+const multiPage = annualFixture(5);
+const delayed = fn<LoadReportHistory>(async ({ data, signal }) => {
+  if (data.granularity === "year") return multiPage.batch;
+  if (delayed.mock.calls.length === 2) {
+    await new Promise<void>((resolve) =>
+      signal.addEventListener("abort", () => resolve(), { once: true }),
+    );
+  }
+  return monthlyActuals(data);
+});
+export const CancelInitialMonths: Story = {
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: multiPage.overview,
+    selectedPeriodValue: multiPage.overview.selectedPeriodValue,
+    loadHistory: delayed,
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(
+      await within(canvasElement).findByRole("region", {
+        name: "Yearly History",
+      }),
+    );
+    await card.findByText("2021–2025");
+    await userEvent.click(card.getByText("Monthly"));
+    await userEvent.click(await card.findByRole("button", { name: "Cancel" }));
+    const resume = await card.findByRole("button", { name: "Resume Loading" });
+    await waitFor(() =>
+      expect(delayed.mock.calls[1][0].signal.aborted).toBe(true),
+    );
+    await expect(delayed).toHaveBeenCalledTimes(2);
+    await userEvent.click(resume);
+    const picker = await card.findByRole("combobox", {
+      name: "Explore Period",
+    });
+    await expect(within(picker).getAllByRole("option")).toHaveLength(61);
+    await expect(delayed).toHaveBeenCalledTimes(5);
   },
 };

@@ -6,7 +6,15 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type Ref,
+  useImperativeHandle,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
 import { LookbackChart, type ChartLookback } from "./lookback-chart";
@@ -32,6 +40,7 @@ import {
 import { formatHistoryActual } from "./summary";
 
 export type ExploreHistory = {
+  clearPoint?: Ref<() => boolean>;
   open: HistoryNavigation["open"];
   discard: HistoryNavigation["discard"];
   pending?: HistoryReturn;
@@ -39,6 +48,7 @@ export type ExploreHistory = {
   option?: HistoryScopeOption;
   yearly: boolean;
   lookback?: HistoryReturn["lookback"];
+  viewport?: HistoryReturn["viewport"];
   restoring?: boolean;
 };
 
@@ -127,7 +137,9 @@ function usePointSelection({
     if (!choice || !element) return clearPendingReturn();
     setSelected(choice.value);
     element.focus({ preventScroll: true });
-    window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
+    if (source.offset === null) element.scrollIntoView({ block: "center" });
+    else
+      window.scrollBy(0, element.getBoundingClientRect().top - source.offset);
   }, [
     source,
     clearPendingReturn,
@@ -209,6 +221,9 @@ function PointStatus({
           isAreaHistoryMetric(metric)
             ? `${choice.label} · ${t("reports:closingBalance")} (${choice.close})`
             : choice.label,
+          ...(choice.overlap
+            ? [[t("reports:historyReport"), choice.overlap].join(" · ")]
+            : []),
           formatHistoryActual(
             choice.amount,
             choice.issue,
@@ -228,12 +243,17 @@ function InteractivePlot(props: InteractiveProps) {
   const { t } = useTranslation("reports");
   const { picker, actions, chart, choices, choice, clear, select } =
     usePointSelection(props);
+  useImperativeHandle(props.explore.clearPoint, () => () => {
+    if (choice) clear();
+    return !!choice;
+  });
   function navigate(target?: HistoryAccountDrillTarget) {
     if (!choice || !picker.current) return;
     open(
       {
         view: { metric, scope: option?.value ?? "total" },
         ...(props.explore.lookback && { lookback: props.explore.lookback }),
+        ...(props.explore.viewport && { viewport: props.explore.viewport }),
         yearly,
         period: choice.period,
         offset: picker.current.getBoundingClientRect().top,
@@ -266,7 +286,13 @@ function InteractivePlot(props: InteractiveProps) {
               <option value="">{t("reports:explorePeriod")}</option>
               {choices.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.label}
+                  {item.overlap
+                    ? [
+                        item.label,
+                        t("reports:historyReport"),
+                        item.overlap,
+                      ].join(" · ")
+                    : item.label}
                 </option>
               ))}
             </NativeSelect>
