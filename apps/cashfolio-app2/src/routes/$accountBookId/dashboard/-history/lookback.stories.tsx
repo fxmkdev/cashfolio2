@@ -2,7 +2,14 @@ import { Box, Button } from "@mantine/core";
 import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { useState } from "react";
 import type { StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
 import { deriveOverviewFromSelectedPeriodValue } from "../-page-view.story-fixtures";
 import {
@@ -346,16 +353,66 @@ export const SupersededRequest: Story = {
       name: "Explore Period",
     });
     await expectActiveRange(card, "Report");
+    const region = within(canvasElement).getByRole("region", {
+      name: "Monthly History",
+    });
+    const plot = region.querySelector("canvas")!;
+    const geometry = () => ({
+      height: region.offsetHeight,
+      plot:
+        plot.getBoundingClientRect().top - region.getBoundingClientRect().top,
+      picker:
+        picker.getBoundingClientRect().top - region.getBoundingClientRect().top,
+    });
+    const initial = geometry();
     const button = card.getByRole("button", { name: "3Y" });
     button.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(args.loadHistory).toHaveBeenCalledTimes(2));
     await expectActiveRange(card, "Report");
     await expect(within(picker).getAllByRole("option")).toHaveLength(2);
+    const loading = await card.findByText("Loading monthly history…");
+    await expect(loading.closest('[role="status"]')).toBeVisible();
+    await expect(plot).toBeVisible();
+    await expect(geometry()).toEqual(initial);
     await userEvent.click(card.getByRole("button", { name: "6M" }));
     await expectActiveRange(card, "6M");
     await expect(within(picker).getAllByRole("option")).toHaveLength(7);
     await expect(args.loadHistory).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(card.queryByText("Loading monthly history…")).toBeNull(),
+    );
+    await expect(card.queryByRole("button", { name: "Cancel" })).toBeNull();
+  },
+};
+
+export const ZoomWhileExpanded: Story = {
+  args: SupersededRequest.args,
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(card, "Report");
+    await userEvent.click(card.getByRole("button", { name: "Expand Chart" }));
+    await userEvent.click(card.getByRole("button", { name: "1Y" }));
+    await expectActiveRange(card, "1Y");
+    const plot = canvasElement.querySelector(
+      '[data-report-section="history"] canvas',
+    )!;
+    const cancelZoom = async () => {
+      await card.findByText("Loading monthly history…");
+      await expect(plot).toBeVisible();
+      await userEvent.click(card.getByRole("button", { name: "Cancel" }));
+      await expectActiveRange(card, "1Y");
+      await waitFor(() =>
+        expect(card.queryByText("Loading monthly history…")).toBeNull(),
+      );
+    };
+    // Zoom beyond the cached twelve months with both controls.
+    await userEvent.click(card.getByRole("button", { name: "Zoom Out" }));
+    await cancelZoom();
+    const minimum = card.getByRole("slider", { name: "Minimum" });
+    await fireEvent.change(minimum, { target: { value: "50" } });
+    await cancelZoom();
+    await userEvent.click(card.getByRole("button", { name: "Restore Chart" }));
   },
 };
 

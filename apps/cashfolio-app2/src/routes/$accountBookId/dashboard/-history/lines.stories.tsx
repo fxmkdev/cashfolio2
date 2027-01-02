@@ -63,16 +63,39 @@ export const OptionalLines: Story = {
   },
 };
 
+const rollingHistory = fn(loadWithPriorMonths);
 export const RollingLookback: Story = {
   name: "Rolling Lookback Interaction Test",
   tags: ["regression", "!autodocs"],
-  args: { overview: olderBook, loadHistory: fn(loadWithPriorMonths) },
+  args: { overview: olderBook, loadHistory: rollingHistory },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
     await history.findByText("Total");
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    rollingHistory.mockImplementationOnce(async (request) => {
+      await gate;
+      return loadWithPriorMonths(request);
+    });
+    const trigger = history.getByRole("button", { name: "Lines" });
+    const bounds = trigger.getBoundingClientRect();
     await enableRolling(canvasElement);
+    try {
+      await history.findByText(
+        /Loading earlier periods for the rolling average/,
+      );
+      await expect(trigger).toBeEnabled();
+      await expect(within(trigger).getByRole("progressbar")).toBeVisible();
+      await expect(trigger.getBoundingClientRect().width).toBe(bounds.width);
+      await expect(history.queryByText("Loading monthly history…")).toBeNull();
+    } finally {
+      release();
+    }
     await history.findByText(/Rolling Average \(12 months\).*250/);
+    await expect(within(trigger).queryByRole("progressbar")).toBeNull();
     await selectGroceries(history);
     await history.findByRole("group", { name: "Expenses / Food / Groceries" });
     // March is partial. Its 150 contributes to the total but not the average.

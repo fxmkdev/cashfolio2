@@ -6,11 +6,9 @@ import {
   FocusTrap,
   RemoveScroll,
   Tooltip,
-  Button,
   Card,
-  Center,
-  Group,
   SegmentedControl,
+  Skeleton,
   Stack,
   Text,
   Title,
@@ -24,6 +22,7 @@ import type { useHistoryView } from "./use-history-view";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { useRef, useState } from "react";
+import { HistoryPlaceholder } from "./lookback-status";
 import { HistoryChart, type HistoryProps } from "./history-chart";
 import styles from "./card.module.css";
 import type { useReportHistory } from "./use-report-history";
@@ -43,39 +42,31 @@ function HistoryContent({
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
-  const { error, loading, retry } = request;
-  if (data === null) {
-    return (
-      <Group>
-        <Text role="alert">
-          {yearly ? t("reports:yearlyStale") : t("reports:monthlyStale")}
-        </Text>
-        <Button variant="light" onClick={() => window.location.reload()}>
-          {t("reports:reload")}
-        </Button>
-      </Group>
-    );
-  }
-  if (props.view.metric === "cashFlow" && !props.overview.hasCashAccounts) {
+  if (
+    data !== null &&
+    props.view.metric === "cashFlow" &&
+    !props.overview.hasCashAccounts
+  ) {
     return <Text c="dimmed">{t("reports:noCashAccounts")}</Text>;
   }
-  if (loading) {
+  if (request.loading || request.error || data === null) {
     return (
-      <Center className={styles.chart}>
-        <Text role="status" c="dimmed">
-          {yearly ? t("reports:loadingYearly") : t("reports:loadingMonthly")}
-        </Text>
-      </Center>
-    );
-  }
-  if (error) {
-    return (
-      <Group>
-        <Text role="alert">{error}</Text>
-        <Button variant="light" onClick={retry}>
-          {t("reports:retry")}
-        </Button>
-      </Group>
+      <>
+        <Stack
+          gap={0}
+          w={140}
+          aria-hidden
+          className={request.loading ? undefined : styles.placeholder}
+        >
+          <Skeleton height={20} width="70%" />
+          <Skeleton height={22} mt={6} />
+        </Stack>
+        <HistoryPlaceholder
+          request={request}
+          yearly={yearly}
+          explore={!!props.explore}
+        />
+      </>
     );
   }
   if (!data?.points.length)

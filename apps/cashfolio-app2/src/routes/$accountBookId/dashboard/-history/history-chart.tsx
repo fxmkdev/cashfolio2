@@ -11,7 +11,7 @@ import { HistoryPlot, type ExploreHistory } from "./history-plot";
 import { useImperativeHandle, useMemo, type Ref } from "react";
 import { UnavailablePeriods } from "./unavailable-periods";
 import { useCategoryDisplay } from "./use-category-display";
-import { LookbackStatus } from "./lookback-status";
+import { HistoryPlaceholder } from "./lookback-status";
 import { useLookback } from "./use-lookback";
 import type { Selection } from "./use-lookback";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -174,22 +174,15 @@ export function HistoryChart(props: ChartProps) {
             range={rangeLabel("months", from, to, locale)}
           />
         )}
-        {shown && (
-          <HistoryRangeControls
-            shown={shown}
-            calendar={calendar}
-            locale={locale}
-            onChange={change}
-          />
-        )}
+        <HistoryRangeControls
+          shown={shown ?? range.target}
+          pending={!shown}
+          calendar={calendar}
+          locale={locale}
+          onChange={change}
+        />
       </Group>
-      <LookbackStatus
-        range={range}
-        cancel={shown ? () => change(shown) : range.pause}
-        resume={range.resume}
-      />
-      <LookbackStatus range={{ ...range, page: extra }} />
-      <LineStatus prior={prior} model={model} yearly={yearly} />
+      <LineStatus prior={prior} extra={extra} model={model} yearly={yearly} />
       {categories && (
         <UnavailablePeriods
           points={visible}
@@ -205,7 +198,7 @@ export function HistoryChart(props: ChartProps) {
             : t("reports:noExpenses")}
         </Text>
       )}
-      {shown && (
+      {shown ? (
         <HistoryPlot
           {...{
             options,
@@ -223,6 +216,8 @@ export function HistoryChart(props: ChartProps) {
             presets,
             shown,
             target: range.target,
+            page: range.page,
+            yearly,
             locale,
             onChange: change,
           }}
@@ -234,6 +229,14 @@ export function HistoryChart(props: ChartProps) {
               restoring,
             }
           }
+        />
+      ) : (
+        <HistoryPlaceholder
+          request={range.page}
+          yearly={yearly}
+          cancel={range.pause}
+          resume={range.resume}
+          explore={!!explore}
         />
       )}
       {model && (

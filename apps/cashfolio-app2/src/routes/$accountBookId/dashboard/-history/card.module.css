@@ -44,9 +44,45 @@
   overflow-wrap: anywhere;
 }
 
+.linesLoader,
+.card:has(.linesLoading) .linesChevron {
+  display: none;
+}
+
+.card:has(.linesLoading) .linesLoader {
+  display: inline-block;
+}
+
+.placeholder,
+.controls[data-pending] {
+  visibility: hidden;
+}
+
 .chart {
+  position: relative;
+  isolation: isolate;
   height: 420px;
   min-width: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+/* Keep the range toolbar, plot gestures and navigator available during a fetch. */
+.feedback {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 20%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  & > * {
+    pointer-events: auto;
+  }
 }
 
 .overlay {

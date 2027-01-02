@@ -148,18 +148,29 @@ export const CancelInitialMonths: Story = {
       }),
     );
     await card.findByText("2021–2025");
+    await card.findByRole("combobox", { name: "Explore Period" });
+    const region = within(canvasElement).getByRole("region", {
+      name: "Yearly History",
+    });
+    region.style.maxWidth = "375px";
+    const height = region.offsetHeight;
     await userEvent.click(card.getByText("Monthly"));
-    await userEvent.click(await card.findByRole("button", { name: "Cancel" }));
+    const cancel = await card.findByRole("button", { name: "Cancel" });
+    await expect(card.getByText("Loading monthly history…")).toBeVisible();
+    await expect(region.offsetHeight).toBe(height);
+    await userEvent.click(cancel);
     const resume = await card.findByRole("button", { name: "Resume Loading" });
     await waitFor(() =>
       expect(delayed.mock.calls[1][0].signal.aborted).toBe(true),
     );
     await expect(delayed).toHaveBeenCalledTimes(2);
+    await expect(region.offsetHeight).toBe(height);
     await userEvent.click(resume);
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
     await expect(within(picker).getAllByRole("option")).toHaveLength(61);
     await expect(delayed).toHaveBeenCalledTimes(5);
+    region.style.maxWidth = "";
   },
 };
