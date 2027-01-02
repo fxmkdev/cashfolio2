@@ -1,5 +1,9 @@
 import type { StoryObj } from "@storybook/react-vite";
-import { monthlyHistory, selectGroceries } from "./card.story-helpers";
+import {
+  expectActiveRange,
+  monthlyHistory,
+  selectGroceries,
+} from "./card.story-helpers";
 import { useState } from "react";
 import { Box } from "@mantine/core";
 import { ReportPageView, type ReportPageViewProps } from "../-page-view";
@@ -337,3 +341,26 @@ export const RetryAfterScopedResponse = staleRetry("Scoped Response", {
     expenses: "account:groceries",
   },
 });
+
+export const SoleReportPreset: Story = {
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: {
+      ...overview,
+      minBookingDate: "2026-01-01",
+      maxDate: "2026-03-28",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(card, "Report");
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    const periods = () => within(picker).getAllByRole("option");
+    await expect(periods()).toHaveLength(4);
+    await userEvent.click(card.getByRole("button", { name: "Zoom In" }));
+    await waitFor(() => expect(periods()).toHaveLength(3));
+    await userEvent.click(card.getByRole("button", { name: "Report" }));
+    await waitFor(() => expect(periods()).toHaveLength(4));
+    await expectActiveRange(card, "Report");
+  },
+};

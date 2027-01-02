@@ -118,8 +118,10 @@ export function useLookback(
       missing,
     ],
   );
+  // On a grouping change there may be no verified window to revert to yet.
+  const [paused, setPaused] = useState(false);
   const page = useGainLossRequest({
-    enabled: !!missing,
+    enabled: !!missing && !paused,
     scopeKey: JSON.stringify(target),
     refreshKey: cache,
     load,
@@ -151,6 +153,8 @@ export function useLookback(
     shown,
     page,
     monthly: !yearly,
+    pause: () => setPaused(true),
+    resume: paused ? () => setPaused(false) : undefined,
     restoring: !!missing,
   };
 }

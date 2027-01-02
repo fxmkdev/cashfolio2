@@ -20,6 +20,7 @@ function annualChartModel(
     reportHistoryOptions({ ...props, yearly: true }, t),
     historyCalendar({ overview: props.overview, base: historyBatch }, true),
     props.colors.incomeStrokeColor,
+    props.locale,
   );
   return { options, ...annualFigures(props, t) };
 }

@@ -107,6 +107,7 @@ export function HistoryChart(props: ChartProps) {
         ),
         calendar,
         colors.incomeStrokeColor,
+        locale,
       ),
     [
       visible,
@@ -169,7 +170,11 @@ export function HistoryChart(props: ChartProps) {
           />
         )}
       </Group>
-      <LookbackStatus range={range} cancel={() => change(shown ?? "Report")} />
+      <LookbackStatus
+        range={range}
+        cancel={shown ? () => change(shown) : range.pause}
+        resume={range.resume}
+      />
       <LookbackStatus range={{ ...range, page: extra }} />
       <LineStatus prior={prior} model={model} yearly={yearly} />
       {shown && (

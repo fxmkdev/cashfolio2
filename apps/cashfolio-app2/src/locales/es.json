@@ -792,6 +792,7 @@
     "historyRange": "Intervalo del historial",
     "historyReport": "Informe",
     "historyRestore": "Restaurar gráfico",
+    "historyResume": "Reanudar carga",
     "historyRolling": "Promedio móvil",
     "historyRollingEmpty": "El promedio móvil necesita al menos un período completo en este intervalo.",
     "historyRollingFailed": "No se pudieron cargar los períodos anteriores. Faltan algunos promedios móviles.",

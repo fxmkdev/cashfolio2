@@ -97,7 +97,9 @@ cards and breakdowns alone. **Show As** leaves History in actual amounts.
   **Show History**. A new report returns to **Report** with the chosen grouping
   and any still available scope. A new book starts fresh. Keep the last verified
   window during same-view loads, cancellation and errors. Allow a retry or
-  reload for a changed snapshot.
+  reload for a changed snapshot. **Cancel** returns to the verified window. If a
+  grouping has no loaded window yet, it stops the request. **Resume Loading**
+  continues from the first missing page.
 
 The desktop card gives the chart 420 px including its native range controls and
 navigator. On narrow screens the header wraps and the chart height adjusts to

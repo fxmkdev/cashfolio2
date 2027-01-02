@@ -130,7 +130,7 @@ function useRangeSync(range: ChartLookback) {
           await chart.waitForUpdate();
         }
         return (
-          presets.length === 1 ||
+          calendar.count === 1 ||
           syncPreset(chart, presetIndex, presets.length, label, syncing)
         );
       });
@@ -208,7 +208,7 @@ function ContextChart({
       },
     },
     ranges: {
-      enabled: presets.length > 1,
+      enabled: count > 1,
       ...getHistoryRangeControlStyles({ theme, isDarkMode }),
       buttons: presets.map(({ value, label, dates }) => ({
         label,

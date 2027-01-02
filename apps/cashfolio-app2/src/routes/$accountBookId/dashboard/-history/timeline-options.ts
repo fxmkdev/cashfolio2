@@ -10,6 +10,7 @@ export function timelineOptions(
   options: AgCartesianChartOptions,
   calendar: Calendar,
   accent: string,
+  locale: string,
 ): AgCartesianChartOptions {
   const balance = options.series?.[0].type === "area";
   const { unit, first, end, report } = calendar;
@@ -41,9 +42,18 @@ export function timelineOptions(
   const ticks = data?.filter((_, i) => i % stride === 0).map((p) => p[key]);
   const min = new Date(first.toString());
   const max = new Date(end.toString());
+  const tickLabel = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    year: "numeric",
+    month: monthly ? "short" : undefined,
+  });
   const axis = {
     min,
-    label: { rotation: 0, format: monthly ? "%b %Y" : "%Y" },
+    label: {
+      rotation: 0,
+      formatter: ({ value }: { value: Date | number }) =>
+        tickLabel.format(value),
+    },
     crossLines: [
       ...[from, to].map((value) => ({
         type: "line" as const,

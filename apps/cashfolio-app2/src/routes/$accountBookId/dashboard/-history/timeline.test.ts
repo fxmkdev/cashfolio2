@@ -1,3 +1,4 @@
+import { timelineOptions } from "./timeline-options";
 import { expect, it, vi } from "vitest";
 import { historyBatch, olderBook } from "./card.story-fixtures";
 import { historyCalendar } from "./chart-range";
@@ -124,3 +125,27 @@ it("reuses monthly contributions already present in the verified window", async 
     ),
   ).toEqual(historyBatch.points);
 });
+
+it.each([false, true])(
+  "labels a January 1 balance close in UTC and the active locale (yearly %s)",
+  (yearly) => {
+    const close = new Date("2026-01-01T00:00:00Z");
+    const options = timelineOptions(
+      {
+        data: [{ periodEndDate: "2026-01-01", periodMetricDate: close }],
+        series: [
+          { type: "area", xKey: yearly ? "year" : "month", yKey: "netWorth" },
+        ],
+      },
+      historyCalendar(source, yearly),
+      "blue",
+      "es-ES",
+    );
+    const formatter = options.axes?.x?.label?.formatter;
+    if (!formatter) throw new Error("Expected a date formatter");
+    const value = options.data![0][yearly ? "year" : "month"];
+    expect(formatter({ value } as Parameters<typeof formatter>[0])).toBe(
+      yearly ? "2026" : "ene 2026",
+    );
+  },
+);

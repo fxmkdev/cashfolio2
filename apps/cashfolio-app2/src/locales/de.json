@@ -757,6 +757,7 @@
     "historyRange": "Diagrammzeitraum",
     "historyReport": "Bericht",
     "historyRestore": "Diagramm wiederherstellen",
+    "historyResume": "Laden fortsetzen",
     "historyRolling": "Gleitender Durchschnitt",
     "historyRollingEmpty": "Der gleitende Durchschnitt erfordert mindestens einen vollständigen Zeitraum im gewählten Bereich.",
     "historyRollingFailed": "Frühere Zeiträume konnten nicht geladen werden. Einige gleitende Durchschnitte fehlen.",

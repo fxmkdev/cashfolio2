@@ -118,6 +118,7 @@ describe("reportHistoryOptions", () => {
       ),
       historyCalendar({ overview, base: historyBatch }, true),
       "blue",
+      chartSettings.locale,
     );
     expect(chart.data).toHaveLength(1);
     expect(chart.series?.[0].data).toMatchObject([
@@ -307,6 +308,7 @@ describe("reportHistoryOptions", () => {
       ),
       calendar,
       "blue",
+      chartSettings.locale,
     );
     expect(options.axes?.x).toMatchObject({
       type: "time",
