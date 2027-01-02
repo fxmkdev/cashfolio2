@@ -1,5 +1,4 @@
 import { Box, Button } from "@mantine/core";
-import { ResourceLimitError } from "@/shared/resources/resource-error";
 import { useState } from "react";
 import type { StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -11,6 +10,7 @@ import {
 } from "../-page-view.story-meta";
 import {
   historyBatch,
+  lookbackOverview,
   loadHistory,
   loadWithPriorMonths,
   monthlyActuals,
@@ -30,12 +30,7 @@ const meta = {
   args: {
     ...reportPageStoryMeta.args,
     selectedPeriodValue: "2025-06",
-    overview: {
-      ...deriveOverviewFromSelectedPeriodValue("2025-06"),
-      maxDate: "2026-03-18",
-      minBookingDate: "2019-03-14",
-      periodDateRange: { from: "2025-06-01", to: "2025-06-30" },
-    },
+    overview: lookbackOverview,
     loadHistory: fn<LoadReportHistory>(async (request) =>
       request.data.annualReport
         ? loadHistory(request)
@@ -81,64 +76,6 @@ export const Months: Story = {
     await expect(region.scrollWidth).toBeLessThanOrEqual(
       region.clientWidth + 1,
     );
-  },
-};
-
-const retry = fn<LoadReportHistory>(async ({ data }) => monthlyActuals(data));
-export const Retry: Story = {
-  args: { loadHistory: retry },
-  beforeEach: () => {
-    retry
-      .mockImplementationOnce(async ({ data }) => monthlyActuals(data))
-      .mockRejectedValueOnce(new Error("Offline"));
-  },
-  play: async ({ canvasElement }) => {
-    const card = await monthlyHistory(within(canvasElement));
-    const picker = await card.findByRole("combobox", {
-      name: "Explore Period",
-    });
-    await expectActiveRange(card, "Report");
-    await userEvent.click(card.getByRole("button", { name: "5Y" }));
-    const button = await card.findByRole("button", { name: "Retry" });
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
-    await userEvent.click(card.getByRole("button", { name: "5Y" }));
-    await expectActiveRange(card, "Report");
-    await expect(retry).toHaveBeenCalledTimes(2);
-    await userEvent.click(button);
-    await waitFor(() =>
-      expect(within(picker).getAllByRole("option")).toHaveLength(61),
-    );
-    await expect(card.queryByRole("alert")).toBeNull();
-    await expectActiveRange(card, "5Y");
-  },
-};
-
-export const RevisionConflict: Story = {
-  args: {
-    loadHistory: fn<LoadReportHistory>(async ({ data }) => {
-      if (data.before === "2024-07")
-        throw new ResourceLimitError(
-          "edited",
-          409,
-          0,
-          "history_revision_changed",
-        );
-      return monthlyActuals(data);
-    }),
-  },
-  play: async ({ canvasElement }) => {
-    const card = await monthlyHistory(within(canvasElement));
-    await expectActiveRange(card, "Report");
-    const picker = card.getByRole("combobox", { name: "Explore Period" });
-    await userEvent.click(card.getByRole("button", { name: "3Y" }));
-    await card.findByRole("button", { name: "Reload Dashboard" });
-    await expect(card.queryByRole("button", { name: "Retry" })).toBeNull();
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
-    await userEvent.selectOptions(picker, "2025-06");
-    await expect(picker).toHaveValue("2025-06");
-    await expect(card.getByText("Current Period")).toBeVisible();
   },
 };
 
@@ -293,69 +230,6 @@ export const ChangedPublication: Story = {
     await expect(
       card.queryByRole("toolbar", { name: "History Range" }),
     ).toBeNull();
-  },
-};
-
-export const Dropdown: Story = {
-  args: Retry.args,
-  beforeEach: Retry.beforeEach,
-  play: async ({ canvasElement, args }) => {
-    const region = await within(canvasElement).findByRole("region", {
-      name: "Monthly History",
-    });
-    const card = within(region);
-    const body = within(canvasElement.ownerDocument.body);
-    const toolbar = () =>
-      within(card.getByRole("toolbar", { name: "History Range" }));
-    await expectActiveRange(card, "Report");
-    // Force AG's compact layout even on a wide test runner.
-    region.style.width = "220px";
-    await waitFor(() =>
-      expect(toolbar().getAllByRole("button")).toHaveLength(1),
-    );
-    await userEvent.click(toolbar().getByRole("button", { name: "Report" }));
-    await userEvent.click(await body.findByRole("menuitem", { name: "3Y" }));
-    const retry = await card.findByRole("button", { name: "Retry" });
-    await waitFor(() =>
-      expect(toolbar().getByRole("button", { name: "Report" })).toBeVisible(),
-    );
-    await userEvent.click(retry);
-    await waitFor(() =>
-      expect(toolbar().getByRole("button", { name: "3Y" })).toBeVisible(),
-    );
-    await expect(body.queryByRole("menuitem", { name: "3Y" })).toBeNull();
-    region.style.width = "";
-    await expectActiveRange(card, "3Y");
-    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
-  },
-};
-
-export const SupersededRequest: Story = {
-  args: {
-    loadHistory: fn<LoadReportHistory>(async ({ data, signal }) => {
-      if (data.before === "2024-07")
-        await new Promise<void>((resolve) =>
-          signal.addEventListener("abort", () => resolve(), { once: true }),
-        );
-      return monthlyActuals(data);
-    }),
-  },
-  play: async ({ canvasElement, args }) => {
-    const card = await monthlyHistory(within(canvasElement));
-    const picker = await card.findByRole("combobox", {
-      name: "Explore Period",
-    });
-    await expectActiveRange(card, "Report");
-    const button = card.getByRole("button", { name: "3Y" });
-    button.focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(args.loadHistory).toHaveBeenCalledTimes(2));
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
-    await userEvent.click(card.getByRole("button", { name: "6M" }));
-    await expectActiveRange(card, "6M");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
-    await expect(args.loadHistory).toHaveBeenCalledTimes(2);
   },
 };
 

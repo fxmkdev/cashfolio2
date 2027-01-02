@@ -6,10 +6,7 @@ import {
   FocusTrap,
   RemoveScroll,
   Tooltip,
-  Button,
   Card,
-  Center,
-  Group,
   SegmentedControl,
   Stack,
   Text,
@@ -24,6 +21,7 @@ import type { useHistoryView } from "./use-history-view";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { useRef, useState } from "react";
+import { HistoryPlaceholder, SummaryPlaceholder } from "./lookback-status";
 import { HistoryChart, type HistoryProps } from "./history-chart";
 import styles from "./card.module.css";
 import type { useReportHistory } from "./use-report-history";
@@ -43,39 +41,23 @@ function HistoryContent({
 }) {
   const { t } = useTranslation("reports");
   const { data } = request;
-  const { error, loading, retry } = request;
-  if (data === null) {
-    return (
-      <Group>
-        <Text role="alert">
-          {yearly ? t("reports:yearlyStale") : t("reports:monthlyStale")}
-        </Text>
-        <Button variant="light" onClick={() => window.location.reload()}>
-          {t("reports:reload")}
-        </Button>
-      </Group>
-    );
-  }
-  if (props.view.metric === "cashFlow" && !props.overview.hasCashAccounts) {
+  if (
+    data !== null &&
+    props.view.metric === "cashFlow" &&
+    !props.overview.hasCashAccounts
+  ) {
     return <Text c="dimmed">{t("reports:noCashAccounts")}</Text>;
   }
-  if (loading) {
+  if (request.loading || request.error || data === null) {
     return (
-      <Center className={styles.chart}>
-        <Text role="status" c="dimmed">
-          {yearly ? t("reports:loadingYearly") : t("reports:loadingMonthly")}
-        </Text>
-      </Center>
-    );
-  }
-  if (error) {
-    return (
-      <Group>
-        <Text role="alert">{error}</Text>
-        <Button variant="light" onClick={retry}>
-          {t("reports:retry")}
-        </Button>
-      </Group>
+      <>
+        <SummaryPlaceholder loading={request.loading} />
+        <HistoryPlaceholder
+          request={request}
+          yearly={yearly}
+          explore={!!props.explore}
+        />
+      </>
     );
   }
   if (!data?.points.length)
@@ -192,7 +174,10 @@ export function ReportHistoryCard(
               p="md"
             >
               <Stack gap="xs" className={styles.content}>
-                <div className={styles.header}>
+                <div
+                  className={styles.header}
+                  data-pending={!request.data || undefined}
+                >
                   <Title
                     ref={heading}
                     order={4}
@@ -212,7 +197,7 @@ export function ReportHistoryCard(
                       setYearly(value === "year");
                     }}
                   />
-                  {category && option?.kind !== "account" && request.data && (
+                  {category && option?.kind !== "account" && (
                     <SegmentedControl
                       className={styles.mode}
                       aria-label={t("reports:historyDisplay")}

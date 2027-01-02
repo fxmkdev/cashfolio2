@@ -3,6 +3,7 @@ import {
   useComputedColorScheme,
   useMantineTheme,
   Group,
+  Button,
   Text,
   ActionIcon,
   Tooltip,
@@ -31,13 +32,15 @@ import {
   zoomRatio,
   type Viewport,
 } from "./chart-range";
+import { HistoryFailure } from "./lookback-status";
 import type { useLookback } from "./use-lookback";
 
 export type ChartLookback = Pick<
   ReturnType<typeof useLookback>,
-  "presets" | "calendar" | "target"
+  "presets" | "calendar" | "target" | "page"
 > & {
   shown: Viewport;
+  yearly: boolean;
   locale: string;
   onChange: (value: Viewport) => void;
 };
@@ -201,6 +204,13 @@ function ContextChart({
   const name = t("historyRange");
   const chart: AgCartesianChartOptions = {
     ...options,
+    loading: range.page.loading,
+    overlays: {
+      ...options.overlays,
+      loading: {
+        text: range.yearly ? t("loadingYearly") : t("loadingMonthly"),
+      },
+    },
     locale: {
       localeText: {
         ariaLabelRangesToolbar: name,
@@ -245,7 +255,26 @@ function ContextChart({
   };
 
   return (
-    <LocalizedChart className={styles.chart} ref={chartRef} options={chart} />
+    <div className={styles.chart}>
+      <LocalizedChart
+        className={styles.canvas}
+        ref={chartRef}
+        options={chart}
+      />
+      <div className={styles.feedback}>
+        {range.page.loading ? (
+          <Button
+            size="compact-sm"
+            variant="default"
+            onClick={() => range.onChange(shown)}
+          >
+            {t("historyCancel")}
+          </Button>
+        ) : (
+          <HistoryFailure request={range.page} yearly={range.yearly} />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -254,7 +283,10 @@ export function HistoryRangeControls({
   calendar,
   locale,
   onChange: change,
-}: Pick<ChartLookback, "shown" | "calendar" | "locale" | "onChange">) {
+  pending,
+}: Pick<ChartLookback, "shown" | "calendar" | "locale" | "onChange"> & {
+  pending: boolean;
+}) {
   const { t } = useTranslation("reports");
   const { report, count, span, index } = calendar;
   const a = index(shown.from),
@@ -297,7 +329,11 @@ export function HistoryRangeControls({
     },
   ];
   return (
-    <Group className={styles.controls} gap="xs">
+    <Group
+      className={styles.controls}
+      gap="xs"
+      data-pending={pending || undefined}
+    >
       <Text component="div" size="xs" aria-live="polite" c="dimmed">
         {!sameDates(shown, report) && (
           <>

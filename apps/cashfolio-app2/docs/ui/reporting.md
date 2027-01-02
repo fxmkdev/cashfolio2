@@ -101,6 +101,15 @@ cards and breakdowns alone. **Show As** leaves History in actual amounts.
   grouping has no loaded window yet, it stops the request. **Resume Loading**
   continues from the first missing page.
 
+Keep the plot and controls in place while History loads. Show the AG Charts
+loading overlay over the last verified data when a range button needs more
+history. For navigator and zoom gestures, wait for the coalesced request. Cached
+ranges switch immediately. Keep **Cancel** inside the plot and let a new range
+replace the pending request. If there is no verified range yet, reserve the
+chart area for loading, resume and recovery actions. While fetching extra data
+for a rolling average or cumulative line, show a spinner in **Lines** and keep
+the chart usable.
+
 The desktop card gives the chart 420 px including its native range controls and
 navigator. On narrow screens the header wraps and the chart height adjusts to
 the viewport. **Expand Chart** fills most of the window or the full screen on

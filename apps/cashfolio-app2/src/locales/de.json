@@ -746,6 +746,7 @@
     "historyChange": "Veränderung",
     "historyComparison": "Vergleich",
     "historyCumulative": "Kumuliert",
+    "historyCumulativeLoading": "Frühere Zeiträume für die kumulierte Linie werden geladen…",
     "historyCustom": "Benutzerdefiniert",
     "historyDisplay": "Verlaufsansicht",
     "historyEarlier": "Früheren Zeitraum anzeigen",
