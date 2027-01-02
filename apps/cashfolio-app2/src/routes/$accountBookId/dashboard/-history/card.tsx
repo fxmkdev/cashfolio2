@@ -118,9 +118,9 @@ export function ReportHistoryCard(
   },
 ) {
   const { t } = useTranslation("reports");
-  const { yearly, setYearly, options, option, request, showFallback } =
+  const { yearly, setYearly, pickerOptions, option, request, showFallback } =
     props.history;
-  const { view, onChange } = props.history;
+  const { view, onPickerChange } = props.history;
   const { metric } = view;
   const { breakdown, path } = props.history;
   const category = metric === "expenses" || metric === "income";
@@ -237,9 +237,9 @@ export function ReportHistoryCard(
                       inDialog={expanded}
                       label={t("reports:metric")}
                       selectedMetric={metric}
-                      scopeOptions={options}
+                      scopeOptions={pickerOptions}
                       scopeSelection={{ [metric]: option?.value ?? "total" }}
-                      onViewChange={onChange}
+                      onViewChange={onPickerChange}
                     />
                   </Box>
                   <Tooltip label={action}>
