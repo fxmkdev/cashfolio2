@@ -2,31 +2,6 @@ import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-compa
 import { baseOverview } from "./-page-view.story-fixtures";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 
-const fee = {
-  id: "account:fees",
-  label: "Fees",
-  kind: "account" as const,
-  amount: 20,
-};
-const feeRow = { ...fee, children: [] };
-
-export const feeOverview = {
-  ...baseOverview,
-  stats: {
-    ...baseOverview.stats,
-    expenses: 20,
-    savings: 7980,
-    totalReturn: 9680,
-  },
-  expenseBreakdown: {
-    ...baseOverview.expenseBreakdown,
-    items: [{ ...fee, percentage: 100 }],
-    hierarchy: [feeRow],
-    tableHierarchy: [feeRow],
-    totalAmount: fee.amount,
-  },
-};
-
 export const snapshot = {
   bookRevision: "example",
   referenceCurrency: baseOverview.referenceCurrency,
