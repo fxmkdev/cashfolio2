@@ -160,9 +160,6 @@ function ReportContent({
         }
       />
       <Stack gap="lg" mb="lg">
-        {display && netWorthReconciliation?.hasMismatch && (
-          <Text fw={600}>{display.totals}</Text>
-        )}
         <PeriodNetWorthReconciliationWarning
           reconciliation={netWorthReconciliation}
           currencyFormatter={currencyFormatter}
