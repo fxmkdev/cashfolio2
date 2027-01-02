@@ -410,9 +410,15 @@ describe("read request compatibility", () => {
       breakdown: true,
     };
     expect(validateHistoryInput(query).breakdown).toBe(true);
+    expect(
+      validateHistoryInput({ ...query, incomeScope: "group:jobs" }).incomeScope,
+    ).toBe("group:jobs");
     for (const patch of [
       { scopedMetric: "cashFlow" },
       { breakdown: "yes" },
+      { incomeScope: "account:salary" },
+      { incomeScope: "group:" },
+      { scopedMetric: "expenses", expenseScope: "asset-class:travel" },
       { includeValuation: undefined },
       { comparisonPeriod: "2025-01", pageSize: 1 },
     ]) {

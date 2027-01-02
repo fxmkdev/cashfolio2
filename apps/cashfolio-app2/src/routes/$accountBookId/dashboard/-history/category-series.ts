@@ -33,10 +33,7 @@ function combine(children: Child[]): Value {
   };
 }
 
-export function categoryModel(
-  points: PeriodHistoryPoint[],
-  previous: CategorySeries[] = [],
-): CategoryModel {
+function rankChildren(points: PeriodHistoryPoint[]) {
   const totals = new Map<
     string,
     {
@@ -67,6 +64,13 @@ export function categoryModel(
         a.option.value.localeCompare(b.option.value, "en"),
     )
     .map((item) => item.option);
+  return ranked;
+}
+
+function assignColors(
+  ranked: HistoryScopeOption[],
+  previous: CategorySeries[],
+) {
   const leaders = ranked.slice(0, 4);
   const retained = new Map(
     previous
@@ -84,9 +88,18 @@ export function categoryModel(
   }));
   if (ranked.length > 4)
     series.push({ key: "remaining", slot: 4, members: ranked.slice(4) });
+  return series;
+}
+
+export function categoryModel(
+  points: PeriodHistoryPoint[],
+  previous: CategorySeries[] = [],
+): CategoryModel {
+  const ranked = rankChildren(points);
+  const series = assignColors(ranked, previous);
   const rows = new Map<string, Record<string, Value>>();
   // Keep Other sparse even when a long timeline spans many retired categories.
-  const leadingIds = new Set(leaders.map((option) => option.value));
+  const leadingIds = new Set(series.map(({ option }) => option?.value));
   for (const point of points) {
     const values: Record<string, Value> = {};
     const remaining: Child[] = [];

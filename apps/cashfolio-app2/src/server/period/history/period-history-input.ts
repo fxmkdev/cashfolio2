@@ -71,6 +71,11 @@ function parseHistoryScopeSelectionOrDefault(
   return parseHistoryScopeSelection(value) ?? "total";
 }
 
+function isBreakdownParent(value: unknown) {
+  if (value === undefined || value === "total") return true;
+  return parseHistoryScopeSelection(value)?.startsWith("group:");
+}
+
 export function validateHistoryInput(data: unknown): HistoryInput {
   assertRecord(data);
   const book = readAccountBookInput(data);
@@ -139,7 +144,10 @@ export function validateHistoryInput(data: unknown): HistoryInput {
     (data.breakdown !== true ||
       comparison ||
       !(data.includeValuation || data.annualReport) ||
-      (data.scopedMetric !== "income" && data.scopedMetric !== "expenses"))
+      (data.scopedMetric !== "income" && data.scopedMetric !== "expenses") ||
+      !isBreakdownParent(
+        data.scopedMetric === "income" ? data.incomeScope : data.expenseScope,
+      ))
   )
     throw new Error("Invalid History breakdown.");
   return {

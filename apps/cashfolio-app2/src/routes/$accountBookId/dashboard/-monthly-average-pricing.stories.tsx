@@ -199,8 +199,9 @@ export const HistoryPricing: Story = {
     const history = await monthlyHistory(canvas);
     await history.findByText("Total");
     const card = (id: string) => canvas.getByTestId("period-stat-card-" + id);
-    async function check(actual: RegExp) {
-      const total = await history.findByText("Total");
+    async function check(name: string, actual: RegExp) {
+      const figures = await history.findByRole("group", { name });
+      const total = within(figures).getByText("Total");
       await waitFor(() =>
         expect(total.nextElementSibling).toHaveTextContent(actual),
       );
@@ -209,7 +210,7 @@ export const HistoryPricing: Story = {
       await expect(
         history.getByRole("textbox", { name: "Metric" }),
       ).toHaveValue("Groceries");
-      await check(/CHF\s*100 · Partial Data/);
+      await check("Expenses / Food / Groceries", /CHF\s*100 · Partial Data/);
     }
     for (const [index, unit] of units.entries()) {
       await setUnit(canvasElement, unit);
@@ -219,15 +220,15 @@ export const HistoryPricing: Story = {
         await userEvent.click(history.getByText(view));
         if (index > 0 || view === "Yearly") await checkGroceries();
         await userEvent.click(card("income"));
-        await check(/— · Valuation unavailable/);
+        await check("Income", /— · Valuation unavailable/);
         await expect(card("income")).toHaveTextContent("—");
         await userEvent.click(card("gainsLosses"));
-        await check(/CHF\s*0$/);
+        await check("Gain/Loss", /CHF\s*0$/);
         await userEvent.click(card("expenses"));
         await expect(card("expenses")).toHaveTextContent(
           averaging ? "300 ⚠" : "600 ⚠",
         );
-        await check(/600 · Partial Data/);
+        await check("Expenses", /600 · Partial Data/);
         await selectGroceries(history);
         await checkGroceries();
         const picker = await history.findByRole("combobox", {

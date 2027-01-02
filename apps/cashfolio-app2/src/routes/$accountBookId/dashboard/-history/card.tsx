@@ -10,14 +10,12 @@ import {
   Card,
   Center,
   Group,
-  Anchor,
-  Breadcrumbs,
   SegmentedControl,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
-import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
+import { CategoryPath, useCategoryNavigation } from "./category-navigation";
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { useLookbackSelection } from "./use-lookback";
@@ -124,37 +122,11 @@ export function ReportHistoryCard(
     props.history;
   const { view, onChange } = props.history;
   const { metric } = view;
-  const { breakdown, path, snapshot } = props.history;
-  // Keep the chosen point through a drill, including while its chart remounts.
-  const heading = useRef<HTMLHeadingElement>(null);
-  const [selected, setSelected] = useState("");
-  const pointKey = JSON.stringify([snapshot, yearly, metric]);
-  const [previous, setPrevious] = useState({ view, pointKey });
-  if (previous.pointKey !== pointKey || previous.view !== view) {
-    setPrevious({ view, pointKey });
-    if (
-      previous.pointKey !== pointKey ||
-      !view.categories ||
-      props.history.pendingReturn
-    )
-      setSelected("");
-  }
+  const { breakdown, path } = props.history;
   const category = metric === "expenses" || metric === "income";
-  function show(next: HistoryScopeOption[], split: boolean) {
-    const current = next.at(-1);
-    // The category button disappears on drill. Keep keyboard focus in History.
-    if ((current?.value ?? "total") !== view.scope)
-      heading.current?.focus({ preventScroll: true });
-    onChange({
-      metric,
-      scope: current?.value ?? "total",
-      categories: {
-        path: next,
-        snapshot,
-        breakdown: split && current?.kind !== "account",
-      },
-    });
-  }
+  const { heading, selected, setSelected, show } = useCategoryNavigation(
+    props.history,
+  );
   const [lookback, setLookback] = useLookbackSelection(
     props.overview,
     props.navigation?.restore?.viewport ?? props.navigation?.restore?.lookback,
@@ -285,33 +257,7 @@ export function ReportHistoryCard(
                     </ActionIcon>
                   </Tooltip>
                 </div>
-                {category && path.length > 0 && (
-                  <Breadcrumbs styles={{ root: { flexWrap: "wrap" } }}>
-                    <Anchor
-                      component="button"
-                      size="sm"
-                      onClick={() => show([], true)}
-                    >
-                      {getHistoryMetricLabel(metric, t)}
-                    </Anchor>
-                    {path.map((node, index) =>
-                      index === path.length - 1 ? (
-                        <Text key={node.value} size="sm" fw={500}>
-                          {node.treeLabel ?? node.label}
-                        </Text>
-                      ) : (
-                        <Anchor
-                          component="button"
-                          key={node.value}
-                          size="sm"
-                          onClick={() => show(path.slice(0, index + 1), true)}
-                        >
-                          {node.treeLabel ?? node.label}
-                        </Anchor>
-                      ),
-                    )}
-                  </Breadcrumbs>
-                )}
+                <CategoryPath history={props.history} show={show} />
                 {showFallback && (
                   <Text role="status" c="dimmed" size="sm">
                     {t("reports:monthlyFallback")}
@@ -320,7 +266,6 @@ export function ReportHistoryCard(
                 <HistoryContent
                   {...props}
                   breakdown={breakdown}
-                  cancelBreakdown={() => show(path, false)}
                   drill={(child) => show([...path, child], true)}
                   lookback={lookback}
                   setLookback={setLookback}

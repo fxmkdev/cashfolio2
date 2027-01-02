@@ -120,7 +120,8 @@ hierarchy as stacked columns. The four largest children across the entire
 visible window get their own colors. The order is the same for every column.
 Expand **Other** for the remaining categories. Recalculate the ranking after all
 pages for a new window arrive. Keep colors for categories that remain in the top
-four.
+four. If the visible window has no activity, show the empty state and keep the
+range controls available to find earlier categories.
 
 Select a segment or use **Explore Period** to see amounts alongside the legend.
 The tooltip shows the same amounts and period total. A partial amount includes
@@ -212,10 +213,11 @@ measured zero when priced transactions cancel. Both History views use the
 selected scope's unscaled total and status. An unavailable total leaves a gap in
 the selected Yearly bar. Monthly bars keep their own actual amounts. Monthly
 History offers an expense category in the picker when at least one month has a
-nonzero converted amount. A category with only unpriced bookings is absent. If
-an earlier priced month makes a category eligible, use the selected month's own
-pricing status for its History total. Keep monthly scope lists separate from
-annual and standalone cache entries.
+nonzero converted amount. A category with only unpriced bookings is absent from
+the initial picker. Breakdown still shows it as unavailable and adds it to the
+picker while exploring its path. If an earlier priced month makes a category
+eligible, use the selected month's own pricing status for its History total.
+Keep monthly scope lists separate from annual and standalone cache entries.
 
 ### Display model
 

@@ -145,6 +145,37 @@ export const HistoricalIncome: Story = {
   },
 };
 
+export const EmptyWindow: Story = {
+  args: {
+    loadHistory: async (request) => {
+      const batch = await load(request);
+      return {
+        ...batch,
+        points: batch.points.map((point) => ({
+          ...point,
+          expenses: 0,
+          ...(request.data.breakdown && { children: [] }),
+        })),
+      };
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await userEvent.click(await card.findByRole("textbox", { name: "Metric" }));
+    await userEvent.click(
+      await card.findByRole("option", { name: "Expenses" }),
+    );
+    await userEvent.click(await card.findByText("Breakdown"));
+    await expect(
+      await card.findByText("No expenses were found for this period."),
+    ).toBeVisible();
+    await expect(card.getByRole("button", { name: "3Y" })).toBeEnabled();
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.selectOptions(picker, "2026-01");
+    await expect(picker).toHaveValue("2026-01");
+  },
+};
+
 export const DrillDown: Story = {
   play: async ({ canvasElement, args }) => {
     const card = await monthlyHistory(within(canvasElement));
