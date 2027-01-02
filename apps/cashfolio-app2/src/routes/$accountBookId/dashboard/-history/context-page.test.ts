@@ -1,4 +1,5 @@
 import { historyCalendar } from "./chart-range";
+import type { ReportHistoryBatch } from "./monthly-history";
 import { expect, it, vi } from "vitest";
 import { historyBatch, monthlyActuals, olderBook } from "./card.story-fixtures";
 import { readContextPage, type ContextSource } from "./context-page";
@@ -180,4 +181,41 @@ it("discards an obsolete response even when a loader ignores abort", async () =>
       controller.signal,
     ),
   ).rejects.toMatchObject({ name: "AbortError" });
+});
+
+it("shares total pages across metrics and validates each scoped page before combining values", async () => {
+  const metrics = [
+    { metric: "income", scope: "total", available: true },
+    { metric: "expenses", scope: "total", available: true },
+    { metric: "expenses", scope: "account:groceries", available: true },
+  ] satisfies ReportHistoryBatch["metrics"];
+  const loadHistory = vi.fn<LoadReportHistory>(async ({ data }) => {
+    const page = monthlyActuals(data);
+    return {
+      ...page,
+      freshness,
+      scopeSelection: {
+        ...base.scopeSelection,
+        expenses: data.expenseScope ?? "total",
+      },
+      points: page.points.map((p) => ({
+        ...p,
+        expenses: data.expenseScope ? 50 : 200,
+      })),
+    };
+  });
+  const read = () =>
+    readContextPage(
+      { ...source, base: { ...base, metrics }, loadHistory },
+      months,
+      { left: 47, last: 48 },
+      signal,
+    );
+  const result = await read();
+  expect(result?.[0].valuesBySeries?.map((v) => v?.amount)).toEqual([
+    2500, 200, 50,
+  ]);
+  expect(loadHistory).toHaveBeenCalledTimes(2);
+  loadHistory.mockResolvedValueOnce({ ...base, revision: "other" });
+  expect(await read()).toBeNull();
 });

@@ -21,7 +21,7 @@ export type StatCardData = {
 };
 
 type Selection = {
-  metric: HistoryMetric;
+  metric: HistoryMetric | undefined;
   onChange: (metric: HistoryMetric) => void;
 };
 

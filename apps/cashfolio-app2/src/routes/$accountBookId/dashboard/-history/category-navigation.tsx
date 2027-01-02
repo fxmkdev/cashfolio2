@@ -14,7 +14,12 @@ export function useCategoryNavigation(history: History) {
   const keepVisibleRange = useRef<(() => void) | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [selected, setSelected] = useState("");
-  const pointKey = JSON.stringify([snapshot, yearly, metric]);
+  const pointKey = JSON.stringify([
+    snapshot,
+    yearly,
+    metric,
+    history.selectedMetrics,
+  ]);
   const [previous, setPrevious] = useState({ view, pointKey });
   if (previous.pointKey !== pointKey || previous.view !== view) {
     setPrevious({ view, pointKey });

@@ -188,7 +188,7 @@ function ReportContent({
           selection={
             showHistory
               ? {
-                  metric: view.metric,
+                  metric: history.selectedMetrics ? undefined : view.metric,
                   onChange: (metric) => setView({ metric, scope: "total" }),
                 }
               : undefined

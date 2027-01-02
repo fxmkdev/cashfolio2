@@ -1,4 +1,6 @@
 import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
+import { useMetricComparison } from "./use-metric-comparison";
+import { sameSeries, type MetricSelection } from "./metric-comparison";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import {
@@ -128,7 +130,11 @@ function usePickerOptions(
   }, [options, path, metric]);
 }
 
-function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
+function useChartSeries(
+  props: HistoryRequestProps,
+  showHistory: boolean,
+  selectedMetrics?: MetricSelection[],
+) {
   const [view, onChange] = useState<ReportHistoryView>({
     metric: DEFAULT_HISTORY_METRIC,
     scope: "total",
@@ -170,7 +176,11 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
         : undefined;
     }
   }
-  const needsSeries = !!option;
+  // Keep the original selection for Stop Comparing, but only load it if visible.
+  const needsSeries =
+    !!option &&
+    (!selectedMetrics ||
+      selectedMetrics.some((item) => sameSeries(item, view)));
   const scoped = useReportHistory(props, kind, selection, needsSeries);
   // Anchor all reads to the original book data. A scope and its comparison
   // can both arrive after a new price publication.
@@ -178,7 +188,7 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
 
   // Bounded History batches can echo an absent scope. Check the period's
   // options before requesting it or showing its label.
-  const missing = !!(totals.data && selection && !option);
+  const missing = !!(!selectedMetrics && totals.data && selection && !option);
   const period = props.overview.selectedPeriodValue;
   useEffect(() => {
     if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
@@ -193,6 +203,7 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
     breakdown: !!categories?.breakdown,
     onChange,
     request,
+    totals,
     bookData: totals.data,
     options,
     pickerOptions,
@@ -245,7 +256,9 @@ export function useHistoryView(
   const annual = !!overview.multiYear;
   const [grouping, setYearly] = useState<boolean>();
   const yearly = grouping ?? (annual && !monthlySeries(overview));
-  const series = useChartSeries(props, showHistory);
+  const [selectedMetrics, setSelectedMetrics] = useState<MetricSelection[]>();
+  const series = useChartSeries(props, showHistory, selectedMetrics);
+  const metricRequest = useMetricComparison(props, series, selectedMetrics);
   // A drill into another Period reuses this component. Apply a snapshot only
   // on return, so ordinary header changes keep the user's latest view.
   const [previousReturn, setPreviousReturn] = useState<HistoryReturn>();
@@ -255,6 +268,7 @@ export function useHistoryView(
     setPreviousReturn(restore);
     setPendingReturn(restore);
     if (restore) {
+      setSelectedMetrics(undefined);
       series.onChange(restore.view);
       setYearly(restore.yearly);
     }
@@ -270,7 +284,7 @@ export function useHistoryView(
   const book = useComparisons(props, comparisonMode, count, series.bookData);
   const scoped = useComparisons(
     props,
-    series.option ? comparisonMode : "off",
+    series.option && !selectedMetrics ? comparisonMode : "off",
     count,
     series.bookData,
     series.selection,
@@ -287,12 +301,19 @@ export function useHistoryView(
   const onChange = useCallback(
     (view: ReportSelection) => {
       discardReturn();
+      setSelectedMetrics(undefined);
       changeView(view);
     },
     [discardReturn, changeView],
   );
   return {
     ...series,
+    selectedMetrics,
+    setMetrics(next?: MetricSelection[]) {
+      discardReturn();
+      setSelectedMetrics(next);
+    },
+    request: selectedMetrics ? metricRequest : series.request,
     onPickerChange(next: ReportSelection) {
       // The tree submits IDs only. Keep the verified path for a historical
       // parent, otherwise the next render would fall back to the book total.

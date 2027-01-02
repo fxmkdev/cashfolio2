@@ -1,4 +1,5 @@
 import { sameHistorySnapshot } from "./annual-history";
+import { combinePoints } from "./metric-comparison";
 import {
   isHistoryScopedMetric,
   type HistoryViewSelection,
@@ -60,6 +61,38 @@ export function missingPage(
 }
 
 export async function readContextPage(
+  source: ContextSource,
+  calendar: Calendar,
+  page: { left: number; last: number },
+  signal: AbortSignal,
+  exact?: Dates,
+) {
+  const metrics = source.base.metrics;
+  if (!metrics) return readSinglePage(source, calendar, page, signal, exact);
+  // Totals share one response. Each selected category or account has its own.
+  const read = (view: HistoryViewSelection) =>
+    readSinglePage({ ...source, view }, calendar, page, signal, exact);
+  const totals = metrics.find(
+    (item) => item.available && item.scope === "total",
+  );
+  const shared = totals && read(totals);
+  const batches = await Promise.all(
+    metrics.map((item) =>
+      !item.available
+        ? undefined
+        : item.scope === "total"
+          ? shared
+          : read(item),
+    ),
+  );
+  if (batches.some((batch) => batch === null)) return null;
+  return combinePoints(
+    metrics,
+    batches.map((batch) => batch ?? undefined),
+  );
+}
+
+async function readSinglePage(
   {
     overview,
     locale,

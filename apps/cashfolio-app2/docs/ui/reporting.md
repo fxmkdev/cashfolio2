@@ -121,6 +121,37 @@ Chart**. Escape dismisses an open menu first, then clears a selected point, then
 closes the expanded view. Following a point action leaves the expanded view.
 Back restores the point in the regular card and focuses **Explore Period**.
 
+### Compare Metrics in Dashboard History
+
+Open **Compare Metrics** to start with the current metric and scope. Choose two
+or three distinct series from the same family. **Income vs. Expenses**,
+**Savings vs. Gain/Loss** and **Assets vs. Liabilities** fill the editor with
+book totals. Edit the choices before selecting **Apply**. Changing the first
+series to another family clears incompatible choices.
+
+- Period amounts use grouped columns. For example, compare two expense
+  categories with total Expenses. Closing balances use lines with markers on
+  closing dates. Compare individual accounts under Net Worth to keep their
+  signed balances.
+- The legend shows each current report total or closing balance. **Compare
+  With** still applies to other cards. It adds no baselines or changes to this
+  chart. Hover, select a point or use **Explore Period** to inspect the same
+  dates across series. Detail links are available in the single-metric view.
+- Keep the selection across report changes. Flag unavailable scopes and restore
+  them when available again. A priced zero remains selectable. Missing
+  valuations leave gaps and partial amounts keep their warnings.
+- **Edit Comparison** reopens the selection. **Stop Comparing** restores the
+  previous metric and its available settings, including Lines or Breakdown.
+  **Show History** or a summary card selection opens that requested view.
+  Monthly and yearly grouping, visible dates and chart expansion remain usable
+  during comparisons.
+
+See the Storybook examples for period amounts on
+[desktop](compare-metrics/amounts.png) and
+[mobile](compare-metrics/amounts-narrow.png), and for closing balances on
+[desktop](compare-metrics/balances.png) and
+[mobile](compare-metrics/balances-narrow.png).
+
 ### Income and Expenses in History
 
 The Dashboard opens **Total**, including when using **Show History**. Choose

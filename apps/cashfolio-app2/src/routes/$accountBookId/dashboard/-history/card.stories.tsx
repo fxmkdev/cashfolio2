@@ -1,6 +1,7 @@
 import type { StoryObj } from "@storybook/react-vite";
 import {
   expectActiveRange,
+  openMetricEditor,
   monthlyHistory,
   selectGroceries,
 } from "./card.story-helpers";
@@ -362,5 +363,38 @@ export const SoleReportPreset: Story = {
     await userEvent.click(card.getByRole("button", { name: "Report" }));
     await waitFor(() => expect(periods()).toHaveLength(4));
     await expectActiveRange(card, "Report");
+  },
+};
+
+export const MissingComparisonCategory: Story = {
+  name: "Unavailable Comparison Series",
+  args: { loadHistory: loadWithDecember(false) },
+  render: (args) => <YearNavigation {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = await monthlyHistory(canvas);
+    await selectGroceries(card);
+    const { editor } = await openMetricEditor(canvasElement);
+    await userEvent.click(editor.getByRole("textbox", { name: "Series 2" }));
+    await userEvent.click(
+      await editor.findByRole("option", { name: "Expenses" }),
+    );
+    await userEvent.click(editor.getByRole("button", { name: "Apply" }));
+    await expect(await card.findByText(/600/)).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Previous Period" }),
+    );
+    await expect(
+      await card.findByText("Unavailable for this period"),
+    ).toBeVisible();
+    await expect(card.getByText(/Expenses \/ Food \/ Groceries/)).toBeVisible();
+    await expect(card.queryByText(/Showing the total/)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Next Period" }));
+    await expect(await card.findByText(/600/)).toBeVisible();
+    await expect(card.queryByText("Unavailable for this period")).toBeNull();
+    await userEvent.click(card.getByRole("button", { name: "Stop Comparing" }));
+    await expect(
+      await card.findByRole("textbox", { name: "Metric" }),
+    ).toHaveValue("Groceries");
   },
 };

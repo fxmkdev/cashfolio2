@@ -44,3 +44,17 @@ export async function expectActiveRange(
     ),
   );
 }
+export async function openMetricEditor(canvasElement: HTMLElement) {
+  const history = await monthlyHistory(within(canvasElement));
+  const trigger = await history.findByRole("button", {
+    name: "Compare Metrics",
+  });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  await userEvent.click(trigger);
+  const editor = within(
+    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Compare Metrics",
+    }),
+  );
+  return { history, editor };
+}

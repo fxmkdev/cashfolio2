@@ -1,4 +1,5 @@
 import type { PeriodHistoryPoint } from "@/server/period-history";
+import type { TimelinePoint } from "./metric-comparison";
 import {
   isAreaHistoryMetric,
   type HistoryMetric,
@@ -124,7 +125,7 @@ export function historyPointIssue(
 }
 
 export function historyPointChoices(
-  points: PeriodHistoryPoint[],
+  points: TimelinePoint[],
   overview: HistoryCoverage,
   metric: HistoryMetric,
   locale: UserLocale,
@@ -132,7 +133,14 @@ export function historyPointChoices(
   const labels = pointLabels(locale);
   return points.flatMap((point) => {
     const issue = historyPointIssue(point, metric);
-    if (issue === "unavailable") return [];
+    if (
+      point.valuesBySeries
+        ? !point.valuesBySeries.some(
+            (value) => value && value.issue !== "unavailable",
+          )
+        : issue === "unavailable"
+    )
+      return [];
     const range = historyPointPeriod(point, overview);
     if (!range) return [];
     return [

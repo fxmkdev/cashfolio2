@@ -1,5 +1,6 @@
 import type {
   AgAreaSeriesOptions,
+  AgLineSeriesOptions,
   AgBarSeriesOptions,
   AgCartesianChartOptions,
 } from "ag-charts-community";
@@ -43,20 +44,33 @@ export function interactiveOptions(
   onSelect: (period: string) => void,
 ): AgCartesianChartOptions {
   const series = options.series?.[0];
-  if (series?.type !== "bar" && series?.type !== "area") return options;
+  if (
+    series?.type !== "bar" &&
+    series?.type !== "area" &&
+    series?.type !== "line"
+  )
+    return options;
   const listeners = {
     ...series.listeners,
     seriesNodeClick: ({ datum }: { datum: { periodValue: string } }) =>
       onSelect(datum.periodValue),
   };
-  if (series.type === "area") {
-    const marker = series.marker;
+  if (series.type === "area" || series.type === "line") {
     return {
       ...options,
-      series: [
-        {
-          ...series,
-          listeners,
+      series: options.series?.map((item) => {
+        if (
+          item.type !== series.type ||
+          (item.type !== "area" && item.type !== "line")
+        )
+          return item;
+        const marker = item.marker;
+        return {
+          ...item,
+          listeners: {
+            ...item.listeners,
+            seriesNodeClick: listeners.seriesNodeClick,
+          },
           cursor: "pointer",
           nodeClickRange: 12,
           marker: {
@@ -68,8 +82,8 @@ export function interactiveOptions(
                 : base;
             },
           },
-        } satisfies AgAreaSeriesOptions,
-      ],
+        } satisfies AgAreaSeriesOptions | AgLineSeriesOptions;
+      }),
     };
   }
   return {

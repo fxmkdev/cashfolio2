@@ -281,6 +281,32 @@ test("report page persists card state, drill state, and table expansion across r
   ).toBeVisible();
 });
 
+test("compares metrics in expanded History without changing the report or its drill actions", async ({
+  page,
+}) => {
+  const source = `/${seeded.accountBookId}/dashboard?period=2026-04`;
+  await page.goto(source);
+  const history = page.getByRole("region", { name: "Monthly History" });
+  await history.getByRole("button", { name: "Expand Chart" }).click();
+  await history.getByRole("button", { name: "Compare Metrics" }).click();
+  const dialog = page.getByRole("dialog", { name: "Compare Metrics" });
+  await dialog.getByRole("button", { name: "Income vs. Expenses" }).click();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  const picker = history.getByRole("combobox", { name: "Explore Period" });
+  await picker.selectOption("2026-04");
+  await expect(history.getByRole("status")).toContainText(/Income.*Expenses/);
+  await expect(
+    history.getByRole("button", { name: "Dashboard", exact: true }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(source);
+  await history.getByRole("button", { name: "Restore Chart" }).click();
+  await expect(picker).toHaveValue("2026-04");
+  await history.getByRole("button", { name: "Stop Comparing" }).click();
+  await expect(history.getByRole("textbox", { name: "Metric" })).toHaveValue(
+    "Total Return",
+  );
+});
+
 test("period picker keeps monthly history and the selected metric when switching to a year", async ({
   page,
 }) => {
