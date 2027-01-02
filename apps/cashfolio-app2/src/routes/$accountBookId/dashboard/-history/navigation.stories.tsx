@@ -235,7 +235,10 @@ export const ChooseDuringRestore: Story = {
     await within(picker).findByRole("option", { name: "December 2025" });
     await expect(picker).toHaveValue("2026-01");
     await expect(picker).not.toHaveFocus();
-    await expect(card.getByRole("status")).toHaveTextContent("January 2026");
+    // AG Charts clears its own live status after React updates the picker.
+    await waitFor(() =>
+      expect(card.getByRole("status")).toHaveTextContent("January 2026"),
+    );
   },
 };
 

@@ -4,6 +4,7 @@ import {
   Group,
   Loader,
   NativeSelect,
+  Skeleton,
   Stack,
   Text,
 } from "@mantine/core";
@@ -50,6 +51,23 @@ export function HistoryFailure({
       >
         {stale ? t("reload") : t("retry")}
       </Button>
+    </Group>
+  );
+}
+
+// Match the wrapping figures and range controls, including their second row on phones.
+export function SummaryPlaceholder({ loading }: { loading: boolean }) {
+  return (
+    <Group
+      gap="xs"
+      aria-hidden
+      className={loading ? undefined : styles.placeholder}
+    >
+      <Stack gap={0} w={140}>
+        <Skeleton height={20} width="70%" />
+        <Skeleton height={22} mt={6} />
+      </Stack>
+      <Skeleton className={styles.controls} height={28} width={180} />
     </Group>
   );
 }

@@ -232,3 +232,10 @@ export function loadWithDecember(available: boolean): LoadReportHistory {
     };
   };
 }
+
+export const lookbackOverview = {
+  ...deriveOverviewFromSelectedPeriodValue("2025-06"),
+  maxDate: "2026-03-18",
+  minBookingDate: "2019-03-14",
+  periodDateRange: { from: "2025-06-01", to: "2025-06-30" },
+};

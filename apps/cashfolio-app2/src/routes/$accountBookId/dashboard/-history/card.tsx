@@ -8,7 +8,6 @@ import {
   Tooltip,
   Card,
   SegmentedControl,
-  Skeleton,
   Stack,
   Text,
   Title,
@@ -22,7 +21,7 @@ import type { useHistoryView } from "./use-history-view";
 import type { HistoryScopeOption } from "@/shared/reporting/history-scope";
 import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { HistoryPlaceholder } from "./lookback-status";
+import { HistoryPlaceholder, SummaryPlaceholder } from "./lookback-status";
 import { HistoryChart, type HistoryProps } from "./history-chart";
 import styles from "./card.module.css";
 import type { useReportHistory } from "./use-report-history";
@@ -52,15 +51,7 @@ function HistoryContent({
   if (request.loading || request.error || data === null) {
     return (
       <>
-        <Stack
-          gap={0}
-          w={140}
-          aria-hidden
-          className={request.loading ? undefined : styles.placeholder}
-        >
-          <Skeleton height={20} width="70%" />
-          <Skeleton height={22} mt={6} />
-        </Stack>
+        <SummaryPlaceholder loading={request.loading} />
         <HistoryPlaceholder
           request={request}
           yearly={yearly}
@@ -183,7 +174,10 @@ export function ReportHistoryCard(
               p="md"
             >
               <Stack gap="xs" className={styles.content}>
-                <div className={styles.header}>
+                <div
+                  className={styles.header}
+                  data-pending={!request.data || undefined}
+                >
                   <Title
                     ref={heading}
                     order={4}
@@ -203,7 +197,7 @@ export function ReportHistoryCard(
                       setYearly(value === "year");
                     }}
                   />
-                  {category && option?.kind !== "account" && request.data && (
+                  {category && option?.kind !== "account" && (
                     <SegmentedControl
                       className={styles.mode}
                       aria-label={t("reports:historyDisplay")}

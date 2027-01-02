@@ -219,7 +219,8 @@ function useLines(
   const canAccumulate =
     first.slice(0, size) !== overview.periodDateRange.to.slice(0, size);
   if (
-    !series.request.data?.points.length ||
+    // Reserve the hidden button in the wrapping header until the view resolves.
+    series.request.data?.points.length === 0 ||
     isAreaHistoryMetric(series.view.metric) ||
     (series.view.metric === "cashFlow" && !overview.hasCashAccounts)
   )

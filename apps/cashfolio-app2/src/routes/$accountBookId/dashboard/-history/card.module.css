@@ -54,6 +54,7 @@
 }
 
 .placeholder,
+.header[data-pending] :is(.mode, .lines),
 .controls[data-pending] {
   visibility: hidden;
 }
