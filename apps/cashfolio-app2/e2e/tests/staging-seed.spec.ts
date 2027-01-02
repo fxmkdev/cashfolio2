@@ -446,7 +446,17 @@ test("configured testers can switch to empty and valuation edge-case books", asy
   await page.getByRole("button", { name: household.name, exact: true }).click();
   await page.getByRole("menuitem", { name: empty.name, exact: true }).click();
   await expect(page).toHaveURL(`/${empty.id}/dashboard`);
-  await page.getByRole("link", { name: "Accounts", exact: true }).click();
+  const accountsLink = page.getByRole("link", {
+    name: "Accounts",
+    exact: true,
+  });
+  const emptyAccountsPath = `/${empty.id}/accounts`;
+  await expect(accountsLink).toHaveAttribute(
+    "href",
+    new RegExp(`^${emptyAccountsPath}(?:\\?|$)`),
+  );
+  await accountsLink.click();
+  await expect(page).toHaveURL((url) => url.pathname === emptyAccountsPath);
   await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Add Account", exact: true }),
@@ -456,6 +466,9 @@ test("configured testers can switch to empty and valuation edge-case books", asy
     .getByRole("menuitem", { name: edgeCases.name, exact: true })
     .click();
   await expect(page).toHaveURL(`/${edgeCases.id}/dashboard`);
+  await expect(
+    page.getByRole("button", { name: edgeCases.name, exact: true }),
+  ).toBeVisible();
   await page.goto(`/${edgeCases.id}/accounts?tab=ASSET`);
   await scrollGridToRight(page);
   await expect(
