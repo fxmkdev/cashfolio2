@@ -55,10 +55,10 @@ it.each([3, 5, 10, 2])(
   },
 );
 
-it("takes the signed scope total from the overview even when annual amounts round differently", () => {
+it("takes the scope total from the overview even when annual amounts round differently", () => {
   const props = settings();
-  props.overview.historyScopeTotals!.expenses["account:groceries"] = -51;
-  props.points[4].expenses = -51.04;
+  props.overview.historyScopeTotals!.expenses["account:groceries"] = 51.05;
+  props.points[4].expenses = 51.04;
   const { amount, options } = annualChartModel(
     {
       ...props,
@@ -67,13 +67,13 @@ it("takes the signed scope total from the overview even when annual amounts roun
     },
     englishReportT,
   );
-  expect(amount).toBe(-51);
+  expect(amount).toBe(51.05);
   const renderer = options.series![0].tooltip!.renderer as (
     p: unknown,
   ) => unknown;
   expect(renderer({ datum: options.data![4] })).toEqual({
     heading: "2025",
-    data: [{ label: "Expenses / Groceries", value: "-€51.04" }],
+    data: [{ label: "Expenses / Groceries", value: "€51.04" }],
   });
 });
 

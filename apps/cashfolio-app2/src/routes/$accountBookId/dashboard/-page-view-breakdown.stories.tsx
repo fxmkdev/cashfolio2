@@ -4,7 +4,12 @@ import { reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 
-import { snapshot, loadAverages } from "./-breakdown.story-fixtures";
+import {
+  snapshot,
+  loadAverages,
+  loadPartialAverages,
+  unpricedFees,
+} from "./-breakdown.story-fixtures";
 const meta = { ...reportPageStoryMeta, title: "Screens/Dashboard/Overview" };
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -128,67 +133,17 @@ export const BreakdownTableModeSmoke: Story = {
   tags: ["regression", "!autodocs"],
 };
 
-const unvaluedGroceries = {
-  id: "account:groceries",
-  kind: "account" as const,
-  name: "Groceries",
-  parentId: undefined,
-};
-
-export const SignedBreakdownAmounts: Story = {
-  name: "Signed Breakdown Amounts Interaction Test",
+export const PartialBreakdownAmounts: Story = {
+  name: "Partial Breakdown Amounts Interaction Test",
   args: {
     overview: {
       ...baseOverview,
-      stats: { ...baseOverview.stats, expenses: -20 },
       expenseBreakdown: {
         ...baseOverview.expenseBreakdown,
-        items: [],
-        hierarchy: [],
-        totalAmount: 0,
-        unvaluedRows: [unvaluedGroceries],
-        tableHierarchy: [
-          {
-            id: "account:refund",
-            label: "Refund",
-            kind: "account",
-            amount: -20,
-            children: [],
-          },
-        ],
+        unvaluedRows: [unpricedFees],
       },
     },
-    loadBreakdownAverages: async () => ({
-      ...snapshot,
-      averages: {
-        count: 2,
-        ranges: [
-          { from: "2026-01-01T00:00:00.000Z", to: snapshot.periodDateRange.to },
-        ],
-        income: { total: 0, skipped: 0, rows: [] },
-        expense: {
-          total: 35,
-          skipped: 0,
-          rows: [
-            { ...unvaluedGroceries, average: 30 },
-            {
-              id: "account:refund",
-              kind: "account",
-              name: "Refund",
-              parentId: undefined,
-              average: -10,
-            },
-            {
-              id: "account:travel",
-              kind: "account",
-              name: "Travel",
-              parentId: undefined,
-              average: 15,
-            },
-          ],
-        },
-      },
-    }),
+    loadBreakdownAverages: loadPartialAverages,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -197,15 +152,14 @@ export const SignedBreakdownAmounts: Story = {
     );
     await userEvent.click(control.getByRole("radio", { name: "Table" }));
     const table = within(await canvas.findByTestId("period-breakdown-table"));
-    await expect(await table.findByText("Travel")).toBeVisible();
-    await expect(table.getByText("Refund")).toBeVisible();
-    await expect(table.getAllByText("-20")).toHaveLength(2);
-    await expect(table.getByText("0")).toBeVisible();
-    await expect(table.getByText("-10")).toBeVisible();
-    await expect(table.getByText("Groceries")).toBeVisible();
-    await expect(table.getByText("—")).toBeVisible();
-    await expect(table.getByText("30")).toBeVisible();
-    await expect(table.getByText("35")).toBeVisible();
+    const travel = within(await table.findByRole("row", { name: /Travel/ }));
+    await expect(travel.getByText("0")).toBeVisible();
+    await expect(travel.getByText("30")).toBeVisible();
+    const fees = within(table.getByRole("row", { name: /Fees/ }));
+    await expect(fees.getAllByText("—")).toHaveLength(2);
+    const total = within(table.getByRole("row", { name: /Total/ }));
+    await expect(total.getByText("5,500")).toBeVisible();
+    await expect(total.getByText("5,530")).toBeVisible();
   },
   tags: ["regression", "!autodocs"],
 };

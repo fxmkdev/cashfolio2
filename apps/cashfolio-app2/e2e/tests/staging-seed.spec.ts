@@ -790,7 +790,7 @@ test("the sample CSV imports into the configured synthetic bank account", async 
   const descriptions = [
     "Demo statement groceries",
     "Demo statement restaurant abroad",
-    "Demo statement refund",
+    "Demo statement freelance payment",
   ];
   const counterAccounts = ["Groceries", "Restaurants", "Freelance income"];
   for (let rowIndex = 0; rowIndex < descriptions.length; rowIndex += 1) {

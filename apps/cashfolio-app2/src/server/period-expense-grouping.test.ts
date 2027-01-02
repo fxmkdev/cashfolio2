@@ -68,7 +68,7 @@ describe("expense breakdown grouping", () => {
     });
   });
 
-  test("keeps only positive-net buckets and computes percentages", () => {
+  test("excludes inactive and invalid negative buckets when computing percentages", () => {
     const breakdown = buildBreakdownItems([
       {
         id: "group:housing",
@@ -83,8 +83,14 @@ describe("expense breakdown grouping", () => {
         amount: toMoney(1100),
       },
       {
-        id: "account:refunds",
-        label: "Refunds",
+        id: "account:travel",
+        label: "Travel",
+        kind: "account",
+        amount: toMoney(0),
+      },
+      {
+        id: "account:invalid",
+        label: "Invalid Credit",
         kind: "account",
         amount: toMoney(-200),
       },

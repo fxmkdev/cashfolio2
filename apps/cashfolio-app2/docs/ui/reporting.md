@@ -211,9 +211,9 @@ changes from the unrounded quotient in cards, charts and grids. Include the
 signed total change and period count even if the average rounds to zero.
 
 Use `flow(metric, scope)` with a History scope ID or the default `total`. Use
-`table` for signed Income and Expenses rows and retain `unvaluedRows` for
-categories with only missing conversions. Use `gainLoss` for the selected
-grouping and pass the original summary or node to `fundMovements` for
+`table` for Income and Expenses rows and retain `unvaluedRows` for categories
+with only missing conversions. Use `gainLoss` for the selected grouping and pass
+the original summary or node to `fundMovements` for
 [Flow of Funds valuations](../server/reporting.md#flow-of-funds-valuation).
 
 Plot unrounded amounts divided by the covered count so that even a small average
@@ -361,7 +361,9 @@ full width of the card for the selected breakdown.
   returning 2,000 shows a single inflow of 1,000. Select it to see both
   transactions. Separate accounts in the same group never cancel each other.
   Accounts with equal inflows and outflows remain available in the table.
-- Income and expense categories keep payments and refunds on separate sides.
+- Income categories contribute inflows and Expense categories contribute
+  outflows.
+  [Refunds use balance accounts](../server/reporting.md#income-expenses-and-refunds).
   Select a category to see transactions for that direction. The Sources & Uses
   table and balance reconciliation retain gross inflows and outflows.
 - **Group Accounts By** applies to financial accounts in Sources & Uses,
@@ -405,8 +407,8 @@ select Cash in Flow of Funds.
   activity. Omit the tick for an unavailable comparison or when **Compare With**
   is set to **No Comparison**.
 - The tooltip shows Amount and Share. During comparison, include the baseline
-  and signed change once in the tooltip. If refunds leave a zero or negative net
-  total, show a dash for Share.
+  and signed change once in the tooltip. Show a dash for Share when the total is
+  zero or defensively when it is negative.
 - Double-click a current bar to drill into a group or open the current ledger. A
   marker outside the current bar never opens a ledger. A single-period
   comparison cell in the table opens the exact ledger dates, even when it shows

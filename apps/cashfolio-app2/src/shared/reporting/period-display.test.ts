@@ -19,10 +19,10 @@ function overview(yearCount = 5, requestedYears: YearSpan = 5) {
     historyScopeTotals: {
       income: {},
       expenses: {
-        "group:food": 36000,
-        "account:groceries": 36000,
+        "group:food": 21600,
+        "account:groceries": 21600,
         "account:repair": 1200,
-        "account:refund": -7200,
+        "account:rent": 7200,
       },
       cashFlow: {},
     },
@@ -46,22 +46,22 @@ describe("period display", () => {
     },
   );
   it.each([
-    ["total", 36000, 1200, -7200],
-    ["annualAverage", 7200, 240, -1440],
-    ["monthlyAverage", 600, 20, -120],
+    ["total", 21600, 1200, 7200],
+    ["annualAverage", 4320, 240, 1440],
+    ["monthlyAverage", 360, 20, 120],
   ] as const)(
     "keeps the same scopes, signs, rate and closing balances in %s",
-    (unit, groceries, repair, refund) => {
+    (unit, groceries, repair, rent) => {
       const report = overview();
       const display = buildPeriodDisplay(report, unit);
       expect(display.overview).toBe(report);
       expect(display.flow("expenses", "group:food").value).toBe(groceries);
       expect(display.flow("expenses", "account:groceries")).toMatchObject({
         value: groceries,
-        total: 36000,
+        total: 21600,
       });
       expect(display.flow("expenses", "account:repair").value).toBe(repair);
-      expect(display.flow("expenses", "account:refund").value).toBe(refund);
+      expect(display.flow("expenses", "account:rent").value).toBe(rent);
       expect(display.flow("expenses", "account:inactive").value).toBe(0);
       expect(display.flow("cashFlow").value).toBe(-repair);
       expect(display.savingsRate).toBe(0.25);

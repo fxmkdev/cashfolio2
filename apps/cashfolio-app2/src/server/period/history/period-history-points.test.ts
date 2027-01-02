@@ -33,7 +33,7 @@ describe("getPeriodHistory", () => {
         valuation: {
           expenses: args.period === "2025" ? "partial" : "unavailable",
         },
-        scopedMetricValue: args.period === "2025" ? -45 : 0,
+        scopedMetricValue: args.period === "2025" ? 45 : 0,
       }));
       const result = await getPeriodHistory({
         data: {
@@ -57,7 +57,7 @@ describe("getPeriodHistory", () => {
         valuation: { expenses: "unavailable" },
       });
       expect(points.at(-1)).toMatchObject({
-        expenses: -45,
+        expenses: 45,
         incomplete: { balances: false, flows: true },
         valuation: { expenses: "partial" },
       });

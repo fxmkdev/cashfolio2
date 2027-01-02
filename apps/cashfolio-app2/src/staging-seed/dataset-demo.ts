@@ -209,16 +209,18 @@ function leisureAndPersonal({ age, year, m, slot, spend, vary }: Payments) {
     spend(18, "tickets", "Concert tickets", vary("64", "18", 11, 2));
 }
 
-function householdEvents({ age, m, spend, receive }: Payments) {
+function householdEvents({ age, m, spend, receive, on, target }: Payments) {
   // One-off events are tied to the same years as the rent, job and car changes.
   if (age === 4 && m === 1)
     spend(9, "furniture", "Furnishing the first apartment", "6200");
   if (age === 5 && m === 8)
     spend(14, "repairs", "Washing machine repair", "580");
+  if (age === 8 && m === 4)
+    spend(18, "electronics", "Home office computer", "1890");
   if (age === 8 && m === 12)
-    spend(22, "electronics", "Laptop purchase", "1890");
+    spend(22, "laptop-deposit", "Deposit for a loaner laptop", "1890");
   if (age === 9 && m === 1)
-    receive(6, "electronics", "Laptop returned under warranty", "1890");
+    receive(6, "laptop-deposit", "Deposit refunded on laptop return", "1890");
   if (age === 11 && m === 1) {
     receive(1, "loan", "Personal loan disbursement", "15000");
     spend(4, "moving", "Movers and end-of-lease cleaning", "3250");
@@ -228,6 +230,18 @@ function householdEvents({ age, m, spend, receive }: Payments) {
     receive(2, "closed-car-loan", "Car loan disbursement", "12000");
     spend(3, "closed-car", "Used car purchase", "16800");
   }
+  // Four annual charges reduce the car's carrying value to its sale price.
+  if (age >= 6 && age < 10 && m === 12)
+    on(31, (date) =>
+      transfer(
+        target,
+        date,
+        "Annual car depreciation",
+        "closed-car",
+        "car-depreciation",
+        "2575",
+      ),
+    );
   if (age === 10 && m === 1)
     receive(3, "closed-car", "Car sold after switching to rail", "6500");
   if (age === 3 && m === 5)

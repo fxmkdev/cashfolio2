@@ -62,15 +62,14 @@ function expense(
 }
 const group = { id: "food", name: "Food", parentGroupId: null };
 const request = { accountBookId: "book", valuationMode: "annual" as const };
-it("separates missing, offset, refund and empty scopes without losing the partial parent", async () => {
+it("separates missing, sub-cent, priced and empty scopes without losing the partial parent", async () => {
   const baseData = createBaseData({
     overrides: {
       allAccountGroups: [group],
       equityBookings: [
         expense("1", "unknown", 50, "EUR"),
-        expense("2", "refund", -21),
-        expense("3", "offset", 30),
-        expense("4", "offset", -30),
+        expense("2", "groceries", 21),
+        expense("3", "tiny", 0.004),
       ],
     },
   });
@@ -83,17 +82,17 @@ it("separates missing, offset, refund and empty scopes without losing the partia
   expect(total.metrics.scopeOptions.expenses.map((a) => a.value)).toEqual(
     expect.arrayContaining([
       "account:unknown",
-      "account:offset",
-      "account:refund",
+      "account:tiny",
+      "account:groceries",
       "group:food",
     ]),
   );
   expect(total.cacheableFromPermanentValuationCache).toBe(false);
   for (const [scope, value, issue] of [
-    ["group:food", -21, "partial"],
+    ["group:food", 21, "partial"],
     ["account:unknown", 0, "unavailable"],
-    ["account:refund", -21, undefined],
-    ["account:offset", 0, undefined],
+    ["account:groceries", 21, undefined],
+    ["account:tiny", 0, undefined],
     ["account:empty", 0, undefined],
   ] as const) {
     const { metrics } = await load({
@@ -118,7 +117,8 @@ it("separates missing, offset, refund and empty scopes without losing the partia
   expect(standalone.metrics.valuation).toBeUndefined();
   expect(standalone.metrics.scopeOptions.expenses.map((a) => a.value)).toEqual([
     "group:food",
-    "account:refund",
+    "account:groceries",
+    "account:tiny",
   ]);
 });
 
@@ -142,6 +142,7 @@ it("keeps missing cash and gain scopes available while an unpriced expense is no
           bookings: [
             {
               ...missing,
+              value: toMoney(-25),
               account: {
                 id: "cash",
                 name: "Cash",
@@ -153,7 +154,6 @@ it("keeps missing cash and gain scopes available while an unpriced expense is no
             {
               ...missing,
               id: "other",
-              value: toMoney(-25),
               account: {
                 id: "unknown",
                 name: "Expense",

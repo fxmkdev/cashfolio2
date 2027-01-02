@@ -14,6 +14,7 @@ import { validateGainLossSimpleTransactionInvariant } from "../shared/transactio
 import { readStatementImportCsvFormat } from "../shared/statement-import-csv-format";
 import {
   GAIN_LOSS_ACCOUNT_KEY,
+  generateBenchmarkDataset,
   generateStagingDataset,
   generateStatementImportSample,
   getZurichToday,
@@ -160,6 +161,8 @@ it("uses curated asset classes for active and archived demo balance accounts", (
     "closed-cs-aapl": defaultAssetClassIds.LISTED_EQUITIES,
     "closed-cs-msft": defaultAssetClassIds.LISTED_EQUITIES,
     "closed-car-loan": null,
+    "closed-car": null,
+    "laptop-deposit": null,
   });
   expect(classifications("edge-cases")).toEqual({
     current: defaultAssetClassIds.BANK_DEPOSITS,
@@ -518,6 +521,28 @@ describe("staging synthetic dataset", () => {
     }
   });
 
+  it("books income as credits and expenses as debits in both seed profiles", () => {
+    for (const book of [
+      ...dataset.books,
+      ...generateBenchmarkDataset(today).books,
+    ]) {
+      const subtypes = new Map(
+        book.accounts.map((a) => [a.key, a.equityAccountSubtype]),
+      );
+      for (const booking of allBookings(book)) {
+        const subtype = subtypes.get(booking.accountKey);
+        if (subtype === EquityAccountSubtype.INCOME)
+          expect(new Decimal(booking.value).lt(0), booking.description).toBe(
+            true,
+          );
+        if (subtype === EquityAccountSubtype.EXPENSE)
+          expect(new Decimal(booking.value).gt(0), booking.description).toBe(
+            true,
+          );
+      }
+    }
+  });
+
   it("uses valid logical links and metadata compatible with each account", () => {
     for (const book of dataset.books) {
       const accounts = new Map(
@@ -792,7 +817,7 @@ describe("staging synthetic dataset", () => {
     ).toEqual(["2026-09-30", "2026-10-01"]);
   });
 
-  it("provides a matching import sample with signs, original currency and a refund", () => {
+  it("provides a matching import sample with signs, original currency and a freelance payment", () => {
     const account = household.accounts.find(
       (account) => account.key === "current",
     )!;
@@ -804,7 +829,7 @@ describe("staging synthetic dataset", () => {
         "date,amount,original amount,original currency,exchange rate,description",
         "2026-10-10,-54.60,,,,Demo statement groceries",
         "2026-10-10,-42.75,-45.00,EUR,0.95,Demo statement restaurant abroad",
-        "2026-10-10,125.00,,,,Demo statement refund",
+        "2026-10-10,125.00,,,,Demo statement freelance payment",
         "",
       ].join("\n"),
     );

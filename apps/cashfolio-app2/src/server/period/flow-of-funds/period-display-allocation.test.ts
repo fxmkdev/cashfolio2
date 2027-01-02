@@ -189,7 +189,9 @@ describe("multi-year allocation movements", () => {
         id: String(i),
         bookings: [
           leg("USD", amount, day, null, "USD"),
-          leg("Tax", -amount, day, expense, "USD"),
+          amount > 0
+            ? leg("Interest", -amount, day, income, "USD")
+            : leg("Tax", -amount, day, expense, "USD"),
         ],
       };
     });

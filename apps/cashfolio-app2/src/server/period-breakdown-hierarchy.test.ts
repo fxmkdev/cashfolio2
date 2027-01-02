@@ -115,7 +115,7 @@ describe("breakdown hierarchy", () => {
     ]);
   });
 
-  test("prunes non-positive branches after account-level accumulation", () => {
+  test("defensively prunes a branch cancelled by an invalid negative row", () => {
     const { hierarchy, tableHierarchy } = buildBreakdownHierarchyWithMeta({
       includeTableHierarchy: true,
       items: [
@@ -126,8 +126,8 @@ describe("breakdown hierarchy", () => {
           amount: toMoney(1000),
         },
         {
-          accountId: "account-refund",
-          accountName: "Refund",
+          accountId: "invalid-credit",
+          accountName: "Invalid Credit",
           groupId: "rent",
           amount: toMoney(-1000),
         },
@@ -142,7 +142,7 @@ describe("breakdown hierarchy", () => {
       amount: 0,
       children: [
         { id: "account:account-rent", amount: 1000 },
-        { id: "account:account-refund", amount: -1000 },
+        { id: "account:invalid-credit", amount: -1000 },
       ],
     });
   });
@@ -223,7 +223,7 @@ describe("breakdown hierarchy", () => {
     ).toEqual(["group:housing", "group:food"]);
   });
 
-  test("flags hidden amount discrepancies when pruned leaves affect parent totals", () => {
+  test("flags discrepancies when an invalid negative leaf affects parent totals", () => {
     const result = buildBreakdownHierarchyWithMeta({
       items: [
         {
@@ -233,8 +233,8 @@ describe("breakdown hierarchy", () => {
           amount: toMoney(100),
         },
         {
-          accountId: "account-refund",
-          accountName: "Refund",
+          accountId: "invalid-credit",
+          accountName: "Invalid Credit",
           groupId: "rent",
           amount: toMoney(-20),
         },

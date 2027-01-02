@@ -14,8 +14,7 @@ function figures(
   const points = amounts.map((value, index) => ({
     ...historyBatch.points[0],
     periodValue: String(2023 + index),
-    expenses: value,
-    netWorth: value,
+    ...(balance ? { netWorth: value } : { expenses: value }),
   }));
   return renderReport(
     <MantineProvider>

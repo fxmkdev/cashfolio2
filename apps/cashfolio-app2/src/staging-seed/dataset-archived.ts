@@ -120,10 +120,19 @@ export function archivedHouseholdAccounts(
     isActive: false,
   });
   if (profile === "demo") {
+    for (const [key, name] of [
+      ["laptop-deposit", "Refundable laptop deposit CHF"],
+      ["closed-car", "Used car CHF"],
+    ] as const) {
+      addAccount(target, key, name, AccountType.BALANCE, {
+        ...CHF,
+        isActive: false,
+      });
+    }
     addAccount(
       target,
-      "closed-car",
-      "Car Purchase and Sale",
+      "car-depreciation",
+      "Car Depreciation",
       AccountType.EQUITY,
       {
         equityAccountSubtype: EquityAccountSubtype.EXPENSE,

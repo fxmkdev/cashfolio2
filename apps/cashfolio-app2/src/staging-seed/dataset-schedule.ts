@@ -151,8 +151,8 @@ export function recentExamples(target: SeedBook, today: Date) {
   transfer(
     target,
     addUtcDays(today, -9),
-    "Returned household purchase",
-    "household",
+    "Bank interest payment",
+    "interest",
     "current",
     "39.9",
   );

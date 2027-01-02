@@ -16,29 +16,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const RefundOnlyComparison: Story = {
-  name: "Refund Previous Period Marker Interaction Test",
+export const ExpensesAfterIdleMonth: Story = {
+  name: "Expenses After Idle Month Marker Interaction Test",
   tags: ["regression", "!autodocs"],
   args: {
     overview: {
       ...baseOverview,
       minBookingDate: january.from,
-      stats: { ...baseOverview.stats, expenses: -20 },
-      expenseBreakdown: {
-        ...baseOverview.expenseBreakdown,
-        items: [],
-        hierarchy: [],
-        totalAmount: 0,
-        tableHierarchy: [
-          {
-            id: "account:refund",
-            label: "Refund",
-            kind: "account",
-            amount: -20,
-            children: [],
-          },
-        ],
-      },
     },
     loadBreakdownComparisons: async ({ data }) => ({
       ...snapshot,

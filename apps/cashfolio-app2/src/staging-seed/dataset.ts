@@ -168,7 +168,7 @@ export function generateStatementImportSample(today?: Date): string {
     "date,amount,original amount,original currency,exchange rate,description",
     `${day},-54.60,,,,Demo statement groceries`,
     `${day},-42.75,-45.00,EUR,0.95,Demo statement restaurant abroad`,
-    `${day},125.00,,,,Demo statement refund`,
+    `${day},125.00,,,,Demo statement freelance payment`,
     "",
   ].join("\n");
 }

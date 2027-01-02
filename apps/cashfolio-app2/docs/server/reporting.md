@@ -5,6 +5,25 @@ Scope: `apps/cashfolio-app2`; source paths are relative to that app.
 [Server functions](../server-functions.md) ·
 [Architecture and ownership](../architecture.md)
 
+## Income, Expenses and refunds
+
+Income and Expenses show positive amounts in reports. A period with no activity
+shows zero. A missing conversion can make an amount unavailable or partial. Keep
+that distinction even when a small amount rounds to zero.
+
+The ledger stores Income as credits (negative values) and Expenses as debits
+(positive values). Transaction validation enforces those directions. Reporting
+negates Income bookings and keeps Expense bookings as recorded. Savings is
+Income minus Expenses, so it can be negative. Waterfall charts show spending as
+a negative contribution to Savings.
+
+Model a refund through balance accounts. For example, paying a CHF 1,890
+refundable deposit credits the bank and debits a deposit receivable. Returning
+the item debits the bank and credits the receivable. Both transactions balance,
+even across reporting periods. Neither affects Income, Expenses or Savings. When
+only the bank is included in Cash Flow, the payment is an outflow and the refund
+is an inflow. Use the same rule for seed data, tests and stories.
+
 ## Calendar ranges
 
 Parse both inclusive dates with Temporal and retain the selected unit. Resolve
@@ -417,7 +436,7 @@ computations use Decimal and the existing request-local exchange-rate map.
 
 - All Funds follows the date of each income or expense booking. Its signed
   contributions are the negatives of the converted equity values. Sum positive
-  and negative contributions separately so refunds and withholding remain
+  and negative contributions separately so gross salary and withholding remain
   visible. Net Flow uses Savings, including its existing rounding order. Total
   Change uses Savings plus canonical Gains/Losses. Closing Balance is Net Worth.
   Per-account movement is the change in signed balance less that account's
@@ -501,10 +520,10 @@ differences caused by independent rounding.
 
 `getFundTransactions` accepts an optional direction for source details. Filter
 by the sign of each contribution before grouping by transaction, sorting and
-paging. A payment and refund in the same transaction can appear on opposite
-sides with different attributed amounts. The table and net account links omit
-this filter so details explain the full movement. Valuation and clearing
-requests keep their existing meaning and reject a direction.
+paging. A salary payment and tax withholding in the same transaction appear on
+opposite sides with different attributed amounts. The table and net account
+links omit this filter so details explain the full movement. Valuation and
+clearing requests keep their existing meaning and reject a direction.
 
 The endpoint checks book access, uses the same contribution pipeline, and checks
 both the current book revision and the resolved reporting dates before returning

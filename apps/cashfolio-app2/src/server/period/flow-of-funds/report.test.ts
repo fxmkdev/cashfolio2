@@ -1,73 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { EquityAccountSubtype } from "../../../.prisma-client/enums";
-import {
-  loadPeriodHistoryPointMetrics,
-  loadPeriodOverview,
-} from "../period-decimal-pipeline.test-support";
-import { detailCollector } from "./contributions";
+import { loadPeriodHistoryPointMetrics } from "../period-decimal-pipeline.test-support";
 import { book, date, leg, load, income, expense } from "./report.test-support";
 describe("Flow of Funds", () => {
-  it("preserves both directions of a split and reconciles with both metric pipelines", async () => {
-    const baseData = book(
-      [
-        {
-          id: "salary",
-          bookings: [
-            leg("Bank", 800),
-            leg("Salary", -1000, date, income),
-            leg("Tax", 200, date, expense),
-          ],
-        },
-        {
-          id: "refund",
-          bookings: [leg("Bank", 20), leg("Tax", -20, date, expense)],
-        },
-      ],
-      { Bank: [100, 920] },
-    );
-    const { collect, page } = detailCollector({
-      accountBookId: "book-1",
-      period: "2026-02",
-      scope: "cash",
-      kind: "source",
-      accountId: "Tax",
-      revision: "rev",
-      page: 0,
-    });
-    const {
-      flowOfFunds: { all, cash },
-      stats,
-    } = await loadPeriodOverview({
-      accountBookId: "book-1",
-      baseData,
-      collect,
-    });
-    for (const scope of [all, cash]) {
-      expect(scope).toMatchObject({
-        opening: 100,
-        inflows: 1020,
-        outflows: 200,
-        movement: 820,
-        afterFlow: 920,
-        change: 820,
-        closing: 920,
-        difference: 0,
-        allocationDifference: 0,
-      });
-      const tax = scope.sources.accountStructure.find((n) => n.label === "Tax");
-      expect(tax?.netWeight).toBeUndefined();
-      expect(tax).toMatchObject({
-        inflows: 20,
-        outflows: 200,
-        movement: -180,
-      });
-    }
-    expect(all.movement).toBe(stats.savings);
-    expect(all.change).toBe(stats.totalReturn);
-    expect(all.closing).toBe(stats.endOfPeriodNetWorth);
-    expect(cash.movement).toBe(stats.cashFlow);
-    expect(page().rows.map((r) => r.amount)).toEqual([20, -200]);
-  });
   it("recognizes only the fee on a split transfer and releases clearing when settled", async () => {
     const transfer = (out: Date, arrive: Date) => [
       {
@@ -363,7 +298,7 @@ describe("Flow of Funds", () => {
       difference: 0,
     });
   });
-  it("uses the same cent rounding as Savings and discloses an independent gross rounding difference", async () => {
+  it("rounds income and expenses separately for Savings and discloses the allocation difference", async () => {
     const {
       flowOfFunds: { all },
       stats,
@@ -371,11 +306,11 @@ describe("Flow of Funds", () => {
       book(
         [
           {
-            id: "reversal",
+            id: "interest-withholding",
             bookings: [
               leg("Bank", 0.01),
-              leg("Salary", -0.005, date, income),
-              leg("Refund", -0.005, date, expense),
+              leg("Interest", -0.015, date, income),
+              leg("Tax", 0.005, date, expense),
             ],
           },
         ],
@@ -384,15 +319,17 @@ describe("Flow of Funds", () => {
     );
     expect(all.movement).toBe(stats.savings);
     expect(
-      all.sources.accountStructure.find((n) => n.label === "Salary")?.weights,
+      all.sources.accountStructure.find((n) => n.label === "Interest")?.weights,
     ).toEqual({
-      inflows: "0.005",
+      inflows: "0.015",
       outflows: "0",
     });
     expect(all).toMatchObject({
-      movement: 0,
-      inflows: 0.01,
-      sourceDifference: 0.01,
+      movement: 0.02,
+      inflows: 0.02,
+      outflows: 0,
+      sourceDifference: 0,
+      allocationDifference: -0.01,
       valuation: 0,
     });
   });
