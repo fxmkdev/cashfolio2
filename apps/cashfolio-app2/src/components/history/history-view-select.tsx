@@ -22,6 +22,8 @@ import {
 
 type HistoryViewSelectProps = {
   label?: string;
+  hideLabel?: boolean;
+  inDialog?: boolean;
   disabled?: boolean;
   selectedMetric: HistoryMetric;
   scopeSelection: Partial<PeriodHistoryResponse["scopeSelection"]>;
@@ -31,6 +33,8 @@ type HistoryViewSelectProps = {
 
 export function HistoryViewSelect({
   label,
+  hideLabel,
+  inDialog,
   disabled = false,
   selectedMetric,
   scopeSelection,
@@ -68,11 +72,13 @@ export function HistoryViewSelect({
 
   return (
     <TreeSelect
-      label={label ?? t("reports:view")}
+      label={hideLabel ? undefined : (label ?? t("reports:view"))}
+      aria-label={hideLabel ? (label ?? t("reports:view")) : undefined}
       disabled={disabled}
       data={treeData}
       value={selectedValue}
       searchable
+      openOnFocus={!inDialog}
       searchValue={query ?? selectedLabel}
       onSearchChange={(text) =>
         setQuery(text === selectedLabel ? undefined : text)
@@ -80,6 +86,10 @@ export function HistoryViewSelect({
       allowDeselect={false}
       expandOnClick={false}
       dropdownOpened={opened}
+      onKeyDown={(event) => {
+        if (inDialog && opened && event.key === "Escape")
+          event.stopPropagation();
+      }}
       onDropdownOpen={() => setOpened(true)}
       onDropdownClose={() => setOpened(false)}
       expandedValues={expandedValues}

@@ -382,7 +382,9 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     [missing points](server/reporting.md#dashboard-history-timeline) on demand.
     **Explore Period** opens a point's labeled dates through an explicit action.
     Back restores the source scope, grouping, visible dates, selected point,
-    scroll and focus after the needed pages load.
+    scroll and focus after the needed pages load. Expansion is local to the
+    card. Back from an expanded chart returns to the regular card with **Explore
+    Period** in view.
 - `$accountBookId/dashboard/gains-losses/$accountId/route.tsx` - dedicated
   gain/loss reconciliation page for account drill-down (opened from Gains/Losses
   Breakdown leaf rows). Recorded-adjustment transaction links open Transactions

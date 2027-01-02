@@ -415,3 +415,53 @@ export const Groceries: Story = {
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },
 };
+
+export const Expanded: Story = {
+  args: Groceries.args,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const card = await monthlyHistory(canvas);
+    const button = (name: string) => card.getByRole("button", { name });
+    await expectActiveRange(card, "Report");
+    const metric = await selectGroceries(card);
+    await card.findByText(/600/);
+    await userEvent.click(button("3Y"));
+    await expectActiveRange(card, "3Y");
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.selectOptions(picker, "2025-09");
+    const plot = canvas
+      .getByRole("region", { name: "Monthly History" })
+      .querySelector("canvas");
+    await expect(plot).toBeVisible();
+    button("Expand Chart").focus();
+    const scrollY = window.scrollY;
+    await userEvent.click(button("Expand Chart"));
+    const dialog = canvas.getByRole("dialog", { name: "History" });
+    await waitFor(() => expect(button("Restore Chart")).toHaveFocus());
+    await expect(dialog).toContainElement(plot);
+    await expect(picker).toHaveValue("2025-09");
+    await expectActiveRange(card, "3Y");
+    await userEvent.click(button("6M"));
+    await expectActiveRange(card, "6M");
+    await userEvent.click(button("Restore Chart"));
+    await expect(window.scrollY).toBe(scrollY);
+    await expect(button("Expand Chart")).toHaveFocus();
+    await expectActiveRange(card, "6M");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
+    await expect(picker).toHaveValue("2025-09");
+    await expect(metric).toHaveValue("Groceries");
+    await expect(card.getByText(/600/)).toBeVisible();
+    await expect(plot).toBeVisible();
+    await userEvent.click(button("Expand Chart"));
+    await userEvent.click(metric);
+    await userEvent.keyboard("{Escape}");
+    await expect(picker).toHaveValue("2025-09");
+    await userEvent.keyboard("{Escape}");
+    await expect(picker).toHaveValue("");
+    await expect(dialog).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect(button("Expand Chart")).toHaveFocus();
+    await expect(args.loadHistory).toHaveBeenCalledTimes(3);
+    await expect(args.onPeriodChange).not.toHaveBeenCalled();
+  },
+};

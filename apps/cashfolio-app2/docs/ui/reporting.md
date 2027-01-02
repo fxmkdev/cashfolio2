@@ -99,6 +99,17 @@ cards and breakdowns alone. **Show As** leaves History in actual amounts.
   window during same-view loads, cancellation and errors. Allow a retry or
   reload for a changed snapshot.
 
+The desktop card gives the chart 420 px including its native range controls and
+navigator. On narrow screens the header wraps and the chart height adjusts to
+the viewport. **Expand Chart** fills most of the window or the full screen on
+phones. It resizes the same chart without fetching data. Changes to the metric,
+scope, grouping, range, lines and selection carry back to the card.
+
+**Restore Chart** returns to the same page position and focuses **Expand
+Chart**. Escape dismisses an open menu first, then clears a selected point, then
+closes the expanded view. Following a point action leaves the expanded view.
+Back restores the point in the regular card and focuses **Explore Period**.
+
 ### Exploring embedded History
 
 Select a bar or balance marker in the Dashboard's History card, or use **Explore

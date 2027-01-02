@@ -1,3 +1,4 @@
+import styles from "./card.module.css";
 import { Button, Group, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
@@ -103,7 +104,8 @@ export function HistoryFigures({
   return (
     <>
       <Group
-        gap="xl"
+        gap="lg"
+        className={styles.figures}
         align="flex-start"
         role="group"
         aria-label={seriesLabel}

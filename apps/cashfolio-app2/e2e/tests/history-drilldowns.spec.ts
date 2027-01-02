@@ -123,6 +123,10 @@ test.describe("Embedded History", () => {
       /January 2026.*Report.*Jan 5.*31, 2026/,
     );
     await expect(page).toHaveURL(source);
+    await history.getByRole("button", { name: "Expand Chart" }).tap();
+    const overlay = page.getByRole("dialog", { name: "History" });
+    await expect(overlay).toBeVisible();
+    await expect(picker).toHaveValue("2026-01");
     await history.getByRole("button", { name: "Category Ledger" }).tap();
     await expectPeriodDestination(
       page,
@@ -135,6 +139,7 @@ test.describe("Embedded History", () => {
     );
     await page.goBack();
     await expect(page).toHaveURL(source);
+    await expect(overlay).toHaveCount(0);
     await expect(metric).toHaveValue(seeded.expenseAccount.name);
     await expect(picker).toHaveValue("2026-01");
     await expect(picker).toBeFocused();

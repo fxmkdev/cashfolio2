@@ -1,3 +1,4 @@
+import styles from "./card.module.css";
 import {
   useComputedColorScheme,
   useMantineTheme,
@@ -48,7 +49,8 @@ export function LookbackChart({
   options: AgCartesianChartOptions;
   range?: ChartLookback;
 }) {
-  if (!range) return <LocalizedChart options={options} />;
+  if (!range)
+    return <LocalizedChart className={styles.chart} options={options} />;
   return <ContextChart options={options} range={range} />;
 }
 
@@ -107,8 +109,8 @@ function ContextChart({
   const syncing = useRef(false);
   const resync = useRef<(() => void) | null>(null);
 
-  const { presets, shown, calendar, onChange, locale } = range;
-  const { report, unit, count, span, index } = calendar;
+  const { presets, shown, calendar, onChange } = range;
+  const { count, index } = calendar;
   const presetIndex = presets.findIndex((p) => p.value === shown.preset);
   const label = presets[presetIndex]?.label ?? t("historyCustom");
 
@@ -121,7 +123,10 @@ function ContextChart({
     pending.current = false;
     onChange(next);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    pending.current = false;
+    return () => clearTimeout(timer.current);
+  }, [range.target]);
   useEffect(() => {
     let cancel: (() => void) | undefined;
     const sync = () => {
@@ -229,8 +234,30 @@ function ContextChart({
     },
   };
 
+  return (
+    <LocalizedChart className={styles.chart} ref={chartRef} options={chart} />
+  );
+}
+
+export function HistoryRangeControls({
+  shown,
+  calendar,
+  locale,
+  onChange: change,
+}: Pick<ChartLookback, "shown" | "calendar" | "locale" | "onChange">) {
+  const { t } = useTranslation("reports");
+  const { report, count, span, index } = calendar;
+  const a = index(shown.from),
+    b = index(shown.to);
   const dates = (value: Viewport | typeof report) =>
-    rangeLabel(unit, new Date(value.from), new Date(value.to), locale);
+    rangeLabel(
+      value.from.endsWith("-01-01") && value.to.endsWith("-12-31")
+        ? "years"
+        : "months",
+      new Date(value.from),
+      new Date(value.to),
+      locale,
+    );
   const direction =
     shown.to < report.from ? " →" : shown.from > report.to ? " ←" : "";
   const controls = [
@@ -260,40 +287,37 @@ function ContextChart({
     },
   ];
   return (
-    <>
-      <Group justify="space-between" gap="xs">
-        <Text component="div" size="xs" aria-live="polite" c="dimmed">
-          {!sameDates(shown, report) && (
-            <>
-              {name} · {dates(shown)}
-              {"  ·  "}
-            </>
-          )}
-          <Text span c="blue" fw={600} inherit>
-            {t("historyReport")} · {dates(report)}
-            {direction}
-          </Text>
-          {direction && <> · {t("historyOutside")}</>}
-        </Text>
-        {count > 1 && (
-          <Group gap={2}>
-            {controls.map(({ label, icon: Icon, disabled, dates }) => (
-              <Tooltip label={label} key={label}>
-                <ActionIcon
-                  aria-label={label}
-                  disabled={disabled}
-                  variant="subtle"
-                  color="gray"
-                  onClick={() => change(dates)}
-                >
-                  <Icon size={16} />
-                </ActionIcon>
-              </Tooltip>
-            ))}
-          </Group>
+    <Group className={styles.controls} gap="xs">
+      <Text component="div" size="xs" aria-live="polite" c="dimmed">
+        {!sameDates(shown, report) && (
+          <>
+            {dates(shown)}
+            {"  ·  "}
+          </>
         )}
-      </Group>
-      <LocalizedChart ref={chartRef} options={chart} />
-    </>
+        <Text span c="blue" fw={600} inherit>
+          {t("historyReport")} · {dates(report)}
+          {direction}
+        </Text>
+        {direction && <> · {t("historyOutside")}</>}
+      </Text>
+      {count > 1 && (
+        <Group gap={2}>
+          {controls.map(({ label, icon: Icon, disabled, dates }) => (
+            <Tooltip label={label} key={label}>
+              <ActionIcon
+                aria-label={label}
+                disabled={disabled}
+                variant="subtle"
+                color="gray"
+                onClick={() => change(dates)}
+              >
+                <Icon size={16} />
+              </ActionIcon>
+            </Tooltip>
+          ))}
+        </Group>
+      )}
+    </Group>
   );
 }

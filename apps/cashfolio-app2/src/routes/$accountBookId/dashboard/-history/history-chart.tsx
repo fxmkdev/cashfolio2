@@ -2,7 +2,8 @@ import { LineStatus, type Lines } from "./line-controls";
 import { useTimelineLines } from "./use-timeline-lines";
 import { timelineOptions } from "./timeline-options";
 import { HistoryFigures, type HistoryComparison } from "./figures";
-import { VisuallyHidden } from "@mantine/core";
+import { HistoryRangeControls } from "./lookback-chart";
+import { Group, VisuallyHidden } from "@mantine/core";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
@@ -131,27 +132,43 @@ export function HistoryChart(props: ChartProps) {
     typeof lookback === "object" && !restoring ? lookback : shown;
   return (
     <>
-      {overview.multiYear ? (
-        <AnnualFigures
-          {...{
-            overview,
-            points,
-            comparison,
-            currencyFormatter,
-            metric,
-            seriesLabel,
-            locale,
-          }}
-          scope={option?.value ?? "total"}
-        />
-      ) : (
-        <HistoryFigures
-          {...{ overview, metric, comparison, seriesLabel, currencyFormatter }}
-          current={summary.closingBalance ?? summary.total}
-          issue={summary.issue}
-          range={rangeLabel("months", from, to, locale)}
-        />
-      )}
+      <Group justify="space-between" gap="xs">
+        {overview.multiYear ? (
+          <AnnualFigures
+            {...{
+              overview,
+              points,
+              comparison,
+              currencyFormatter,
+              metric,
+              seriesLabel,
+              locale,
+            }}
+            scope={option?.value ?? "total"}
+          />
+        ) : (
+          <HistoryFigures
+            {...{
+              overview,
+              metric,
+              comparison,
+              seriesLabel,
+              currencyFormatter,
+            }}
+            current={summary.closingBalance ?? summary.total}
+            issue={summary.issue}
+            range={rangeLabel("months", from, to, locale)}
+          />
+        )}
+        {shown && (
+          <HistoryRangeControls
+            shown={shown}
+            calendar={calendar}
+            locale={locale}
+            onChange={change}
+          />
+        )}
+      </Group>
       <LookbackStatus range={range} cancel={() => change(shown ?? "Report")} />
       <LookbackStatus range={{ ...range, page: extra }} />
       <LineStatus prior={prior} model={model} yearly={yearly} />

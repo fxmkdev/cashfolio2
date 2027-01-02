@@ -43,7 +43,7 @@ export function timelineOptions(
   const max = new Date(end.toString());
   const axis = {
     min,
-    label: { rotation: -25, format: monthly ? "%b %Y" : "%Y" },
+    label: { rotation: 0, format: monthly ? "%b %Y" : "%Y" },
     crossLines: [
       ...[from, to].map((value) => ({
         type: "line" as const,

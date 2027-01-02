@@ -3,15 +3,17 @@ import { IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { HistoryLineModel } from "./line-series";
 import type { useHistoryView } from "./use-history-view";
+import styles from "./card.module.css";
 
 export type Lines = ReturnType<typeof useHistoryView>["lines"];
 
 export function LinesMenu({ lines }: { lines: NonNullable<Lines> }) {
   const { t } = useTranslation("reports");
   return (
-    <Menu position="bottom-start">
+    <Menu position="bottom-end" withinPortal={false}>
       <Menu.Target>
         <Button
+          className={styles.lines}
           size="xs"
           variant={lines.rolling || lines.cumulative ? "light" : "default"}
           rightSection={<IconChevronDown size={14} />}

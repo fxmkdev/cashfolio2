@@ -21,7 +21,8 @@ export type HistoryReturn = {
   view: HistoryViewSelection;
   yearly: boolean;
   period: string;
-  offset: number;
+  // An expanded chart has no meaningful picker position in the report.
+  offset: number | null;
 };
 
 export type HistoryNavigation = {

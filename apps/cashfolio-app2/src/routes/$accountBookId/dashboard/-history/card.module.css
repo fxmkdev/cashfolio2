@@ -1,4 +1,129 @@
 .card {
   /* The Metric menu renders inside the card, even when the chart is absent. */
   overflow: visible;
+  container: history / inline-size;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  flex-wrap: wrap;
+}
+
+.metric {
+  min-width: 0;
+  margin-left: auto;
+  width: clamp(12rem, 32%, 20rem);
+}
+
+.controls {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.figures {
+  row-gap: var(--mantine-spacing-xs);
+}
+
+.figures > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 6px;
+  min-width: 0;
+}
+
+.figures > div > :nth-child(2) {
+  grid-row: 2;
+  grid-column: 1/-1;
+}
+
+.figures > div > :nth-child(3) {
+  overflow-wrap: anywhere;
+}
+
+.chart {
+  height: 420px;
+  min-width: 0;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mantine-z-index-modal);
+  background: rgba(0, 0, 0, 0.48);
+  padding: clamp(12px, 2.5vmin, 32px);
+  display: flex;
+}
+
+.overlay .card {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.overlay .content {
+  min-height: 100%;
+  flex: 1 0 auto;
+}
+
+.overlay .chart {
+  height: auto;
+  flex: 1 0 320px;
+}
+
+@container history (max-width: 42rem) {
+  .metric {
+    order: 1;
+    flex: 1 1 calc(100% - 7rem);
+  }
+  .lines {
+    order: 2;
+  }
+  .expand {
+    margin-left: auto;
+  }
+  .header {
+    gap: var(--mantine-spacing-xs);
+  }
+  .controls {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .chart {
+    height: clamp(340px, 52dvh, 420px);
+  }
+}
+
+@container history (max-width: 25rem) {
+  .header {
+    gap: 6px;
+  }
+  .figures {
+    column-gap: var(--mantine-spacing-sm);
+  }
+  .figures > div:not(:only-child) {
+    display: block;
+  }
+}
+
+@media (max-height: 44em) {
+  .overlay {
+    padding: 6px;
+  }
+  .overlay .content {
+    gap: 4px;
+  }
+}
+@media (max-width: 48em) {
+  .overlay {
+    padding: 0;
+  }
+  .overlay .card {
+    border-radius: 0;
+    border: 0;
+  }
 }

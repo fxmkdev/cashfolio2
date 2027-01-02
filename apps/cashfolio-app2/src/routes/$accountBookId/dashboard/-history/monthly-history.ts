@@ -144,8 +144,6 @@ export function matchesReportHistory(
   );
 }
 
-export const MONTHLY_CHART_HEIGHT = 320;
-
 function setActualTooltip(
   series: AgAreaSeriesOptions | AgBarSeriesOptions,
   label: string,
@@ -266,7 +264,7 @@ export function reportHistoryOptions(
         [args.categoryKey]: category.format(periodMetricDate),
       };
     }),
-    height: MONTHLY_CHART_HEIGHT,
+    padding: { top: 4, right: 8, bottom: 4, left: 4 },
     background: { visible: false },
     theme: { params: dashboardThemeParams(colors) },
     legend: lines ? { enabled: true, toggleSeries: false } : { enabled: false },
