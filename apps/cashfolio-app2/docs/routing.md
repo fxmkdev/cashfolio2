@@ -368,11 +368,13 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     can drill into groups found only in the visible dates. The card keeps the
     category path and display mode in its Back snapshot. Changing the view
     leaves the report URL and other cards alone. **Show History** opens Total.
-  - The [History timeline](ui/reporting.md#history-timeline) starts on
-    **Report**. Choose **Monthly** or **Yearly** independently of the report
-    period. The chart shows calendar units with the report dates shaded. Range
-    controls can reach dates before and after the report without changing the
-    URL, totals or comparisons. A month opens on one point. **1Y** adds context.
+  - Choose **Monthly** or **Yearly** on the
+    [History timeline](ui/reporting.md#history-timeline) independently of the
+    report period. **Report** is the default only when it covers multiple
+    calendar units. For a single unit, show up to six months or three years of
+    context and hide **Report**. The report dates stay shaded. Range controls
+    can reach dates before and after the report without changing the URL, totals
+    or comparisons.
   - Label partial months and years with the dates covered. Keep the zero line
     for flows, including negative Savings and Cash Flow.
   - Use the report batch for scope options and the selected period's total or

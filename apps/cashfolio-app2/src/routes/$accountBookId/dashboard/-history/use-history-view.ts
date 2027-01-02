@@ -1,5 +1,5 @@
 import { isChosenComparison } from "@/shared/reporting/comparison-calendar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useHistoryScopeLabels } from "@/hooks/use-report-labels";
 import {
   DEFAULT_HISTORY_METRIC,
@@ -178,13 +178,11 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
 
   // Bounded History batches can echo an absent scope. Check the period's
   // options before requesting it or showing its label.
-  const missing = !!(totals.data && selection && !option);
   const period = props.overview.selectedPeriodValue;
-  useEffect(() => {
-    if (missing) onChange({ metric, scope: "total", resetForPeriod: period });
-  }, [missing, metric, period, onChange]);
-
-  if (resetForPeriod && resetForPeriod !== period)
+  // Reset before the chart can request context for an unavailable scope.
+  if (totals.data && selection && !option)
+    onChange({ metric, scope: "total", resetForPeriod: period });
+  else if (resetForPeriod && resetForPeriod !== period)
     onChange({ metric, scope: "total" });
   return {
     view,

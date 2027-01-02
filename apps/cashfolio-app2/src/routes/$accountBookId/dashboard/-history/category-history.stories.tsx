@@ -185,13 +185,8 @@ export const MissingQuote: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = await openJune(canvasElement);
-    await userEvent.click(card.getByRole("button", { name: "Move Earlier" }));
     const warning = await card.findByText(/Valuation unavailable.*May 2025/);
     await expect(warning).toHaveAttribute("role", "status");
-    await expect(
-      card.queryByRole("combobox", { name: "Explore Period" }),
-    ).toBeNull();
-    await userEvent.click(card.getByRole("button", { name: "6M" }));
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
@@ -203,10 +198,18 @@ export const MissingQuote: Story = {
     await expect(
       card.getByText(/Valuation unavailable.*May 2025/),
     ).toBeVisible();
-    await userEvent.click(card.getByRole("button", { name: "Report" }));
+    // Narrow January–June to June, then isolate the unavailable month.
+    const zoom = card.getByRole("button", { name: "Zoom In" });
+    for (let i = 0; i < 5; i++) await userEvent.click(zoom);
+    await expect(zoom).toBeDisabled();
     await waitFor(() =>
       expect(card.queryByText(/Valuation unavailable/)).toBeNull(),
     );
+    await userEvent.click(card.getByRole("button", { name: "Move Earlier" }));
+    await card.findByText(/Valuation unavailable.*May 2025/);
+    await expect(
+      card.queryByRole("combobox", { name: "Explore Period" }),
+    ).toBeNull();
   },
 };
 
@@ -215,7 +218,7 @@ function drillWhileMoving(fail: boolean): Story {
     args: {
       ...HistoricalIncome.args,
       loadHistory: async (request) => {
-        if (request.data.breakdown && request.data.before === "2025-06") {
+        if (request.data.breakdown && request.data.before === "2025-01") {
           if (fail) throw new Error("Offline");
           await new Promise<void>((_, reject) =>
             request.signal.addEventListener(

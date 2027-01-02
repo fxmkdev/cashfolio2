@@ -57,11 +57,52 @@ export function pointsInRange(
   return points;
 }
 
+type VerifiedWindow = {
+  dates: Viewport;
+  selection: Selection;
+  cache: ReturnType<typeof calendarPoints>;
+};
+
+// Keep the original selection as well as its displayed dates. Automatic and
+// manual ranges can cover the same dates but behave differently on regrouping.
+function useVerifiedWindow(
+  calendar: Calendar,
+  initial: ReturnType<typeof rangePresets>[number],
+  cache: VerifiedWindow["cache"],
+  target: Viewport,
+  selection: Selection,
+  restoring: boolean,
+) {
+  const [previous, setPrevious] = useState<VerifiedWindow | undefined>(() => {
+    if (!missingPage(calendar, cache, initial.dates))
+      return {
+        dates: { ...initial.dates, preset: initial.value },
+        selection: "Report",
+        cache,
+      };
+    // A single report point can be available before its context loads.
+    const dates = calendar.snap(calendar.report);
+    if (!missingPage(calendar, cache, dates))
+      return { dates, selection: dates, cache };
+  });
+  if (restoring) return previous;
+  if (
+    previous &&
+    previous.selection === selection &&
+    previous.dates.preset === target.preset &&
+    sameDates(previous.dates, target)
+  )
+    return previous;
+  const current = { dates: target, selection, cache };
+  setPrevious(current);
+  return current;
+}
+
 // The parent keys this component by book, report snapshot, grouping and scope.
 export function useLookback(
   source: ContextSource,
   yearly: boolean,
-  selection?: Selection,
+  selection: Selection = "Report",
 ) {
   const { t } = useTranslation("reports");
   const {
@@ -92,15 +133,6 @@ export function useLookback(
   const [cache, setCache] = useState(() =>
     calendarPoints(calendar, breakdown ? [] : base.points),
   );
-  // Keep the displayed points and cumulative prefix stable while the next
-  // window arrives. Intermediate pages must not restart the line request.
-  const [previous, setPrevious] = useState<
-    { dates: Viewport; cache: typeof cache } | undefined
-  >(() => {
-    const dates = calendar.snap(calendar.report);
-    if (!missingPage(calendar, cache, dates))
-      return { dates: { ...dates, preset: "Report" }, cache };
-  });
   const missing = useMemo(
     () => missingPage(calendar, cache, target),
     [calendar, cache, target],
@@ -149,14 +181,17 @@ export function useLookback(
     page.data.forEach((point, i) => next.set(missing.left + i, point));
     setCache(next);
   }
-  const unchanged =
-    previous &&
-    sameDates(previous.dates, target) &&
-    previous.dates.preset === target.preset;
-  if (!missing && !unchanged) setPrevious({ dates: target, cache });
-  const displayingPrevious = missing || unchanged;
-  const shown = displayingPrevious ? previous?.dates : target;
-  const verifiedCache = displayingPrevious && previous ? previous.cache : cache;
+  // Intermediate pages must not restart the line request.
+  const verified = useVerifiedWindow(
+    calendar,
+    presets[0],
+    cache,
+    target,
+    selection,
+    !!missing,
+  );
+  const shown = verified?.dates;
+  const verifiedCache = verified?.cache ?? cache;
   const visible = useMemo(
     () => (shown ? pointsInRange(calendar, verifiedCache, shown) : []),
     [calendar, verifiedCache, shown],
@@ -168,6 +203,7 @@ export function useLookback(
     presets,
     target,
     shown,
+    shownSelection: verified?.selection,
     page,
     monthly: !yearly,
     pause: () => setPaused(true),

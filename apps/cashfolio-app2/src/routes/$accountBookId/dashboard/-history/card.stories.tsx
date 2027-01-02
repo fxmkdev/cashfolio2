@@ -167,9 +167,18 @@ function changeYear(available: boolean): Story {
       await history.findByRole("group", {
         name: available ? "Expenses / Food / Groceries" : "Expenses",
       });
-      await history.findByRole("combobox", { name: "Explore Period" });
+      await expectActiveRange(history, "All");
       await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
-      await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 4 : 3);
+      // December is the only report month. January–March load once for context.
+      await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 5 : 4);
+      await expect(args.loadHistory).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            pageSize: 3,
+            ...(available && { expenseScope: "account:groceries" }),
+          }),
+        }),
+      );
       if (!available) {
         await expect(
           await history.findByText(/That selection is unavailable/),

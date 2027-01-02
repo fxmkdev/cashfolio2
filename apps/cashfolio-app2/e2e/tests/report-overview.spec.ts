@@ -480,10 +480,11 @@ test("Dashboard loads earlier balance points and restores the native range on Ba
   await expect(history.getByLabel("Metric")).toHaveValue("Net Worth");
   const picker = history.getByRole("combobox", { name: "Explore Period" });
   const toolbar = history.getByRole("toolbar", { name: "History Range" });
-  await expect(toolbar.getByRole("button", { name: "Report" })).toHaveAttribute(
+  await expect(toolbar.getByRole("button", { name: "6M" })).toHaveAttribute(
     "aria-current",
     "true",
   );
+  await expect(toolbar.getByRole("button", { name: "Report" })).toHaveCount(0);
   const threeYears = toolbar.getByRole("button", { name: "3Y" });
   await threeYears.click();
   await expect(picker.locator('option[value="2022-07"]')).toHaveText(

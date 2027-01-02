@@ -43,6 +43,7 @@ export type ChartLookback = Pick<
   yearly: boolean;
   locale: string;
   onChange: (value: Viewport) => void;
+  onCancel: () => void;
 };
 
 export function LookbackChart({
@@ -263,11 +264,7 @@ function ContextChart({
       />
       <div className={styles.feedback}>
         {range.page.loading ? (
-          <Button
-            size="compact-sm"
-            variant="default"
-            onClick={() => range.onChange(shown)}
-          >
+          <Button size="compact-sm" variant="default" onClick={range.onCancel}>
             {t("historyCancel")}
           </Button>
         ) : (

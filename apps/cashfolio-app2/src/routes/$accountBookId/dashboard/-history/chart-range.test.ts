@@ -26,7 +26,84 @@ it("anchors durations on the report and extends All through yesterday", () => {
     ["All", { from: "2019-03-14", to: "2026-03-27" }],
   ]);
 });
-it("counts a partial opening year once and omits duplicate presets", () => {
+it.each([
+  {
+    yearly: false,
+    from: "2025-06-01",
+    to: "2025-06-30",
+    value: "6M",
+    start: "2025-01-01",
+    end: "2025-06-30",
+  },
+  {
+    yearly: true,
+    from: "2025-01-01",
+    to: "2025-12-31",
+    value: "3Y",
+    start: "2023-01-01",
+    end: "2025-12-31",
+  },
+  {
+    yearly: false,
+    from: "2019-04-01",
+    to: "2019-04-30",
+    value: "6M",
+    start: "2019-03-14",
+    end: "2019-08-31",
+  },
+  {
+    yearly: true,
+    from: "2019-01-01",
+    to: "2019-12-31",
+    value: "3Y",
+    start: "2019-03-14",
+    end: "2021-12-31",
+  },
+  {
+    yearly: false,
+    from: "2019-01-01",
+    to: "2019-03-31",
+    value: "6M",
+    start: "2019-03-14",
+    end: "2019-08-31",
+  },
+])(
+  "defaults to $value for $from through $to after clipping to book opening",
+  ({ yearly, from, to, value, start, end }) => {
+    const c = historyCalendar(
+      {
+        overview: { ...overview, periodDateRange: { from, to } },
+        base: historyBatch,
+      },
+      yearly,
+    );
+    const presets = rangePresets(c, englishReportT);
+    expect(presets[0]).toMatchObject({
+      value,
+      dates: { from: start, to: end },
+    });
+    expect(presets.map((p) => p.value)).not.toContain("Report");
+    if (start === c.domain.from)
+      expect(presets.map((p) => p.value)).toEqual([value, "All"]);
+  },
+);
+it("uses All when the book is shorter than six months", () => {
+  const c = historyCalendar(
+    {
+      overview: {
+        ...olderBook,
+        minBookingDate: "2026-01-12",
+        periodDateRange: { from: "2026-03-01", to: "2026-03-27" },
+      },
+      base: historyBatch,
+    },
+    false,
+  );
+  expect(rangePresets(c, englishReportT)).toMatchObject([
+    { value: "All", dates: c.domain },
+  ]);
+});
+it("uses All once when three years including the partial opening year cover the book", () => {
   const years = historyCalendar(
     {
       overview: {
@@ -39,7 +116,6 @@ it("counts a partial opening year once and omits duplicate presets", () => {
     true,
   );
   expect(rangePresets(years, englishReportT).map((p) => p.value)).toEqual([
-    "Report",
     "All",
   ]);
   expect(years.count).toBe(3);
@@ -68,6 +144,7 @@ it("keeps the original report boundaries for calendar years crossing a rolling p
     true,
   );
   expect(c.snap(c.report)).toEqual({ from: "2024-01-01", to: "2025-12-31" });
+  expect(rangePresets(c, englishReportT)[0].value).toBe("Report");
   expect(c.report).toEqual(periodDateRange);
 });
 it("keeps leap-day cutoffs anchored on the selected year across pages", () => {

@@ -136,16 +136,58 @@ export const Lookback: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const history = await monthlyHistory(within(canvasElement));
-    await expectActiveRange(history, "Report");
+    await expectActiveRange(history, "6M");
+    await expect(history.queryByRole("button", { name: "Report" })).toBeNull();
     await expect(
       history.getByRole("button", { name: "Zoom Out" }),
     ).toBeVisible();
-    const short = history.getByRole("button", { name: "6M" });
-    await userEvent.click(short);
-    await expectActiveRange(history, "6M");
+    await userEvent.click(history.getByRole("button", { name: "All" }));
+    await expectActiveRange(history, "All");
     await expect(
       history.getByText(/Mar 1.*17, 2026/, { selector: "p" }),
     ).toBeVisible();
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
+  },
+};
+
+export const RestoreNearOpening: Story = {
+  tags: ["regression", "!autodocs"],
+  args: {
+    selectedPeriodValue: "2025-02",
+    overview: {
+      ...deriveOverviewFromSelectedPeriodValue("2025-02"),
+      minBookingDate: "2025-01-01",
+      periodDateRange: { from: "2025-02-01", to: "2025-02-28" },
+    },
+    loadHistory: fn<LoadReportHistory>(async ({ data }) =>
+      monthlyActuals(data),
+    ),
+    historyNavigation: {
+      open: fn(),
+      restoreKey: "source",
+      restore: {
+        view: { metric: "totalReturn", scope: "total" },
+        yearly: false,
+        viewport: { from: "2025-02-01", to: "2025-02-28", preset: "Report" },
+        period: "2025-02",
+        offset: 340,
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const history = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(history, "6M");
+    const picker = history.getByRole("combobox", { name: "Explore Period" });
+    const options = within(picker).getAllByRole("option");
+    await expect(options).toHaveLength(7);
+    await expect(options[1]).toHaveTextContent("January 2025");
+    await expect(options.at(-1)).toHaveTextContent("June 2025");
+    await expect(picker).toHaveValue("2025-02");
+    await userEvent.selectOptions(picker, "2025-05");
+    await userEvent.click(history.getByRole("button", { name: "Dashboard" }));
+    await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
+      expect.not.objectContaining({ viewport: expect.anything() }),
+      undefined,
+    );
   },
 };

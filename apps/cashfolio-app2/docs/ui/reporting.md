@@ -76,25 +76,30 @@ scope choices and highlighted dates. The chart controls its own visible dates
 and grouping. Panning, zooming and selecting a point leave the URL, summary
 cards and breakdowns alone. **Show As** leaves History in actual amounts.
 
-- **Report** shows the calendar units covering the report. A single month opens
-  on one point. Choose **1Y** for up to a year of context. Start in **Monthly**
-  for month, year, rolling and custom month reports. Start in **Yearly** for
-  year ranges, fixed spans and lifetime reports.
+- Start in **Monthly** for month, year, rolling and custom month reports. Start
+  in **Yearly** for year ranges, fixed spans and lifetime reports.
+- Show and default to **Report** when the report covers at least two calendar
+  units in the chosen grouping. For one month in Monthly or one year in Yearly,
+  hide **Report** and default to **6M** or **3Y**, respectively. End that range
+  at the report when possible. Near book opening, fill the range with later
+  periods. Use **All** if the range covers the whole book.
 - Count back from the last report unit for **6M**, **1Y**, **3Y** and **5Y** in
-  Monthly, or **3Y**, **5Y** and **10Y** in Yearly. Hide unavailable and
-  duplicate choices. **All** and the navigator include later activity through
-  yesterday UTC. Keep native AG Charts range buttons and their compact menu.
+  Monthly, or **3Y**, **5Y** and **10Y** in Yearly, apart from the default near
+  book opening. Hide unavailable and duplicate choices. **All** and the
+  navigator include later activity through yesterday UTC. Keep native AG Charts
+  range buttons and their compact menu.
 - Snap the navigator to whole units. Offer keyboard buttons to move or zoom by
-  one unit. Changing grouping covers the same dates and switching back restores
-  them until the next range adjustment. For 2025 Groceries, **3Y** shows 36
-  months or three years ending in December 2025. Only 2025 is shaded. Show the
-  direction back to the report if it leaves the visible range.
+  one unit. Changing grouping recalculates the default range. For a manually
+  chosen range, cover the same dates and restore them when switching back until
+  the next range adjustment. For 2025 Groceries, **3Y** shows 36 months or three
+  years ending in December 2025. Only 2025 is shaded. Show the direction back to
+  the report if it leaves the visible range.
 - Clip actuals only at book opening and yesterday UTC. For July 2024 through
   June 2025, Yearly shows calendar 2024 and 2025. Shade July through June and
   identify the overlap separately from each point's coverage. Keep matched
   rolling windows and year-to-date cutoffs in **Compare With**.
 - Keep dates and grouping when changing metric, comparison or scope, including
-  **Show History**. A new report returns to **Report** with the chosen grouping
+  **Show History**. A new report uses the default range for the chosen grouping
   and any still available scope. A new book starts fresh. Keep the last verified
   window during same-view loads, cancellation and errors. Allow a retry or
   reload for a changed snapshot. **Cancel** returns to the verified window. If a
