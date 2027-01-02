@@ -4,6 +4,15 @@ export async function monthlyHistory(canvas: ReturnType<typeof within>) {
   return within(await canvas.findByRole("region", { name: "Monthly History" }));
 }
 
+export function visiblePeriods(card: ReturnType<typeof within>) {
+  const picker = card.getByRole("combobox", {
+    name: "Explore Period",
+  }) as HTMLSelectElement;
+  return Array.from(picker.options)
+    .slice(1)
+    .map((o) => o.value);
+}
+
 export async function selectGroceries(
   history: ReturnType<typeof within>,
   label = "Metric",

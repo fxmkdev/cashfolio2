@@ -20,6 +20,7 @@ import {
   expectActiveRange,
   monthlyHistory,
   selectGroceries,
+  visiblePeriods,
 } from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
 
@@ -264,11 +265,7 @@ export const Groceries: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const card = await monthlyHistory(within(canvasElement));
-    const picker = () => card.getByRole("combobox", { name: "Explore Period" });
-    const periods = () =>
-      Array.from((picker() as HTMLSelectElement).options)
-        .slice(1)
-        .map((o) => o.value);
+    const periods = () => visiblePeriods(card);
     const click = async (name: string) =>
       userEvent.click(card.getByRole("button", { name }));
     await expectActiveRange(card, "Report");

@@ -78,7 +78,8 @@ export function HistoryChart(props: ChartProps) {
     setLookback,
   } = props;
   const range = useLookback(props, yearly, lookback);
-  const { shown, calendar, visible, presets, restoring } = range;
+  const { shown, shownSelection, calendar, visible, presets, restoring } =
+    range;
   const categories = useCategoryDisplay(
     visible,
     props.breakdown ? props.drill : undefined,
@@ -140,13 +141,9 @@ export function HistoryChart(props: ChartProps) {
   // A category action refers to the stack on screen. A pending or failed
   // page belongs to the old scope and must not move the replacement chart.
   useImperativeHandle(props.keepVisibleRange, () => () => {
-    if (restoring && shown) change(shown);
+    if (restoring && shownSelection) change(shownSelection);
   });
-  // Back must not turn an automatic 6M or 3Y range into fixed dates.
-  const automatic =
-    !restoring && (lookback === undefined || lookback === "Report");
-  const viewport =
-    typeof lookback === "object" && !restoring ? lookback : shown;
+  const viewport = typeof shownSelection === "object" ? shownSelection : shown;
   return (
     <>
       <Group justify="space-between" gap="xs">
@@ -223,11 +220,15 @@ export function HistoryChart(props: ChartProps) {
             yearly,
             locale,
             onChange: change,
+            onCancel: () => change(shownSelection ?? shown),
           }}
           explore={
             explore && {
               ...explore,
-              ...(!automatic && { lookback: shown.preset, viewport }),
+              ...(shownSelection !== "Report" && {
+                lookback: shown.preset,
+                viewport,
+              }),
               restoring,
             }
           }

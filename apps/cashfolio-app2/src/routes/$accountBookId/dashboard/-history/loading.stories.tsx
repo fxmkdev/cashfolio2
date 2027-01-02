@@ -15,7 +15,11 @@ import {
   monthlyActuals,
   overview,
 } from "./card.story-fixtures";
-import { expectActiveRange, monthlyHistory } from "./card.story-helpers";
+import {
+  expectActiveRange,
+  monthlyHistory,
+  visiblePeriods,
+} from "./card.story-helpers";
 import type { LoadReportHistory } from "./use-report-history";
 
 const meta = {
@@ -33,7 +37,9 @@ type Story = StoryObj<typeof meta>;
 
 export const SupersededRequest: Story = {
   args: {
-    loadHistory: fn<LoadReportHistory>(async ({ data, signal }) => {
+    loadHistory: fn<LoadReportHistory>(async (request) => {
+      const { data, signal } = request;
+      if (data.annualReport) return loadHistory(request);
       if (data.before === "2024-07")
         await new Promise<void>((resolve) =>
           signal.addEventListener("abort", () => resolve(), { once: true }),
@@ -77,6 +83,39 @@ export const SupersededRequest: Story = {
       expect(card.queryByText("Loading monthly history…")).toBeNull(),
     );
     await expect(card.queryByRole("button", { name: "Cancel" })).toBeNull();
+    // Explicitly choosing 6M fixes those dates even though they match the default.
+    await userEvent.click(button);
+    await userEvent.click(await card.findByRole("button", { name: "Cancel" }));
+    await userEvent.click(card.getByText("Yearly"));
+    await waitFor(() => expect(visiblePeriods(card)).toEqual(["2025"]));
+  },
+};
+
+export const CancelAutomaticRange: Story = {
+  args: SupersededRequest.args,
+  play: async ({ canvasElement, args }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await expectActiveRange(card, "6M");
+    await userEvent.click(card.getByRole("button", { name: "3Y" }));
+    const cancel = await card.findByRole("button", { name: "Cancel" });
+    // Back should restore the automatic range, with no fixed viewport.
+    const picker = card.getByRole("combobox", { name: "Explore Period" });
+    await userEvent.selectOptions(picker, "2025-04");
+    await userEvent.click(card.getByRole("button", { name: "Dashboard" }));
+    await expect(args.historyNavigation!.open).toHaveBeenCalledWith(
+      {
+        view: { metric: "totalReturn", scope: "total" },
+        yearly: false,
+        period: "2025-04",
+        offset: expect.any(Number),
+      },
+      undefined,
+    );
+    await userEvent.click(cancel);
+    await expectActiveRange(card, "6M");
+    await userEvent.click(card.getByText("Yearly"));
+    await expectActiveRange(card, "3Y");
+    await expect(visiblePeriods(card)).toEqual(["2023", "2024", "2025"]);
   },
 };
 
