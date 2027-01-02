@@ -1,3 +1,5 @@
+import { annualFixture } from "./annual-history.test-support";
+import type { LoadReportHistory } from "./use-report-history";
 import type { StoryObj } from "@storybook/react-vite";
 import {
   enableRolling,
@@ -10,6 +12,7 @@ import {
   loadHistory,
   loadWithPriorMonths,
   loadWithStalePriorMonths,
+  monthlyActuals,
   olderBook,
   overview,
 } from "./card.story-fixtures";
@@ -63,6 +66,14 @@ export const OptionalLines: Story = {
   },
 };
 
+function deferLoad() {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { pending, release };
+}
+
 const rollingHistory = fn(loadWithPriorMonths);
 export const RollingLookback: Story = {
   name: "Rolling Lookback Interaction Test",
@@ -72,12 +83,9 @@ export const RollingLookback: Story = {
     const history = await monthlyHistory(within(canvasElement));
     await history.findByText("Total");
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const { pending, release } = deferLoad();
     rollingHistory.mockImplementationOnce(async (request) => {
-      await gate;
+      await pending;
       return loadWithPriorMonths(request);
     });
     const trigger = history.getByRole("button", { name: "Lines" });
@@ -129,5 +137,85 @@ export const StaleEarlierMonths: Story = {
     await expect(
       history.queryByText(/Rolling Average \(12 months\)/),
     ).toBeNull();
+  },
+};
+
+const annual = annualFixture();
+const loadMonths: LoadReportHistory = async ({ data }) => {
+  if (data.granularity === "year") return annual.batch;
+  const months = monthlyActuals(data);
+  return {
+    ...months,
+    points: months.points.map((point) => ({
+      ...point,
+      periodStartDate: point.periodValue + "-01",
+    })),
+  };
+};
+const lineRequests = fn(loadMonths);
+
+export const OverlappingLines: Story = {
+  tags: ["regression", "!autodocs"],
+  args: {
+    overview: annual.overview,
+    selectedPeriodValue: annual.overview.selectedPeriodValue,
+    loadHistory: lineRequests,
+    historyNavigation: {
+      open: fn(),
+      restore: {
+        view: { metric: "totalReturn", scope: "total" },
+        yearly: false,
+        lookback: "6M",
+        period: "2025-12",
+        offset: null,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const card = await monthlyHistory(within(canvasElement));
+    await card.findByRole("combobox", { name: "Explore Period" });
+    const trigger = card.getByRole("button", { name: "Lines" });
+    const status = card.getByTestId("history-lines-status");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(status).toBeEmptyDOMElement();
+    // July–December needs both the previous eleven months and the January–June prefix.
+    const rolling = deferLoad();
+    const cumulative = deferLoad();
+    lineRequests
+      .mockImplementationOnce(async (request) => {
+        await rolling.pending;
+        return loadMonths(request);
+      })
+      .mockImplementationOnce(async (request) => {
+        await cumulative.pending;
+        return loadMonths(request);
+      });
+    try {
+      await userEvent.click(trigger);
+      await userEvent.click(
+        await card.findByRole("menuitemcheckbox", { name: "Rolling Average" }),
+      );
+      await expect(status).toHaveTextContent("rolling average");
+      await userEvent.click(
+        card.getByRole("menuitemcheckbox", { name: "Cumulative" }),
+      );
+      await expect(status).toHaveTextContent(
+        /rolling average.*cumulative line/,
+      );
+      cumulative.release();
+      await waitFor(() =>
+        expect(status).not.toHaveTextContent("cumulative line"),
+      );
+      await expect(status).toHaveTextContent("rolling average");
+      await expect(within(trigger).getByRole("progressbar")).toBeVisible();
+    } finally {
+      cumulative.release();
+      rolling.release();
+    }
+    await waitFor(() => expect(status).toBeEmptyDOMElement());
+    await expect(status).toBeInTheDocument();
+    await expect(within(trigger).queryByRole("progressbar")).toBeNull();
+    await expect(card.queryByRole("alert")).toBeNull();
+    await userEvent.keyboard("{Escape}");
   },
 };

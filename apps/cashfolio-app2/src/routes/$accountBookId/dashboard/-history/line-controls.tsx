@@ -60,15 +60,22 @@ export function LineStatus({
   yearly: boolean;
 }) {
   const { t } = useTranslation("reports");
+  const message = [
+    prior.loading && t("reports:historyRollingLoading"),
+    extra.loading && t("reports:historyCumulativeLoading"),
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
-      {(prior.loading || extra.loading) && (
-        <VisuallyHidden role="status" className={styles.linesLoading}>
-          {prior.loading
-            ? t("reports:historyRollingLoading")
-            : t("reports:loadingMonthly")}
-        </VisuallyHidden>
-      )}
+      <VisuallyHidden
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="history-lines-status"
+        className={message ? styles.linesLoading : undefined}
+      >
+        {message}
+      </VisuallyHidden>
       <HistoryFailure request={prior} yearly={yearly} />
       <HistoryFailure request={extra} yearly={yearly} />
       {model?.selection.rolling &&

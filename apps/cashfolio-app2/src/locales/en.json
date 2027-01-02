@@ -746,6 +746,7 @@
     "historyChange": "Change",
     "historyComparison": "Comparison",
     "historyCumulative": "Cumulative",
+    "historyCumulativeLoading": "Loading earlier periods for the cumulative line…",
     "historyCustom": "Custom",
     "historyDisplay": "History Display",
     "historyEarlier": "Move Earlier",

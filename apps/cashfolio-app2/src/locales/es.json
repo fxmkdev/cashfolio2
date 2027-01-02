@@ -781,6 +781,7 @@
     "historyChange": "Variación",
     "historyComparison": "Comparación",
     "historyCumulative": "Acumulado",
+    "historyCumulativeLoading": "Cargando períodos anteriores para la línea acumulada…",
     "historyCustom": "Personalizado",
     "historyDisplay": "Vista del historial",
     "historyEarlier": "Mover hacia atrás",
