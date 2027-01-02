@@ -1,4 +1,5 @@
 import type { LoadBreakdownComparisons } from "./-breakdown/-use-breakdown-comparisons";
+import { flattenBreakdownHierarchyRows } from "./-breakdown/-breakdown-table-rows";
 import { baseOverview } from "./-page-view.story-fixtures";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 
@@ -6,6 +7,60 @@ export const snapshot = {
   bookRevision: "example",
   referenceCurrency: baseOverview.referenceCurrency,
   periodDateRange: baseOverview.periodDateRange,
+};
+
+export const unpricedFees = {
+  id: "account:fees",
+  name: "Fees",
+  kind: "account" as const,
+  parentId: undefined,
+};
+
+// The priced February categories recur at the same amounts each month.
+function recurringRows({ hierarchy }: typeof baseOverview.expenseBreakdown) {
+  return flattenBreakdownHierarchyRows(hierarchy).map(
+    ({ id, name, kind, parentId, value }) => ({
+      id,
+      name,
+      kind,
+      parentId,
+      average: value,
+    }),
+  );
+}
+
+export const loadPartialAverages: LoadBreakdownAverages = async () => {
+  const months = 12;
+  const travelAverage = 360 / months; // One trip before February.
+  return {
+    ...snapshot,
+    averages: {
+      count: months,
+      ranges: [
+        { from: "2025-03-01T00:00:00.000Z", to: snapshot.periodDateRange.to },
+      ],
+      income: {
+        skipped: 0,
+        total: baseOverview.stats.income,
+        rows: recurringRows(baseOverview.incomeBreakdown),
+      },
+      expense: {
+        skipped: 1,
+        total: baseOverview.stats.expenses + travelAverage,
+        rows: [
+          ...recurringRows(baseOverview.expenseBreakdown),
+          {
+            id: "account:travel",
+            name: "Travel",
+            kind: "account",
+            parentId: undefined,
+            average: travelAverage,
+          },
+          { ...unpricedFees, average: null },
+        ],
+      },
+    },
+  };
 };
 
 export const loadAverages: LoadBreakdownAverages = async () => ({

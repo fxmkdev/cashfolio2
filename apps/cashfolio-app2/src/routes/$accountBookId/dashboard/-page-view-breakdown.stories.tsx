@@ -4,7 +4,12 @@ import { reportPageStoryMeta } from "./-page-view.story-meta";
 import { baseOverview } from "./-page-view.story-fixtures";
 import type { LoadBreakdownAverages } from "./-breakdown/-use-breakdown-averages";
 
-import { snapshot, loadAverages } from "./-breakdown.story-fixtures";
+import {
+  snapshot,
+  loadAverages,
+  loadPartialAverages,
+  unpricedFees,
+} from "./-breakdown.story-fixtures";
 const meta = { ...reportPageStoryMeta, title: "Screens/Dashboard/Overview" };
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -135,17 +140,10 @@ export const PartialBreakdownAmounts: Story = {
       ...baseOverview,
       expenseBreakdown: {
         ...baseOverview.expenseBreakdown,
-        unvaluedRows: [
-          {
-            id: "account:fees",
-            kind: "account",
-            name: "Fees",
-            parentId: undefined,
-          },
-        ],
+        unvaluedRows: [unpricedFees],
       },
     },
-    loadBreakdownAverages: loadAverages,
+    loadBreakdownAverages: loadPartialAverages,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -156,13 +154,12 @@ export const PartialBreakdownAmounts: Story = {
     const table = within(await canvas.findByTestId("period-breakdown-table"));
     const travel = within(await table.findByRole("row", { name: /Travel/ }));
     await expect(travel.getByText("0")).toBeVisible();
-    await expect(travel.getByText("31")).toBeVisible();
+    await expect(travel.getByText("30")).toBeVisible();
     const fees = within(table.getByRole("row", { name: /Fees/ }));
-    await expect(fees.getByText("—")).toBeVisible();
-    await expect(fees.getByText("0")).toBeVisible();
+    await expect(fees.getAllByText("—")).toHaveLength(2);
     const total = within(table.getByRole("row", { name: /Total/ }));
     await expect(total.getByText("5,500")).toBeVisible();
-    await expect(total.getByText("431")).toBeVisible();
+    await expect(total.getByText("5,530")).toBeVisible();
   },
   tags: ["regression", "!autodocs"],
 };
