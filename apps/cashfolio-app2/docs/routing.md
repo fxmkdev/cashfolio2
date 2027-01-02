@@ -675,6 +675,12 @@ existing controllers.
     History requests. Their [History timeline](ui/reporting.md#history-timeline)
     starts with calendar years. Switching to months retains the selected scope's
     report total or closing balance.
+  - [Compare Metrics](ui/reporting.md#compare-metrics-in-dashboard-history)
+    lives in the mounted Dashboard for this book. It adds no URL parameters or
+    stored views. Reuse one totals batch per window and load distinct scopes
+    against the same calendar and book snapshot. Keep the selected scope IDs
+    when a report lacks those options. The dedicated History route and the
+    Dashboard's Compare With setting remain independent.
   - Fixed multi-year links to the ledger, gain/loss explanation and Transactions
     pin the requested span and resolved end year. Flow of Funds uses the same
     pin when loading transaction details. **Period Totals** shows the actual

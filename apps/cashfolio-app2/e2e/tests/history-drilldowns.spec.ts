@@ -211,6 +211,10 @@ test("monthly expense bar opens only that month and Back restores History scope"
 }) => {
   const historyPath = `/${seeded.accountBookId}/history?metric=expenses&expenseScope=account:${seeded.expenseAccount.id}`;
   await page.goto(historyPath);
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Compare Metrics" }),
+  ).toHaveCount(0);
   await expect(
     page.getByText("Double-click a period to open ledger."),
   ).toBeVisible();

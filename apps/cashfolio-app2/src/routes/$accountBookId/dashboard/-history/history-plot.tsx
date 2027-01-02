@@ -38,6 +38,7 @@ import {
 } from "./point-navigation";
 import { CategoryLegend, type BreakdownDisplay } from "./category-legend";
 import { formatHistoryActual } from "./summary";
+import { ComparisonFigures, type ComparisonDisplay } from "./comparison-chart";
 
 export type ExploreHistory = {
   clearPoint?: Ref<() => boolean>;
@@ -57,6 +58,7 @@ type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
   range?: ChartLookback;
   categories?: BreakdownDisplay;
+  display?: ComparisonDisplay;
   options: AgCartesianChartOptions;
   colors: DashboardChartThemeColors;
   points: ReportHistoryBatch["points"];
@@ -319,14 +321,39 @@ function InteractivePlot(props: InteractiveProps) {
                 </option>
               ))}
             </NativeSelect>
-            {choice && (
-              <PointActions
-                current={choice.current}
-                {...{ metric, option, navigate, clear }}
-              />
-            )}
+            {choice &&
+              (props.display ? (
+                <CloseButton
+                  size="lg"
+                  aria-label={t("reports:close")}
+                  onClick={clear}
+                />
+              ) : (
+                <PointActions
+                  current={choice.current}
+                  {...{ metric, option, navigate, clear }}
+                />
+              ))}
           </Group>
-          <PointStatus {...props} choice={choice} />
+          {props.display ? (
+            <div role="status">
+              {choice && (
+                <>
+                  <Text size="sm" mt="xs">
+                    {props.display.balance ? choice.close : choice.label}
+                  </Text>
+                  <ComparisonFigures
+                    display={props.display}
+                    point={props.points.find(
+                      (p) => p.periodValue === choice.value,
+                    )}
+                  />
+                </>
+              )}
+            </div>
+          ) : (
+            <PointStatus {...props} choice={choice} />
+          )}
         </Stack>
       )}
     </>

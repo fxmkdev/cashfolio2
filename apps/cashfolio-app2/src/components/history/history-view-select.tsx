@@ -25,7 +25,9 @@ type HistoryViewSelectProps = {
   hideLabel?: boolean;
   inDialog?: boolean;
   disabled?: boolean;
-  selectedMetric: HistoryMetric;
+  selectedMetric: HistoryMetric | undefined;
+  allowedMetrics?: HistoryMetric[];
+  placeholder?: string;
   scopeSelection: Partial<PeriodHistoryResponse["scopeSelection"]>;
   scopeOptions: PeriodHistoryResponse["scopeOptions"];
   onViewChange: (selection: HistoryViewSelection) => void;
@@ -37,6 +39,8 @@ export function HistoryViewSelect({
   inDialog,
   disabled = false,
   selectedMetric,
+  allowedMetrics,
+  placeholder,
   scopeSelection,
   scopeOptions,
   onViewChange,
@@ -48,33 +52,46 @@ export function HistoryViewSelect({
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState<string>();
   const [expandedValues, setExpandedValues] = useState<string[]>([]);
-  const scope = isHistoryScopedMetric(selectedMetric)
-    ? (scopeSelection[selectedMetric] ?? "total")
-    : "total";
-  const selectedValue = getHistoryViewTreeValue({
-    metric: selectedMetric,
-    scope,
-  });
+  const scope =
+    selectedMetric && isHistoryScopedMetric(selectedMetric)
+      ? (scopeSelection[selectedMetric] ?? "total")
+      : "total";
+  const selectedValue = selectedMetric
+    ? getHistoryViewTreeValue({
+        metric: selectedMetric,
+        scope,
+      })
+    : null;
   // Mantine updates the input on value changes only. A renamed class or
   // language switch can change its label while keeping the same scope ID.
   const option =
-    isHistoryScopedMetric(selectedMetric) && scope !== "total"
+    selectedMetric && isHistoryScopedMetric(selectedMetric) && scope !== "total"
       ? scopeOptions[selectedMetric].find((item) => item.value === scope)
       : undefined;
-  const selectedLabel =
-    scope === "total"
+  const selectedLabel = !selectedMetric
+    ? ""
+    : scope === "total"
       ? getHistoryMetricLabel(selectedMetric, t)
       : (option?.treeLabel ?? option?.label ?? "");
-  const treeData = useMemo(
-    () => buildHistoryViewTreeData(scopeOptions, t, hierarchyOrder),
-    [t, scopeOptions, hierarchyOrder],
-  );
+  const treeData = useMemo(() => {
+    const data = buildHistoryViewTreeData(scopeOptions, t, hierarchyOrder);
+    return allowedMetrics
+      ? data.filter((node) =>
+          allowedMetrics.some(
+            (metric) =>
+              node.value ===
+              getHistoryViewTreeValue({ metric, scope: "total" }),
+          ),
+        )
+      : data;
+  }, [t, scopeOptions, hierarchyOrder, allowedMetrics]);
 
   return (
     <TreeSelect
       label={hideLabel ? undefined : (label ?? t("reports:view"))}
       aria-label={hideLabel ? (label ?? t("reports:view")) : undefined}
       disabled={disabled}
+      placeholder={placeholder}
       data={treeData}
       value={selectedValue}
       searchable

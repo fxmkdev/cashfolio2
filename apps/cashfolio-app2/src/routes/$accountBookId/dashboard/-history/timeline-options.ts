@@ -11,8 +11,8 @@ export function timelineOptions(
   calendar: Calendar,
   accent: string,
   locale: string,
+  balance = options.series?.[0].type === "area",
 ): AgCartesianChartOptions {
-  const balance = options.series?.[0].type === "area";
   const { unit, first, end, report } = calendar;
   const monthly = unit === "months";
   const key = monthly ? "month" : "year";
@@ -40,6 +40,24 @@ export function timelineOptions(
   // Keep the time axis legible even when many years fit in a narrow card.
   const stride = Math.max(1, Math.ceil((data?.length ?? 0) / 12));
   const ticks = data?.filter((_, i) => i % stride === 0).map((p) => p[key]);
+  // On a continuous axis AG Charts centers the first bar on x, then lays
+  // out the others to its right. Offset the group by half the distance
+  // between its outer bar centers, leaving ticks at calendar midpoints.
+  const columns =
+    options.series?.filter((s) => s.type === "bar" && !s.stacked).length ?? 0;
+  if (columns > 1 && data?.length) {
+    const spacing =
+      data.length === 1
+        ? +data[0].endExclusive - +data[0].startDate
+        : data
+            .slice(1)
+            .reduce(
+              (step, p, i) => Math.min(step, +p[key] - +data[i][key]),
+              Infinity,
+            );
+    const offset = (spacing * (columns - 1)) / (2 * columns);
+    for (const row of data) row[key] = new Date(+row[key] - offset);
+  }
   const min = new Date(first.toString());
   const max = new Date(end.toString());
   const tickLabel = new Intl.DateTimeFormat(locale, {

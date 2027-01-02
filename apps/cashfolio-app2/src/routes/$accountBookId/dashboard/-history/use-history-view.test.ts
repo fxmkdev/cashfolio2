@@ -345,3 +345,129 @@ it("keeps scoped Yearly bars while comparing with an inactive earlier year", asy
   expect(view("off").request.data).toBe(bars);
   expect(loadHistory).toHaveBeenCalledTimes(4);
 });
+
+it("uses one totals batch for presets, leaves Compare With active and exits on an explicit selection", async () => {
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.comparisonPeriod ? { ...historyBatch, points: [] } : historyBatch,
+  );
+  const read = () =>
+    renderHook(() =>
+      useHistoryView(
+        {
+          overview: olderBook,
+          loadHistory: load,
+          accountBookId: "book",
+          locale: "en-US",
+        },
+        "previous",
+      ),
+    );
+  read();
+  await settle();
+  const previous = read();
+  previous.setMetrics([
+    { metric: "income", scope: "total" },
+    { metric: "expenses", scope: "total" },
+    { metric: "savings", scope: "total" },
+  ]);
+  const view = read();
+  expect(
+    view.request.data?.points[0].valuesBySeries?.map((v) => v?.amount),
+  ).toEqual([2500, 1500, 1000]);
+  expect(view.bookComparison.data).toBe(previous.bookComparison.data);
+  expect(load).toHaveBeenCalledTimes(2);
+  view.onChange({ metric: "netWorth", scope: "total" });
+  expect(read().selectedMetrics).toBeUndefined();
+  expect(read().view.metric).toBe("netWorth");
+});
+
+it("keeps independent categories, flags absent scopes and restores them with the report", async () => {
+  const groceries = {
+    metric: "expenses",
+    scope: "account:groceries",
+    option: historyBatch.scopeOptions.expenses[1],
+  } as const;
+  const food = { metric: "expenses", scope: "group:food" } as const;
+  let available = true;
+  const load = vi.fn<LoadReportHistory>(async ({ data }) => ({
+    ...historyBatch,
+    scopeOptions: {
+      ...historyBatch.scopeOptions,
+      expenses: historyBatch.scopeOptions.expenses.slice(0, available ? 2 : 1),
+    },
+    scopeSelection: {
+      ...historyBatch.scopeSelection,
+      expenses: data.expenseScope ?? "total",
+    },
+    points: historyBatch.points.map((p) => ({
+      ...p,
+      expenses: data.expenseScope === food.scope ? 70 : 0,
+    })),
+  }));
+  const other = { ...olderBook };
+  render(olderBook, load);
+  await settle();
+  render(olderBook, load).onChange(groceries);
+  render(olderBook, load);
+  await settle();
+  render(olderBook, load).setMetrics([groceries, food]);
+  expect(render(olderBook, load).request.loading).toBe(true);
+  await settle();
+  const selected = render(olderBook, load);
+  expect(load.mock.calls.map(([r]) => r.data.expenseScope)).toEqual([
+    undefined,
+    groceries.scope,
+    food.scope,
+  ]);
+  expect(selected.request.data?.points[0].valuesBySeries).toMatchObject([
+    { amount: 0 },
+    { amount: 70 },
+  ]);
+  available = false;
+  render(other, load);
+  await settle();
+  render(other, load);
+  await settle();
+  const missing = render(other, load);
+  expect(missing.request.data?.metrics).toMatchObject([
+    { available: false, option: groceries.option },
+    { available: true },
+  ]);
+  expect(missing.request.data?.points[0].valuesBySeries?.[0]).toBeUndefined();
+  available = true;
+  render(olderBook, load);
+  await settle();
+  render(olderBook, load);
+  await settle();
+  const restored = render(olderBook, load);
+  expect(restored.request.data?.metrics?.every((m) => m.available)).toBe(true);
+  expect(restored.request.data?.points[0].valuesBySeries).toMatchObject([
+    { amount: 0 },
+    { amount: 70 },
+  ]);
+  restored.setMetrics(undefined);
+  expect(render(olderBook, load).selectedMetrics).toBeUndefined();
+  expect(render(olderBook, load).view.scope).toBe(groceries.scope);
+});
+
+it("uses annual report totals and closing balances in the comparison summary", async () => {
+  const { overview, batch } = annualFixture();
+  const load = vi.fn<LoadReportHistory>(async () => batch);
+  render(overview, load);
+  await settle();
+  render(overview, load).setMetrics([
+    { metric: "expenses", scope: "total" },
+    { metric: "income", scope: "total" },
+  ]);
+  expect(
+    render(overview, load).request.data?.metrics?.[0].summary?.amount,
+  ).toBe(1200);
+  render(overview, load).setMetrics([
+    { metric: "assets", scope: "total" },
+    { metric: "liabilities", scope: "total" },
+  ]);
+  expect(
+    render(overview, load).request.data?.metrics?.map((m) => m.summary?.amount),
+  ).toEqual([306000, 63700]);
+  expect(load).toHaveBeenCalledTimes(1);
+});

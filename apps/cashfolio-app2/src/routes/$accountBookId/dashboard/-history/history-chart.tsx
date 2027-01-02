@@ -1,4 +1,9 @@
 import { LineStatus, type Lines } from "./line-controls";
+import {
+  comparisonDisplay,
+  comparisonOptions,
+  ComparisonFigures,
+} from "./comparison-chart";
 import { useTimelineLines } from "./use-timeline-lines";
 import { timelineOptions } from "./timeline-options";
 import { HistoryFigures, type HistoryComparison } from "./figures";
@@ -49,9 +54,10 @@ type ChartProps = HistoryProps & {
 
 export function HistoryChart(props: ChartProps) {
   const {
-    view: { metric },
     option,
+    base: { metrics },
   } = props;
+  const metric = metrics?.[0].metric ?? props.view.metric;
   const { t } = useTranslation("reports");
   const path = [getHistoryMetricLabel(metric, t)];
 
@@ -89,48 +95,55 @@ export function HistoryChart(props: ChartProps) {
     props.lines,
     currencyFormatter,
   );
+  const display = useMemo(
+    () => metrics && comparisonDisplay(metrics, colors, currencyFormatter, t),
+    [metrics, colors, currencyFormatter, t],
+  );
   const summary = historySummary(overview, points, metric, option);
   const { from, to } = reportDates(
     overview.periodDateRange,
     overview.minBookingDate,
   );
-  const options = useMemo(
-    () =>
-      timelineOptions(
-        reportHistoryOptions(
-          {
-            points: visible,
-            overview,
-            lines: model,
-            categories,
-            yearly,
-            metric,
-            seriesLabel,
-            colors,
-            currencyFormatter,
-            locale,
-          },
-          t,
-        ),
-        calendar,
-        colors.incomeStrokeColor,
+  const options = useMemo(() => {
+    const options = reportHistoryOptions(
+      {
+        points: visible,
+        overview,
+        lines: model,
+        categories,
+        yearly,
+        metric,
+        seriesLabel,
+        colors,
+        currencyFormatter,
         locale,
-      ),
-    [
-      visible,
-      overview,
-      model,
-      categories,
-      yearly,
-      metric,
-      seriesLabel,
-      colors,
-      currencyFormatter,
-      locale,
+      },
       t,
+    );
+    return timelineOptions(
+      display
+        ? comparisonOptions(options, display, yearly, overview, locale, t)
+        : options,
       calendar,
-    ],
-  );
+      colors.incomeStrokeColor,
+      locale,
+      display?.balance,
+    );
+  }, [
+    display,
+    visible,
+    overview,
+    model,
+    categories,
+    yearly,
+    metric,
+    seriesLabel,
+    colors,
+    currencyFormatter,
+    locale,
+    t,
+    calendar,
+  ]);
   const change = (selection: Selection) => {
     explore?.discard?.();
     if (typeof selection === "object" && selection.preset === "Report")
@@ -147,7 +160,9 @@ export function HistoryChart(props: ChartProps) {
   return (
     <>
       <Group justify="space-between" gap="xs">
-        {overview.multiYear ? (
+        {display ? (
+          <ComparisonFigures display={display} />
+        ) : overview.multiYear ? (
           <AnnualFigures
             {...{
               overview,
@@ -211,6 +226,7 @@ export function HistoryChart(props: ChartProps) {
           }}
           points={visible}
           categories={categories}
+          display={display}
           range={{
             calendar,
             presets,

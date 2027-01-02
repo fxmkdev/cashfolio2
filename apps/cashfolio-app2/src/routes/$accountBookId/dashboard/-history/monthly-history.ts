@@ -1,3 +1,8 @@
+import type {
+  ComparedMetric,
+  MetricValue,
+  TimelinePoint,
+} from "./metric-comparison";
 import type { BreakdownDisplay } from "./category-legend";
 import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
@@ -102,10 +107,12 @@ export type ReportHistoryBatch = Pick<
   | "freshness"
   | "revision"
   | "referenceCurrency"
-  | "points"
   | "scopeOptions"
   | "scopeSelection"
->;
+> & {
+  points: TimelinePoint[];
+  metrics?: (ComparedMetric & { summary?: MetricValue })[];
+};
 
 export function matchesReportHistory(
   overview: {

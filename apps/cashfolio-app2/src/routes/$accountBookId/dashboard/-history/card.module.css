@@ -116,6 +116,9 @@
     order: 1;
     flex: 1 1 calc(100% - 7rem);
   }
+  .compare {
+    order: 1;
+  }
   .mode,
   .lines {
     order: 2;
