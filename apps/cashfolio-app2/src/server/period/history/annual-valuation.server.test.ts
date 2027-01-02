@@ -62,6 +62,73 @@ function expense(
 }
 const group = { id: "food", name: "Food", parentGroupId: null };
 const request = { accountBookId: "book", valuationMode: "annual" as const };
+it.each(["annual", "embedded"] as const)(
+  "projects immediate children with prices only on demand in %s History",
+  async (valuationMode) => {
+    const baseData = createBaseData({
+      overrides: {
+        allAccountGroups: [group],
+        equityBookings: [
+          expense("1", "groceries", 41.234),
+          expense("2", "dining", 42, "EUR"),
+          { ...expense("3", "rent", 70), accountGroupId: null },
+          {
+            ...expense("4", "salary", -120),
+            accountGroupId: null,
+            equityAccountSubtype: EquityAccountSubtype.INCOME,
+          },
+        ],
+      },
+    });
+    const input = { ...request, baseData, valuationMode };
+    const normal = await load(input);
+    expect(normal.metrics.children).toBeUndefined();
+    const root = await load({
+      ...input,
+      metricScopeFilter: {
+        metric: "expenses",
+        scope: "total",
+        breakdown: true,
+      },
+    });
+    expect(root.metrics.children).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          option: expect.objectContaining({ value: "group:food" }),
+          amount: "41.234",
+          issue: "partial",
+        }),
+        expect.objectContaining({
+          option: expect.objectContaining({ value: "account:rent" }),
+          amount: "70",
+        }),
+      ]),
+    );
+    expect(root.metrics.children).toHaveLength(2);
+    const food = await load({
+      ...input,
+      metricScopeFilter: {
+        metric: "expenses",
+        scope: "group:food",
+        breakdown: true,
+      },
+    });
+    expect(
+      food.metrics.children?.map((c) => [c.option.value, c.amount, c.issue]),
+    ).toEqual([
+      ["account:dining", "0", "unavailable"],
+      ["account:groceries", "41.234", undefined],
+    ]);
+    const income = await load({
+      ...input,
+      metricScopeFilter: { metric: "income", scope: "total", breakdown: true },
+    });
+    expect(
+      income.metrics.children?.map((c) => [c.option.value, c.amount]),
+    ).toEqual([["account:salary", "120"]]);
+  },
+);
+
 it("separates missing, sub-cent, priced and empty scopes without losing the partial parent", async () => {
   const baseData = createBaseData({
     overrides: {

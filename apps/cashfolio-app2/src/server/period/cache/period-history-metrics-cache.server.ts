@@ -82,7 +82,7 @@ function getScopeKey(
     return "total";
   }
 
-  return `${metricScopeFilter.metric}:${metricScopeFilter.scope}`;
+  return `${metricScopeFilter.breakdown ? "children:" : ""}${metricScopeFilter.metric}:${metricScopeFilter.scope}`;
 }
 
 export async function getOrLoadPeriodHistoryPointMetrics(

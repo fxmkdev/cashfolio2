@@ -6,6 +6,7 @@ import type { PeriodHistoryPoint } from "./period-history-types";
 import type { HistoryMetricScopeFilter } from "./period-history-scopes.server";
 
 export type PeriodHistoryPointMetrics = {
+  children?: PeriodHistoryPoint["children"];
   valuation?: PeriodHistoryPoint["valuation"];
   incomplete?: PeriodHistoryPoint["incomplete"];
   totalReturn: Money;

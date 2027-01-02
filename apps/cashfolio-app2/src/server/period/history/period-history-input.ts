@@ -27,6 +27,7 @@ export type HistoryInput = {
   lifetimePeriod?: string;
   annualReport?: boolean;
   includeValuation?: boolean;
+  breakdown?: true;
   overviewRevision?: string;
   comparisonPeriod?: string;
   contextYearOffset?: number;
@@ -133,8 +134,17 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       !parseLifetimePeriod(data.lifetimePeriod))
   )
     throw new Error("Invalid lifetime History period.");
+  if (
+    data.breakdown !== undefined &&
+    (data.breakdown !== true ||
+      comparison ||
+      !(data.includeValuation || data.annualReport) ||
+      (data.scopedMetric !== "income" && data.scopedMetric !== "expenses"))
+  )
+    throw new Error("Invalid History breakdown.");
   return {
     ...book,
+    ...(data.breakdown === true && { breakdown: true }),
     ...(data.includeValuation === true && { includeValuation: true }),
     ...(data.lifetimePeriod && { lifetimePeriod: data.lifetimePeriod }),
     ...(data.annualReport === true && {

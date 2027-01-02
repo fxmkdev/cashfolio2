@@ -401,6 +401,27 @@ describe("read request compatibility", () => {
     },
   );
 
+  it("accepts breakdowns only for embedded Income or Expenses timelines", () => {
+    const query = {
+      accountBookId: "book",
+      granularity: "month",
+      includeValuation: true,
+      scopedMetric: "income",
+      breakdown: true,
+    };
+    expect(validateHistoryInput(query).breakdown).toBe(true);
+    for (const patch of [
+      { scopedMetric: "cashFlow" },
+      { breakdown: "yes" },
+      { includeValuation: undefined },
+      { comparisonPeriod: "2025-01", pageSize: 1 },
+    ]) {
+      expect(() => validateHistoryInput({ ...query, ...patch })).toThrow(
+        "Invalid History breakdown",
+      );
+    }
+  });
+
   it("preserves History defaults and discards undeclared fields", () => {
     const input = validateHistoryInput({
       accountBookId: "book",

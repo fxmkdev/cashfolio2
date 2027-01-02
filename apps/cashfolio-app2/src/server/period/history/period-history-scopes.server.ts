@@ -22,6 +22,7 @@ import { isBalanceAccount } from "../../../shared/accounts/account-presentation"
 import type { ReportingGrouping } from "../../../shared/reporting/reporting-grouping";
 
 export type HistoryMetricScopeFilter = {
+  breakdown?: true;
   metric: HistoryScopedMetric;
   scope: HistoryScopeSelection;
 };
