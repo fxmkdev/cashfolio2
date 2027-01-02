@@ -400,9 +400,9 @@ connection to any database:
 node apps/cashfolio-app2/dist/staging-seed/seed.mjs --sample-csv > /tmp/cashfolio-staging-import.csv
 ```
 
-Import this file into `Everyday account CHF` with its configured CSV format. API
-keys and shared staging Redis still supply market rates; the seed does not
-replace market data with mocked quotes.
+Import this file into `Everyday account CHF` with its configured CSV format.
+Assign the two purchases to Groceries and Restaurants and the CHF 125 payment
+to Freelance income. API keys and shared staging Redis supply market rates.
 
 ## Restricted compatibility checks
 

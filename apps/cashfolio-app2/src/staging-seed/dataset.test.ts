@@ -817,7 +817,7 @@ describe("staging synthetic dataset", () => {
     ).toEqual(["2026-09-30", "2026-10-01"]);
   });
 
-  it("provides a matching import sample with signs, original currency and a refund", () => {
+  it("provides a matching import sample with signs, original currency and a freelance payment", () => {
     const account = household.accounts.find(
       (account) => account.key === "current",
     )!;
@@ -829,7 +829,7 @@ describe("staging synthetic dataset", () => {
         "date,amount,original amount,original currency,exchange rate,description",
         "2026-10-10,-54.60,,,,Demo statement groceries",
         "2026-10-10,-42.75,-45.00,EUR,0.95,Demo statement restaurant abroad",
-        "2026-10-10,125.00,,,,Demo statement refund",
+        "2026-10-10,125.00,,,,Demo statement freelance payment",
         "",
       ].join("\n"),
     );
