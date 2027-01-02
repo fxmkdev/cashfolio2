@@ -111,9 +111,8 @@ export const Chart: Story = {
       coords,
       keys: "[MouseLeft][MouseLeft]",
     });
-    await canvas.findByText("Food", { exact: true });
     await expect(
-      canvas.getByRole("button", { name: "Show History · Food" }),
+      await canvas.findByRole("button", { name: "Show History · Food" }),
     ).toBeVisible();
   },
 };
