@@ -142,6 +142,9 @@ export function HistoryChart(props: ChartProps) {
   useImperativeHandle(props.keepVisibleRange, () => () => {
     if (restoring && shown) change(shown);
   });
+  // Back must not turn an automatic 6M or 3Y range into fixed dates.
+  const automatic =
+    !restoring && (lookback === undefined || lookback === "Report");
   const viewport =
     typeof lookback === "object" && !restoring ? lookback : shown;
   return (
@@ -224,8 +227,7 @@ export function HistoryChart(props: ChartProps) {
           explore={
             explore && {
               ...explore,
-              lookback: shown.preset,
-              viewport,
+              ...(!automatic && { lookback: shown.preset, viewport }),
               restoring,
             }
           }

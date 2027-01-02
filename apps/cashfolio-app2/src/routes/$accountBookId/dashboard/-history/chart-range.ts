@@ -83,10 +83,16 @@ export function sameDates(a: Dates, b: Dates) {
 
 export function rangePresets(calendar: Calendar, t: TFunction) {
   const { unit, report, domain, index, span, snap } = calendar;
-  const choices: { value: Lookback; label: string; dates: Dates }[] = [
-    { value: "Report", label: t("reports:historyReport"), dates: snap(report) },
-  ];
-  const last = index(report.to);
+  const choices: { value: Lookback; label: string; dates: Dates }[] = [];
+  const covered = snap(report);
+  const last = index(covered.to);
+  const single = index(covered.from) === last;
+  if (!single)
+    choices.push({
+      value: "Report",
+      label: t("reports:historyReport"),
+      dates: covered,
+    });
   const durations: [Lookback, number, string][] =
     unit === "months"
       ? [
@@ -100,13 +106,15 @@ export function rangePresets(calendar: Calendar, t: TFunction) {
           ["5Y", 5, t("chart:fiveYears")],
           ["10Y", 10, t("chart:tenYears")],
         ];
-  for (const [value, size, label] of durations) {
-    if (size > last + 1) continue;
-    const dates = span(last + 1 - size, last);
-    if (!sameDates(dates, choices[0].dates) && !sameDates(dates, domain))
+  for (const [i, [value, size, label]] of durations.entries()) {
+    // Only the default duration can fill forward from the book opening.
+    if (size > last + 1 && !(single && i === 0)) continue;
+    const start = Math.max(0, last + 1 - size);
+    const dates = span(start, start + size - 1);
+    if (!sameDates(dates, covered) && !sameDates(dates, domain))
       choices.push({ value, label, dates });
   }
-  if (!sameDates(choices[0].dates, domain))
+  if (single || !sameDates(covered, domain))
     choices.push({ value: "All", label: t("chart:all"), dates: domain });
   return choices;
 }

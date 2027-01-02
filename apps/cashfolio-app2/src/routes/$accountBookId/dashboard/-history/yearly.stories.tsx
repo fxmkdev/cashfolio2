@@ -94,7 +94,7 @@ export const SharedComparisons: Story = {
         await history.findByText(/Average \(3 Years\)/);
       else await expect(history.queryByText("Change")).toBeNull();
       await expect(history.queryByText("Previous Year")).toBeNull();
-      await expectActiveRange(history, "Report");
+      await expectActiveRange(history, "3Y");
       await expect(
         canvas
           .getByTestId("period-stat-card-expenses")
@@ -106,6 +106,8 @@ export const SharedComparisons: Story = {
         ([request]) => request.data.comparisonPeriod,
       ),
     ).toHaveLength(1);
+    await userEvent.click(history.getByText("Monthly"));
+    await expectActiveRange(history, "Report");
   },
 };
 

@@ -46,7 +46,7 @@ export const SupersededRequest: Story = {
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     const region = within(canvasElement).getByRole("region", {
       name: "Monthly History",
     });
@@ -63,8 +63,8 @@ export const SupersededRequest: Story = {
     button.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(args.loadHistory).toHaveBeenCalledTimes(2));
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
+    await expectActiveRange(card, "6M");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
     const loading = await card.findByText("Loading monthly history…");
     await expect(loading.closest('[role="status"]')).toBeVisible();
     await expect(plot).toBeVisible();
@@ -84,7 +84,7 @@ export const ZoomWhileExpanded: Story = {
   args: SupersededRequest.args,
   play: async ({ canvasElement }) => {
     const card = await monthlyHistory(within(canvasElement));
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     await userEvent.click(card.getByRole("button", { name: "Expand Chart" }));
     await userEvent.click(card.getByRole("button", { name: "1Y" }));
     await expectActiveRange(card, "1Y");
@@ -163,13 +163,13 @@ export const Retry: Story = {
     const picker = await card.findByRole("combobox", {
       name: "Explore Period",
     });
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     await userEvent.click(card.getByRole("button", { name: "5Y" }));
     const button = await card.findByRole("button", { name: "Retry" });
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
+    await expectActiveRange(card, "6M");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
     await userEvent.click(card.getByRole("button", { name: "5Y" }));
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     await expect(retry).toHaveBeenCalledTimes(2);
     await userEvent.click(button);
     await waitFor(() =>
@@ -195,13 +195,13 @@ export const RevisionConflict: Story = {
   },
   play: async ({ canvasElement }) => {
     const card = await monthlyHistory(within(canvasElement));
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     const picker = card.getByRole("combobox", { name: "Explore Period" });
     await userEvent.click(card.getByRole("button", { name: "3Y" }));
     await card.findByRole("button", { name: "Reload Dashboard" });
     await expect(card.queryByRole("button", { name: "Retry" })).toBeNull();
-    await expectActiveRange(card, "Report");
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
+    await expectActiveRange(card, "6M");
+    await expect(within(picker).getAllByRole("option")).toHaveLength(7);
     await userEvent.selectOptions(picker, "2025-06");
     await expect(picker).toHaveValue("2025-06");
     await expect(card.getByText("Current Period")).toBeVisible();
@@ -219,17 +219,17 @@ export const Dropdown: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const toolbar = () =>
       within(card.getByRole("toolbar", { name: "History Range" }));
-    await expectActiveRange(card, "Report");
+    await expectActiveRange(card, "6M");
     // Force AG's compact layout even on a wide test runner.
     region.style.width = "220px";
     await waitFor(() =>
       expect(toolbar().getAllByRole("button")).toHaveLength(1),
     );
-    await userEvent.click(toolbar().getByRole("button", { name: "Report" }));
+    await userEvent.click(toolbar().getByRole("button", { name: "6M" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "3Y" }));
     const retry = await card.findByRole("button", { name: "Retry" });
     await waitFor(() =>
-      expect(toolbar().getByRole("button", { name: "Report" })).toBeVisible(),
+      expect(toolbar().getByRole("button", { name: "6M" })).toBeVisible(),
     );
     await userEvent.click(retry);
     await waitFor(() =>

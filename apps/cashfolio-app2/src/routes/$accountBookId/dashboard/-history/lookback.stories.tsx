@@ -54,8 +54,11 @@ export const Months: Story = {
       name: "Explore Period",
     });
     const options = () => within(picker).getAllByRole("option");
-    await expectActiveRange(card, "Report");
-    await expect(options()).toHaveLength(2);
+    await expectActiveRange(card, "6M");
+    await expect(options()).toHaveLength(7);
+    await expect(options()[1]).toHaveTextContent("January 2025");
+    await expect(options().at(-1)).toHaveTextContent("June 2025");
+    await expect(card.queryByRole("button", { name: "Report" })).toBeNull();
     await expect(args.loadHistory).toHaveBeenCalledTimes(1);
     await userEvent.click(card.getByRole("button", { name: "3Y" }));
     await waitFor(() => expect(options()).toHaveLength(37));
@@ -160,10 +163,11 @@ export const YearToDate: Story = {
       card.getByRole("toolbar", { name: "History Range" }),
     ).toBeVisible();
     await userEvent.click(card.getByText("Yearly"));
-    await card.findByRole("button", { name: "3Y" });
+    await expectActiveRange(card, "3Y");
+    await expect(card.queryByRole("button", { name: "Report" })).toBeNull();
     await expect(card.getByRole("button", { name: "Lines" })).toBeVisible();
     const picker = card.getByRole("combobox", { name: "Explore Period" });
-    await expect(within(picker).getAllByRole("option")).toHaveLength(2);
+    await expect(within(picker).getAllByRole("option")).toHaveLength(4);
     await expect(picker.querySelector('[value="2023"]')).toBeNull();
     await userEvent.click(card.getByRole("button", { name: "All" }));
     await waitFor(() =>
@@ -173,8 +177,8 @@ export const YearToDate: Story = {
       expect.objectContaining({
         data: expect.objectContaining({
           annualReport: true,
-          pageSize: 5,
-          lifetimePeriod: "all-time_2021-03-01_2025-12-31",
+          pageSize: 3,
+          lifetimePeriod: "all-time_2021-03-01_2023-12-31",
         }),
       }),
     );
@@ -284,8 +288,8 @@ export const Groceries: Story = {
     await waitFor(() => expect(periods().at(-1)).toBe("2026"));
     await expect(card.getByText(/600/)).toBeVisible();
     await expect(selector).toHaveValue("Groceries");
-    await click("Report");
-    await waitFor(() => expect(periods()).toEqual(["2025"]));
+    await click("3Y");
+    await waitFor(() => expect(periods()).toEqual(["2023", "2024", "2025"]));
     await expect(args.onPeriodChange).not.toHaveBeenCalled();
   },
 };

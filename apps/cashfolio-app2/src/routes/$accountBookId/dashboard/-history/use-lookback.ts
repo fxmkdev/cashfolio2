@@ -97,9 +97,12 @@ export function useLookback(
   const [previous, setPrevious] = useState<
     { dates: Viewport; cache: typeof cache } | undefined
   >(() => {
+    const initial = presets[0];
+    if (!missingPage(calendar, cache, initial.dates))
+      return { dates: { ...initial.dates, preset: initial.value }, cache };
+    // A single report point can be available before its context loads.
     const dates = calendar.snap(calendar.report);
-    if (!missingPage(calendar, cache, dates))
-      return { dates: { ...dates, preset: "Report" }, cache };
+    if (!missingPage(calendar, cache, dates)) return { dates, cache };
   });
   const missing = useMemo(
     () => missingPage(calendar, cache, target),
