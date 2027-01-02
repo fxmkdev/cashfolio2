@@ -453,17 +453,21 @@ test("Previous and Next keep July to June together", async ({ page }) => {
   });
   const path = "/" + seeded.accountBookId + "/dashboard?period=";
   await page.goto(path + "2026-06");
-  await page.getByTestId("period-picker-trigger").click();
+  const periodPickerTrigger = page.getByTestId("period-picker-trigger");
+  await periodPickerTrigger.click();
   await page.getByRole("button", { name: "Select Another Period" }).click();
   const grid = page.getByTestId("period-month-picker");
   await grid.getByRole("button", { name: "July 2025" }).click();
   await grid.getByRole("button", { name: "June 2026" }).click();
   await page.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(page).toHaveURL(path + "12m-2026-06");
+  await expect(periodPickerTrigger).toHaveText("Jul 2025 – Jun 2026");
   await page.getByRole("button", { name: "Previous Period" }).click();
   await expect(page).toHaveURL(path + "12m-2025-06");
+  await expect(periodPickerTrigger).toHaveText("Jul 2024 – Jun 2025");
   await page.getByRole("button", { name: "Next Period" }).click();
   await expect(page).toHaveURL(path + "12m-2026-06");
+  await expect(periodPickerTrigger).toHaveText("Jul 2025 – Jun 2026");
 });
 
 test("Dashboard loads earlier balance points and restores the native range on Back", async ({
