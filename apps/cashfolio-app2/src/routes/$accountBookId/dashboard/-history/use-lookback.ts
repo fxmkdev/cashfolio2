@@ -64,7 +64,15 @@ export function useLookback(
   selection?: Selection,
 ) {
   const { t } = useTranslation("reports");
-  const { overview, base, view, loadHistory, locale, accountBookId } = source;
+  const {
+    overview,
+    base,
+    view,
+    loadHistory,
+    locale,
+    accountBookId,
+    breakdown,
+  } = source;
   const calendar = useMemo(
     () => historyCalendar({ overview, base }, yearly),
     [overview, base, yearly],
@@ -82,7 +90,7 @@ export function useLookback(
     return { ...preset.dates, preset: preset.value };
   }, [calendar, selection, presets]);
   const [cache, setCache] = useState(() =>
-    calendarPoints(calendar, base.points),
+    calendarPoints(calendar, breakdown ? [] : base.points),
   );
   // Keep the displayed points and cumulative prefix stable while the next
   // window arrives. Intermediate pages must not restart the line request.
@@ -101,7 +109,15 @@ export function useLookback(
     async (signal: AbortSignal) =>
       missing
         ? readContextPage(
-            { overview, base, view, loadHistory, locale, accountBookId },
+            {
+              overview,
+              base,
+              view,
+              loadHistory,
+              locale,
+              accountBookId,
+              breakdown,
+            },
             calendar,
             missing,
             signal,
@@ -114,6 +130,7 @@ export function useLookback(
       loadHistory,
       locale,
       accountBookId,
+      breakdown,
       calendar,
       missing,
     ],

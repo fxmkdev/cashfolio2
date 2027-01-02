@@ -27,6 +27,7 @@ export type HistoryInput = {
   lifetimePeriod?: string;
   annualReport?: boolean;
   includeValuation?: boolean;
+  breakdown?: true;
   overviewRevision?: string;
   comparisonPeriod?: string;
   contextYearOffset?: number;
@@ -68,6 +69,11 @@ function parseHistoryScopeSelectionOrDefault(
   value: unknown,
 ): HistoryScopeSelection {
   return parseHistoryScopeSelection(value) ?? "total";
+}
+
+function isBreakdownParent(value: unknown) {
+  if (value === undefined || value === "total") return true;
+  return parseHistoryScopeSelection(value)?.startsWith("group:");
 }
 
 export function validateHistoryInput(data: unknown): HistoryInput {
@@ -133,8 +139,20 @@ export function validateHistoryInput(data: unknown): HistoryInput {
       !parseLifetimePeriod(data.lifetimePeriod))
   )
     throw new Error("Invalid lifetime History period.");
+  if (
+    data.breakdown !== undefined &&
+    (data.breakdown !== true ||
+      comparison ||
+      !(data.includeValuation || data.annualReport) ||
+      (data.scopedMetric !== "income" && data.scopedMetric !== "expenses") ||
+      !isBreakdownParent(
+        data.scopedMetric === "income" ? data.incomeScope : data.expenseScope,
+      ))
+  )
+    throw new Error("Invalid History breakdown.");
   return {
     ...book,
+    ...(data.breakdown === true && { breakdown: true }),
     ...(data.includeValuation === true && { includeValuation: true }),
     ...(data.lifetimePeriod && { lifetimePeriod: data.lifetimePeriod }),
     ...(data.annualReport === true && {

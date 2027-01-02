@@ -1,3 +1,4 @@
+import { historyChildren } from "./history-children";
 import { annualValuation } from "./annual-valuation.server";
 import { gainDisplayContributions } from "../overview/flow-valuation";
 import { buildGainLossAccountAttribution } from "../breakdown/period-gain-loss-attribution";
@@ -118,7 +119,11 @@ export function assembleHistoryPointMetrics(args: {
     convertedBalanceByAccountId:
       endOfPeriodBalanceStats.convertedBalanceByAccountId,
   });
-  const skipped = activity && Array.from(activity.skippedCategories.values());
+  const categoryActivity = args.metricScopeFilter?.breakdown
+    ? args.valuations.activity
+    : activity;
+  const skipped =
+    categoryActivity && Array.from(categoryActivity.skippedCategories.values());
   const cashFlowScopeOptions = buildHistoryScopeOptions({
     annualActivity: activity && Array.from(activity.skippedCash.values()),
     amountByAccountId: cashFlowResult.cashFlowAmountByAccountId,
@@ -180,6 +185,15 @@ export function assembleHistoryPointMetrics(args: {
 
   return {
     metrics: {
+      ...(args.metricScopeFilter?.breakdown && {
+        children: historyChildren(
+          args.valuations,
+          args.metricScopeFilter,
+          args.metricScopeFilter.metric === "income"
+            ? incomeScopeOptions
+            : expenseScopeOptions,
+        ),
+      }),
       incomplete: args.valuations.incomplete,
       valuation: annualValuation(args.valuations, args.metricScopeFilter, [
         ...pricing,

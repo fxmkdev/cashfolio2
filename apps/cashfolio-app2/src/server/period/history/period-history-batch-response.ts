@@ -79,11 +79,19 @@ function selectScopes(
     netWorth: data.netWorthScope,
   };
   if (!nextBefore && !data.before && !data.comparisonPeriod)
-    for (const metric of metrics)
+    for (const metric of metrics) {
+      // Embedded History can drill into a category discovered outside this page.
+      if (
+        data.includeValuation &&
+        data.scopedMetric === metric &&
+        (metric === "income" || metric === "expenses")
+      )
+        continue;
       selection[metric] = clampHistoryScopeSelection({
         requested: selection[metric],
         options: options[metric],
       });
+    }
   return selection;
 }
 
@@ -100,6 +108,7 @@ function mapPoint(
     : point.selectedPeriodValue;
   const scopedValue = toNumericMoney(point.scopedMetricValue ?? 0);
   const result = toNumericMoney({
+    ...("children" in point && point.children && { children: point.children }),
     incomplete: point.incomplete,
     valuation: point.valuation,
     periodValue: year,

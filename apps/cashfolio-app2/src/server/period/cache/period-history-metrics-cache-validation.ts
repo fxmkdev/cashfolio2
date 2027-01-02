@@ -59,6 +59,16 @@ export function isHistoryMetricsCacheEntry(
         record.valuation !== null &&
         !Array.isArray(record.valuation) &&
         Object.keys(record.valuation).length === 0)) &&
+    (record.children === undefined ||
+      (Array.isArray(record.children) &&
+        record.children.every(
+          (child) =>
+            child &&
+            isHistoryScopeOption(child.option) &&
+            !child.issue &&
+            typeof child.amount === "string" &&
+            moneyIsFinite(child.amount),
+        ))) &&
     isCachedMoney(record.totalReturn) &&
     isCachedMoney(record.savings) &&
     isCachedMoney(record.cashFlow) &&

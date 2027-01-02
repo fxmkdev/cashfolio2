@@ -51,6 +51,23 @@ cutoff snapshots for elapsed dates. Custom ranges encode the exact last day in
 the period key. Both readers retain the existing long price read checkpoints.
 Changing the display unit reuses the source totals.
 
+## Dashboard History breakdowns
+
+The embedded calendar reader can request `breakdown: true` for Income or
+Expenses with a root or group scope. Each point returns its active immediate
+children with scope identity, exact decimal amount and any valuation issue.
+Aggregate each priced contribution once under the requested parent. Include
+unpriced activity so the reader can distinguish missing prices from inactivity.
+The optional projection has a separate metrics cache key per metric and parent.
+Total and standalone requests omit it.
+
+Read the same bounded pages as the timeline. Rank only after the selected window
+is complete, using exact sums with stable IDs for ties. Combine Other before
+rounding. The period total remains authoritative. A category discovered in an
+older window can have no activity in the report batch. Keep the selected path
+tied to the verified snapshot and check the scope echoed by each page, including
+empty periods. Discard obsolete responses on a change of scope.
+
 ## Dashboard History timeline
 
 The report batch owns the figures and scope options. Keep matched comparison

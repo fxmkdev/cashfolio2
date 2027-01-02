@@ -21,6 +21,17 @@ import { getOrLoadHistoryBaseData } from "../cache/period-base-data-cache.server
 export function getHistoryMetricScopeFilter(
   data: HistoryInput,
 ): HistoryMetricScopeFilter | undefined {
+  if (
+    data.breakdown &&
+    (data.scopedMetric === "income" || data.scopedMetric === "expenses")
+  ) {
+    return {
+      metric: data.scopedMetric,
+      scope:
+        data.scopedMetric === "income" ? data.incomeScope : data.expenseScope,
+      breakdown: true,
+    };
+  }
   if (data.scopedMetric === "cashFlow" && data.cashFlowScope !== "total") {
     return {
       metric: "cashFlow" as const,

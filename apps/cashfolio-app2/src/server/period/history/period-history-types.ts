@@ -8,7 +8,15 @@ import type { HistoryOpeningBalancePoint } from "./period-history-opening-balanc
 
 export type PeriodHistoryGranularity = "month" | "year";
 
+export type HistoryChild = {
+  option: HistoryScopeOption;
+  // Exact contribution for ranking and summing Other across the visible window.
+  amount: string;
+  issue?: ConversionIssue;
+};
+
 export type PeriodHistoryPoint = {
+  children?: HistoryChild[];
   /** Sparse per-metric issues after applying the embedded report's scope. */
   valuation?: Partial<Record<HistoryMetric, ConversionIssue>>;
   incomplete?: { flows: boolean; balances: boolean };

@@ -225,6 +225,78 @@ it("cancels superseded comparison reads without losing annual actuals", async ()
   expect(loadHistory).toHaveBeenCalledTimes(3);
 });
 
+it("accepts a group from an older window without treating the inactive report as a missing selection", async () => {
+  const { overview, batch } = annualFixture(1, 3);
+  const travel = {
+    kind: "group",
+    value: "group:travel",
+    label: "Travel",
+  } as const;
+  const flights = {
+    kind: "account",
+    value: "account:flights",
+    parentValue: travel.value,
+    label: "Travel / Flights",
+    treeLabel: "Flights",
+  } as const;
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.expenseScope
+      ? {
+          ...batch,
+          scopeSelection: {
+            ...batch.scopeSelection,
+            expenses: data.expenseScope,
+          },
+          points: batch.points.map((p) => ({ ...p, expenses: 0 })),
+        }
+      : batch,
+  );
+  render(overview, load);
+  await settle();
+  const initial = render(overview, load);
+  initial.lines!.setRolling(true);
+  initial.onChange({
+    metric: "expenses",
+    scope: travel.value,
+    categories: { snapshot: initial.snapshot, path: [travel], breakdown: true },
+  });
+  render(overview, load);
+  await settle();
+  const selected = render(overview, load);
+  expect(selected.request.data?.points[0].expenses).toBe(0);
+  expect(selected.option).toEqual(travel);
+  expect(selected.breakdown).toBe(true);
+  expect(selected.lines).toBeUndefined();
+  selected.onChange({
+    metric: "expenses",
+    scope: flights.value,
+    categories: {
+      snapshot: initial.snapshot,
+      path: [travel, flights],
+      breakdown: false,
+    },
+  });
+  render(overview, load);
+  await settle();
+  const leaf = render(overview, load);
+  expect(leaf.option).toEqual(flights);
+  // The Metric picker submits only the metric and scope of the chosen parent.
+  expect(leaf.pickerOptions.expenses).toContainEqual(travel);
+  leaf.onPickerChange({ metric: "expenses", scope: travel.value });
+  render(overview, load);
+  await settle();
+  const parent = render(overview, load);
+  expect(parent.option).toEqual(travel);
+  expect(parent.path).toEqual([travel]);
+  expect(parent.breakdown).toBe(false);
+  expect(parent.options.expenses).not.toContainEqual(travel);
+  parent.onChange({ metric: "expenses", scope: "total" });
+  const total = render(overview, load);
+  expect(total.lines?.rolling).toBe(true);
+  expect(total.breakdown).toBe(false);
+  expect(total.pickerOptions.expenses).not.toContainEqual(travel);
+});
+
 it("keeps scoped Yearly bars while comparing with an inactive earlier year", async () => {
   const manual = "years_2022-01-01_2022-12-31";
   const loadHistory = vi.fn<LoadReportHistory>(async (request) => {

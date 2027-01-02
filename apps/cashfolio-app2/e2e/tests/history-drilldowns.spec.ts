@@ -85,6 +85,34 @@ async function expectPeriodDestination(
 test.describe("Embedded History", () => {
   test.use({ hasTouch: true });
 
+  test("drills through an expense stack without losing the month", async ({
+    page,
+  }) => {
+    const source = "/" + seeded.accountBookId + "/dashboard?period=2026-01";
+    await page.goto(source);
+    const history = page.getByRole("region", { name: "Monthly History" });
+    const picker = history.getByRole("combobox", { name: "Explore Period" });
+    await expect(picker).toBeVisible();
+    await page.getByTestId("period-stat-card-expenses").click();
+    await history.getByText("Breakdown", { exact: true }).tap();
+    await picker.selectOption("2026-01");
+    await history.getByRole("button", { name: /^Equity ·/ }).tap();
+    await history.getByRole("button", { name: /^E2E Expenses ·/ }).tap();
+    await expect(picker).toHaveValue("2026-01");
+    await history.getByRole("button", { name: /^E2E Expense ·/ }).tap();
+    await expect(
+      history.getByRole("button", { name: "Category Ledger" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(source);
+    await history
+      .getByRole("button", { name: "E2E Expenses", exact: true })
+      .tap();
+    await expect(
+      history.getByRole("button", { name: /^E2E Expense ·/ }),
+    ).toBeVisible();
+    await expect(picker).toHaveValue("2026-01");
+  });
+
   test("opens the calendar month and returns to the clipped report, category and point", async ({
     page,
   }) => {

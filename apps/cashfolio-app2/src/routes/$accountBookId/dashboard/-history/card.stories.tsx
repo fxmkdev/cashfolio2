@@ -167,7 +167,7 @@ function changeYear(available: boolean): Story {
       await history.findByRole("group", {
         name: available ? "Expenses / Food / Groceries" : "Expenses",
       });
-      await history.findByText("Total");
+      await history.findByRole("combobox", { name: "Explore Period" });
       await expect(selector).toHaveValue(available ? "Groceries" : "Expenses");
       await expect(args.loadHistory).toHaveBeenCalledTimes(available ? 4 : 3);
       if (!available) {
@@ -177,11 +177,11 @@ function changeYear(available: boolean): Story {
         await userEvent.click(
           canvas.getByRole("button", { name: "Next Period" }),
         );
-        await history.findByText("Total");
+        await history.findByRole("combobox", { name: "Explore Period" });
         await userEvent.click(
           canvas.getByRole("button", { name: "Previous Period" }),
         );
-        await history.findByText("Total");
+        await history.findByRole("combobox", { name: "Explore Period" });
         await expect(
           history.queryByText(/That selection is unavailable/),
         ).toBeNull();

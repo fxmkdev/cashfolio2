@@ -1,3 +1,4 @@
+import type { BreakdownDisplay } from "./category-legend";
 import { lineSeries, type HistoryLineModel } from "./line-series";
 import { formatHistoryActual } from "./summary";
 import {
@@ -152,6 +153,7 @@ function setActualTooltip(
   t: TFunction<string>,
   locale: UserLocale,
   monthlyCoverage?: HistoryCoverage,
+  categories?: BreakdownDisplay,
 ) {
   const tooltipData = (point: PeriodHistoryPoint) => {
     const overlap =
@@ -166,6 +168,18 @@ function setActualTooltip(
           t,
         ),
       },
+      ...(categories?.series.map(({ key, option }) => {
+        const value = categories.rows.get(point.periodValue)![key];
+        return {
+          label: categories.label(option),
+          value: formatHistoryActual(
+            value.amount,
+            value.issue,
+            currencyFormatter,
+            t,
+          ),
+        };
+      }) ?? []),
       ...(overlap
         ? [{ label: t("reports:historyReport"), value: overlap }]
         : []),
@@ -201,6 +215,7 @@ export function reportHistoryOptions(
     seriesLabel,
     yearly = false,
     lines,
+    categories,
     colors,
     currencyFormatter,
     locale,
@@ -211,6 +226,7 @@ export function reportHistoryOptions(
     seriesLabel?: string;
     yearly?: boolean;
     lines?: HistoryLineModel;
+    categories?: BreakdownDisplay;
     colors: DashboardChartThemeColors;
     currencyFormatter: Intl.NumberFormat;
     locale: UserLocale;
@@ -252,13 +268,41 @@ export function reportHistoryOptions(
     t,
     locale,
     overview,
+    categories,
   );
+  const bars =
+    categories?.series.length && series.type === "bar"
+      ? categories.series.map(
+          ({ key, slot, option }) =>
+            ({
+              ...series,
+              stacked: true,
+              yKey: key,
+              yName: categories.label(option),
+              fill: categories.colors[slot],
+              itemStyler: undefined,
+            }) satisfies AgBarSeriesOptions,
+        )
+      : [series];
   return {
     data: points.map((point, index) => {
       const periodMetricDate = new Date(point.periodEndDate);
       return {
         ...point,
         ...lines?.rows[index],
+        ...(categories &&
+          Object.fromEntries(
+            categories.series.map(({ key }) => {
+              const value = categories.rows.get(point.periodValue)![key];
+              return [
+                key,
+                value.issue === "unavailable" ||
+                point.valuation?.[metric] === "unavailable"
+                  ? null
+                  : value.amount,
+              ];
+            }),
+          )),
         ...(point.valuation?.[metric] === "unavailable" && { [metric]: null }),
         periodMetricDate,
         [args.categoryKey]: category.format(periodMetricDate),
@@ -285,7 +329,7 @@ export function reportHistoryOptions(
       },
     },
     series: [
-      series,
+      ...bars,
       ...(lines ? lineSeries(lines, args.categoryKey, colors) : []),
     ],
   };

@@ -112,6 +112,34 @@ Chart**. Escape dismisses an open menu first, then clears a selected point, then
 closes the expanded view. Following a point action leaves the expanded view.
 Back restores the point in the regular card and focuses **Explore Period**.
 
+### Income and Expenses in History
+
+The Dashboard opens **Total**, including when using **Show History**. Choose
+**Breakdown** on Income, Expenses or a category group to see one level of the
+hierarchy as stacked columns. The four largest children across the entire
+visible window get their own colors. The order is the same for every column.
+Expand **Other** for the remaining categories. Recalculate the ranking after all
+pages for a new window arrive. Keep colors for categories that remain in the top
+four. If the visible window has no activity, show the empty state and keep the
+range controls available to find earlier categories.
+
+Select a segment or use **Explore Period** to see amounts alongside the legend.
+The tooltip shows the same amounts and period total. A partial amount includes
+only priced activity. An unavailable amount has no bar. List fully unpriced
+dates above the chart, group adjacent gaps and omit those dates from Explore
+Period. Zero activity remains selectable. Category amounts can round
+independently of the total.
+
+Choose a category in the legend or inside Other to explore it across the same
+dates. For example, choose Food to see Groceries and Dining Out, then Groceries
+to see its Total and open its Category Ledger for the selected month. Use the
+breadcrumb to return to Food. Keep the selected period if still available. If a
+range change is pending or has failed, drill into the dates still shown. Groups
+found only in older dates are also available, even when their report total is
+zero. Choosing a historical parent in the Metric picker opens its Total. These
+extra choices stay local to History. Hide optional lines in Breakdown and
+restore the line settings on returning to Total.
+
 ### Exploring embedded History
 
 Select a bar or balance marker in the Dashboard's History card, or use **Explore
@@ -189,10 +217,11 @@ measured zero when priced transactions cancel. Both History views use the
 selected scope's unscaled total and status. An unavailable total leaves a gap in
 the selected Yearly bar. Monthly bars keep their own actual amounts. Monthly
 History offers an expense category in the picker when at least one month has a
-nonzero converted amount. A category with only unpriced bookings is absent. If
-an earlier priced month makes a category eligible, use the selected month's own
-pricing status for its History total. Keep monthly scope lists separate from
-annual and standalone cache entries.
+nonzero converted amount. A category with only unpriced bookings is absent from
+the initial picker. Breakdown still shows it as unavailable and adds it to the
+picker while exploring its path. If an earlier priced month makes a category
+eligible, use the selected month's own pricing status for its History total.
+Keep monthly scope lists separate from annual and standalone cache entries.
 
 ### Display model
 

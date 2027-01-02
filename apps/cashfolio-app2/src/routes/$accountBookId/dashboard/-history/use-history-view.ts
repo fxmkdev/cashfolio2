@@ -7,11 +7,15 @@ import {
 } from "@/shared/reporting/history-metric";
 import {
   isHistoryScopedMetric,
-  type HistoryViewSelection,
+  type HistoryScopeOption,
 } from "@/shared/reporting/history-scope";
 import type { ComparisonMode } from "../-selector/-page-session-state";
 import type { ReportHistoryBatch } from "./monthly-history";
-import type { HistoryNavigation, HistoryReturn } from "./point-navigation";
+import type {
+  HistoryNavigation,
+  HistoryReturn,
+  ReportSelection,
+} from "./point-navigation";
 import { monthlySeries, sameHistorySnapshot } from "./annual-history";
 import { priorWindows } from "./yearly-history";
 import {
@@ -19,7 +23,7 @@ import {
   type HistoryRequestProps,
 } from "./use-report-history";
 
-type ReportHistoryView = HistoryViewSelection & { resetForPeriod?: string };
+type ReportHistoryView = ReportSelection & { resetForPeriod?: string };
 
 const emptyOptions: ReportHistoryBatch["scopeOptions"] = {
   cashFlow: [],
@@ -97,6 +101,33 @@ function useComparisons(
   };
 }
 
+// Historical ancestors belong to the card's picker only. The report grid
+// must continue to offer Show History for the report's own categories.
+function usePickerOptions(
+  options: ReportHistoryBatch["scopeOptions"],
+  metric: ReportSelection["metric"],
+  categories: ReportSelection["categories"],
+) {
+  const path = useHistoryScopeLabels(
+    useMemo(
+      () =>
+        categories && (metric === "income" || metric === "expenses")
+          ? { ...emptyOptions, [metric]: categories.path }
+          : emptyOptions,
+      [metric, categories],
+    ),
+  );
+  return useMemo(() => {
+    if (metric !== "income" && metric !== "expenses") return options;
+    if (!path[metric].length) return options;
+    const known = new Set(options[metric].map((o) => o.value));
+    const extra = path[metric].filter((o) => !known.has(o.value));
+    return extra.length
+      ? { ...options, [metric]: [...options[metric], ...extra] }
+      : options;
+  }, [options, path, metric]);
+}
+
 function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
   const [view, onChange] = useState<ReportHistoryView>({
     metric: DEFAULT_HISTORY_METRIC,
@@ -105,15 +136,40 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
   const { metric, scope, resetForPeriod } = view;
   const kind = props.overview.multiYear ? "annual" : "report";
   const totals = useReportHistory(props, kind, undefined, showHistory);
-  const options = useHistoryScopeLabels(
-    totals.data?.scopeOptions ?? emptyOptions,
-  );
+  const data = totals.data;
+  const snapshot = JSON.stringify([
+    props.accountBookId,
+    props.locale,
+    props.overview.selectedPeriodValue,
+    props.overview.periodDateRange,
+    data?.revision,
+    data?.referenceCurrency,
+    data?.freshness?.userId,
+    data?.freshness?.utcDay,
+    data?.freshness?.publication,
+  ]);
+  const categories =
+    view.categories?.snapshot === snapshot ? view.categories : undefined;
+  const options = useHistoryScopeLabels(data?.scopeOptions ?? emptyOptions);
+  const pickerOptions = usePickerOptions(options, metric, categories);
   const selection =
     isHistoryScopedMetric(metric) && scope !== "total"
       ? { metric, scope }
       : undefined;
   const option =
-    selection && options[selection.metric].find((item) => item.value === scope);
+    selection &&
+    pickerOptions[selection.metric].find((item) => item.value === scope);
+  const path: HistoryScopeOption[] = [];
+  if (metric === "income" || metric === "expenses") {
+    let current = option;
+    while (current && path.length < pickerOptions[metric].length) {
+      path.unshift(current);
+      const parent = current.parentValue;
+      current = parent
+        ? pickerOptions[metric].find((o) => o.value === parent)
+        : undefined;
+    }
+  }
   const needsSeries = !!option;
   const scoped = useReportHistory(props, kind, selection, needsSeries);
   // Anchor all reads to the original book data. A scope and its comparison
@@ -132,10 +188,14 @@ function useChartSeries(props: HistoryRequestProps, showHistory: boolean) {
     onChange({ metric, scope: "total" });
   return {
     view,
+    snapshot,
+    path,
+    breakdown: !!categories?.breakdown,
     onChange,
     request,
     bookData: totals.data,
     options,
+    pickerOptions,
     hasHistory: !!totals.data?.points.length,
     option,
     selection,
@@ -224,7 +284,7 @@ export function useHistoryView(
   }, [clearPendingReturn, discard]);
   const changeView = series.onChange;
   const onChange = useCallback(
-    (view: HistoryViewSelection) => {
+    (view: ReportSelection) => {
       discardReturn();
       changeView(view);
     },
@@ -232,11 +292,28 @@ export function useHistoryView(
   );
   return {
     ...series,
+    onPickerChange(next: ReportSelection) {
+      // The tree submits IDs only. Keep the verified path for a historical
+      // parent, otherwise the next render would fall back to the book total.
+      const index =
+        series.view.metric === next.metric
+          ? series.path.findIndex((node) => node.value === next.scope)
+          : -1;
+      if (index < 0) return onChange(next);
+      onChange({
+        ...next,
+        categories: {
+          snapshot: series.snapshot,
+          path: series.path.slice(0, index + 1),
+          breakdown: false,
+        },
+      });
+    },
     pendingReturn,
     clearPendingReturn,
     discardReturn,
     onChange,
-    lines,
+    lines: series.breakdown ? undefined : lines,
     showHistory,
     yearly,
     setYearly(value: boolean) {

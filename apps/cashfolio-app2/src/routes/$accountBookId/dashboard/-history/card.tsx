@@ -15,6 +15,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { CategoryPath, useCategoryNavigation } from "./category-navigation";
 import type { HistoryNavigation } from "./point-navigation";
 import { HistoryViewSelect } from "@/components/history/history-view-select";
 import { useLookbackSelection } from "./use-lookback";
@@ -89,6 +90,7 @@ function HistoryContent({
     <HistoryChart
       key={JSON.stringify([
         props.view.metric,
+        props.breakdown,
         props.option?.value,
         yearly,
         props.overview.selectedPeriodValue,
@@ -116,10 +118,14 @@ export function ReportHistoryCard(
   },
 ) {
   const { t } = useTranslation("reports");
-  const { yearly, setYearly, options, option, request, showFallback } =
+  const { yearly, setYearly, pickerOptions, option, request, showFallback } =
     props.history;
-  const { view, onChange } = props.history;
+  const { view, onPickerChange } = props.history;
   const { metric } = view;
+  const { breakdown, path } = props.history;
+  const category = metric === "expenses" || metric === "income";
+  const { heading, selected, setSelected, show, keepVisibleRange } =
+    useCategoryNavigation(props.history);
   const [lookback, setLookback] = useLookbackSelection(
     props.overview,
     props.navigation?.restore?.viewport ?? props.navigation?.restore?.lookback,
@@ -187,7 +193,12 @@ export function ReportHistoryCard(
             >
               <Stack gap="xs" className={styles.content}>
                 <div className={styles.header}>
-                  <Title order={4} tabIndex={-1} data-history-heading>
+                  <Title
+                    ref={heading}
+                    order={4}
+                    tabIndex={-1}
+                    data-history-heading
+                  >
                     {t("reports:history")}
                   </Title>
                   <SegmentedControl
@@ -201,6 +212,21 @@ export function ReportHistoryCard(
                       setYearly(value === "year");
                     }}
                   />
+                  {category && option?.kind !== "account" && request.data && (
+                    <SegmentedControl
+                      className={styles.mode}
+                      aria-label={t("reports:historyDisplay")}
+                      value={breakdown ? "breakdown" : "total"}
+                      data={[
+                        { label: t("reports:total"), value: "total" },
+                        {
+                          label: t("reports:historyBreakdown"),
+                          value: "breakdown",
+                        },
+                      ]}
+                      onChange={(value) => show(path, value === "breakdown")}
+                    />
+                  )}
                   {props.history.lines && (
                     <LinesMenu lines={props.history.lines} />
                   )}
@@ -210,9 +236,13 @@ export function ReportHistoryCard(
                       inDialog={expanded}
                       label={t("reports:metric")}
                       selectedMetric={metric}
-                      scopeOptions={options}
+                      scopeOptions={pickerOptions}
                       scopeSelection={{ [metric]: option?.value ?? "total" }}
-                      onViewChange={onChange}
+                      onViewChange={(next) => {
+                        if (category && next.metric === metric)
+                          keepVisibleRange.current?.();
+                        onPickerChange(next);
+                      }}
                     />
                   </Box>
                   <Tooltip label={action}>
@@ -230,6 +260,7 @@ export function ReportHistoryCard(
                     </ActionIcon>
                   </Tooltip>
                 </div>
+                <CategoryPath history={props.history} show={show} />
                 {showFallback && (
                   <Text role="status" c="dimmed" size="sm">
                     {t("reports:monthlyFallback")}
@@ -237,15 +268,28 @@ export function ReportHistoryCard(
                 )}
                 <HistoryContent
                   {...props}
+                  keepVisibleRange={keepVisibleRange}
+                  breakdown={breakdown}
+                  drill={(child) => show([...path, child], true)}
                   lookback={lookback}
                   setLookback={setLookback}
                   explore={
                     props.navigation && {
                       clearPoint,
+                      point: [selected, setSelected],
                       open: (source, target) => {
                         if (expanded) setPosition(undefined);
                         props.navigation?.open(
-                          expanded ? { ...source, offset: null } : source,
+                          {
+                            ...source,
+                            ...(expanded && { offset: null }),
+                            view: {
+                              ...source.view,
+                              ...(view.categories && {
+                                categories: view.categories,
+                              }),
+                            },
+                          },
                           target,
                         );
                       },

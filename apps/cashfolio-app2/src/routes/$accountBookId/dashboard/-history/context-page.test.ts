@@ -121,6 +121,51 @@ it("loads real calendar years for rolling reports with exact coverage", async ()
     lifetimePeriod: "all-time_2022-01-01_2022-12-31",
   });
 });
+it("loads all active children once per window and rejects scalar and wrong-parent pages", async () => {
+  const travel = {
+    option: { label: "Travel", kind: "group", value: "group:travel" },
+    amount: "400",
+  } as const;
+  const point = page.points[0];
+  const loadHistory = vi.fn<LoadReportHistory>(async () => ({
+    ...page,
+    points: [{ ...point, children: [travel] }],
+  }));
+  const query: ContextSource = {
+    ...source,
+    view: { metric: "expenses", scope: "total" },
+    breakdown: true,
+    loadHistory,
+  };
+  const window = { left: 1, last: 1 };
+  expect(
+    (await readContextPage(query, years, window, signal))?.[0].children,
+  ).toEqual([travel]);
+  expect(loadHistory).toHaveBeenCalledTimes(1);
+  expect(loadHistory.mock.calls[0][0].data).toMatchObject({
+    breakdown: true,
+    scopedMetric: "expenses",
+    expenseScope: "total",
+  });
+  loadHistory.mockResolvedValueOnce(page);
+  expect(await readContextPage(query, years, window, signal)).toBeNull();
+  loadHistory.mockResolvedValueOnce({
+    ...page,
+    points: [
+      {
+        ...point,
+        children: [
+          {
+            ...travel,
+            option: { ...travel.option, parentValue: "group:other" },
+          },
+        ],
+      },
+    ],
+  });
+  expect(await readContextPage(query, years, window, signal)).toBeNull();
+});
+
 it("discards an obsolete response even when a loader ignores abort", async () => {
   const controller = new AbortController();
   const loadHistory = async () => {

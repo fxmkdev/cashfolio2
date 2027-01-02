@@ -262,7 +262,7 @@ export const YearToDate: Story = {
     await card.findByRole("group", { name: "Expenses" });
     await expectActiveRange(card, "All");
     await userEvent.click(card.getByText("Monthly"));
-    await card.findByText("Total");
+    await card.findByRole("combobox", { name: "Explore Period" });
     await userEvent.click(card.getByText("Yearly"));
     await expectActiveRange(card, "All");
   },

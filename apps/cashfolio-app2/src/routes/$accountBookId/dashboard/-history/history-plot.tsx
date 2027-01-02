@@ -13,7 +13,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import type { AgCartesianChartOptions } from "ag-charts-community";
 import { useTranslation } from "react-i18next";
@@ -37,10 +36,12 @@ import {
   type HistoryNavigation,
   type HistoryReturn,
 } from "./point-navigation";
+import { CategoryLegend, type BreakdownDisplay } from "./category-legend";
 import { formatHistoryActual } from "./summary";
 
 export type ExploreHistory = {
   clearPoint?: Ref<() => boolean>;
+  point: [string, (value: string) => void];
   open: HistoryNavigation["open"];
   discard: HistoryNavigation["discard"];
   pending?: HistoryReturn;
@@ -55,6 +56,7 @@ export type ExploreHistory = {
 type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
   explore?: ExploreHistory;
   range?: ChartLookback;
+  categories?: BreakdownDisplay;
   options: AgCartesianChartOptions;
   colors: DashboardChartThemeColors;
   points: ReportHistoryBatch["points"];
@@ -65,7 +67,18 @@ type PlotProps = Pick<HistoryRequestProps, "overview" | "locale"> & {
 
 export function HistoryPlot(props: PlotProps) {
   const { explore, options } = props;
-  if (!explore) return <LookbackChart options={options} range={props.range} />;
+  if (!explore)
+    return (
+      <>
+        <LookbackChart options={options} range={props.range} />
+        {props.categories && (
+          <CategoryLegend
+            model={props.categories}
+            currency={props.currencyFormatter}
+          />
+        )}
+      </>
+    );
   return <InteractivePlot {...props} explore={explore} />;
 }
 
@@ -73,6 +86,7 @@ type InteractiveProps = PlotProps & { explore: ExploreHistory };
 
 function usePointSelection({
   explore: {
+    point: [selected, setSelected],
     pending: source,
     clearPendingReturn,
     option,
@@ -89,14 +103,13 @@ function usePointSelection({
 }: InteractiveProps) {
   const picker = useRef<HTMLSelectElement>(null);
   const actions = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState("");
   const select = useCallback(
     (value: string) => {
       if (value === selected) return;
       discard?.();
       setSelected(value);
     },
-    [discard, selected],
+    [discard, selected, setSelected],
   );
   const scope = option?.value ?? "total";
   const choices = useMemo(
@@ -104,7 +117,9 @@ function usePointSelection({
     [points, overview, metric, locale],
   );
   const choice = choices.find((item) => item.value === selected);
-  if (selected && !choice) setSelected("");
+  useLayoutEffect(() => {
+    if (selected && !choice && !restoring) setSelected("");
+  }, [selected, choice, restoring, setSelected]);
   const chart = useMemo(() => {
     if (!choices.length) return options;
     return interactiveOptions(
@@ -149,6 +164,7 @@ function usePointSelection({
     yearly,
     restoring,
     selected,
+    setSelected,
   ]);
 
   function clear() {
@@ -264,6 +280,13 @@ function InteractivePlot(props: InteractiveProps) {
   return (
     <>
       <LookbackChart options={chart} range={props.range} />
+      {props.categories && (
+        <CategoryLegend
+          model={props.categories}
+          period={choice?.value}
+          currency={props.currencyFormatter}
+        />
+      )}
       {choices.length > 0 && (
         <Stack
           ref={actions}

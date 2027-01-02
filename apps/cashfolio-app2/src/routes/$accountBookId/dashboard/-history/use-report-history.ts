@@ -42,6 +42,7 @@ type HistoryWindow = {
   granularity: "month" | "year";
   annualReport?: true;
   includeValuation?: true;
+  breakdown?: true;
   lifetimePeriod?: string;
   overviewRevision?: string | null;
   comparisonPeriod?: string;
@@ -146,7 +147,11 @@ export function useReportHistory(
             request,
             metric,
             scope,
-            rolling ? "rolling" : "actuals",
+            rolling
+              ? "rolling"
+              : metric === "income" || metric === "expenses"
+                ? "category"
+                : "actuals",
           );
         const window = comparison
           ? {

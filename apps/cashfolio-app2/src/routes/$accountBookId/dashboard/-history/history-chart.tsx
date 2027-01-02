@@ -3,21 +3,20 @@ import { useTimelineLines } from "./use-timeline-lines";
 import { timelineOptions } from "./timeline-options";
 import { HistoryFigures, type HistoryComparison } from "./figures";
 import { HistoryRangeControls } from "./lookback-chart";
-import { Group, VisuallyHidden } from "@mantine/core";
+import { Group, Text, VisuallyHidden } from "@mantine/core";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
-import { useMemo } from "react";
+import { useImperativeHandle, useMemo, type Ref } from "react";
+import { UnavailablePeriods } from "./unavailable-periods";
+import { useCategoryDisplay } from "./use-category-display";
 import { LookbackStatus } from "./lookback-status";
 import { useLookback } from "./use-lookback";
 import type { Selection } from "./use-lookback";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
-import {
-  type HistoryViewSelection,
-  type HistoryScopeOption,
-} from "@/shared/reporting/history-scope";
+import { type HistoryScopeOption } from "@/shared/reporting/history-scope";
 import {
   reportHistoryOptions,
   type ReportHistoryBatch,
@@ -30,7 +29,10 @@ import type { HistoryRequestProps } from "./use-report-history";
 export type HistoryProps = HistoryRequestProps & {
   explore?: ExploreHistory;
   comparison?: HistoryComparison;
-  view: HistoryViewSelection;
+  view: import("./point-navigation").ReportSelection;
+  keepVisibleRange?: Ref<() => void>;
+  breakdown?: boolean;
+  drill?: (child: HistoryScopeOption) => void;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
 };
@@ -77,6 +79,10 @@ export function HistoryChart(props: ChartProps) {
   } = props;
   const range = useLookback(props, yearly, lookback);
   const { shown, calendar, visible, presets, restoring } = range;
+  const categories = useCategoryDisplay(
+    visible,
+    props.breakdown ? props.drill : undefined,
+  );
   const { prior, model, extra } = useTimelineLines(
     props,
     range,
@@ -96,6 +102,7 @@ export function HistoryChart(props: ChartProps) {
             points: visible,
             overview,
             lines: model,
+            categories,
             yearly,
             metric,
             seriesLabel,
@@ -113,6 +120,7 @@ export function HistoryChart(props: ChartProps) {
       visible,
       overview,
       model,
+      categories,
       yearly,
       metric,
       seriesLabel,
@@ -129,6 +137,11 @@ export function HistoryChart(props: ChartProps) {
       setLookback("Report");
     else setLookback(selection);
   };
+  // A category action refers to the stack on screen. A pending or failed
+  // page belongs to the old scope and must not move the replacement chart.
+  useImperativeHandle(props.keepVisibleRange, () => () => {
+    if (restoring && shown) change(shown);
+  });
   const viewport =
     typeof lookback === "object" && !restoring ? lookback : shown;
   return (
@@ -177,6 +190,21 @@ export function HistoryChart(props: ChartProps) {
       />
       <LookbackStatus range={{ ...range, page: extra }} />
       <LineStatus prior={prior} model={model} yearly={yearly} />
+      {categories && (
+        <UnavailablePeriods
+          points={visible}
+          calendar={calendar}
+          metric={metric}
+          locale={locale}
+        />
+      )}
+      {categories?.series.length === 0 && (
+        <Text size="sm" c="dimmed">
+          {metric === "income"
+            ? t("reports:noIncome")
+            : t("reports:noExpenses")}
+        </Text>
+      )}
       {shown && (
         <HistoryPlot
           {...{
@@ -189,6 +217,7 @@ export function HistoryChart(props: ChartProps) {
             seriesLabel,
           }}
           points={visible}
+          categories={categories}
           range={{
             calendar,
             presets,
