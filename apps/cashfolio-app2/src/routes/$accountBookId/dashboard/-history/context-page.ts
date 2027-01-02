@@ -16,6 +16,7 @@ import { REPORT_HISTORY_YEARS } from "@/shared/reporting/history-window-policy";
 import type { Calendar, Dates } from "./chart-range";
 
 export type ContextSource = HistoryRequestProps & {
+  breakdown?: boolean;
   base: ReportHistoryBatch;
   view: HistoryViewSelection;
 };
@@ -59,7 +60,15 @@ export function missingPage(
 }
 
 export async function readContextPage(
-  { overview, locale, loadHistory, accountBookId, base, view }: ContextSource,
+  {
+    overview,
+    locale,
+    loadHistory,
+    accountBookId,
+    base,
+    view,
+    breakdown,
+  }: ContextSource,
   calendar: Calendar,
   { left, last }: { left: number; last: number },
   signal: AbortSignal,
@@ -67,7 +76,7 @@ export async function readContextPage(
 ) {
   if (!loadHistory || !overview.bookRevision) return null;
   const metric =
-    isHistoryScopedMetric(view.metric) && view.scope !== "total"
+    isHistoryScopedMetric(view.metric) && (breakdown || view.scope !== "total")
       ? view.metric
       : undefined;
   const { from, to } = exact ?? calendar.span(left, last);
@@ -82,6 +91,7 @@ export async function readContextPage(
         accountBookId,
         locale,
         pageSize,
+        ...(breakdown && { breakdown: true }),
         granularity: yearly ? "year" : "month",
         ...(pin
           ? {
@@ -121,6 +131,11 @@ export async function readContextPage(
       if (exact && i === left) dates.from = exact.from;
       if (exact && i === last) dates.to = exact.to;
       return (
+        (!breakdown ||
+          (p.children &&
+            p.children.every(
+              (c) => (c.option.parentValue ?? "total") === view.scope,
+            ))) &&
         p.periodValue === calendar.key(i) &&
         p.periodEndDate.slice(0, 10) === dates.to &&
         (p.periodStartDate

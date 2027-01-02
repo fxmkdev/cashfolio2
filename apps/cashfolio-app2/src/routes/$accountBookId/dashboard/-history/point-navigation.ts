@@ -4,7 +4,10 @@ import {
   type HistoryMetric,
 } from "@/shared/reporting/history-metric";
 import type { UserLocale } from "@/user-locale";
-import type { HistoryViewSelection } from "@/shared/reporting/history-scope";
+import type {
+  HistoryViewSelection,
+  HistoryScopeOption,
+} from "@/shared/reporting/history-scope";
 import type { HistoryAccountDrillTarget } from "@/shared/reporting/history-account-drilldown";
 import { rangeValue } from "@/shared/reporting/calendar-range";
 import { lifetimePin } from "@/shared/reporting/lifetime-period";
@@ -15,10 +18,18 @@ import {
 import { Temporal } from "@/shared/temporal";
 import { toUtcPlainDate } from "@/shared/temporal-adapters";
 
+export type ReportSelection = HistoryViewSelection & {
+  categories?: {
+    path: HistoryScopeOption[];
+    snapshot: string;
+    breakdown: boolean;
+  };
+};
+
 export type HistoryReturn = {
   lookback?: import("./chart-range").Lookback;
   viewport?: import("./chart-range").Viewport;
-  view: HistoryViewSelection;
+  view: ReportSelection;
   yearly: boolean;
   period: string;
   // An expanded chart has no meaningful picker position in the report.

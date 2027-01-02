@@ -1,3 +1,4 @@
+import { categoryModel } from "./category-series";
 import { DEFAULT_THEME } from "@mantine/core";
 import { expect, test, vi } from "vitest";
 import { getDashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
@@ -29,6 +30,47 @@ function chart(metric: "netWorth" | "expenses") {
     englishReportT,
   );
 }
+
+test("every segment selects its period and shares the category tooltip", () => {
+  const children = historyBatch.scopeOptions.expenses.map((option, i) => ({
+    option,
+    amount: String(i + 1),
+  }));
+  const data = [{ ...points[0], expenses: 3, children }];
+  const categories = {
+    ...categoryModel(data),
+    label: (option?: (typeof children)[number]["option"]) =>
+      option?.label ?? "Other",
+    colors: ["red", "blue"],
+    drill: vi.fn(),
+  };
+  const select = vi.fn();
+  const options = reportHistoryOptions(
+    {
+      points: data,
+      metric: "expenses",
+      colors,
+      categories,
+      currencyFormatter: new Intl.NumberFormat("en-US"),
+      locale: "en-US",
+    },
+    englishReportT,
+  );
+  const view = interactiveOptions(options, "2026-01", "black", select);
+  expect(view.series).toHaveLength(2);
+  for (const bar of view.series!) {
+    if (bar.type !== "bar") throw new Error("Expected stack");
+    expect(bar.stacked).toBe(true);
+    const click = bar.listeners!.seriesNodeClick!;
+    const render = bar.tooltip!.renderer!;
+    click({ datum: data[0] } as Parameters<typeof click>[0]);
+    expect(
+      render({ datum: data[0] } as Parameters<typeof render>[0]),
+    ).toMatchObject({ data: [{ value: "3" }, { value: "2" }, { value: "1" }] });
+  }
+  expect(select.mock.calls).toEqual([["2026-01"], ["2026-01"]]);
+  expect(categories.drill).not.toHaveBeenCalled();
+});
 
 test("outlines the chosen bar, shades a zero category and restores report emphasis on clear", () => {
   const options = chart("expenses");

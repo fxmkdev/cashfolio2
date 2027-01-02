@@ -75,20 +75,23 @@ export function interactiveOptions(
   return {
     ...options,
     axes: barAxes(options, series.xKey, selected, stroke),
-    series: [
-      {
-        ...series,
-        listeners,
+    series: options.series?.map((bar) => {
+      if (bar.type !== "bar") return bar;
+      return {
+        ...bar,
+        listeners: {
+          ...bar.listeners,
+          seriesNodeClick: listeners.seriesNodeClick,
+        },
         cursor: "pointer",
         nodeClickRange: "exact",
         itemStyler(params) {
-          const base = series.itemStyler?.(params);
+          const base = bar.itemStyler?.(params);
           return params.datum.periodValue === selected
             ? { ...base, stroke, strokeWidth: 3, fillOpacity: 1 }
             : base;
         },
-      } satisfies AgBarSeriesOptions,
-      ...(options.series?.slice(1) ?? []),
-    ],
+      } satisfies AgBarSeriesOptions;
+    }),
   };
 }

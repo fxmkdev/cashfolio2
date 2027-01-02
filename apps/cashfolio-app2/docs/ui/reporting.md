@@ -112,6 +112,29 @@ Chart**. Escape dismisses an open menu first, then clears a selected point, then
 closes the expanded view. Following a point action leaves the expanded view.
 Back restores the point in the regular card and focuses **Explore Period**.
 
+### Income and Expenses in History
+
+The Dashboard opens **Total**, including when using **Show History**. Choose
+**Breakdown** on Income, Expenses or a category group to see one level of the
+hierarchy as stacked columns. The four largest children across the entire
+visible window get their own colors. The order is the same for every column.
+Expand **Other** for the remaining categories. Recalculate the ranking after all
+pages for a new window arrive. Keep colors for categories that remain in the top
+four.
+
+Select a segment or use **Explore Period** to see amounts alongside the legend.
+The tooltip shows the same amounts and period total. A partial amount includes
+only priced activity. An unavailable amount has no bar. Zero activity remains
+selectable. Category amounts can round independently of the total.
+
+Choose a category in the legend or inside Other to explore it across the same
+dates. For example, choose Food to see Groceries and Dining Out, then Groceries
+to see its Total and open its Category Ledger for the selected month. Use the
+breadcrumb to return to Food. Keep the selected period if still available.
+Groups found only in older dates are also available, even when their report
+total is zero. Hide optional lines in Breakdown and restore the line settings on
+returning to Total.
+
 ### Exploring embedded History
 
 Select a bar or balance marker in the Dashboard's History card, or use **Explore

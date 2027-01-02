@@ -3,21 +3,20 @@ import { useTimelineLines } from "./use-timeline-lines";
 import { timelineOptions } from "./timeline-options";
 import { HistoryFigures, type HistoryComparison } from "./figures";
 import { HistoryRangeControls } from "./lookback-chart";
-import { Group, VisuallyHidden } from "@mantine/core";
+import { Group, VisuallyHidden, useMantineTheme } from "@mantine/core";
 import { rangeLabel } from "@/shared/reporting/calendar-range";
 import { reportDates } from "../-display";
 import { useTranslation } from "react-i18next";
 import { HistoryPlot, type ExploreHistory } from "./history-plot";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useReportLabels } from "@/hooks/use-report-labels";
+import { categoryModel, type CategorySeries } from "./category-series";
 import { LookbackStatus } from "./lookback-status";
 import { useLookback } from "./use-lookback";
 import type { Selection } from "./use-lookback";
 import type { DashboardChartThemeColors } from "@/components/charts/dashboard-chart-theme";
 import { getHistoryMetricLabel } from "@/shared/reporting/history-metric";
-import {
-  type HistoryViewSelection,
-  type HistoryScopeOption,
-} from "@/shared/reporting/history-scope";
+import { type HistoryScopeOption } from "@/shared/reporting/history-scope";
 import {
   reportHistoryOptions,
   type ReportHistoryBatch,
@@ -30,7 +29,10 @@ import type { HistoryRequestProps } from "./use-report-history";
 export type HistoryProps = HistoryRequestProps & {
   explore?: ExploreHistory;
   comparison?: HistoryComparison;
-  view: HistoryViewSelection;
+  view: import("./point-navigation").ReportSelection;
+  breakdown?: boolean;
+  cancelBreakdown?: () => void;
+  drill?: (child: HistoryScopeOption) => void;
   colors: DashboardChartThemeColors;
   currencyFormatter: Intl.NumberFormat;
 };
@@ -77,6 +79,42 @@ export function HistoryChart(props: ChartProps) {
   } = props;
   const range = useLookback(props, yearly, lookback);
   const { shown, calendar, visible, presets, restoring } = range;
+  const theme = useMantineTheme();
+  const labels = useReportLabels();
+  const [retained, setRetained] = useState<CategorySeries[]>([]);
+  const { breakdown, drill } = props;
+  const grouped = useMemo(
+    () =>
+      breakdown && visible.length
+        ? categoryModel(visible, retained)
+        : undefined,
+    [visible, retained, breakdown],
+  );
+  const categories = useMemo(() => {
+    if (!grouped || !drill) return;
+    return {
+      ...grouped,
+      drill,
+      label: (child?: HistoryScopeOption) =>
+        child
+          ? labels.labelFor(child.value, child.treeLabel ?? child.label)
+          : t("reports:other"),
+      colors: [
+        theme.colors.blue[6],
+        theme.colors.teal[6],
+        theme.colors.grape[5],
+        theme.colors.orange[5],
+        theme.colors.gray[5],
+      ],
+    };
+  }, [grouped, drill, theme, labels, t]);
+  if (
+    categories &&
+    categories.series.some(
+      (s, i) => s.option?.value !== retained[i]?.option?.value,
+    )
+  )
+    setRetained(categories.series);
   const { prior, model, extra } = useTimelineLines(
     props,
     range,
@@ -96,6 +134,7 @@ export function HistoryChart(props: ChartProps) {
             points: visible,
             overview,
             lines: model,
+            categories,
             yearly,
             metric,
             seriesLabel,
@@ -113,6 +152,7 @@ export function HistoryChart(props: ChartProps) {
       visible,
       overview,
       model,
+      categories,
       yearly,
       metric,
       seriesLabel,
@@ -189,6 +229,7 @@ export function HistoryChart(props: ChartProps) {
             seriesLabel,
           }}
           points={visible}
+          categories={categories}
           range={{
             calendar,
             presets,

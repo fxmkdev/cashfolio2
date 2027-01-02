@@ -225,6 +225,45 @@ it("cancels superseded comparison reads without losing annual actuals", async ()
   expect(loadHistory).toHaveBeenCalledTimes(3);
 });
 
+it("accepts a group from an older window without treating the inactive report as a missing selection", async () => {
+  const { overview, batch } = annualFixture(1, 3);
+  const travel = {
+    kind: "group",
+    value: "group:travel",
+    label: "Travel",
+  } as const;
+  const load = vi.fn<LoadReportHistory>(async ({ data }) =>
+    data.expenseScope
+      ? {
+          ...batch,
+          scopeSelection: { ...batch.scopeSelection, expenses: travel.value },
+          points: batch.points.map((p) => ({ ...p, expenses: 0 })),
+        }
+      : batch,
+  );
+  render(overview, load);
+  await settle();
+  const initial = render(overview, load);
+  initial.lines!.setRolling(true);
+  initial.onChange({
+    metric: "expenses",
+    scope: travel.value,
+    categories: { snapshot: initial.snapshot, path: [travel], breakdown: true },
+  });
+  render(overview, load);
+  await settle();
+  const selected = render(overview, load);
+  expect(selected.request.data?.points[0].expenses).toBe(0);
+  expect(selected.option).toEqual(travel);
+  expect(selected.breakdown).toBe(true);
+  expect(selected.lines).toBeUndefined();
+  selected.onChange({ metric: "expenses", scope: "total" });
+  const total = render(overview, load);
+  expect(total.lines?.rolling).toBe(true);
+  expect(total.breakdown).toBe(false);
+  expect(total.options.expenses).not.toContainEqual(travel);
+});
+
 it("keeps scoped Yearly bars while comparing with an inactive earlier year", async () => {
   const manual = "years_2022-01-01_2022-12-31";
   const loadHistory = vi.fn<LoadReportHistory>(async (request) => {

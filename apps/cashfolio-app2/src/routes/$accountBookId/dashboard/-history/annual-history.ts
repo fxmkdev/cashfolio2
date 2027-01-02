@@ -175,7 +175,7 @@ export async function loadAnnualHistory(
   ) => Promise<ReportHistoryBatch>,
   metric?: HistoryScopedMetric,
   scope?: HistoryScopeSelection,
-  purpose: "actuals" | "rolling" = "actuals",
+  purpose: "actuals" | "rolling" | "category" = "actuals",
 ) {
   let window = annualHistoryWindow(overview);
   const { count, month, unit, key } = historySpan(overview);
@@ -207,7 +207,7 @@ export async function loadAnnualHistory(
   if (!pages.length) return null;
   // A scoped series can have no activity anywhere in the earlier window.
   // The visible range already validated membership. Each page echoes the scope.
-  if (purpose === "rolling" && !remaining) return mergePages(pages);
+  if (purpose !== "actuals" && !remaining) return mergePages(pages);
   const merged = mergePages(pages);
   return matchesAnnualHistory(overview, merged, metric, scope) ? merged : null;
 }

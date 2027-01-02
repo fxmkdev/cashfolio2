@@ -364,6 +364,10 @@ selection restoration, cache lifetimes, mobile focus and Storybook scenarios.
     totals and clicking one resets the selection to that metric's total. The
     selector shows the selected name. Chart tooltips and the accessible name of
     the summary group include the full path.
+  - [Income and Expenses in History](ui/reporting.md#income-and-expenses-in-history)
+    can drill into groups found only in the visible dates. The card keeps the
+    category path and display mode in its Back snapshot. Changing the view
+    leaves the report URL and other cards alone. **Show History** opens Total.
   - The [History timeline](ui/reporting.md#history-timeline) starts on
     **Report**. Choose **Monthly** or **Yearly** independently of the report
     period. The chart shows calendar units with the report dates shaded. Range
